@@ -1,8 +1,10 @@
 using ERP.BuildingBlocks.Persistence;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.HR.Infrastructure.Persistence;
 using ERP.Modules.HR.Infrastructure.Persistence.Repositories;
 using FluentValidation;
@@ -24,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeReadService, EmployeeReadService>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         services.AddScoped<IAttendanceReadService, AttendanceReadService>();
+        services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
+        services.AddScoped<ILeaveRequestReadService, LeaveRequestReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>
