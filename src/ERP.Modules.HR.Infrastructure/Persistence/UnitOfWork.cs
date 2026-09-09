@@ -1,4 +1,4 @@
-using ERP.BuildingBlocks.Persistence;
+using ERP.Modules.HR.Application;
 
 namespace ERP.Modules.HR.Infrastructure.Persistence;
 

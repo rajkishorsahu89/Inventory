@@ -23,6 +23,11 @@
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.PlatformAdmin.Application\ERP.Modules.PlatformAdmin.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.PlatformAdmin.Infrastructure\ERP.Modules.PlatformAdmin.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Payroll.Application\ERP.Modules.Payroll.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Payroll.Infrastructure\ERP.Modules.Payroll.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Benefits.Application\ERP.Modules.Benefits.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Benefits.Infrastructure\ERP.Modules.Benefits.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Tax.Application\ERP.Modules.Tax.Application.csproj" />
   </ItemGroup>
 
 </Project>

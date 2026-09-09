@@ -1,6 +1,5 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
-using ERP.BuildingBlocks.Persistence;
 using ERP.Modules.HR.Domain.Attendance;
 using MediatR;
 

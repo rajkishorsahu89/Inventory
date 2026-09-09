@@ -1,0 +1,21 @@
+using ERP.Modules.Payroll.Domain.PayrollRuns;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace ERP.Modules.Payroll.Infrastructure.Persistence.Configurations;
+
+public class PayrollItemConfiguration : IEntityTypeConfiguration<PayrollItem>
+{
+    public void Configure(EntityTypeBuilder<PayrollItem> builder)
+    {
+        builder.ToTable("PayrollItems");
+        builder.HasKey(i => i.Id);
+
+        builder.Property(i => i.GrossPay).HasPrecision(12, 2);
+        builder.Property(i => i.PfEmployeeContribution).HasPrecision(12, 2);
+        builder.Property(i => i.PfEmployerContribution).HasPrecision(12, 2);
+        builder.Property(i => i.PensionContribution).HasPrecision(12, 2);
+        builder.Property(i => i.TaxDeducted).HasPrecision(12, 2);
+        builder.Property(i => i.NetPay).HasPrecision(12, 2);
+    }
+}

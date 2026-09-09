@@ -1,0 +1,29 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Payroll.Domain.PayrollRuns;
+using ERP.Modules.Payroll.Domain.SalaryStructures;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.Payroll.Infrastructure.Persistence;
+
+public class PayrollDbContext : DbContext
+{
+    private readonly ITenantContext _tenantContext;
+
+    public PayrollDbContext(DbContextOptions<PayrollDbContext> options, ITenantContext tenantContext)
+        : base(options)
+    {
+        _tenantContext = tenantContext;
+    }
+
+    public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("payroll"); // §4 — own schema
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PayrollDbContext).Assembly);
+
+        modelBuilder.Entity<SalaryStructure>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<PayrollRun>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+    }
+}

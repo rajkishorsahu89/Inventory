@@ -3,8 +3,11 @@ using System.Text.Json.Serialization;
 using ERP.Api;
 using ERP.Api.Middleware;
 using ERP.Infrastructure;
+using ERP.Modules.Benefits.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
+using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
+using ERP.Modules.Tax.Application;
 using ERP.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -61,6 +64,9 @@ builder.Services.AddErpInfrastructure();
 builder.Services.AddPlatform(builder.Configuration);
 builder.Services.AddPlatformAdminModule();
 builder.Services.AddHrModule(builder.Configuration);
+builder.Services.AddTaxModule();
+builder.Services.AddBenefitsModule(builder.Configuration);
+builder.Services.AddPayrollModule(builder.Configuration);
 
 var app = builder.Build();
 

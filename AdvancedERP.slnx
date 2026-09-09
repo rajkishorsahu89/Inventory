@@ -3,17 +3,27 @@
     <Project Path="src/ERP.Api/ERP.Api.csproj" />
     <Project Path="src/ERP.BuildingBlocks/ERP.BuildingBlocks.csproj" />
     <Project Path="src/ERP.Infrastructure/ERP.Infrastructure.csproj" />
+    <Project Path="src/ERP.Modules.Benefits.Application/ERP.Modules.Benefits.Application.csproj" />
+    <Project Path="src/ERP.Modules.Benefits.Domain/ERP.Modules.Benefits.Domain.csproj" />
+    <Project Path="src/ERP.Modules.Benefits.Infrastructure/ERP.Modules.Benefits.Infrastructure.csproj" />
     <Project Path="src/ERP.Modules.HR.Application/ERP.Modules.HR.Application.csproj" />
     <Project Path="src/ERP.Modules.HR.Domain/ERP.Modules.HR.Domain.csproj" />
     <Project Path="src/ERP.Modules.HR.Infrastructure/ERP.Modules.HR.Infrastructure.csproj" />
+    <Project Path="src/ERP.Modules.Payroll.Application/ERP.Modules.Payroll.Application.csproj" />
+    <Project Path="src/ERP.Modules.Payroll.Domain/ERP.Modules.Payroll.Domain.csproj" />
+    <Project Path="src/ERP.Modules.Payroll.Infrastructure/ERP.Modules.Payroll.Infrastructure.csproj" />
     <Project Path="src/ERP.Modules.PlatformAdmin.Application/ERP.Modules.PlatformAdmin.Application.csproj" />
     <Project Path="src/ERP.Modules.PlatformAdmin.Infrastructure/ERP.Modules.PlatformAdmin.Infrastructure.csproj" />
+    <Project Path="src/ERP.Modules.Tax.Application/ERP.Modules.Tax.Application.csproj" />
     <Project Path="src/ERP.Platform/ERP.Platform.csproj" />
     <Project Path="src/ERP.Workers/ERP.Workers.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ERP.Architecture.Tests/ERP.Architecture.Tests.csproj" />
+    <Project Path="tests/ERP.Modules.Benefits.Tests/ERP.Modules.Benefits.Tests.csproj" />
     <Project Path="tests/ERP.Modules.HR.Domain.Tests/ERP.Modules.HR.Domain.Tests.csproj" />
+    <Project Path="tests/ERP.Modules.Payroll.Domain.Tests/ERP.Modules.Payroll.Domain.Tests.csproj" />
+    <Project Path="tests/ERP.Modules.Tax.Tests/ERP.Modules.Tax.Tests.csproj" />
     <Project Path="tests/ERP.Platform.Tests/ERP.Platform.Tests.csproj" />
   </Folder>
 </Solution>

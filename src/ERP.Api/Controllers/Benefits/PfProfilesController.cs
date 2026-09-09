@@ -1,0 +1,35 @@
+using ERP.Modules.Benefits.Application.PfProfiles.EnrolInPf;
+using ERP.Modules.Benefits.Application.PfProfiles.GetPfProfile;
+using ERP.Platform.Authorization;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ERP.Api.Controllers.Benefits;
+
+[ApiController]
+[Route("api/benefits/pf-profiles")]
+[Authorize]
+[RequireModule("BENEFITS")] // §3.1: BENEFITS requires PAYROLL
+public class PfProfilesController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public PfProfilesController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpPost]
+    [RequirePermission("Pf.Enrol")]
+    public async Task<ActionResult<Guid>> Enrol(EnrolInPfCommand command, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(command, cancellationToken));
+
+    [HttpGet("{employeeId:guid}")]
+    [RequirePermission("Pf.View")]
+    public async Task<ActionResult<PfProfileDto>> Get(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var profile = await _mediator.Send(new GetPfProfileQuery(employeeId), cancellationToken);
+        return profile is null ? NotFound() : Ok(profile);
+    }
+}

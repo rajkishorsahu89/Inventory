@@ -13,13 +13,18 @@ public static class PlanCatalog
     public static readonly IReadOnlyDictionary<string, PlanDefinition> Plans = new Dictionary<string, PlanDefinition>
     {
         ["HRMS_ENTERPRISE"] = new PlanDefinition(
-            ModuleCodes: ["HR"],
+            // §3.5: "HRMS Enterprise: + Payroll, Tax, PF/EPF, ESI, NPS..." — this is
+            // where that tier definition actually gets enforced.
+            ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX"],
             PermissionCodes:
             [
                 "Employee.Create", "Employee.View", "Employee.LinkUser",
                 "Attendance.CheckIn", "Attendance.View",
                 "Leave.Request", "Leave.Approve", "Leave.View",
-                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
+                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
+                "SalaryStructure.Set", "SalaryStructure.View",
+                "Payroll.Run", "Payroll.View",
+                "Pf.Enrol", "Pf.View"
             ])
     };
 

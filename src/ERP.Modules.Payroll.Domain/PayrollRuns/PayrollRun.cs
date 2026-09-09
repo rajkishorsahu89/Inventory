@@ -1,0 +1,65 @@
+using ERP.BuildingBlocks.Domain;
+
+namespace ERP.Modules.Payroll.Domain.PayrollRuns;
+
+public class PayrollRun : Entity
+{
+    public int PayPeriodMonth { get; private set; }
+    public int PayPeriodYear { get; private set; }
+    public PayrollRunStatus Status { get; private set; }
+    public DateTime RunDate { get; private set; }
+
+    private readonly List<PayrollItem> _items = new();
+    public IReadOnlyCollection<PayrollItem> Items => _items;
+
+    private PayrollRun()
+    {
+        // EF Core
+    }
+
+    public static PayrollRun Start(Guid tenantId, int payPeriodMonth, int payPeriodYear)
+    {
+        if (payPeriodMonth is < 1 or > 12)
+            throw new DomainException("Pay period month must be between 1 and 12.");
+
+        return new PayrollRun
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            PayPeriodMonth = payPeriodMonth,
+            PayPeriodYear = payPeriodYear,
+            Status = PayrollRunStatus.Draft,
+            RunDate = DateTime.UtcNow
+        };
+    }
+
+    // Called once per employee by the Application-layer orchestration (§2.1) after
+    // it has already resolved gross pay, PF, and tax from their respective modules.
+    public void AddItem(
+        Guid employeeId,
+        decimal grossPay,
+        decimal pfEmployeeContribution,
+        decimal pfEmployerContribution,
+        decimal pensionContribution,
+        decimal taxDeducted)
+    {
+        if (Status != PayrollRunStatus.Draft)
+            throw new DomainException("Cannot add items to a payroll run that is no longer in Draft.");
+
+        if (_items.Any(i => i.EmployeeId == employeeId))
+            throw new DomainException($"Employee {employeeId} already has an item in this payroll run.");
+
+        _items.Add(PayrollItem.Create(Id, employeeId, grossPay, pfEmployeeContribution, pfEmployerContribution, pensionContribution, taxDeducted));
+    }
+
+    public void Complete()
+    {
+        if (Status != PayrollRunStatus.Draft)
+            throw new DomainException("This payroll run has already been completed.");
+
+        if (_items.Count == 0)
+            throw new DomainException("Cannot complete a payroll run with no items.");
+
+        Status = PayrollRunStatus.Completed;
+    }
+}

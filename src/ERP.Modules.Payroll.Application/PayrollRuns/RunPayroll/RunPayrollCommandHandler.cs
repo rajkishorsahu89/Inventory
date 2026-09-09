@@ -1,0 +1,89 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Benefits.Application.PfCalculation;
+using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.Payroll.Domain.PayrollRuns;
+using ERP.Modules.Payroll.Domain.SalaryStructures;
+using ERP.Modules.Tax.Application.TaxCalculation;
+using MediatR;
+
+namespace ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
+
+// §2.1's Payroll data flow, made real: Employee -> Salary Structure -> Payroll
+// Engine -> Benefits & Retirement -> Tax Engine -> Deductions -> Net Salary. This
+// handler IS the "Payroll Engine" step — it's the one place in the codebase that
+// calls across all three modules synchronously, because computing one employee's
+// net pay genuinely needs PF and tax figures in the same operation, not eventually.
+public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
+{
+    private readonly IEmployeeReadService _employeeReadService;
+    private readonly ISalaryStructureRepository _salaryStructureRepository;
+    private readonly IPfCalculationService _pfCalculationService;
+    private readonly ITaxCalculationService _taxCalculationService;
+    private readonly IPayrollRunRepository _payrollRunRepository;
+    private readonly ITenantContext _tenantContext;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public RunPayrollCommandHandler(
+        IEmployeeReadService employeeReadService,
+        ISalaryStructureRepository salaryStructureRepository,
+        IPfCalculationService pfCalculationService,
+        ITaxCalculationService taxCalculationService,
+        IPayrollRunRepository payrollRunRepository,
+        ITenantContext tenantContext,
+        IUnitOfWork unitOfWork)
+    {
+        _employeeReadService = employeeReadService;
+        _salaryStructureRepository = salaryStructureRepository;
+        _pfCalculationService = pfCalculationService;
+        _taxCalculationService = taxCalculationService;
+        _payrollRunRepository = payrollRunRepository;
+        _tenantContext = tenantContext;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<Guid> Handle(RunPayrollCommand request, CancellationToken cancellationToken)
+    {
+        // Checked here, not left to the database's unique constraint (§4, same
+        // schema still enforces it as a safety net) — a raw constraint violation
+        // would surface as an unhandled 500 via DbUpdateException, which
+        // ExceptionMiddleware doesn't map, instead of a clean 400.
+        if (await _payrollRunRepository.ExistsForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
+            throw new DomainException($"A payroll run already exists for {request.PayPeriodMonth}/{request.PayPeriodYear}.");
+
+        var payrollRun = PayrollRun.Start(_tenantContext.TenantId, request.PayPeriodMonth, request.PayPeriodYear);
+
+        var employees = await _employeeReadService.GetAll(cancellationToken);
+        var activeEmployees = employees.Where(e => e.Status == "Active");
+
+        foreach (var employee in activeEmployees)
+        {
+            // No salary structure configured yet — skip rather than fail the whole
+            // run for one unconfigured employee (matches how real payroll runs only
+            // process employees who've actually been set up for it).
+            var structure = await _salaryStructureRepository.GetByEmployeeId(employee.Id, cancellationToken);
+            if (structure is null)
+                continue;
+
+            var pf = await _pfCalculationService.Calculate(employee.Id, structure.Basic, cancellationToken);
+
+            var taxableIncome = structure.Gross - pf.EmployeeContribution;
+            var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, cancellationToken);
+
+            payrollRun.AddItem(
+                employee.Id,
+                structure.Gross,
+                pf.EmployeeContribution,
+                pf.EmployerContribution,
+                pf.PensionContribution,
+                tax.TaxAmount);
+        }
+
+        payrollRun.Complete();
+
+        await _payrollRunRepository.Add(payrollRun, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return payrollRun.Id;
+    }
+}

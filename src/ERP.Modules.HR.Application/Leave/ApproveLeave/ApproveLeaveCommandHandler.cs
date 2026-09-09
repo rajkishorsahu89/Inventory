@@ -1,6 +1,5 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Identity;
-using ERP.BuildingBlocks.Persistence;
 using ERP.Modules.HR.Domain.Leave;
 using MediatR;
 
