@@ -923,6 +923,11 @@ All items originally tracked as open are now resolved:
 15. **Primary API auth mechanism** — JWT Bearer, uniform regardless of issuer (Entra
     External ID for SSO/MFA, or the self-managed fallback's own token endpoint). See
     §6.6.
+16. **Admin Portal is in scope** — separate frontend app, separate
+    `ERP.Modules.PlatformAdmin` backend module (the only one allowed to
+    `IgnoreQueryFilters()` across tenants), separate `[RequirePlatformStaff]`
+    authorization, separate identity (Entra ID workforce accounts, not Entra
+    External ID). MVP runs alongside Phase 1, not after it. See §10.
 
 ---
 
@@ -968,9 +973,98 @@ real module before Finance and its downstream GST/Manufacturing chain are built 
 top of it. Phase ordering also matches the module dependency graph (§3.1) — nothing in
 a later phase is a hard dependency for an earlier one.
 
+**Runs alongside Phase 1, not after it:** an MVP slice of the Admin Portal (§10) —
+tenant list, entitlement view, manual trial extension — needs to exist as soon as
+real signups do. Without it, the only way to see who signed up or fix a stuck trial
+is a direct database query, which doesn't scale past the first few customers.
+
 ---
 
-## 10. Summary
+## 10. Admin Portal (Platform Ops Console)
+
+Everything built so far is **tenant-scoped by design** — `ITenantContext`, EF Core's
+global query filters (§4), `[RequireModule]`/`[RequirePermission]` (§3.4) — a request
+always operates inside one organisation's data. The Admin Portal is the deliberate
+exception: an internal tool, used only by your own team, that needs to see and manage
+*all* organisations at once. It is not a bigger version of the tenant-facing app; it's
+a separate surface with a separate identity path and its own authorization model.
+
+### 10.1 Capability areas
+
+1. **Customer/Tenant management** — list/search all Organisations; view subscription
+   status and module entitlements (§3.2, §3.7); manually activate/deactivate a
+   module; extend or end a trial; suspend an organisation; impersonate a tenant user
+   for support (every impersonation session audit-logged, no exceptions).
+2. **Subscription & billing oversight** — Razorpay payment/invoice history (§3.8),
+   MRR/revenue view, failed-payment (`PastDue`) queue for manual follow-up, plan
+   overrides that fall outside the standard self-serve flow.
+3. **Platform analytics / data visualization** — signups over time, trial→paid
+   conversion rate, active tenants per module (which modules are actually driving
+   revenue), churn, feature usage. This is the "data visualization" piece — a
+   reporting layer over the same Platform/HR/Payroll/etc. schemas, not a new data
+   store.
+4. **Platform configuration** — manage the Module/Feature/Permission catalog (today
+   these are hardcoded string codes in application code, e.g. `"HR"`,
+   `"Employee.Create"` — an admin UI eventually needs a real catalog behind it, not
+   just code), manage plan tiers/pricing (§3.5), feature flags (§6.10).
+5. **Support & compliance tooling** — audit log viewer (`ERP.Platform.Audit`, §6),
+   data export/deletion requests.
+
+### 10.2 Architectural placement
+
+**Separate frontend app**, not a section bolted onto the customer-facing Angular SPA
+(§7). Shipping cross-tenant admin code in the same JS bundle customers download is a
+real security smell — a determined customer can read your client-side code. Reuse the
+same stack for consistency (Angular + Tailwind, §7.1) as its own deployable, e.g.
+`erp-admin`.
+
+**Separate backend surface**, not new controllers bolted onto existing ones. A new
+module, `ERP.Modules.PlatformAdmin`, following the same Domain/Application/
+Infrastructure shape as every other module (§6.2) — but its queries deliberately call
+`IgnoreQueryFilters()` against the relevant `DbContext`s to see across tenants, and
+every such query is confined to this one module. No other module is ever allowed to
+bypass the tenant filter.
+
+**Separate authorization: `[RequirePlatformStaff]`**, structurally parallel to
+`[RequireModule]`/`[RequirePermission]` (§3.4) but checking a platform-level staff
+claim, never an `OrganisationId`-scoped permission — a platform admin is not "a user
+with elevated permissions in some organisation," they're a different kind of
+principal entirely.
+
+**Separate identity: Microsoft Entra ID (workforce), not Entra External ID.** §6.6's
+Entra External ID is a CIAM product for *customer* identity (Google/Microsoft social
+login, self-serve signup). Internal staff should authenticate via your own company's
+Microsoft 365 work accounts through standard Entra ID — mixing the two up (letting a
+customer-facing signup flow reach admin surfaces) is a common and dangerous mistake.
+The same JWT Bearer mechanism (§6.6) still applies uniformly — only the issuer and
+the claim it grants (`platform_staff` vs `tid`+org roles) differ.
+
+```
+Internal staff → Microsoft 365 work account → Entra ID (workforce)
+                                                      │
+                                                      ▼
+                                          JWT with platform_staff claim
+                                                      │
+                                                      ▼
+                                    ERP.Api → [RequirePlatformStaff]
+                                                      │
+                                                      ▼
+                              ERP.Modules.PlatformAdmin (IgnoreQueryFilters)
+                                                      │
+                                                      ▼
+                        Organisations / Subscriptions / all tenant schemas (read)
+```
+
+### 10.3 What this is not
+
+Not a place for tenant business data entry (that's the tenant-facing app, §7), not a
+superset of every module's UI, and not where support staff fix a customer's payroll
+run directly — impersonation (with audit trail) exists precisely so support actions
+happen *through* the same tenant-scoped path everyone else uses, not around it.
+
+---
+
+## 11. Summary
 
 ```
                 ┌─────────────────────┐
