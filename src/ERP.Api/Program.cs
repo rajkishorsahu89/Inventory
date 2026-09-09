@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using ERP.Api;
+using ERP.Api.Middleware;
 using ERP.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Platform;
@@ -8,7 +10,8 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 // Primary auth mechanism: JWT Bearer (§6.6 of the architecture plan), uniform
@@ -53,6 +56,7 @@ if (app.Environment.IsDevelopment())
     app.MapDevTokenEndpoint(); // local-only JWT issuer so the API is testable without a real IdP
 }
 
+app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();

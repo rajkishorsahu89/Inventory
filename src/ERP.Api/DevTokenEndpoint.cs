@@ -27,7 +27,7 @@ public static class DevTokenEndpoint
                 organisationId,
                 userId,
                 moduleCode: "HR",
-                permissionCodes: ["Employee.Create", "Employee.View"],
+                permissionCodes: ["Employee.Create", "Employee.View", "Attendance.CheckIn", "Attendance.View"],
                 cancellationToken);
 
             var jwt = configuration.GetSection("Jwt");
