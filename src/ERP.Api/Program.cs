@@ -2,6 +2,7 @@ using System.Text;
 using ERP.Api;
 using ERP.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
+using ERP.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -18,6 +19,12 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        // Without this, ASP.NET Core silently remaps well-known short claim names
+        // (e.g. "tid" -> the long Microsoft "tenantid" URI) via a legacy inbound
+        // claim map, so a filter reading "tid" would never find it. Disabled so the
+        // claims a token is issued with (§6.6) are exactly what's read back.
+        options.MapInboundClaims = false;
+
         var jwt = builder.Configuration.GetSection("Jwt");
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -35,6 +42,7 @@ builder.Services.AddAuthorization();
 // Cross-cutting infrastructure (tenant resolution, §4) + module registrations.
 // ERP.Api stays a composition root — no business logic lives here (§6.1).
 builder.Services.AddErpInfrastructure();
+builder.Services.AddPlatform(builder.Configuration);
 builder.Services.AddHrModule(builder.Configuration);
 
 var app = builder.Build();

@@ -1,0 +1,25 @@
+using ERP.Platform.Authorization;
+using ERP.Platform.Entitlement;
+using ERP.Platform.Organisations;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Platform.Persistence;
+
+public class PlatformDbContext : DbContext
+{
+    public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options)
+    {
+    }
+
+    public DbSet<Organisation> Organisations => Set<Organisation>();
+    public DbSet<OrganisationModule> OrganisationModules => Set<OrganisationModule>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("platform");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
+    }
+}
