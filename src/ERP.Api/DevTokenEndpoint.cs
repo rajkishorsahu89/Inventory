@@ -36,27 +36,49 @@ public static class DevTokenEndpoint
                 ],
                 cancellationToken);
 
-            var jwt = configuration.GetSection("Jwt");
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
             var claims = new[]
             {
                 new Claim("tid", organisationId.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString())
             };
 
-            var token = new JwtSecurityToken(
-                issuer: jwt["Issuer"],
-                audience: jwt["Audience"],
-                claims: claims,
-                expires: DateTime.UtcNow.AddHours(1),
-                signingCredentials: credentials);
+            var token = IssueToken(configuration, claims);
+            return Results.Ok(new { access_token = token, tenantId = organisationId });
+        });
 
-            return Results.Ok(new { access_token = new JwtSecurityTokenHandler().WriteToken(token), tenantId = organisationId });
+        // Platform staff, not a tenant user (§10.2) — no "tid" claim, no entitlement
+        // seeding, since PlatformAdmin operates cross-tenant. Stands in for what a
+        // real deployment issues via Entra ID workforce accounts (never the
+        // customer-facing signup flow).
+        app.MapPost("/api/dev/platform-staff-token", (IConfiguration configuration) =>
+        {
+            var claims = new[]
+            {
+                new Claim("platform_staff", "true"),
+                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
+            };
+
+            var token = IssueToken(configuration, claims);
+            return Results.Ok(new { access_token = token });
         });
 
         app.MapGet("/api/dev/whoami", (ClaimsPrincipal user) =>
             Results.Ok(user.Claims.Select(c => new { c.Type, c.Value }))).RequireAuthorization();
+    }
+
+    private static string IssueToken(IConfiguration configuration, IEnumerable<Claim> claims)
+    {
+        var jwt = configuration.GetSection("Jwt");
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: jwt["Issuer"],
+            audience: jwt["Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

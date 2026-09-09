@@ -21,6 +21,8 @@
     <ProjectReference Include="..\ERP.Modules.HR.Infrastructure\ERP.Modules.HR.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Platform\ERP.Platform.csproj" />
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.PlatformAdmin.Application\ERP.Modules.PlatformAdmin.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.PlatformAdmin.Infrastructure\ERP.Modules.PlatformAdmin.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

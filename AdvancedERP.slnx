@@ -6,6 +6,8 @@
     <Project Path="src/ERP.Modules.HR.Application/ERP.Modules.HR.Application.csproj" />
     <Project Path="src/ERP.Modules.HR.Domain/ERP.Modules.HR.Domain.csproj" />
     <Project Path="src/ERP.Modules.HR.Infrastructure/ERP.Modules.HR.Infrastructure.csproj" />
+    <Project Path="src/ERP.Modules.PlatformAdmin.Application/ERP.Modules.PlatformAdmin.Application.csproj" />
+    <Project Path="src/ERP.Modules.PlatformAdmin.Infrastructure/ERP.Modules.PlatformAdmin.Infrastructure.csproj" />
     <Project Path="src/ERP.Platform/ERP.Platform.csproj" />
     <Project Path="src/ERP.Workers/ERP.Workers.csproj" />
   </Folder>

@@ -4,6 +4,7 @@ using ERP.Api;
 using ERP.Api.Middleware;
 using ERP.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
+using ERP.Modules.PlatformAdmin.Infrastructure;
 using ERP.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -46,6 +47,7 @@ builder.Services.AddAuthorization();
 // ERP.Api stays a composition root — no business logic lives here (§6.1).
 builder.Services.AddErpInfrastructure();
 builder.Services.AddPlatform(builder.Configuration);
+builder.Services.AddPlatformAdminModule();
 builder.Services.AddHrModule(builder.Configuration);
 
 var app = builder.Build();

@@ -24,4 +24,6 @@ public class OrganisationModule
         };
 
     public void Deactivate() => IsActive = false;
+
+    public void Reactivate() => IsActive = true;
 }
