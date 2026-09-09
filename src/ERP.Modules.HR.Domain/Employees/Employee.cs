@@ -10,6 +10,11 @@ public class Employee : Entity
     public DateOnly DateOfJoining { get; private set; }
     public EmployeeStatus Status { get; private set; }
 
+    // Links this record to the platform User who can log in as this employee for
+    // Employee Self Service (§9 Phase 1 / ESS). Null until an admin links an
+    // account — an Employee can exist in HR before the person ever logs in.
+    public Guid? UserId { get; private set; }
+
     private Employee()
     {
         // EF Core
@@ -43,5 +48,13 @@ public class Employee : Entity
             throw new DomainException("Employee is already offboarded.");
 
         Status = EmployeeStatus.Offboarded;
+    }
+
+    public void LinkUser(Guid userId)
+    {
+        if (UserId is not null && UserId != userId)
+            throw new DomainException("This employee is already linked to a different user account.");
+
+        UserId = userId;
     }
 }

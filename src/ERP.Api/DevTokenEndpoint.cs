@@ -29,9 +29,10 @@ public static class DevTokenEndpoint
                 moduleCode: "HR",
                 permissionCodes:
                 [
-                    "Employee.Create", "Employee.View",
+                    "Employee.Create", "Employee.View", "Employee.LinkUser",
                     "Attendance.CheckIn", "Attendance.View",
-                    "Leave.Request", "Leave.Approve", "Leave.View"
+                    "Leave.Request", "Leave.Approve", "Leave.View",
+                    "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
                 ],
                 cancellationToken);
 

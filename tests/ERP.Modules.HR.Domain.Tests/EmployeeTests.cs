@@ -40,4 +40,36 @@ public class EmployeeTests
 
         Assert.Throws<DomainException>(() => employee.Offboard());
     }
+
+    [Fact]
+    public void LinkUser_WhenUnlinked_SetsUserId()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var userId = Guid.NewGuid();
+
+        employee.LinkUser(userId);
+
+        Assert.Equal(userId, employee.UserId);
+    }
+
+    [Fact]
+    public void LinkUser_CalledAgainWithSameUserId_IsIdempotent()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var userId = Guid.NewGuid();
+        employee.LinkUser(userId);
+
+        employee.LinkUser(userId);
+
+        Assert.Equal(userId, employee.UserId);
+    }
+
+    [Fact]
+    public void LinkUser_WhenAlreadyLinkedToDifferentUser_ThrowsDomainException()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        employee.LinkUser(Guid.NewGuid());
+
+        Assert.Throws<DomainException>(() => employee.LinkUser(Guid.NewGuid()));
+    }
 }

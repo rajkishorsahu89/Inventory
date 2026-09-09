@@ -1,4 +1,4 @@
-namespace ERP.Modules.HR.Application.Employees.GetEmployees;
+namespace ERP.Modules.HR.Application.Employees;
 
 public record EmployeeDto(
     Guid Id,

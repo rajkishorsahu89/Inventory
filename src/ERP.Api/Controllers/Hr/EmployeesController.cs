@@ -1,5 +1,7 @@
+using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.HR.Application.Employees.LinkEmployeeUser;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -32,4 +34,14 @@ public class EmployeesController : ControllerBase
     [RequirePermission("Employee.View")]
     public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetEmployeesQuery(), cancellationToken));
+
+    [HttpPost("{id:guid}/link-user")]
+    [RequirePermission("Employee.LinkUser")]
+    public async Task<IActionResult> LinkUser(Guid id, LinkEmployeeUserRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new LinkEmployeeUserCommand(id, body.UserId), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record LinkEmployeeUserRequest(Guid UserId);

@@ -1,4 +1,4 @@
-using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.HR.Application.Employees;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.HR.Infrastructure.Persistence;
@@ -17,4 +17,11 @@ public class EmployeeReadService : IEmployeeReadService
             .AsNoTracking()
             .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString()))
             .ToListAsync(cancellationToken);
+
+    public async Task<EmployeeDto?> GetByUserId(Guid userId, CancellationToken cancellationToken)
+        => await _db.Employees
+            .AsNoTracking()
+            .Where(e => e.UserId == userId)
+            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString()))
+            .SingleOrDefaultAsync(cancellationToken);
 }

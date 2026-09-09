@@ -1,0 +1,114 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.Modules.HR.Application.Attendance.CheckIn;
+using ERP.Modules.HR.Application.Attendance.CheckOut;
+using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
+using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Employees.GetMyProfile;
+using ERP.Modules.HR.Application.Leave.CancelLeave;
+using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
+using ERP.Modules.HR.Application.Leave.RequestLeave;
+using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.Leave;
+using ERP.Platform.Authorization;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ERP.Api.Controllers.Hr;
+
+// Employee Self Service (§9 Phase 1 / §2 HRMS taxonomy). Every action resolves the
+// caller's own EmployeeId server-side via GetMyProfileQuery — never from a
+// client-supplied id — and reuses the exact same Attendance/Leave commands the HR
+// admin controllers use, just with a server-resolved (not client-supplied) target.
+[ApiController]
+[Route("api/ess/me")]
+[Authorize]
+[RequireModule("HR")]
+public class EssController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public EssController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    private async Task<EmployeeDto> ResolveMe(CancellationToken cancellationToken)
+        => await _mediator.Send(new GetMyProfileQuery(), cancellationToken)
+            ?? throw new DomainException("No employee record is linked to your account yet.");
+
+    [HttpGet]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<EmployeeDto>> GetMyProfile(CancellationToken cancellationToken)
+        => Ok(await ResolveMe(cancellationToken));
+
+    [HttpGet("attendance")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<AttendanceRecordDto>>> GetMyAttendance(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetAttendanceForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("attendance/check-in")]
+    [RequirePermission("ESS.CheckIn")]
+    public async Task<ActionResult<Guid>> CheckIn(CheckInRequest body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new CheckInCommand(me.Id, body.Source), cancellationToken));
+    }
+
+    [HttpPost("attendance/check-out")]
+    [RequirePermission("ESS.CheckIn")]
+    public async Task<IActionResult> CheckOut(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var history = await _mediator.Send(new GetAttendanceForEmployeeQuery(me.Id), cancellationToken);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var openRecord = history.FirstOrDefault(a => a.Date == today && a.CheckOutAt is null)
+            ?? throw new DomainException("No open check-in found for today.");
+
+        await _mediator.Send(new CheckOutCommand(openRecord.Id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("leave")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetMyLeave(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetLeaveRequestsForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("leave")]
+    [RequirePermission("ESS.RequestLeave")]
+    public async Task<ActionResult<Guid>> RequestLeave(RequestLeaveBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new RequestLeaveCommand(me.Id, body.LeaveType, body.StartDate, body.EndDate, body.Reason);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    [HttpPost("leave/{id:guid}/cancel")]
+    [RequirePermission("ESS.RequestLeave")]
+    public async Task<IActionResult> CancelLeave(Guid id, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+
+        // Ownership check: GetLeaveRequestsForEmployeeQuery is already scoped to
+        // "me", so confirming the id is in that list is enough to prove it's mine
+        // before cancelling — an employee must never be able to cancel someone
+        // else's request just by guessing its id.
+        var myLeave = await _mediator.Send(new GetLeaveRequestsForEmployeeQuery(me.Id), cancellationToken);
+        if (myLeave.All(l => l.Id != id))
+            throw new DomainException("You can only cancel your own leave requests.");
+
+        await _mediator.Send(new CancelLeaveCommand(id), cancellationToken);
+        return NoContent();
+    }
+}
+
+public record CheckInRequest(AttendanceSource Source);
+
+public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);

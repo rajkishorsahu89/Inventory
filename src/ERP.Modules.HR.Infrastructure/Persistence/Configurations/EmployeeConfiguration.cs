@@ -17,5 +17,11 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(e => new { e.TenantId, e.Email }).IsUnique();
+
+        // One user account maps to at most one employee record per tenant; filtered
+        // so multiple employees can still have a null (unlinked) UserId.
+        builder.HasIndex(e => new { e.TenantId, e.UserId })
+            .IsUnique()
+            .HasFilter("[UserId] IS NOT NULL");
     }
 }
