@@ -1,0 +1,73 @@
+<div class="mx-auto max-w-4xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Employees</h1>
+      <p class="mt-1 text-sm text-fg-muted">Employee.Create / Employee.View / Employee.LinkUser (§3.4)</p>
+    </div>
+    <app-button (click)="dialogOpen.set(true)">+ Add employee</app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <p class="p-6 text-sm text-fg-muted">Loading…</p>
+    } @else if (employees().length === 0) {
+      <p class="p-6 text-sm text-fg-muted">No employees yet.</p>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+            <th class="px-5 py-3 font-medium">Email</th>
+            <th class="px-5 py-3 font-medium">Joined</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (employee of employees(); track employee.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 text-fg">{{ employee.firstName }} {{ employee.lastName }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ employee.email }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ employee.dateOfJoining }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="employee.status === 'Active' ? 'success' : 'neutral'">{{ employee.status }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                <button
+                  type="button"
+                  (click)="linkToMe(employee)"
+                  [disabled]="linkingId() === employee.id"
+                  class="text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  Link to my account
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+
+  @if (linkMessage()) {
+    <p class="mt-3 text-sm text-success">{{ linkMessage() }}</p>
+  }
+</div>
+
+<app-dialog [open]="dialogOpen()" title="Add employee" (close)="dialogOpen.set(false)">
+  <form (ngSubmit)="createEmployee()" class="space-y-4">
+    <app-input label="First name" [(ngModel)]="form.firstName" name="firstName" />
+    <app-input label="Last name" [(ngModel)]="form.lastName" name="lastName" />
+    <app-input label="Email" type="email" [(ngModel)]="form.email" name="email" />
+    <app-input label="Date of joining" type="date" [(ngModel)]="form.dateOfJoining" name="dateOfJoining" />
+
+    @if (createError()) {
+      <p class="text-sm text-danger">{{ createError() }}</p>
+    }
+
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" type="button" (click)="dialogOpen.set(false)">Cancel</app-button>
+      <app-button type="submit" [loading]="creating()">Create</app-button>
+    </div>
+  </form>
+</app-dialog>

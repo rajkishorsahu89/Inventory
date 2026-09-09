@@ -1,0 +1,19 @@
+@if (open()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40" (click)="close.emit()"></div>
+    <div class="relative w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-base font-semibold text-fg">{{ title() }}</h2>
+        <button
+          type="button"
+          (click)="close.emit()"
+          class="rounded-md p-1 text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <ng-content />
+    </div>
+  </div>
+}

@@ -1,0 +1,23 @@
+<div class="mx-auto max-w-3xl">
+  <h1 class="text-xl font-semibold text-fg">Welcome back, {{ auth.organisationName() }}</h1>
+  <p class="mt-1 text-sm text-fg-muted">HRMS Enterprise trial active.</p>
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <a routerLink="/hr/employees">
+      <app-card>
+        <div class="p-5">
+          <h2 class="text-sm font-semibold text-fg">Employees</h2>
+          <p class="mt-1 text-sm text-fg-muted">Add employees and link accounts for self service.</p>
+        </div>
+      </app-card>
+    </a>
+    <a routerLink="/my-workspace">
+      <app-card>
+        <div class="p-5">
+          <h2 class="text-sm font-semibold text-fg">My Workspace</h2>
+          <p class="mt-1 text-sm text-fg-muted">Check in, request leave, view your own records.</p>
+        </div>
+      </app-card>
+    </a>
+  </div>
+</div>

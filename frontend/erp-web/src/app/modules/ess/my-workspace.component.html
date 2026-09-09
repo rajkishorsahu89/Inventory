@@ -1,0 +1,119 @@
+<div class="mx-auto max-w-3xl space-y-6">
+  <div>
+    <h1 class="text-xl font-semibold text-fg">My Workspace</h1>
+    <p class="mt-1 text-sm text-fg-muted">ESS.View / ESS.CheckIn / ESS.RequestLeave — resolved from your own login (§ESS)</p>
+  </div>
+
+  @if (loading()) {
+    <p class="text-sm text-fg-muted">Loading…</p>
+  } @else if (!profile()) {
+    <app-card>
+      <div class="p-6 text-sm text-fg-muted">
+        No employee record is linked to your account yet. Go to
+        <a routerLink="/hr/employees" class="text-primary hover:underline">Employees</a>,
+        create one for yourself, and click "Link to my account".
+      </div>
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="flex items-center justify-between p-5">
+        <div>
+          <p class="text-sm font-semibold text-fg">{{ profile()!.firstName }} {{ profile()!.lastName }}</p>
+          <p class="text-sm text-fg-muted">{{ profile()!.email }}</p>
+        </div>
+        <app-badge [tone]="profile()!.status === 'Active' ? 'success' : 'neutral'">{{ profile()!.status }}</app-badge>
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="flex items-center justify-between p-5">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Today's attendance</h2>
+          @if (todayRecord(); as record) {
+            <p class="mt-1 text-sm text-fg-muted">
+              Checked in {{ record.checkInAt | date: 'shortTime' }}
+              @if (record.checkOutAt) {
+                · checked out {{ record.checkOutAt | date: 'shortTime' }}
+              }
+            </p>
+          } @else {
+            <p class="mt-1 text-sm text-fg-muted">Not checked in yet.</p>
+          }
+        </div>
+        @if (!todayRecord()) {
+          <app-button [loading]="attendanceBusy()" (click)="checkIn()">Check in</app-button>
+        } @else if (!todayRecord()!.checkOutAt) {
+          <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
+        } @else {
+          <app-badge tone="success">Done for today</app-badge>
+        }
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="p-5">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>
+        <form (ngSubmit)="submitLeave()" class="grid gap-4 sm:grid-cols-2">
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-medium text-fg">Leave type</span>
+            <select
+              [(ngModel)]="leaveForm.leaveType"
+              name="leaveType"
+              class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="Sick">Sick</option>
+              <option value="Casual">Casual</option>
+              <option value="Earned">Earned</option>
+            </select>
+          </label>
+          <div></div>
+          <app-input label="Start date" type="date" [(ngModel)]="leaveForm.startDate" name="startDate" />
+          <app-input label="End date" type="date" [(ngModel)]="leaveForm.endDate" name="endDate" />
+          <div class="sm:col-span-2">
+            <app-input label="Reason" [(ngModel)]="leaveForm.reason" name="reason" placeholder="Brief reason" />
+          </div>
+
+          @if (leaveError()) {
+            <p class="text-sm text-danger sm:col-span-2">{{ leaveError() }}</p>
+          }
+
+          <div class="sm:col-span-2">
+            <app-button type="submit" [loading]="leaveSubmitting()">Submit request</app-button>
+          </div>
+        </form>
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="p-5">
+        <h2 class="mb-4 text-sm font-semibold text-fg">My leave requests</h2>
+        @if (leave().length === 0) {
+          <p class="text-sm text-fg-muted">No leave requests yet.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (item of leave(); track item.id) {
+              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p class="text-sm text-fg">{{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}</p>
+                  <p class="text-xs text-fg-muted">{{ item.reason }}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                  @if (item.status === 'Pending') {
+                    <button
+                      type="button"
+                      (click)="cancelLeave(item)"
+                      class="text-xs font-medium text-danger hover:underline"
+                    >
+                      Cancel
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>

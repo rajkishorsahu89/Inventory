@@ -43,6 +43,18 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// Dev-only CORS for the Angular dev server (§7) — API and frontend run on
+// different ports/origins locally. Tighten to the real frontend origin(s) before
+// any non-local deployment; never open this up with AllowAnyOrigin in production.
+const string DevCorsPolicy = "DevCors";
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(DevCorsPolicy, policy =>
+        policy.WithOrigins("http://localhost:4200")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
+
 // Cross-cutting infrastructure (tenant resolution, §4) + module registrations.
 // ERP.Api stays a composition root — no business logic lives here (§6.1).
 builder.Services.AddErpInfrastructure();
@@ -62,6 +74,10 @@ if (app.Environment.IsDevelopment())
 
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+    app.UseCors(DevCorsPolicy);
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
