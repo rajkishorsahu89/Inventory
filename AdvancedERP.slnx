@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ERP.Api/ERP.Api.csproj" />
+    <Project Path="src/ERP.BuildingBlocks/ERP.BuildingBlocks.csproj" />
+    <Project Path="src/ERP.Infrastructure/ERP.Infrastructure.csproj" />
+    <Project Path="src/ERP.Modules.HR.Application/ERP.Modules.HR.Application.csproj" />
+    <Project Path="src/ERP.Modules.HR.Domain/ERP.Modules.HR.Domain.csproj" />
+    <Project Path="src/ERP.Modules.HR.Infrastructure/ERP.Modules.HR.Infrastructure.csproj" />
+    <Project Path="src/ERP.Platform/ERP.Platform.csproj" />
+    <Project Path="src/ERP.Workers/ERP.Workers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ERP.Architecture.Tests/ERP.Architecture.Tests.csproj" />
+    <Project Path="tests/ERP.Modules.HR.Domain.Tests/ERP.Modules.HR.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
