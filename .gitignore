@@ -14,6 +14,9 @@ obj/
 [Tt]est[Rr]esult*/
 *.trx
 
+## Local smoke-test process logs (api-out.log, worker-err.log, etc.)
+*.log
+
 ## Local secrets — never commit real connection strings/signing keys
 appsettings.*.local.json
 secrets.json

@@ -14,5 +14,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/ERP.Architecture.Tests/ERP.Architecture.Tests.csproj" />
     <Project Path="tests/ERP.Modules.HR.Domain.Tests/ERP.Modules.HR.Domain.Tests.csproj" />
+    <Project Path="tests/ERP.Platform.Tests/ERP.Platform.Tests.csproj" />
   </Folder>
 </Solution>

@@ -52,6 +52,8 @@ builder.Services.AddHrModule(builder.Configuration);
 
 var app = builder.Build();
 
+app.MapSignupEndpoint(); // real signup path (§3.7) — always available, not dev-gated
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

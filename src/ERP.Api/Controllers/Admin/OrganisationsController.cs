@@ -1,7 +1,9 @@
 using ERP.Modules.PlatformAdmin.Application.Organisations;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ActivateModule;
 using ERP.Modules.PlatformAdmin.Application.Organisations.DeactivateModule;
+using ERP.Modules.PlatformAdmin.Application.Organisations.ExtendTrial;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationEntitlements;
+using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationSubscription;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ListOrganisations;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -47,4 +49,20 @@ public class OrganisationsController : ControllerBase
         await _mediator.Send(new DeactivateModuleCommand(id, moduleCode), cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("{id:guid}/subscription")]
+    public async Task<ActionResult<SubscriptionDto>> GetSubscription(Guid id, CancellationToken cancellationToken)
+    {
+        var subscription = await _mediator.Send(new GetOrganisationSubscriptionQuery(id), cancellationToken);
+        return subscription is null ? NotFound() : Ok(subscription);
+    }
+
+    [HttpPost("{id:guid}/subscription/extend-trial")]
+    public async Task<IActionResult> ExtendTrial(Guid id, ExtendTrialRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ExtendTrialCommand(id, body.AdditionalDays), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record ExtendTrialRequest(int AdditionalDays);

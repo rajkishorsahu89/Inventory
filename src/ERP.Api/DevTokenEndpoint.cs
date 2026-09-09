@@ -1,40 +1,29 @@
 using System.Security.Claims;
-using System.Text;
-using ERP.Platform.Entitlement;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
+using ERP.Platform.Subscriptions;
 
 namespace ERP.Api;
 
-// Development-only convenience: issues a JWT signed with the local dev key, and
-// seeds the tenant/user with HR module + Employee permissions so the token is
-// immediately usable — no real Entra External ID tenant or manual DB seeding
-// required. Never exposed outside Development (see Program.cs).
+// Development-only convenience: issues a JWT signed with the local dev key so the
+// API can be exercised without a real Entra External ID tenant configured. Signup
+// itself (SubscriptionService.SignUp — Organisation, trial, module activation,
+// Admin role, §3.7) is the same real path /api/signup uses; only the identity
+// generation and token issuance here are a stand-in for a real IdP.
 public static class DevTokenEndpoint
 {
+    private const string DefaultPlanCode = "HRMS_ENTERPRISE";
+
     public static void MapDevTokenEndpoint(this WebApplication app)
     {
         app.MapPost("/api/dev/token", async (
             IConfiguration configuration,
-            DevTenantSeeder seeder,
+            SubscriptionService subscriptionService,
             Guid? tenantId,
             CancellationToken cancellationToken) =>
         {
             var organisationId = tenantId ?? Guid.NewGuid();
             var userId = Guid.NewGuid();
 
-            await seeder.EnsureDevTenant(
-                organisationId,
-                userId,
-                moduleCode: "HR",
-                permissionCodes:
-                [
-                    "Employee.Create", "Employee.View", "Employee.LinkUser",
-                    "Attendance.CheckIn", "Attendance.View",
-                    "Leave.Request", "Leave.Approve", "Leave.View",
-                    "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
-                ],
-                cancellationToken);
+            await subscriptionService.SignUp(organisationId, userId, "Dev Organisation", DefaultPlanCode, cancellationToken);
 
             var claims = new[]
             {
@@ -42,7 +31,7 @@ public static class DevTokenEndpoint
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString())
             };
 
-            var token = IssueToken(configuration, claims);
+            var token = JwtTokenIssuer.Issue(configuration, claims);
             return Results.Ok(new { access_token = token, tenantId = organisationId });
         });
 
@@ -58,27 +47,11 @@ public static class DevTokenEndpoint
                 new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
             };
 
-            var token = IssueToken(configuration, claims);
+            var token = JwtTokenIssuer.Issue(configuration, claims);
             return Results.Ok(new { access_token = token });
         });
 
         app.MapGet("/api/dev/whoami", (ClaimsPrincipal user) =>
             Results.Ok(user.Claims.Select(c => new { c.Type, c.Value }))).RequireAuthorization();
-    }
-
-    private static string IssueToken(IConfiguration configuration, IEnumerable<Claim> claims)
-    {
-        var jwt = configuration.GetSection("Jwt");
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: jwt["Issuer"],
-            audience: jwt["Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddHours(1),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

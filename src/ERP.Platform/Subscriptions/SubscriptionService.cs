@@ -1,0 +1,86 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.Platform.Authorization;
+using ERP.Platform.Entitlement;
+using ERP.Platform.Organisations;
+using ERP.Platform.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Platform.Subscriptions;
+
+// §3.7: signup creates the Organisation, starts a 14-day trial, activates the
+// selected plan's modules, and grants an Admin role — no payment method required.
+// Supersedes what used to be ad-hoc in DevTenantSeeder; the dev token endpoint now
+// calls this same path instead of duplicating it.
+public class SubscriptionService
+{
+    private const int TrialDays = 14;
+
+    private readonly PlatformDbContext _db;
+
+    public SubscriptionService(PlatformDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task SignUp(Guid organisationId, Guid adminUserId, string organisationName, string planCode, CancellationToken cancellationToken)
+    {
+        var alreadyExists = await _db.Organisations.AnyAsync(o => o.Id == organisationId, cancellationToken);
+        if (alreadyExists)
+            return; // idempotent — signup already happened for this org
+
+        var plan = PlanCatalog.Get(planCode);
+
+        _db.Organisations.Add(Organisation.CreateWithId(organisationId, organisationName));
+        _db.OrganisationSubscriptions.Add(OrganisationSubscription.StartTrial(organisationId, planCode, TrialDays));
+
+        foreach (var moduleCode in plan.ModuleCodes)
+            _db.OrganisationModules.Add(OrganisationModule.Activate(organisationId, moduleCode));
+
+        var adminRole = Role.Create(organisationId, "Admin");
+        foreach (var permission in plan.PermissionCodes)
+            adminRole.Grant(permission);
+        _db.Roles.Add(adminRole);
+        _db.UserRoles.Add(UserRole.Assign(adminUserId, adminRole.Id, organisationId));
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    // Called by TrialExpiryWorker (ERP.Workers). Returns how many were expired, for
+    // the worker's own logging — not a domain concept, just operational visibility.
+    public async Task<int> ExpireDueTrials(CancellationToken cancellationToken)
+    {
+        var due = await _db.OrganisationSubscriptions
+            .Where(s => s.Status == SubscriptionStatus.Trial && s.TrialEndsAt <= DateTime.UtcNow)
+            .ToListAsync(cancellationToken);
+
+        foreach (var subscription in due)
+        {
+            subscription.Expire();
+
+            var modules = await _db.OrganisationModules
+                .Where(m => m.OrganisationId == subscription.OrganisationId && m.IsActive)
+                .ToListAsync(cancellationToken);
+
+            foreach (var module in modules)
+                module.Deactivate();
+        }
+
+        if (due.Count > 0)
+            await _db.SaveChangesAsync(cancellationToken);
+
+        return due.Count;
+    }
+
+    public async Task ExtendTrial(Guid organisationId, int additionalDays, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        subscription.ExtendTrial(additionalDays);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<OrganisationSubscription?> GetSubscription(Guid organisationId, CancellationToken cancellationToken)
+        => _db.OrganisationSubscriptions.AsNoTracking().SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken);
+}

@@ -162,6 +162,44 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("Organisations", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Subscriptions.OrganisationSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ConvertedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PlanCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("TrialEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganisationId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "TrialEndsAt");
+
+                    b.ToTable("OrganisationSubscriptions", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Authorization.RolePermission", b =>
                 {
                     b.HasOne("ERP.Platform.Authorization.Role", null)

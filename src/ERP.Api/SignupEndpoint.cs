@@ -1,0 +1,39 @@
+using System.Security.Claims;
+using ERP.Platform.Subscriptions;
+
+namespace ERP.Api;
+
+// §3.7: real self-serve signup — Organisation + 14-day trial + the selected plan's
+// modules + an Admin role, no payment method required. Unauthenticated by design
+// (a new customer has no token yet). The generated OrganisationId/AdminUserId here
+// stand in for what a real identity provider would return after account creation
+// (Entra External ID, §6.6 — deferred); the business logic itself (SubscriptionService
+// .SignUp) is real, not a dev-only stub.
+public static class SignupEndpoint
+{
+    public static void MapSignupEndpoint(this WebApplication app)
+    {
+        app.MapPost("/api/signup", async (
+            IConfiguration configuration,
+            SubscriptionService subscriptionService,
+            SignUpRequest request,
+            CancellationToken cancellationToken) =>
+        {
+            var organisationId = Guid.NewGuid();
+            var adminUserId = Guid.NewGuid();
+
+            await subscriptionService.SignUp(organisationId, adminUserId, request.OrganisationName, request.PlanCode, cancellationToken);
+
+            var claims = new[]
+            {
+                new Claim("tid", organisationId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, adminUserId.ToString())
+            };
+
+            var token = JwtTokenIssuer.Issue(configuration, claims);
+            return Results.Ok(new { access_token = token, organisationId });
+        });
+    }
+}
+
+public record SignUpRequest(string OrganisationName, string PlanCode);
