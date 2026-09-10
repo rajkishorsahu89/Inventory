@@ -74,6 +74,32 @@ public class TotpServiceTests
         Assert.False(TotpService.ValidateCode(secret, codeForOtherSecret));
     }
 
+    [Fact]
+    public void GenerateBackupCode_ReturnsHyphenatedTenCharacterCode()
+    {
+        var code = TotpService.GenerateBackupCode();
+
+        Assert.Matches("^[A-Z2-9]{5}-[A-Z2-9]{5}$", code);
+    }
+
+    [Fact]
+    public void GenerateBackupCode_ReturnsDifferentValuesEachTime()
+    {
+        var first = TotpService.GenerateBackupCode();
+        var second = TotpService.GenerateBackupCode();
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Theory]
+    [InlineData("ABCDE-FGHJK", "ABCDEFGHJK")]
+    [InlineData("abcde-fghjk", "ABCDEFGHJK")]
+    [InlineData(" ABCDEFGHJK ", "ABCDEFGHJK")]
+    public void NormalizeBackupCode_StripsHyphensWhitespaceAndCase(string input, string expected)
+    {
+        Assert.Equal(expected, TotpService.NormalizeBackupCode(input));
+    }
+
     // Brute-forces the current code for a secret by trying every value until
     // ValidateCode agrees — TotpService intentionally doesn't expose the raw
     // "compute code for right now" step outside itself (only Validate, which is all

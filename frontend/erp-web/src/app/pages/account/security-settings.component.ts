@@ -9,7 +9,14 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
 
-type MfaViewState = 'loading' | 'disabled' | 'enrolling' | 'enabled' | 'disabling';
+type MfaViewState =
+  | 'loading'
+  | 'disabled'
+  | 'enrolling'
+  | 'backupCodes'
+  | 'enabled'
+  | 'disabling'
+  | 'regenerating';
 
 @Component({
   selector: 'app-security-settings',
@@ -29,8 +36,14 @@ export class SecuritySettingsComponent implements OnInit {
   confirmCode = '';
   confirming = signal(false);
 
+  backupCodes = signal<string[]>([]);
+  private backupCodesFromRegenerate = false;
+
   disablePassword = '';
   disabling = signal(false);
+
+  regeneratePassword = '';
+  regenerating = signal(false);
 
   async ngOnInit(): Promise<void> {
     const status = await this.mfaService.getStatus();
@@ -55,16 +68,27 @@ export class SecuritySettingsComponent implements OnInit {
   async confirmEnroll(): Promise<void> {
     this.confirming.set(true);
     try {
-      await this.mfaService.confirm(this.confirmCode);
-      this.state.set('enabled');
+      const { backupCodes } = await this.mfaService.confirm(this.confirmCode);
+      this.backupCodes.set(backupCodes);
+      this.backupCodesFromRegenerate = false;
       this.enrollment.set(null);
       this.confirmCode = '';
-      this.toast.success('MFA enabled — you\'ll be asked for a code the next time you sign in.');
+      this.state.set('backupCodes');
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Invalid code — try again.');
     } finally {
       this.confirming.set(false);
     }
+  }
+
+  acknowledgeBackupCodes(): void {
+    this.backupCodes.set([]);
+    this.state.set('enabled');
+    this.toast.success(
+      this.backupCodesFromRegenerate
+        ? 'New backup codes saved — the old ones no longer work.'
+        : 'MFA enabled — you\'ll be asked for a code the next time you sign in.',
+    );
   }
 
   startDisable(): void {
@@ -87,6 +111,30 @@ export class SecuritySettingsComponent implements OnInit {
       this.toast.error(this.extractErrorMessage(err) ?? 'Incorrect password.');
     } finally {
       this.disabling.set(false);
+    }
+  }
+
+  startRegenerate(): void {
+    this.state.set('regenerating');
+  }
+
+  cancelRegenerate(): void {
+    this.regeneratePassword = '';
+    this.state.set('enabled');
+  }
+
+  async confirmRegenerate(): Promise<void> {
+    this.regenerating.set(true);
+    try {
+      const { backupCodes } = await this.mfaService.regenerateBackupCodes(this.regeneratePassword);
+      this.backupCodes.set(backupCodes);
+      this.backupCodesFromRegenerate = true;
+      this.regeneratePassword = '';
+      this.state.set('backupCodes');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Incorrect password.');
+    } finally {
+      this.regenerating.set(false);
     }
   }
 

@@ -23,6 +23,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PlatformAuditLog> PlatformAuditLog => Set<PlatformAuditLog>();
     public DbSet<OrganisationSubscription> OrganisationSubscriptions => Set<OrganisationSubscription>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<MfaBackupCode> MfaBackupCodes => Set<MfaBackupCode>();
     public DbSet<PlatformStaffUser> PlatformStaffUsers => Set<PlatformStaffUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -16,7 +16,8 @@ namespace ERP.Api;
 // returns 200 with { mfaRequired: true } (not a failure — the password was right,
 // there's just one more step) so the form can prompt for a code without the app's
 // generic 401 handling kicking in; the client then resubmits the same
-// email+password plus the code. A present-but-wrong code fails the same way a
+// email+password plus the code — a live TOTP code or an unused backup code both
+// work (IUserService.VerifyMfaCode). A present-but-wrong code fails the same way a
 // wrong password does (generic 401), which is deliberate: it's the same "you
 // didn't fully prove who you are" outcome from the client's point of view.
 public static class LoginEndpoint
@@ -39,7 +40,7 @@ public static class LoginEndpoint
                 if (string.IsNullOrWhiteSpace(request.Code))
                     return Results.Ok(new { mfaRequired = true });
 
-                if (user.MfaSecret is null || !TotpService.ValidateCode(user.MfaSecret, request.Code))
+                if (!await userService.VerifyMfaCode(user, request.Code, cancellationToken))
                     return Results.Json(new { error = "Invalid authentication code." }, statusCode: StatusCodes.Status401Unauthorized);
             }
 

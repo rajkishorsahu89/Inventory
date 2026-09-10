@@ -12,6 +12,10 @@ export interface MfaEnrollment {
   otpAuthUri: string;
 }
 
+export interface MfaBackupCodes {
+  backupCodes: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class MfaService {
   private readonly http = inject(HttpClient);
@@ -25,11 +29,16 @@ export class MfaService {
     return firstValueFrom(this.http.post<MfaEnrollment>(`${this.baseUrl}/enroll`, {}));
   }
 
-  confirm(code: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/confirm`, { code }));
+  // Returns the one-time backup codes — the only moment they're ever visible.
+  confirm(code: string): Promise<MfaBackupCodes> {
+    return firstValueFrom(this.http.post<MfaBackupCodes>(`${this.baseUrl}/confirm`, { code }));
   }
 
   disable(password: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/disable`, { password }));
+  }
+
+  regenerateBackupCodes(password: string): Promise<MfaBackupCodes> {
+    return firstValueFrom(this.http.post<MfaBackupCodes>(`${this.baseUrl}/backup-codes/regenerate`, { password }));
   }
 }

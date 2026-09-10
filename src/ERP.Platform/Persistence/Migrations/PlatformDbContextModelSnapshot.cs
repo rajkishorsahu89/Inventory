@@ -239,6 +239,36 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("OrganisationSubscriptions", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Users.MfaBackupCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Used");
+
+                    b.ToTable("MfaBackupCodes", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Users.User", b =>
                 {
                     b.Property<Guid>("Id")

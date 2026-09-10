@@ -46,10 +46,28 @@
           </div>
         }
 
+        @if (state() === 'backupCodes') {
+          <div class="mt-4 space-y-3 rounded-lg border border-border p-4">
+            <p class="text-sm text-fg">
+              Save these backup codes somewhere safe. Each one can be used once, in place of a 6-digit code, if you
+              lose access to your authenticator app — they won't be shown again.
+            </p>
+            <div class="grid grid-cols-2 gap-2 rounded-md bg-surface-hover p-3 font-mono text-sm text-fg">
+              @for (code of backupCodes(); track code) {
+                <span>{{ code }}</span>
+              }
+            </div>
+            <app-button (click)="acknowledgeBackupCodes()">I've saved these codes</app-button>
+          </div>
+        }
+
         @if (state() === 'enabled') {
           <div class="mt-4 flex items-center justify-between rounded-lg border border-border px-4 py-3">
             <span class="text-sm text-success">Enabled</span>
-            <app-button variant="secondary" (click)="startDisable()">Disable</app-button>
+            <div class="flex gap-2">
+              <app-button variant="secondary" (click)="startRegenerate()">New backup codes</app-button>
+              <app-button variant="secondary" (click)="startDisable()">Disable</app-button>
+            </div>
           </div>
         }
 
@@ -62,6 +80,21 @@
               </div>
               <app-button variant="secondary" (click)="cancelDisable()">Cancel</app-button>
               <app-button [loading]="disabling()" [disabled]="!disablePassword" (click)="confirmDisable()">Disable</app-button>
+            </div>
+          </div>
+        }
+
+        @if (state() === 'regenerating') {
+          <div class="mt-4 space-y-3 rounded-lg border border-border p-4">
+            <p class="text-sm text-fg-muted">
+              Enter your password to generate new backup codes. Your current codes will stop working.
+            </p>
+            <div class="flex items-end gap-3">
+              <div class="w-56">
+                <app-input label="Password" type="password" [(ngModel)]="regeneratePassword" name="regeneratePassword" placeholder="••••••••" />
+              </div>
+              <app-button variant="secondary" (click)="cancelRegenerate()">Cancel</app-button>
+              <app-button [loading]="regenerating()" [disabled]="!regeneratePassword" (click)="confirmRegenerate()">Generate</app-button>
             </div>
           </div>
         }

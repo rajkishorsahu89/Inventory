@@ -19,6 +19,29 @@ public static class TotpService
     public static string GenerateSecret()
         => Base32Encode(RandomNumberGenerator.GetBytes(SecretBytes));
 
+    // Recovery codes shown once alongside enrollment (see MfaBackupCode) — a
+    // separate alphabet from Base32Alphabet's TOTP-secret use, deliberately
+    // excluding visually-ambiguous characters (0/O, 1/I/L) since a human has to
+    // read and type these back accurately, unlike a secret scanned by an app.
+    private const string BackupCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private const int BackupCodeLength = 10;
+
+    public static string GenerateBackupCode()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(BackupCodeLength);
+        var chars = new char[BackupCodeLength];
+        for (var i = 0; i < BackupCodeLength; i++)
+            chars[i] = BackupCodeAlphabet[bytes[i] % BackupCodeAlphabet.Length];
+
+        return $"{new string(chars, 0, 5)}-{new string(chars, 5, 5)}";
+    }
+
+    // A user may type a backup code back without the hyphen or in lowercase —
+    // normalize before hashing (at issue time) and before comparing (at verify
+    // time) so both sides agree regardless of how it was entered.
+    public static string NormalizeBackupCode(string code)
+        => code.Replace("-", "").Trim().ToUpperInvariant();
+
     public static string GenerateOtpAuthUri(string email, string secret, string issuer = "AdvancedERP")
         => $"otpauth://totp/{Uri.EscapeDataString(issuer)}:{Uri.EscapeDataString(email)}" +
            $"?secret={secret}&issuer={Uri.EscapeDataString(issuer)}&digits={Digits}&period={StepSeconds}";

@@ -68,17 +68,18 @@ public class UserService : IUserService
         return (secret, TotpService.GenerateOtpAuthUri(user.Email, secret));
     }
 
-    public async Task<bool> ConfirmMfa(Guid userId, string code, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>?> ConfirmMfa(Guid userId, string code, CancellationToken cancellationToken)
     {
         var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
             ?? throw new DomainException("User not found.");
 
         if (user.MfaSecret is null || !TotpService.ValidateCode(user.MfaSecret, code))
-            return false;
+            return null;
 
         user.ConfirmMfaEnrollment();
+        var codes = IssueBackupCodes(userId);
         await _db.SaveChangesAsync(cancellationToken);
-        return true;
+        return codes;
     }
 
     public async Task<bool> DisableMfa(Guid userId, string password, CancellationToken cancellationToken)
@@ -90,7 +91,68 @@ public class UserService : IUserService
             return false;
 
         user.DisableMfa();
+        await RemoveBackupCodes(userId, cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<IReadOnlyList<string>> RegenerateBackupCodes(Guid userId, string password, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        if (!user.MfaEnabled)
+            throw new DomainException("MFA is not enabled on this account.");
+
+        if (!VerifyPassword(user, password))
+            throw new DomainException("Incorrect password.");
+
+        await RemoveBackupCodes(userId, cancellationToken);
+        var codes = IssueBackupCodes(userId);
+        await _db.SaveChangesAsync(cancellationToken);
+        return codes;
+    }
+
+    public async Task<bool> VerifyMfaCode(User user, string code, CancellationToken cancellationToken)
+    {
+        if (user.MfaSecret is not null && TotpService.ValidateCode(user.MfaSecret, code))
+            return true;
+
+        // Small set per user (at most 10, see IssueBackupCodes) — cheap to load and
+        // check in memory, and unavoidable since each hash has its own salt so there
+        // is no way to look one up directly by the plaintext code.
+        var unusedCodes = await _db.MfaBackupCodes
+            .Where(c => c.UserId == user.Id && !c.Used)
+            .ToListAsync(cancellationToken);
+
+        var normalizedCode = TotpService.NormalizeBackupCode(code);
+        var match = unusedCodes.FirstOrDefault(c => PasswordHasher.Verify(normalizedCode, c.CodeHash));
+        if (match is null)
+            return false;
+
+        match.MarkUsed();
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private const int BackupCodeCount = 10;
+
+    private List<string> IssueBackupCodes(Guid userId)
+    {
+        var codes = new List<string>(BackupCodeCount);
+        for (var i = 0; i < BackupCodeCount; i++)
+        {
+            var code = TotpService.GenerateBackupCode();
+            codes.Add(code);
+            _db.MfaBackupCodes.Add(MfaBackupCode.Create(userId, PasswordHasher.Hash(TotpService.NormalizeBackupCode(code))));
+        }
+
+        return codes;
+    }
+
+    private async Task RemoveBackupCodes(Guid userId, CancellationToken cancellationToken)
+    {
+        var existing = await _db.MfaBackupCodes.Where(c => c.UserId == userId).ToListAsync(cancellationToken);
+        _db.MfaBackupCodes.RemoveRange(existing);
     }
 }

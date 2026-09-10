@@ -42,21 +42,31 @@ public class MeController : ControllerBase
     }
 
     [HttpPost("confirm")]
-    public async Task<IActionResult> Confirm(MfaConfirmRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<MfaBackupCodesResponse>> Confirm(MfaConfirmRequest request, CancellationToken cancellationToken)
     {
-        var confirmed = await _userService.ConfirmMfa(_currentUserContext.UserId, request.Code, cancellationToken);
-        return confirmed ? NoContent() : BadRequest(new { error = "Invalid code." });
+        var codes = await _userService.ConfirmMfa(_currentUserContext.UserId, request.Code, cancellationToken);
+        return codes is null ? BadRequest(new { error = "Invalid code." }) : Ok(new MfaBackupCodesResponse(codes));
     }
 
     [HttpPost("disable")]
-    public async Task<IActionResult> Disable(MfaDisableRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Disable(MfaPasswordRequest request, CancellationToken cancellationToken)
     {
         var disabled = await _userService.DisableMfa(_currentUserContext.UserId, request.Password, cancellationToken);
         return disabled ? NoContent() : Unauthorized(new { error = "Incorrect password." });
+    }
+
+    // Not part of initial enrollment (that already returns a set via Confirm) — for
+    // "I used them all" or "I think mine leaked". Invalidates any still-unused codes.
+    [HttpPost("backup-codes/regenerate")]
+    public async Task<ActionResult<MfaBackupCodesResponse>> RegenerateBackupCodes(MfaPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var codes = await _userService.RegenerateBackupCodes(_currentUserContext.UserId, request.Password, cancellationToken);
+        return Ok(new MfaBackupCodesResponse(codes));
     }
 }
 
 public record MfaStatusResponse(bool Enabled);
 public record MfaEnrollResponse(string Secret, string OtpAuthUri);
 public record MfaConfirmRequest(string Code);
-public record MfaDisableRequest(string Password);
+public record MfaPasswordRequest(string Password);
+public record MfaBackupCodesResponse(IReadOnlyList<string> BackupCodes);
