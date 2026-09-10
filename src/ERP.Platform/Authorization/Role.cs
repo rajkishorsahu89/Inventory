@@ -23,11 +23,30 @@ public class Role
             Name = name
         };
 
-    public void Grant(string permissionCode)
+    // Returns the created row (or null if already granted) rather than just
+    // mutating _permissions, so callers adding a permission to an *already
+    // persisted* Role (RoleService.Grant) can hand it to the DbContext explicitly
+    // instead of relying on EF's collection-fixup change detection to notice a
+    // private-field collection mutated after the parent was loaded — that path
+    // isn't exercised anywhere else in this codebase (every other HasMany
+    // collection, e.g. PayrollRun.Items, only ever grows on a brand-new,
+    // not-yet-saved aggregate) and threw DbUpdateConcurrencyException in practice.
+    public RolePermission? Grant(string permissionCode)
     {
         if (_permissions.Any(p => p.PermissionCode == permissionCode))
-            return;
+            return null;
 
-        _permissions.Add(RolePermission.Create(Id, permissionCode));
+        var permission = RolePermission.Create(Id, permissionCode);
+        _permissions.Add(permission);
+        return permission;
+    }
+
+    public RolePermission? Revoke(string permissionCode)
+    {
+        var granted = _permissions.SingleOrDefault(p => p.PermissionCode == permissionCode);
+        if (granted is not null)
+            _permissions.Remove(granted);
+
+        return granted;
     }
 }

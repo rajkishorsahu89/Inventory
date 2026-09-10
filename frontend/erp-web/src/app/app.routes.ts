@@ -136,6 +136,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/team/user-form.component').then((m) => m.UserFormComponent),
       },
       {
+        path: 'team/roles',
+        loadComponent: () =>
+          import('./modules/team/role-permissions.component').then((m) => m.RolePermissionsComponent),
+      },
+      {
         path: 'crm/leads',
         loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
       },

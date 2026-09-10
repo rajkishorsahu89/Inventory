@@ -1,0 +1,71 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Role Permissions">
+    @if (!addingRole()) {
+      <app-button variant="secondary" (click)="addingRole.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        New role
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    @if (addingRole()) {
+      <app-card>
+        <div class="flex items-end gap-3 p-5">
+          <div class="flex-1">
+            <app-input label="New role name" [(ngModel)]="newRoleName" name="newRoleName" placeholder="e.g. Recruiter" />
+          </div>
+          <app-button variant="secondary" (click)="addingRole.set(false); newRoleName = ''">Cancel</app-button>
+          <app-button [loading]="savingRole()" [disabled]="!newRoleName.trim()" (click)="addRole()">Save</app-button>
+        </div>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="grid grid-cols-2 gap-4 p-5">
+        <app-select
+          label="Role"
+          [options]="roleOptions()"
+          [ngModel]="selectedRoleId()"
+          (ngModelChange)="selectedRoleId.set($event)"
+          name="roleId"
+        />
+      </div>
+    </app-card>
+
+    @if (!selectedRole()) {
+      <app-card>
+        <div class="flex items-center justify-center p-12 text-sm text-fg-muted">Select a role to manage its permissions.</div>
+      </app-card>
+    } @else {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">{{ selectedRole()!.name }} — permissions</h2>
+          <div class="space-y-5">
+            @for (group of permissionGroups(); track group.name) {
+              <div>
+                <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">{{ group.name }}</p>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+                  @for (code of group.codes; track code) {
+                    <label class="flex items-center gap-2 text-sm text-fg" [class.opacity-50]="isPending(code)">
+                      <input
+                        type="checkbox"
+                        class="size-4 rounded border-border"
+                        [checked]="isGranted(code)"
+                        [disabled]="isPending(code)"
+                        (change)="toggle(code)"
+                      />
+                      {{ code }}
+                    </label>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+  }
+</div>
