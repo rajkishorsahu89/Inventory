@@ -18,12 +18,22 @@
           >
             Audit Log
           </a>
+          <a
+            routerLink="/staff"
+            routerLinkActive="text-primary font-medium"
+            class="text-fg-muted hover:text-fg"
+          >
+            Staff
+          </a>
         </nav>
       </div>
       <div class="flex items-center gap-4 text-sm text-fg-muted">
         @if (auth.staffEmail(); as email) {
           <span>{{ email }}</span>
         }
+        <a routerLink="/account/change-password" routerLinkActive="text-primary font-medium" class="text-fg-muted hover:text-fg">
+          Change password
+        </a>
         <button type="button" (click)="logout()" class="text-fg-muted hover:text-fg">Sign out</button>
       </div>
     </div>

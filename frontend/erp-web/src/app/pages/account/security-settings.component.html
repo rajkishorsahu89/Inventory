@@ -6,6 +6,29 @@
   } @else {
     <app-card>
       <div class="p-5">
+        <h2 class="text-sm font-semibold text-fg">Password</h2>
+        <p class="mt-1 text-sm text-fg-muted">Change the password you use to sign in.</p>
+
+        <div class="mt-4 flex items-end gap-3">
+          <div class="w-48">
+            <app-input label="Current password" type="password" [(ngModel)]="currentPassword" name="currentPassword" placeholder="••••••••" />
+          </div>
+          <div class="w-48">
+            <app-input label="New password" type="password" [(ngModel)]="newPassword" name="newPasswordField" placeholder="••••••••" />
+          </div>
+          <app-button
+            [loading]="changingPassword()"
+            [disabled]="!currentPassword || !newPassword"
+            (click)="changePassword()"
+          >
+            Change password
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+
+    <app-card class="mt-5">
+      <div class="p-5">
         <h2 class="text-sm font-semibold text-fg">Two-factor authentication</h2>
         <p class="mt-1 text-sm text-fg-muted">
           Require a 6-digit code from an authenticator app (Google Authenticator, Authy, etc.) in addition to your

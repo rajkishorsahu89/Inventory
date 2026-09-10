@@ -7,6 +7,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ToastService } from '../../core/toast/toast.service';
+import { AccountService } from '../../core/auth/account.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
 
 type MfaViewState =
@@ -26,11 +27,16 @@ type MfaViewState =
 })
 export class SecuritySettingsComponent implements OnInit {
   private readonly mfaService = inject(MfaService);
+  private readonly accountService = inject(AccountService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Account' }];
 
   state = signal<MfaViewState>('loading');
+
+  changingPassword = signal(false);
+  currentPassword = '';
+  newPassword = '';
 
   enrollment = signal<MfaEnrollment | null>(null);
   confirmCode = '';
@@ -135,6 +141,20 @@ export class SecuritySettingsComponent implements OnInit {
       this.toast.error(this.extractErrorMessage(err) ?? 'Incorrect password.');
     } finally {
       this.regenerating.set(false);
+    }
+  }
+
+  async changePassword(): Promise<void> {
+    this.changingPassword.set(true);
+    try {
+      await this.accountService.changePassword(this.currentPassword, this.newPassword);
+      this.currentPassword = '';
+      this.newPassword = '';
+      this.toast.success('Password changed.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Incorrect current password.');
+    } finally {
+      this.changingPassword.set(false);
     }
   }
 

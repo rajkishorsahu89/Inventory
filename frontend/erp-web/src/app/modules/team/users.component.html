@@ -24,27 +24,56 @@
             <th class="px-5 py-3 font-medium">Role</th>
             <th class="px-5 py-3 font-medium">Joined</th>
             <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
         <tbody>
           @for (user of users(); track user.id) {
             <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3">
-                <div class="flex items-center gap-2.5">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
-                    {{ initials(user) }}
-                  </span>
-                  <span class="font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</span>
-                </div>
-              </td>
-              <td class="px-5 py-3 text-fg-muted">{{ user.email }}</td>
-              <td class="px-5 py-3">
-                <app-badge [tone]="user.roleName === 'Admin' ? 'primary' : 'neutral'">{{ user.roleName }}</app-badge>
-              </td>
-              <td class="px-5 py-3 text-fg-muted">{{ user.createdAt | date }}</td>
-              <td class="px-5 py-3">
-                <app-badge [tone]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Active' : 'Inactive' }}</app-badge>
-              </td>
+              @if (resettingId() === user.id) {
+                <td class="px-5 py-2.5" colspan="6">
+                  <div class="flex items-end gap-3">
+                    <span class="pb-2 text-sm text-fg-muted">Reset password for {{ user.email }}:</span>
+                    <div class="w-56">
+                      <app-input
+                        label="New password"
+                        type="password"
+                        [(ngModel)]="newPassword"
+                        name="newPassword"
+                        placeholder="••••••••"
+                      />
+                    </div>
+                    <app-button variant="secondary" (click)="cancelReset()">Cancel</app-button>
+                    <app-button [loading]="saving()" [disabled]="!newPassword" (click)="confirmReset(user)">Reset</app-button>
+                  </div>
+                </td>
+              } @else {
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                      {{ initials(user) }}
+                    </span>
+                    <span class="font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</span>
+                  </div>
+                </td>
+                <td class="px-5 py-3 text-fg-muted">{{ user.email }}</td>
+                <td class="px-5 py-3">
+                  <app-badge [tone]="user.roleName === 'Admin' ? 'primary' : 'neutral'">{{ user.roleName }}</app-badge>
+                </td>
+                <td class="px-5 py-3 text-fg-muted">{{ user.createdAt | date }}</td>
+                <td class="px-5 py-3">
+                  <app-badge [tone]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Active' : 'Inactive' }}</app-badge>
+                </td>
+                <td class="px-5 py-3 text-right">
+                  <button
+                    type="button"
+                    (click)="startReset(user)"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  >
+                    Reset password
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

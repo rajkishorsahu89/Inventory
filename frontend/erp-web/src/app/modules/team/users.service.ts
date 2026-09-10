@@ -33,4 +33,8 @@ export class UsersService {
   invite(request: InviteUserRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  resetPassword(userId: string, newPassword: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${userId}/reset-password`, { newPassword }));
+  }
 }

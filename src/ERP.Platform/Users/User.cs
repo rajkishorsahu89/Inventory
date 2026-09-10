@@ -46,6 +46,8 @@ public class User
 
     public void Deactivate() => IsActive = false;
 
+    public void ChangePassword(string newPasswordHash) => PasswordHash = newPasswordHash;
+
     public void BeginMfaEnrollment(string secret)
     {
         MfaSecret = secret;

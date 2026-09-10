@@ -37,6 +37,22 @@ public class UsersController : ControllerBase
 
         return Ok(userId);
     }
+
+    // Admin-assisted reset for a teammate who forgot their password — there's no
+    // self-service "forgot password" email flow (no email infrastructure in this
+    // repo, see UserService.Invite's comment on the same constraint), so an org
+    // Admin setting it directly is the honest alternative. ResetPassword re-checks
+    // the target user belongs to this org (not just any org) and throws
+    // DomainException otherwise — ExceptionMiddleware turns that into a clean 400
+    // rather than a cross-org lookup ever succeeding.
+    [HttpPost("{id:guid}/reset-password")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _userService.ResetPassword(_tenantContext.TenantId, id, request.NewPassword, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record InviteUserRequest(string Email, string FirstName, string LastName, string Password, string Role);
+public record ResetPasswordRequest(string NewPassword);

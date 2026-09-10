@@ -33,4 +33,6 @@ public class PlatformStaffUser
         };
 
     public void Deactivate() => IsActive = false;
+
+    public void ChangePassword(string newPasswordHash) => PasswordHash = newPasswordHash;
 }

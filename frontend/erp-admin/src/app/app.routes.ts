@@ -27,6 +27,15 @@ export const routes: Routes = [
         path: 'audit-log',
         loadComponent: () => import('./pages/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
       },
+      {
+        path: 'staff',
+        loadComponent: () => import('./pages/staff/staff.component').then((m) => m.StaffComponent),
+      },
+      {
+        path: 'account/change-password',
+        loadComponent: () =>
+          import('./pages/account/change-password.component').then((m) => m.ChangePasswordComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

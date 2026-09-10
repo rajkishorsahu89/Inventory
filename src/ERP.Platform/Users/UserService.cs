@@ -56,6 +56,28 @@ public class UserService : IUserService
     public bool VerifyPassword(User user, string password)
         => PasswordHasher.Verify(password, user.PasswordHash);
 
+    public async Task<bool> ChangePassword(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        if (!VerifyPassword(user, currentPassword))
+            return false;
+
+        user.ChangePassword(PasswordHasher.Hash(newPassword));
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task ResetPassword(Guid organisationId, Guid userId, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        user.ChangePassword(PasswordHasher.Hash(newPassword));
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<(string Secret, string OtpAuthUri)> EnrollMfa(Guid userId, CancellationToken cancellationToken)
     {
         var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
