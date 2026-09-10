@@ -1,6 +1,7 @@
 using ERP.Modules.Payroll.Application;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
+using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ISalaryStructureReadService, SalaryStructureReadService>();
         services.AddScoped<IPayrollRunRepository, PayrollRunRepository>();
         services.AddScoped<IPayrollRunReadService, PayrollRunReadService>();
+        services.AddScoped<IPayslipReadService, PayslipReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

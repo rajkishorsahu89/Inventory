@@ -38,6 +38,31 @@ export interface LeaveBalance {
   remaining: number;
 }
 
+export interface PayslipSummary {
+  payrollRunId: string;
+  payPeriodMonth: number;
+  payPeriodYear: number;
+  runDate: string;
+  netPay: number;
+}
+
+export interface Payslip {
+  payrollRunId: string;
+  payPeriodMonth: number;
+  payPeriodYear: number;
+  runStatus: string;
+  runDate: string;
+  basic: number;
+  hra: number;
+  specialAllowance: number;
+  grossPay: number;
+  pfEmployeeContribution: number;
+  pfEmployerContribution: number;
+  pensionContribution: number;
+  taxDeducted: number;
+  netPay: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EssService {
   private readonly http = inject(HttpClient);
@@ -73,5 +98,13 @@ export class EssService {
 
   cancelLeave(leaveRequestId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/leave/${leaveRequestId}/cancel`, {}));
+  }
+
+  getMyPayslips(): Promise<PayslipSummary[]> {
+    return firstValueFrom(this.http.get<PayslipSummary[]>(`${this.baseUrl}/payslips`));
+  }
+
+  getMyPayslip(payrollRunId: string): Promise<Payslip> {
+    return firstValueFrom(this.http.get<Payslip>(`${this.baseUrl}/payslips/${payrollRunId}`));
   }
 }

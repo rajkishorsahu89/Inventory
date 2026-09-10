@@ -10,6 +10,9 @@ using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Modules.Payroll.Application.Payslips;
+using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
+using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -115,6 +118,28 @@ public class EssController : ControllerBase
 
         await _mediator.Send(new CancelLeaveCommand(id), cancellationToken);
         return NoContent();
+    }
+
+    // Payslip data belongs to the Payroll module — [RequireModule("PAYROLL")] here
+    // layers on top of the controller-level [RequireModule("HR")], so an org
+    // without Payroll can't reach these two even though the rest of ESS is HR-only.
+    [HttpGet("payslips")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<PayslipSummaryDto>>> GetMyPayslips(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetMyPayslipsQuery(me.Id), cancellationToken));
+    }
+
+    [HttpGet("payslips/{payrollRunId:guid}")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<PayslipDto>> GetMyPayslip(Guid payrollRunId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var payslip = await _mediator.Send(new GetPayslipQuery(me.Id, payrollRunId), cancellationToken);
+        return payslip is null ? NotFound() : Ok(payslip);
     }
 }
 

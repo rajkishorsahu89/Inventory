@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +12,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { Employee } from '../hr/employees/employee.service';
-import { AttendanceRecord, EssService, LeaveBalance, LeaveRequest } from './ess.service';
+import { AttendanceRecord, EssService, LeaveBalance, LeaveRequest, Payslip, PayslipSummary } from './ess.service';
 
 const LEAVE_TYPE_OPTIONS = [
   { value: 'Sick', label: 'Sick' },
@@ -34,7 +34,7 @@ function todayIso(): string {
 @Component({
   selector: 'app-my-workspace',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, CardComponent, ButtonComponent, InputComponent, BadgeComponent, EmptyStateComponent, IconComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, CardComponent, ButtonComponent, InputComponent, BadgeComponent, EmptyStateComponent, IconComponent, SelectComponent, SkeletonComponent],
   templateUrl: './my-workspace.component.html',
 })
 export class MyWorkspaceComponent implements OnInit {
@@ -50,6 +50,15 @@ export class MyWorkspaceComponent implements OnInit {
   leaveSubmitting = signal(false);
   leaveError = signal('');
 
+  // Payslips depend on the Payroll module being active for this org — fetched
+  // separately from the rest of ESS (own try/catch) so an org without Payroll
+  // still gets a working workspace instead of the whole page failing to load.
+  payslipsAvailable = signal(true);
+  payslips = signal<PayslipSummary[]>([]);
+  expandedPayslipId = signal<string | null>(null);
+  payslipDetails = signal<Record<string, Payslip>>({});
+  loadingPayslipDetail = signal<string | null>(null);
+
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
@@ -63,6 +72,14 @@ export class MyWorkspaceComponent implements OnInit {
       this.profile.set(null);
     } finally {
       this.loading.set(false);
+    }
+
+    if (this.profile()) {
+      try {
+        this.payslips.set(await this.ess.getMyPayslips());
+      } catch {
+        this.payslipsAvailable.set(false);
+      }
     }
   }
 
@@ -124,6 +141,28 @@ export class MyWorkspaceComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return LEAVE_STATUS_TONE[status] ?? 'neutral';
+  }
+
+  async togglePayslip(item: PayslipSummary): Promise<void> {
+    if (this.expandedPayslipId() === item.payrollRunId) {
+      this.expandedPayslipId.set(null);
+      return;
+    }
+
+    this.expandedPayslipId.set(item.payrollRunId);
+    if (this.payslipDetails()[item.payrollRunId]) return;
+
+    this.loadingPayslipDetail.set(item.payrollRunId);
+    try {
+      const detail = await this.ess.getMyPayslip(item.payrollRunId);
+      this.payslipDetails.update((map) => ({ ...map, [item.payrollRunId]: detail }));
+    } finally {
+      this.loadingPayslipDetail.set(null);
+    }
+  }
+
+  monthLabel(month: number): string {
+    return new Date(2000, month - 1, 1).toLocaleString('default', { month: 'long' });
   }
 
   private extractErrorMessage(err: unknown): string | null {

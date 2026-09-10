@@ -72,6 +72,9 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 
             payrollRun.AddItem(
                 employee.Id,
+                structure.Basic,
+                structure.Hra,
+                structure.SpecialAllowance,
                 structure.Gross,
                 pf.EmployeeContribution,
                 pf.EmployerContribution,

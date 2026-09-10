@@ -37,6 +37,9 @@ public class PayrollRun : Entity
     // it has already resolved gross pay, PF, and tax from their respective modules.
     public void AddItem(
         Guid employeeId,
+        decimal basic,
+        decimal hra,
+        decimal specialAllowance,
         decimal grossPay,
         decimal pfEmployeeContribution,
         decimal pfEmployerContribution,
@@ -49,7 +52,8 @@ public class PayrollRun : Entity
         if (_items.Any(i => i.EmployeeId == employeeId))
             throw new DomainException($"Employee {employeeId} already has an item in this payroll run.");
 
-        _items.Add(PayrollItem.Create(Id, employeeId, grossPay, pfEmployeeContribution, pfEmployerContribution, pensionContribution, taxDeducted));
+        _items.Add(PayrollItem.Create(
+            Id, employeeId, basic, hra, specialAllowance, grossPay, pfEmployeeContribution, pfEmployerContribution, pensionContribution, taxDeducted));
     }
 
     public void Complete()

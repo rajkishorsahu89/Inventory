@@ -25,7 +25,7 @@ public class PayrollRunReadService : IPayrollRunReadService
 
         var items = run.Items
             .Select(i => new PayrollItemDto(
-                i.Id, i.EmployeeId, i.GrossPay, i.PfEmployeeContribution, i.PfEmployerContribution,
+                i.Id, i.EmployeeId, i.Basic, i.Hra, i.SpecialAllowance, i.GrossPay, i.PfEmployeeContribution, i.PfEmployerContribution,
                 i.PensionContribution, i.TaxDeducted, i.NetPay))
             .ToList();
 

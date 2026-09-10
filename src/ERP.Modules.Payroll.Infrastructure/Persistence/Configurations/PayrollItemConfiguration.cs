@@ -11,6 +11,9 @@ public class PayrollItemConfiguration : IEntityTypeConfiguration<PayrollItem>
         builder.ToTable("PayrollItems");
         builder.HasKey(i => i.Id);
 
+        builder.Property(i => i.Basic).HasPrecision(12, 2);
+        builder.Property(i => i.Hra).HasPrecision(12, 2);
+        builder.Property(i => i.SpecialAllowance).HasPrecision(12, 2);
         builder.Property(i => i.GrossPay).HasPrecision(12, 2);
         builder.Property(i => i.PfEmployeeContribution).HasPrecision(12, 2);
         builder.Property(i => i.PfEmployerContribution).HasPrecision(12, 2);

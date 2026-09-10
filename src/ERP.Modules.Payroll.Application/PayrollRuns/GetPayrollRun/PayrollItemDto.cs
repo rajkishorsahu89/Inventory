@@ -3,6 +3,9 @@ namespace ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 public record PayrollItemDto(
     Guid Id,
     Guid EmployeeId,
+    decimal Basic,
+    decimal Hra,
+    decimal SpecialAllowance,
     decimal GrossPay,
     decimal PfEmployeeContribution,
     decimal PfEmployerContribution,

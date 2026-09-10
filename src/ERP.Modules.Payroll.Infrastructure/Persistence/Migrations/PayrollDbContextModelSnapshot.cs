@@ -29,10 +29,18 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("Basic")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("GrossPay")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Hra")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
@@ -52,6 +60,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("PfEmployerContribution")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("SpecialAllowance")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 

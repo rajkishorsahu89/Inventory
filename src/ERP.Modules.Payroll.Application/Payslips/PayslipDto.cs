@@ -1,0 +1,17 @@
+namespace ERP.Modules.Payroll.Application.Payslips;
+
+public record PayslipDto(
+    Guid PayrollRunId,
+    int PayPeriodMonth,
+    int PayPeriodYear,
+    string RunStatus,
+    DateTime RunDate,
+    decimal Basic,
+    decimal Hra,
+    decimal SpecialAllowance,
+    decimal GrossPay,
+    decimal PfEmployeeContribution,
+    decimal PfEmployerContribution,
+    decimal PensionContribution,
+    decimal TaxDeducted,
+    decimal NetPay);

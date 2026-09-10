@@ -9,6 +9,14 @@ public class PayrollItem
     public Guid Id { get; private set; }
     public Guid PayrollRunId { get; private set; }
     public Guid EmployeeId { get; private set; }
+
+    // Snapshotted from the employee's SalaryStructure at the moment this item was
+    // created, not re-derived from it later — a payslip must keep showing what was
+    // actually paid even if the employee's salary structure changes afterwards.
+    public decimal Basic { get; private set; }
+    public decimal Hra { get; private set; }
+    public decimal SpecialAllowance { get; private set; }
+
     public decimal GrossPay { get; private set; }
     public decimal PfEmployeeContribution { get; private set; }
     public decimal PfEmployerContribution { get; private set; }
@@ -29,6 +37,9 @@ public class PayrollItem
     internal static PayrollItem Create(
         Guid payrollRunId,
         Guid employeeId,
+        decimal basic,
+        decimal hra,
+        decimal specialAllowance,
         decimal grossPay,
         decimal pfEmployeeContribution,
         decimal pfEmployerContribution,
@@ -45,6 +56,9 @@ public class PayrollItem
             Id = Guid.NewGuid(),
             PayrollRunId = payrollRunId,
             EmployeeId = employeeId,
+            Basic = basic,
+            Hra = hra,
+            SpecialAllowance = specialAllowance,
             GrossPay = grossPay,
             PfEmployeeContribution = pfEmployeeContribution,
             PfEmployerContribution = pfEmployerContribution,
