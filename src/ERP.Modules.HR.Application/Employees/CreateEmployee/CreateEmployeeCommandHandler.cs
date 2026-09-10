@@ -3,6 +3,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.JobHistory;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Employees.CreateEmployee;
@@ -12,6 +13,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IDepartmentRepository _departmentRepository;
     private readonly IDesignationRepository _designationRepository;
+    private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -19,12 +21,14 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
         IEmployeeRepository employeeRepository,
         IDepartmentRepository departmentRepository,
         IDesignationRepository designationRepository,
+        IEmployeeJobHistoryRepository jobHistoryRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
         _employeeRepository = employeeRepository;
         _departmentRepository = departmentRepository;
         _designationRepository = designationRepository;
+        _jobHistoryRepository = jobHistoryRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -54,6 +58,12 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             request.ManagerId);
 
         await _employeeRepository.Add(employee, cancellationToken);
+
+        var jobHistoryEntry = EmployeeJobHistory.Record(
+            _tenantContext.TenantId, employee.Id, request.DateOfJoining,
+            request.DepartmentId, request.DesignationId, request.ManagerId, "Joined");
+        await _jobHistoryRepository.Add(jobHistoryEntry, cancellationToken);
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return employee.Id;

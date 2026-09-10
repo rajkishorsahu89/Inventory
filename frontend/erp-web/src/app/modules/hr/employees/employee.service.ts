@@ -15,6 +15,60 @@ export interface Employee {
   designationId: string | null;
   designationName: string | null;
   managerId: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  maritalStatus: string | null;
+  bloodGroup: string | null;
+  personalPhone: string | null;
+  personalEmail: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactRelationship: string | null;
+  emergencyContactPhone: string | null;
+  nationalId: string | null;
+  taxId: string | null;
+}
+
+export interface UpdatePersonalDetailsRequest {
+  dateOfBirth: string | null;
+  gender: string | null;
+  maritalStatus: string | null;
+  bloodGroup: string | null;
+  personalPhone: string | null;
+  personalEmail: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactRelationship: string | null;
+  emergencyContactPhone: string | null;
+  nationalId: string | null;
+  taxId: string | null;
+}
+
+export interface EmployeeJobHistoryEntry {
+  id: string;
+  effectiveDate: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  designationId: string | null;
+  designationName: string | null;
+  managerId: string | null;
+  managerName: string | null;
+  changeReason: string;
+}
+
+export interface PriorEmploymentEntry {
+  id: string;
+  companyName: string;
+  jobTitle: string;
+  startDate: string;
+  endDate: string | null;
+}
+
+export interface AddPriorEmploymentRequest {
+  companyName: string;
+  jobTitle: string;
+  startDate: string;
+  endDate: string | null;
 }
 
 export interface CreateEmployeeRequest {
@@ -64,5 +118,21 @@ export class EmployeeService {
 
   linkUser(employeeId: string, userId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${employeeId}/link-user`, { userId }));
+  }
+
+  updatePersonalDetails(id: string, request: UpdatePersonalDetailsRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/personal-details`, request));
+  }
+
+  getJobHistory(id: string): Promise<EmployeeJobHistoryEntry[]> {
+    return firstValueFrom(this.http.get<EmployeeJobHistoryEntry[]>(`${this.baseUrl}/${id}/job-history`));
+  }
+
+  getPriorEmployment(id: string): Promise<PriorEmploymentEntry[]> {
+    return firstValueFrom(this.http.get<PriorEmploymentEntry[]>(`${this.baseUrl}/${id}/prior-employment`));
+  }
+
+  addPriorEmployment(id: string, request: AddPriorEmploymentRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/prior-employment`, request));
   }
 }

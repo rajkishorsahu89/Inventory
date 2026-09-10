@@ -33,6 +33,32 @@
               No designations yet. <a routerLink="/hr/designations/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
+
+          <p class="col-span-2 -mb-1 mt-2 text-sm font-semibold text-fg">Personal details</p>
+          <div class="col-span-2 border-t border-border"></div>
+
+          <app-input label="Date of birth" type="date" [(ngModel)]="form.dateOfBirth" name="dateOfBirth" />
+          <app-select label="Gender" [options]="genderOptions" [(ngModel)]="form.gender" name="gender" />
+          <app-select label="Marital status" [options]="maritalStatusOptions" [(ngModel)]="form.maritalStatus" name="maritalStatus" />
+          <app-input label="Blood group" [(ngModel)]="form.bloodGroup" name="bloodGroup" placeholder="e.g. O+" />
+          <app-input label="Personal phone" [(ngModel)]="form.personalPhone" name="personalPhone" />
+          <app-input label="Personal email" type="email" [(ngModel)]="form.personalEmail" name="personalEmail" />
+          <div class="col-span-2">
+            <app-input label="Address" [(ngModel)]="form.address" name="address" />
+          </div>
+
+          <p class="col-span-2 -mb-1 mt-2 text-sm font-semibold text-fg">Emergency contact</p>
+          <div class="col-span-2 border-t border-border"></div>
+
+          <app-input label="Contact name" [(ngModel)]="form.emergencyContactName" name="emergencyContactName" />
+          <app-input label="Relationship" [(ngModel)]="form.emergencyContactRelationship" name="emergencyContactRelationship" />
+          <app-input label="Contact phone" [(ngModel)]="form.emergencyContactPhone" name="emergencyContactPhone" />
+
+          <p class="col-span-2 -mb-1 mt-2 text-sm font-semibold text-fg">Statutory IDs</p>
+          <div class="col-span-2 border-t border-border"></div>
+
+          <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
+          <app-input label="Tax ID" [(ngModel)]="form.taxId" name="taxId" />
         </div>
 
         @if (error()) {

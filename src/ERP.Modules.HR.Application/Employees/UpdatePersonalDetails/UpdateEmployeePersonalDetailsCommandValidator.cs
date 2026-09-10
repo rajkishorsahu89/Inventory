@@ -1,0 +1,28 @@
+using ERP.Modules.HR.Domain.Employees;
+using FluentValidation;
+
+namespace ERP.Modules.HR.Application.Employees.UpdatePersonalDetails;
+
+public class UpdateEmployeePersonalDetailsCommandValidator : AbstractValidator<UpdateEmployeePersonalDetailsCommand>
+{
+    public UpdateEmployeePersonalDetailsCommandValidator()
+    {
+        RuleFor(x => x.EmployeeId).NotEmpty();
+        RuleFor(x => x.Gender).Must(BeAValidEnum<Gender>).When(x => x.Gender is not null)
+            .WithMessage("Gender is not a recognised value.");
+        RuleFor(x => x.MaritalStatus).Must(BeAValidEnum<MaritalStatus>).When(x => x.MaritalStatus is not null)
+            .WithMessage("Marital status is not a recognised value.");
+        RuleFor(x => x.PersonalEmail).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.PersonalEmail));
+        RuleFor(x => x.BloodGroup).MaximumLength(10);
+        RuleFor(x => x.PersonalPhone).MaximumLength(30);
+        RuleFor(x => x.Address).MaximumLength(500);
+        RuleFor(x => x.EmergencyContactName).MaximumLength(200);
+        RuleFor(x => x.EmergencyContactRelationship).MaximumLength(100);
+        RuleFor(x => x.EmergencyContactPhone).MaximumLength(30);
+        RuleFor(x => x.NationalId).MaximumLength(100);
+        RuleFor(x => x.TaxId).MaximumLength(100);
+    }
+
+    private static bool BeAValidEnum<TEnum>(string? value) where TEnum : struct, Enum
+        => value is not null && Enum.TryParse<TEnum>(value, out _);
+}

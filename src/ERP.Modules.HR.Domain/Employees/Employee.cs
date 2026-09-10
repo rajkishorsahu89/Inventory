@@ -24,6 +24,23 @@ public class Employee : Entity
     // account — an Employee can exist in HR before the person ever logs in.
     public Guid? UserId { get; private set; }
 
+    // Personal details (below) are all optional and edited separately from the
+    // identity/org fields above via UpdatePersonalDetails — nobody is required to
+    // fill these in on day one, and they don't participate in any domain invariant
+    // the way DateOfJoining/Status/ManagerId do.
+    public DateOnly? DateOfBirth { get; private set; }
+    public Gender? Gender { get; private set; }
+    public MaritalStatus? MaritalStatus { get; private set; }
+    public string? BloodGroup { get; private set; }
+    public string? PersonalPhone { get; private set; }
+    public string? PersonalEmail { get; private set; }
+    public string? Address { get; private set; }
+    public string? EmergencyContactName { get; private set; }
+    public string? EmergencyContactRelationship { get; private set; }
+    public string? EmergencyContactPhone { get; private set; }
+    public string? NationalId { get; private set; }
+    public string? TaxId { get; private set; }
+
     private Employee()
     {
         // EF Core
@@ -71,6 +88,34 @@ public class Employee : Entity
         DepartmentId = departmentId;
         DesignationId = designationId;
         ManagerId = managerId;
+    }
+
+    public void UpdatePersonalDetails(
+        DateOnly? dateOfBirth,
+        Gender? gender,
+        MaritalStatus? maritalStatus,
+        string? bloodGroup,
+        string? personalPhone,
+        string? personalEmail,
+        string? address,
+        string? emergencyContactName,
+        string? emergencyContactRelationship,
+        string? emergencyContactPhone,
+        string? nationalId,
+        string? taxId)
+    {
+        DateOfBirth = dateOfBirth;
+        Gender = gender;
+        MaritalStatus = maritalStatus;
+        BloodGroup = bloodGroup;
+        PersonalPhone = personalPhone;
+        PersonalEmail = personalEmail;
+        Address = address;
+        EmergencyContactName = emergencyContactName;
+        EmergencyContactRelationship = emergencyContactRelationship;
+        EmergencyContactPhone = emergencyContactPhone;
+        NationalId = nationalId;
+        TaxId = taxId;
     }
 
     public void Offboard()

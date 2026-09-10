@@ -2,9 +2,12 @@ using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.LinkEmployeeUser;
 using ERP.Modules.HR.Application.Employees.OffboardEmployee;
+using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
+using ERP.Modules.HR.Application.Employees.UpdatePersonalDetails;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -71,9 +74,56 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new LinkEmployeeUserCommand(id, body.UserId), cancellationToken);
         return NoContent();
     }
+
+    [HttpPut("{id:guid}/personal-details")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> UpdatePersonalDetails(Guid id, UpdatePersonalDetailsRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(
+            new UpdateEmployeePersonalDetailsCommand(
+                id, body.DateOfBirth, body.Gender, body.MaritalStatus, body.BloodGroup,
+                body.PersonalPhone, body.PersonalEmail, body.Address,
+                body.EmergencyContactName, body.EmergencyContactRelationship, body.EmergencyContactPhone,
+                body.NationalId, body.TaxId),
+            cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/job-history")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeJobHistoryDto>>> GetJobHistory(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetEmployeeJobHistoryQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/prior-employment")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<PriorEmploymentDto>>> GetPriorEmployment(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetPriorEmploymentQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/prior-employment")]
+    [RequirePermission("Employee.Update")]
+    public async Task<ActionResult<Guid>> AddPriorEmployment(Guid id, AddPriorEmploymentRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new AddPriorEmploymentCommand(id, body.CompanyName, body.JobTitle, body.StartDate, body.EndDate),
+            cancellationToken));
 }
 
 public record LinkEmployeeUserRequest(Guid UserId);
 
 public record UpdateEmployeeRequest(
     string FirstName, string LastName, string Email, DateOnly DateOfJoining, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId);
+
+public record UpdatePersonalDetailsRequest(
+    DateOnly? DateOfBirth,
+    string? Gender,
+    string? MaritalStatus,
+    string? BloodGroup,
+    string? PersonalPhone,
+    string? PersonalEmail,
+    string? Address,
+    string? EmergencyContactName,
+    string? EmergencyContactRelationship,
+    string? EmergencyContactPhone,
+    string? NationalId,
+    string? TaxId);
+
+public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);

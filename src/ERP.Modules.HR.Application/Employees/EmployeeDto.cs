@@ -11,4 +11,16 @@ public record EmployeeDto(
     string? DepartmentName,
     Guid? DesignationId,
     string? DesignationName,
-    Guid? ManagerId);
+    Guid? ManagerId,
+    DateOnly? DateOfBirth,
+    string? Gender,
+    string? MaritalStatus,
+    string? BloodGroup,
+    string? PersonalPhone,
+    string? PersonalEmail,
+    string? Address,
+    string? EmergencyContactName,
+    string? EmergencyContactRelationship,
+    string? EmergencyContactPhone,
+    string? NationalId,
+    string? TaxId);

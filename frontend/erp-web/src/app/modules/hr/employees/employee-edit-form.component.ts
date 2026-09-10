@@ -37,7 +37,27 @@ export class EmployeeEditFormComponent implements OnInit {
   saving = signal(false);
   error = signal('');
 
-  form = { firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', managerId: '' };
+  form = {
+    firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', managerId: '',
+    dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '',
+    emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', taxId: '',
+  };
+
+  readonly genderOptions: SelectOption[] = [
+    { value: '', label: 'Not set' },
+    { value: 'Male', label: 'Male' },
+    { value: 'Female', label: 'Female' },
+    { value: 'Other', label: 'Other' },
+    { value: 'PreferNotToSay', label: 'Prefer not to say' },
+  ];
+
+  readonly maritalStatusOptions: SelectOption[] = [
+    { value: '', label: 'Not set' },
+    { value: 'Single', label: 'Single' },
+    { value: 'Married', label: 'Married' },
+    { value: 'Divorced', label: 'Divorced' },
+    { value: 'Widowed', label: 'Widowed' },
+  ];
 
   managerOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No manager' },
@@ -74,6 +94,18 @@ export class EmployeeEditFormComponent implements OnInit {
       departmentId: employee.departmentId ?? '',
       designationId: employee.designationId ?? '',
       managerId: employee.managerId ?? '',
+      dateOfBirth: employee.dateOfBirth ?? '',
+      gender: employee.gender ?? '',
+      maritalStatus: employee.maritalStatus ?? '',
+      bloodGroup: employee.bloodGroup ?? '',
+      personalPhone: employee.personalPhone ?? '',
+      personalEmail: employee.personalEmail ?? '',
+      address: employee.address ?? '',
+      emergencyContactName: employee.emergencyContactName ?? '',
+      emergencyContactRelationship: employee.emergencyContactRelationship ?? '',
+      emergencyContactPhone: employee.emergencyContactPhone ?? '',
+      nationalId: employee.nationalId ?? '',
+      taxId: employee.taxId ?? '',
     };
     this.loading.set(false);
   }
@@ -90,6 +122,20 @@ export class EmployeeEditFormComponent implements OnInit {
         departmentId: this.form.departmentId || null,
         designationId: this.form.designationId || null,
         managerId: this.form.managerId || null,
+      });
+      await this.employeeService.updatePersonalDetails(this.employeeId, {
+        dateOfBirth: this.form.dateOfBirth || null,
+        gender: this.form.gender || null,
+        maritalStatus: this.form.maritalStatus || null,
+        bloodGroup: this.form.bloodGroup || null,
+        personalPhone: this.form.personalPhone || null,
+        personalEmail: this.form.personalEmail || null,
+        address: this.form.address || null,
+        emergencyContactName: this.form.emergencyContactName || null,
+        emergencyContactRelationship: this.form.emergencyContactRelationship || null,
+        emergencyContactPhone: this.form.emergencyContactPhone || null,
+        nationalId: this.form.nationalId || null,
+        taxId: this.form.taxId || null,
       });
       this.toast.success('Employee updated.');
       await this.router.navigate(['/hr/employees', this.employeeId]);

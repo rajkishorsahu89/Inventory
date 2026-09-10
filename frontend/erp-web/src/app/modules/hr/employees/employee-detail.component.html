@@ -69,6 +69,106 @@
 
         <app-card>
           <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Personal details</h2>
+            @if (!employee.dateOfBirth && !employee.gender && !employee.personalPhone && !employee.address && !employee.emergencyContactName) {
+              <app-empty-state icon="user-circle" title="No personal details yet" description="Add date of birth, contact info, and emergency contact from Edit.">
+                <app-button variant="secondary" [routerLink]="['/hr/employees', employee.id, 'edit']">Edit</app-button>
+              </app-empty-state>
+            } @else {
+              <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                @if (employee.dateOfBirth) { <div><dt class="text-fg-muted">Date of birth</dt><dd class="text-fg">{{ employee.dateOfBirth | date }}</dd></div> }
+                @if (employee.gender) { <div><dt class="text-fg-muted">Gender</dt><dd class="text-fg">{{ employee.gender }}</dd></div> }
+                @if (employee.maritalStatus) { <div><dt class="text-fg-muted">Marital status</dt><dd class="text-fg">{{ employee.maritalStatus }}</dd></div> }
+                @if (employee.bloodGroup) { <div><dt class="text-fg-muted">Blood group</dt><dd class="text-fg">{{ employee.bloodGroup }}</dd></div> }
+                @if (employee.personalPhone) { <div><dt class="text-fg-muted">Personal phone</dt><dd class="text-fg">{{ employee.personalPhone }}</dd></div> }
+                @if (employee.personalEmail) { <div><dt class="text-fg-muted">Personal email</dt><dd class="text-fg">{{ employee.personalEmail }}</dd></div> }
+                @if (employee.address) { <div class="col-span-2"><dt class="text-fg-muted">Address</dt><dd class="text-fg">{{ employee.address }}</dd></div> }
+                @if (employee.emergencyContactName) {
+                  <div class="col-span-2"><dt class="text-fg-muted">Emergency contact</dt><dd class="text-fg">
+                    {{ employee.emergencyContactName }}
+                    @if (employee.emergencyContactRelationship) { ({{ employee.emergencyContactRelationship }}) }
+                    @if (employee.emergencyContactPhone) { · {{ employee.emergencyContactPhone }} }
+                  </dd></div>
+                }
+                @if (employee.nationalId) { <div><dt class="text-fg-muted">National ID</dt><dd class="text-fg">{{ employee.nationalId }}</dd></div> }
+                @if (employee.taxId) { <div><dt class="text-fg-muted">Tax ID</dt><dd class="text-fg">{{ employee.taxId }}</dd></div> }
+              </dl>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Job history</h2>
+            @if (jobHistory().length === 0) {
+              <app-empty-state icon="clipboard-list" title="No job history recorded" />
+            } @else {
+              <div class="space-y-3">
+                @for (entry of jobHistory(); track entry.id) {
+                  <div class="flex items-start justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <p class="text-sm text-fg">{{ entry.changeReason }}</p>
+                      <p class="text-xs text-fg-muted">
+                        @if (entry.departmentName) { {{ entry.departmentName }} }
+                        @if (entry.designationName) { · {{ entry.designationName }} }
+                        @if (entry.managerName) { · Reports to {{ entry.managerName }} }
+                      </p>
+                    </div>
+                    <span class="shrink-0 text-xs text-fg-subtle">{{ entry.effectiveDate | date }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Prior employment</h2>
+              @if (!addingPriorEmployment()) {
+                <app-button variant="secondary" (click)="addingPriorEmployment.set(true)">Add</app-button>
+              }
+            </div>
+
+            @if (addingPriorEmployment()) {
+              <div class="mb-4 grid grid-cols-2 gap-4 rounded-lg border border-border p-4">
+                <app-input label="Company name" [required]="true" [(ngModel)]="priorEmploymentForm.companyName" name="companyName" />
+                <app-input label="Job title" [required]="true" [(ngModel)]="priorEmploymentForm.jobTitle" name="jobTitle" />
+                <app-input label="Start date" type="date" [required]="true" [(ngModel)]="priorEmploymentForm.startDate" name="startDate" />
+                <app-input label="End date" type="date" [(ngModel)]="priorEmploymentForm.endDate" name="endDate" />
+                <div class="col-span-2 flex justify-end gap-2">
+                  <app-button variant="secondary" (click)="addingPriorEmployment.set(false)">Cancel</app-button>
+                  <app-button
+                    [loading]="savingPriorEmployment()"
+                    [disabled]="!priorEmploymentForm.companyName || !priorEmploymentForm.jobTitle || !priorEmploymentForm.startDate"
+                    (click)="addPriorEmployment()"
+                  >
+                    Save
+                  </app-button>
+                </div>
+              </div>
+            }
+
+            @if (priorEmployment().length === 0) {
+              <app-empty-state icon="briefcase" title="No prior employment recorded" />
+            } @else {
+              <div class="space-y-3">
+                @for (entry of priorEmployment(); track entry.id) {
+                  <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <p class="text-sm text-fg">{{ entry.jobTitle }} at {{ entry.companyName }}</p>
+                      <p class="text-xs text-fg-muted">{{ entry.startDate | date }} → {{ entry.endDate ? (entry.endDate | date) : 'Present' }}</p>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent leave</h2>
             @if (leave().length === 0) {
               <app-empty-state icon="calendar" title="No leave requests" />

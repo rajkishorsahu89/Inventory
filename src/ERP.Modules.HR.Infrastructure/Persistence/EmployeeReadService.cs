@@ -32,5 +32,10 @@ public class EmployeeReadService : IEmployeeReadService
            select new EmployeeDto(
                e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
                e.DepartmentId, d != null ? d.Name : null,
-               e.DesignationId, ds != null ? ds.Name : null, e.ManagerId);
+               e.DesignationId, ds != null ? ds.Name : null, e.ManagerId,
+               e.DateOfBirth, e.Gender != null ? e.Gender.ToString() : null,
+               e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
+               e.PersonalPhone, e.PersonalEmail, e.Address,
+               e.EmergencyContactName, e.EmergencyContactRelationship, e.EmergencyContactPhone,
+               e.NationalId, e.TaxId);
 }

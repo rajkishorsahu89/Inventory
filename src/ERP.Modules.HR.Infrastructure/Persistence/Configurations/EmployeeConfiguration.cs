@@ -16,6 +16,18 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.Email).HasMaxLength(256).IsRequired();
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
 
+        builder.Property(e => e.Gender).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.MaritalStatus).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.BloodGroup).HasMaxLength(10);
+        builder.Property(e => e.PersonalPhone).HasMaxLength(30);
+        builder.Property(e => e.PersonalEmail).HasMaxLength(256);
+        builder.Property(e => e.Address).HasMaxLength(500);
+        builder.Property(e => e.EmergencyContactName).HasMaxLength(200);
+        builder.Property(e => e.EmergencyContactRelationship).HasMaxLength(100);
+        builder.Property(e => e.EmergencyContactPhone).HasMaxLength(30);
+        builder.Property(e => e.NationalId).HasMaxLength(100);
+        builder.Property(e => e.TaxId).HasMaxLength(100);
+
         builder.HasIndex(e => new { e.TenantId, e.Email }).IsUnique();
 
         // One user account maps to at most one employee record per tenant; filtered
