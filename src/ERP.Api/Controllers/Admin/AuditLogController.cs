@@ -9,7 +9,7 @@ namespace ERP.Api.Controllers.Admin;
 
 [ApiController]
 [Route("api/admin/audit-log")]
-[Authorize]
+[Authorize(AuthenticationSchemes = "AdminAuth")]
 [RequirePlatformStaff]
 public class AuditLogController : ControllerBase
 {

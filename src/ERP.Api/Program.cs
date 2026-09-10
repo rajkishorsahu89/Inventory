@@ -23,6 +23,13 @@ builder.Services.AddOpenApi();
 // regardless of issuer. Configured here against a symmetric dev-signing key as the
 // self-managed fallback; swap to Authority-based validation against Microsoft Entra
 // External ID for production without touching any controller or handler.
+//
+// Two distinct schemes, not one: the default ("Bearer") scheme is for customer-org
+// users (§3.7 signup/login), the "AdminAuth" scheme is for platform staff (§10.2) —
+// each validates against its own signing key/audience (Jwt / AdminJwt config
+// sections), so a token issued for one can never satisfy [Authorize] gated to the
+// other, however either token's claims happen to be shaped. Admin controllers
+// opt into AdminAuth explicitly via [Authorize(AuthenticationSchemes = "AdminAuth")].
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -42,6 +49,22 @@ builder.Services
             ValidAudience = jwt["Audience"],
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!)),
+            ValidateLifetime = true
+        };
+    })
+    .AddJwtBearer("AdminAuth", options =>
+    {
+        options.MapInboundClaims = false;
+
+        var adminJwt = builder.Configuration.GetSection("AdminJwt");
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = adminJwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = adminJwt["Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(adminJwt["SigningKey"]!)),
             ValidateLifetime = true
         };
     });
@@ -74,6 +97,7 @@ var app = builder.Build();
 
 app.MapSignupEndpoint(); // real signup path (§3.7) — always available, not dev-gated
 app.MapLoginEndpoint(); // real credential login for any user created via signup or an admin's Invite
+app.MapAdminAuthEndpoint(); // real credential login for platform staff (§10.2), issued under the AdminAuth scheme
 
 if (app.Environment.IsDevelopment())
 {

@@ -15,9 +15,11 @@ namespace ERP.Api.Controllers.Admin;
 // Admin Portal MVP (§10 of the architecture plan). [RequirePlatformStaff], not
 // [RequireModule]/[RequirePermission] — this is cross-tenant by design, gated by a
 // different kind of principal entirely (platform staff, not an org-scoped user).
+// AuthenticationSchemes = "AdminAuth" means a customer-org JWT (default scheme)
+// cannot even authenticate here, let alone pass the platform-staff claim check.
 [ApiController]
 [Route("api/admin/organisations")]
-[Authorize]
+[Authorize(AuthenticationSchemes = "AdminAuth")]
 [RequirePlatformStaff]
 public class OrganisationsController : ControllerBase
 {

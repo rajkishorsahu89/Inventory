@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 
 namespace ERP.Api;
@@ -37,23 +38,44 @@ public static class DevTokenEndpoint
             return Results.Ok(new { access_token = token, tenantId = organisationId });
         });
 
-        // Platform staff, not a tenant user (§10.2) — no "tid" claim, no entitlement
-        // seeding, since PlatformAdmin operates cross-tenant. Stands in for what a
-        // real deployment issues via Entra ID workforce accounts (never the
-        // customer-facing signup flow).
-        app.MapPost("/api/dev/platform-staff-token", (IConfiguration configuration) =>
+        // Platform staff, not a tenant user (§10.2) — cross-tenant, no "tid" claim.
+        // Unlike the old version of this endpoint, this goes through the real
+        // PlatformStaffUser table and the real AdminAuth JWT scheme (see
+        // AdminAuthEndpoint) rather than minting a bare claim under the customer
+        // scheme; it's a dev convenience for *provisioning* a staff account (there's
+        // no self-service staff signup), not a shortcut around real staff identity.
+        // Creates the account if the email doesn't exist yet, then logs in.
+        app.MapPost("/api/dev/platform-staff", async (
+            IConfiguration configuration,
+            IPlatformStaffUserService staffUserService,
+            DevPlatformStaffRequest request,
+            CancellationToken cancellationToken) =>
         {
+            var existing = await staffUserService.FindByEmail(request.Email, cancellationToken);
+            if (existing is null)
+            {
+                await staffUserService.Create(request.Email, request.FirstName, request.LastName, request.Password, cancellationToken);
+                existing = await staffUserService.FindByEmail(request.Email, cancellationToken);
+            }
+            else if (!staffUserService.VerifyPassword(existing, request.Password))
+            {
+                return Results.Json(new { error = "A staff user with this email already exists with a different password." }, statusCode: StatusCodes.Status409Conflict);
+            }
+
             var claims = new[]
             {
                 new Claim("platform_staff", "true"),
-                new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
+                new Claim(ClaimTypes.NameIdentifier, existing!.Id.ToString()),
+                new Claim(ClaimTypes.Email, existing.Email)
             };
 
-            var token = JwtTokenIssuer.Issue(configuration, claims);
-            return Results.Ok(new { access_token = token });
+            var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");
+            return Results.Ok(new { access_token = token, staffUserId = existing.Id });
         });
 
         app.MapGet("/api/dev/whoami", (ClaimsPrincipal user) =>
             Results.Ok(user.Claims.Select(c => new { c.Type, c.Value }))).RequireAuthorization();
     }
 }
+
+public record DevPlatformStaffRequest(string Email, string Password, string FirstName, string LastName);

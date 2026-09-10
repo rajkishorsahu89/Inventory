@@ -2,6 +2,7 @@ using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Organisations;
+using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PlatformAuditLog> PlatformAuditLog => Set<PlatformAuditLog>();
     public DbSet<OrganisationSubscription> OrganisationSubscriptions => Set<OrganisationSubscription>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<PlatformStaffUser> PlatformStaffUsers => Set<PlatformStaffUser>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

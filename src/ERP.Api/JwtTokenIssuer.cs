@@ -5,15 +5,16 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace ERP.Api;
 
-// Shared by /api/signup (real) and /api/dev/token, /api/dev/platform-staff-token
-// (dev-only convenience) — all three issue against the same symmetric dev-signing
-// key (§6.6). Swap for Authority-based validation against a real IdP in production
-// without touching either caller.
+// Shared by /api/signup, /api/login, /api/dev/token (customer-facing, "Jwt" config
+// section) and /api/admin/auth/login, /api/dev/platform-staff (staff-facing,
+// "AdminJwt" section, a distinct signing key/audience — see Program.cs's second
+// JWT Bearer scheme registration) so a customer-org token can never satisfy an
+// admin endpoint's [Authorize(AuthenticationSchemes = "AdminAuth")] or vice versa.
 internal static class JwtTokenIssuer
 {
-    public static string Issue(IConfiguration configuration, IEnumerable<Claim> claims)
+    public static string Issue(IConfiguration configuration, IEnumerable<Claim> claims, string configSection = "Jwt")
     {
-        var jwt = configuration.GetSection("Jwt");
+        var jwt = configuration.GetSection(configSection);
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 

@@ -1,6 +1,7 @@
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Persistence;
+using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<SubscriptionService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IPlatformStaffUserService, PlatformStaffUserService>();
 
         return services;
     }
