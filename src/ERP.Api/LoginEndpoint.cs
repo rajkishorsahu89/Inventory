@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.Platform.Persistence;
 using ERP.Platform.Users;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Api;
@@ -20,6 +21,11 @@ namespace ERP.Api;
 // work (IUserService.VerifyMfaCode). A present-but-wrong code fails the same way a
 // wrong password does (generic 401), which is deliberate: it's the same "you
 // didn't fully prove who you are" outcome from the client's point of view.
+//
+// Rate-limited by IP (Program.cs's "AuthEndpoints" policy) and, per account, by
+// User.RecordFailedLogin/IsLockedOut — every failed step here (bad password OR bad
+// code) counts as one attempt; a correct password with MFA still pending
+// (mfaRequired) does not, since nothing was actually proven wrong yet.
 public static class LoginEndpoint
 {
     public static void MapLoginEndpoint(this WebApplication app)
@@ -32,8 +38,18 @@ public static class LoginEndpoint
             CancellationToken cancellationToken) =>
         {
             var user = await userService.FindByEmail(request.Email, cancellationToken);
-            if (user is null || !user.IsActive || !userService.VerifyPassword(user, request.Password))
+            if (user is null || !user.IsActive)
                 return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
+
+            if (user.IsLockedOut())
+                return Results.Json(new { error = "Too many failed attempts. Try again in a few minutes." }, statusCode: StatusCodes.Status429TooManyRequests);
+
+            if (!userService.VerifyPassword(user, request.Password))
+            {
+                user.RecordFailedLogin();
+                await db.SaveChangesAsync(cancellationToken);
+                return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
 
             if (user.MfaEnabled)
             {
@@ -41,8 +57,15 @@ public static class LoginEndpoint
                     return Results.Ok(new { mfaRequired = true });
 
                 if (!await userService.VerifyMfaCode(user, request.Code, cancellationToken))
+                {
+                    user.RecordFailedLogin();
+                    await db.SaveChangesAsync(cancellationToken);
                     return Results.Json(new { error = "Invalid authentication code." }, statusCode: StatusCodes.Status401Unauthorized);
+                }
             }
+
+            user.RecordSuccessfulLogin();
+            await db.SaveChangesAsync(cancellationToken);
 
             var claims = new[]
             {
@@ -57,7 +80,7 @@ public static class LoginEndpoint
                 .SingleAsync(cancellationToken);
 
             return Results.Ok(new { access_token = token, organisationId = user.OrganisationId, organisationName });
-        });
+        }).RequireRateLimiting("AuthEndpoints");
     }
 }
 

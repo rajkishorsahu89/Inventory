@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using ERP.Api;
 using ERP.Api.Middleware;
 using ERP.Infrastructure;
@@ -11,6 +12,7 @@ using ERP.Modules.PlatformAdmin.Infrastructure;
 using ERP.Modules.Tax.Infrastructure;
 using ERP.Platform;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -70,6 +72,25 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// Per-IP throttle on the credential-guessing surface (login only — not every
+// endpoint, this is specifically about brute force against a password/TOTP code).
+// Framework-native (Microsoft.AspNetCore.RateLimiting, built in since .NET 7), no
+// new package. Complements, not replaces, the per-account lockout on User/
+// PlatformStaffUser (RecordFailedLogin) below: this catches one IP spraying many
+// different accounts, the account lockout catches many IPs targeting one account.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("AuthEndpoints", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
 // Dev-only CORS for the Angular dev servers (§7) — API and frontend(s) run on
 // different ports/origins locally: erp-web (customer-facing) on 4200, erp-admin
 // (platform staff, §10.2) on 4300. Tighten to the real frontend origin(s) before
@@ -112,6 +133,7 @@ app.UseHttpsRedirection();
 if (app.Environment.IsDevelopment())
     app.UseCors(DevCorsPolicy);
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using ERP.Platform.Persistence;
 using ERP.Platform.Staff;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ERP.Api;
 
@@ -8,7 +10,12 @@ namespace ERP.Api;
 // Program.cs) so a staff token structurally cannot satisfy a customer-org
 // endpoint's default-scheme [Authorize], and vice versa. Staff accounts have no
 // self-service signup (there is no equivalent of /api/signup for staff) — they're
-// provisioned directly, today only via the dev-only /api/dev/platform-staff.
+// provisioned via api/admin/staff (StaffController) by an existing staff member, or
+// for local bootstrap only, the dev-only /api/dev/platform-staff.
+//
+// Rate-limited by IP (Program.cs's "AuthEndpoints" policy) and, per account, by
+// PlatformStaffUser.RecordFailedLogin/IsLockedOut — same reasoning as
+// LoginEndpoint's customer-org version.
 public static class AdminAuthEndpoint
 {
     public static void MapAdminAuthEndpoint(this WebApplication app)
@@ -16,12 +23,26 @@ public static class AdminAuthEndpoint
         app.MapPost("/api/admin/auth/login", async (
             IConfiguration configuration,
             IPlatformStaffUserService staffUserService,
+            PlatformDbContext db,
             AdminLoginRequest request,
             CancellationToken cancellationToken) =>
         {
             var user = await staffUserService.FindByEmail(request.Email, cancellationToken);
-            if (user is null || !user.IsActive || !staffUserService.VerifyPassword(user, request.Password))
+            if (user is null || !user.IsActive)
                 return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
+
+            if (user.IsLockedOut())
+                return Results.Json(new { error = "Too many failed attempts. Try again in a few minutes." }, statusCode: StatusCodes.Status429TooManyRequests);
+
+            if (!staffUserService.VerifyPassword(user, request.Password))
+            {
+                user.RecordFailedLogin();
+                await db.SaveChangesAsync(cancellationToken);
+                return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            user.RecordSuccessfulLogin();
+            await db.SaveChangesAsync(cancellationToken);
 
             var claims = new[]
             {
@@ -32,7 +53,7 @@ public static class AdminAuthEndpoint
 
             var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");
             return Results.Ok(new { access_token = token, staffUserId = user.Id });
-        });
+        }).RequireRateLimiting("AuthEndpoints");
     }
 }
 

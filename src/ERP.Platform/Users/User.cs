@@ -26,6 +26,15 @@ public class User
     public string? MfaSecret { get; private set; }
     public bool MfaEnabled { get; private set; }
 
+    // Account-level lockout, complementing the per-IP rate limit on /api/login
+    // (Program.cs's "AuthEndpoints" policy) — this catches an attacker spreading
+    // guesses across many IPs against one account, which a per-IP limit alone can't.
+    public int FailedLoginAttempts { get; private set; }
+    public DateTime? LockedUntil { get; private set; }
+
+    private const int MaxFailedLoginAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     private User()
     {
         // EF Core
@@ -66,5 +75,20 @@ public class User
     {
         MfaSecret = null;
         MfaEnabled = false;
+    }
+
+    public bool IsLockedOut() => LockedUntil is { } lockedUntil && lockedUntil > DateTime.UtcNow;
+
+    public void RecordFailedLogin()
+    {
+        FailedLoginAttempts++;
+        if (FailedLoginAttempts >= MaxFailedLoginAttempts)
+            LockedUntil = DateTime.UtcNow.Add(LockoutDuration);
+    }
+
+    public void RecordSuccessfulLogin()
+    {
+        FailedLoginAttempts = 0;
+        LockedUntil = null;
     }
 }

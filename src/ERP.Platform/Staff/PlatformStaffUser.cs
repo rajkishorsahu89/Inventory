@@ -15,6 +15,15 @@ public class PlatformStaffUser
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Account-level lockout, mirroring ERP.Platform.Users.User — staff accounts are
+    // at least as attractive a brute-force target as a customer-org one, arguably
+    // more so given the cross-tenant access.
+    public int FailedLoginAttempts { get; private set; }
+    public DateTime? LockedUntil { get; private set; }
+
+    private const int MaxFailedLoginAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     private PlatformStaffUser()
     {
         // EF Core
@@ -35,4 +44,19 @@ public class PlatformStaffUser
     public void Deactivate() => IsActive = false;
 
     public void ChangePassword(string newPasswordHash) => PasswordHash = newPasswordHash;
+
+    public bool IsLockedOut() => LockedUntil is { } lockedUntil && lockedUntil > DateTime.UtcNow;
+
+    public void RecordFailedLogin()
+    {
+        FailedLoginAttempts++;
+        if (FailedLoginAttempts >= MaxFailedLoginAttempts)
+            LockedUntil = DateTime.UtcNow.Add(LockoutDuration);
+    }
+
+    public void RecordSuccessfulLogin()
+    {
+        FailedLoginAttempts = 0;
+        LockedUntil = null;
+    }
 }
