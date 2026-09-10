@@ -6,4 +6,7 @@ public record CreateEmployeeCommand(
     string FirstName,
     string LastName,
     string Email,
-    DateOnly DateOfJoining) : IRequest<Guid>;
+    DateOnly DateOfJoining,
+    Guid? DepartmentId,
+    Guid? DesignationId,
+    Guid? ManagerId) : IRequest<Guid>;

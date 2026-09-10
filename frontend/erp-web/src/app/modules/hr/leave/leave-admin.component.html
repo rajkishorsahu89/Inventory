@@ -1,0 +1,80 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Leave requests</h1>
+      <p class="mt-1 text-sm text-fg-muted">Review and action leave requests across your organisation.</p>
+    </div>
+    @if (pendingCount() > 0 && filter() === 'pending') {
+      <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
+    }
+  </div>
+
+  <div class="mb-4 inline-flex rounded-lg border border-border bg-surface p-1">
+    <button
+      type="button"
+      (click)="setFilter('pending')"
+      [class]="filter() === 'pending' ? 'rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-md px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+    >
+      Pending
+    </button>
+    <button
+      type="button"
+      (click)="setFilter('all')"
+      [class]="filter() === 'all' ? 'rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-md px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+    >
+      All requests
+    </button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (requests().length === 0) {
+      <app-empty-state
+        icon="calendar"
+        [title]="filter() === 'pending' ? 'No pending leave requests' : 'No leave requests yet'"
+        description="Requests submitted from My Workspace will show up here."
+      />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Type</th>
+            <th class="px-5 py-3 font-medium">Dates</th>
+            <th class="px-5 py-3 font-medium">Reason</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (request of requests(); track request.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ request.employeeName }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ request.leaveType }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
+              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="statusTone(request.status)">{{ request.status }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                @if (request.status === 'Pending') {
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="secondary" [loading]="actingId() === request.id" (click)="reject(request)">
+                      <app-icon name="x" [size]="3.5" />
+                      Reject
+                    </app-button>
+                    <app-button [loading]="actingId() === request.id" (click)="approve(request)">
+                      <app-icon name="check" [size]="3.5" />
+                      Approve
+                    </app-button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

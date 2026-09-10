@@ -4,6 +4,7 @@ using ERP.Api;
 using ERP.Api.Middleware;
 using ERP.Infrastructure;
 using ERP.Modules.Benefits.Infrastructure;
+using ERP.Modules.Crm.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
@@ -67,10 +68,12 @@ builder.Services.AddHrModule(builder.Configuration);
 builder.Services.AddTaxModule();
 builder.Services.AddBenefitsModule(builder.Configuration);
 builder.Services.AddPayrollModule(builder.Configuration);
+builder.Services.AddCrmModule(builder.Configuration);
 
 var app = builder.Build();
 
 app.MapSignupEndpoint(); // real signup path (§3.7) — always available, not dev-gated
+app.MapLoginEndpoint(); // real credential login for any user created via signup or an admin's Invite
 
 if (app.Environment.IsDevelopment())
 {

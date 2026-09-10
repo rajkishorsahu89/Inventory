@@ -1,17 +1,18 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
-import { DialogComponent } from '../../../shared/components/dialog.component';
-import { InputComponent } from '../../../shared/components/input.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { Employee, EmployeeService } from './employee.service';
 
 @Component({
   selector: 'app-employees',
   standalone: true,
-  imports: [FormsModule, CardComponent, ButtonComponent, DialogComponent, InputComponent, BadgeComponent],
+  imports: [RouterLink, CardComponent, ButtonComponent, BadgeComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   templateUrl: './employees.component.html',
 })
 export class EmployeesComponent implements OnInit {
@@ -20,13 +21,8 @@ export class EmployeesComponent implements OnInit {
 
   employees = signal<Employee[]>([]);
   loading = signal(true);
-  dialogOpen = signal(false);
-  creating = signal(false);
-  createError = signal('');
   linkingId = signal<string | null>(null);
   linkMessage = signal('');
-
-  form = { firstName: '', lastName: '', email: '', dateOfJoining: '' };
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -41,19 +37,8 @@ export class EmployeesComponent implements OnInit {
     }
   }
 
-  async createEmployee(): Promise<void> {
-    this.creating.set(true);
-    this.createError.set('');
-    try {
-      await this.employeeService.create(this.form);
-      this.dialogOpen.set(false);
-      this.form = { firstName: '', lastName: '', email: '', dateOfJoining: '' };
-      await this.refresh();
-    } catch {
-      this.createError.set('Could not create employee — check the details and try again.');
-    } finally {
-      this.creating.set(false);
-    }
+  initials(employee: Employee): string {
+    return `${employee.firstName[0] ?? ''}${employee.lastName[0] ?? ''}`.toUpperCase();
   }
 
   async linkToMe(employee: Employee): Promise<void> {

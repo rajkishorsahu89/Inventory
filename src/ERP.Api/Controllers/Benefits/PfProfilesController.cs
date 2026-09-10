@@ -1,4 +1,5 @@
 using ERP.Modules.Benefits.Application.PfProfiles.EnrolInPf;
+using ERP.Modules.Benefits.Application.PfProfiles.GetAllPfProfiles;
 using ERP.Modules.Benefits.Application.PfProfiles.GetPfProfile;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -32,4 +33,9 @@ public class PfProfilesController : ControllerBase
         var profile = await _mediator.Send(new GetPfProfileQuery(employeeId), cancellationToken);
         return profile is null ? NotFound() : Ok(profile);
     }
+
+    [HttpGet]
+    [RequirePermission("Pf.View")]
+    public async Task<ActionResult<IReadOnlyList<PfProfileDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllPfProfilesQuery(), cancellationToken));
 }

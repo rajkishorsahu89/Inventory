@@ -5,6 +5,7 @@ using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
+using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
 using ERP.Modules.HR.Domain.Attendance;
@@ -88,6 +89,14 @@ public class EssController : ControllerBase
         var me = await ResolveMe(cancellationToken);
         var command = new RequestLeaveCommand(me.Id, body.LeaveType, body.StartDate, body.EndDate, body.Reason);
         return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    [HttpGet("leave/balance")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> GetMyLeaveBalance([FromQuery] int? year, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetLeaveBalanceQuery(me.Id, year ?? DateTime.UtcNow.Year), cancellationToken));
     }
 
     [HttpPost("leave/{id:guid}/cancel")]

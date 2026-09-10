@@ -1,0 +1,60 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Leads</h1>
+      <p class="mt-1 text-sm text-fg-muted">Prospects working their way toward becoming a customer.</p>
+    </div>
+    <app-button routerLink="/crm/leads/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add lead
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (leads().length === 0) {
+      <app-empty-state icon="user-circle" title="No leads yet" description="Add your first lead to start the pipeline.">
+        <app-button routerLink="/crm/leads/new">Add lead</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+            <th class="px-5 py-3 font-medium">Company</th>
+            <th class="px-5 py-3 font-medium">Email</th>
+            <th class="px-5 py-3 font-medium">Source</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lead of leads(); track lead.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ lead.company }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ lead.email }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ lead.source }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                @if (lead.status === 'New' || lead.status === 'Contacted') {
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
+                    <app-button [loading]="actingId() === lead.id" (click)="qualify(lead)">Qualify</app-button>
+                  </div>
+                } @else if (lead.status === 'Qualified') {
+                  <a [routerLink]="['/crm/leads', lead.id, 'convert']" class="text-xs font-medium text-primary hover:underline">
+                    Convert to opportunity
+                  </a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

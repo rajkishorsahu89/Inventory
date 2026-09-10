@@ -17,6 +17,7 @@ export class InputComponent implements ControlValueAccessor {
   label = input<string>('');
   type = input<string>('text');
   placeholder = input<string>('');
+  required = input(false);
 
   value = '';
   private onChange: (value: string) => void = () => {};

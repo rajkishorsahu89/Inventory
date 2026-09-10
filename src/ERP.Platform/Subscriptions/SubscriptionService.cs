@@ -3,6 +3,7 @@ using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Organisations;
 using ERP.Platform.Persistence;
+using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Platform.Subscriptions;
@@ -22,7 +23,9 @@ public class SubscriptionService
         _db = db;
     }
 
-    public async Task SignUp(Guid organisationId, Guid adminUserId, string organisationName, string planCode, CancellationToken cancellationToken)
+    public async Task SignUp(
+        Guid organisationId, Guid adminUserId, string organisationName, string planCode,
+        string email, string password, string firstName, string lastName, CancellationToken cancellationToken)
     {
         var alreadyExists = await _db.Organisations.AnyAsync(o => o.Id == organisationId, cancellationToken);
         if (alreadyExists)
@@ -40,6 +43,16 @@ public class SubscriptionService
         foreach (var permission in plan.PermissionCodes)
             adminRole.Grant(permission);
         _db.Roles.Add(adminRole);
+
+        // Seeded up front, not lazily on first invite, so Invite always has
+        // somewhere real to assign a restricted teammate to.
+        var employeeRole = Role.Create(organisationId, "Employee");
+        foreach (var permission in PlanCatalog.EmployeeRolePermissionCodes)
+            employeeRole.Grant(permission);
+        _db.Roles.Add(employeeRole);
+
+        var adminUser = User.Create(adminUserId, organisationId, email, firstName, lastName, PasswordHasher.Hash(password));
+        _db.Users.Add(adminUser);
         _db.UserRoles.Add(UserRole.Assign(adminUserId, adminRole.Id, organisationId));
 
         await _db.SaveChangesAsync(cancellationToken);

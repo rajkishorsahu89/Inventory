@@ -1,0 +1,130 @@
+@if (loading()) {
+  <div class="mx-auto max-w-5xl">
+    <app-card><app-skeleton [rows]="8" /></app-card>
+  </div>
+} @else if (employee(); as employee) {
+  <div class="mx-auto max-w-5xl">
+    <app-page-header
+      [breadcrumbs]="[{ label: 'Employees', routerLink: '/hr/employees' }, { label: employee.firstName + ' ' + employee.lastName }]"
+      [title]="employee.firstName + ' ' + employee.lastName"
+    >
+      @if (employee.status !== 'Offboarded') {
+        <app-button variant="secondary" [loading]="offboarding()" (click)="offboard()">Offboard</app-button>
+        <app-button variant="secondary" [routerLink]="['/hr/employees', employee.id, 'edit']">Edit</app-button>
+      }
+    </app-page-header>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <div class="space-y-5 lg:col-span-2">
+        <app-card>
+          <div class="flex items-center gap-4 p-5">
+            <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-bg text-lg font-semibold text-primary">
+              {{ initials(employee) }}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p class="text-base font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                <app-badge [tone]="employee.status === 'Active' ? 'success' : 'neutral'">{{ employee.status }}</app-badge>
+              </div>
+              <p class="text-sm text-fg-muted">{{ employee.email }}</p>
+              <p class="mt-1 text-xs text-fg-subtle">
+                {{ employee.designationName ?? 'No designation set' }}
+                @if (employee.departmentName) { · {{ employee.departmentName }} }
+                · Joined {{ employee.dateOfJoining | date }}
+                @if (manager(); as manager) { · Reports to {{ manager.firstName }} {{ manager.lastName }} }
+              </p>
+            </div>
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Recent attendance</h2>
+            @if (attendance().length === 0) {
+              <app-empty-state icon="clock" title="No attendance recorded" />
+            } @else {
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+                    <th class="py-2 font-medium">Date</th>
+                    <th class="py-2 font-medium">Check in</th>
+                    <th class="py-2 font-medium">Check out</th>
+                    <th class="py-2 font-medium">Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (record of attendance(); track record.id) {
+                    <tr class="border-b border-border last:border-0">
+                      <td class="py-2 text-fg">{{ record.date | date }}</td>
+                      <td class="py-2 text-fg-muted">{{ record.checkInAt | date: 'shortTime' }}</td>
+                      <td class="py-2 text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
+                      <td class="py-2 text-fg-muted">{{ record.source }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Recent leave</h2>
+            @if (leave().length === 0) {
+              <app-empty-state icon="calendar" title="No leave requests" />
+            } @else {
+              <div class="space-y-3">
+                @for (item of leave(); track item.id) {
+                  <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                    <div>
+                      <p class="text-sm text-fg">{{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}</p>
+                      <p class="text-xs text-fg-muted">{{ item.reason }}</p>
+                    </div>
+                    <app-badge [tone]="leaveStatusTone(item.status)">{{ item.status }}</app-badge>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <div class="space-y-5">
+        <div class="space-y-3">
+          @for (b of balance(); track b.leaveType) {
+            <app-stat-card [label]="b.leaveType + ' leave'" [value]="b.remaining + ' / ' + b.entitlement" hint="days remaining" icon="calendar" tone="warning" />
+          }
+        </div>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-3 text-sm font-semibold text-fg">Salary structure</h2>
+            @if (salaryStructure(); as structure) {
+              <dl class="space-y-1.5 text-sm">
+                <div class="flex justify-between"><dt class="text-fg-muted">Gross</dt><dd class="font-medium text-fg">{{ structure.gross | currency: 'INR' }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Basic</dt><dd class="text-fg">{{ structure.basic | currency: 'INR' }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">HRA</dt><dd class="text-fg">{{ structure.hra | currency: 'INR' }}</dd></div>
+              </dl>
+            } @else {
+              <p class="text-sm text-fg-muted">Not set. <a routerLink="/payroll/salary-structures/new" class="text-primary hover:underline">Set one</a>.</p>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-3 text-sm font-semibold text-fg">Benefits (PF)</h2>
+            @if (pfProfile(); as profile) {
+              <dl class="space-y-1.5 text-sm">
+                <div class="flex justify-between"><dt class="text-fg-muted">UAN</dt><dd class="text-fg">{{ profile.uan }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Status</dt><dd><app-badge [tone]="profile.pfApplicable ? 'success' : 'neutral'">{{ profile.pfApplicable ? 'Enrolled' : 'Opted out' }}</app-badge></dd></div>
+              </dl>
+            } @else {
+              <p class="text-sm text-fg-muted">Not enrolled. <a routerLink="/payroll/benefits/new" class="text-primary hover:underline">Enrol</a>.</p>
+            }
+          </div>
+        </app-card>
+      </div>
+    </div>
+  </div>
+}

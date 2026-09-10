@@ -6,4 +6,5 @@ public interface IEmployeeReadService
 {
     Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken);
     Task<EmployeeDto?> GetByUserId(Guid userId, CancellationToken cancellationToken);
+    Task<EmployeeDto?> GetById(Guid id, CancellationToken cancellationToken);
 }

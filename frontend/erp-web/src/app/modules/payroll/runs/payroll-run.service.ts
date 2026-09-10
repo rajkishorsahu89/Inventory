@@ -1,0 +1,57 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../core/api/api.config';
+
+export interface PayrollRunSummary {
+  id: string;
+  payPeriodMonth: number;
+  payPeriodYear: number;
+  status: string;
+  runDate: string;
+  employeeCount: number;
+  totalNetPay: number;
+}
+
+export interface PayrollItem {
+  id: string;
+  employeeId: string;
+  grossPay: number;
+  pfEmployeeContribution: number;
+  pfEmployerContribution: number;
+  pensionContribution: number;
+  taxDeducted: number;
+  netPay: number;
+}
+
+export interface PayrollRunDetail {
+  id: string;
+  payPeriodMonth: number;
+  payPeriodYear: number;
+  status: string;
+  runDate: string;
+  items: PayrollItem[];
+}
+
+export interface RunPayrollRequest {
+  payPeriodMonth: number;
+  payPeriodYear: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PayrollRunService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/payroll/runs`;
+
+  getAll(): Promise<PayrollRunSummary[]> {
+    return firstValueFrom(this.http.get<PayrollRunSummary[]>(this.baseUrl));
+  }
+
+  getById(id: string): Promise<PayrollRunDetail> {
+    return firstValueFrom(this.http.get<PayrollRunDetail>(`${this.baseUrl}/${id}`));
+  }
+
+  run(request: RunPayrollRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+}

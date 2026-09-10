@@ -23,7 +23,9 @@ public static class DevTokenEndpoint
             var organisationId = tenantId ?? Guid.NewGuid();
             var userId = Guid.NewGuid();
 
-            await subscriptionService.SignUp(organisationId, userId, "Dev Organisation", DefaultPlanCode, cancellationToken);
+            await subscriptionService.SignUp(
+                organisationId, userId, "Dev Organisation", DefaultPlanCode,
+                $"dev+{userId:N}@example.com", "DevPassword123!", "Dev", "User", cancellationToken);
 
             var claims = new[]
             {

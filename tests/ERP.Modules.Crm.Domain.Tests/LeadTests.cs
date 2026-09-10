@@ -1,0 +1,80 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.Modules.Crm.Domain.Leads;
+
+namespace ERP.Modules.Crm.Domain.Tests;
+
+public class LeadTests
+{
+    private static Lead CreateLead()
+        => Lead.Create(Guid.NewGuid(), "Ada", "Lovelace", "Analytical Engines Inc", "ada@example.com", "555-1234", LeadSource.Website);
+
+    [Fact]
+    public void Create_SetsStatusToNew()
+    {
+        var lead = CreateLead();
+
+        Assert.Equal(LeadStatus.New, lead.Status);
+    }
+
+    [Fact]
+    public void Create_WithEmptyEmail_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => Lead.Create(Guid.NewGuid(), "Ada", "Lovelace", "Co", "", null, LeadSource.Other));
+
+    [Fact]
+    public void MarkContacted_FromNew_SetsStatusToContacted()
+    {
+        var lead = CreateLead();
+
+        lead.MarkContacted();
+
+        Assert.Equal(LeadStatus.Contacted, lead.Status);
+    }
+
+    [Fact]
+    public void Qualify_FromNew_SetsStatusToQualified()
+    {
+        var lead = CreateLead();
+
+        lead.Qualify();
+
+        Assert.Equal(LeadStatus.Qualified, lead.Status);
+    }
+
+    [Fact]
+    public void Qualify_WhenUnqualified_ThrowsDomainException()
+    {
+        var lead = CreateLead();
+        lead.Disqualify();
+
+        Assert.Throws<DomainException>(() => lead.Qualify());
+    }
+
+    [Fact]
+    public void Disqualify_WhenConverted_ThrowsDomainException()
+    {
+        var lead = CreateLead();
+        lead.Qualify();
+        lead.MarkConverted();
+
+        Assert.Throws<DomainException>(() => lead.Disqualify());
+    }
+
+    [Fact]
+    public void MarkConverted_WhenNotQualified_ThrowsDomainException()
+    {
+        var lead = CreateLead();
+
+        Assert.Throws<DomainException>(() => lead.MarkConverted());
+    }
+
+    [Fact]
+    public void MarkConverted_WhenQualified_SetsStatusToConverted()
+    {
+        var lead = CreateLead();
+        lead.Qualify();
+
+        lead.MarkConverted();
+
+        Assert.Equal(LeadStatus.Converted, lead.Status);
+    }
+}

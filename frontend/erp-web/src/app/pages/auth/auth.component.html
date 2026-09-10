@@ -87,13 +87,19 @@
           <p class="mt-1 text-sm text-fg-muted">14 days, no card required (§3.7)</p>
 
           <form (ngSubmit)="submit()" class="mt-6 space-y-4">
-            <app-input label="Organisation name" [(ngModel)]="organisationName" name="organisationName" placeholder="Acme Corp" />
+            <app-input label="Organisation name" [required]="true" [(ngModel)]="form.organisationName" name="organisationName" placeholder="Acme Corp" />
+            <div class="grid grid-cols-2 gap-3">
+              <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
+              <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
+            </div>
+            <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" placeholder="you@example.com" />
+            <app-input label="Password" type="password" [required]="true" [(ngModel)]="form.password" name="password" placeholder="At least 8 characters" />
 
             @if (error()) {
               <p class="text-sm text-danger">{{ error() }}</p>
             }
 
-            <app-button type="submit" [loading]="loading()" [disabled]="!organisationName.trim()" class="w-full">
+            <app-button type="submit" [loading]="loading()" [disabled]="!form.organisationName.trim()" class="w-full">
               <span class="block w-full">Create organisation</span>
             </app-button>
 
@@ -107,16 +113,17 @@
           <h2 class="text-lg font-semibold text-fg">Welcome back</h2>
           <p class="mt-1 text-sm text-fg-muted">Sign in to your organisation</p>
 
-          <form (ngSubmit)="attemptPasswordLogin()" class="mt-6 space-y-4">
-            <app-input label="Email" type="email" [(ngModel)]="loginEmail" name="loginEmail" placeholder="you@example.com" />
-            <app-input label="Password" type="password" [(ngModel)]="loginPassword" name="loginPassword" placeholder="••••••••" />
+          <form (ngSubmit)="submitLogin()" class="mt-6 space-y-4">
+            <app-input label="Email" type="email" [(ngModel)]="loginForm.email" name="loginEmail" placeholder="you@example.com" />
+            <app-input label="Password" type="password" [(ngModel)]="loginForm.password" name="loginPassword" placeholder="••••••••" />
 
-            <button
-              type="submit"
-              class="w-full rounded-lg bg-gradient-to-r from-primary to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
-            >
-              Sign in
-            </button>
+            @if (loginError()) {
+              <p class="text-sm text-danger">{{ loginError() }}</p>
+            }
+
+            <app-button type="submit" [loading]="loginLoading()" [disabled]="!loginForm.email.trim() || !loginForm.password" class="w-full">
+              <span class="block w-full">Sign in</span>
+            </app-button>
           </form>
 
           <div class="my-5 flex items-center gap-3">
@@ -154,8 +161,8 @@
             </button>
           </div>
 
-          @if (loginNotice()) {
-            <p class="mt-4 rounded-lg bg-warning-bg px-3 py-2 text-xs text-warning">{{ loginNotice() }}</p>
+          @if (ssoNotice()) {
+            <p class="mt-4 rounded-lg bg-warning-bg px-3 py-2 text-xs text-warning">{{ ssoNotice() }}</p>
           }
 
           <p class="mt-6 text-center text-sm text-fg-muted">

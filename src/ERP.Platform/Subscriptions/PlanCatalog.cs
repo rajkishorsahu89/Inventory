@@ -15,18 +15,33 @@ public static class PlanCatalog
         ["HRMS_ENTERPRISE"] = new PlanDefinition(
             // §3.5: "HRMS Enterprise: + Payroll, Tax, PF/EPF, ESI, NPS..." — this is
             // where that tier definition actually gets enforced.
-            ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX"],
+            ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX", "CRM"],
             PermissionCodes:
             [
-                "Employee.Create", "Employee.View", "Employee.LinkUser",
-                "Attendance.CheckIn", "Attendance.View",
+                "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Offboard",
+                "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View",
+                "Holiday.View", "Holiday.Manage",
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View",
-                "Pf.Enrol", "Pf.View"
+                "Pf.Enrol", "Pf.View",
+                "User.Manage",
+                "Lead.Create", "Lead.View", "Lead.Manage",
+                "Contact.Create", "Contact.View",
+                "Opportunity.Create", "Opportunity.View", "Opportunity.Manage"
             ])
     };
+
+    // What an invited "Employee" user gets, versus the Admin role's full plan grant
+    // above — self-service only, no access to HR/Payroll administration or user
+    // management. Not itself a Plan (an org doesn't "opt into" this), just the fixed
+    // shape of the one non-Admin role signup seeds so Invite has somewhere to assign
+    // a restricted teammate to on day one.
+    public static readonly string[] EmployeeRolePermissionCodes =
+    [
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
+    ];
 
     public static PlanDefinition Get(string planCode)
         => Plans.TryGetValue(planCode, out var plan)

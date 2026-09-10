@@ -1,0 +1,53 @@
+@if (loading()) {
+  <div class="mx-auto max-w-5xl">
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  </div>
+} @else if (run(); as run) {
+  <div class="mx-auto max-w-5xl">
+    <a routerLink="/payroll/runs" class="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg">
+      <app-icon name="chevron-left" [size]="3.5" />
+      Back to payroll runs
+    </a>
+
+    <div class="mb-5 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-semibold text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }} payroll</h1>
+        <p class="mt-1 text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }}</p>
+      </div>
+      <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
+    </div>
+
+    <app-card>
+      @if (run.items.length === 0) {
+        <p class="p-6 text-sm text-fg-muted">No employees were included in this run.</p>
+      } @else {
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+              <th class="px-5 py-3 font-medium">Employee</th>
+              <th class="px-5 py-3 font-medium">Gross pay</th>
+              <th class="px-5 py-3 font-medium">PF (employee)</th>
+              <th class="px-5 py-3 font-medium">PF (employer)</th>
+              <th class="px-5 py-3 font-medium">Pension</th>
+              <th class="px-5 py-3 font-medium">Tax</th>
+              <th class="px-5 py-3 font-medium">Net pay</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of run.items; track item.id) {
+              <tr class="border-b border-border last:border-0">
+                <td class="px-5 py-3 font-medium text-fg">{{ employeeName(item.employeeId) }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.grossPay | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
+                <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </app-card>
+  </div>
+}

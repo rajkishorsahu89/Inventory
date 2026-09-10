@@ -1,0 +1,53 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../core/api/api.config';
+
+export interface LeaveRequestAdmin {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: string;
+  requestedAt: string;
+}
+
+export interface LeaveBalance {
+  leaveType: string;
+  entitlement: number;
+  used: number;
+  remaining: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class LeaveAdminService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/hr/leave`;
+
+  getPending(): Promise<LeaveRequestAdmin[]> {
+    return firstValueFrom(this.http.get<LeaveRequestAdmin[]>(`${this.baseUrl}/pending`));
+  }
+
+  getAll(): Promise<LeaveRequestAdmin[]> {
+    return firstValueFrom(this.http.get<LeaveRequestAdmin[]>(this.baseUrl));
+  }
+
+  getForEmployee(employeeId: string): Promise<LeaveRequestAdmin[]> {
+    return firstValueFrom(this.http.get<LeaveRequestAdmin[]>(`${this.baseUrl}/employee/${employeeId}`));
+  }
+
+  getBalance(employeeId: string): Promise<LeaveBalance[]> {
+    return firstValueFrom(this.http.get<LeaveBalance[]>(`${this.baseUrl}/employee/${employeeId}/balance`));
+  }
+
+  approve(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/approve`, {}));
+  }
+
+  reject(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reject`, {}));
+  }
+}

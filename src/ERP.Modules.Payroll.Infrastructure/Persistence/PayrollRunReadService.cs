@@ -1,4 +1,5 @@
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
+using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRuns;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Payroll.Infrastructure.Persistence;
@@ -30,4 +31,13 @@ public class PayrollRunReadService : IPayrollRunReadService
 
         return new PayrollRunDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunDate, items);
     }
+
+    public async Task<IReadOnlyList<PayrollRunSummaryDto>> GetAll(CancellationToken cancellationToken)
+        => await _db.PayrollRuns
+            .AsNoTracking()
+            .OrderByDescending(r => r.RunDate)
+            .Select(r => new PayrollRunSummaryDto(
+                r.Id, r.PayPeriodMonth, r.PayPeriodYear, r.Status.ToString(), r.RunDate,
+                r.Items.Count, r.Items.Sum(i => i.NetPay)))
+            .ToListAsync(cancellationToken);
 }

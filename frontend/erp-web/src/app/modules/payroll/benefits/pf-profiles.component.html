@@ -1,0 +1,49 @@
+<div class="mx-auto max-w-4xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Benefits — Provident Fund</h1>
+      <p class="mt-1 text-sm text-fg-muted">Employees enrolled in PF, used to compute contributions during payroll runs.</p>
+    </div>
+    <app-button routerLink="/payroll/benefits/new">
+      <app-icon name="plus" [size]="3.5" />
+      Enrol employee
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (profiles().length === 0) {
+      <app-empty-state icon="shield" title="No employees enrolled in PF" description="Enrol an employee to start computing PF contributions during payroll.">
+        <app-button routerLink="/payroll/benefits/new">Enrol employee</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">UAN</th>
+            <th class="px-5 py-3 font-medium">Pension</th>
+            <th class="px-5 py-3 font-medium">Voluntary PF</th>
+            <th class="px-5 py-3 font-medium">Effective from</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (profile of profiles(); track profile.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(profile.employeeId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ profile.uan }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ profile.pensionApplicable ? 'Applicable' : 'Not applicable' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ profile.voluntaryPfPercentage }}%</td>
+              <td class="px-5 py-3 text-fg-muted">{{ profile.effectiveFrom | date }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="profile.pfApplicable ? 'success' : 'neutral'">{{ profile.pfApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

@@ -1,0 +1,51 @@
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { BadgeComponent } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { AttendanceAdminService, AttendanceRecordAdmin } from './attendance-admin.service';
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+@Component({
+  selector: 'app-attendance-admin',
+  standalone: true,
+  imports: [DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent, StatCardComponent],
+  templateUrl: './attendance-admin.component.html',
+})
+export class AttendanceAdminComponent implements OnInit {
+  private readonly attendanceAdminService = inject(AttendanceAdminService);
+
+  date = today();
+  records = signal<AttendanceRecordAdmin[]>([]);
+  loading = signal(true);
+
+  checkedInCount = computed(() => this.records().length);
+  checkedOutCount = computed(() => this.records().filter((r) => r.checkOutAt).length);
+  stillInCount = computed(() => this.records().filter((r) => !r.checkOutAt).length);
+
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+  }
+
+  async onDateChange(): Promise<void> {
+    await this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.records.set(await this.attendanceAdminService.getForDate(this.date));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

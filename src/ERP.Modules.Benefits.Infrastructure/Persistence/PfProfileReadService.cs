@@ -18,4 +18,11 @@ public class PfProfileReadService : IPfProfileReadService
             .Where(p => p.EmployeeId == employeeId)
             .Select(p => new PfProfileDto(p.Id, p.EmployeeId, p.Uan, p.PfApplicable, p.PensionApplicable, p.VoluntaryPfPercentage, p.EffectiveFrom, p.EffectiveTo))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PfProfileDto>> GetAll(CancellationToken cancellationToken)
+        => await _db.EmployeePfProfiles
+            .AsNoTracking()
+            .OrderByDescending(p => p.EffectiveFrom)
+            .Select(p => new PfProfileDto(p.Id, p.EmployeeId, p.Uan, p.PfApplicable, p.PensionApplicable, p.VoluntaryPfPercentage, p.EffectiveFrom, p.EffectiveTo))
+            .ToListAsync(cancellationToken);
 }

@@ -1,0 +1,47 @@
+<div class="mx-auto max-w-4xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Salary structures</h1>
+      <p class="mt-1 text-sm text-fg-muted">Basic, HRA and special allowance per employee, used when payroll runs.</p>
+    </div>
+    <app-button routerLink="/payroll/salary-structures/new">
+      <app-icon name="plus" [size]="3.5" />
+      Set salary structure
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (structures().length === 0) {
+      <app-empty-state icon="banknote" title="No salary structures set" description="Set a salary structure before running payroll for an employee.">
+        <app-button routerLink="/payroll/salary-structures/new">Set salary structure</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Basic</th>
+            <th class="px-5 py-3 font-medium">HRA</th>
+            <th class="px-5 py-3 font-medium">Special allowance</th>
+            <th class="px-5 py-3 font-medium">Gross</th>
+            <th class="px-5 py-3 font-medium">Effective from</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (structure of structures(); track structure.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(structure.employeeId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ structure.basic | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ structure.hra | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
+              <td class="px-5 py-3 font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ structure.effectiveFrom | date }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

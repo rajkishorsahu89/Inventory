@@ -1,0 +1,23 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Run Payroll" badge="Not run">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="running()" (click)="run()">Run payroll</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="run()" class="p-6">
+      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+        <app-input label="Month (1–12)" type="number" [required]="true" [(ngModel)]="form.month" name="month" />
+        <app-input label="Year" type="number" [required]="true" [(ngModel)]="form.year" name="year" />
+      </div>
+
+      <p class="mt-5 text-sm text-fg-muted">
+        Processes every active employee with a salary structure set, calculating PF and tax for each.
+      </p>
+
+      @if (error()) {
+        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

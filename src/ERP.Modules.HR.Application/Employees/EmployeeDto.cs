@@ -6,4 +6,9 @@ public record EmployeeDto(
     string LastName,
     string Email,
     DateOnly DateOfJoining,
-    string Status);
+    string Status,
+    Guid? DepartmentId,
+    string? DepartmentName,
+    Guid? DesignationId,
+    string? DesignationName,
+    Guid? ManagerId);

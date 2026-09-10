@@ -31,6 +31,13 @@ export interface RequestLeaveRequest {
   reason: string;
 }
 
+export interface LeaveBalance {
+  leaveType: string;
+  entitlement: number;
+  used: number;
+  remaining: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EssService {
   private readonly http = inject(HttpClient);
@@ -54,6 +61,10 @@ export class EssService {
 
   getMyLeave(): Promise<LeaveRequest[]> {
     return firstValueFrom(this.http.get<LeaveRequest[]>(`${this.baseUrl}/leave`));
+  }
+
+  getMyLeaveBalance(): Promise<LeaveBalance[]> {
+    return firstValueFrom(this.http.get<LeaveBalance[]>(`${this.baseUrl}/leave/balance`));
   }
 
   requestLeave(request: RequestLeaveRequest): Promise<string> {

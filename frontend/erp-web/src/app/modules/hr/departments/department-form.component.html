@@ -1,0 +1,16 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="New Department" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.name" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="p-6">
+      <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" placeholder="e.g. Engineering" />
+
+      @if (error()) {
+        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

@@ -72,4 +72,37 @@ public class EmployeeTests
 
         Assert.Throws<DomainException>(() => employee.LinkUser(Guid.NewGuid()));
     }
+
+    [Fact]
+    public void Update_WithValidData_UpdatesFields()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var departmentId = Guid.NewGuid();
+        var designationId = Guid.NewGuid();
+
+        employee.Update("Asha", "Roy", "asha.roy@example.com", new DateOnly(2026, 1, 16), departmentId, designationId, null);
+
+        Assert.Equal("Roy", employee.LastName);
+        Assert.Equal("asha.roy@example.com", employee.Email);
+        Assert.Equal(departmentId, employee.DepartmentId);
+        Assert.Equal(designationId, employee.DesignationId);
+    }
+
+    [Fact]
+    public void Update_WithEmptyEmail_ThrowsDomainException()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+
+        Assert.Throws<DomainException>(() =>
+            employee.Update("Asha", "Rao", "", new DateOnly(2026, 1, 15), null, null, null));
+    }
+
+    [Fact]
+    public void Update_WithSelfAsManager_ThrowsDomainException()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+
+        Assert.Throws<DomainException>(() =>
+            employee.Update("Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15), null, null, employee.Id));
+    }
 }

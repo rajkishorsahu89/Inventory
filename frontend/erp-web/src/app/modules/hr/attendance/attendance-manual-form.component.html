@@ -1,0 +1,28 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Add Manual Attendance" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.employeeId" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="p-6">
+      <p class="mb-5 text-sm text-fg-muted">
+        For a day someone forgot to check in for entirely. To fix an existing record's times instead, use Regularize from the Attendance list.
+      </p>
+
+      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+        <div class="col-span-2">
+          <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+        </div>
+        <app-input label="Date" type="date" [required]="true" [(ngModel)]="form.date" name="date" />
+        <app-select label="Source" [required]="true" [options]="sourceOptions" [(ngModel)]="form.source" name="source" />
+        <app-input label="Check-in time" type="time" [required]="true" [(ngModel)]="form.checkInTime" name="checkInTime" />
+        <app-input label="Check-out time (optional)" type="time" [(ngModel)]="form.checkOutTime" name="checkOutTime" />
+      </div>
+
+      @if (error()) {
+        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

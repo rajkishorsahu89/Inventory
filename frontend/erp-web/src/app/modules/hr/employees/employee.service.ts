@@ -10,6 +10,11 @@ export interface Employee {
   email: string;
   dateOfJoining: string;
   status: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  designationId: string | null;
+  designationName: string | null;
+  managerId: string | null;
 }
 
 export interface CreateEmployeeRequest {
@@ -17,6 +22,19 @@ export interface CreateEmployeeRequest {
   lastName: string;
   email: string;
   dateOfJoining: string;
+  departmentId: string | null;
+  designationId: string | null;
+  managerId: string | null;
+}
+
+export interface UpdateEmployeeRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  dateOfJoining: string;
+  departmentId: string | null;
+  designationId: string | null;
+  managerId: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -28,8 +46,20 @@ export class EmployeeService {
     return firstValueFrom(this.http.get<Employee[]>(this.baseUrl));
   }
 
+  getById(id: string): Promise<Employee> {
+    return firstValueFrom(this.http.get<Employee>(`${this.baseUrl}/${id}`));
+  }
+
   create(request: CreateEmployeeRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  update(id: string, request: UpdateEmployeeRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
+  }
+
+  offboard(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/offboard`, {}));
   }
 
   linkUser(employeeId: string, userId: string): Promise<void> {

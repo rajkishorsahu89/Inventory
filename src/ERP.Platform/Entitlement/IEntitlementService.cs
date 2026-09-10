@@ -6,4 +6,5 @@ public interface IEntitlementService
 {
     Task<bool> HasModule(Guid organisationId, string moduleCode, CancellationToken cancellationToken);
     Task<bool> HasPermission(Guid userId, Guid organisationId, string permissionCode, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> GetActiveModules(Guid organisationId, CancellationToken cancellationToken);
 }

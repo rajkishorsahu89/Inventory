@@ -28,44 +28,65 @@ export class AuthComponent {
     'Your own admin portal for the whole org',
   ];
 
-  organisationName = '';
+  form = { organisationName: '', firstName: '', lastName: '', email: '', password: '' };
   loading = signal(false);
   error = signal('');
 
-  loginEmail = '';
-  loginPassword = '';
-  loginNotice = signal('');
+  loginForm = { email: '', password: '' };
+  loginLoading = signal(false);
+  loginError = signal('');
+
+  // SSO (Microsoft/Google) arrives with Entra External ID (§6.6) — not built yet.
+  // Surfacing that on interaction rather than pretending to authenticate.
+  ssoNotice = signal('');
 
   selectTab(tab: AuthTab): void {
     this.activeTab.set(tab);
     this.error.set('');
-    this.loginNotice.set('');
-  }
-
-  // No email/password backend exists yet — real sign-in arrives with Entra
-  // External ID (§6.6). Surfacing this on interaction rather than pretending to
-  // authenticate, or silently doing nothing.
-  attemptPasswordLogin(): void {
-    this.loginNotice.set("Email/password sign-in isn't connected yet — try SSO below, or start a free trial.");
+    this.loginError.set('');
+    this.ssoNotice.set('');
   }
 
   attemptSso(provider: 'Google' | 'Microsoft'): void {
-    this.loginNotice.set(`${provider} SSO arrives with Entra External ID (§6.6) — not connected in this build yet.`);
+    this.ssoNotice.set(`${provider} SSO arrives with Entra External ID (§6.6) — not connected in this build yet.`);
   }
 
   async submit(): Promise<void> {
-    if (!this.organisationName.trim()) return;
+    if (!this.form.organisationName.trim()) return;
 
     this.loading.set(true);
     this.error.set('');
 
     try {
-      await this.auth.signUp({ organisationName: this.organisationName, planCode: 'HRMS_ENTERPRISE' });
+      await this.auth.signUp({
+        organisationName: this.form.organisationName,
+        planCode: 'HRMS_ENTERPRISE',
+        firstName: this.form.firstName,
+        lastName: this.form.lastName,
+        email: this.form.email,
+        password: this.form.password,
+      });
       this.router.navigate(['/dashboard']);
     } catch {
-      this.error.set('Something went wrong creating your organisation. Please try again.');
+      this.error.set('Something went wrong creating your organisation — check the details and try again.');
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async submitLogin(): Promise<void> {
+    if (!this.loginForm.email.trim() || !this.loginForm.password) return;
+
+    this.loginLoading.set(true);
+    this.loginError.set('');
+
+    try {
+      await this.auth.logIn(this.loginForm);
+      this.router.navigate(['/dashboard']);
+    } catch {
+      this.loginError.set('Invalid email or password.');
+    } finally {
+      this.loginLoading.set(false);
     }
   }
 }

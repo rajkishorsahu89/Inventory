@@ -1,0 +1,44 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Edit Employee">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else {
+      <form (ngSubmit)="save()" class="p-6">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+          <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
+          <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
+          <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
+          <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="form.dateOfJoining" name="dateOfJoining" />
+
+          <p class="col-span-2 -mb-1 text-sm font-semibold text-fg">Organisation</p>
+          <div class="col-span-2 border-t border-border"></div>
+
+          <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
+          <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="form.designationId" name="designationId" />
+          <div class="col-span-2">
+            <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="form.managerId" name="managerId" />
+          </div>
+          @if (departments().length === 0) {
+            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+              No departments yet. <a routerLink="/hr/departments/new" class="text-primary hover:underline">Add one</a>.
+            </p>
+          }
+          @if (designations().length === 0) {
+            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+              No designations yet. <a routerLink="/hr/designations/new" class="text-primary hover:underline">Add one</a>.
+            </p>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        }
+      </form>
+    }
+  </app-card>
+</div>

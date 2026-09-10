@@ -1,0 +1,39 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Holidays</h1>
+      <p class="mt-1 text-sm text-fg-muted">Non-working days, excluded from leave day counting along with weekends.</p>
+    </div>
+    <app-button routerLink="/hr/holidays/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add holiday
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (holidays().length === 0) {
+      <app-empty-state icon="calendar" title="No holidays added" description="Add your organisation's holidays so leave requests skip them.">
+        <app-button routerLink="/hr/holidays/new">Add holiday</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Date</th>
+            <th class="px-5 py-3 font-medium">Name</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (holiday of holidays(); track holiday.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ holiday.date | date: 'fullDate' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ holiday.name }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

@@ -20,4 +20,23 @@ public class LeaveRequestRepository : ILeaveRequestRepository
         _db.LeaveRequests.Add(leaveRequest);
         return Task.CompletedTask;
     }
+
+    public Task<bool> HasOverlapping(Guid employeeId, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
+        => _db.LeaveRequests
+            .AsNoTracking()
+            .Where(l => l.EmployeeId == employeeId)
+            .Where(l => l.Status == LeaveStatus.Pending || l.Status == LeaveStatus.Approved)
+            .AnyAsync(l => l.StartDate <= endDate && l.EndDate >= startDate, cancellationToken);
+
+    public async Task<IReadOnlyList<LeaveRequest>> GetApprovedForEmployeeInYear(
+        Guid employeeId, LeaveType leaveType, int year, CancellationToken cancellationToken)
+    {
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+
+        return await _db.LeaveRequests
+            .Where(l => l.EmployeeId == employeeId && l.LeaveType == leaveType && l.Status == LeaveStatus.Approved)
+            .Where(l => l.StartDate >= yearStart && l.StartDate <= yearEnd)
+            .ToListAsync(cancellationToken);
+    }
 }

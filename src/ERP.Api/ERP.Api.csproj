@@ -28,6 +28,8 @@
     <ProjectReference Include="..\ERP.Modules.Benefits.Application\ERP.Modules.Benefits.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Benefits.Infrastructure\ERP.Modules.Benefits.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Tax.Application\ERP.Modules.Tax.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Crm.Application\ERP.Modules.Crm.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Crm.Infrastructure\ERP.Modules.Crm.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

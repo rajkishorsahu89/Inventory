@@ -1,0 +1,59 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Opportunities</h1>
+      <p class="mt-1 text-sm text-fg-muted">Deals in progress against a contact.</p>
+    </div>
+    <app-button routerLink="/crm/opportunities/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add opportunity
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (opportunities().length === 0) {
+      <app-empty-state icon="banknote" title="No opportunities yet" description="Add an opportunity directly, or convert a qualified lead.">
+        <app-button routerLink="/crm/opportunities/new">Add opportunity</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Title</th>
+            <th class="px-5 py-3 font-medium">Contact</th>
+            <th class="px-5 py-3 font-medium">Value</th>
+            <th class="px-5 py-3 font-medium">Expected close</th>
+            <th class="px-5 py-3 font-medium">Stage</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (opportunity of opportunities(); track opportunity.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ opportunity.title }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ contactName(opportunity.contactId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ opportunity.estimatedValue | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                @if (isOpen(opportunity)) {
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markLost(opportunity)">Lost</app-button>
+                    <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markWon(opportunity)">Won</app-button>
+                    @if (opportunity.stage !== 'Negotiation') {
+                      <app-button [loading]="actingId() === opportunity.id" (click)="advanceStage(opportunity)">Advance</app-button>
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

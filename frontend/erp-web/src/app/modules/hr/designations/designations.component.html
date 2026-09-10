@@ -1,0 +1,37 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Designations</h1>
+      <p class="mt-1 text-sm text-fg-muted">Manage the job titles employees are assigned to.</p>
+    </div>
+    <app-button routerLink="/hr/designations/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add designation
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (designations().length === 0) {
+      <app-empty-state icon="briefcase" title="No designations yet" description="Add a designation so employees can be assigned to it.">
+        <app-button routerLink="/hr/designations/new">Add designation</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (designation of designations(); track designation.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ designation.name }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

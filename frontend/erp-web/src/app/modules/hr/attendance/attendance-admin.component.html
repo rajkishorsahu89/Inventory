@@ -1,0 +1,67 @@
+<div class="mx-auto max-w-5xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Attendance</h1>
+      <p class="mt-1 text-sm text-fg-muted">Who's checked in across your organisation.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <input
+        type="date"
+        [(ngModel)]="date"
+        (ngModelChange)="onDateChange()"
+        class="rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+      />
+      <app-button routerLink="/hr/attendance/new">
+        <app-icon name="plus" [size]="3.5" />
+        Add manual entry
+      </app-button>
+    </div>
+  </div>
+
+  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+    <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
+    <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
+    <app-stat-card label="Checked out" [value]="checkedOutCount()" icon="check-circle" tone="success" />
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (records().length === 0) {
+      <app-empty-state icon="clock" title="No attendance recorded" description="No one has checked in on this date yet." />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Check in</th>
+            <th class="px-5 py-3 font-medium">Check out</th>
+            <th class="px-5 py-3 font-medium">Source</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (record of records(); track record.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ record.employeeName }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ record.checkInAt | date: 'shortTime' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ record.source }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
+                  {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
+                </app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                <a [routerLink]="['/hr/attendance', record.id, 'regularize']" class="text-xs font-medium text-primary hover:underline">
+                  Regularize
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

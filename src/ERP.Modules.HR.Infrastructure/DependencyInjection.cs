@@ -1,10 +1,16 @@
 using ERP.Modules.HR.Application;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
+using ERP.Modules.HR.Application.Departments;
+using ERP.Modules.HR.Application.Designations;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.HR.Application.Holidays;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.Departments;
+using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.HR.Infrastructure.Persistence;
 using ERP.Modules.HR.Infrastructure.Persistence.Repositories;
@@ -29,6 +35,12 @@ public static class DependencyInjection
         services.AddScoped<IAttendanceReadService, AttendanceReadService>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<ILeaveRequestReadService, LeaveRequestReadService>();
+        services.AddScoped<IHolidayRepository, HolidayRepository>();
+        services.AddScoped<IHolidayReadService, HolidayReadService>();
+        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+        services.AddScoped<IDepartmentReadService, DepartmentReadService>();
+        services.AddScoped<IDesignationRepository, DesignationRepository>();
+        services.AddScoped<IDesignationReadService, DesignationReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

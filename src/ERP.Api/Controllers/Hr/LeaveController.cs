@@ -1,6 +1,9 @@
 using ERP.Modules.HR.Application.Leave.ApproveLeave;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
+using ERP.Modules.HR.Application.Leave.GetAllLeaveRequests;
+using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
+using ERP.Modules.HR.Application.Leave.GetPendingLeaveRequests;
 using ERP.Modules.HR.Application.Leave.RejectLeave;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
 using ERP.Platform.Authorization;
@@ -56,4 +59,20 @@ public class LeaveController : ControllerBase
     [RequirePermission("Leave.View")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetLeaveRequestsForEmployeeQuery(employeeId), cancellationToken));
+
+    [HttpGet("pending")]
+    [RequirePermission("Leave.Approve")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetPending(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetPendingLeaveRequestsQuery(), cancellationToken));
+
+    [HttpGet]
+    [RequirePermission("Leave.Approve")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllLeaveRequestsQuery(), cancellationToken));
+
+    [HttpGet("employee/{employeeId:guid}/balance")]
+    [RequirePermission("Leave.View")]
+    public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> GetBalance(
+        Guid employeeId, [FromQuery] int? year, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetLeaveBalanceQuery(employeeId, year ?? DateTime.UtcNow.Year), cancellationToken));
 }

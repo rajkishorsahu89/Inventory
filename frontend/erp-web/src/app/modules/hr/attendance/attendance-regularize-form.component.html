@@ -1,0 +1,27 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Regularize Attendance">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (record(); as record) {
+      <form (ngSubmit)="save()" class="p-6">
+        <p class="mb-5 text-sm text-fg-muted">
+          Correcting <span class="font-medium text-fg">{{ record.employeeName }}</span>'s record for {{ record.date }}.
+        </p>
+
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+          <app-input label="Check-in time" type="time" [required]="true" [(ngModel)]="form.checkInTime" name="checkInTime" />
+          <app-input label="Check-out time" type="time" [(ngModel)]="form.checkOutTime" name="checkOutTime" />
+        </div>
+
+        @if (error()) {
+          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        }
+      </form>
+    }
+  </app-card>
+</div>

@@ -27,8 +27,134 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
       },
       {
+        path: 'hr/employees/new',
+        loadComponent: () => import('./modules/hr/employees/employee-form.component').then((m) => m.EmployeeFormComponent),
+      },
+      {
+        path: 'hr/employees/:id/edit',
+        loadComponent: () =>
+          import('./modules/hr/employees/employee-edit-form.component').then((m) => m.EmployeeEditFormComponent),
+      },
+      {
+        path: 'hr/employees/:id',
+        loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
+      },
+      {
+        path: 'hr/departments',
+        loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent),
+      },
+      {
+        path: 'hr/departments/new',
+        loadComponent: () =>
+          import('./modules/hr/departments/department-form.component').then((m) => m.DepartmentFormComponent),
+      },
+      {
+        path: 'hr/designations',
+        loadComponent: () => import('./modules/hr/designations/designations.component').then((m) => m.DesignationsComponent),
+      },
+      {
+        path: 'hr/designations/new',
+        loadComponent: () =>
+          import('./modules/hr/designations/designation-form.component').then((m) => m.DesignationFormComponent),
+      },
+      {
+        path: 'hr/holidays',
+        loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
+      },
+      {
+        path: 'hr/holidays/new',
+        loadComponent: () => import('./modules/hr/holidays/holiday-form.component').then((m) => m.HolidayFormComponent),
+      },
+      {
+        path: 'hr/attendance',
+        loadComponent: () =>
+          import('./modules/hr/attendance/attendance-admin.component').then((m) => m.AttendanceAdminComponent),
+      },
+      {
+        path: 'hr/attendance/new',
+        loadComponent: () =>
+          import('./modules/hr/attendance/attendance-manual-form.component').then((m) => m.AttendanceManualFormComponent),
+      },
+      {
+        path: 'hr/attendance/:id/regularize',
+        loadComponent: () =>
+          import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
+      },
+      {
+        path: 'hr/leave',
+        loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
+      },
+      {
+        path: 'payroll/salary-structures',
+        loadComponent: () =>
+          import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),
+      },
+      {
+        path: 'payroll/salary-structures/new',
+        loadComponent: () =>
+          import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
+      },
+      {
+        path: 'payroll/runs',
+        loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
+      },
+      {
+        path: 'payroll/runs/new',
+        loadComponent: () => import('./modules/payroll/runs/payroll-run-form.component').then((m) => m.PayrollRunFormComponent),
+      },
+      {
+        path: 'payroll/runs/:id',
+        loadComponent: () =>
+          import('./modules/payroll/runs/payroll-run-detail.component').then((m) => m.PayrollRunDetailComponent),
+      },
+      {
+        path: 'payroll/benefits',
+        loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
+      },
+      {
+        path: 'payroll/benefits/new',
+        loadComponent: () => import('./modules/payroll/benefits/pf-profile-form.component').then((m) => m.PfProfileFormComponent),
+      },
+      {
         path: 'my-workspace',
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
+      },
+      {
+        path: 'team/users',
+        loadComponent: () => import('./modules/team/users.component').then((m) => m.UsersComponent),
+      },
+      {
+        path: 'team/users/new',
+        loadComponent: () => import('./modules/team/user-form.component').then((m) => m.UserFormComponent),
+      },
+      {
+        path: 'crm/leads',
+        loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
+      },
+      {
+        path: 'crm/leads/new',
+        loadComponent: () => import('./modules/crm/leads/lead-form.component').then((m) => m.LeadFormComponent),
+      },
+      {
+        path: 'crm/leads/:id/convert',
+        loadComponent: () => import('./modules/crm/leads/convert-lead.component').then((m) => m.ConvertLeadComponent),
+      },
+      {
+        path: 'crm/contacts',
+        loadComponent: () => import('./modules/crm/contacts/contacts.component').then((m) => m.ContactsComponent),
+      },
+      {
+        path: 'crm/contacts/new',
+        loadComponent: () => import('./modules/crm/contacts/contact-form.component').then((m) => m.ContactFormComponent),
+      },
+      {
+        path: 'crm/opportunities',
+        loadComponent: () => import('./modules/crm/opportunities/opportunities.component').then((m) => m.OpportunitiesComponent),
+      },
+      {
+        path: 'crm/opportunities/new',
+        loadComponent: () =>
+          import('./modules/crm/opportunities/opportunity-form.component').then((m) => m.OpportunityFormComponent),
       },
     ],
   },

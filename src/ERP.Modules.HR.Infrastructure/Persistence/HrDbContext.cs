@@ -1,6 +1,9 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.Departments;
+using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.Leave;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +22,9 @@ public class HrDbContext : DbContext
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<Holiday> Holidays => Set<Holiday>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Designation> Designations => Set<Designation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,5 +41,8 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Employee>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AttendanceRecord>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<LeaveRequest>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Designation>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
     }
 }

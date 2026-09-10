@@ -1,0 +1,32 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Crm.Domain.Contacts;
+using ERP.Modules.Crm.Domain.Leads;
+using ERP.Modules.Crm.Domain.Opportunities;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.Crm.Infrastructure.Persistence;
+
+public class CrmDbContext : DbContext
+{
+    private readonly ITenantContext _tenantContext;
+
+    public CrmDbContext(DbContextOptions<CrmDbContext> options, ITenantContext tenantContext)
+        : base(options)
+    {
+        _tenantContext = tenantContext;
+    }
+
+    public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Opportunity> Opportunities => Set<Opportunity>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("crm"); // §4 — own schema, distinct from other modules
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CrmDbContext).Assembly);
+
+        modelBuilder.Entity<Lead>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Contact>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Opportunity>().HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
+    }
+}

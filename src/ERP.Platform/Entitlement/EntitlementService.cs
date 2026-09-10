@@ -22,4 +22,10 @@ public class EntitlementService : IEntitlementService
             .Where(ur => ur.UserId == userId && ur.OrganisationId == organisationId)
             .Join(_db.RolePermissions, ur => ur.RoleId, rp => rp.RoleId, (ur, rp) => rp)
             .AnyAsync(rp => rp.PermissionCode == permissionCode, cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetActiveModules(Guid organisationId, CancellationToken cancellationToken)
+        => await _db.OrganisationModules
+            .Where(m => m.OrganisationId == organisationId && m.IsActive)
+            .Select(m => m.ModuleCode)
+            .ToListAsync(cancellationToken);
 }

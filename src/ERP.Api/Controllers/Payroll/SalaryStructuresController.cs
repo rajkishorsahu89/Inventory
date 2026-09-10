@@ -1,3 +1,4 @@
+using ERP.Modules.Payroll.Application.SalaryStructures.GetAllSalaryStructures;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Application.SalaryStructures.SetSalaryStructure;
 using ERP.Platform.Authorization;
@@ -32,4 +33,9 @@ public class SalaryStructuresController : ControllerBase
         var structure = await _mediator.Send(new GetSalaryStructureQuery(employeeId), cancellationToken);
         return structure is null ? NotFound() : Ok(structure);
     }
+
+    [HttpGet]
+    [RequirePermission("SalaryStructure.View")]
+    public async Task<ActionResult<IReadOnlyList<SalaryStructureDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllSalaryStructuresQuery(), cancellationToken));
 }

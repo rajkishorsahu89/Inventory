@@ -1,0 +1,32 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Set Salary Structure" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.employeeId" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="p-6">
+      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+        <div class="col-span-2">
+          <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+        </div>
+
+        <p class="col-span-2 -mb-1 text-sm font-semibold text-fg">Pay components (monthly)</p>
+        <div class="col-span-2 border-t border-border"></div>
+
+        <app-input label="Basic" type="number" [required]="true" [(ngModel)]="form.basic" name="basic" />
+        <app-input label="HRA" type="number" [(ngModel)]="form.hra" name="hra" />
+        <app-input label="Special allowance" type="number" [(ngModel)]="form.specialAllowance" name="specialAllowance" />
+        <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
+      </div>
+
+      <p class="mt-5 rounded-lg bg-surface-hover px-3.5 py-2.5 text-sm text-fg-muted">
+        Gross: <span class="font-medium text-fg">{{ previewGross() | currency: 'INR' }}</span> / month
+      </p>
+
+      @if (error()) {
+        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

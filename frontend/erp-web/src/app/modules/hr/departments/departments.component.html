@@ -1,0 +1,37 @@
+<div class="mx-auto max-w-3xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Departments</h1>
+      <p class="mt-1 text-sm text-fg-muted">Manage the department list employees are assigned to.</p>
+    </div>
+    <app-button routerLink="/hr/departments/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add department
+    </app-button>
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (departments().length === 0) {
+      <app-empty-state icon="building" title="No departments yet" description="Add a department so employees can be assigned to it.">
+        <app-button routerLink="/hr/departments/new">Add department</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (department of departments(); track department.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ department.name }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

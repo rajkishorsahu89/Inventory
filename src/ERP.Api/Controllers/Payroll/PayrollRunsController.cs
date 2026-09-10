@@ -1,4 +1,5 @@
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
+using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRuns;
 using ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -32,4 +33,9 @@ public class PayrollRunsController : ControllerBase
         var run = await _mediator.Send(new GetPayrollRunQuery(id), cancellationToken);
         return run is null ? NotFound() : Ok(run);
     }
+
+    [HttpGet]
+    [RequirePermission("Payroll.View")]
+    public async Task<ActionResult<IReadOnlyList<PayrollRunSummaryDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetPayrollRunsQuery(), cancellationToken));
 }

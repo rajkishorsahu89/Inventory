@@ -18,4 +18,11 @@ public class SalaryStructureReadService : ISalaryStructureReadService
             .Where(s => s.EmployeeId == employeeId)
             .Select(s => new SalaryStructureDto(s.Id, s.EmployeeId, s.Basic, s.Hra, s.SpecialAllowance, s.Gross, s.EffectiveFrom))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SalaryStructureDto>> GetAll(CancellationToken cancellationToken)
+        => await _db.SalaryStructures
+            .AsNoTracking()
+            .OrderByDescending(s => s.EffectiveFrom)
+            .Select(s => new SalaryStructureDto(s.Id, s.EmployeeId, s.Basic, s.Hra, s.SpecialAllowance, s.Gross, s.EffectiveFrom))
+            .ToListAsync(cancellationToken);
 }

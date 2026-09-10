@@ -1,21 +1,69 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
+import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef } from '../core/modules/module-registry';
 import { ThemeService } from '../core/theme/theme.service';
+import { ToastService } from '../core/toast/toast.service';
+import { IconComponent } from '../shared/components/icon.component';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   templateUrl: './shell.component.html',
 })
-export class ShellComponent {
+export class ShellComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly routerSub: Subscription;
+
+  private readonly currentUrl = signal(this.router.url);
+  protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
+  protected readonly toneClasses = MODULE_TONE_CLASSES;
 
   profileMenuOpen = signal(false);
-  settingsNotice = signal(false);
+  switcherOpen = signal(false);
+
+  constructor() {
+    this.routerSub = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => this.currentUrl.set(event.urlAfterRedirects));
+  }
+
+  async ngOnInit(): Promise<void> {
+    await this.entitledModules.ensureLoaded();
+  }
+
+  ngOnDestroy(): void {
+    this.routerSub.unsubscribe();
+  }
+
+  toggleSwitcher(): void {
+    this.switcherOpen.update((open) => !open);
+  }
+
+  closeSwitcher(): void {
+    this.switcherOpen.set(false);
+  }
+
+  goHome(): void {
+    this.closeSwitcher();
+    this.router.navigate(['/dashboard']);
+  }
+
+  goToModule(module: ModuleDef): void {
+    this.closeSwitcher();
+    this.router.navigate([module.homeRoute]);
+  }
+
+  moduleIconClasses(module: ModuleDef): string {
+    return `flex size-8 shrink-0 items-center justify-center rounded-lg text-white ${MODULE_TONE_CLASSES[module.tone]}`;
+  }
 
   toggleProfileMenu(): void {
     this.profileMenuOpen.update((open) => !open);
@@ -28,14 +76,14 @@ export class ShellComponent {
   // No profile/settings page exists yet — surfacing that honestly rather than
   // linking somewhere that 404s or silently doing nothing.
   openSettings(): void {
-    this.settingsNotice.set(true);
-    setTimeout(() => this.settingsNotice.set(false), 3000);
+    this.toast.info('Profile settings are not built yet.');
     this.closeProfileMenu();
   }
 
   logout(): void {
     this.auth.logout();
     this.closeProfileMenu();
+    this.closeSwitcher();
     this.router.navigate(['/signup']);
   }
 }

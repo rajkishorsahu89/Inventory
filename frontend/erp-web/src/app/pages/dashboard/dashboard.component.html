@@ -1,23 +1,70 @@
-<div class="mx-auto max-w-3xl">
-  <h1 class="text-xl font-semibold text-fg">Welcome back, {{ auth.organisationName() }}</h1>
-  <p class="mt-1 text-sm text-fg-muted">HRMS Enterprise trial active.</p>
+<div class="mx-auto max-w-5xl">
+  @if (subscription()?.status === 'Trial' && !bannerDismissed()) {
+    <div class="mb-6 flex items-center justify-between gap-4 rounded-xl border border-border bg-surface px-4 py-3">
+      <div class="flex items-center gap-2.5 text-sm text-fg">
+        <app-icon name="alert-circle" [size]="4" class="shrink-0 text-fg-muted" />
+        <span>Your trial ends in {{ trialDaysRemaining() }} day{{ trialDaysRemaining() === 1 ? '' : 's' }}.</span>
+      </div>
+      <button
+        type="button"
+        (click)="dismissBanner()"
+        class="rounded-md p-1 text-fg-muted hover:bg-surface-hover hover:text-fg"
+        aria-label="Dismiss"
+      >
+        <app-icon name="x" [size]="4" />
+      </button>
+    </div>
+  }
 
-  <div class="mt-6 grid gap-4 sm:grid-cols-2">
-    <a routerLink="/hr/employees">
-      <app-card>
-        <div class="p-5">
-          <h2 class="text-sm font-semibold text-fg">Employees</h2>
-          <p class="mt-1 text-sm text-fg-muted">Add employees and link accounts for self service.</p>
+  <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-fg-subtle">Modules</h2>
+  <div class="grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-4 md:grid-cols-6">
+    @for (module of entitledModules.modules(); track module.code) {
+      <a [routerLink]="module.homeRoute" class="group flex flex-col items-center gap-2 rounded-2xl p-3 text-center hover:bg-surface-hover">
+        <div [class]="tileClasses(module)">
+          <app-icon [name]="module.icon" [size]="6" />
         </div>
-      </app-card>
-    </a>
-    <a routerLink="/my-workspace">
-      <app-card>
-        <div class="p-5">
-          <h2 class="text-sm font-semibold text-fg">My Workspace</h2>
-          <p class="mt-1 text-sm text-fg-muted">Check in, request leave, view your own records.</p>
+        <span class="text-xs font-medium text-fg">{{ module.title }}</span>
+      </a>
+    }
+    @for (module of comingSoonModules; track module.title) {
+      <div class="flex flex-col items-center gap-2 rounded-2xl p-3 text-center" [attr.title]="module.title + ' — coming soon'">
+        <div class="relative flex size-14 items-center justify-center rounded-2xl bg-surface-hover text-fg-subtle">
+          <app-icon [name]="module.icon" [size]="6" />
+          <span class="absolute -bottom-1 -right-1 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[9px] font-semibold text-fg-subtle">
+            Soon
+          </span>
         </div>
-      </app-card>
-    </a>
+        <span class="text-xs font-medium text-fg-subtle">{{ module.title }}</span>
+      </div>
+    }
+  </div>
+
+  <h2 class="mt-8 mb-4 text-sm font-semibold uppercase tracking-wide text-fg-subtle">Overview</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <app-stat-card
+      label="Employees"
+      [value]="employeeCount() ?? '—'"
+      icon="users"
+      tone="primary"
+    />
+    <app-stat-card
+      label="Pending leave"
+      [value]="pendingLeaveCount() ?? '—'"
+      hint="Awaiting your review"
+      icon="calendar"
+      tone="warning"
+    />
+    <app-stat-card
+      label="Latest payroll"
+      [value]="latestPayrollLabel()"
+      icon="wallet"
+      tone="accent"
+    />
+    <app-stat-card
+      label="PF enrolled"
+      [value]="pfEnrolledCount() ?? '—'"
+      icon="shield"
+      tone="success"
+    />
   </div>
 </div>

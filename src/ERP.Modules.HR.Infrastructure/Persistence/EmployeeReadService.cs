@@ -13,15 +13,24 @@ public class EmployeeReadService : IEmployeeReadService
     }
 
     public async Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken)
-        => await _db.Employees
-            .AsNoTracking()
-            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString()))
-            .ToListAsync(cancellationToken);
+        => await Project(_db.Employees).ToListAsync(cancellationToken);
 
     public async Task<EmployeeDto?> GetByUserId(Guid userId, CancellationToken cancellationToken)
-        => await _db.Employees
-            .AsNoTracking()
-            .Where(e => e.UserId == userId)
-            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString()))
-            .SingleOrDefaultAsync(cancellationToken);
+        => await Project(_db.Employees.Where(e => e.UserId == userId)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<EmployeeDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.Employees.Where(e => e.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+    // Left joins, not inner joins — an employee with no department/designation set
+    // must still come back (the name just stays null), not disappear from results.
+    private IQueryable<EmployeeDto> Project(IQueryable<Domain.Employees.Employee> source)
+        => from e in source.AsNoTracking()
+           join d in _db.Departments.AsNoTracking() on e.DepartmentId equals d.Id into departments
+           from d in departments.DefaultIfEmpty()
+           join ds in _db.Designations.AsNoTracking() on e.DesignationId equals ds.Id into designations
+           from ds in designations.DefaultIfEmpty()
+           select new EmployeeDto(
+               e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
+               e.DepartmentId, d != null ? d.Name : null,
+               e.DesignationId, ds != null ? ds.Name : null, e.ManagerId);
 }

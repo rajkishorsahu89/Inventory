@@ -10,11 +10,21 @@ const ORG_NAME_STORAGE_KEY = 'erp_organisation_name';
 export interface SignUpRequest {
   organisationName: string;
   planCode: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
 }
 
-interface SignUpResponse {
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+interface AuthResponse {
   access_token: string;
   organisationId: string;
+  organisationName?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -23,10 +33,9 @@ export class AuthService {
 
   private readonly tokenSignal = signal<string | null>(localStorage.getItem(TOKEN_STORAGE_KEY));
 
-  // The backend never hands this back (no GET /api/organisation exists yet) — it's
-  // captured client-side at the moment of signup, since that's the one point we
-  // actually have it. Falls back to a generic label for tokens issued any other way
-  // (dev token endpoint, or a page load before this was added).
+  // The backend only hands this back on login (not signup, where it's the value
+  // the form itself just submitted) — captured client-side either way, since
+  // there's still no GET /api/organisation/name for a page load with neither.
   private readonly organisationNameSignal = signal<string | null>(localStorage.getItem(ORG_NAME_STORAGE_KEY));
 
   readonly token = this.tokenSignal.asReadonly();
@@ -41,10 +50,18 @@ export class AuthService {
 
   async signUp(request: SignUpRequest): Promise<void> {
     const response = await firstValueFrom(
-      this.http.post<SignUpResponse>(`${API_BASE_URL}/api/signup`, request)
+      this.http.post<AuthResponse>(`${API_BASE_URL}/api/signup`, request)
     );
     this.setToken(response.access_token);
     this.setOrganisationName(request.organisationName);
+  }
+
+  async logIn(request: LoginRequest): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.post<AuthResponse>(`${API_BASE_URL}/api/login`, request)
+    );
+    this.setToken(response.access_token);
+    this.setOrganisationName(response.organisationName ?? 'Your organisation');
   }
 
   setToken(token: string): void {

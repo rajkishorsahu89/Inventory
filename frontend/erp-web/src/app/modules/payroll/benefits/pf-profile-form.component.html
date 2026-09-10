@@ -1,0 +1,29 @@
+<div class="mx-auto max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Enrol Employee in PF" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.employeeId || !form.uan" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="p-6">
+      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+        <div class="col-span-2">
+          <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+        </div>
+
+        <app-input label="UAN" [required]="true" [(ngModel)]="form.uan" name="uan" placeholder="12-digit Universal Account Number" />
+        <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="form.voluntaryPfPercentage" name="voluntaryPfPercentage" />
+        <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
+
+        <label class="flex items-center gap-2 self-end pb-2 text-sm text-fg">
+          <input type="checkbox" [(ngModel)]="form.pensionApplicable" name="pensionApplicable" class="size-4 rounded border-border" />
+          Pension scheme applicable
+        </label>
+      </div>
+
+      @if (error()) {
+        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

@@ -1,0 +1,26 @@
+<div class="mb-6">
+  <nav class="mb-2 flex flex-wrap items-center gap-1.5 text-sm text-fg-muted">
+    <a routerLink="/dashboard" class="flex items-center hover:text-fg" aria-label="Dashboard">
+      <app-icon name="home" [size]="3.5" />
+    </a>
+    @for (crumb of breadcrumbs(); track crumb.label) {
+      <app-icon name="chevron-right" [size]="3" class="text-fg-subtle" />
+      @if (crumb.routerLink) {
+        <a [routerLink]="crumb.routerLink" class="hover:text-fg hover:underline">{{ crumb.label }}</a>
+      } @else {
+        <span class="font-medium text-fg">{{ crumb.label }}</span>
+      }
+    }
+  </nav>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <h1 class="text-xl font-semibold text-fg">{{ title() }}</h1>
+      @if (badge()) {
+        <app-badge tone="warning">{{ badge() }}</app-badge>
+      }
+    </div>
+    <div class="flex items-center gap-2">
+      <ng-content />
+    </div>
+  </div>
+</div>

@@ -1,6 +1,11 @@
 <label class="block">
   @if (label()) {
-    <span class="mb-1.5 block text-sm font-medium text-fg">{{ label() }}</span>
+    <span class="mb-1.5 block text-sm font-medium text-fg">
+      {{ label() }}
+      @if (required()) {
+        <span class="text-danger">*</span>
+      }
+    </span>
   }
   <input
     [type]="type()"
@@ -8,6 +13,6 @@
     [value]="value"
     (input)="onInput($event)"
     (blur)="onTouched()"
-    class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+    class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
   />
 </label>
