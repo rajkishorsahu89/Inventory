@@ -26,6 +26,7 @@
             <th class="px-5 py-3 font-medium">Email</th>
             <th class="px-5 py-3 font-medium">Phone</th>
             <th class="px-5 py-3 font-medium">Added</th>
+            <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
         <tbody>
@@ -43,6 +44,15 @@
               <td class="px-5 py-3 text-fg-muted">{{ contact.email }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ contact.phone ?? '—' }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ contact.createdAt | date }}</td>
+              <td class="px-5 py-3 text-right">
+                <a
+                  [routerLink]="['/crm/contacts', contact.id, 'edit']"
+                  class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  aria-label="Edit"
+                >
+                  <app-icon name="pencil" [size]="4" />
+                </a>
+              </td>
             </tr>
           }
         </tbody>

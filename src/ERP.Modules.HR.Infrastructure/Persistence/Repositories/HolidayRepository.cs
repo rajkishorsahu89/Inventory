@@ -23,9 +23,18 @@ public class HolidayRepository : IHolidayRepository
         return dates.ToHashSet();
     }
 
+    public Task<Holiday?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.Holidays.SingleOrDefaultAsync(h => h.Id == id, cancellationToken);
+
     public Task Add(Holiday holiday, CancellationToken cancellationToken)
     {
         _db.Holidays.Add(holiday);
+        return Task.CompletedTask;
+    }
+
+    public Task Remove(Holiday holiday, CancellationToken cancellationToken)
+    {
+        _db.Holidays.Remove(holiday);
         return Task.CompletedTask;
     }
 }

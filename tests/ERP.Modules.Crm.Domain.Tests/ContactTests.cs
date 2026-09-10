@@ -27,4 +27,23 @@ public class ContactTests
 
         Assert.Equal(leadId, contact.LeadId);
     }
+
+    [Fact]
+    public void Update_WithValidData_UpdatesFields()
+    {
+        var contact = Contact.Create(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "555-1234", "Analytical Engines Inc", null);
+
+        contact.Update("Grace", "Hopper", "grace@example.com", "555-9999", "Compilers Inc");
+
+        Assert.Equal("Grace", contact.FirstName);
+        Assert.Equal("Compilers Inc", contact.CompanyName);
+    }
+
+    [Fact]
+    public void Update_WithEmptyEmail_ThrowsDomainException()
+    {
+        var contact = Contact.Create(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", null, "Co", null);
+
+        Assert.Throws<DomainException>(() => contact.Update("Ada", "Lovelace", "", null, "Co"));
+    }
 }

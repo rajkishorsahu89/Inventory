@@ -20,7 +20,7 @@ public class CreateBranchCommandHandler : IRequestHandler<CreateBranchCommand, G
 
     public async Task<Guid> Handle(CreateBranchCommand request, CancellationToken cancellationToken)
     {
-        if (await _branchRepository.ExistsByName(_tenantContext.TenantId, request.Name, cancellationToken))
+        if (await _branchRepository.ExistsByName(_tenantContext.TenantId, request.Name, null, cancellationToken))
             throw new DomainException($"A branch named '{request.Name}' already exists.");
 
         var branch = Branch.Create(_tenantContext.TenantId, request.Name);

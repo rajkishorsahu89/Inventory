@@ -34,4 +34,8 @@ export class ContactService {
   create(request: CreateContactRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  update(id: string, request: CreateContactRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
+  }
 }

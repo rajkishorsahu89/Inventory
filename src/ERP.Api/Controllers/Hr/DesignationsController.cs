@@ -1,6 +1,8 @@
 using ERP.Modules.HR.Application.Designations;
 using ERP.Modules.HR.Application.Designations.CreateDesignation;
+using ERP.Modules.HR.Application.Designations.DeleteDesignation;
 using ERP.Modules.HR.Application.Designations.GetDesignations;
+using ERP.Modules.HR.Application.Designations.UpdateDesignation;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -30,4 +32,22 @@ public class DesignationsController : ControllerBase
     [RequirePermission("Employee.Update")]
     public async Task<ActionResult<Guid>> Create(CreateDesignationCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> Update(Guid id, UpdateDesignationRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateDesignationCommand(id, body.Name), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteDesignationCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateDesignationRequest(string Name);

@@ -1,6 +1,8 @@
 using ERP.Modules.HR.Application.Departments;
 using ERP.Modules.HR.Application.Departments.CreateDepartment;
+using ERP.Modules.HR.Application.Departments.DeleteDepartment;
 using ERP.Modules.HR.Application.Departments.GetDepartments;
+using ERP.Modules.HR.Application.Departments.UpdateDepartment;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -30,4 +32,22 @@ public class DepartmentsController : ControllerBase
     [RequirePermission("Employee.Update")]
     public async Task<ActionResult<Guid>> Create(CreateDepartmentCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> Update(Guid id, UpdateDepartmentRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateDepartmentCommand(id, body.Name), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteDepartmentCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateDepartmentRequest(string Name);

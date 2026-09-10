@@ -1,6 +1,8 @@
 using ERP.Modules.HR.Application.Holidays;
 using ERP.Modules.HR.Application.Holidays.AddHoliday;
+using ERP.Modules.HR.Application.Holidays.DeleteHoliday;
 using ERP.Modules.HR.Application.Holidays.GetHolidays;
+using ERP.Modules.HR.Application.Holidays.UpdateHoliday;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -30,4 +32,22 @@ public class HolidaysController : ControllerBase
     [RequirePermission("Holiday.Manage")]
     public async Task<ActionResult<Guid>> Add(AddHolidayCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Holiday.Manage")]
+    public async Task<IActionResult> Update(Guid id, UpdateHolidayRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateHolidayCommand(id, body.Date, body.Name), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission("Holiday.Manage")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteHolidayCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateHolidayRequest(DateOnly Date, string Name);

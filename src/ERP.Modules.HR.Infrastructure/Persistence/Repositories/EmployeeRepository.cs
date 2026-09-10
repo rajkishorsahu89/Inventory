@@ -20,4 +20,13 @@ public class EmployeeRepository : IEmployeeRepository
         _db.Employees.Add(employee);
         return Task.CompletedTask; // SaveChanges happens via IUnitOfWork in the command handler
     }
+
+    public Task<bool> AnyWithDepartmentId(Guid departmentId, CancellationToken cancellationToken)
+        => _db.Employees.AnyAsync(e => e.DepartmentId == departmentId, cancellationToken);
+
+    public Task<bool> AnyWithDesignationId(Guid designationId, CancellationToken cancellationToken)
+        => _db.Employees.AnyAsync(e => e.DesignationId == designationId, cancellationToken);
+
+    public Task<bool> AnyWithBranchId(Guid branchId, CancellationToken cancellationToken)
+        => _db.Employees.AnyAsync(e => e.BranchId == branchId, cancellationToken);
 }

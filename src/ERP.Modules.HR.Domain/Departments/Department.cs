@@ -26,4 +26,12 @@ public class Department : Entity
             Name = name
         };
     }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Department name is required.");
+
+        Name = name;
+    }
 }

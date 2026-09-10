@@ -25,4 +25,12 @@ public class Designation : Entity
             Name = name
         };
     }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Designation name is required.");
+
+        Name = name;
+    }
 }

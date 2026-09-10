@@ -40,16 +40,25 @@
                 <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
               </td>
               <td class="px-5 py-3 text-right">
-                @if (lead.status === 'New' || lead.status === 'Contacted') {
-                  <div class="flex justify-end gap-2">
+                <div class="flex items-center justify-end gap-2">
+                  @if (lead.status !== 'Converted') {
+                    <a
+                      [routerLink]="['/crm/leads', lead.id, 'edit']"
+                      class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                      aria-label="Edit"
+                    >
+                      <app-icon name="pencil" [size]="4" />
+                    </a>
+                  }
+                  @if (lead.status === 'New' || lead.status === 'Contacted') {
                     <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
                     <app-button [loading]="actingId() === lead.id" (click)="qualify(lead)">Qualify</app-button>
-                  </div>
-                } @else if (lead.status === 'Qualified') {
-                  <a [routerLink]="['/crm/leads', lead.id, 'convert']" class="text-xs font-medium text-primary hover:underline">
-                    Convert to opportunity
-                  </a>
-                }
+                  } @else if (lead.status === 'Qualified') {
+                    <a [routerLink]="['/crm/leads', lead.id, 'convert']" class="text-xs font-medium text-primary hover:underline">
+                      Convert to opportunity
+                    </a>
+                  }
+                </div>
               </td>
             </tr>
           }

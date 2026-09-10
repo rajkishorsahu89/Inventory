@@ -77,4 +77,26 @@ public class LeadTests
 
         Assert.Equal(LeadStatus.Converted, lead.Status);
     }
+
+    [Fact]
+    public void Update_WithValidData_UpdatesFields()
+    {
+        var lead = CreateLead();
+
+        lead.Update("Grace", "Hopper", "Compilers Inc", "grace@example.com", "555-9999", LeadSource.Referral);
+
+        Assert.Equal("Grace", lead.FirstName);
+        Assert.Equal("Compilers Inc", lead.Company);
+        Assert.Equal(LeadSource.Referral, lead.Source);
+    }
+
+    [Fact]
+    public void Update_WhenConverted_ThrowsDomainException()
+    {
+        var lead = CreateLead();
+        lead.Qualify();
+        lead.MarkConverted();
+
+        Assert.Throws<DomainException>(() => lead.Update("Grace", "Hopper", "Co", "grace@example.com", null, LeadSource.Referral));
+    }
 }

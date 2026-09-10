@@ -149,6 +149,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/leads/lead-form.component').then((m) => m.LeadFormComponent),
       },
       {
+        path: 'crm/leads/:id/edit',
+        loadComponent: () => import('./modules/crm/leads/lead-edit-form.component').then((m) => m.LeadEditFormComponent),
+      },
+      {
         path: 'crm/leads/:id/convert',
         loadComponent: () => import('./modules/crm/leads/convert-lead.component').then((m) => m.ConvertLeadComponent),
       },
@@ -161,6 +165,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/contacts/contact-form.component').then((m) => m.ContactFormComponent),
       },
       {
+        path: 'crm/contacts/:id/edit',
+        loadComponent: () =>
+          import('./modules/crm/contacts/contact-edit-form.component').then((m) => m.ContactEditFormComponent),
+      },
+      {
         path: 'crm/opportunities',
         loadComponent: () => import('./modules/crm/opportunities/opportunities.component').then((m) => m.OpportunitiesComponent),
       },
@@ -168,6 +177,11 @@ export const routes: Routes = [
         path: 'crm/opportunities/new',
         loadComponent: () =>
           import('./modules/crm/opportunities/opportunity-form.component').then((m) => m.OpportunityFormComponent),
+      },
+      {
+        path: 'crm/opportunities/:id/edit',
+        loadComponent: () =>
+          import('./modules/crm/opportunities/opportunity-edit-form.component').then((m) => m.OpportunityEditFormComponent),
       },
     ],
   },

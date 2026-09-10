@@ -22,12 +22,44 @@
         <thead>
           <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
             <th class="px-5 py-3 font-medium">Name</th>
+            <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
         <tbody>
           @for (department of departments(); track department.id) {
             <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ department.name }}</td>
+              @if (editingId() === department.id) {
+                <td class="px-5 py-2.5" colspan="2">
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1">
+                      <app-input [(ngModel)]="editingName" name="editingName" />
+                    </div>
+                    <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+                    <app-button [loading]="saving()" [disabled]="!editingName.trim()" (click)="saveEdit(department)">Save</app-button>
+                  </div>
+                </td>
+              } @else {
+                <td class="px-5 py-3 font-medium text-fg">{{ department.name }}</td>
+                <td class="px-5 py-3 text-right">
+                  <button
+                    type="button"
+                    (click)="startEdit(department)"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="deletingId() === department.id"
+                    (click)="remove(department)"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    aria-label="Delete"
+                  >
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

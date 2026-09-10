@@ -3,6 +3,8 @@ using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.DisqualifyLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Leads.QualifyLead;
+using ERP.Modules.Crm.Application.Leads.UpdateLead;
+using ERP.Modules.Crm.Domain.Leads;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +35,16 @@ public class LeadsController : ControllerBase
     public async Task<ActionResult<Guid>> Create(CreateLeadCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
 
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> Update(Guid id, UpdateLeadRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(
+            new UpdateLeadCommand(id, body.FirstName, body.LastName, body.Company, body.Email, body.Phone, body.Source),
+            cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/qualify")]
     [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Qualify(Guid id, CancellationToken cancellationToken)
@@ -57,3 +69,5 @@ public class LeadsController : ControllerBase
 }
 
 public record ConvertLeadRequest(string OpportunityTitle, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
+
+public record UpdateLeadRequest(string FirstName, string LastName, string Company, string Email, string? Phone, LeadSource Source);

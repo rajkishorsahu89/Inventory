@@ -3,6 +3,7 @@ using ERP.Modules.Crm.Application.Opportunities.CreateOpportunity;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityLost;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityWon;
+using ERP.Modules.Crm.Application.Opportunities.UpdateOpportunity;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +34,14 @@ public class OpportunitiesController : ControllerBase
     public async Task<ActionResult<Guid>> Create(CreateOpportunityCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
 
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Opportunity.Manage")]
+    public async Task<IActionResult> Update(Guid id, UpdateOpportunityRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateOpportunityCommand(id, body.Title, body.EstimatedValue, body.ExpectedCloseDate), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/advance-stage")]
     [RequirePermission("Opportunity.Manage")]
     public async Task<IActionResult> AdvanceStage(Guid id, CancellationToken cancellationToken)
@@ -57,3 +66,5 @@ public class OpportunitiesController : ControllerBase
         return NoContent();
     }
 }
+
+public record UpdateOpportunityRequest(string Title, decimal EstimatedValue, DateOnly? ExpectedCloseDate);

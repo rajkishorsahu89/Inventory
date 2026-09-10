@@ -45,6 +45,28 @@ public class Lead : Entity
         };
     }
 
+    // Core contact details only — Status stays under MarkContacted/Qualify/
+    // Disqualify/MarkConverted, not editable directly here. Blocked once
+    // Converted: per the class comment, a converted lead is a historical record
+    // from that point on (the real, current data now lives on the Contact it
+    // produced).
+    public void Update(string firstName, string lastName, string company, string email, string? phone, LeadSource source)
+    {
+        if (Status == LeadStatus.Converted)
+            throw new DomainException("Cannot edit a lead that has already been converted.");
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+            throw new DomainException("First and last name are required.");
+        if (string.IsNullOrWhiteSpace(email))
+            throw new DomainException("Email is required.");
+
+        FirstName = firstName;
+        LastName = lastName;
+        Company = company;
+        Email = email;
+        Phone = phone;
+        Source = source;
+    }
+
     public void MarkContacted()
     {
         if (Status is not (LeadStatus.New or LeadStatus.Contacted))

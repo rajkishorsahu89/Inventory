@@ -1,0 +1,28 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Edit Contact">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else {
+      <form (ngSubmit)="save()" class="p-6">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+          <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
+          <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
+          <div class="col-span-2">
+            <app-input label="Company" [required]="true" [(ngModel)]="form.companyName" name="companyName" />
+          </div>
+          <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
+          <app-input label="Phone" [(ngModel)]="form.phone" name="phone" />
+        </div>
+
+        @if (error()) {
+          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        }
+      </form>
+    }
+  </app-card>
+</div>

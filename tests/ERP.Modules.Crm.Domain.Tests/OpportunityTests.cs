@@ -79,4 +79,34 @@ public class OpportunityTests
 
         Assert.Throws<DomainException>(() => opportunity.MarkWon());
     }
+
+    [Fact]
+    public void Update_WithValidData_UpdatesFields()
+    {
+        var opportunity = CreateOpportunity();
+
+        opportunity.Update("Bigger deal", 75000m, new DateOnly(2026, 12, 1));
+
+        Assert.Equal("Bigger deal", opportunity.Title);
+        Assert.Equal(75000m, opportunity.EstimatedValue);
+    }
+
+    [Fact]
+    public void Update_AfterClosed_StillAllowed()
+    {
+        var opportunity = CreateOpportunity();
+        opportunity.MarkWon();
+
+        opportunity.Update("Renamed", 60000m, null);
+
+        Assert.Equal("Renamed", opportunity.Title);
+    }
+
+    [Fact]
+    public void Update_WithNegativeValue_ThrowsDomainException()
+    {
+        var opportunity = CreateOpportunity();
+
+        Assert.Throws<DomainException>(() => opportunity.Update("Deal", -1m, null));
+    }
 }

@@ -17,4 +17,22 @@ public class DesignationTests
     [Fact]
     public void Create_WithEmptyName_ThrowsDomainException()
         => Assert.Throws<DomainException>(() => Designation.Create(Guid.NewGuid(), ""));
+
+    [Fact]
+    public void Rename_WithValidName_UpdatesName()
+    {
+        var designation = Designation.Create(Guid.NewGuid(), "Software Engineer");
+
+        designation.Rename("Senior Software Engineer");
+
+        Assert.Equal("Senior Software Engineer", designation.Name);
+    }
+
+    [Fact]
+    public void Rename_WithEmptyName_ThrowsDomainException()
+    {
+        var designation = Designation.Create(Guid.NewGuid(), "Software Engineer");
+
+        Assert.Throws<DomainException>(() => designation.Rename(""));
+    }
 }

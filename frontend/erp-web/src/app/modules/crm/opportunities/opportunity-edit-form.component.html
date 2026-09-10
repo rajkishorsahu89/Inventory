@@ -1,0 +1,26 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Edit Opportunity">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.title" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else {
+      <form (ngSubmit)="save()" class="p-6">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+          <div class="col-span-2">
+            <app-input label="Title" [required]="true" [(ngModel)]="form.title" name="title" />
+          </div>
+          <app-input label="Estimated value" type="number" [required]="true" [(ngModel)]="form.estimatedValue" name="estimatedValue" />
+          <app-input label="Expected close date" type="date" [(ngModel)]="form.expectedCloseDate" name="expectedCloseDate" />
+        </div>
+
+        @if (error()) {
+          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        }
+      </form>
+    }
+  </app-card>
+</div>

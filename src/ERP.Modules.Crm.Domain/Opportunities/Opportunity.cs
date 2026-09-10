@@ -46,6 +46,22 @@ public class Opportunity : Entity
         };
     }
 
+    // Informational fields only — Stage stays under AdvanceStage/MarkWon/MarkLost,
+    // not editable directly here, and there's no restriction on editing a closed
+    // opportunity (unlike a converted Lead, these fields stay meaningful for
+    // reporting after close).
+    public void Update(string title, decimal estimatedValue, DateOnly? expectedCloseDate)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("Title is required.");
+        if (estimatedValue < 0)
+            throw new DomainException("Estimated value cannot be negative.");
+
+        Title = title;
+        EstimatedValue = estimatedValue;
+        ExpectedCloseDate = expectedCloseDate;
+    }
+
     public void AdvanceStage()
     {
         var currentIndex = Array.IndexOf(OpenStageOrder, Stage);

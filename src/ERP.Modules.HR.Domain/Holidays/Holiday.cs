@@ -28,4 +28,13 @@ public class Holiday : Entity
             Name = name
         };
     }
+
+    public void Update(DateOnly date, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Holiday name is required.");
+
+        Date = date;
+        Name = name;
+    }
 }

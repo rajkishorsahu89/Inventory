@@ -5,4 +5,11 @@ public interface IEmployeeRepository
 {
     Task<Employee?> GetById(Guid id, CancellationToken cancellationToken);
     Task Add(Employee employee, CancellationToken cancellationToken);
+
+    // Referenced by Delete handlers for Department/Designation/Branch — a master
+    // record currently assigned to an employee can't be deleted out from under
+    // them (it would just leave the assignment pointing at nothing).
+    Task<bool> AnyWithDepartmentId(Guid departmentId, CancellationToken cancellationToken);
+    Task<bool> AnyWithDesignationId(Guid designationId, CancellationToken cancellationToken);
+    Task<bool> AnyWithBranchId(Guid branchId, CancellationToken cancellationToken);
 }

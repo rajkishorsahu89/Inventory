@@ -23,7 +23,7 @@ public class CreateDesignationCommandHandler : IRequestHandler<CreateDesignation
         // Checked proactively, same reasoning as Department — a raw unique
         // constraint violation would surface as an unhandled 500 instead of a
         // clean 400.
-        if (await _designationRepository.ExistsByName(_tenantContext.TenantId, request.Name, cancellationToken))
+        if (await _designationRepository.ExistsByName(_tenantContext.TenantId, request.Name, null, cancellationToken))
             throw new DomainException($"A designation named '{request.Name}' already exists.");
 
         var designation = Designation.Create(_tenantContext.TenantId, request.Name);

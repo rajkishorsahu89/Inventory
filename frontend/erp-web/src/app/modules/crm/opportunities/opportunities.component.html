@@ -40,15 +40,22 @@
                 <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
               </td>
               <td class="px-5 py-3 text-right">
-                @if (isOpen(opportunity)) {
-                  <div class="flex justify-end gap-2">
+                <div class="flex items-center justify-end gap-2">
+                  <a
+                    [routerLink]="['/crm/opportunities', opportunity.id, 'edit']"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </a>
+                  @if (isOpen(opportunity)) {
                     <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markLost(opportunity)">Lost</app-button>
                     <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markWon(opportunity)">Won</app-button>
                     @if (opportunity.stage !== 'Negotiation') {
                       <app-button [loading]="actingId() === opportunity.id" (click)="advanceStage(opportunity)">Advance</app-button>
                     }
-                  </div>
-                }
+                  }
+                </div>
               </td>
             </tr>
           }

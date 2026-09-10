@@ -41,4 +41,18 @@ public class Contact : Entity
             CreatedAt = DateTime.UtcNow
         };
     }
+
+    public void Update(string firstName, string lastName, string email, string? phone, string companyName)
+    {
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+            throw new DomainException("First and last name are required.");
+        if (string.IsNullOrWhiteSpace(email))
+            throw new DomainException("Email is required.");
+
+        FirstName = firstName;
+        LastName = lastName;
+        Email = email;
+        Phone = phone;
+        CompanyName = companyName;
+    }
 }

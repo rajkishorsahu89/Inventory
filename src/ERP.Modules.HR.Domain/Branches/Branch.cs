@@ -25,4 +25,12 @@ public class Branch : Entity
             Name = name
         };
     }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Branch name is required.");
+
+        Name = name;
+    }
 }

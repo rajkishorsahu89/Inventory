@@ -24,7 +24,7 @@ public class CreateDepartmentCommandHandler : IRequestHandler<CreateDepartmentCo
         // schema still enforces it as a safety net) — a raw constraint violation
         // would surface as an unhandled 500 via DbUpdateException, which
         // ExceptionMiddleware doesn't map, instead of a clean 400.
-        if (await _departmentRepository.ExistsByName(_tenantContext.TenantId, request.Name, cancellationToken))
+        if (await _departmentRepository.ExistsByName(_tenantContext.TenantId, request.Name, null, cancellationToken))
             throw new DomainException($"A department named '{request.Name}' already exists.");
 
         var department = Department.Create(_tenantContext.TenantId, request.Name);

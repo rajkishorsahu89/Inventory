@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Application.Contacts.CreateContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
+using ERP.Modules.Crm.Application.Contacts.UpdateContact;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -29,4 +30,17 @@ public class ContactsController : ControllerBase
     [RequirePermission("Contact.Create")]
     public async Task<ActionResult<Guid>> Create(CreateContactCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
+
+    // No separate Contact.Manage permission code exists (only Create/View) —
+    // reusing Contact.Create for edit rather than adding a new code that would
+    // need backfilling onto every existing org's Admin role.
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Contact.Create")]
+    public async Task<IActionResult> Update(Guid id, UpdateContactRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateContactCommand(id, body.FirstName, body.LastName, body.Email, body.Phone, body.CompanyName), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateContactRequest(string FirstName, string LastName, string Email, string? Phone, string CompanyName);

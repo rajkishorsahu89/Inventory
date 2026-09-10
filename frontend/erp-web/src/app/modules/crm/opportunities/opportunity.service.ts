@@ -20,6 +20,12 @@ export interface CreateOpportunityRequest {
   expectedCloseDate: string | null;
 }
 
+export interface UpdateOpportunityRequest {
+  title: string;
+  estimatedValue: number;
+  expectedCloseDate: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OpportunityService {
   private readonly http = inject(HttpClient);
@@ -31,6 +37,10 @@ export class OpportunityService {
 
   create(request: CreateOpportunityRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  update(id: string, request: UpdateOpportunityRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
   }
 
   advanceStage(id: string): Promise<void> {
