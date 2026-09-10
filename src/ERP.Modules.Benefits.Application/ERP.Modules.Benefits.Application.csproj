@@ -3,6 +3,11 @@
   <ItemGroup>
     <ProjectReference Include="..\ERP.Modules.Benefits.Domain\ERP.Modules.Benefits.Domain.csproj" />
     <ProjectReference Include="..\ERP.BuildingBlocks\ERP.BuildingBlocks.csproj" />
+    <!-- Only for the EmployeeOffboardedEvent contract (a published-language
+         dependency on HR's Domain event shape), not HR's Application/Infrastructure
+         — this is deliberately lighter than the direct IEmployeeReadService-style
+         coupling the domain-events work is meant to reduce. -->
+    <ProjectReference Include="..\ERP.Modules.HR.Domain\ERP.Modules.HR.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

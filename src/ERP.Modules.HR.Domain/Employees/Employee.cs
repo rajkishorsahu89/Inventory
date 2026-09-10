@@ -128,6 +128,7 @@ public class Employee : Entity
             throw new DomainException("Employee is already offboarded.");
 
         Status = EmployeeStatus.Offboarded;
+        Raise(new EmployeeOffboardedEvent(TenantId, Id));
     }
 
     public void LinkUser(Guid userId)

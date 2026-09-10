@@ -42,6 +42,19 @@ public class EmployeeTests
     }
 
     [Fact]
+    public void Offboard_WhenActive_RaisesEmployeeOffboardedEvent()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+
+        employee.Offboard();
+
+        var domainEvent = Assert.Single(employee.DomainEvents);
+        var offboarded = Assert.IsType<EmployeeOffboardedEvent>(domainEvent);
+        Assert.Equal(employee.Id, offboarded.EmployeeId);
+        Assert.Equal(employee.TenantId, offboarded.TenantId);
+    }
+
+    [Fact]
     public void LinkUser_WhenUnlinked_SetsUserId()
     {
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
