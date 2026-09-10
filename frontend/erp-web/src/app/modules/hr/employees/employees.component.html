@@ -45,6 +45,7 @@
               <td class="px-5 py-3 text-fg-muted">
                 {{ employee.designationName ?? '—' }}
                 @if (employee.departmentName) { <span class="text-fg-subtle">· {{ employee.departmentName }}</span> }
+                @if (employee.branchName) { <span class="text-fg-subtle">· {{ employee.branchName }}</span> }
               </td>
               <td class="px-5 py-3 text-fg-muted">{{ employee.dateOfJoining }}</td>
               <td class="px-5 py-3">

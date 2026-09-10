@@ -1,5 +1,6 @@
 using ERP.Modules.HR.Application;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
+using ERP.Modules.HR.Application.Branches;
 using ERP.Modules.HR.Application.Departments;
 using ERP.Modules.HR.Application.Designations;
 using ERP.Modules.HR.Application.Employees;
@@ -9,6 +10,7 @@ using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Holidays;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
@@ -45,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentReadService, DepartmentReadService>();
         services.AddScoped<IDesignationRepository, DesignationRepository>();
         services.AddScoped<IDesignationReadService, DesignationReadService>();
+        services.AddScoped<IBranchRepository, BranchRepository>();
+        services.AddScoped<IBranchReadService, BranchReadService>();
         services.AddScoped<IEmployeeJobHistoryRepository, EmployeeJobHistoryRepository>();
         services.AddScoped<IEmployeeJobHistoryReadService, EmployeeJobHistoryReadService>();
         services.AddScoped<IPriorEmploymentRepository, PriorEmploymentRepository>();

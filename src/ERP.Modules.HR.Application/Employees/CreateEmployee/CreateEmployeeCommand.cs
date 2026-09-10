@@ -9,4 +9,5 @@ public record CreateEmployeeCommand(
     DateOnly DateOfJoining,
     Guid? DepartmentId,
     Guid? DesignationId,
+    Guid? BranchId,
     Guid? ManagerId) : IRequest<Guid>;

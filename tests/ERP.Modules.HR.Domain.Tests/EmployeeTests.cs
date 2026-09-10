@@ -80,7 +80,7 @@ public class EmployeeTests
         var departmentId = Guid.NewGuid();
         var designationId = Guid.NewGuid();
 
-        employee.Update("Asha", "Roy", "asha.roy@example.com", new DateOnly(2026, 1, 16), departmentId, designationId, null);
+        employee.Update("Asha", "Roy", "asha.roy@example.com", new DateOnly(2026, 1, 16), departmentId, designationId, null, null);
 
         Assert.Equal("Roy", employee.LastName);
         Assert.Equal("asha.roy@example.com", employee.Email);
@@ -94,7 +94,7 @@ public class EmployeeTests
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
-            employee.Update("Asha", "Rao", "", new DateOnly(2026, 1, 15), null, null, null));
+            employee.Update("Asha", "Rao", "", new DateOnly(2026, 1, 15), null, null, null, null));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class EmployeeTests
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
-            employee.Update("Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15), null, null, employee.Id));
+            employee.Update("Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15), null, null, null, employee.Id));
     }
 
     [Fact]

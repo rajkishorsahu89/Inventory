@@ -54,7 +54,7 @@ public class EmployeesController : ControllerBase
     public async Task<IActionResult> Update(Guid id, UpdateEmployeeRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(
-            new UpdateEmployeeCommand(id, body.FirstName, body.LastName, body.Email, body.DateOfJoining, body.DepartmentId, body.DesignationId, body.ManagerId),
+            new UpdateEmployeeCommand(id, body.FirstName, body.LastName, body.Email, body.DateOfJoining, body.DepartmentId, body.DesignationId, body.BranchId, body.ManagerId),
             cancellationToken);
         return NoContent();
     }
@@ -110,7 +110,7 @@ public class EmployeesController : ControllerBase
 public record LinkEmployeeUserRequest(Guid UserId);
 
 public record UpdateEmployeeRequest(
-    string FirstName, string LastName, string Email, DateOnly DateOfJoining, Guid? DepartmentId, Guid? DesignationId, Guid? ManagerId);
+    string FirstName, string LastName, string Email, DateOnly DateOfJoining, Guid? DepartmentId, Guid? DesignationId, Guid? BranchId, Guid? ManagerId);
 
 public record UpdatePersonalDetailsRequest(
     DateOnly? DateOfBirth,

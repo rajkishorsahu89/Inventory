@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
@@ -27,6 +28,7 @@ public class HrDbContext : DbContext
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Designation> Designations => Set<Designation>();
+    public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<EmployeeJobHistory> EmployeeJobHistoryEntries => Set<EmployeeJobHistory>();
     public DbSet<PriorEmployment> PriorEmploymentEntries => Set<PriorEmployment>();
 
@@ -48,6 +50,7 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Designation>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Branch>().HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeJobHistory>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<PriorEmployment>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
     }

@@ -30,6 +30,7 @@
               <p class="mt-1 text-xs text-fg-subtle">
                 {{ employee.designationName ?? 'No designation set' }}
                 @if (employee.departmentName) { · {{ employee.departmentName }} }
+                @if (employee.branchName) { · {{ employee.branchName }} }
                 · Joined {{ employee.dateOfJoining | date }}
                 @if (manager(); as manager) { · Reports to {{ manager.firstName }} {{ manager.lastName }} }
               </p>
@@ -111,6 +112,7 @@
                       <p class="text-xs text-fg-muted">
                         @if (entry.departmentName) { {{ entry.departmentName }} }
                         @if (entry.designationName) { · {{ entry.designationName }} }
+                        @if (entry.branchName) { · {{ entry.branchName }} }
                         @if (entry.managerName) { · Reports to {{ entry.managerName }} }
                       </p>
                     </div>

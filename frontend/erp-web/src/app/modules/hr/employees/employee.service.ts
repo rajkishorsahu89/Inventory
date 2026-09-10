@@ -14,6 +14,8 @@ export interface Employee {
   departmentName: string | null;
   designationId: string | null;
   designationName: string | null;
+  branchId: string | null;
+  branchName: string | null;
   managerId: string | null;
   dateOfBirth: string | null;
   gender: string | null;
@@ -51,6 +53,8 @@ export interface EmployeeJobHistoryEntry {
   departmentName: string | null;
   designationId: string | null;
   designationName: string | null;
+  branchId: string | null;
+  branchName: string | null;
   managerId: string | null;
   managerName: string | null;
   changeReason: string;
@@ -78,6 +82,7 @@ export interface CreateEmployeeRequest {
   dateOfJoining: string;
   departmentId: string | null;
   designationId: string | null;
+  branchId: string | null;
   managerId: string | null;
 }
 
@@ -88,6 +93,7 @@ export interface UpdateEmployeeRequest {
   dateOfJoining: string;
   departmentId: string | null;
   designationId: string | null;
+  branchId: string | null;
   managerId: string | null;
 }
 

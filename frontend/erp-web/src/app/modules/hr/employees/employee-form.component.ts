@@ -7,6 +7,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { Branch, BranchService } from '../branches/branch.service';
 import { Department, DepartmentService } from '../departments/department.service';
 import { Designation, DesignationService } from '../designations/designation.service';
 import { Employee, EmployeeService } from './employee.service';
@@ -21,6 +22,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly departmentService = inject(DepartmentService);
   private readonly designationService = inject(DesignationService);
+  private readonly branchService = inject(BranchService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -29,10 +31,11 @@ export class EmployeeFormComponent implements OnInit {
   employees = signal<Employee[]>([]);
   departments = signal<Department[]>([]);
   designations = signal<Designation[]>([]);
+  branches = signal<Branch[]>([]);
   saving = signal(false);
   error = signal('');
 
-  form = { firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', managerId: '' };
+  form = { firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '' };
 
   managerOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No manager' },
@@ -51,15 +54,22 @@ export class EmployeeFormComponent implements OnInit {
     ...this.designations().map((d) => ({ value: d.id, label: d.name })),
   ]);
 
+  branchOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No branch' },
+    ...this.branches().map((b) => ({ value: b.id, label: b.name })),
+  ]);
+
   async ngOnInit(): Promise<void> {
-    const [employees, departments, designations] = await Promise.all([
+    const [employees, departments, designations, branches] = await Promise.all([
       this.employeeService.getAll(),
       this.departmentService.getAll(),
       this.designationService.getAll(),
+      this.branchService.getAll(),
     ]);
     this.employees.set(employees);
     this.departments.set(departments);
     this.designations.set(designations);
+    this.branches.set(branches);
   }
 
   async save(): Promise<void> {
@@ -73,6 +83,7 @@ export class EmployeeFormComponent implements OnInit {
         dateOfJoining: this.form.dateOfJoining,
         departmentId: this.form.departmentId || null,
         designationId: this.form.designationId || null,
+        branchId: this.form.branchId || null,
         managerId: this.form.managerId || null,
       });
       this.toast.success(`${this.form.firstName} ${this.form.lastName} added.`);

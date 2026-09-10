@@ -12,6 +12,7 @@ public class EmployeeJobHistory : Entity
     public DateOnly EffectiveDate { get; private set; }
     public Guid? DepartmentId { get; private set; }
     public Guid? DesignationId { get; private set; }
+    public Guid? BranchId { get; private set; }
     public Guid? ManagerId { get; private set; }
     public string ChangeReason { get; private set; } = null!;
 
@@ -26,6 +27,7 @@ public class EmployeeJobHistory : Entity
         DateOnly effectiveDate,
         Guid? departmentId,
         Guid? designationId,
+        Guid? branchId,
         Guid? managerId,
         string changeReason)
     {
@@ -40,6 +42,7 @@ public class EmployeeJobHistory : Entity
             EffectiveDate = effectiveDate,
             DepartmentId = departmentId,
             DesignationId = designationId,
+            BranchId = branchId,
             ManagerId = managerId,
             ChangeReason = changeReason
         };

@@ -1,0 +1,27 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../core/api/api.config';
+
+export interface Branch {
+  id: string;
+  name: string;
+}
+
+export interface CreateBranchRequest {
+  name: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class BranchService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/hr/branches`;
+
+  getAll(): Promise<Branch[]> {
+    return firstValueFrom(this.http.get<Branch[]>(this.baseUrl));
+  }
+
+  create(request: CreateBranchRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+}

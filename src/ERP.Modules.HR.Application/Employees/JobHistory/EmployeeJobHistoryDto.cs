@@ -7,6 +7,8 @@ public record EmployeeJobHistoryDto(
     string? DepartmentName,
     Guid? DesignationId,
     string? DesignationName,
+    Guid? BranchId,
+    string? BranchName,
     Guid? ManagerId,
     string? ManagerName,
     string ChangeReason);

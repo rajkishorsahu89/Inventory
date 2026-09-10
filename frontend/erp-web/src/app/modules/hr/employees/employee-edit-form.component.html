@@ -20,6 +20,7 @@
 
           <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
           <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="form.designationId" name="designationId" />
+          <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="form.branchId" name="branchId" />
           <div class="col-span-2">
             <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="form.managerId" name="managerId" />
           </div>
@@ -31,6 +32,11 @@
           @if (designations().length === 0) {
             <p class="col-span-2 -mt-2 text-xs text-fg-muted">
               No designations yet. <a routerLink="/hr/designations/new" class="text-primary hover:underline">Add one</a>.
+            </p>
+          }
+          @if (branches().length === 0) {
+            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+              No branches yet. <a routerLink="/hr/branches/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
 

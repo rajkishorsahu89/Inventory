@@ -10,4 +10,5 @@ public record UpdateEmployeeCommand(
     DateOnly DateOfJoining,
     Guid? DepartmentId,
     Guid? DesignationId,
+    Guid? BranchId,
     Guid? ManagerId) : IRequest;

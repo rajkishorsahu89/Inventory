@@ -75,7 +75,7 @@ export const MODULES: ModuleDef[] = [
   },
 ];
 
-// Cross-cutting org administration — Users, Departments, Designations, Holidays.
+// Cross-cutting org administration — Users, Departments, Designations, Branches, Holidays.
 // Unlike MODULES, this isn't gated by plan entitlement (every org can manage its
 // own users), so it's kept out of the MODULES array the switcher filters against
 // and is instead always shown — see shell.component.ts. Items that point into a
@@ -91,6 +91,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/team/users', icon: 'users', label: 'Users' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
     { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
+    { routerLink: '/hr/branches', icon: 'building', label: 'Branches', requiresModule: 'HR' },
     { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays', requiresModule: 'HR' },
   ],
 };

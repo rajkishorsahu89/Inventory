@@ -11,8 +11,9 @@ public class Employee : Entity
     public EmployeeStatus Status { get; private set; }
     public Guid? DepartmentId { get; private set; }
     public Guid? DesignationId { get; private set; }
+    public Guid? BranchId { get; private set; }
 
-    // DepartmentId, DesignationId and ManagerId are all plain references (another
+    // DepartmentId, DesignationId, BranchId and ManagerId are all plain references (another
     // aggregate's Id, same tenant), not navigation properties — consistent with how
     // other aggregates in this module point at each other (e.g.
     // LeaveRequest.EmployeeId). None are required: not every org needs
@@ -54,6 +55,7 @@ public class Employee : Entity
         DateOnly dateOfJoining,
         Guid? departmentId = null,
         Guid? designationId = null,
+        Guid? branchId = null,
         Guid? managerId = null)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -70,11 +72,12 @@ public class Employee : Entity
             Status = EmployeeStatus.Active,
             DepartmentId = departmentId,
             DesignationId = designationId,
+            BranchId = branchId,
             ManagerId = managerId
         };
     }
 
-    public void Update(string firstName, string lastName, string email, DateOnly dateOfJoining, Guid? departmentId, Guid? designationId, Guid? managerId)
+    public void Update(string firstName, string lastName, string email, DateOnly dateOfJoining, Guid? departmentId, Guid? designationId, Guid? branchId, Guid? managerId)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new DomainException("Employee email is required.");
@@ -87,6 +90,7 @@ public class Employee : Entity
         DateOfJoining = dateOfJoining;
         DepartmentId = departmentId;
         DesignationId = designationId;
+        BranchId = branchId;
         ManagerId = managerId;
     }
 

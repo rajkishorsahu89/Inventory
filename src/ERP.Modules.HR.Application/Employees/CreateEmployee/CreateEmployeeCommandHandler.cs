@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
@@ -13,6 +14,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IDepartmentRepository _departmentRepository;
     private readonly IDesignationRepository _designationRepository;
+    private readonly IBranchRepository _branchRepository;
     private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
@@ -21,6 +23,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
         IEmployeeRepository employeeRepository,
         IDepartmentRepository departmentRepository,
         IDesignationRepository designationRepository,
+        IBranchRepository branchRepository,
         IEmployeeJobHistoryRepository jobHistoryRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
@@ -28,6 +31,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
         _employeeRepository = employeeRepository;
         _departmentRepository = departmentRepository;
         _designationRepository = designationRepository;
+        _branchRepository = branchRepository;
         _jobHistoryRepository = jobHistoryRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
@@ -47,6 +51,12 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             throw new DomainException("Designation not found.");
         }
 
+        if (request.BranchId is not null
+            && await _branchRepository.GetById(request.BranchId.Value, cancellationToken) is null)
+        {
+            throw new DomainException("Branch not found.");
+        }
+
         var employee = Employee.Create(
             _tenantContext.TenantId,
             request.FirstName,
@@ -55,13 +65,14 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             request.DateOfJoining,
             request.DepartmentId,
             request.DesignationId,
+            request.BranchId,
             request.ManagerId);
 
         await _employeeRepository.Add(employee, cancellationToken);
 
         var jobHistoryEntry = EmployeeJobHistory.Record(
             _tenantContext.TenantId, employee.Id, request.DateOfJoining,
-            request.DepartmentId, request.DesignationId, request.ManagerId, "Joined");
+            request.DepartmentId, request.DesignationId, request.BranchId, request.ManagerId, "Joined");
         await _jobHistoryRepository.Add(jobHistoryEntry, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

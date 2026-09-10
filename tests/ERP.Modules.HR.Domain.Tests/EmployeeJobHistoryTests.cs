@@ -13,7 +13,7 @@ public class EmployeeJobHistoryTests
         var departmentId = Guid.NewGuid();
 
         var entry = EmployeeJobHistory.Record(
-            Guid.NewGuid(), employeeId, new DateOnly(2026, 1, 15), departmentId, null, null, "Joined");
+            Guid.NewGuid(), employeeId, new DateOnly(2026, 1, 15), departmentId, null, null, null, "Joined");
 
         Assert.Equal(employeeId, entry.EmployeeId);
         Assert.Equal(departmentId, entry.DepartmentId);
@@ -23,5 +23,5 @@ public class EmployeeJobHistoryTests
     [Fact]
     public void Record_WithEmptyReason_ThrowsDomainException()
         => Assert.Throws<DomainException>(() =>
-            EmployeeJobHistory.Record(Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 15), null, null, null, ""));
+            EmployeeJobHistory.Record(Guid.NewGuid(), Guid.NewGuid(), new DateOnly(2026, 1, 15), null, null, null, null, ""));
 }

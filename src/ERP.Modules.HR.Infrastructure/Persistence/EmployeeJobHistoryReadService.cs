@@ -24,12 +24,15 @@ public class EmployeeJobHistoryReadService : IEmployeeJobHistoryReadService
             from d in departments.DefaultIfEmpty()
             join des in _db.Designations.AsNoTracking() on h.DesignationId equals des.Id into designations
             from des in designations.DefaultIfEmpty()
+            join b in _db.Branches.AsNoTracking() on h.BranchId equals b.Id into branches
+            from b in branches.DefaultIfEmpty()
             join m in _db.Employees.AsNoTracking() on h.ManagerId equals m.Id into managers
             from m in managers.DefaultIfEmpty()
             select new EmployeeJobHistoryDto(
                 h.Id, h.EffectiveDate,
                 h.DepartmentId, d != null ? d.Name : null,
                 h.DesignationId, des != null ? des.Name : null,
+                h.BranchId, b != null ? b.Name : null,
                 h.ManagerId, m != null ? m.FirstName + " " + m.LastName : null,
                 h.ChangeReason))
             .ToListAsync(cancellationToken);

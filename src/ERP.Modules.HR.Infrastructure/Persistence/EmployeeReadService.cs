@@ -21,18 +21,22 @@ public class EmployeeReadService : IEmployeeReadService
     public async Task<EmployeeDto?> GetById(Guid id, CancellationToken cancellationToken)
         => await Project(_db.Employees.Where(e => e.Id == id)).SingleOrDefaultAsync(cancellationToken);
 
-    // Left joins, not inner joins — an employee with no department/designation set
-    // must still come back (the name just stays null), not disappear from results.
+    // Left joins, not inner joins — an employee with no department/designation/
+    // branch set must still come back (the name just stays null), not disappear
+    // from results.
     private IQueryable<EmployeeDto> Project(IQueryable<Domain.Employees.Employee> source)
         => from e in source.AsNoTracking()
            join d in _db.Departments.AsNoTracking() on e.DepartmentId equals d.Id into departments
            from d in departments.DefaultIfEmpty()
            join ds in _db.Designations.AsNoTracking() on e.DesignationId equals ds.Id into designations
            from ds in designations.DefaultIfEmpty()
+           join b in _db.Branches.AsNoTracking() on e.BranchId equals b.Id into branches
+           from b in branches.DefaultIfEmpty()
            select new EmployeeDto(
                e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
                e.DepartmentId, d != null ? d.Name : null,
-               e.DesignationId, ds != null ? ds.Name : null, e.ManagerId,
+               e.DesignationId, ds != null ? ds.Name : null,
+               e.BranchId, b != null ? b.Name : null, e.ManagerId,
                e.DateOfBirth, e.Gender != null ? e.Gender.ToString() : null,
                e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
                e.PersonalPhone, e.PersonalEmail, e.Address,

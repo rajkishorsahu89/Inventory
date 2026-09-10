@@ -57,6 +57,28 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("AttendanceRecords", "attendance");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Branches.Branch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Branches", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Departments.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -114,6 +136,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<string>("BloodGroup")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date");
@@ -233,6 +258,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("ChangeReason")
