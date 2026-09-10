@@ -92,11 +92,9 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.profileMenuOpen.set(false);
   }
 
-  // No profile/settings page exists yet — surfacing that honestly rather than
-  // linking somewhere that 404s or silently doing nothing.
   openSettings(): void {
-    this.toast.info('Profile settings are not built yet.');
     this.closeProfileMenu();
+    this.router.navigate(['/account/security']);
   }
 
   logout(): void {

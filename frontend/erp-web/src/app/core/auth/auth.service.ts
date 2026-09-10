@@ -19,6 +19,14 @@ export interface SignUpRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+  code?: string;
+}
+
+// Correct password, one more step — not a failure, so the server returns 200 with
+// no access_token rather than an error the unauthorizedInterceptor would catch and
+// redirect away from the login form for.
+interface MfaRequiredResponse {
+  mfaRequired: true;
 }
 
 interface AuthResponse {
@@ -26,6 +34,8 @@ interface AuthResponse {
   organisationId: string;
   organisationName?: string;
 }
+
+export type LoginResult = { mfaRequired: true } | { mfaRequired: false };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -56,12 +66,18 @@ export class AuthService {
     this.setOrganisationName(request.organisationName);
   }
 
-  async logIn(request: LoginRequest): Promise<void> {
+  async logIn(request: LoginRequest): Promise<LoginResult> {
     const response = await firstValueFrom(
-      this.http.post<AuthResponse>(`${API_BASE_URL}/api/login`, request)
+      this.http.post<AuthResponse | MfaRequiredResponse>(`${API_BASE_URL}/api/login`, request)
     );
+
+    if ('mfaRequired' in response) {
+      return { mfaRequired: true };
+    }
+
     this.setToken(response.access_token);
     this.setOrganisationName(response.organisationName ?? 'Your organisation');
+    return { mfaRequired: false };
   }
 
   setToken(token: string): void {

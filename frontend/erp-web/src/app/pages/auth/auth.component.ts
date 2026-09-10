@@ -36,6 +36,11 @@ export class AuthComponent {
   loginLoading = signal(false);
   loginError = signal('');
 
+  // Set once the server confirms the password was right but MFA is enabled on the
+  // account (§6.6) — the form then shows a code input instead of resubmitting.
+  mfaStep = signal(false);
+  mfaCode = '';
+
   // SSO (Microsoft/Google) arrives with Entra External ID (§6.6) — not built yet.
   // Surfacing that on interaction rather than pretending to authenticate.
   ssoNotice = signal('');
@@ -45,6 +50,7 @@ export class AuthComponent {
     this.error.set('');
     this.loginError.set('');
     this.ssoNotice.set('');
+    this.cancelMfaStep();
   }
 
   attemptSso(provider: 'Google' | 'Microsoft'): void {
@@ -76,17 +82,28 @@ export class AuthComponent {
 
   async submitLogin(): Promise<void> {
     if (!this.loginForm.email.trim() || !this.loginForm.password) return;
+    if (this.mfaStep() && !this.mfaCode.trim()) return;
 
     this.loginLoading.set(true);
     this.loginError.set('');
 
     try {
-      await this.auth.logIn(this.loginForm);
+      const result = await this.auth.logIn({ ...this.loginForm, code: this.mfaCode || undefined });
+      if (result.mfaRequired) {
+        this.mfaStep.set(true);
+        return;
+      }
       this.router.navigate(['/dashboard']);
     } catch {
-      this.loginError.set('Invalid email or password.');
+      this.loginError.set(this.mfaStep() ? 'Invalid authentication code.' : 'Invalid email or password.');
     } finally {
       this.loginLoading.set(false);
     }
+  }
+
+  cancelMfaStep(): void {
+    this.mfaStep.set(false);
+    this.mfaCode = '';
+    this.loginError.set('');
   }
 }

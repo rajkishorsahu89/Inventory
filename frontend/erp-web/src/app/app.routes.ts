@@ -132,6 +132,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
       },
       {
+        path: 'account/security',
+        loadComponent: () =>
+          import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),
+      },
+      {
         path: 'team/users',
         loadComponent: () => import('./modules/team/users.component').then((m) => m.UsersComponent),
       },

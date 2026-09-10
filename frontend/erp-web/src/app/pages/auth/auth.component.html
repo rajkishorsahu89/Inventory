@@ -111,21 +111,39 @@
       } @else {
         <div>
           <h2 class="text-lg font-semibold text-fg">Welcome back</h2>
-          <p class="mt-1 text-sm text-fg-muted">Sign in to your organisation</p>
+          <p class="mt-1 text-sm text-fg-muted">
+            {{ mfaStep() ? 'Enter the code from your authenticator app' : 'Sign in to your organisation' }}
+          </p>
 
           <form (ngSubmit)="submitLogin()" class="mt-6 space-y-4">
-            <app-input label="Email" type="email" [(ngModel)]="loginForm.email" name="loginEmail" placeholder="you@example.com" />
-            <app-input label="Password" type="password" [(ngModel)]="loginForm.password" name="loginPassword" placeholder="••••••••" />
+            @if (!mfaStep()) {
+              <app-input label="Email" type="email" [(ngModel)]="loginForm.email" name="loginEmail" placeholder="you@example.com" />
+              <app-input label="Password" type="password" [(ngModel)]="loginForm.password" name="loginPassword" placeholder="••••••••" />
+            } @else {
+              <app-input label="6-digit code" [(ngModel)]="mfaCode" name="mfaCode" placeholder="123456" />
+            }
 
             @if (loginError()) {
               <p class="text-sm text-danger">{{ loginError() }}</p>
             }
 
-            <app-button type="submit" [loading]="loginLoading()" [disabled]="!loginForm.email.trim() || !loginForm.password" class="w-full">
-              <span class="block w-full">Sign in</span>
+            <app-button
+              type="submit"
+              [loading]="loginLoading()"
+              [disabled]="!loginForm.email.trim() || !loginForm.password || (mfaStep() && !mfaCode.trim())"
+              class="w-full"
+            >
+              <span class="block w-full">{{ mfaStep() ? 'Verify' : 'Sign in' }}</span>
             </app-button>
+
+            @if (mfaStep()) {
+              <button type="button" (click)="cancelMfaStep()" class="w-full text-center text-sm text-fg-muted hover:text-fg">
+                Back
+              </button>
+            }
           </form>
 
+          @if (!mfaStep()) {
           <div class="my-5 flex items-center gap-3">
             <div class="h-px flex-1 bg-border"></div>
             <span class="text-xs text-fg-muted">or continue with</span>
@@ -171,6 +189,7 @@
               Start a free trial
             </button>
           </p>
+          }
         </div>
       }
     </div>
