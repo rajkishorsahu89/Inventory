@@ -1,7 +1,7 @@
 <div class="flex h-screen bg-bg">
   @if (currentModule(); as module) {
     <aside class="flex w-64 flex-col border-r border-border bg-surface">
-      <div class="relative border-b border-border px-3 py-3">
+      <div class="relative border-b border-border px-3 py-2.5">
         <button
           type="button"
           (click)="toggleSwitcher()"
@@ -75,12 +75,12 @@
         }
       </div>
 
-      <nav class="flex-1 space-y-1 overflow-y-auto px-3 pt-3 pb-4">
+      <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 pt-2 pb-3">
         @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
             routerLinkActive="bg-surface-hover text-fg font-medium"
-            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <app-icon [name]="item.icon" />
             {{ item.label }}
