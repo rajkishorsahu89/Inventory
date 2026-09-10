@@ -37,7 +37,11 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.entitledModules.ensureLoaded();
+    try {
+      await this.entitledModules.ensureLoaded();
+    } catch {
+      this.toast.error('Could not load your modules — check your connection and refresh.');
+    }
   }
 
   ngOnDestroy(): void {

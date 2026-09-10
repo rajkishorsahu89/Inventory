@@ -21,11 +21,18 @@ export class EntitledModulesStore {
     await this.loadPromise;
   }
 
+  // A failed fetch (API briefly unreachable, etc.) must not be cached as "loaded" —
+  // that would permanently leave the module list empty for the rest of the
+  // session with no retry and no visible error. Only a successful fetch marks
+  // this loaded; a failure clears loadPromise so the next ensureLoaded() retries,
+  // and rethrows so the caller can surface it instead of silently swallowing it.
   private async load(): Promise<void> {
     try {
       this.activeCodes.set(await this.entitlementService.getActiveModules());
-    } finally {
       this.loaded.set(true);
+    } catch (err) {
+      this.loadPromise = null;
+      throw err;
     }
   }
 }
