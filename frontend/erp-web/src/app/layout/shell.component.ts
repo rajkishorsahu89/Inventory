@@ -3,7 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
-import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef } from '../core/modules/module-registry';
+import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { IconComponent } from '../shared/components/icon.component';
@@ -25,6 +25,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly currentUrl = signal(this.router.url);
   protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
   protected readonly toneClasses = MODULE_TONE_CLASSES;
+  protected readonly organizationSection = ORGANIZATION_SECTION;
 
   profileMenuOpen = signal(false);
   switcherOpen = signal(false);
@@ -59,6 +60,20 @@ export class ShellComponent implements OnInit, OnDestroy {
   goToModule(module: ModuleDef): void {
     this.closeSwitcher();
     this.router.navigate([module.homeRoute]);
+  }
+
+  goToOrganization(): void {
+    this.closeSwitcher();
+    this.router.navigate([ORGANIZATION_SECTION.homeRoute]);
+  }
+
+  // Organization's Department/Designation/Holiday items point into HR's data, so
+  // they're hidden (rather than shown as a dead link) for an org without HR —
+  // MODULES entries have no requiresModule set, so this is a no-op for them.
+  visibleNavItems(items: ModuleNavItem[]): ModuleNavItem[] {
+    return items.filter(
+      (item) => !item.requiresModule || this.entitledModules.modules().some((m) => m.code === item.requiresModule),
+    );
   }
 
   moduleIconClasses(module: ModuleDef): string {

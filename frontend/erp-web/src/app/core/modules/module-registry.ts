@@ -6,6 +6,10 @@ export interface ModuleNavItem {
   routerLink: string;
   icon: IconName;
   label: string;
+  /** Only show this item if the org's active modules include this code — for
+   *  items inside a cross-cutting section (like Organization) that link into a
+   *  specific paid module's data and would 403 without it. */
+  requiresModule?: string;
 }
 
 export interface ModuleDef {
@@ -33,11 +37,8 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/hr/employees',
     navItems: [
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
-      { routerLink: '/hr/departments', icon: 'building', label: 'Departments' },
-      { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations' },
       { routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance' },
       { routerLink: '/hr/leave', icon: 'calendar', label: 'Leave' },
-      { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays' },
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
     ],
   },
@@ -74,6 +75,26 @@ export const MODULES: ModuleDef[] = [
   },
 ];
 
+// Cross-cutting org administration — Users, Departments, Designations, Holidays.
+// Unlike MODULES, this isn't gated by plan entitlement (every org can manage its
+// own users), so it's kept out of the MODULES array the switcher filters against
+// and is instead always shown — see shell.component.ts. Items that point into a
+// specific paid module's data (Department/Designation/Holiday live under HR) use
+// requiresModule so they don't show as dead links for an org without that module.
+export const ORGANIZATION_SECTION: ModuleDef = {
+  code: 'ORGANIZATION',
+  title: 'Organization',
+  icon: 'building',
+  tone: 'accent',
+  homeRoute: '/team/users',
+  navItems: [
+    { routerLink: '/team/users', icon: 'users', label: 'Users' },
+    { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
+    { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
+    { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays', requiresModule: 'HR' },
+  ],
+};
+
 export const MODULE_TONE_CLASSES: Record<ModuleTone, string> = {
   primary: 'bg-primary',
   accent: 'bg-accent',
@@ -82,5 +103,7 @@ export const MODULE_TONE_CLASSES: Record<ModuleTone, string> = {
 };
 
 export function findModuleForUrl(url: string): ModuleDef | null {
-  return MODULES.find((m) => m.navItems.some((item) => url.startsWith(item.routerLink))) ?? null;
+  return (
+    [...MODULES, ORGANIZATION_SECTION].find((m) => m.navItems.some((item) => url.startsWith(item.routerLink))) ?? null
+  );
 }

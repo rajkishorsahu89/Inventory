@@ -26,6 +26,12 @@
         <span class="text-xs font-medium text-fg">{{ module.title }}</span>
       </a>
     }
+    <a routerLink="/team/users" class="group flex flex-col items-center gap-2 rounded-2xl p-3 text-center hover:bg-surface-hover">
+      <div class="flex size-14 items-center justify-center rounded-2xl bg-accent text-white shadow-sm transition-transform group-hover:scale-105">
+        <app-icon name="building" [size]="6" />
+      </div>
+      <span class="text-xs font-medium text-fg">Organization</span>
+    </a>
     @for (module of comingSoonModules; track module.title) {
       <div class="flex flex-col items-center gap-2 rounded-2xl p-3 text-center" [attr.title]="module.title + ' — coming soon'">
         <div class="relative flex size-14 items-center justify-center rounded-2xl bg-surface-hover text-fg-subtle">

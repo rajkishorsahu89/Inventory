@@ -56,12 +56,27 @@
                 {{ m.title }}
               </button>
             }
+
+            <div class="my-1 h-px bg-border"></div>
+
+            <button
+              type="button"
+              (click)="goToOrganization()"
+              class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-surface-hover"
+              [class.text-primary]="module.code === organizationSection.code"
+              [class.text-fg]="module.code !== organizationSection.code"
+            >
+              <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-md text-white ' + toneClasses[organizationSection.tone]">
+                <app-icon [name]="organizationSection.icon" [size]="3.5" />
+              </div>
+              {{ organizationSection.title }}
+            </button>
           </div>
         }
       </div>
 
       <nav class="flex-1 space-y-1 overflow-y-auto px-3 pt-3 pb-4">
-        @for (item of module.navItems; track item.routerLink) {
+        @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
             routerLinkActive="bg-surface-hover text-fg font-medium"
@@ -113,15 +128,6 @@
             </div>
 
             <div class="my-1 h-px bg-border"></div>
-
-            <a
-              routerLink="/team/users"
-              (click)="closeProfileMenu()"
-              class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-fg hover:bg-surface-hover"
-            >
-              <app-icon name="users" [size]="4" class="text-fg-muted" />
-              Manage users
-            </a>
 
             <button
               type="button"
