@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-4xl">
+<div class="max-w-4xl">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Invite user" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.email || !form.firstName || !form.lastName || !form.password" (click)="save()">Save</app-button>

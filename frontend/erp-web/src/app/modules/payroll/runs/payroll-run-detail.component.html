@@ -1,9 +1,9 @@
 @if (loading()) {
-  <div class="mx-auto max-w-5xl">
+  <div class="max-w-5xl">
     <app-card><app-skeleton [rows]="6" /></app-card>
   </div>
 } @else if (run(); as run) {
-  <div class="mx-auto max-w-5xl">
+  <div class="max-w-5xl">
     <a routerLink="/payroll/runs" class="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg">
       <app-icon name="chevron-left" [size]="3.5" />
       Back to payroll runs

@@ -1,9 +1,9 @@
 @if (loading()) {
-  <div class="mx-auto max-w-5xl">
+  <div class="max-w-5xl">
     <app-card><app-skeleton [rows]="8" /></app-card>
   </div>
 } @else if (employee(); as employee) {
-  <div class="mx-auto max-w-5xl">
+  <div class="max-w-5xl">
     <app-page-header
       [breadcrumbs]="[{ label: 'Employees', routerLink: '/hr/employees' }, { label: employee.firstName + ' ' + employee.lastName }]"
       [title]="employee.firstName + ' ' + employee.lastName"
