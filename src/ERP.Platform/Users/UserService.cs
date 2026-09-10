@@ -17,6 +17,9 @@ public class UserService : IUserService
     public Task<User?> FindByEmail(string email, CancellationToken cancellationToken)
         => _db.Users.SingleOrDefaultAsync(u => u.Email == email.Trim().ToLowerInvariant(), cancellationToken);
 
+    public Task<User?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.Users.SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<UserSummary>> GetForOrganisation(Guid organisationId, CancellationToken cancellationToken)
         => await _db.Users
             .AsNoTracking()
@@ -52,4 +55,42 @@ public class UserService : IUserService
 
     public bool VerifyPassword(User user, string password)
         => PasswordHasher.Verify(password, user.PasswordHash);
+
+    public async Task<(string Secret, string OtpAuthUri)> EnrollMfa(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        var secret = TotpService.GenerateSecret();
+        user.BeginMfaEnrollment(secret);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return (secret, TotpService.GenerateOtpAuthUri(user.Email, secret));
+    }
+
+    public async Task<bool> ConfirmMfa(Guid userId, string code, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        if (user.MfaSecret is null || !TotpService.ValidateCode(user.MfaSecret, code))
+            return false;
+
+        user.ConfirmMfaEnrollment();
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> DisableMfa(Guid userId, string password, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        if (!VerifyPassword(user, password))
+            return false;
+
+        user.DisableMfa();
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 }

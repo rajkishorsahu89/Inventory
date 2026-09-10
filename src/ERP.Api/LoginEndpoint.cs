@@ -10,6 +10,15 @@ namespace ERP.Api;
 // verifies their password, and issues the same shape of JWT /api/signup does.
 // Deliberately returns the same generic failure for "no such user" and "wrong
 // password" so this doesn't double as an email-enumeration oracle.
+//
+// Local TOTP MFA (§6.6, external Entra federation deferred): when the user has MFA
+// enabled, a correct password alone isn't enough. Submitting without a Code
+// returns 200 with { mfaRequired: true } (not a failure — the password was right,
+// there's just one more step) so the form can prompt for a code without the app's
+// generic 401 handling kicking in; the client then resubmits the same
+// email+password plus the code. A present-but-wrong code fails the same way a
+// wrong password does (generic 401), which is deliberate: it's the same "you
+// didn't fully prove who you are" outcome from the client's point of view.
 public static class LoginEndpoint
 {
     public static void MapLoginEndpoint(this WebApplication app)
@@ -24,6 +33,15 @@ public static class LoginEndpoint
             var user = await userService.FindByEmail(request.Email, cancellationToken);
             if (user is null || !user.IsActive || !userService.VerifyPassword(user, request.Password))
                 return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
+
+            if (user.MfaEnabled)
+            {
+                if (string.IsNullOrWhiteSpace(request.Code))
+                    return Results.Ok(new { mfaRequired = true });
+
+                if (user.MfaSecret is null || !TotpService.ValidateCode(user.MfaSecret, request.Code))
+                    return Results.Json(new { error = "Invalid authentication code." }, statusCode: StatusCodes.Status401Unauthorized);
+            }
 
             var claims = new[]
             {
@@ -42,4 +60,4 @@ public static class LoginEndpoint
     }
 }
 
-public record LoginRequest(string Email, string Password);
+public record LoginRequest(string Email, string Password, string? Code = null);

@@ -1,3 +1,5 @@
+using ERP.BuildingBlocks.Domain;
+
 namespace ERP.Platform.Users;
 
 // A real, credentialed account — distinct from the bare UserId GUIDs that
@@ -15,6 +17,14 @@ public class User
     public string PasswordHash { get; private set; } = null!;
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
+
+    // Local TOTP (RFC 6238) second factor — MfaSecret is set as soon as enrollment
+    // starts (BeginMfaEnrollment) but MfaEnabled only flips true once the user
+    // proves they actually captured it by submitting one valid code
+    // (ConfirmMfaEnrollment); login only demands a code once MfaEnabled is true, so
+    // an abandoned enrollment never locks anyone out.
+    public string? MfaSecret { get; private set; }
+    public bool MfaEnabled { get; private set; }
 
     private User()
     {
@@ -35,4 +45,24 @@ public class User
         };
 
     public void Deactivate() => IsActive = false;
+
+    public void BeginMfaEnrollment(string secret)
+    {
+        MfaSecret = secret;
+        MfaEnabled = false;
+    }
+
+    public void ConfirmMfaEnrollment()
+    {
+        if (MfaSecret is null)
+            throw new DomainException("MFA enrollment has not been started.");
+
+        MfaEnabled = true;
+    }
+
+    public void DisableMfa()
+    {
+        MfaSecret = null;
+        MfaEnabled = false;
+    }
 }
