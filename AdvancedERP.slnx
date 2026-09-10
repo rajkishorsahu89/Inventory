@@ -18,6 +18,8 @@
     <Project Path="src/ERP.Modules.PlatformAdmin.Application/ERP.Modules.PlatformAdmin.Application.csproj" />
     <Project Path="src/ERP.Modules.PlatformAdmin.Infrastructure/ERP.Modules.PlatformAdmin.Infrastructure.csproj" />
     <Project Path="src/ERP.Modules.Tax.Application/ERP.Modules.Tax.Application.csproj" />
+    <Project Path="src/ERP.Modules.Tax.Domain/ERP.Modules.Tax.Domain.csproj" />
+    <Project Path="src/ERP.Modules.Tax.Infrastructure/ERP.Modules.Tax.Infrastructure.csproj" />
     <Project Path="src/ERP.Platform/ERP.Platform.csproj" />
     <Project Path="src/ERP.Workers/ERP.Workers.csproj" />
   </Folder>
@@ -27,6 +29,7 @@
     <Project Path="tests/ERP.Modules.Crm.Domain.Tests/ERP.Modules.Crm.Domain.Tests.csproj" />
     <Project Path="tests/ERP.Modules.HR.Domain.Tests/ERP.Modules.HR.Domain.Tests.csproj" />
     <Project Path="tests/ERP.Modules.Payroll.Domain.Tests/ERP.Modules.Payroll.Domain.Tests.csproj" />
+    <Project Path="tests/ERP.Modules.Tax.Domain.Tests/ERP.Modules.Tax.Domain.Tests.csproj" />
     <Project Path="tests/ERP.Modules.Tax.Tests/ERP.Modules.Tax.Tests.csproj" />
     <Project Path="tests/ERP.Platform.Tests/ERP.Platform.Tests.csproj" />
   </Folder>

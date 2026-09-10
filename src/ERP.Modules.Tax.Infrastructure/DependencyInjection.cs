@@ -1,0 +1,34 @@
+using ERP.Modules.Tax.Application;
+using ERP.Modules.Tax.Application.TaxCalculation;
+using ERP.Modules.Tax.Application.TaxSlabs;
+using ERP.Modules.Tax.Application.TaxSlabs.CreateTaxSlab;
+using ERP.Modules.Tax.Domain.TaxSlabs;
+using ERP.Modules.Tax.Infrastructure.Persistence;
+using ERP.Modules.Tax.Infrastructure.Persistence.Repositories;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ERP.Modules.Tax.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddTaxModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContext<TaxDbContext>(options =>
+            options.UseSqlServer(configuration.GetConnectionString("Erp")));
+
+        services.AddScoped<ITaxSlabRepository, TaxSlabRepository>();
+        services.AddScoped<ITaxSlabReadService, TaxSlabReadService>();
+        services.AddScoped<ITaxCalculationService, TaxCalculationService>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddMediatR(cfg =>
+            cfg.RegisterServicesFromAssembly(typeof(CreateTaxSlabCommand).Assembly));
+        services.AddValidatorsFromAssembly(typeof(CreateTaxSlabCommand).Assembly);
+
+        return services;
+    }
+}

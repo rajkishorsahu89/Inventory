@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ERP.Modules.Tax.Application\ERP.Modules.Tax.Application.csproj" />
+    <ProjectReference Include="..\..\src\ERP.Modules.Tax.Domain\ERP.Modules.Tax.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ERP.Modules.Tax.Infrastructure\ERP.Modules.Tax.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

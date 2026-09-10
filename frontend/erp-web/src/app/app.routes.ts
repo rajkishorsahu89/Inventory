@@ -103,6 +103,10 @@ export const routes: Routes = [
           import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
       },
       {
+        path: 'payroll/tax-slabs',
+        loadComponent: () => import('./modules/payroll/tax-slabs/tax-slabs.component').then((m) => m.TaxSlabsComponent),
+      },
+      {
         path: 'payroll/runs',
         loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
       },
