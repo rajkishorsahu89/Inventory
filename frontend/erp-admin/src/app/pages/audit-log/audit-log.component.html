@@ -1,0 +1,28 @@
+<h1 class="mb-4 text-lg font-semibold text-fg">Audit Log</h1>
+
+@if (loading()) {
+  <p class="text-sm text-fg-muted">Loading…</p>
+} @else if (entries().length === 0) {
+  <p class="text-sm text-fg-muted">No activity yet.</p>
+} @else {
+  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+    <table class="w-full text-left text-sm">
+      <thead>
+        <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+          <th class="px-5 py-3 font-medium">When</th>
+          <th class="px-5 py-3 font-medium">Action</th>
+          <th class="px-5 py-3 font-medium">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries(); track entry.id) {
+          <tr class="border-b border-border last:border-0">
+            <td class="whitespace-nowrap px-5 py-3 text-fg-muted">{{ entry.occurredAt | date: 'medium' }}</td>
+            <td class="px-5 py-3 font-medium text-fg">{{ entry.action }}</td>
+            <td class="px-5 py-3 text-fg-muted">{{ entry.details }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

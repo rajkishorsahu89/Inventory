@@ -1,0 +1,33 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+import { ShellComponent } from './layout/shell.component';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    component: ShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'organisations' },
+      {
+        path: 'organisations',
+        loadComponent: () =>
+          import('./pages/organisations/organisations.component').then((m) => m.OrganisationsComponent),
+      },
+      {
+        path: 'organisations/:id',
+        loadComponent: () =>
+          import('./pages/organisations/organisation-detail.component').then((m) => m.OrganisationDetailComponent),
+      },
+      {
+        path: 'audit-log',
+        loadComponent: () => import('./pages/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

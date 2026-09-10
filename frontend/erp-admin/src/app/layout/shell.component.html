@@ -1,0 +1,35 @@
+<div class="min-h-screen bg-bg">
+  <header class="border-b border-border bg-surface">
+    <div class="flex items-center justify-between px-6 py-3">
+      <div class="flex items-center gap-6">
+        <span class="text-sm font-semibold text-fg">AdvancedERP Admin</span>
+        <nav class="flex items-center gap-4 text-sm">
+          <a
+            routerLink="/organisations"
+            routerLinkActive="text-primary font-medium"
+            class="text-fg-muted hover:text-fg"
+          >
+            Organisations
+          </a>
+          <a
+            routerLink="/audit-log"
+            routerLinkActive="text-primary font-medium"
+            class="text-fg-muted hover:text-fg"
+          >
+            Audit Log
+          </a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-4 text-sm text-fg-muted">
+        @if (auth.staffEmail(); as email) {
+          <span>{{ email }}</span>
+        }
+        <button type="button" (click)="logout()" class="text-fg-muted hover:text-fg">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-6 py-8">
+    <router-outlet />
+  </main>
+</div>

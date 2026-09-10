@@ -1,0 +1,75 @@
+<a routerLink="/organisations" class="mb-4 inline-block text-sm text-fg-muted hover:text-fg">&larr; Organisations</a>
+
+@if (loading()) {
+  <p class="text-sm text-fg-muted">Loading…</p>
+} @else {
+  <div class="space-y-6">
+    <section class="rounded-xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-3 text-sm font-semibold text-fg">Modules</h2>
+      <div class="space-y-2">
+        @for (code of moduleCodes; track code) {
+          <div class="flex items-center justify-between rounded-md border border-border px-4 py-2.5">
+            <span class="text-sm text-fg">{{ code }}</span>
+            <div class="flex items-center gap-3">
+              <span
+                class="rounded-full px-2 py-0.5 text-xs font-medium"
+                [class]="isActive(code) ? 'bg-success-bg text-success' : 'bg-surface-hover text-fg-muted'"
+              >
+                {{ isActive(code) ? 'Active' : 'Inactive' }}
+              </span>
+              <button
+                type="button"
+                [disabled]="togglingModule() === code"
+                (click)="toggleModule(code)"
+                class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+              >
+                {{ isActive(code) ? 'Deactivate' : 'Activate' }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-border bg-surface p-5 shadow-card">
+      <h2 class="mb-3 text-sm font-semibold text-fg">Subscription</h2>
+      @if (subscription(); as sub) {
+        <dl class="grid grid-cols-2 gap-y-2 text-sm">
+          <dt class="text-fg-muted">Plan</dt>
+          <dd class="text-fg">{{ sub.planCode }}</dd>
+          <dt class="text-fg-muted">Status</dt>
+          <dd class="text-fg">{{ sub.status }}</dd>
+          @if (sub.trialEndsAt) {
+            <dt class="text-fg-muted">Trial ends</dt>
+            <dd class="text-fg">{{ sub.trialEndsAt }}</dd>
+          }
+        </dl>
+
+        @if (sub.status === 'Trial') {
+          <div class="mt-4 flex items-end gap-3 border-t border-border pt-4">
+            <div class="w-28">
+              <label class="mb-1 block text-xs font-medium text-fg-muted" for="days">Extend by (days)</label>
+              <input
+                id="days"
+                type="number"
+                min="1"
+                [(ngModel)]="additionalDays"
+                class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+              />
+            </div>
+            <button
+              type="button"
+              [disabled]="extendingTrial()"
+              (click)="extendTrial()"
+              class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+            >
+              Extend trial
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="text-sm text-fg-muted">No subscription record for this organisation.</p>
+      }
+    </section>
+  </div>
+}

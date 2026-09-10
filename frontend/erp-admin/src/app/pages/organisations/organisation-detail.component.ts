@@ -1,0 +1,78 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  ALL_MODULE_CODES,
+  AdminService,
+  ModuleEntitlement,
+  Subscription,
+} from '../../core/admin/admin.service';
+
+@Component({
+  selector: 'app-organisation-detail',
+  standalone: true,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './organisation-detail.component.html',
+})
+export class OrganisationDetailComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly adminService = inject(AdminService);
+
+  readonly moduleCodes = ALL_MODULE_CODES;
+  organisationId = '';
+
+  loading = signal(true);
+  entitlements = signal<ModuleEntitlement[]>([]);
+  subscription = signal<Subscription | null>(null);
+
+  togglingModule = signal<string | null>(null);
+  extendingTrial = signal(false);
+  additionalDays = 14;
+
+  async ngOnInit(): Promise<void> {
+    this.organisationId = this.route.snapshot.paramMap.get('id')!;
+    await this.refresh();
+  }
+
+  private async refresh(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [entitlements, subscription] = await Promise.all([
+        this.adminService.getEntitlements(this.organisationId),
+        this.adminService.getSubscription(this.organisationId),
+      ]);
+      this.entitlements.set(entitlements);
+      this.subscription.set(subscription);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  isActive(moduleCode: string): boolean {
+    return this.entitlements().find((e) => e.moduleCode === moduleCode)?.isActive ?? false;
+  }
+
+  async toggleModule(moduleCode: string): Promise<void> {
+    this.togglingModule.set(moduleCode);
+    try {
+      if (this.isActive(moduleCode)) {
+        await this.adminService.deactivateModule(this.organisationId, moduleCode);
+      } else {
+        await this.adminService.activateModule(this.organisationId, moduleCode);
+      }
+      await this.refresh();
+    } finally {
+      this.togglingModule.set(null);
+    }
+  }
+
+  async extendTrial(): Promise<void> {
+    this.extendingTrial.set(true);
+    try {
+      await this.adminService.extendTrial(this.organisationId, this.additionalDays);
+      await this.refresh();
+    } finally {
+      this.extendingTrial.set(false);
+    }
+  }
+}

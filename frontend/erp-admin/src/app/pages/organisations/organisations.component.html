@@ -1,0 +1,32 @@
+<h1 class="mb-4 text-lg font-semibold text-fg">Organisations</h1>
+
+@if (loading()) {
+  <p class="text-sm text-fg-muted">Loading…</p>
+} @else if (organisations().length === 0) {
+  <p class="text-sm text-fg-muted">No organisations yet.</p>
+} @else {
+  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+    <table class="w-full text-left text-sm">
+      <thead>
+        <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+          <th class="px-5 py-3 font-medium">Name</th>
+          <th class="px-5 py-3 font-medium">Created</th>
+          <th class="px-5 py-3 font-medium">Active modules</th>
+          <th class="px-5 py-3 font-medium"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (org of organisations(); track org.id) {
+          <tr class="border-b border-border last:border-0">
+            <td class="px-5 py-3 font-medium text-fg">{{ org.name }}</td>
+            <td class="px-5 py-3 text-fg-muted">{{ org.createdAt | date: 'mediumDate' }}</td>
+            <td class="px-5 py-3 text-fg-muted">{{ org.activeModuleCount }}</td>
+            <td class="px-5 py-3 text-right">
+              <a [routerLink]="['/organisations', org.id]" class="text-primary hover:text-primary-hover">Manage</a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

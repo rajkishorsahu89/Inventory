@@ -70,14 +70,15 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// Dev-only CORS for the Angular dev server (§7) — API and frontend run on
-// different ports/origins locally. Tighten to the real frontend origin(s) before
+// Dev-only CORS for the Angular dev servers (§7) — API and frontend(s) run on
+// different ports/origins locally: erp-web (customer-facing) on 4200, erp-admin
+// (platform staff, §10.2) on 4300. Tighten to the real frontend origin(s) before
 // any non-local deployment; never open this up with AllowAnyOrigin in production.
 const string DevCorsPolicy = "DevCors";
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(DevCorsPolicy, policy =>
-        policy.WithOrigins("http://localhost:4200")
+        policy.WithOrigins("http://localhost:4200", "http://localhost:4300")
             .AllowAnyHeader()
             .AllowAnyMethod());
 });

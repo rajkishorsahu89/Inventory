@@ -1,0 +1,82 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../api/api.config';
+
+export interface OrganisationSummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  activeModuleCount: number;
+}
+
+export interface ModuleEntitlement {
+  moduleCode: string;
+  isActive: boolean;
+}
+
+export interface Subscription {
+  planCode: string;
+  status: string;
+  startDate: string;
+  trialEndsAt: string | null;
+  convertedAt: string | null;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  platformUserId: string;
+  action: string;
+  targetOrganisationId: string | null;
+  details: string;
+  occurredAt: string;
+}
+
+// All module codes the platform knows about (mirrors ERP.Platform.Subscriptions.PlanCatalog's
+// ModuleCodes) — the entitlements endpoint only returns modules an org has ever had
+// activated, so the toggle list needs the full catalog to offer "activate" for one
+// it's never had.
+export const ALL_MODULE_CODES = ['HR', 'PAYROLL', 'BENEFITS', 'TAX', 'CRM'] as const;
+
+@Injectable({ providedIn: 'root' })
+export class AdminService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/admin`;
+
+  listOrganisations(): Promise<OrganisationSummary[]> {
+    return firstValueFrom(this.http.get<OrganisationSummary[]>(`${this.baseUrl}/organisations`));
+  }
+
+  getEntitlements(organisationId: string): Promise<ModuleEntitlement[]> {
+    return firstValueFrom(this.http.get<ModuleEntitlement[]>(`${this.baseUrl}/organisations/${organisationId}/modules`));
+  }
+
+  activateModule(organisationId: string, moduleCode: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/modules/${moduleCode}/activate`, {}));
+  }
+
+  deactivateModule(organisationId: string, moduleCode: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/modules/${moduleCode}/deactivate`, {}));
+  }
+
+  async getSubscription(organisationId: string): Promise<Subscription | null> {
+    try {
+      return await firstValueFrom(this.http.get<Subscription>(`${this.baseUrl}/organisations/${organisationId}/subscription`));
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  extendTrial(organisationId: string, additionalDays: number): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/extend-trial`, { additionalDays })
+    );
+  }
+
+  getAuditLog(take = 100): Promise<AuditLogEntry[]> {
+    return firstValueFrom(this.http.get<AuditLogEntry[]>(`${this.baseUrl}/audit-log?take=${take}`));
+  }
+}
