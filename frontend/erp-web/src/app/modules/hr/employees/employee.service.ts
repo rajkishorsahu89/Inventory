@@ -84,6 +84,23 @@ export interface EmployeeDocumentEntry {
   uploadedAt: string;
 }
 
+export interface OnboardingTaskEntry {
+  id: string;
+  employeeId: string;
+  title: string;
+  category: string;
+  status: string;
+  dueDate: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateOnboardingTaskRequest {
+  title: string;
+  category: string;
+  dueDate: string | null;
+}
+
 export interface CreateEmployeeRequest {
   firstName: string;
   lastName: string;
@@ -176,5 +193,25 @@ export class EmployeeService {
 
   deleteDocument(id: string, documentId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/documents/${documentId}`));
+  }
+
+  getOnboardingTasks(id: string): Promise<OnboardingTaskEntry[]> {
+    return firstValueFrom(this.http.get<OnboardingTaskEntry[]>(`${this.baseUrl}/${id}/onboarding-tasks`));
+  }
+
+  createOnboardingTask(id: string, request: CreateOnboardingTaskRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/onboarding-tasks`, request));
+  }
+
+  completeOnboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/onboarding-tasks/${taskId}/complete`, {}));
+  }
+
+  reopenOnboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/onboarding-tasks/${taskId}/reopen`, {}));
+  }
+
+  deleteOnboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/onboarding-tasks/${taskId}`));
   }
 }

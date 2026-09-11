@@ -8,6 +8,7 @@ using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Modules.HR.Domain.Onboarding;
 using ERP.Modules.HR.Domain.Performance;
 using ERP.Modules.HR.Domain.PriorEmployments;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,7 @@ public class HrDbContext : DbContext
     public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<PerformanceReview> PerformanceReviews => Set<PerformanceReview>();
+    public DbSet<OnboardingTask> OnboardingTasks => Set<OnboardingTask>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -61,5 +63,6 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<EmployeeDocument>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Goal>().HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<PerformanceReview>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<OnboardingTask>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
     }
 }

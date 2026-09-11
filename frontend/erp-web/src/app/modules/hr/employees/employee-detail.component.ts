@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -11,18 +11,34 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
-import { Employee, EmployeeDocumentEntry, EmployeeJobHistoryEntry, EmployeeService, PriorEmploymentEntry } from './employee.service';
+import {
+  Employee,
+  EmployeeDocumentEntry,
+  EmployeeJobHistoryEntry,
+  EmployeeService,
+  OnboardingTaskEntry,
+  PriorEmploymentEntry,
+} from './employee.service';
 
 const DOCUMENT_CATEGORY_OPTIONS = [
   { value: 'IdProof', label: 'ID proof' },
   { value: 'Contract', label: 'Contract' },
   { value: 'Resume', label: 'Resume' },
   { value: 'Certificate', label: 'Certificate' },
+  { value: 'Other', label: 'Other' },
+];
+
+const ONBOARDING_CATEGORY_OPTIONS = [
+  { value: 'Documentation', label: 'Documentation' },
+  { value: 'AccountSetup', label: 'Account setup' },
+  { value: 'Equipment', label: 'Equipment' },
+  { value: 'Training', label: 'Training' },
   { value: 'Other', label: 'Other' },
 ];
 
@@ -38,7 +54,7 @@ const LEAVE_STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
@@ -79,18 +95,30 @@ export class EmployeeDetailComponent implements OnInit {
   deletingDocumentId = signal<string | null>(null);
   documentError = signal('');
 
+  readonly onboardingCategoryOptions = ONBOARDING_CATEGORY_OPTIONS;
+  onboardingTasks = signal<OnboardingTaskEntry[]>([]);
+  addingOnboardingTask = signal(false);
+  savingOnboardingTask = signal(false);
+  onboardingTaskForm = { title: '', category: 'Other', dueDate: '' };
+  togglingTaskId = signal<string | null>(null);
+  deletingTaskId = signal<string | null>(null);
+
+  onboardingCompletedCount = computed(() => this.onboardingTasks().filter((t) => t.status === 'Completed').length);
+
   async ngOnInit(): Promise<void> {
-    const [employee, attendance, leave, balance, salaryStructure, pfProfile, jobHistory, priorEmployment, documents] = await Promise.all([
-      this.employeeService.getById(this.employeeId),
-      this.attendanceAdminService.getForEmployee(this.employeeId),
-      this.leaveAdminService.getForEmployee(this.employeeId),
-      this.leaveAdminService.getBalance(this.employeeId),
-      this.salaryStructureService.getByEmployeeId(this.employeeId),
-      this.pfProfileService.getByEmployeeId(this.employeeId),
-      this.employeeService.getJobHistory(this.employeeId),
-      this.employeeService.getPriorEmployment(this.employeeId),
-      this.employeeService.getDocuments(this.employeeId),
-    ]);
+    const [employee, attendance, leave, balance, salaryStructure, pfProfile, jobHistory, priorEmployment, documents, onboardingTasks] =
+      await Promise.all([
+        this.employeeService.getById(this.employeeId),
+        this.attendanceAdminService.getForEmployee(this.employeeId),
+        this.leaveAdminService.getForEmployee(this.employeeId),
+        this.leaveAdminService.getBalance(this.employeeId),
+        this.salaryStructureService.getByEmployeeId(this.employeeId),
+        this.pfProfileService.getByEmployeeId(this.employeeId),
+        this.employeeService.getJobHistory(this.employeeId),
+        this.employeeService.getPriorEmployment(this.employeeId),
+        this.employeeService.getDocuments(this.employeeId),
+        this.employeeService.getOnboardingTasks(this.employeeId),
+      ]);
 
     this.employee.set(employee);
     this.attendance.set(attendance.slice(0, 10));
@@ -101,6 +129,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.jobHistory.set(jobHistory);
     this.priorEmployment.set(priorEmployment);
     this.documents.set(documents);
+    this.onboardingTasks.set(onboardingTasks);
 
     if (employee.managerId) {
       this.manager.set(await this.employeeService.getById(employee.managerId));
@@ -185,6 +214,55 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not delete this document.');
     } finally {
       this.deletingDocumentId.set(null);
+    }
+  }
+
+  async addOnboardingTask(): Promise<void> {
+    if (!this.onboardingTaskForm.title.trim()) return;
+
+    this.savingOnboardingTask.set(true);
+    try {
+      await this.employeeService.createOnboardingTask(this.employeeId, {
+        title: this.onboardingTaskForm.title.trim(),
+        category: this.onboardingTaskForm.category,
+        dueDate: this.onboardingTaskForm.dueDate || null,
+      });
+      this.onboardingTasks.set(await this.employeeService.getOnboardingTasks(this.employeeId));
+      this.onboardingTaskForm = { title: '', category: 'Other', dueDate: '' };
+      this.addingOnboardingTask.set(false);
+      this.toast.success('Onboarding task added.');
+    } catch {
+      this.toast.error('Could not add that task.');
+    } finally {
+      this.savingOnboardingTask.set(false);
+    }
+  }
+
+  async toggleOnboardingTask(task: OnboardingTaskEntry): Promise<void> {
+    this.togglingTaskId.set(task.id);
+    try {
+      if (task.status === 'Completed') {
+        await this.employeeService.reopenOnboardingTask(this.employeeId, task.id);
+      } else {
+        await this.employeeService.completeOnboardingTask(this.employeeId, task.id);
+      }
+      this.onboardingTasks.set(await this.employeeService.getOnboardingTasks(this.employeeId));
+    } catch {
+      this.toast.error('Could not update that task.');
+    } finally {
+      this.togglingTaskId.set(null);
+    }
+  }
+
+  async deleteOnboardingTask(task: OnboardingTaskEntry): Promise<void> {
+    this.deletingTaskId.set(task.id);
+    try {
+      await this.employeeService.deleteOnboardingTask(this.employeeId, task.id);
+      this.onboardingTasks.update((list) => list.filter((t) => t.id !== task.id));
+    } catch {
+      this.toast.error('Could not delete that task.');
+    } finally {
+      this.deletingTaskId.set(null);
     }
   }
 

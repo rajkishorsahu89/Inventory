@@ -10,6 +10,7 @@ using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Holidays;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
+using ERP.Modules.HR.Application.Onboarding;
 using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Modules.HR.Domain.Attendance;
@@ -21,6 +22,7 @@ using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Modules.HR.Domain.Onboarding;
 using ERP.Modules.HR.Domain.Performance;
 using ERP.Modules.HR.Domain.PriorEmployments;
 using ERP.Modules.HR.Infrastructure.Documents;
@@ -66,6 +68,8 @@ public static class DependencyInjection
         services.AddScoped<IGoalReadService, GoalReadService>();
         services.AddScoped<IPerformanceReviewRepository, PerformanceReviewRepository>();
         services.AddScoped<IPerformanceReviewReadService, PerformanceReviewReadService>();
+        services.AddScoped<IOnboardingTaskRepository, OnboardingTaskRepository>();
+        services.AddScoped<IOnboardingTaskReadService, OnboardingTaskReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

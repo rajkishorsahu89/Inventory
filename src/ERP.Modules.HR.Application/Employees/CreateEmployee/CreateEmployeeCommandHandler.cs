@@ -5,6 +5,7 @@ using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
 using ERP.Modules.HR.Domain.JobHistory;
+using ERP.Modules.HR.Domain.Onboarding;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Employees.CreateEmployee;
@@ -16,6 +17,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
     private readonly IDesignationRepository _designationRepository;
     private readonly IBranchRepository _branchRepository;
     private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
+    private readonly IOnboardingTaskRepository _onboardingTaskRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -25,6 +27,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
         IDesignationRepository designationRepository,
         IBranchRepository branchRepository,
         IEmployeeJobHistoryRepository jobHistoryRepository,
+        IOnboardingTaskRepository onboardingTaskRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
@@ -33,6 +36,7 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
         _designationRepository = designationRepository;
         _branchRepository = branchRepository;
         _jobHistoryRepository = jobHistoryRepository;
+        _onboardingTaskRepository = onboardingTaskRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -74,6 +78,12 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             _tenantContext.TenantId, employee.Id, request.DateOfJoining,
             request.DepartmentId, request.DesignationId, request.BranchId, request.ManagerId, "Joined");
         await _jobHistoryRepository.Add(jobHistoryEntry, cancellationToken);
+
+        foreach (var (title, category) in DefaultOnboardingTasks.Items)
+        {
+            var task = OnboardingTask.Create(_tenantContext.TenantId, employee.Id, title, category, dueDate: null);
+            await _onboardingTaskRepository.Add(task, cancellationToken);
+        }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
