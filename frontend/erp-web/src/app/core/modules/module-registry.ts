@@ -39,6 +39,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
       { routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance' },
       { routerLink: '/hr/leave', icon: 'calendar', label: 'Leave' },
+      { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
     ],
   },

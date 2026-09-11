@@ -1,0 +1,62 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../core/api/api.config';
+
+export interface DirectReport {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  status: string;
+  departmentName: string | null;
+  designationName: string | null;
+}
+
+export interface TeamLeaveRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: string;
+  requestedAt: string;
+}
+
+export interface TeamAttendanceRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  date: string;
+  checkInAt: string;
+  checkOutAt: string | null;
+  source: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MyTeamService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/hr/team`;
+
+  getDirectReports(): Promise<DirectReport[]> {
+    return firstValueFrom(this.http.get<DirectReport[]>(`${this.baseUrl}/direct-reports`));
+  }
+
+  getPendingLeave(): Promise<TeamLeaveRequest[]> {
+    return firstValueFrom(this.http.get<TeamLeaveRequest[]>(`${this.baseUrl}/leave/pending`));
+  }
+
+  approveLeave(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/leave/${id}/approve`, {}));
+  }
+
+  rejectLeave(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/leave/${id}/reject`, {}));
+  }
+
+  getAttendance(date: string): Promise<TeamAttendanceRecord[]> {
+    return firstValueFrom(this.http.get<TeamAttendanceRecord[]>(`${this.baseUrl}/attendance?date=${date}`));
+  }
+}
