@@ -1,6 +1,6 @@
 <div class="flex min-h-screen items-center justify-center bg-bg px-4">
-  <div class="w-full max-w-sm rounded-xl border border-border bg-surface p-8 shadow-card">
-    <h1 class="mb-1 text-lg font-semibold text-fg">AdvancedERP Admin</h1>
+  <div class="w-full max-w-sm animate-fade-in-up rounded-3xl border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)]">
+    <h1 class="mb-1 text-xl font-bold tracking-tight text-fg">AdvancedERP Admin</h1>
     <p class="mb-6 text-sm text-fg-muted">Platform staff sign-in.</p>
 
     <form (ngSubmit)="submit()" class="space-y-4">
@@ -12,7 +12,7 @@
           type="email"
           required
           [(ngModel)]="email"
-          class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <div>
@@ -23,7 +23,7 @@
           type="password"
           required
           [(ngModel)]="password"
-          class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
         <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
           Forgot password?
@@ -31,13 +31,13 @@
       </div>
 
       @if (error()) {
-        <p class="rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">{{ error() }}</p>
+        <p class="rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger">{{ error() }}</p>
       }
 
       <button
         type="submit"
         [disabled]="loading()"
-        class="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+        class="w-full rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
       >
         {{ loading() ? 'Signing in…' : 'Sign in' }}
       </button>

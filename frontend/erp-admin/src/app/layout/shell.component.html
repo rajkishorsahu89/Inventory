@@ -1,27 +1,32 @@
 <div class="min-h-screen bg-bg">
-  <header class="border-b border-border bg-surface">
+  <header class="border-b border-border bg-surface/90 shadow-[var(--shadow-xs)] backdrop-blur-sm">
     <div class="flex items-center justify-between px-6 py-3">
-      <div class="flex items-center gap-6">
-        <span class="text-sm font-semibold text-fg">AdvancedERP Admin</span>
-        <nav class="flex items-center gap-4 text-sm">
+      <div class="flex items-center gap-7">
+        <div class="flex items-center gap-2">
+          <div class="flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-fg shadow-[var(--shadow-button)]">
+            E
+          </div>
+          <span class="text-sm font-semibold text-fg">AdvancedERP Admin</span>
+        </div>
+        <nav class="flex items-center gap-1 text-sm">
           <a
             routerLink="/organisations"
-            routerLinkActive="text-primary font-medium"
-            class="text-fg-muted hover:text-fg"
+            routerLinkActive="bg-primary/8 text-primary font-semibold"
+            class="rounded-lg px-3 py-1.5 text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
           >
             Organisations
           </a>
           <a
             routerLink="/audit-log"
-            routerLinkActive="text-primary font-medium"
-            class="text-fg-muted hover:text-fg"
+            routerLinkActive="bg-primary/8 text-primary font-semibold"
+            class="rounded-lg px-3 py-1.5 text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
           >
             Audit Log
           </a>
           <a
             routerLink="/staff"
-            routerLinkActive="text-primary font-medium"
-            class="text-fg-muted hover:text-fg"
+            routerLinkActive="bg-primary/8 text-primary font-semibold"
+            class="rounded-lg px-3 py-1.5 text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
           >
             Staff
           </a>
@@ -31,10 +36,20 @@
         @if (auth.staffEmail(); as email) {
           <span>{{ email }}</span>
         }
-        <a routerLink="/account/change-password" routerLinkActive="text-primary font-medium" class="text-fg-muted hover:text-fg">
+        <a
+          routerLink="/account/change-password"
+          routerLinkActive="text-primary font-medium"
+          class="rounded-lg px-2 py-1 transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+        >
           Change password
         </a>
-        <button type="button" (click)="logout()" class="text-fg-muted hover:text-fg">Sign out</button>
+        <button
+          type="button"
+          (click)="logout()"
+          class="rounded-lg px-2 py-1 transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+        >
+          Sign out
+        </button>
       </div>
     </div>
   </header>

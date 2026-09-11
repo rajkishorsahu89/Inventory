@@ -1,10 +1,10 @@
 <div class="mb-4 flex items-center justify-between">
-  <h1 class="text-lg font-semibold text-fg">Staff</h1>
+  <h1 class="text-2xl font-bold tracking-tight text-fg">Staff</h1>
   @if (!inviting() && auth.isSuperAdmin()) {
     <button
       type="button"
       (click)="startInvite()"
-      class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover"
+      class="rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover"
     >
       Invite staff member
     </button>
@@ -17,7 +17,7 @@
 </p>
 
 @if (inviting()) {
-  <div class="mb-5 rounded-xl border border-border bg-surface p-5 shadow-card">
+  <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="mb-1 block text-xs font-medium text-fg-muted" for="firstName">First name</label>
@@ -25,7 +25,7 @@
           id="firstName"
           name="firstName"
           [(ngModel)]="form.firstName"
-          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <div>
@@ -34,7 +34,7 @@
           id="lastName"
           name="lastName"
           [(ngModel)]="form.lastName"
-          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <div>
@@ -44,7 +44,7 @@
           name="email"
           type="email"
           [(ngModel)]="form.email"
-          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <div>
@@ -54,7 +54,7 @@
           name="password"
           type="password"
           [(ngModel)]="form.password"
-          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         />
       </div>
       <div>
@@ -63,7 +63,7 @@
           id="role"
           name="role"
           [(ngModel)]="form.role"
-          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+          class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
         >
           <option value="Support">Support (view only)</option>
           <option value="SuperAdmin">SuperAdmin (full access)</option>
@@ -79,7 +79,7 @@
       <button
         type="button"
         (click)="cancelInvite()"
-        class="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-hover"
+        class="rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
       >
         Cancel
       </button>
@@ -87,7 +87,7 @@
         type="button"
         [disabled]="saving() || !form.email.trim() || !form.password"
         (click)="submitInvite()"
-        class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+        class="rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
       >
         {{ saving() ? 'Inviting…' : 'Invite' }}
       </button>
@@ -98,7 +98,7 @@
 @if (loading()) {
   <p class="text-sm text-fg-muted">Loading…</p>
 } @else {
-  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+  <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
     <table class="w-full text-left text-sm">
       <thead>
         <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">

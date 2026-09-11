@@ -8,17 +8,17 @@
    across the two products — light mode only here, since this is an internal tool
    used by a small platform-staff team, not something worth a dark-mode toggle yet. */
 :root {
-  --color-bg: #f6f7f9;
+  --color-bg: #f5f6fa;
   --color-surface: #ffffff;
-  --color-surface-hover: #f1f3f6;
-  --color-border: #e5e7eb;
-  --color-border-strong: #d1d5db;
-  --color-fg: #14161a;
-  --color-fg-muted: #6b7280;
-  --color-fg-subtle: #9ca3af;
+  --color-surface-hover: #f1f2f8;
+  --color-border: #e6e7ee;
+  --color-border-strong: #d3d5e0;
+  --color-fg: #14151f;
+  --color-fg-muted: #676b7e;
+  --color-fg-subtle: #9a9db0;
   --color-primary: #4f46e5;
   --color-primary-hover: #4338ca;
-  --color-primary-bg: #eef2ff;
+  --color-primary-bg: #eef0ff;
   --color-primary-fg: #ffffff;
   --color-success: #16a34a;
   --color-success-bg: #ecfdf3;
@@ -26,7 +26,12 @@
   --color-danger-bg: #fef2f2;
   --color-warning: #d97706;
   --color-warning-bg: #fffbeb;
-  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 1px 0 rgb(0 0 0 / 0.03);
+  /* Same layered-shadow approach as erp-web — see that app's styles.css for why a
+     single near-invisible blur doesn't read as depth. */
+  --shadow-xs: 0 1px 2px 0 rgb(20 21 31 / 0.04);
+  --shadow-card: 0 1px 2px 0 rgb(20 21 31 / 0.04), 0 2px 8px -2px rgb(20 21 31 / 0.06);
+  --shadow-raised: 0 4px 8px -2px rgb(20 21 31 / 0.08), 0 16px 32px -8px rgb(20 21 31 / 0.14);
+  --shadow-button: 0 1px 2px 0 rgb(20 21 31 / 0.32), 0 4px 10px -2px rgb(20 21 31 / 0.20);
 }
 
 @theme inline {
@@ -48,7 +53,10 @@
   --color-danger-bg: var(--color-danger-bg);
   --color-warning: var(--color-warning);
   --color-warning-bg: var(--color-warning-bg);
+  --shadow-xs: var(--shadow-xs);
   --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-button: var(--shadow-button);
 }
 
 html, body {
@@ -65,4 +73,12 @@ body {
 
 * {
   border-color: var(--color-border);
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in-up {
+  animation: fade-in-up 0.25s ease-out;
 }

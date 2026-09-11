@@ -1,4 +1,4 @@
-<h1 class="mb-4 text-lg font-semibold text-fg">Organisations</h1>
+<h1 class="mb-5 text-2xl font-bold tracking-tight text-fg">Organisations</h1>
 
 <div class="mb-4">
   <input
@@ -6,7 +6,7 @@
     [(ngModel)]="searchTerm"
     (ngModelChange)="onSearchChange()"
     placeholder="Search by name…"
-    class="w-72 rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+    class="w-72 rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
   />
 </div>
 
@@ -17,7 +17,7 @@
     {{ searchTerm.trim() ? 'No organisations match "' + searchTerm.trim() + '".' : 'No organisations yet.' }}
   </p>
 } @else {
-  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+  <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
     <table class="w-full text-left text-sm">
       <thead>
         <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
@@ -50,7 +50,7 @@
           type="button"
           [disabled]="page() === 1"
           (click)="goToPage(page() - 1)"
-          class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+          class="rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover disabled:opacity-50"
         >
           Previous
         </button>
@@ -59,7 +59,7 @@
           type="button"
           [disabled]="page() === totalPages()"
           (click)="goToPage(page() + 1)"
-          class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+          class="rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover disabled:opacity-50"
         >
           Next
         </button>

@@ -4,11 +4,11 @@
   <p class="text-sm text-fg-muted">Loading…</p>
 } @else {
   <div class="space-y-6">
-    <section class="rounded-xl border border-border bg-surface p-5 shadow-card">
+    <section class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
       <h2 class="mb-3 text-sm font-semibold text-fg">Modules</h2>
       <div class="space-y-2">
         @for (code of moduleCodes; track code) {
-          <div class="flex items-center justify-between rounded-md border border-border px-4 py-2.5">
+          <div class="flex items-center justify-between rounded-xl border border-border px-4 py-2.5">
             <span class="text-sm text-fg">{{ code }}</span>
             <div class="flex items-center gap-3">
               <span
@@ -22,7 +22,7 @@
                   type="button"
                   [disabled]="togglingModule() === code"
                   (click)="toggleModule(code)"
-                  class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+                  class="rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover disabled:opacity-50"
                 >
                   {{ isActive(code) ? 'Deactivate' : 'Activate' }}
                 </button>
@@ -33,7 +33,7 @@
       </div>
     </section>
 
-    <section class="rounded-xl border border-border bg-surface p-5 shadow-card">
+    <section class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
       <h2 class="mb-3 text-sm font-semibold text-fg">Subscription</h2>
       @if (subscription(); as sub) {
         <dl class="grid grid-cols-2 gap-y-2 text-sm">
@@ -56,14 +56,14 @@
                 type="number"
                 min="1"
                 [(ngModel)]="additionalDays"
-                class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+                class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
               />
             </div>
             <button
               type="button"
               [disabled]="extendingTrial()"
               (click)="extendTrial()"
-              class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:bg-primary-hover disabled:opacity-50"
+              class="rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
             >
               Extend trial
             </button>
