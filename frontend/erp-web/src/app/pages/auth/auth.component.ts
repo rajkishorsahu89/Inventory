@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
@@ -12,7 +13,7 @@ type AuthTab = 'signup' | 'login';
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, IconComponent, InputComponent],
+  imports: [FormsModule, RouterLink, BrandLogoComponent, ButtonComponent, IconComponent, InputComponent],
   templateUrl: './auth.component.html',
 })
 export class AuthComponent {
@@ -24,9 +25,9 @@ export class AuthComponent {
   activeTab = signal<AuthTab>((this.route.snapshot.data['tab'] as AuthTab) ?? 'signup');
 
   readonly features = [
-    'HR, Attendance, Leave & Self Service',
-    'Entitlement-checked, module by module',
-    'Your own admin portal for the whole org',
+    { label: 'HR, Attendance, Leave & Self Service', dot: 'bg-sky-300' },
+    { label: 'Entitlement-checked, module by module', dot: 'bg-fuchsia-300' },
+    { label: 'Your own admin portal for the whole org', dot: 'bg-blue-300' },
   ];
 
   form = { organisationName: '', firstName: '', lastName: '', email: '', password: '' };

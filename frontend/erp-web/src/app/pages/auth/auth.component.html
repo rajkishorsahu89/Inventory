@@ -1,37 +1,46 @@
 <div class="grid min-h-screen lg:grid-cols-2">
-  <!-- Branding panel — keeps its own color identity in both themes -->
-  <div class="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-primary to-violet-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
+  <!-- Branding panel — keeps its own color identity in both themes. Gradient and
+       mark reuse StackKit Labs' exact bracket colors (sky/blue -> violet/fuchsia)
+       so this reads as their product, not a generic ERP skin. -->
+  <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#1d4ed8] via-[#6d28d9] to-[#c026d3] lg:flex lg:flex-col lg:justify-between lg:p-12">
     <div class="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:24px_24px]"></div>
     <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
-    <div class="pointer-events-none absolute bottom-0 right-0 size-[28rem] rounded-full bg-violet-400/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute bottom-0 right-0 size-[28rem] rounded-full bg-fuchsia-400/20 blur-3xl"></div>
 
-    <div class="relative flex items-center gap-2.5">
-      <div class="flex size-9 items-center justify-center rounded-xl bg-white/15 text-lg font-bold text-white shadow-lg backdrop-blur">
-        E
-      </div>
-      <span class="text-lg font-semibold text-white">AdvancedERP</span>
-    </div>
+    <app-brand-logo class="relative" [wordmark]="true" tone="light" [size]="8" />
 
     <div class="relative max-w-md">
       <h1 class="text-4xl font-bold leading-[1.15] tracking-tight text-white">
-        One platform.<br />Every module you need.
+        One core.<br />
+        <span class="bg-gradient-to-r from-sky-300 via-fuchsia-200 to-fuchsia-100 bg-clip-text text-transparent">Every department.</span>
       </h1>
       <p class="mt-4 text-[15px] leading-relaxed text-white/70">
-        A composable ERP — start with HR, add Payroll, Finance, and more as you grow.
-        Every module is entitlement-checked, so you only pay for what's switched on.
+        Built by StackKit Labs — the composable ERP that adds HR, Payroll, Benefits, and CRM
+        only when you switch them on. Every module is entitlement-checked from day one.
       </p>
 
-      <ul class="mt-8 space-y-3">
-        @for (item of features; track item) {
-          <li class="flex items-center gap-3 text-sm text-white/90">
-            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs backdrop-blur">✓</span>
-            {{ item }}
-          </li>
+      <div class="mt-8 flex flex-wrap gap-2">
+        @for (item of features; track item.label) {
+          <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur">
+            <span [class]="'size-1.5 rounded-full ' + item.dot"></span>
+            {{ item.label }}
+          </span>
         }
-      </ul>
+      </div>
     </div>
 
-    <p class="relative text-xs text-white/50">© 2026 AdvancedERP</p>
+    <div class="relative flex items-center justify-between">
+      <a
+        href="https://stackkitlabs.com"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur transition-colors duration-150 hover:bg-white/15"
+      >
+        A StackKit Labs product
+        <app-icon name="arrow-right" [size]="3" class="-rotate-45" />
+      </a>
+      <p class="text-xs text-white/50">© 2026 StackKit Labs</p>
+    </div>
   </div>
 
   <!-- Form panel -->
@@ -46,12 +55,7 @@
     </button>
 
     <div class="w-full max-w-sm animate-fade-in-up rounded-3xl border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)]">
-      <div class="mb-8 flex items-center gap-2.5 lg:hidden">
-        <div class="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-fg">
-          E
-        </div>
-        <span class="text-base font-semibold text-fg">AdvancedERP</span>
-      </div>
+      <app-brand-logo class="mb-8 block lg:hidden" [wordmark]="true" tone="dark" [size]="7" />
 
       <div class="mb-6 inline-flex rounded-xl bg-surface-hover p-1">
         <button
