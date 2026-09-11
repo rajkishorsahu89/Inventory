@@ -25,6 +25,7 @@ public static class PlanCatalog
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
                 "Team.View", "Leave.ApproveTeam",
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
+                "Recruitment.View", "Recruitment.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View",
                 "Pf.Enrol", "Pf.View",

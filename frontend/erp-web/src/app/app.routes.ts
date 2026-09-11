@@ -109,6 +109,15 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
       },
       {
+        path: 'hr/recruitment',
+        loadComponent: () => import('./modules/hr/recruitment/recruitment.component').then((m) => m.RecruitmentComponent),
+      },
+      {
+        path: 'hr/recruitment/:id',
+        loadComponent: () =>
+          import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
+      },
+      {
         path: 'payroll/salary-structures',
         loadComponent: () =>
           import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),

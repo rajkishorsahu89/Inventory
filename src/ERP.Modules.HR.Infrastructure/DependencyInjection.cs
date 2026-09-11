@@ -13,6 +13,9 @@ using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Onboarding;
 using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
+using ERP.Modules.HR.Application.Recruitment.Applications;
+using ERP.Modules.HR.Application.Recruitment.Candidates;
+using ERP.Modules.HR.Application.Recruitment.JobPostings;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
@@ -25,6 +28,7 @@ using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.HR.Domain.Onboarding;
 using ERP.Modules.HR.Domain.Performance;
 using ERP.Modules.HR.Domain.PriorEmployments;
+using ERP.Modules.HR.Domain.Recruitment;
 using ERP.Modules.HR.Infrastructure.Documents;
 using ERP.Modules.HR.Infrastructure.Persistence;
 using ERP.Modules.HR.Infrastructure.Persistence.Repositories;
@@ -70,6 +74,13 @@ public static class DependencyInjection
         services.AddScoped<IPerformanceReviewReadService, PerformanceReviewReadService>();
         services.AddScoped<IOnboardingTaskRepository, OnboardingTaskRepository>();
         services.AddScoped<IOnboardingTaskReadService, OnboardingTaskReadService>();
+        services.AddScoped<IJobPostingRepository, JobPostingRepository>();
+        services.AddScoped<IJobPostingReadService, JobPostingReadService>();
+        services.AddScoped<ICandidateRepository, CandidateRepository>();
+        services.AddScoped<ICandidateReadService, CandidateReadService>();
+        services.AddScoped<IResumeStorage, LocalResumeStorage>();
+        services.AddScoped<IJobApplicationRepository, JobApplicationRepository>();
+        services.AddScoped<IJobApplicationReadService, JobApplicationReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

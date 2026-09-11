@@ -1,0 +1,74 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.JobHistory;
+using ERP.Modules.HR.Domain.Onboarding;
+using ERP.Modules.HR.Domain.Recruitment;
+using MediatR;
+
+namespace ERP.Modules.HR.Application.Recruitment.Applications;
+
+public class HireApplicationCommandHandler : IRequestHandler<HireApplicationCommand, Guid>
+{
+    private readonly IJobApplicationRepository _applicationRepository;
+    private readonly IJobPostingRepository _jobPostingRepository;
+    private readonly ICandidateRepository _candidateRepository;
+    private readonly IEmployeeRepository _employeeRepository;
+    private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
+    private readonly IOnboardingTaskRepository _onboardingTaskRepository;
+    private readonly ITenantContext _tenantContext;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public HireApplicationCommandHandler(
+        IJobApplicationRepository applicationRepository,
+        IJobPostingRepository jobPostingRepository,
+        ICandidateRepository candidateRepository,
+        IEmployeeRepository employeeRepository,
+        IEmployeeJobHistoryRepository jobHistoryRepository,
+        IOnboardingTaskRepository onboardingTaskRepository,
+        ITenantContext tenantContext,
+        IUnitOfWork unitOfWork)
+    {
+        _applicationRepository = applicationRepository;
+        _jobPostingRepository = jobPostingRepository;
+        _candidateRepository = candidateRepository;
+        _employeeRepository = employeeRepository;
+        _jobHistoryRepository = jobHistoryRepository;
+        _onboardingTaskRepository = onboardingTaskRepository;
+        _tenantContext = tenantContext;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task<Guid> Handle(HireApplicationCommand request, CancellationToken cancellationToken)
+    {
+        var application = await _applicationRepository.GetById(request.Id, cancellationToken)
+            ?? throw new DomainException("Application not found.");
+
+        var jobPosting = await _jobPostingRepository.GetById(application.JobPostingId, cancellationToken)
+            ?? throw new DomainException("Job posting not found.");
+        var candidate = await _candidateRepository.GetById(application.CandidateId, cancellationToken)
+            ?? throw new DomainException("Candidate not found.");
+
+        var employee = Employee.Create(
+            _tenantContext.TenantId, candidate.FirstName, candidate.LastName, candidate.Email,
+            request.DateOfJoining, jobPosting.DepartmentId, jobPosting.DesignationId, request.BranchId, request.ManagerId);
+        await _employeeRepository.Add(employee, cancellationToken);
+
+        var jobHistoryEntry = EmployeeJobHistory.Record(
+            _tenantContext.TenantId, employee.Id, request.DateOfJoining,
+            jobPosting.DepartmentId, jobPosting.DesignationId, request.BranchId, request.ManagerId, "Hired");
+        await _jobHistoryRepository.Add(jobHistoryEntry, cancellationToken);
+
+        foreach (var (title, category) in DefaultOnboardingTasks.Items)
+        {
+            var task = OnboardingTask.Create(_tenantContext.TenantId, employee.Id, title, category, dueDate: null);
+            await _onboardingTaskRepository.Add(task, cancellationToken);
+        }
+
+        application.Hire(employee.Id);
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return employee.Id;
+    }
+}

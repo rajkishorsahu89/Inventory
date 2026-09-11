@@ -1,0 +1,195 @@
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
+import { Branch, BranchService } from '../branches/branch.service';
+import { Employee, EmployeeService } from '../employees/employee.service';
+import { Candidate, JobApplication, JobPosting, RecruitmentService } from './recruitment.service';
+
+const STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer'];
+
+const STAGE_TONES: Record<string, BadgeTone> = {
+  Applied: 'neutral',
+  Screening: 'warning',
+  Interview: 'warning',
+  Offer: 'primary',
+  Hired: 'success',
+  Rejected: 'danger',
+};
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+@Component({
+  selector: 'app-job-posting-detail',
+  standalone: true,
+  imports: [
+    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+  ],
+  templateUrl: './job-posting-detail.component.html',
+})
+export class JobPostingDetailComponent implements OnInit {
+  private readonly recruitmentService = inject(RecruitmentService);
+  private readonly employeeService = inject(EmployeeService);
+  private readonly branchService = inject(BranchService);
+  private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+
+  private readonly postingId = this.route.snapshot.paramMap.get('id')!;
+
+  loading = signal(true);
+  posting = signal<JobPosting | null>(null);
+  applications = signal<JobApplication[]>([]);
+  candidates = signal<Candidate[]>([]);
+  employees = signal<Employee[]>([]);
+  branches = signal<Branch[]>([]);
+
+  addingToPipeline = signal(false);
+  savingAddToPipeline = signal(false);
+  selectedCandidateId = '';
+
+  advancingId = signal<string | null>(null);
+  rejectingId = signal<string | null>(null);
+  rejectReasonDraft: Record<string, string> = {};
+  hiringApplicationId = signal<string | null>(null);
+  savingHire = signal(false);
+  hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
+
+  candidatesNotInPipeline = computed<Candidate[]>(() => {
+    const inPipeline = new Set(this.applications().map((a) => a.candidateId));
+    return this.candidates().filter((c) => !inPipeline.has(c.id));
+  });
+
+  candidateOptions = computed<SelectOption[]>(() =>
+    this.candidatesNotInPipeline().map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName} (${c.email})` }))
+  );
+
+  branchOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No branch' },
+    ...this.branches().map((b) => ({ value: b.id, label: b.name })),
+  ]);
+
+  managerOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No manager' },
+    ...this.employees()
+      .filter((e) => e.status === 'Active')
+      .map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
+  ]);
+
+  async ngOnInit(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [posting, applications, candidates, employees, branches] = await Promise.all([
+        this.recruitmentService.getJobPosting(this.postingId),
+        this.recruitmentService.getApplications(this.postingId),
+        this.recruitmentService.getCandidates(),
+        this.employeeService.getAll(),
+        this.branchService.getAll(),
+      ]);
+      this.posting.set(posting);
+      this.applications.set(applications);
+      this.candidates.set(candidates);
+      this.employees.set(employees);
+      this.branches.set(branches);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async refreshApplications(): Promise<void> {
+    this.applications.set(await this.recruitmentService.getApplications(this.postingId));
+  }
+
+  nextStage(stage: string): string | null {
+    const index = STAGE_ORDER.indexOf(stage);
+    return index >= 0 && index < STAGE_ORDER.length - 1 ? STAGE_ORDER[index + 1] : null;
+  }
+
+  isTerminal(stage: string): boolean {
+    return stage === 'Hired' || stage === 'Rejected';
+  }
+
+  stageTone(stage: string): BadgeTone {
+    return STAGE_TONES[stage] ?? 'neutral';
+  }
+
+  async addToPipeline(): Promise<void> {
+    if (!this.selectedCandidateId) return;
+
+    this.savingAddToPipeline.set(true);
+    try {
+      await this.recruitmentService.addToPipeline(this.postingId, this.selectedCandidateId);
+      await this.refreshApplications();
+      this.selectedCandidateId = '';
+      this.addingToPipeline.set(false);
+      this.toast.success('Candidate added to the pipeline.');
+    } catch {
+      this.toast.error('Could not add that candidate to the pipeline.');
+    } finally {
+      this.savingAddToPipeline.set(false);
+    }
+  }
+
+  async advance(application: JobApplication): Promise<void> {
+    const next = this.nextStage(application.stage);
+    if (!next) return;
+
+    this.advancingId.set(application.id);
+    try {
+      await this.recruitmentService.advanceStage(application.id, next, null);
+      await this.refreshApplications();
+    } catch {
+      this.toast.error('Could not move that application forward.');
+    } finally {
+      this.advancingId.set(null);
+    }
+  }
+
+  async reject(application: JobApplication): Promise<void> {
+    this.rejectingId.set(application.id);
+    try {
+      await this.recruitmentService.rejectApplication(application.id, this.rejectReasonDraft[application.id]?.trim() || null);
+      await this.refreshApplications();
+      this.toast.info(`${application.candidateName} was rejected.`);
+    } catch {
+      this.toast.error('Could not reject that application.');
+    } finally {
+      this.rejectingId.set(null);
+    }
+  }
+
+  startHire(application: JobApplication): void {
+    this.hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
+    this.hiringApplicationId.set(application.id);
+  }
+
+  async confirmHire(application: JobApplication): Promise<void> {
+    this.savingHire.set(true);
+    try {
+      await this.recruitmentService.hireApplication(application.id, {
+        dateOfJoining: this.hireForm.dateOfJoining,
+        branchId: this.hireForm.branchId || null,
+        managerId: this.hireForm.managerId || null,
+      });
+      await this.refreshApplications();
+      this.hiringApplicationId.set(null);
+      this.toast.success(`${application.candidateName} has been hired.`);
+    } catch {
+      this.toast.error('Could not hire this candidate — check the date of joining and try again.');
+    } finally {
+      this.savingHire.set(false);
+    }
+  }
+}

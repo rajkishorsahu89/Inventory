@@ -1,0 +1,101 @@
+@if (loading()) {
+  <div class="max-w-5xl">
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  </div>
+} @else if (posting(); as posting) {
+  <div class="max-w-5xl">
+    <app-page-header
+      [breadcrumbs]="[{ label: 'Recruitment', routerLink: '/hr/recruitment' }, { label: posting.title }]"
+      [title]="posting.title"
+      [subtitle]="(posting.departmentName ?? 'No department') + ' · ' + (posting.positionsCount + (posting.positionsCount === 1 ? ' position' : ' positions'))"
+    >
+      <app-badge [tone]="posting.status === 'Open' ? 'success' : 'neutral'">{{ posting.status }}</app-badge>
+    </app-page-header>
+
+    @if (posting.description) {
+      <app-card class="mb-5">
+        <p class="p-5 text-sm text-fg-muted">{{ posting.description }}</p>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="flex items-center justify-between border-b border-border px-5 py-3">
+        <h2 class="text-sm font-semibold text-fg">Pipeline</h2>
+        @if (!addingToPipeline() && candidatesNotInPipeline().length > 0) {
+          <app-button variant="secondary" (click)="addingToPipeline.set(true)">
+            <app-icon name="plus" [size]="3.5" />
+            Add candidate
+          </app-button>
+        }
+      </div>
+
+      @if (addingToPipeline()) {
+        <div class="flex items-end gap-3 border-b border-border p-5">
+          <app-select label="Candidate" [options]="candidateOptions()" [(ngModel)]="selectedCandidateId" name="selectedCandidateId" class="flex-1" />
+          <app-button variant="secondary" (click)="addingToPipeline.set(false)">Cancel</app-button>
+          <app-button [loading]="savingAddToPipeline()" [disabled]="!selectedCandidateId" (click)="addToPipeline()">Add</app-button>
+        </div>
+      }
+
+      @if (applications().length === 0) {
+        <app-empty-state
+          icon="users"
+          title="No candidates in this pipeline"
+          [description]="candidates().length === 0 ? 'Add a candidate from the Candidates tab first.' : 'Add a candidate to start the pipeline.'"
+        />
+      } @else {
+        <div class="space-y-3 p-5">
+          @for (application of applications(); track application.id) {
+            <div class="rounded-xl border border-border p-4">
+              <div class="mb-2 flex items-center justify-between">
+                <div>
+                  <p class="text-sm font-medium text-fg">{{ application.candidateName }}</p>
+                  <p class="text-xs text-fg-muted">{{ application.candidateEmail }} · Applied {{ application.appliedAt | date: 'mediumDate' }}</p>
+                </div>
+                <app-badge [tone]="stageTone(application.stage)">{{ application.stage }}</app-badge>
+              </div>
+
+              @if (application.stage === 'Rejected' && application.rejectedReason) {
+                <p class="text-sm text-fg-muted">Reason: {{ application.rejectedReason }}</p>
+              }
+              @if (application.stage === 'Hired') {
+                <a [routerLink]="['/hr/employees', application.hiredEmployeeId]" class="text-sm text-primary hover:underline">View employee record →</a>
+              }
+
+              @if (!isTerminal(application.stage)) {
+                @if (hiringApplicationId() === application.id) {
+                  <div class="mt-3 grid grid-cols-3 gap-3 rounded-lg border border-border p-3">
+                    <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="hireForm.dateOfJoining" name="dateOfJoining" />
+                    <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="hireForm.branchId" name="branchId" />
+                    <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="hireForm.managerId" name="managerId" />
+                    <div class="col-span-3 flex justify-end gap-2">
+                      <app-button variant="secondary" (click)="hiringApplicationId.set(null)">Cancel</app-button>
+                      <app-button [loading]="savingHire()" [disabled]="!hireForm.dateOfJoining" (click)="confirmHire(application)">Confirm hire</app-button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                    @if (nextStage(application.stage); as next) {
+                      <app-button variant="secondary" [loading]="advancingId() === application.id" (click)="advance(application)">
+                        Move to {{ next }}
+                      </app-button>
+                    }
+                    <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
+                    <app-input
+                      [ngModel]="rejectReasonDraft[application.id]"
+                      (ngModelChange)="rejectReasonDraft[application.id] = $event"
+                      [name]="'reason-' + application.id"
+                      placeholder="Rejection reason (optional)"
+                      class="w-56"
+                    />
+                    <app-button variant="secondary" [loading]="rejectingId() === application.id" (click)="reject(application)">Reject</app-button>
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  </div>
+}
