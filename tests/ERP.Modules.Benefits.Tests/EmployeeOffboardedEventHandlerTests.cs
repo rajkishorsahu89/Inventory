@@ -22,7 +22,7 @@ public class EmployeeOffboardedEventHandlerTests
         repository.Seed(employeeId, profile);
         var handler = new EmployeeOffboardedEventHandler(repository, new FakeUnitOfWork());
 
-        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), employeeId), CancellationToken.None);
+        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), employeeId, null), CancellationToken.None);
 
         Assert.False(profile.PfApplicable);
     }
@@ -32,7 +32,7 @@ public class EmployeeOffboardedEventHandlerTests
     {
         var handler = new EmployeeOffboardedEventHandler(new FakePfProfileRepository(), new FakeUnitOfWork());
 
-        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), Guid.NewGuid(), null), CancellationToken.None);
     }
 
     [Fact]
@@ -45,6 +45,6 @@ public class EmployeeOffboardedEventHandlerTests
         repository.Seed(employeeId, profile);
         var handler = new EmployeeOffboardedEventHandler(repository, new FakeUnitOfWork());
 
-        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), employeeId), CancellationToken.None);
+        await handler.Handle(new EmployeeOffboardedEvent(Guid.NewGuid(), employeeId, null), CancellationToken.None);
     }
 }

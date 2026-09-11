@@ -2,6 +2,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ERP.BuildingBlocks\ERP.BuildingBlocks.csproj" />
+    <!-- Only for the EmployeeOffboardedEvent contract (a published-language
+         dependency on HR's Domain event shape, same reasoning as
+         ERP.Modules.Benefits.Application's reference to it), not HR's Application
+         or Infrastructure. -->
+    <ProjectReference Include="..\ERP.Modules.HR.Domain\ERP.Modules.HR.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

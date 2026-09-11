@@ -52,6 +52,20 @@ public class EmployeeTests
         var offboarded = Assert.IsType<EmployeeOffboardedEvent>(domainEvent);
         Assert.Equal(employee.Id, offboarded.EmployeeId);
         Assert.Equal(employee.TenantId, offboarded.TenantId);
+        Assert.Null(offboarded.UserId);
+    }
+
+    [Fact]
+    public void Offboard_WhenLinkedToAUser_RaisesEventCarryingThatUserId()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var userId = Guid.NewGuid();
+        employee.LinkUser(userId);
+
+        employee.Offboard();
+
+        var offboarded = Assert.IsType<EmployeeOffboardedEvent>(Assert.Single(employee.DomainEvents));
+        Assert.Equal(userId, offboarded.UserId);
     }
 
     [Fact]

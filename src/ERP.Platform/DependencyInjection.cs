@@ -5,6 +5,7 @@ using ERP.Platform.Persistence;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,14 @@ public static class DependencyInjection
             services.AddScoped<IEmailSender, AzureEmailSender>();
         else
             services.AddScoped<IEmailSender, LoggingEmailSender>();
+
+        // ERP.Platform has no other MediatR usage (see UserService's plain-service
+        // style, no CQRS here) — this call exists solely so IMediator.Publish (fired
+        // from HR's UnitOfWork after SaveChanges, see ERP.Infrastructure.Events.
+        // DomainEventDispatcher) finds EmployeeOffboardedEventHandler. Every module
+        // that raises or handles a domain event registers its own assembly the same
+        // way; MediatR's registration is additive across calls, not last-one-wins.
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
         return services;
     }
