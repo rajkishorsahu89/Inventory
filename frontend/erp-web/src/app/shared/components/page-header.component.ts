@@ -17,5 +17,6 @@ export interface Breadcrumb {
 export class PageHeaderComponent {
   breadcrumbs = input<Breadcrumb[]>([]);
   title = input.required<string>();
+  subtitle = input('');
   badge = input('');
 }

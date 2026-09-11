@@ -1,26 +1,22 @@
 <div class="max-w-5xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Leave requests</h1>
-      <p class="mt-1 text-sm text-fg-muted">Review and action leave requests across your organisation.</p>
-    </div>
+  <app-page-header title="Leave requests" subtitle="Review and action leave requests across your organisation.">
     @if (pendingCount() > 0 && filter() === 'pending') {
       <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
     }
-  </div>
+  </app-page-header>
 
-  <div class="mb-4 inline-flex rounded-lg border border-border bg-surface p-1">
+  <div class="mb-4 inline-flex rounded-xl border border-border bg-surface p-1">
     <button
       type="button"
       (click)="setFilter('pending')"
-      [class]="filter() === 'pending' ? 'rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-md px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+      [class]="filter() === 'pending' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
     >
       Pending
     </button>
     <button
       type="button"
       (click)="setFilter('all')"
-      [class]="filter() === 'all' ? 'rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-md px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+      [class]="filter() === 'all' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
     >
       All requests
     </button>

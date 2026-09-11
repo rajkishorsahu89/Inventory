@@ -7,6 +7,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { AttendanceAdminService, AttendanceRecordAdmin } from './attendance-admin.service';
@@ -18,7 +19,19 @@ function today(): string {
 @Component({
   selector: 'app-attendance-admin',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent, StatCardComponent],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    BadgeComponent,
+    ButtonComponent,
+    CardComponent,
+    EmptyStateComponent,
+    IconComponent,
+    PageHeaderComponent,
+    SkeletonComponent,
+    StatCardComponent,
+  ],
   templateUrl: './attendance-admin.component.html',
 })
 export class AttendanceAdminComponent implements OnInit {

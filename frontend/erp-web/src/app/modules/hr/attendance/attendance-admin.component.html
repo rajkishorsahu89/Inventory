@@ -1,22 +1,16 @@
 <div class="max-w-5xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Attendance</h1>
-      <p class="mt-1 text-sm text-fg-muted">Who's checked in across your organisation.</p>
-    </div>
-    <div class="flex items-center gap-3">
-      <input
-        type="date"
-        [(ngModel)]="date"
-        (ngModelChange)="onDateChange()"
-        class="rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-      />
-      <app-button routerLink="/hr/attendance/new">
-        <app-icon name="plus" [size]="3.5" />
-        Add manual entry
-      </app-button>
-    </div>
-  </div>
+  <app-page-header title="Attendance" subtitle="Who's checked in across your organisation.">
+    <input
+      type="date"
+      [(ngModel)]="date"
+      (ngModelChange)="onDateChange()"
+      class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+    />
+    <app-button routerLink="/hr/attendance/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add manual entry
+    </app-button>
+  </app-page-header>
 
   <div class="mb-5 grid gap-4 sm:grid-cols-3">
     <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />

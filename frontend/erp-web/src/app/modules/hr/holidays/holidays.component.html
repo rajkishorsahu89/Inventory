@@ -1,14 +1,10 @@
 <div class="max-w-3xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Holidays</h1>
-      <p class="mt-1 text-sm text-fg-muted">Non-working days, excluded from leave day counting along with weekends.</p>
-    </div>
+  <app-page-header title="Holidays" subtitle="Non-working days, excluded from leave day counting along with weekends.">
     <app-button routerLink="/hr/holidays/new">
       <app-icon name="plus" [size]="3.5" />
       Add holiday
     </app-button>
-  </div>
+  </app-page-header>
 
   <app-card>
     @if (loading()) {
@@ -49,7 +45,7 @@
                   <button
                     type="button"
                     (click)="startEdit(holiday)"
-                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                     aria-label="Edit"
                   >
                     <app-icon name="pencil" [size]="4" />
@@ -58,7 +54,7 @@
                     type="button"
                     [disabled]="deletingId() === holiday.id"
                     (click)="remove(holiday)"
-                    class="rounded-md p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
                     aria-label="Delete"
                   >
                     <app-icon name="trash" [size]="4" />

@@ -7,6 +7,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from './branch.service';
@@ -14,7 +15,7 @@ import { Branch, BranchService } from './branch.service';
 @Component({
   selector: 'app-branches',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './branches.component.html',
 })
 export class BranchesComponent implements OnInit {

@@ -7,6 +7,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Department, DepartmentService } from './department.service';
@@ -14,7 +15,7 @@ import { Department, DepartmentService } from './department.service';
 @Component({
   selector: 'app-departments',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './departments.component.html',
 })
 export class DepartmentsComponent implements OnInit {

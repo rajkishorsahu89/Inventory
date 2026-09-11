@@ -4,6 +4,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
@@ -20,7 +21,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 @Component({
   selector: 'app-leave-admin',
   standalone: true,
-  imports: [BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './leave-admin.component.html',
 })
 export class LeaveAdminComponent implements OnInit {

@@ -1,12 +1,15 @@
 <div class="max-w-5xl">
-  <div class="mb-5">
-    <h1 class="text-xl font-semibold text-fg">My Team</h1>
-    <p class="mt-1 text-sm text-fg-muted">Your direct reports, their pending leave, and today's attendance.</p>
-  </div>
+  <app-page-header title="My Team" subtitle="Your direct reports, their pending leave, and today's attendance." />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
   } @else {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Direct reports" [value]="directReports().length" icon="users" tone="primary" />
+      <app-stat-card label="Pending leave" [value]="pendingLeave().length" icon="calendar" tone="warning" />
+      <app-stat-card label="Checked in today" [value]="checkedInTodayCount()" icon="clock" tone="success" />
+    </div>
+
     <div class="space-y-6">
       <app-card>
         <div class="border-b border-border px-5 py-3">

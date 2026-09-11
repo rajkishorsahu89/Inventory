@@ -9,6 +9,7 @@ import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { Employee } from '../hr/employees/employee.service';
@@ -34,7 +35,21 @@ function todayIso(): string {
 @Component({
   selector: 'app-my-workspace',
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe, DatePipe, CardComponent, ButtonComponent, InputComponent, BadgeComponent, EmptyStateComponent, IconComponent, SelectComponent, SkeletonComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    CurrencyPipe,
+    DatePipe,
+    CardComponent,
+    ButtonComponent,
+    InputComponent,
+    BadgeComponent,
+    EmptyStateComponent,
+    IconComponent,
+    PageHeaderComponent,
+    SelectComponent,
+    SkeletonComponent,
+  ],
   templateUrl: './my-workspace.component.html',
 })
 export class MyWorkspaceComponent implements OnInit {

@@ -1,13 +1,47 @@
-<div class="max-w-4xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Employees</h1>
-      <p class="mt-1 text-sm text-fg-muted">Add employees and link their accounts for self service.</p>
-    </div>
+<div class="max-w-5xl">
+  <app-page-header title="Employees" subtitle="Add employees and link their accounts for self service.">
+    <app-button routerLink="/hr/org-chart" variant="secondary">
+      <app-icon name="sitemap" [size]="3.5" />
+      Org chart
+    </app-button>
     <app-button routerLink="/hr/employees/new">
       <app-icon name="plus" [size]="3.5" />
       Add employee
     </app-button>
+  </app-page-header>
+
+  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <app-stat-card label="Total" [value]="totalCount()" icon="users" tone="primary" />
+    <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="On leave" [value]="onLeaveCount()" icon="clock" tone="warning" />
+    <app-stat-card label="Offboarded" [value]="offboardedCount()" icon="x-circle" tone="accent" />
+  </div>
+
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <div class="relative flex-1 min-w-[220px]">
+      <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      <input
+        type="search"
+        [(ngModel)]="search"
+        placeholder="Search by name, email, designation…"
+        class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+      />
+    </div>
+    <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+      @for (option of statusOptions; track option.value) {
+        <button
+          type="button"
+          (click)="setStatusFilter(option.value)"
+          [class]="
+            statusFilter() === option.value
+              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+          "
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
   </div>
 
   <app-card>
@@ -17,6 +51,8 @@
       <app-empty-state icon="users" title="No employees yet" description="Add your first employee to get started.">
         <app-button routerLink="/hr/employees/new">Add employee</app-button>
       </app-empty-state>
+    } @else if (filteredEmployees().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
       <table class="w-full text-left text-sm">
         <thead>
@@ -29,7 +65,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (employee of employees(); track employee.id) {
+          @for (employee of filteredEmployees(); track employee.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3">
                 <a [routerLink]="['/hr/employees', employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
@@ -49,7 +85,9 @@
               </td>
               <td class="px-5 py-3 text-fg-muted">{{ employee.dateOfJoining }}</td>
               <td class="px-5 py-3">
-                <app-badge [tone]="employee.status === 'Active' ? 'success' : 'neutral'">{{ employee.status }}</app-badge>
+                <app-badge [tone]="employee.status === 'Active' ? 'success' : employee.status === 'OnLeave' ? 'warning' : 'neutral'">
+                  {{ employee.status }}
+                </app-badge>
               </td>
               <td class="px-5 py-3 text-right">
                 <button

@@ -1,8 +1,5 @@
 <div class="max-w-3xl space-y-6">
-  <div>
-    <h1 class="text-xl font-semibold text-fg">My Workspace</h1>
-    <p class="mt-1 text-sm text-fg-muted">ESS.View / ESS.CheckIn / ESS.RequestLeave — resolved from your own login (§ESS)</p>
-  </div>
+  <app-page-header title="My Workspace" subtitle="Your attendance, leave, and payslips — all scoped to your own login." />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="3" /></app-card>
@@ -29,7 +26,7 @@
     <app-card>
       <div class="flex items-center justify-between p-5">
         <div class="flex items-start gap-3">
-          <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-bg text-primary">
             <app-icon name="clock" [size]="5" />
           </div>
           <div>
@@ -61,7 +58,7 @@
         <h2 class="mb-4 text-sm font-semibold text-fg">Leave balance</h2>
         <div class="grid grid-cols-3 gap-3">
           @for (b of balance(); track b.leaveType) {
-            <div class="rounded-lg bg-surface-hover px-3.5 py-3 text-center">
+            <div class="rounded-xl bg-surface-hover px-3.5 py-3 text-center">
               <p class="text-lg font-semibold text-fg">{{ b.remaining }}<span class="text-sm font-normal text-fg-muted">/{{ b.entitlement }}</span></p>
               <p class="text-xs text-fg-muted">{{ b.leaveType }}</p>
             </div>

@@ -1,11 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { DirectReport, MyTeamService, TeamAttendanceRecord, TeamLeaveRequest } from './my-team.service';
 
@@ -23,7 +25,7 @@ function todayIsoDate(): string {
 @Component({
   selector: 'app-my-team',
   standalone: true,
-  imports: [DatePipe, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [DatePipe, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './my-team.component.html',
 })
 export class MyTeamComponent implements OnInit {
@@ -35,6 +37,8 @@ export class MyTeamComponent implements OnInit {
   pendingLeave = signal<TeamLeaveRequest[]>([]);
   attendance = signal<TeamAttendanceRecord[]>([]);
   actingId = signal<string | null>(null);
+
+  checkedInTodayCount = computed(() => this.attendance().length);
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
