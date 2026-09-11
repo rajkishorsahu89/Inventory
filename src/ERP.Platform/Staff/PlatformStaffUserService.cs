@@ -30,17 +30,17 @@ public class PlatformStaffUserService : IPlatformStaffUserService
         => await _db.PlatformStaffUsers
             .AsNoTracking()
             .OrderBy(u => u.CreatedAt)
-            .Select(u => new PlatformStaffUserSummary(u.Id, u.Email, u.FirstName, u.LastName, u.CreatedAt, u.IsActive))
+            .Select(u => new PlatformStaffUserSummary(u.Id, u.Email, u.FirstName, u.LastName, u.CreatedAt, u.IsActive, u.Role))
             .ToListAsync(cancellationToken);
 
-    public async Task<Guid> Create(string email, string firstName, string lastName, string password, CancellationToken cancellationToken)
+    public async Task<Guid> Create(string email, string firstName, string lastName, string password, StaffRole role, CancellationToken cancellationToken)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
 
         if (await _db.PlatformStaffUsers.AnyAsync(u => u.Email == normalizedEmail, cancellationToken))
             throw new DomainException($"A platform staff user with email '{email}' already exists.");
 
-        var user = PlatformStaffUser.Create(Guid.NewGuid(), normalizedEmail, firstName, lastName, PasswordHasher.Hash(password));
+        var user = PlatformStaffUser.Create(Guid.NewGuid(), normalizedEmail, firstName, lastName, PasswordHasher.Hash(password), role);
         _db.PlatformStaffUsers.Add(user);
         await _db.SaveChangesAsync(cancellationToken);
 

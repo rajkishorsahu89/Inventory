@@ -1,17 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { InviteStaffRequest, StaffService, StaffUser } from '../../core/staff/staff.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { InviteStaffRequest, StaffRole, StaffService, StaffUser } from '../../core/staff/staff.service';
 
 interface InviteForm {
   email: string;
   firstName: string;
   lastName: string;
   password: string;
+  role: StaffRole;
 }
 
 function emptyForm(): InviteForm {
-  return { email: '', firstName: '', lastName: '', password: '' };
+  return { email: '', firstName: '', lastName: '', password: '', role: 'Support' };
 }
 
 @Component({
@@ -22,6 +24,7 @@ function emptyForm(): InviteForm {
 })
 export class StaffComponent implements OnInit {
   private readonly staffService = inject(StaffService);
+  protected readonly auth = inject(AuthService);
 
   loading = signal(true);
   staff = signal<StaffUser[]>([]);

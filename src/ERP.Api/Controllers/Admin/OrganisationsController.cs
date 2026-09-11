@@ -40,6 +40,7 @@ public class OrganisationsController : ControllerBase
         => Ok(await _mediator.Send(new GetOrganisationEntitlementsQuery(id), cancellationToken));
 
     [HttpPost("{id:guid}/modules/{moduleCode}/activate")]
+    [RequireSuperAdmin]
     public async Task<IActionResult> ActivateModule(Guid id, string moduleCode, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ActivateModuleCommand(id, moduleCode), cancellationToken);
@@ -47,6 +48,7 @@ public class OrganisationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/modules/{moduleCode}/deactivate")]
+    [RequireSuperAdmin]
     public async Task<IActionResult> DeactivateModule(Guid id, string moduleCode, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeactivateModuleCommand(id, moduleCode), cancellationToken);
@@ -61,6 +63,7 @@ public class OrganisationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/subscription/extend-trial")]
+    [RequireSuperAdmin]
     public async Task<IActionResult> ExtendTrial(Guid id, ExtendTrialRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ExtendTrialCommand(id, body.AdditionalDays), cancellationToken);

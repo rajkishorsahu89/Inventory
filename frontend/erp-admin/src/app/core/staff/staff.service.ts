@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 
+export type StaffRole = 'Support' | 'SuperAdmin';
+
 export interface StaffUser {
   id: string;
   email: string;
@@ -10,6 +12,7 @@ export interface StaffUser {
   lastName: string;
   createdAt: string;
   isActive: boolean;
+  role: StaffRole;
 }
 
 export interface InviteStaffRequest {
@@ -17,6 +20,7 @@ export interface InviteStaffRequest {
   firstName: string;
   lastName: string;
   password: string;
+  role: StaffRole;
 }
 
 @Injectable({ providedIn: 'root' })

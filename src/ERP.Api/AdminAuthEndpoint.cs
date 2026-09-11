@@ -47,12 +47,13 @@ public static class AdminAuthEndpoint
             var claims = new[]
             {
                 new Claim("platform_staff", "true"),
+                new Claim("staff_role", user.Role.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email)
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");
-            return Results.Ok(new { access_token = token, staffUserId = user.Id });
+            return Results.Ok(new { access_token = token, staffUserId = user.Id, role = user.Role.ToString() });
         }).RequireRateLimiting("AuthEndpoints");
     }
 }

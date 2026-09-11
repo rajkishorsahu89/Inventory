@@ -32,6 +32,8 @@ export class AuthService {
     return token ? decodeJwt(token) : null;
   });
   readonly staffEmail = computed(() => emailFromToken(this.claims()));
+  readonly staffRole = computed(() => this.claims()?.['staff_role'] ?? null);
+  readonly isSuperAdmin = computed(() => this.staffRole() === 'SuperAdmin');
 
   async logIn(request: AdminLoginRequest): Promise<void> {
     const response = await firstValueFrom(

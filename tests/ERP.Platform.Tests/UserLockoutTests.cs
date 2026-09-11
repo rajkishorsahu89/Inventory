@@ -45,7 +45,7 @@ public class UserLockoutTests
     [Fact]
     public void StaffUser_RecordFailedLogin_AtThreshold_LocksOut()
     {
-        var staff = PlatformStaffUser.Create(Guid.NewGuid(), "staff@platform.local", "Staff", "One", "hash");
+        var staff = PlatformStaffUser.Create(Guid.NewGuid(), "staff@platform.local", "Staff", "One", "hash", StaffRole.Support);
 
         for (var i = 0; i < 5; i++)
             staff.RecordFailedLogin();
@@ -56,7 +56,7 @@ public class UserLockoutTests
     [Fact]
     public void StaffUser_RecordSuccessfulLogin_ResetsLockout()
     {
-        var staff = PlatformStaffUser.Create(Guid.NewGuid(), "staff@platform.local", "Staff", "One", "hash");
+        var staff = PlatformStaffUser.Create(Guid.NewGuid(), "staff@platform.local", "Staff", "One", "hash", StaffRole.Support);
         for (var i = 0; i < 5; i++)
             staff.RecordFailedLogin();
 

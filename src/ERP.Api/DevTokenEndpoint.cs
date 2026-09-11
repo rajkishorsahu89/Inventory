@@ -54,7 +54,12 @@ public static class DevTokenEndpoint
             var existing = await staffUserService.FindByEmail(request.Email, cancellationToken);
             if (existing is null)
             {
-                await staffUserService.Create(request.Email, request.FirstName, request.LastName, request.Password, cancellationToken);
+                // Defaults to SuperAdmin: this is a local bootstrap tool, and the
+                // very first staff account needs full access to invite anyone else
+                // (StaffController.Invite is [RequireSuperAdmin]) — a real deployment
+                // provisions its first SuperAdmin some other way, this just stands in
+                // for that the same way /api/dev/token stands in for a real IdP.
+                await staffUserService.Create(request.Email, request.FirstName, request.LastName, request.Password, request.Role ?? StaffRole.SuperAdmin, cancellationToken);
                 existing = await staffUserService.FindByEmail(request.Email, cancellationToken);
             }
             else if (!staffUserService.VerifyPassword(existing, request.Password))
@@ -65,12 +70,13 @@ public static class DevTokenEndpoint
             var claims = new[]
             {
                 new Claim("platform_staff", "true"),
-                new Claim(ClaimTypes.NameIdentifier, existing!.Id.ToString()),
+                new Claim("staff_role", existing!.Role.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, existing.Id.ToString()),
                 new Claim(ClaimTypes.Email, existing.Email)
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");
-            return Results.Ok(new { access_token = token, staffUserId = existing.Id });
+            return Results.Ok(new { access_token = token, staffUserId = existing.Id, role = existing.Role.ToString() });
         });
 
         app.MapGet("/api/dev/whoami", (ClaimsPrincipal user) =>
@@ -78,4 +84,4 @@ public static class DevTokenEndpoint
     }
 }
 
-public record DevPlatformStaffRequest(string Email, string Password, string FirstName, string LastName);
+public record DevPlatformStaffRequest(string Email, string Password, string FirstName, string LastName, StaffRole? Role = null);

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import {
   ALL_MODULE_CODES,
   AdminService,
@@ -17,6 +18,7 @@ import {
 export class OrganisationDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly adminService = inject(AdminService);
+  protected readonly auth = inject(AuthService);
 
   readonly moduleCodes = ALL_MODULE_CODES;
   organisationId = '';

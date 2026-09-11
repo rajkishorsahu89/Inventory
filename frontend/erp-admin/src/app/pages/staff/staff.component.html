@@ -1,6 +1,6 @@
 <div class="mb-4 flex items-center justify-between">
   <h1 class="text-lg font-semibold text-fg">Staff</h1>
-  @if (!inviting()) {
+  @if (!inviting() && auth.isSuperAdmin()) {
     <button
       type="button"
       (click)="startInvite()"
@@ -12,8 +12,8 @@
 </div>
 
 <p class="-mt-2 mb-5 text-sm text-fg-muted">
-  Anyone with a staff login can see and manage cross-tenant organisation data. There's no separate staff role system
-  yet — inviting someone here gives them the same access as you.
+  SuperAdmin can manage everything, including inviting more staff and activating/deactivating a customer org's
+  modules. Support can view organisations, staff, and the audit log, but not change them.
 </p>
 
 @if (inviting()) {
@@ -57,6 +57,18 @@
           class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
         />
       </div>
+      <div>
+        <label class="mb-1 block text-xs font-medium text-fg-muted" for="role">Role</label>
+        <select
+          id="role"
+          name="role"
+          [(ngModel)]="form.role"
+          class="w-full rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary"
+        >
+          <option value="Support">Support (view only)</option>
+          <option value="SuperAdmin">SuperAdmin (full access)</option>
+        </select>
+      </div>
     </div>
 
     @if (error()) {
@@ -92,6 +104,7 @@
         <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
           <th class="px-5 py-3 font-medium">Name</th>
           <th class="px-5 py-3 font-medium">Email</th>
+          <th class="px-5 py-3 font-medium">Role</th>
           <th class="px-5 py-3 font-medium">Joined</th>
           <th class="px-5 py-3 font-medium">Status</th>
         </tr>
@@ -101,6 +114,14 @@
           <tr class="border-b border-border last:border-0">
             <td class="px-5 py-3 font-medium text-fg">{{ member.firstName }} {{ member.lastName }}</td>
             <td class="px-5 py-3 text-fg-muted">{{ member.email }}</td>
+            <td class="px-5 py-3">
+              <span
+                class="rounded-full px-2 py-0.5 text-xs font-medium"
+                [class]="member.role === 'SuperAdmin' ? 'bg-primary-bg text-primary' : 'bg-surface-hover text-fg-muted'"
+              >
+                {{ member.role === 'SuperAdmin' ? 'SuperAdmin' : 'Support' }}
+              </span>
+            </td>
             <td class="px-5 py-3 text-fg-muted">{{ member.createdAt | date: 'mediumDate' }}</td>
             <td class="px-5 py-3">
               <span

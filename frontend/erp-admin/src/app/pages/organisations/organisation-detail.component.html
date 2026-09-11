@@ -17,14 +17,16 @@
               >
                 {{ isActive(code) ? 'Active' : 'Inactive' }}
               </span>
-              <button
-                type="button"
-                [disabled]="togglingModule() === code"
-                (click)="toggleModule(code)"
-                class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
-              >
-                {{ isActive(code) ? 'Deactivate' : 'Activate' }}
-              </button>
+              @if (auth.isSuperAdmin()) {
+                <button
+                  type="button"
+                  [disabled]="togglingModule() === code"
+                  (click)="toggleModule(code)"
+                  class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+                >
+                  {{ isActive(code) ? 'Deactivate' : 'Activate' }}
+                </button>
+              }
             </div>
           </div>
         }
@@ -45,7 +47,7 @@
           }
         </dl>
 
-        @if (sub.status === 'Trial') {
+        @if (sub.status === 'Trial' && auth.isSuperAdmin()) {
           <div class="mt-4 flex items-end gap-3 border-t border-border pt-4">
             <div class="w-28">
               <label class="mb-1 block text-xs font-medium text-fg-muted" for="days">Extend by (days)</label>

@@ -14,6 +14,7 @@ public class PlatformStaffUser
     public string PasswordHash { get; private set; } = null!;
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public StaffRole Role { get; private set; }
 
     // Account-level lockout, mirroring ERP.Platform.Users.User — staff accounts are
     // at least as attractive a brute-force target as a customer-org one, arguably
@@ -29,7 +30,7 @@ public class PlatformStaffUser
         // EF Core
     }
 
-    public static PlatformStaffUser Create(Guid id, string email, string firstName, string lastName, string passwordHash)
+    public static PlatformStaffUser Create(Guid id, string email, string firstName, string lastName, string passwordHash, StaffRole role)
         => new()
         {
             Id = id,
@@ -38,7 +39,8 @@ public class PlatformStaffUser
             LastName = lastName,
             PasswordHash = passwordHash,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            Role = role
         };
 
     public void Deactivate() => IsActive = false;

@@ -5,7 +5,7 @@ public interface IPlatformStaffUserService
     Task<PlatformStaffUser?> FindByEmail(string email, CancellationToken cancellationToken);
     Task<PlatformStaffUser?> GetById(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<PlatformStaffUserSummary>> GetAll(CancellationToken cancellationToken);
-    Task<Guid> Create(string email, string firstName, string lastName, string password, CancellationToken cancellationToken);
+    Task<Guid> Create(string email, string firstName, string lastName, string password, StaffRole role, CancellationToken cancellationToken);
     bool VerifyPassword(PlatformStaffUser user, string password);
 
     // Self-service, mirroring ERP.Platform.Users.IUserService.ChangePassword.
@@ -17,4 +17,4 @@ public interface IPlatformStaffUserService
     Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken);
 }
 
-public record PlatformStaffUserSummary(Guid Id, string Email, string FirstName, string LastName, DateTime CreatedAt, bool IsActive);
+public record PlatformStaffUserSummary(Guid Id, string Email, string FirstName, string LastName, DateTime CreatedAt, bool IsActive, StaffRole Role);
