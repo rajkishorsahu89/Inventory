@@ -48,6 +48,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
       },
       {
+        path: 'hr/org-chart',
+        loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent),
+      },
+      {
         path: 'hr/departments',
         loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent),
       },

@@ -37,6 +37,7 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/hr/employees',
     navItems: [
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
+      { routerLink: '/hr/org-chart', icon: 'sitemap', label: 'Org Chart' },
       { routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance' },
       { routerLink: '/hr/leave', icon: 'calendar', label: 'Leave' },
       { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
