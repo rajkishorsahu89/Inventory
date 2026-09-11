@@ -86,7 +86,7 @@
               <td class="px-5 py-3 text-fg-muted">{{ employee.dateOfJoining }}</td>
               <td class="px-5 py-3">
                 <app-badge [tone]="employee.status === 'Active' ? 'success' : employee.status === 'OnLeave' ? 'warning' : 'neutral'">
-                  {{ employee.status }}
+                  {{ employee.status | humanizeStatus }}
                 </app-badge>
               </td>
               <td class="px-5 py-3 text-right">

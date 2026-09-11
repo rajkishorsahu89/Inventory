@@ -12,8 +12,9 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { Employee } from '../hr/employees/employee.service';
-import { AttendanceRecord, EssService, LeaveBalance, LeaveRequest, Payslip, PayslipSummary } from './ess.service';
+import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 
 const LEAVE_TYPE_OPTIONS = [
   { value: 'Sick', label: 'Sick' },
@@ -45,6 +46,7 @@ function todayIso(): string {
     InputComponent,
     BadgeComponent,
     EmptyStateComponent,
+    HumanizeStatusPipe,
     IconComponent,
     PageHeaderComponent,
     SelectComponent,
@@ -74,6 +76,16 @@ export class MyWorkspaceComponent implements OnInit {
   payslipDetails = signal<Record<string, Payslip>>({});
   loadingPayslipDetail = signal<string | null>(null);
 
+  goals = signal<Goal[]>([]);
+  addingGoal = signal(false);
+  savingGoal = signal(false);
+  goalForm = { title: '', description: '', dueDate: '' };
+  updatingGoalId = signal<string | null>(null);
+
+  reviews = signal<Review[]>([]);
+  acknowledgingReviewId = signal<string | null>(null);
+  employeeCommentsDraft: Record<string, string> = {};
+
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
@@ -82,7 +94,7 @@ export class MyWorkspaceComponent implements OnInit {
     this.loading.set(true);
     try {
       this.profile.set(await this.ess.getMyProfile());
-      await Promise.all([this.refreshAttendance(), this.refreshLeave(), this.refreshBalance()]);
+      await Promise.all([this.refreshAttendance(), this.refreshLeave(), this.refreshBalance(), this.refreshGoals(), this.refreshReviews()]);
     } catch {
       this.profile.set(null);
     } finally {
@@ -108,6 +120,14 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshBalance(): Promise<void> {
     this.balance.set(await this.ess.getMyLeaveBalance());
+  }
+
+  private async refreshGoals(): Promise<void> {
+    this.goals.set(await this.ess.getMyGoals());
+  }
+
+  private async refreshReviews(): Promise<void> {
+    this.reviews.set(await this.ess.getMyReviews());
   }
 
   async checkIn(): Promise<void> {
@@ -178,6 +198,62 @@ export class MyWorkspaceComponent implements OnInit {
 
   monthLabel(month: number): string {
     return new Date(2000, month - 1, 1).toLocaleString('default', { month: 'long' });
+  }
+
+  async addGoal(): Promise<void> {
+    if (!this.goalForm.title.trim()) return;
+
+    this.savingGoal.set(true);
+    try {
+      await this.ess.createGoal({
+        title: this.goalForm.title.trim(),
+        description: this.goalForm.description.trim() || null,
+        dueDate: this.goalForm.dueDate || null,
+      });
+      this.goalForm = { title: '', description: '', dueDate: '' };
+      this.addingGoal.set(false);
+      await this.refreshGoals();
+    } finally {
+      this.savingGoal.set(false);
+    }
+  }
+
+  async updateGoalProgress(goal: Goal, progressPercent: number): Promise<void> {
+    this.updatingGoalId.set(goal.id);
+    try {
+      await this.ess.updateGoalProgress(goal.id, progressPercent);
+      await this.refreshGoals();
+    } finally {
+      this.updatingGoalId.set(null);
+    }
+  }
+
+  async cancelGoal(goal: Goal): Promise<void> {
+    this.updatingGoalId.set(goal.id);
+    try {
+      await this.ess.cancelGoal(goal.id);
+      await this.refreshGoals();
+    } finally {
+      this.updatingGoalId.set(null);
+    }
+  }
+
+  goalStatusTone(status: string): BadgeTone {
+    return status === 'Completed' ? 'success' : status === 'Cancelled' ? 'neutral' : 'warning';
+  }
+
+  async acknowledgeReview(review: Review): Promise<void> {
+    this.acknowledgingReviewId.set(review.id);
+    try {
+      await this.ess.acknowledgeReview(review.id, this.employeeCommentsDraft[review.id]?.trim() || null);
+      await this.refreshReviews();
+    } finally {
+      this.acknowledgingReviewId.set(null);
+    }
+  }
+
+  reviewStatusTone(status: string): BadgeTone {
+    return status === 'Acknowledged' ? 'success' : 'warning';
   }
 
   private extractErrorMessage(err: unknown): string | null {

@@ -128,6 +128,125 @@
           </table>
         }
       </app-card>
+
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <h2 class="text-sm font-semibold text-fg">Team goals</h2>
+        </div>
+        @if (goals().length === 0) {
+          <app-empty-state icon="target" title="No goals set" description="Goals your direct reports set for themselves will show up here." />
+        } @else {
+          <div class="divide-y divide-border">
+            @for (goal of goals(); track goal.id) {
+              <div class="flex items-center justify-between gap-4 px-5 py-3">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-fg">{{ goal.title }}</p>
+                  <p class="text-xs text-fg-muted">{{ goal.employeeName }}{{ goal.dueDate ? ' · due ' + (goal.dueDate | date: 'mediumDate') : '' }}</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-3">
+                  <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary" [style.width.%]="goal.progressPercent"></div>
+                  </div>
+                  <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status | humanizeStatus }}</app-badge>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3">
+          <h2 class="text-sm font-semibold text-fg">Performance reviews</h2>
+          @if (!addingReview() && directReports().length > 0) {
+            <app-button variant="secondary" (click)="addingReview.set(true)">
+              <app-icon name="star" [size]="3.5" />
+              New review
+            </app-button>
+          }
+        </div>
+
+        @if (addingReview()) {
+          <div class="m-5 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-3">
+            <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="reviewForm.employeeId" name="reviewEmployeeId" />
+            <app-input label="Period start" type="date" [(ngModel)]="reviewForm.periodStart" name="periodStart" />
+            <app-input label="Period end" type="date" [(ngModel)]="reviewForm.periodEnd" name="periodEnd" />
+            <div class="flex justify-end gap-2 sm:col-span-3">
+              <app-button variant="secondary" (click)="addingReview.set(false)">Cancel</app-button>
+              <app-button
+                [loading]="savingReview()"
+                [disabled]="!reviewForm.employeeId || !reviewForm.periodStart || !reviewForm.periodEnd"
+                (click)="addReview()"
+              >
+                Create draft
+              </app-button>
+            </div>
+          </div>
+        }
+
+        @if (reviews().length === 0) {
+          <app-empty-state icon="star" title="No reviews yet" description="Start a review for a direct report to track their performance this cycle." />
+        } @else {
+          <div class="space-y-4 p-5">
+            @for (review of reviews(); track review.id) {
+              <div class="rounded-xl border border-border p-4">
+                <div class="mb-2 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ review.employeeName }}</p>
+                    <p class="text-xs text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+                  </div>
+                  <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
+                </div>
+
+                @if (review.status === 'Draft') {
+                  <div class="space-y-2">
+                    <label class="block">
+                      <span class="mb-1.5 block text-sm font-medium text-fg">Overall rating</span>
+                      <select
+                        [ngModel]="ratingDraft[review.id]"
+                        (ngModelChange)="ratingDraft[review.id] = $event"
+                        [name]="'rating-' + review.id"
+                        class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      >
+                        <option [ngValue]="undefined">Select a rating</option>
+                        <option [ngValue]="1">1 — Needs improvement</option>
+                        <option [ngValue]="2">2 — Below expectations</option>
+                        <option [ngValue]="3">3 — Meets expectations</option>
+                        <option [ngValue]="4">4 — Exceeds expectations</option>
+                        <option [ngValue]="5">5 — Outstanding</option>
+                      </select>
+                    </label>
+                    <app-input
+                      label="Manager comments"
+                      [ngModel]="commentsDraft[review.id]"
+                      (ngModelChange)="commentsDraft[review.id] = $event"
+                      [name]="'comments-' + review.id"
+                      placeholder="Summarize performance this period"
+                    />
+                    <div class="flex justify-end">
+                      <app-button [loading]="submittingReviewId() === review.id" (click)="submitReview(review)">Submit review</app-button>
+                    </div>
+                  </div>
+                } @else {
+                  @if (review.overallRating) {
+                    <div class="mb-2 flex items-center gap-1">
+                      @for (star of [1, 2, 3, 4, 5]; track star) {
+                        <app-icon name="star" [size]="4" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
+                      }
+                    </div>
+                  }
+                  @if (review.managerComments) {
+                    <p class="text-sm text-fg-muted">{{ review.managerComments }}</p>
+                  }
+                  @if (review.employeeComments) {
+                    <p class="mt-2 text-sm text-fg-muted"><span class="font-medium text-fg">Employee comments:</span> {{ review.employeeComments }}</p>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      </app-card>
     </div>
   }
 </div>

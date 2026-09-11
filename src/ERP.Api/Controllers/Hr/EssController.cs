@@ -8,6 +8,8 @@ using ERP.Modules.HR.Application.Leave.CancelLeave;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
+using ERP.Modules.HR.Application.Performance.Goals;
+using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.Payroll.Application.Payslips;
@@ -141,7 +143,52 @@ public class EssController : ControllerBase
         var payslip = await _mediator.Send(new GetPayslipQuery(me.Id, payrollRunId), cancellationToken);
         return payslip is null ? NotFound() : Ok(payslip);
     }
+
+    [HttpGet("goals")]
+    [RequirePermission("Goal.ManageOwn")]
+    public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetMyGoals(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMyGoalsQuery(), cancellationToken));
+
+    [HttpPost("goals")]
+    [RequirePermission("Goal.ManageOwn")]
+    public async Task<ActionResult<Guid>> CreateGoal(CreateGoalRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new CreateGoalCommand(body.Title, body.Description, body.DueDate), cancellationToken));
+
+    [HttpPut("goals/{id:guid}/progress")]
+    [RequirePermission("Goal.ManageOwn")]
+    public async Task<IActionResult> UpdateGoalProgress(Guid id, UpdateGoalProgressRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateGoalProgressCommand(id, body.ProgressPercent), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("goals/{id:guid}/cancel")]
+    [RequirePermission("Goal.ManageOwn")]
+    public async Task<IActionResult> CancelGoal(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CancelGoalCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("reviews")]
+    [RequirePermission("Review.Acknowledge")]
+    public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetMyReviews(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMyReviewsQuery(), cancellationToken));
+
+    [HttpPost("reviews/{id:guid}/acknowledge")]
+    [RequirePermission("Review.Acknowledge")]
+    public async Task<IActionResult> AcknowledgeReview(Guid id, AcknowledgeReviewRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new AcknowledgeReviewCommand(id, body.EmployeeComments), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record CreateGoalRequest(string Title, string? Description, DateOnly? DueDate);
+
+public record UpdateGoalProgressRequest(int ProgressPercent);
+
+public record AcknowledgeReviewRequest(string? EmployeeComments);
 
 public record CheckInRequest(AttendanceSource Source);
 

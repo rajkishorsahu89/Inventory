@@ -10,6 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { Employee, EmployeeService } from './employee.service';
 
 type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
@@ -24,6 +25,7 @@ type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
     ButtonComponent,
     BadgeComponent,
     EmptyStateComponent,
+    HumanizeStatusPipe,
     IconComponent,
     PageHeaderComponent,
     SkeletonComponent,

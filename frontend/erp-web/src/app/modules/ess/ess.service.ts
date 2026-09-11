@@ -63,6 +63,42 @@ export interface Payslip {
   netPay: number;
 }
 
+export interface Goal {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  status: string;
+  progressPercent: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateGoalRequest {
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+}
+
+export interface Review {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  reviewerId: string;
+  reviewerName: string;
+  periodStart: string;
+  periodEnd: string;
+  status: string;
+  overallRating: number | null;
+  managerComments: string | null;
+  employeeComments: string | null;
+  createdAt: string;
+  submittedAt: string | null;
+  acknowledgedAt: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EssService {
   private readonly http = inject(HttpClient);
@@ -106,5 +142,29 @@ export class EssService {
 
   getMyPayslip(payrollRunId: string): Promise<Payslip> {
     return firstValueFrom(this.http.get<Payslip>(`${this.baseUrl}/payslips/${payrollRunId}`));
+  }
+
+  getMyGoals(): Promise<Goal[]> {
+    return firstValueFrom(this.http.get<Goal[]>(`${this.baseUrl}/goals`));
+  }
+
+  createGoal(request: CreateGoalRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/goals`, request));
+  }
+
+  updateGoalProgress(goalId: string, progressPercent: number): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/goals/${goalId}/progress`, { progressPercent }));
+  }
+
+  cancelGoal(goalId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/goals/${goalId}/cancel`, {}));
+  }
+
+  getMyReviews(): Promise<Review[]> {
+    return firstValueFrom(this.http.get<Review[]>(`${this.baseUrl}/reviews`));
+  }
+
+  acknowledgeReview(reviewId: string, employeeComments: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/reviews/${reviewId}/acknowledge`, { employeeComments }));
   }
 }

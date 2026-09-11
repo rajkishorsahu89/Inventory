@@ -24,6 +24,7 @@ public static class PlanCatalog
                 "Holiday.View", "Holiday.Manage",
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
                 "Team.View", "Leave.ApproveTeam",
+                "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View",
                 "Pf.Enrol", "Pf.View",
@@ -41,7 +42,7 @@ public static class PlanCatalog
     // a restricted teammate to on day one.
     public static readonly string[] EmployeeRolePermissionCodes =
     [
-        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Goal.ManageOwn", "Review.Acknowledge"
     ];
 
     // A real middle tier between Admin (everything) and Employee (self only): can
@@ -51,7 +52,8 @@ public static class PlanCatalog
     // to assign a manager to, the same reasoning as EmployeeRolePermissionCodes.
     public static readonly string[] ManagerRolePermissionCodes =
     [
-        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Team.View", "Leave.ApproveTeam"
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Team.View", "Leave.ApproveTeam",
+        "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge"
     ];
 
     public static PlanDefinition Get(string planCode)

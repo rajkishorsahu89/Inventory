@@ -1,6 +1,8 @@
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
+using ERP.Modules.HR.Application.Performance.Goals;
+using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Modules.HR.Application.Team.ApproveTeamLeave;
 using ERP.Modules.HR.Application.Team.GetMyDirectReports;
 using ERP.Modules.HR.Application.Team.GetTeamAttendance;
@@ -62,4 +64,31 @@ public class TeamController : ControllerBase
         await _mediator.Send(new RejectTeamLeaveCommand(id), cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("goals")]
+    [RequirePermission("Goal.ViewTeam")]
+    public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetTeamGoals(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetTeamGoalsQuery(), cancellationToken));
+
+    [HttpGet("reviews")]
+    [RequirePermission("Review.ManageTeam")]
+    public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetTeamReviews(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetTeamReviewsQuery(), cancellationToken));
+
+    [HttpPost("reviews")]
+    [RequirePermission("Review.ManageTeam")]
+    public async Task<ActionResult<Guid>> CreateReview(CreateReviewRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new CreateReviewCommand(body.EmployeeId, body.PeriodStart, body.PeriodEnd), cancellationToken));
+
+    [HttpPost("reviews/{id:guid}/submit")]
+    [RequirePermission("Review.ManageTeam")]
+    public async Task<IActionResult> SubmitReview(Guid id, SubmitReviewRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SubmitReviewCommand(id, body.OverallRating, body.ManagerComments), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record CreateReviewRequest(Guid EmployeeId, DateOnly PeriodStart, DateOnly PeriodEnd);
+
+public record SubmitReviewRequest(int OverallRating, string ManagerComments);

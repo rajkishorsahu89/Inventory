@@ -10,6 +10,8 @@ using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Holidays;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
+using ERP.Modules.HR.Application.Performance.Goals;
+using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
@@ -19,6 +21,7 @@ using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Modules.HR.Domain.Performance;
 using ERP.Modules.HR.Domain.PriorEmployments;
 using ERP.Modules.HR.Infrastructure.Documents;
 using ERP.Modules.HR.Infrastructure.Persistence;
@@ -59,6 +62,10 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeDocumentRepository, EmployeeDocumentRepository>();
         services.AddScoped<IEmployeeDocumentReadService, EmployeeDocumentReadService>();
         services.AddScoped<IEmployeeDocumentStorage, LocalEmployeeDocumentStorage>();
+        services.AddScoped<IGoalRepository, GoalRepository>();
+        services.AddScoped<IGoalReadService, GoalReadService>();
+        services.AddScoped<IPerformanceReviewRepository, PerformanceReviewRepository>();
+        services.AddScoped<IPerformanceReviewReadService, PerformanceReviewReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

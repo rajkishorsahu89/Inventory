@@ -1,14 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
+import { Goal, Review } from '../../ess/ess.service';
 import { DirectReport, MyTeamService, TeamAttendanceRecord, TeamLeaveRequest } from './my-team.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -25,7 +30,21 @@ function todayIsoDate(): string {
 @Component({
   selector: 'app-my-team',
   standalone: true,
-  imports: [DatePipe, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [
+    DatePipe,
+    FormsModule,
+    BadgeComponent,
+    ButtonComponent,
+    CardComponent,
+    EmptyStateComponent,
+    HumanizeStatusPipe,
+    IconComponent,
+    InputComponent,
+    PageHeaderComponent,
+    SelectComponent,
+    SkeletonComponent,
+    StatCardComponent,
+  ],
   templateUrl: './my-team.component.html',
 })
 export class MyTeamComponent implements OnInit {
@@ -38,19 +57,37 @@ export class MyTeamComponent implements OnInit {
   attendance = signal<TeamAttendanceRecord[]>([]);
   actingId = signal<string | null>(null);
 
+  goals = signal<Goal[]>([]);
+  reviews = signal<Review[]>([]);
+
+  addingReview = signal(false);
+  savingReview = signal(false);
+  reviewForm = { employeeId: '', periodStart: '', periodEnd: '' };
+
+  submittingReviewId = signal<string | null>(null);
+  ratingDraft: Record<string, number> = {};
+  commentsDraft: Record<string, string> = {};
+
   checkedInTodayCount = computed(() => this.attendance().length);
+  directReportOptions = computed(() =>
+    this.directReports().map((r) => ({ value: r.id, label: `${r.firstName} ${r.lastName}` }))
+  );
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
-      const [reports, pending, attendance] = await Promise.all([
+      const [reports, pending, attendance, goals, reviews] = await Promise.all([
         this.myTeamService.getDirectReports(),
         this.myTeamService.getPendingLeave(),
         this.myTeamService.getAttendance(todayIsoDate()),
+        this.myTeamService.getTeamGoals(),
+        this.myTeamService.getTeamReviews(),
       ]);
       this.directReports.set(reports);
       this.pendingLeave.set(pending);
       this.attendance.set(attendance);
+      this.goals.set(goals);
+      this.reviews.set(reviews);
     } catch {
       this.toast.error('Could not load your team — you may not have any direct reports set up yet.');
     } finally {
@@ -90,5 +127,54 @@ export class MyTeamComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  goalStatusTone(status: string): BadgeTone {
+    return status === 'Completed' ? 'success' : status === 'Cancelled' ? 'neutral' : 'warning';
+  }
+
+  async addReview(): Promise<void> {
+    if (!this.reviewForm.employeeId || !this.reviewForm.periodStart || !this.reviewForm.periodEnd) return;
+
+    this.savingReview.set(true);
+    try {
+      await this.myTeamService.createReview({
+        employeeId: this.reviewForm.employeeId,
+        periodStart: this.reviewForm.periodStart,
+        periodEnd: this.reviewForm.periodEnd,
+      });
+      this.reviewForm = { employeeId: '', periodStart: '', periodEnd: '' };
+      this.addingReview.set(false);
+      this.reviews.set(await this.myTeamService.getTeamReviews());
+      this.toast.success('Review created as a draft — fill in a rating and comments, then submit it.');
+    } catch {
+      this.toast.error('Could not create that review.');
+    } finally {
+      this.savingReview.set(false);
+    }
+  }
+
+  async submitReview(review: Review): Promise<void> {
+    const rating = this.ratingDraft[review.id];
+    const comments = this.commentsDraft[review.id]?.trim();
+    if (!rating || !comments) {
+      this.toast.error('Give an overall rating and manager comments before submitting.');
+      return;
+    }
+
+    this.submittingReviewId.set(review.id);
+    try {
+      await this.myTeamService.submitReview(review.id, { overallRating: rating, managerComments: comments });
+      this.reviews.set(await this.myTeamService.getTeamReviews());
+      this.toast.success(`Review for ${review.employeeName} submitted.`);
+    } catch {
+      this.toast.error('Could not submit this review.');
+    } finally {
+      this.submittingReviewId.set(null);
+    }
+  }
+
+  reviewStatusTone(status: string): BadgeTone {
+    return status === 'Acknowledged' ? 'success' : status === 'Submitted' ? 'warning' : 'neutral';
   }
 }

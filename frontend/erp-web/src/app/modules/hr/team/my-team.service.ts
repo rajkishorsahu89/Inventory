@@ -2,6 +2,18 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
+import { Goal, Review } from '../../ess/ess.service';
+
+export interface CreateReviewRequest {
+  employeeId: string;
+  periodStart: string;
+  periodEnd: string;
+}
+
+export interface SubmitReviewRequest {
+  overallRating: number;
+  managerComments: string;
+}
 
 export interface DirectReport {
   id: string;
@@ -58,5 +70,21 @@ export class MyTeamService {
 
   getAttendance(date: string): Promise<TeamAttendanceRecord[]> {
     return firstValueFrom(this.http.get<TeamAttendanceRecord[]>(`${this.baseUrl}/attendance?date=${date}`));
+  }
+
+  getTeamGoals(): Promise<Goal[]> {
+    return firstValueFrom(this.http.get<Goal[]>(`${this.baseUrl}/goals`));
+  }
+
+  getTeamReviews(): Promise<Review[]> {
+    return firstValueFrom(this.http.get<Review[]>(`${this.baseUrl}/reviews`));
+  }
+
+  createReview(request: CreateReviewRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/reviews`, request));
+  }
+
+  submitReview(id: string, request: SubmitReviewRequest): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/reviews/${id}/submit`, request));
   }
 }
