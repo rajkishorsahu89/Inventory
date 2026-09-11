@@ -29,6 +29,12 @@ public class AttendanceReadService : IAttendanceReadService
         => await Project(_db.AttendanceRecords.Where(a => a.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<AttendanceRecordDto>> GetForEmployeesAndDate(IReadOnlyList<Guid> employeeIds, DateOnly date, CancellationToken cancellationToken)
+        => await Project(_db.AttendanceRecords
+                .Where(a => a.Date == date && employeeIds.Contains(a.EmployeeId))
+                .OrderBy(a => a.CheckInAt))
+            .ToListAsync(cancellationToken);
+
     // Ordering is applied by the caller before projecting, not after: EF Core
     // couldn't translate an OrderBy applied to the already-projected DTO shape
     // (it tried to reconstruct the record just to read one property back out of it).

@@ -51,6 +51,13 @@ public class SubscriptionService
             employeeRole.Grant(permission);
         _db.Roles.Add(employeeRole);
 
+        // A real middle tier (§ manager-scoped leave approval / "my team" view) —
+        // see PlanCatalog.ManagerRolePermissionCodes.
+        var managerRole = Role.Create(organisationId, "Manager");
+        foreach (var permission in PlanCatalog.ManagerRolePermissionCodes)
+            managerRole.Grant(permission);
+        _db.Roles.Add(managerRole);
+
         var adminUser = User.Create(adminUserId, organisationId, email, firstName, lastName, PasswordHasher.Hash(password));
         _db.Users.Add(adminUser);
         _db.UserRoles.Add(UserRole.Assign(adminUserId, adminRole.Id, organisationId));

@@ -23,6 +23,7 @@ public static class PlanCatalog
                 "Leave.Request", "Leave.Approve", "Leave.View",
                 "Holiday.View", "Holiday.Manage",
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
+                "Team.View", "Leave.ApproveTeam",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View",
                 "Pf.Enrol", "Pf.View",
@@ -41,6 +42,16 @@ public static class PlanCatalog
     public static readonly string[] EmployeeRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave"
+    ];
+
+    // A real middle tier between Admin (everything) and Employee (self only): can
+    // see and approve/reject leave for direct reports (Employee.ManagerId), without
+    // the org-wide Leave.Approve/Employee.* administration permissions Admin has.
+    // Seeded alongside Admin/Employee at signup so Invite always has somewhere real
+    // to assign a manager to, the same reasoning as EmployeeRolePermissionCodes.
+    public static readonly string[] ManagerRolePermissionCodes =
+    [
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Team.View", "Leave.ApproveTeam"
     ];
 
     public static PlanDefinition Get(string planCode)

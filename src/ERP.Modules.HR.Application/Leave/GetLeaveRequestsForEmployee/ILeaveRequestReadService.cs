@@ -7,4 +7,9 @@ public interface ILeaveRequestReadService
     Task<IReadOnlyList<LeaveRequestDto>> GetPending(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LeaveRequestDto>> GetAll(CancellationToken cancellationToken);
+
+    // Manager-scoped pending queue — employeeIds is the caller's direct reports
+    // (resolved from Employee.ManagerId), not a caller-supplied filter, so this can
+    // never be used to see another manager's team's pending requests.
+    Task<IReadOnlyList<LeaveRequestDto>> GetPendingForEmployees(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken);
 }
