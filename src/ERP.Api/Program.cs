@@ -120,6 +120,8 @@ var app = builder.Build();
 app.MapSignupEndpoint(); // real signup path (§3.7) — always available, not dev-gated
 app.MapLoginEndpoint(); // real credential login for any user created via signup or an admin's Invite
 app.MapAdminAuthEndpoint(); // real credential login for platform staff (§10.2), issued under the AdminAuth scheme
+app.MapPasswordResetEndpoint(); // self-service "forgot password" for customer-org users, via emailed link
+app.MapAdminPasswordResetEndpoint(); // same, for platform staff
 
 if (app.Environment.IsDevelopment())
 {

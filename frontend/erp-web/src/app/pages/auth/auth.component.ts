@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -11,7 +11,7 @@ type AuthTab = 'signup' | 'login';
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, InputComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, InputComponent],
   templateUrl: './auth.component.html',
 })
 export class AuthComponent {

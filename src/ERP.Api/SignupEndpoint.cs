@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ERP.BuildingBlocks.Domain;
+using ERP.Platform.Email;
 using ERP.Platform.Subscriptions;
 
 namespace ERP.Api;
@@ -18,6 +19,7 @@ public static class SignupEndpoint
         app.MapPost("/api/signup", async (
             IConfiguration configuration,
             SubscriptionService subscriptionService,
+            IEmailSender emailSender,
             SignUpRequest request,
             CancellationToken cancellationToken) =>
         {
@@ -34,6 +36,13 @@ public static class SignupEndpoint
             await subscriptionService.SignUp(
                 organisationId, adminUserId, request.OrganisationName, request.PlanCode,
                 request.Email, request.Password, request.FirstName, request.LastName, cancellationToken);
+
+            await emailSender.SendAsync(
+                request.Email,
+                "Welcome to AdvancedERP",
+                $"<p>Hi {request.FirstName},</p><p>Your organisation \"{request.OrganisationName}\" is ready. " +
+                "Your 14-day trial has started - no card required.</p>",
+                cancellationToken);
 
             var claims = new[]
             {

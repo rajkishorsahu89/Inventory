@@ -1,17 +1,23 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.Platform.Email;
 using ERP.Platform.Persistence;
 using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace ERP.Platform.Staff;
 
 public class PlatformStaffUserService : IPlatformStaffUserService
 {
     private readonly PlatformDbContext _db;
+    private readonly IEmailSender _emailSender;
+    private readonly string _adminBaseUrl;
 
-    public PlatformStaffUserService(PlatformDbContext db)
+    public PlatformStaffUserService(PlatformDbContext db, IEmailSender emailSender, IConfiguration configuration)
     {
         _db = db;
+        _emailSender = emailSender;
+        _adminBaseUrl = configuration["Frontend:AdminBaseUrl"] ?? "http://localhost:4300";
     }
 
     public Task<PlatformStaffUser?> FindByEmail(string email, CancellationToken cancellationToken)
@@ -38,6 +44,13 @@ public class PlatformStaffUserService : IPlatformStaffUserService
         _db.PlatformStaffUsers.Add(user);
         await _db.SaveChangesAsync(cancellationToken);
 
+        await _emailSender.SendAsync(
+            user.Email,
+            "You've been added as AdvancedERP platform staff",
+            $"<p>Hi {firstName},</p><p>You've been given platform staff access to AdvancedERP's Admin Portal. " +
+            $"Sign in at <a href=\"{_adminBaseUrl}/login\">{_adminBaseUrl}/login</a> with this email address and the password you were given.</p>",
+            cancellationToken);
+
         return user.Id;
     }
 
@@ -53,6 +66,47 @@ public class PlatformStaffUserService : IPlatformStaffUserService
             return false;
 
         user.ChangePassword(PasswordHasher.Hash(newPassword));
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task RequestPasswordReset(string email, CancellationToken cancellationToken)
+    {
+        var user = await FindByEmail(email, cancellationToken);
+        if (user is null || !user.IsActive)
+            return;
+
+        var rawToken = SecureToken.Generate();
+        _db.StaffPasswordResetTokens.Add(StaffPasswordResetToken.Create(user.Id, SecureToken.Hash(rawToken), TimeSpan.FromHours(1)));
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var resetLink = $"{_adminBaseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawToken)}";
+        await _emailSender.SendAsync(
+            user.Email,
+            "Reset your AdvancedERP staff password",
+            $"<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
+            $"<p><a href=\"{resetLink}\">Reset your password</a></p>" +
+            "<p>If you didn't request this, you can ignore this email.</p>",
+            cancellationToken);
+    }
+
+    public async Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await FindByEmail(email, cancellationToken);
+        if (user is null)
+            return false;
+
+        var tokenHash = SecureToken.Hash(token);
+        var resetToken = await _db.StaffPasswordResetTokens
+            .Where(t => t.StaffUserId == user.Id && t.TokenHash == tokenHash)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (resetToken is null || !resetToken.IsValid())
+            return false;
+
+        resetToken.MarkUsed();
+        user.ChangePassword(PasswordHasher.Hash(newPassword));
+        user.RecordSuccessfulLogin();
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }

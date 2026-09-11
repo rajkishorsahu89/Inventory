@@ -8,10 +8,13 @@ public interface IPlatformStaffUserService
     Task<Guid> Create(string email, string firstName, string lastName, string password, CancellationToken cancellationToken);
     bool VerifyPassword(PlatformStaffUser user, string password);
 
-    // Self-service, mirroring ERP.Platform.Users.IUserService.ChangePassword — no
-    // self-service signup or "forgot password" flow exists for staff either, they're
-    // provisioned by an existing staff member (see StaffController.Invite).
+    // Self-service, mirroring ERP.Platform.Users.IUserService.ChangePassword.
     Task<bool> ChangePassword(Guid staffUserId, string currentPassword, string newPassword, CancellationToken cancellationToken);
+
+    // Self-service "forgot password" via a one-time emailed link, mirroring the
+    // customer-org version — silent on an unknown/inactive email.
+    Task RequestPasswordReset(string email, CancellationToken cancellationToken);
+    Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken);
 }
 
 public record PlatformStaffUserSummary(Guid Id, string Email, string FirstName, string LastName, DateTime CreatedAt, bool IsActive);

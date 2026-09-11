@@ -25,6 +25,9 @@
           [(ngModel)]="password"
           class="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
         />
+        <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
+          Forgot password?
+        </a>
       </div>
 
       @if (error()) {

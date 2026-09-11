@@ -24,7 +24,9 @@ public class PlatformDbContext : DbContext
     public DbSet<OrganisationSubscription> OrganisationSubscriptions => Set<OrganisationSubscription>();
     public DbSet<User> Users => Set<User>();
     public DbSet<MfaBackupCode> MfaBackupCodes => Set<MfaBackupCode>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<PlatformStaffUser> PlatformStaffUsers => Set<PlatformStaffUser>();
+    public DbSet<StaffPasswordResetToken> StaffPasswordResetTokens => Set<StaffPasswordResetToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -118,7 +118,12 @@
           <form (ngSubmit)="submitLogin()" class="mt-6 space-y-4">
             @if (!mfaStep()) {
               <app-input label="Email" type="email" [(ngModel)]="loginForm.email" name="loginEmail" placeholder="you@example.com" />
-              <app-input label="Password" type="password" [(ngModel)]="loginForm.password" name="loginPassword" placeholder="••••••••" />
+              <div>
+                <app-input label="Password" type="password" [(ngModel)]="loginForm.password" name="loginPassword" placeholder="••••••••" />
+                <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
+                  Forgot password?
+                </a>
+              </div>
             } @else {
               <app-input label="6-digit code" [(ngModel)]="mfaCode" name="mfaCode" placeholder="123456" />
             }

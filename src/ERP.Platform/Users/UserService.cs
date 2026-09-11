@@ -1,17 +1,23 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.Platform.Authorization;
+using ERP.Platform.Email;
 using ERP.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace ERP.Platform.Users;
 
 public class UserService : IUserService
 {
     private readonly PlatformDbContext _db;
+    private readonly IEmailSender _emailSender;
+    private readonly string _webBaseUrl;
 
-    public UserService(PlatformDbContext db)
+    public UserService(PlatformDbContext db, IEmailSender emailSender, IConfiguration configuration)
     {
         _db = db;
+        _emailSender = emailSender;
+        _webBaseUrl = configuration["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
     }
 
     public Task<User?> FindByEmail(string email, CancellationToken cancellationToken)
@@ -30,9 +36,11 @@ public class UserService : IUserService
                 x.u.Id, x.u.Email, x.u.FirstName, x.u.LastName, r.Name, x.u.CreatedAt, x.u.IsActive))
             .ToListAsync(cancellationToken);
 
-    // Invited users are created directly with a password set by the inviting admin
-    // — no email-sending infrastructure exists to run a real invite-link flow, so
-    // this is the honest version of "add a teammate" rather than a fake email step.
+    // Invited users are still created directly with a password set by the inviting
+    // admin, not a real invite-link flow where they'd choose their own — that would
+    // be a bigger change to how an account gets its first password than this pass
+    // covers. What real email now buys here is at least telling the person it
+    // happened, rather than them finding out only when someone tells them in person.
     public async Task<Guid> Invite(
         Guid organisationId, string email, string firstName, string lastName, string password, string roleName, CancellationToken cancellationToken)
     {
@@ -49,6 +57,13 @@ public class UserService : IUserService
         _db.UserRoles.Add(UserRole.Assign(user.Id, role.Id, organisationId));
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        await _emailSender.SendAsync(
+            user.Email,
+            "You've been added to AdvancedERP",
+            $"<p>Hi {firstName},</p><p>You've been added to your organisation's AdvancedERP workspace as {roleName}. " +
+            $"Sign in at <a href=\"{_webBaseUrl}/login\">{_webBaseUrl}/login</a> with this email address and the password your admin gave you.</p>",
+            cancellationToken);
 
         return user.Id;
     }
@@ -76,6 +91,58 @@ public class UserService : IUserService
 
         user.ChangePassword(PasswordHasher.Hash(newPassword));
         await _db.SaveChangesAsync(cancellationToken);
+
+        await _emailSender.SendAsync(
+            user.Email,
+            "Your AdvancedERP password was reset",
+            "<p>An administrator in your organisation just reset your password. " +
+            "If you didn't expect this, contact them directly.</p>",
+            cancellationToken);
+    }
+
+    // Self-service "forgot password" - what actually closes the gap real email
+    // exists to close. Silent on an unknown/inactive email (no enumeration oracle,
+    // same discipline as LoginEndpoint) - the caller always gets the same generic
+    // "check your email" response regardless of whether anything was sent.
+    public async Task RequestPasswordReset(string email, CancellationToken cancellationToken)
+    {
+        var user = await FindByEmail(email, cancellationToken);
+        if (user is null || !user.IsActive)
+            return;
+
+        var rawToken = SecureToken.Generate();
+        _db.PasswordResetTokens.Add(PasswordResetToken.Create(user.Id, SecureToken.Hash(rawToken), TimeSpan.FromHours(1)));
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var resetLink = $"{_webBaseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawToken)}";
+        await _emailSender.SendAsync(
+            user.Email,
+            "Reset your AdvancedERP password",
+            $"<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
+            $"<p><a href=\"{resetLink}\">Reset your password</a></p>" +
+            "<p>If you didn't request this, you can ignore this email.</p>",
+            cancellationToken);
+    }
+
+    public async Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await FindByEmail(email, cancellationToken);
+        if (user is null)
+            return false;
+
+        var tokenHash = SecureToken.Hash(token);
+        var resetToken = await _db.PasswordResetTokens
+            .Where(t => t.UserId == user.Id && t.TokenHash == tokenHash)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (resetToken is null || !resetToken.IsValid())
+            return false;
+
+        resetToken.MarkUsed();
+        user.ChangePassword(PasswordHasher.Hash(newPassword));
+        user.RecordSuccessfulLogin(); // proving identity via email also clears any failed-attempt lockout
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<(string Secret, string OtpAuthUri)> EnrollMfa(Guid userId, CancellationToken cancellationToken)

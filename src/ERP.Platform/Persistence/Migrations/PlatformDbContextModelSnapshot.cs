@@ -207,6 +207,36 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("PlatformStaffUsers", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Staff.StaffPasswordResetToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StaffUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffUserId", "TokenHash");
+
+                    b.ToTable("StaffPasswordResetTokens", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Subscriptions.OrganisationSubscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -273,6 +303,36 @@ namespace ERP.Platform.Persistence.Migrations
                     b.HasIndex("UserId", "Used");
 
                     b.ToTable("MfaBackupCodes", "platform");
+                });
+
+            modelBuilder.Entity("ERP.Platform.Users.PasswordResetToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "TokenHash");
+
+                    b.ToTable("PasswordResetTokens", "platform");
                 });
 
             modelBuilder.Entity("ERP.Platform.Users.User", b =>

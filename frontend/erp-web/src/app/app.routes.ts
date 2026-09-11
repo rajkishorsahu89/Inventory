@@ -13,6 +13,14 @@ export const routes: Routes = [
     data: { tab: 'login' },
   },
   {
+    path: 'forgot-password',
+    loadComponent: () => import('./pages/auth/forgot-password.component').then((m) => m.ForgotPasswordComponent),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./pages/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
