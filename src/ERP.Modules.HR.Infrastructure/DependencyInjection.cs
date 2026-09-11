@@ -4,6 +4,7 @@ using ERP.Modules.HR.Application.Branches;
 using ERP.Modules.HR.Application.Departments;
 using ERP.Modules.HR.Application.Designations;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
 using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
@@ -14,10 +15,12 @@ using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.HR.Domain.PriorEmployments;
+using ERP.Modules.HR.Infrastructure.Documents;
 using ERP.Modules.HR.Infrastructure.Persistence;
 using ERP.Modules.HR.Infrastructure.Persistence.Repositories;
 using FluentValidation;
@@ -53,6 +56,9 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeJobHistoryReadService, EmployeeJobHistoryReadService>();
         services.AddScoped<IPriorEmploymentRepository, PriorEmploymentRepository>();
         services.AddScoped<IPriorEmploymentReadService, PriorEmploymentReadService>();
+        services.AddScoped<IEmployeeDocumentRepository, EmployeeDocumentRepository>();
+        services.AddScoped<IEmployeeDocumentReadService, EmployeeDocumentReadService>();
+        services.AddScoped<IEmployeeDocumentStorage, LocalEmployeeDocumentStorage>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

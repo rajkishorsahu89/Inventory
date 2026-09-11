@@ -6,6 +6,7 @@ import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.comp
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -15,7 +16,15 @@ import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/att
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
-import { Employee, EmployeeJobHistoryEntry, EmployeeService, PriorEmploymentEntry } from './employee.service';
+import { Employee, EmployeeDocumentEntry, EmployeeJobHistoryEntry, EmployeeService, PriorEmploymentEntry } from './employee.service';
+
+const DOCUMENT_CATEGORY_OPTIONS = [
+  { value: 'IdProof', label: 'ID proof' },
+  { value: 'Contract', label: 'Contract' },
+  { value: 'Resume', label: 'Resume' },
+  { value: 'Certificate', label: 'Certificate' },
+  { value: 'Other', label: 'Other' },
+];
 
 const LEAVE_STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -29,7 +38,7 @@ const LEAVE_STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
@@ -62,8 +71,16 @@ export class EmployeeDetailComponent implements OnInit {
   savingPriorEmployment = signal(false);
   priorEmploymentForm = { companyName: '', jobTitle: '', startDate: '', endDate: '' };
 
+  readonly documentCategoryOptions = DOCUMENT_CATEGORY_OPTIONS;
+  documents = signal<EmployeeDocumentEntry[]>([]);
+  uploadCategory = 'Other';
+  uploading = signal(false);
+  downloadingId = signal<string | null>(null);
+  deletingDocumentId = signal<string | null>(null);
+  documentError = signal('');
+
   async ngOnInit(): Promise<void> {
-    const [employee, attendance, leave, balance, salaryStructure, pfProfile, jobHistory, priorEmployment] = await Promise.all([
+    const [employee, attendance, leave, balance, salaryStructure, pfProfile, jobHistory, priorEmployment, documents] = await Promise.all([
       this.employeeService.getById(this.employeeId),
       this.attendanceAdminService.getForEmployee(this.employeeId),
       this.leaveAdminService.getForEmployee(this.employeeId),
@@ -72,6 +89,7 @@ export class EmployeeDetailComponent implements OnInit {
       this.pfProfileService.getByEmployeeId(this.employeeId),
       this.employeeService.getJobHistory(this.employeeId),
       this.employeeService.getPriorEmployment(this.employeeId),
+      this.employeeService.getDocuments(this.employeeId),
     ]);
 
     this.employee.set(employee);
@@ -82,6 +100,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.pfProfile.set(pfProfile);
     this.jobHistory.set(jobHistory);
     this.priorEmployment.set(priorEmployment);
+    this.documents.set(documents);
 
     if (employee.managerId) {
       this.manager.set(await this.employeeService.getById(employee.managerId));
@@ -124,6 +143,55 @@ export class EmployeeDetailComponent implements OnInit {
     } finally {
       this.offboarding.set(false);
     }
+  }
+
+  async onFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.documentError.set('');
+    this.uploading.set(true);
+    try {
+      await this.employeeService.uploadDocument(this.employeeId, file, this.uploadCategory);
+      this.documents.set(await this.employeeService.getDocuments(this.employeeId));
+      this.toast.success('Document uploaded.');
+    } catch {
+      this.documentError.set('Could not upload that file — check it is a PDF, image, or Word document under 10 MB.');
+    } finally {
+      this.uploading.set(false);
+      input.value = '';
+    }
+  }
+
+  async downloadDocument(document: EmployeeDocumentEntry): Promise<void> {
+    this.downloadingId.set(document.id);
+    try {
+      await this.employeeService.downloadDocument(this.employeeId, document);
+    } catch {
+      this.toast.error('Could not download this document.');
+    } finally {
+      this.downloadingId.set(null);
+    }
+  }
+
+  async deleteDocument(document: EmployeeDocumentEntry): Promise<void> {
+    this.deletingDocumentId.set(document.id);
+    try {
+      await this.employeeService.deleteDocument(this.employeeId, document.id);
+      this.documents.update((list) => list.filter((d) => d.id !== document.id));
+      this.toast.success('Document deleted.');
+    } catch {
+      this.toast.error('Could not delete this document.');
+    } finally {
+      this.deletingDocumentId.set(null);
+    }
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   initials(employee: Employee): string {

@@ -75,6 +75,15 @@ export interface AddPriorEmploymentRequest {
   endDate: string | null;
 }
 
+export interface EmployeeDocumentEntry {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  category: string;
+  uploadedAt: string;
+}
+
 export interface CreateEmployeeRequest {
   firstName: string;
   lastName: string;
@@ -140,5 +149,32 @@ export class EmployeeService {
 
   addPriorEmployment(id: string, request: AddPriorEmploymentRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/prior-employment`, request));
+  }
+
+  getDocuments(id: string): Promise<EmployeeDocumentEntry[]> {
+    return firstValueFrom(this.http.get<EmployeeDocumentEntry[]>(`${this.baseUrl}/${id}/documents`));
+  }
+
+  uploadDocument(id: string, file: File, category: string): Promise<string> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('category', category);
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/documents`, form));
+  }
+
+  async downloadDocument(id: string, document: EmployeeDocumentEntry): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/${id}/documents/${document.id}/download`, { responseType: 'blob' })
+    );
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = document.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  deleteDocument(id: string, documentId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/documents/${documentId}`));
   }
 }

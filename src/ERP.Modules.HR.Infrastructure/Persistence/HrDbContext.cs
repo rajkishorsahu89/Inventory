@@ -4,6 +4,7 @@ using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
+using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
@@ -31,6 +32,7 @@ public class HrDbContext : DbContext
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<EmployeeJobHistory> EmployeeJobHistoryEntries => Set<EmployeeJobHistory>();
     public DbSet<PriorEmployment> PriorEmploymentEntries => Set<PriorEmployment>();
+    public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,5 +55,6 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Branch>().HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeJobHistory>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<PriorEmployment>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeDocument>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
     }
 }

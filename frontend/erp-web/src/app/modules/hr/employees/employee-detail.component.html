@@ -171,6 +171,78 @@
 
         <app-card>
           <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Documents</h2>
+              <div class="flex items-center gap-2">
+                <select
+                  [(ngModel)]="uploadCategory"
+                  name="uploadCategory"
+                  class="rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-primary"
+                >
+                  @for (option of documentCategoryOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+                <label
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+                >
+                  <app-icon name="paperclip" [size]="3.5" />
+                  {{ uploading() ? 'Uploading…' : 'Upload' }}
+                  <input type="file" class="hidden" [disabled]="uploading()" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+                </label>
+              </div>
+            </div>
+
+            @if (documentError()) {
+              <p class="mb-3 text-sm text-danger">{{ documentError() }}</p>
+            }
+
+            @if (documents().length === 0) {
+              <app-empty-state icon="paperclip" title="No documents uploaded" description="ID proofs, contracts, resumes, and certificates go here." />
+            } @else {
+              <div class="space-y-2">
+                @for (document of documents(); track document.id) {
+                  <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                        <app-icon name="file-text" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ document.fileName }}</p>
+                        <p class="text-xs text-fg-muted">
+                          {{ document.category }} · {{ formatFileSize(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}
+                        </p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button
+                        type="button"
+                        [disabled]="downloadingId() === document.id"
+                        (click)="downloadDocument(document)"
+                        class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                        aria-label="Download"
+                      >
+                        <app-icon name="download" [size]="4" />
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="deletingDocumentId() === document.id"
+                        (click)="deleteDocument(document)"
+                        class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                        aria-label="Delete"
+                      >
+                        <app-icon name="trash" [size]="4" />
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent leave</h2>
             @if (leave().length === 0) {
               <app-empty-state icon="calendar" title="No leave requests" />

@@ -1,5 +1,6 @@
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
+using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
 using ERP.Modules.HR.Application.Employees.JobHistory;
@@ -105,6 +106,48 @@ public class EmployeesController : ControllerBase
         => Ok(await _mediator.Send(
             new AddPriorEmploymentCommand(id, body.CompanyName, body.JobTitle, body.StartDate, body.EndDate),
             cancellationToken));
+
+    [HttpGet("{id:guid}/documents")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDocumentDto>>> GetDocuments(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetEmployeeDocumentsQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/documents")]
+    [RequirePermission("Employee.Update")]
+    [RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<ActionResult<Guid>> UploadDocument(Guid id, [FromForm] UploadDocumentForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+
+        await using var stream = form.File.OpenReadStream();
+        var documentId = await _mediator.Send(
+            new UploadEmployeeDocumentCommand(id, form.File.FileName, form.File.ContentType, form.File.Length, form.Category, stream),
+            cancellationToken);
+        return Ok(documentId);
+    }
+
+    [HttpGet("{id:guid}/documents/{documentId:guid}/download")]
+    [RequirePermission("Employee.View")]
+    public async Task<IActionResult> DownloadDocument(Guid id, Guid documentId, CancellationToken cancellationToken)
+    {
+        var download = await _mediator.Send(new DownloadEmployeeDocumentQuery(id, documentId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, download.ContentType, download.FileName);
+    }
+
+    [HttpDelete("{id:guid}/documents/{documentId:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> DeleteDocument(Guid id, Guid documentId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteEmployeeDocumentCommand(id, documentId), cancellationToken);
+        return NoContent();
+    }
+}
+
+public class UploadDocumentForm
+{
+    public IFormFile? File { get; set; }
+    public string Category { get; set; } = "Other";
 }
 
 public record LinkEmployeeUserRequest(Guid UserId);
