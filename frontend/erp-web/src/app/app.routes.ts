@@ -21,6 +21,14 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
   },
   {
+    path: 'careers/:orgId',
+    loadComponent: () => import('./modules/careers/careers.component').then((m) => m.CareersComponent),
+  },
+  {
+    path: 'careers/:orgId/postings/:postingId',
+    loadComponent: () => import('./modules/careers/career-apply.component').then((m) => m.CareerApplyComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],

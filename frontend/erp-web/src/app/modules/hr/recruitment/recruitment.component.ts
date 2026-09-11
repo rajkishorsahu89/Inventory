@@ -12,6 +12,7 @@ import { SelectComponent, SelectOption } from '../../../shared/components/select
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Department, DepartmentService } from '../departments/department.service';
 import { Designation, DesignationService } from '../designations/designation.service';
@@ -40,6 +41,7 @@ export class RecruitmentComponent implements OnInit {
   private readonly departmentService = inject(DepartmentService);
   private readonly designationService = inject(DesignationService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   readonly employmentTypeOptions = EMPLOYMENT_TYPE_OPTIONS;
 

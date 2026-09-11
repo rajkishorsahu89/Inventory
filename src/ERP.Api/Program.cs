@@ -130,6 +130,7 @@ app.MapLoginEndpoint(); // real credential login for any user created via signup
 app.MapAdminAuthEndpoint(); // real credential login for platform staff (§10.2), issued under the AdminAuth scheme
 app.MapPasswordResetEndpoint(); // self-service "forgot password" for customer-org users, via emailed link
 app.MapAdminPasswordResetEndpoint(); // same, for platform staff
+app.MapPublicCareersEndpoint(); // public, unauthenticated per-org careers page and job application
 
 if (app.Environment.IsDevelopment())
 {

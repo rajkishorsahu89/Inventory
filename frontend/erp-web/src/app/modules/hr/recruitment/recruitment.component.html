@@ -1,5 +1,13 @@
 <div class="max-w-5xl">
   <app-page-header title="Recruitment" subtitle="Job postings, candidates, and the hiring pipeline.">
+    <a
+      [routerLink]="['/careers', auth.organisationId()]"
+      target="_blank"
+      class="inline-flex items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+    >
+      <app-icon name="arrow-right" [size]="3.5" class="-rotate-45" />
+      View public careers page
+    </a>
     @if (activeTab() === 'postings' && !addingPosting()) {
       <app-button (click)="addingPosting.set(true)"><app-icon name="plus" [size]="3.5" />New posting</app-button>
     }

@@ -1,0 +1,81 @@
+<div class="min-h-screen bg-bg">
+  <div class="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+    @if (loading()) {
+      <app-card><app-skeleton [rows]="6" /></app-card>
+    } @else if (notFound()) {
+      <app-empty-state icon="briefcase" title="Position not found" description="This role may have closed, or the link is out of date.">
+        <app-button variant="secondary" [routerLink]="['/careers', organisationId]">Back to open positions</app-button>
+      </app-empty-state>
+    } @else if (posting(); as posting) {
+      <a [routerLink]="['/careers', organisationId]" class="mb-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+        <app-icon name="chevron-left" [size]="3.5" />
+        All open positions at {{ organisationName() }}
+      </a>
+
+      <app-card class="mb-6">
+        <div class="p-6">
+          <h1 class="text-2xl font-bold tracking-tight text-fg">{{ posting.title }}</h1>
+          <p class="mt-1.5 text-sm text-fg-muted">
+            {{ posting.departmentName ?? 'General' }} · {{ posting.employmentType | humanizeStatus }}
+            @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
+          </p>
+          @if (posting.description) {
+            <p class="mt-5 whitespace-pre-wrap text-sm leading-relaxed text-fg">{{ posting.description }}</p>
+          }
+        </div>
+      </app-card>
+
+      <app-card>
+        <div class="p-6">
+          @if (submitted()) {
+            <app-empty-state icon="check-circle" title="Application submitted" [description]="'Thanks for applying to ' + posting.title + ' at ' + organisationName() + '. We will be in touch if there is a match.'" />
+          } @else {
+            <h2 class="mb-4 text-lg font-semibold text-fg">Apply for this role</h2>
+
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
+                <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
+              </div>
+              <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
+              <app-input label="Phone" [(ngModel)]="form.phone" name="phone" placeholder="Optional" />
+
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-medium text-fg">
+                  Resume <span class="text-danger">*</span>
+                </span>
+                <label
+                  class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-6 text-sm text-fg-muted transition-colors duration-150 hover:border-primary hover:bg-surface-hover"
+                >
+                  <app-icon name="paperclip" [size]="4" />
+                  {{ resumeFile()?.name ?? 'Choose a PDF or Word document (max 10 MB)' }}
+                  <input type="file" class="hidden" (change)="onResumeSelected($event)" accept=".pdf,.doc,.docx" />
+                </label>
+              </label>
+
+              @if (error()) {
+                <p class="text-sm text-danger">{{ error() }}</p>
+              }
+
+              <app-button
+                class="block w-full"
+                [loading]="submitting()"
+                [disabled]="!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !resumeFile()"
+                (click)="submit()"
+              >
+                <span class="block w-full text-center">Submit application</span>
+              </app-button>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+
+    <div class="mt-16 flex justify-center">
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-xs text-fg-subtle hover:text-fg-muted">
+        Powered by
+        <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
+      </a>
+    </div>
+  </div>
+</div>

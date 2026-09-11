@@ -1,0 +1,46 @@
+<div class="min-h-screen bg-bg">
+  <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+    @if (loading()) {
+      <app-card><app-skeleton [rows]="5" /></app-card>
+    } @else if (notFound()) {
+      <app-empty-state icon="briefcase" title="Careers page not found" description="This link may be out of date, or the page is no longer available." />
+    } @else if (page(); as page) {
+      <div class="mb-10 text-center">
+        <p class="text-sm font-semibold uppercase tracking-wide text-primary">Careers at {{ page.organisationName }}</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-fg">Open positions</h1>
+        <p class="mt-2 text-fg-muted">
+          {{ page.postings.length }} open {{ page.postings.length === 1 ? 'position' : 'positions' }} right now.
+        </p>
+      </div>
+
+      @if (page.postings.length === 0) {
+        <app-empty-state icon="briefcase" title="No open positions right now" description="Check back soon — new roles are posted here as they open." />
+      } @else {
+        <div class="space-y-3">
+          @for (posting of page.postings; track posting.id) {
+            <a
+              [routerLink]="['/careers', organisationId, 'postings', posting.id]"
+              class="group flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]"
+            >
+              <div class="min-w-0">
+                <p class="text-base font-semibold text-fg">{{ posting.title }}</p>
+                <p class="mt-1 text-sm text-fg-muted">
+                  {{ posting.departmentName ?? 'General' }} · {{ posting.employmentType | humanizeStatus }}
+                  @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
+                </p>
+              </div>
+              <app-icon name="arrow-right" [size]="4.5" class="shrink-0 text-fg-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
+            </a>
+          }
+        </div>
+      }
+    }
+
+    <div class="mt-16 flex justify-center">
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-xs text-fg-subtle hover:text-fg-muted">
+        Powered by
+        <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
+      </a>
+    </div>
+  </div>
+</div>
