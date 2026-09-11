@@ -107,6 +107,15 @@ export const MODULE_TONE_CLASSES: Record<ModuleTone, string> = {
   warning: 'bg-warning',
 };
 
+// Tinted (bg + text) variant for tiles that put the tone on an icon chip
+// rather than filling the whole shape — softer, matches the Desktop cards.
+export const MODULE_TONE_TINT_CLASSES: Record<ModuleTone, string> = {
+  primary: 'bg-primary-bg text-primary',
+  accent: 'bg-accent-bg text-accent',
+  success: 'bg-success-bg text-success',
+  warning: 'bg-warning-bg text-warning',
+};
+
 export function findModuleForUrl(url: string): ModuleDef | null {
   return (
     [...MODULES, ORGANIZATION_SECTION].find((m) => m.navItems.some((item) => url.startsWith(item.routerLink))) ?? null

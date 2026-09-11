@@ -73,7 +73,7 @@ export class AuthComponent {
         email: this.form.email,
         password: this.form.password,
       });
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/desktop']);
     } catch {
       this.error.set('Something went wrong creating your organisation — check the details and try again.');
     } finally {
@@ -94,7 +94,7 @@ export class AuthComponent {
         this.mfaStep.set(true);
         return;
       }
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/desktop']);
     } catch {
       this.loginError.set(this.mfaStep() ? 'Invalid authentication code.' : 'Invalid email or password.');
     } finally {

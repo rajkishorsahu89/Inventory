@@ -56,9 +56,9 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.switcherOpen.set(false);
   }
 
-  goHome(): void {
+  goToDesktop(): void {
     this.closeSwitcher();
-    this.router.navigate(['/dashboard']);
+    this.router.navigate(['/desktop']);
   }
 
   goToModule(module: ModuleDef): void {

@@ -25,10 +25,10 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'desktop' },
       {
-        path: 'dashboard',
-        loadComponent: () => import('./pages/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+        path: 'desktop',
+        loadComponent: () => import('./pages/desktop/desktop.component').then((m) => m.DesktopComponent),
       },
       {
         path: 'hr/employees',
