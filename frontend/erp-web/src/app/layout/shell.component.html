@@ -5,7 +5,7 @@
         <button
           type="button"
           (click)="toggleSwitcher()"
-          class="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left hover:bg-surface-hover"
+          class="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-surface-hover"
         >
           <div [class]="moduleIconClasses(module)">
             <app-icon [name]="module.icon" [size]="4.5" />
@@ -20,11 +20,11 @@
         @if (switcherOpen()) {
           <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
 
-          <div class="absolute left-3 right-3 z-50 mt-1.5 rounded-xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
+          <div class="absolute left-3 right-3 z-50 mt-1.5 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
             <button
               type="button"
               (click)="goHome()"
-              class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-fg hover:bg-surface-hover"
+              class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-hover"
             >
               <app-icon name="home" [size]="4" class="shrink-0 text-fg-muted" />
               Home
@@ -32,7 +32,7 @@
             <button
               type="button"
               (click)="logout()"
-              class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-fg hover:bg-surface-hover"
+              class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-hover"
             >
               <app-icon name="logout" [size]="4" class="shrink-0 text-fg-muted" />
               Sign out
@@ -40,17 +40,17 @@
 
             <div class="my-1 h-px bg-border"></div>
 
-            <p class="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Switch module</p>
+            <p class="px-4 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Switch module</p>
 
             @for (m of entitledModules.modules(); track m.code) {
               <button
                 type="button"
                 (click)="goToModule(m)"
-                class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 hover:bg-surface-hover"
                 [class.text-primary]="module.code === m.code"
                 [class.text-fg]="module.code !== m.code"
               >
-                <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-md text-white ' + toneClasses[m.tone]">
+                <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-lg text-white ' + toneClasses[m.tone]">
                   <app-icon [name]="m.icon" [size]="3.5" />
                 </div>
                 {{ m.title }}
@@ -62,11 +62,11 @@
             <button
               type="button"
               (click)="goToOrganization()"
-              class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-surface-hover"
+              class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 hover:bg-surface-hover"
               [class.text-primary]="module.code === organizationSection.code"
               [class.text-fg]="module.code !== organizationSection.code"
             >
-              <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-md text-white ' + toneClasses[organizationSection.tone]">
+              <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-lg text-white ' + toneClasses[organizationSection.tone]">
                 <app-icon [name]="organizationSection.icon" [size]="3.5" />
               </div>
               {{ organizationSection.title }}
@@ -79,8 +79,8 @@
         @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
-            routerLinkActive="bg-surface-hover text-fg font-medium"
-            class="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            routerLinkActive="bg-primary/8 text-primary font-semibold before:opacity-100"
+            class="relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-fg-muted transition-colors duration-150 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:bg-surface-hover hover:text-fg"
           >
             <app-icon [name]="item.icon" />
             {{ item.label }}
@@ -91,7 +91,7 @@
   }
 
   <div class="flex flex-1 flex-col overflow-hidden">
-    <header class="flex h-16 items-center justify-end gap-3 border-b border-border bg-surface px-6">
+    <header class="flex h-16 shrink-0 items-center justify-end gap-3 border-b border-border bg-surface/90 px-6 shadow-[var(--shadow-xs)] backdrop-blur-sm">
       <div class="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5">
         <app-icon name="building" [size]="3.5" class="text-fg-muted" />
         <span class="max-w-[14rem] truncate text-xs font-medium text-fg">{{ auth.organisationName() }}</span>
@@ -100,7 +100,7 @@
       <button
         type="button"
         (click)="theme.toggle()"
-        class="flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+        class="flex size-9 items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
         [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
       >
         <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
@@ -110,9 +110,9 @@
         <button
           type="button"
           (click)="toggleProfileMenu()"
-          class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 hover:bg-surface-hover"
+          class="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 transition-colors duration-150 hover:bg-surface-hover"
         >
-          <span class="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-white">
+          <span class="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-white shadow-[var(--shadow-xs)]">
             <app-icon name="user-circle" [size]="4.5" />
           </span>
           <app-icon name="chevron-down" [size]="3.5" class="text-fg-muted transition-transform" [class.rotate-180]="profileMenuOpen()" />
@@ -121,10 +121,10 @@
         @if (profileMenuOpen()) {
           <div class="fixed inset-0 z-40" (click)="closeProfileMenu()"></div>
 
-          <div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
-            <div class="px-3.5 py-2.5">
+          <div class="absolute right-0 z-50 mt-2 w-64 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
+            <div class="px-4 py-2.5">
               <p class="text-xs text-fg-muted">Signed in to</p>
-              <p class="truncate text-sm font-medium text-fg">{{ auth.organisationName() }}</p>
+              <p class="truncate text-sm font-semibold text-fg">{{ auth.organisationName() }}</p>
             </div>
 
             <div class="my-1 h-px bg-border"></div>
@@ -132,7 +132,7 @@
             <button
               type="button"
               (click)="openSettings()"
-              class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-fg hover:bg-surface-hover"
+              class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-hover"
             >
               <app-icon name="settings" [size]="4" class="text-fg-muted" />
               Profile settings
@@ -143,7 +143,7 @@
             <button
               type="button"
               (click)="logout()"
-              class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-danger hover:bg-danger-bg"
+              class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger transition-colors duration-150 hover:bg-danger-bg"
             >
               <app-icon name="logout" [size]="4" />
               Sign out

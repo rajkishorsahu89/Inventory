@@ -1,21 +1,22 @@
 <div class="grid min-h-screen lg:grid-cols-2">
   <!-- Branding panel — keeps its own color identity in both themes -->
   <div class="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-primary to-violet-800 lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:24px_24px]"></div>
     <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
     <div class="pointer-events-none absolute bottom-0 right-0 size-[28rem] rounded-full bg-violet-400/20 blur-3xl"></div>
 
     <div class="relative flex items-center gap-2.5">
-      <div class="flex size-9 items-center justify-center rounded-xl bg-white/15 text-lg font-bold text-white backdrop-blur">
+      <div class="flex size-9 items-center justify-center rounded-xl bg-white/15 text-lg font-bold text-white shadow-lg backdrop-blur">
         E
       </div>
       <span class="text-lg font-semibold text-white">AdvancedERP</span>
     </div>
 
     <div class="relative max-w-md">
-      <h1 class="text-3xl font-semibold leading-tight text-white">
+      <h1 class="text-4xl font-bold leading-[1.15] tracking-tight text-white">
         One platform.<br />Every module you need.
       </h1>
-      <p class="mt-4 text-sm leading-relaxed text-white/70">
+      <p class="mt-4 text-[15px] leading-relaxed text-white/70">
         A composable ERP — start with HR, add Payroll, Finance, and more as you grow.
         Every module is entitlement-checked, so you only pay for what's switched on.
       </p>
@@ -23,7 +24,7 @@
       <ul class="mt-8 space-y-3">
         @for (item of features; track item) {
           <li class="flex items-center gap-3 text-sm text-white/90">
-            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs">✓</span>
+            <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs backdrop-blur">✓</span>
             {{ item }}
           </li>
         }
@@ -38,17 +39,13 @@
     <button
       type="button"
       (click)="theme.toggle()"
-      class="fixed right-4 top-4 flex size-9 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover"
+      class="fixed right-4 top-4 z-10 flex size-9 items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
       [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
     >
-      @if (theme.theme() === 'dark') {
-        ☀️
-      } @else {
-        🌙
-      }
+      <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="4.5" />
     </button>
 
-    <div class="w-full max-w-sm">
+    <div class="w-full max-w-sm animate-fade-in-up rounded-3xl border border-border/70 bg-surface p-8 shadow-[var(--shadow-card)]">
       <div class="mb-8 flex items-center gap-2.5 lg:hidden">
         <div class="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-fg">
           E
@@ -56,11 +53,11 @@
         <span class="text-base font-semibold text-fg">AdvancedERP</span>
       </div>
 
-      <div class="mb-6 inline-flex rounded-lg bg-surface-hover p-1">
+      <div class="mb-6 inline-flex rounded-xl bg-surface-hover p-1">
         <button
           type="button"
           (click)="selectTab('signup')"
-          class="rounded-md px-4 py-1.5 text-sm font-medium transition-colors"
+          class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
           [class.bg-surface]="activeTab() === 'signup'"
           [class.text-fg]="activeTab() === 'signup'"
           [class.shadow-sm]="activeTab() === 'signup'"
@@ -71,7 +68,7 @@
         <button
           type="button"
           (click)="selectTab('login')"
-          class="rounded-md px-4 py-1.5 text-sm font-medium transition-colors"
+          class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
           [class.bg-surface]="activeTab() === 'login'"
           [class.text-fg]="activeTab() === 'login'"
           [class.shadow-sm]="activeTab() === 'login'"
@@ -159,7 +156,7 @@
             <button
               type="button"
               (click)="attemptSso('Microsoft')"
-              class="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm font-medium text-fg hover:bg-surface-hover"
+              class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium text-fg transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-[var(--shadow-xs)]"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <rect x="0" y="0" width="7" height="7" fill="#F25022" />
@@ -172,7 +169,7 @@
             <button
               type="button"
               (click)="attemptSso('Google')"
-              class="flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm font-medium text-fg hover:bg-surface-hover"
+              class="flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm font-medium text-fg transition-all duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-[var(--shadow-xs)]"
             >
               <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
                 <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" />

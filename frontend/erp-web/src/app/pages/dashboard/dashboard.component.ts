@@ -91,6 +91,6 @@ export class DashboardComponent implements OnInit {
   }
 
   tileClasses(module: ModuleDef): string {
-    return `flex size-14 items-center justify-center rounded-2xl text-white shadow-sm transition-transform group-hover:scale-105 ${this.toneClasses[module.tone]}`;
+    return `flex size-14 items-center justify-center rounded-2xl text-white shadow-[var(--shadow-button)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 ${this.toneClasses[module.tone]}`;
   }
 }

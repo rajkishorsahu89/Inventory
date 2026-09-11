@@ -8,11 +8,11 @@ export type StatTone = 'primary' | 'accent' | 'success' | 'warning';
   standalone: true,
   imports: [IconComponent],
   template: `
-    <div class="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+    <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
       <div class="flex items-start justify-between">
         <div>
           <p class="text-sm text-fg-muted">{{ label() }}</p>
-          <p class="mt-1.5 text-2xl font-semibold tracking-tight text-fg">{{ value() }}</p>
+          <p class="mt-1.5 text-2xl font-bold tracking-tight text-fg">{{ value() }}</p>
           @if (hint()) {
             <p class="mt-1 text-xs text-fg-subtle">{{ hint() }}</p>
           }
@@ -39,6 +39,6 @@ export class StatCardComponent {
   };
 
   iconWrapClasses(): string {
-    return `flex size-9 shrink-0 items-center justify-center rounded-lg ${this.tones[this.tone()]}`;
+    return `flex size-10 shrink-0 items-center justify-center rounded-xl ${this.tones[this.tone()]}`;
   }
 }

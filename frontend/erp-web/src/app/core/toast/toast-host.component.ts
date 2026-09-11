@@ -16,7 +16,7 @@ const TONE_CLASSES: Record<ToastTone, string> = {
     <div class="pointer-events-none fixed right-4 top-4 z-[100] flex flex-col gap-2">
       @for (toast of toastService.toasts(); track toast.id) {
         <div
-          [class]="'animate-toast-in pointer-events-auto flex items-center gap-2.5 rounded-lg border px-4 py-2.5 text-sm font-medium shadow-[var(--shadow-raised)] ' + toneClass(toast.tone)"
+          [class]="'animate-toast-in pointer-events-auto flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-[var(--shadow-raised)] ' + toneClass(toast.tone)"
         >
           @if (toast.tone === 'success') {
             <app-icon name="check-circle" [size]="4" />
