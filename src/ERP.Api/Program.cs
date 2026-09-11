@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using ERP.Api;
 using ERP.Api.Middleware;
+using ERP.BuildingBlocks.Behaviors;
 using ERP.Infrastructure;
 using ERP.Modules.Benefits.Infrastructure;
 using ERP.Modules.Crm.Infrastructure;
@@ -11,6 +12,7 @@ using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
 using ERP.Modules.Tax.Infrastructure;
 using ERP.Platform;
+using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -106,6 +108,12 @@ builder.Services.AddCors(options =>
 
 // Cross-cutting infrastructure (tenant resolution, §4) + module registrations.
 // ERP.Api stays a composition root — no business logic lives here (§6.1).
+// Registered once, globally — MediatR is a single shared pipeline across every
+// module regardless of which module's AddMediatR call registered a given
+// handler, so this makes every module's FluentValidation validators actually run
+// instead of just sitting in DI unused.
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
 builder.Services.AddErpInfrastructure();
 builder.Services.AddPlatform(builder.Configuration);
 builder.Services.AddPlatformAdminModule();
