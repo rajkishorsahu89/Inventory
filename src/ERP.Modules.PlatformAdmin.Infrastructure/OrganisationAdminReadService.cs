@@ -13,15 +13,33 @@ public class OrganisationAdminReadService : IOrganisationAdminReadService
         _db = db;
     }
 
-    public async Task<IReadOnlyList<OrganisationSummaryDto>> ListOrganisations(CancellationToken cancellationToken)
-        => await _db.Organisations
-            .AsNoTracking()
+    public async Task<PagedResult<OrganisationSummaryDto>> ListOrganisations(string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = _db.Organisations.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalized = search.Trim();
+            query = query.Where(o => o.Name.Contains(normalized));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(o => o.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(o => new OrganisationSummaryDto(
                 o.Id,
                 o.Name,
                 o.CreatedAt,
                 _db.OrganisationModules.Count(m => m.OrganisationId == o.Id && m.IsActive)))
             .ToListAsync(cancellationToken);
+
+        return new PagedResult<OrganisationSummaryDto>(items, totalCount, page, pageSize);
+    }
 
     public async Task<IReadOnlyList<ModuleEntitlementDto>> GetEntitlements(Guid organisationId, CancellationToken cancellationToken)
         => await _db.OrganisationModules

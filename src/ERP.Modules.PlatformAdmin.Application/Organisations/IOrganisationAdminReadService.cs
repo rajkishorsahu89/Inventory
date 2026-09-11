@@ -6,6 +6,8 @@ namespace ERP.Modules.PlatformAdmin.Application.Organisations;
 // tenant registry, so filtering them by "current tenant" would be circular).
 public interface IOrganisationAdminReadService
 {
-    Task<IReadOnlyList<OrganisationSummaryDto>> ListOrganisations(CancellationToken cancellationToken);
+    // Search matches on organisation name only (case-insensitive substring) — the
+    // only field the admin list currently shows enough of to search by.
+    Task<PagedResult<OrganisationSummaryDto>> ListOrganisations(string? search, int page, int pageSize, CancellationToken cancellationToken);
     Task<IReadOnlyList<ModuleEntitlementDto>> GetEntitlements(Guid organisationId, CancellationToken cancellationToken);
 }

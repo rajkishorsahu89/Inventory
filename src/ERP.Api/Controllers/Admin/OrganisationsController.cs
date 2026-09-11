@@ -31,8 +31,9 @@ public class OrganisationsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<OrganisationSummaryDto>>> List(CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new ListOrganisationsQuery(), cancellationToken));
+    public async Task<ActionResult<PagedResult<OrganisationSummaryDto>>> List(
+        string? search, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+        => Ok(await _mediator.Send(new ListOrganisationsQuery(search, page, pageSize), cancellationToken));
 
     [HttpGet("{id:guid}/modules")]
     public async Task<ActionResult<IReadOnlyList<ModuleEntitlementDto>>> GetEntitlements(Guid id, CancellationToken cancellationToken)

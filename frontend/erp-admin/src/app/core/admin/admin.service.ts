@@ -10,6 +10,13 @@ export interface OrganisationSummary {
   activeModuleCount: number;
 }
 
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface ModuleEntitlement {
   moduleCode: string;
   isActive: boolean;
@@ -43,8 +50,13 @@ export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/admin`;
 
-  listOrganisations(): Promise<OrganisationSummary[]> {
-    return firstValueFrom(this.http.get<OrganisationSummary[]>(`${this.baseUrl}/organisations`));
+  listOrganisations(search: string, page: number, pageSize: number): Promise<PagedResult<OrganisationSummary>> {
+    const params: Record<string, string> = { page: String(page), pageSize: String(pageSize) };
+    if (search.trim()) {
+      params['search'] = search.trim();
+    }
+    const query = new URLSearchParams(params).toString();
+    return firstValueFrom(this.http.get<PagedResult<OrganisationSummary>>(`${this.baseUrl}/organisations?${query}`));
   }
 
   getEntitlements(organisationId: string): Promise<ModuleEntitlement[]> {

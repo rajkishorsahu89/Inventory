@@ -1,9 +1,21 @@
 <h1 class="mb-4 text-lg font-semibold text-fg">Organisations</h1>
 
+<div class="mb-4">
+  <input
+    type="search"
+    [(ngModel)]="searchTerm"
+    (ngModelChange)="onSearchChange()"
+    placeholder="Search by name…"
+    class="w-72 rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+  />
+</div>
+
 @if (loading()) {
   <p class="text-sm text-fg-muted">Loading…</p>
 } @else if (organisations().length === 0) {
-  <p class="text-sm text-fg-muted">No organisations yet.</p>
+  <p class="text-sm text-fg-muted">
+    {{ searchTerm.trim() ? 'No organisations match "' + searchTerm.trim() + '".' : 'No organisations yet.' }}
+  </p>
 } @else {
   <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
     <table class="w-full text-left text-sm">
@@ -28,5 +40,30 @@
         }
       </tbody>
     </table>
+  </div>
+
+  <div class="mt-4 flex items-center justify-between text-sm text-fg-muted">
+    <span>{{ totalCount() }} organisation{{ totalCount() === 1 ? '' : 's' }}</span>
+    @if (totalPages() > 1) {
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          [disabled]="page() === 1"
+          (click)="goToPage(page() - 1)"
+          class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <span>Page {{ page() }} of {{ totalPages() }}</span>
+        <button
+          type="button"
+          [disabled]="page() === totalPages()"
+          (click)="goToPage(page() + 1)"
+          class="rounded-md border border-border-strong px-2.5 py-1 text-xs font-medium text-fg hover:bg-surface-hover disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    }
   </div>
 }
