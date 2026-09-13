@@ -25,8 +25,10 @@
                 "input": "public"
               }
             ],
+            "allowedCommonJsDependencies": ["jszip"],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "node_modules/@richhtmleditor/themes/src/richhtmleditor.css"
             ]
           },
           "configurations": {
@@ -34,7 +36,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "550kB",
                   "maximumError": "1MB"
                 },
                 {

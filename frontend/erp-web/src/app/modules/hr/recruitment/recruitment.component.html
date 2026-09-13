@@ -61,12 +61,13 @@
             <app-input label="Open positions" type="number" [(ngModel)]="postingForm.positionsCount" name="positionsCount" />
             <label class="col-span-2 block">
               <span class="mb-1.5 block text-sm font-medium text-fg">Description</span>
-              <textarea
+              <richhtmleditor
                 [(ngModel)]="postingForm.description"
                 name="description"
-                rows="3"
-                class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:bg-surface"
-              ></textarea>
+                [toolbar]="'standard'"
+                [dark]="theme.theme() === 'dark'"
+                class="block overflow-hidden rounded-xl border border-border"
+              />
             </label>
             <div class="col-span-2 flex justify-end gap-2">
               <app-button variant="secondary" (click)="addingPosting.set(false)">Cancel</app-button>

@@ -11,7 +11,7 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
         builder.ToTable("JobPosting");
         builder.HasKey(j => j.Id);
         builder.Property(j => j.Title).HasMaxLength(200).IsRequired();
-        builder.Property(j => j.Description).HasMaxLength(4000);
+        builder.Property(j => j.Description).HasMaxLength(20000);
         builder.Property(j => j.EmploymentType).HasConversion<string>().HasMaxLength(20);
         builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
     }

@@ -20,7 +20,7 @@
             @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
           </p>
           @if (posting.description) {
-            <p class="mt-5 whitespace-pre-wrap text-sm leading-relaxed text-fg">{{ posting.description }}</p>
+            <div class="prose prose-sm dark:prose-invert mt-5 max-w-none" [innerHTML]="posting.description"></div>
           }
         </div>
       </app-card>

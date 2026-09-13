@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { RichHtmlEditorComponent } from '@richhtmleditor/angular';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -13,6 +14,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Department, DepartmentService } from '../departments/department.service';
 import { Designation, DesignationService } from '../designations/designation.service';
@@ -32,7 +34,8 @@ const EMPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
   standalone: true,
   imports: [
     FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, RichHtmlEditorComponent,
+    SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './recruitment.component.html',
 })
@@ -42,6 +45,7 @@ export class RecruitmentComponent implements OnInit {
   private readonly designationService = inject(DesignationService);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
 
   readonly employmentTypeOptions = EMPLOYMENT_TYPE_OPTIONS;
 
