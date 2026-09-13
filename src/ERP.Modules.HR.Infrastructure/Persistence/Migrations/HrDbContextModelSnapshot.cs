@@ -613,6 +613,41 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("Candidate", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.CandidateLoginToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.HasIndex("TokenHash");
+
+                    b.ToTable("CandidateLoginToken", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")

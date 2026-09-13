@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<ICurrentUserContext, CurrentUserContext>();
+        services.AddScoped<ICurrentCandidateContext, CurrentCandidateContext>();
         return services;
     }
 }

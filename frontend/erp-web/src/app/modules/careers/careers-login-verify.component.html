@@ -1,0 +1,20 @@
+<div class="flex min-h-screen items-center justify-center bg-bg px-4">
+  <div class="w-full max-w-sm">
+    <app-card>
+      <div class="p-6 text-center">
+        @if (verifying()) {
+          <app-skeleton [rows]="3" />
+        } @else if (failed()) {
+          <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-bg text-danger">
+            <app-icon name="x-circle" [size]="6" />
+          </span>
+          <h1 class="text-lg font-semibold text-fg">Link invalid or expired</h1>
+          <p class="mt-2 text-sm text-fg-muted">This sign-in link no longer works. Request a new one below.</p>
+          <app-button class="mt-5 block w-full" [routerLink]="['/careers', organisationId, 'login']">
+            <span class="block w-full text-center">Request a new link</span>
+          </app-button>
+        }
+      </div>
+    </app-card>
+  </div>
+</div>

@@ -143,7 +143,7 @@ public static class PublicCareersEndpoint
     // has HR entitled — same "no module, no page" reasoning RequireModuleAttribute
     // applies to authenticated HR endpoints, just re-derived here since that
     // attribute itself requires a JWT claim this caller doesn't have.
-    private static async Task<string?> ResolveCareersOrgName(
+    internal static async Task<string?> ResolveCareersOrgName(
         Guid organisationId, PlatformDbContext platformDb, IEntitlementService entitlementService, CancellationToken cancellationToken)
     {
         var organisationName = await platformDb.Organisations

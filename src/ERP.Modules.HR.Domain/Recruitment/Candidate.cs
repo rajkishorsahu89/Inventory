@@ -43,6 +43,18 @@ public class Candidate : Entity
         };
     }
 
+    // Email is deliberately not updatable here — it is the candidate's login
+    // identity for the portal's magic-link flow, not just a contact field.
+    public void UpdateProfile(string firstName, string lastName, string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+            throw new DomainException("Candidate name is required.");
+
+        FirstName = firstName;
+        LastName = lastName;
+        Phone = phone;
+    }
+
     public void AttachResume(string storageKey, string fileName)
     {
         if (string.IsNullOrWhiteSpace(storageKey))

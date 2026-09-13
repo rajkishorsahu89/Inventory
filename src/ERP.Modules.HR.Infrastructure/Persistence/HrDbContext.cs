@@ -42,6 +42,7 @@ public class HrDbContext : DbContext
     public DbSet<JobPosting> JobPostings => Set<JobPosting>();
     public DbSet<Candidate> Candidates => Set<Candidate>();
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+    public DbSet<CandidateLoginToken> CandidateLoginTokens => Set<CandidateLoginToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,5 +72,6 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<JobPosting>().HasQueryFilter(j => j.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Candidate>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobApplication>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<CandidateLoginToken>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
     }
 }

@@ -14,23 +14,28 @@ public class JobApplicationReadService : IJobApplicationReadService
     }
 
     public async Task<IReadOnlyList<JobApplicationDto>> GetForJobPosting(Guid jobPostingId, CancellationToken cancellationToken)
-        => await (
-            from a in _db.JobApplications.AsNoTracking().Where(a => a.JobPostingId == jobPostingId)
-            join j in _db.JobPostings.AsNoTracking() on a.JobPostingId equals j.Id
-            join c in _db.Candidates.AsNoTracking() on a.CandidateId equals c.Id
-            orderby a.AppliedAt
-            select new JobApplicationDto(
-                a.Id,
-                a.JobPostingId,
-                j.Title,
-                a.CandidateId,
-                c.FirstName + " " + c.LastName,
-                c.Email,
-                a.Stage.ToString(),
-                a.Notes,
-                a.RejectedReason,
-                a.HiredEmployeeId,
-                a.AppliedAt,
-                a.StageUpdatedAt))
+        => await Project(_db.JobApplications.AsNoTracking().Where(a => a.JobPostingId == jobPostingId).OrderBy(a => a.AppliedAt))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<JobApplicationDto>> GetForCandidate(Guid candidateId, CancellationToken cancellationToken)
+        => await Project(_db.JobApplications.AsNoTracking().Where(a => a.CandidateId == candidateId).OrderByDescending(a => a.AppliedAt))
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<JobApplicationDto> Project(IQueryable<JobApplication> source)
+        => from a in source
+           join j in _db.JobPostings.AsNoTracking() on a.JobPostingId equals j.Id
+           join c in _db.Candidates.AsNoTracking() on a.CandidateId equals c.Id
+           select new JobApplicationDto(
+               a.Id,
+               a.JobPostingId,
+               j.Title,
+               a.CandidateId,
+               c.FirstName + " " + c.LastName,
+               c.Email,
+               a.Stage.ToString(),
+               a.Notes,
+               a.RejectedReason,
+               a.HiredEmployeeId,
+               a.AppliedAt,
+               a.StageUpdatedAt);
 }

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './layout/shell.component';
+import { candidatePortalGuard } from './modules/careers/candidate-portal.guard';
 
 export const routes: Routes = [
   {
@@ -27,6 +28,19 @@ export const routes: Routes = [
   {
     path: 'careers/:orgId/postings/:postingId',
     loadComponent: () => import('./modules/careers/career-apply.component').then((m) => m.CareerApplyComponent),
+  },
+  {
+    path: 'careers/:orgId/login',
+    loadComponent: () => import('./modules/careers/careers-login.component').then((m) => m.CareersLoginComponent),
+  },
+  {
+    path: 'careers/:orgId/login/verify',
+    loadComponent: () => import('./modules/careers/careers-login-verify.component').then((m) => m.CareersLoginVerifyComponent),
+  },
+  {
+    path: 'careers/:orgId/portal',
+    loadComponent: () => import('./modules/careers/career-portal.component').then((m) => m.CareerPortalComponent),
+    canActivate: [candidatePortalGuard],
   },
   {
     path: '',

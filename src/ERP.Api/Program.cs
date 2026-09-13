@@ -71,6 +71,29 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(adminJwt["SigningKey"]!)),
             ValidateLifetime = true
         };
+    })
+    // Third scheme, same reasoning as AdminAuth: a candidate's magic-link token
+    // (§ careers portal) is issued under its own signing key/audience, so it
+    // structurally cannot satisfy a customer-org endpoint's default [Authorize] or
+    // an admin endpoint's [Authorize(AuthenticationSchemes = "AdminAuth")], and vice
+    // versa. Candidates also carry no RolePermissions row, so RequirePermission
+    // would just always deny them anyway — but the scheme boundary is what actually
+    // enforces isolation here, not that fact.
+    .AddJwtBearer("CandidateAuth", options =>
+    {
+        options.MapInboundClaims = false;
+
+        var candidateJwt = builder.Configuration.GetSection("CandidateJwt");
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = candidateJwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = candidateJwt["Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(candidateJwt["SigningKey"]!)),
+            ValidateLifetime = true
+        };
     });
 builder.Services.AddAuthorization();
 
@@ -131,6 +154,7 @@ app.MapAdminAuthEndpoint(); // real credential login for platform staff (§10.2)
 app.MapPasswordResetEndpoint(); // self-service "forgot password" for customer-org users, via emailed link
 app.MapAdminPasswordResetEndpoint(); // same, for platform staff
 app.MapPublicCareersEndpoint(); // public, unauthenticated per-org careers page and job application
+app.MapCandidateAuthEndpoint(); // magic-link sign-in for the candidate portal (CandidateAuth scheme)
 
 if (app.Environment.IsDevelopment())
 {
