@@ -100,8 +100,8 @@
               <p class="text-sm text-danger">{{ error() }}</p>
             }
 
-            <app-button type="submit" [loading]="loading()" [disabled]="!form.organisationName.trim()" class="w-full">
-              <span class="block w-full">Create organisation</span>
+            <app-button type="submit" [loading]="loading()" [disabled]="!form.organisationName.trim()" [fullWidth]="true">
+              Create organisation
             </app-button>
 
             <p class="text-center text-xs text-fg-muted">
@@ -137,9 +137,9 @@
               type="submit"
               [loading]="loginLoading()"
               [disabled]="!loginForm.email.trim() || !loginForm.password || (mfaStep() && !mfaCode.trim())"
-              class="w-full"
+              [fullWidth]="true"
             >
-              <span class="block w-full">{{ mfaStep() ? 'Verify' : 'Sign in' }}</span>
+              {{ mfaStep() ? 'Verify' : 'Sign in' }}
             </app-button>
 
             @if (mfaStep()) {

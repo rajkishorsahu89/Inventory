@@ -18,8 +18,8 @@
 
           <div class="mt-5 space-y-4">
             <app-input label="Email" type="email" [required]="true" [(ngModel)]="email" name="email" placeholder="you@example.com" />
-            <app-button class="block w-full" [loading]="sending()" [disabled]="!email.trim()" (click)="send()">
-              <span class="block w-full text-center">Send sign-in link</span>
+            <app-button [fullWidth]="true" [loading]="sending()" [disabled]="!email.trim()" (click)="send()">
+              Send sign-in link
             </app-button>
           </div>
         }

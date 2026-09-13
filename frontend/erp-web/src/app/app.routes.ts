@@ -5,6 +5,11 @@ import { candidatePortalGuard } from './modules/careers/candidate-portal.guard';
 
 export const routes: Routes = [
   {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/landing/landing.component').then((m) => m.LandingComponent),
+  },
+  {
     path: 'signup',
     loadComponent: () => import('./pages/auth/auth.component').then((m) => m.AuthComponent),
   },

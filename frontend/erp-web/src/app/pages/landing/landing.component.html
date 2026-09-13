@@ -1,0 +1,249 @@
+<div class="bg-bg">
+  <!-- Nav -->
+  <header class="sticky top-0 z-40 border-b border-border/70 bg-surface/90 backdrop-blur-sm">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <app-brand-logo [wordmark]="true" [size]="7" />
+
+      <nav class="hidden items-center gap-8 text-sm font-medium text-fg-muted md:flex">
+        <a href="#features" class="hover:text-fg">Features</a>
+        <a href="#pricing" class="hover:text-fg">Pricing</a>
+        <a href="#testimonials" class="hover:text-fg">Customers</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="theme.toggle()"
+          class="flex size-9 items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+          [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+        >
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="4.5" />
+        </button>
+
+        @if (auth.isAuthenticated()) {
+          <app-button routerLink="/desktop">Go to Dashboard</app-button>
+        } @else {
+          <app-button variant="secondary" routerLink="/login" class="hidden sm:inline-flex">Log in</app-button>
+          <app-button routerLink="/signup">Start free trial</app-button>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.4] [background-image:radial-gradient(circle_at_20%_0%,theme(colors.primary/12%),transparent_45%),radial-gradient(circle_at_85%_10%,theme(colors.accent/12%),transparent_45%)]"></div>
+
+    <div class="relative mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 sm:py-28">
+      <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        A StackKit Labs product
+      </span>
+
+      <h1 class="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-fg sm:text-6xl">
+        One core.
+        <span class="bg-gradient-to-r from-blue-600 to-fuchsia-600 bg-clip-text text-transparent">Every department.</span>
+      </h1>
+
+      <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-fg-muted">
+        AdvancedERP is a composable ERP — start with HR, switch on Payroll, Benefits, and CRM as you grow.
+        Every module is entitlement-checked from day one, so you only pay for what's switched on.
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <app-button routerLink="/signup" size="lg">
+          Start your free trial
+          <app-icon name="arrow-right" [size]="4" />
+        </app-button>
+        <app-button variant="secondary" routerLink="/login" size="lg">Log in</app-button>
+      </div>
+      <p class="mt-4 text-sm text-fg-subtle">14 days free. No credit card required.</p>
+    </div>
+
+    <!-- Decorative module preview -->
+    <div class="relative mx-auto max-w-4xl px-4 pb-20 sm:px-6">
+      <div class="grid grid-cols-2 gap-3 rounded-3xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-raised)] sm:grid-cols-4 sm:p-6">
+        @for (module of modules; track module.code) {
+          <div class="flex flex-col items-center gap-2 rounded-2xl p-4 text-center">
+            <div [class]="'flex size-12 items-center justify-center rounded-2xl ' + tintClasses[module.tone]">
+              <app-icon [name]="module.icon" [size]="6" />
+            </div>
+            <span class="text-sm font-semibold text-fg">{{ module.title }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Stat strip -->
+  <section class="border-y border-border/70 bg-surface-hover/40">
+    <div class="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-4 py-10 text-center sm:grid-cols-4 sm:px-6">
+      <div>
+        <p class="text-3xl font-bold tracking-tight text-fg">4</p>
+        <p class="mt-1 text-sm text-fg-muted">Modules live today</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold tracking-tight text-fg">100%</p>
+        <p class="mt-1 text-sm text-fg-muted">Entitlement-checked</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold tracking-tight text-fg">14</p>
+        <p class="mt-1 text-sm text-fg-muted">Days free, no card</p>
+      </div>
+      <div>
+        <p class="text-3xl font-bold tracking-tight text-fg">0</p>
+        <p class="mt-1 text-sm text-fg-muted">Cross-tenant data leaks</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="text-3xl font-bold tracking-tight text-fg">Every module, one system</h2>
+      <p class="mt-3 text-fg-muted">Switch modules on as you need them — same login, same permissions model, same data.</p>
+    </div>
+
+    <div class="mt-12 grid gap-5 sm:grid-cols-2">
+      @for (module of modules; track module.code) {
+        <div class="rounded-2xl border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+          <div [class]="'flex size-11 items-center justify-center rounded-xl ' + tintClasses[module.tone]">
+            <app-icon [name]="module.icon" [size]="5" />
+          </div>
+          <h3 class="mt-4 text-lg font-semibold text-fg">{{ module.title }}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-fg-muted">{{ moduleDescriptions[module.code] }}</p>
+        </div>
+      }
+    </div>
+
+    <div class="mt-8 rounded-2xl border border-dashed border-border p-6 text-center">
+      <p class="text-sm font-medium text-fg-muted">
+        Coming soon:
+        @for (module of comingSoonModules; track module.title; let last = $last) {
+          {{ module.title }}{{ last ? '' : ', ' }}
+        }
+      </p>
+    </div>
+  </section>
+
+  <!-- Platform highlights -->
+  <section class="border-y border-border/70 bg-surface-hover/40">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <h2 class="text-3xl font-bold tracking-tight text-fg">Built like enterprise software, from day one</h2>
+        <p class="mt-3 text-fg-muted">Not bolted on later — the foundation every module is built on.</p>
+      </div>
+
+      <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        @for (highlight of highlights; track highlight.title) {
+          <div>
+            <div class="flex size-10 items-center justify-center rounded-xl bg-primary-bg text-primary">
+              <app-icon [name]="highlight.icon" [size]="5" />
+            </div>
+            <h3 class="mt-4 text-base font-semibold text-fg">{{ highlight.title }}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-fg-muted">{{ highlight.description }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section id="testimonials" class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="text-3xl font-bold tracking-tight text-fg">Teams switching on modules as they grow</h2>
+      <p class="mt-3 text-fg-muted">Illustrative feedback from teams like yours.</p>
+    </div>
+
+    <div class="mt-12 grid gap-5 sm:grid-cols-3">
+      @for (testimonial of testimonials; track testimonial.name) {
+        <div class="flex flex-col rounded-2xl border border-border/70 bg-surface p-6 shadow-[var(--shadow-card)]">
+          <div class="flex gap-0.5 text-warning">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+              <app-icon name="star" [size]="4" />
+            }
+          </div>
+          <p class="mt-4 flex-1 text-sm leading-relaxed text-fg">"{{ testimonial.quote }}"</p>
+          <div class="mt-5 border-t border-border pt-4">
+            <p class="text-sm font-semibold text-fg">{{ testimonial.name }}</p>
+            <p class="text-xs text-fg-muted">{{ testimonial.role }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="border-y border-border/70 bg-surface-hover/40">
+    <div class="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight text-fg">Simple, honest pricing</h2>
+      <p class="mt-3 text-fg-muted">Start free. Talk to us when you're ready to bring your whole org onto it.</p>
+
+      <div class="mx-auto mt-10 max-w-md rounded-3xl border border-border/70 bg-surface p-8 text-left shadow-[var(--shadow-raised)]">
+        <p class="text-sm font-semibold uppercase tracking-wide text-primary">Free trial</p>
+        <p class="mt-2 text-4xl font-bold tracking-tight text-fg">$0<span class="text-base font-medium text-fg-muted"> for 14 days</span></p>
+        <p class="mt-2 text-sm text-fg-muted">No credit card required to start.</p>
+
+        <ul class="mt-6 space-y-3 text-sm text-fg">
+          <li class="flex items-center gap-2.5">
+            <app-icon name="check-circle" [size]="4.5" class="shrink-0 text-success" />
+            Full access to HR, Payroll, Benefits, and CRM
+          </li>
+          <li class="flex items-center gap-2.5">
+            <app-icon name="check-circle" [size]="4.5" class="shrink-0 text-success" />
+            Unlimited employees and role-based permissions
+          </li>
+          <li class="flex items-center gap-2.5">
+            <app-icon name="check-circle" [size]="4.5" class="shrink-0 text-success" />
+            Public careers page and recruitment pipeline
+          </li>
+          <li class="flex items-center gap-2.5">
+            <app-icon name="check-circle" [size]="4.5" class="shrink-0 text-success" />
+            Employee self-service portal
+          </li>
+        </ul>
+
+        <app-button routerLink="/signup" class="mt-8" size="lg" [fullWidth]="true">Start free trial</app-button>
+        <p class="mt-4 text-center text-xs text-fg-subtle">
+          Bringing on a larger team? <a href="mailto:hello@stackkitlabs.com" class="text-primary hover:underline">Talk to us</a> about org-wide pricing.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-[#1d4ed8] via-[#6d28d9] to-[#c026d3]">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:24px_24px]"></div>
+    <div class="relative mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">Ready to run your org on one system?</h2>
+      <p class="mt-3 text-white/80">Set up your organisation in minutes. No credit card required.</p>
+      <a
+        routerLink="/signup"
+        class="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-medium text-ink shadow-[var(--shadow-button)] transition-all duration-150 ease-out hover:-translate-y-px hover:bg-white/90"
+      >
+        Start your free trial
+        <app-icon name="arrow-right" [size]="4" />
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-border/70">
+    <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
+        <app-brand-logo [wordmark]="true" [size]="7" />
+        <nav class="flex items-center gap-6 text-sm text-fg-muted">
+          <a href="#features" class="hover:text-fg">Features</a>
+          <a href="#pricing" class="hover:text-fg">Pricing</a>
+          <a routerLink="/login" class="hover:text-fg">Log in</a>
+          <a routerLink="/signup" class="hover:text-fg">Sign up</a>
+        </nav>
+      </div>
+      <div class="mt-8 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 text-xs text-fg-subtle sm:flex-row">
+        <p>© 2026 AdvancedERP. All rights reserved.</p>
+        <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 hover:text-fg-muted">
+          A StackKit Labs product
+        </a>
+      </div>
+    </div>
+  </footer>
+</div>

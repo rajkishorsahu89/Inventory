@@ -10,8 +10,8 @@
           </span>
           <h1 class="text-lg font-semibold text-fg">Link invalid or expired</h1>
           <p class="mt-2 text-sm text-fg-muted">This sign-in link no longer works. Request a new one below.</p>
-          <app-button class="mt-5 block w-full" [routerLink]="['/careers', organisationId, 'login']">
-            <span class="block w-full text-center">Request a new link</span>
+          <app-button class="mt-5" [fullWidth]="true" [routerLink]="['/careers', organisationId, 'login']">
+            Request a new link
           </app-button>
         }
       </div>

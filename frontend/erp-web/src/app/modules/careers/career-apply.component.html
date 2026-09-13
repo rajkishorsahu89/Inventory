@@ -60,12 +60,12 @@
               }
 
               <app-button
-                class="block w-full"
+                [fullWidth]="true"
                 [loading]="submitting()"
                 [disabled]="!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !resumeFile()"
                 (click)="submit()"
               >
-                <span class="block w-full text-center">Submit application</span>
+                Submit application
               </app-button>
             </div>
           }
