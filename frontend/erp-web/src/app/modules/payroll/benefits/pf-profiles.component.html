@@ -27,6 +27,7 @@
             <th class="px-5 py-3 font-medium">Voluntary PF</th>
             <th class="px-5 py-3 font-medium">Effective from</th>
             <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
         <tbody>
@@ -39,6 +40,11 @@
               <td class="px-5 py-3 text-fg-muted">{{ profile.effectiveFrom | date }}</td>
               <td class="px-5 py-3">
                 <app-badge [tone]="profile.pfApplicable ? 'success' : 'neutral'">{{ profile.pfApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-right">
+                @if (profile.pfApplicable) {
+                  <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
+                }
               </td>
             </tr>
           }

@@ -42,4 +42,8 @@ export class PfProfileService {
   enrol(request: EnrolInPfRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  optOut(employeeId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${employeeId}/opt-out`, {}));
+  }
 }

@@ -61,7 +61,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             // No salary structure configured yet — skip rather than fail the whole
             // run for one unconfigured employee (matches how real payroll runs only
             // process employees who've actually been set up for it).
-            var structure = await _salaryStructureRepository.GetByEmployeeId(employee.Id, cancellationToken);
+            var structure = await _salaryStructureRepository.GetCurrentByEmployeeId(employee.Id, cancellationToken);
             if (structure is null)
                 continue;
 

@@ -25,7 +25,7 @@ public class PfCalculationService : IPfCalculationService
 
     public async Task<PfCalculationResult> Calculate(Guid employeeId, decimal basicWage, CancellationToken cancellationToken)
     {
-        var profile = await _repository.GetByEmployeeId(employeeId, cancellationToken);
+        var profile = await _repository.GetActiveByEmployeeId(employeeId, cancellationToken);
         if (profile is null || !profile.PfApplicable)
             return new PfCalculationResult(0, 0, 0, 0);
 

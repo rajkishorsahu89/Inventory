@@ -138,8 +138,7 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .IsUnique();
+                    b.HasIndex("TenantId", "EmployeeId");
 
                     b.ToTable("SalaryStructures", "payroll");
                 });

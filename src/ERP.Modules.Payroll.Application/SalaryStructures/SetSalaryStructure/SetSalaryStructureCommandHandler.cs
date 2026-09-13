@@ -1,3 +1,4 @@
+using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using MediatR;
@@ -22,6 +23,11 @@ public class SetSalaryStructureCommandHandler : IRequestHandler<SetSalaryStructu
 
     public async Task<Guid> Handle(SetSalaryStructureCommand request, CancellationToken cancellationToken)
     {
+        // A raise/revision is a new row, not an edit — but two rows effective on
+        // the exact same date for the same employee would make "current" ambiguous.
+        if (await _repository.ExistsForEmployeeAndDate(request.EmployeeId, request.EffectiveFrom, cancellationToken))
+            throw new DomainException("A salary structure already exists for this employee effective on this date.");
+
         var structure = SalaryStructure.Create(
             _tenantContext.TenantId,
             request.EmployeeId,

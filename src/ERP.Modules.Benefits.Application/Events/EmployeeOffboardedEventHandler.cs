@@ -22,7 +22,7 @@ public class EmployeeOffboardedEventHandler : INotificationHandler<EmployeeOffbo
 
     public async Task Handle(EmployeeOffboardedEvent notification, CancellationToken cancellationToken)
     {
-        var profile = await _pfProfileRepository.GetByEmployeeId(notification.EmployeeId, cancellationToken);
+        var profile = await _pfProfileRepository.GetActiveByEmployeeId(notification.EmployeeId, cancellationToken);
         if (profile is null || !profile.PfApplicable)
             return;
 

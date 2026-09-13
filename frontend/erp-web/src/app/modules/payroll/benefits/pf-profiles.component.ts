@@ -7,6 +7,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PfProfile, PfProfileService } from './pf-profile.service';
 
@@ -19,10 +20,12 @@ import { PfProfile, PfProfileService } from './pf-profile.service';
 export class PfProfilesComponent implements OnInit {
   private readonly pfProfileService = inject(PfProfileService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   profiles = signal<PfProfile[]>([]);
   employees = signal<Employee[]>([]);
   loading = signal(true);
+  optingOutId = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -42,5 +45,18 @@ export class PfProfilesComponent implements OnInit {
   employeeName(employeeId: string): string {
     const employee = this.employees().find((e) => e.id === employeeId);
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  async optOut(profile: PfProfile): Promise<void> {
+    this.optingOutId.set(profile.id);
+    try {
+      await this.pfProfileService.optOut(profile.employeeId);
+      this.toast.success(`${this.employeeName(profile.employeeId)} opted out of PF.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not opt this employee out of PF.');
+    } finally {
+      this.optingOutId.set(null);
+    }
   }
 }

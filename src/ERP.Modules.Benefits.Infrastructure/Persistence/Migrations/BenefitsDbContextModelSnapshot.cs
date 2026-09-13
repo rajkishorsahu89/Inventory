@@ -59,7 +59,8 @@ namespace ERP.Modules.Benefits.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "EmployeeId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[EffectiveTo] IS NULL");
 
                     b.ToTable("EmployeePfProfiles", "benefits");
                 });

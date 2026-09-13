@@ -10,9 +10,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.Api.Controllers.Tax;
 
-// Reuses SalaryStructure.Set/View rather than adding new TaxSlab.* permission
-// codes — same "payroll financial configuration" admin surface, and avoids yet
-// another permission-backfill migration for existing orgs' Admin role.
 [ApiController]
 [Route("api/tax/slabs")]
 [Authorize]
@@ -27,17 +24,17 @@ public class TaxSlabsController : ControllerBase
     }
 
     [HttpGet]
-    [RequirePermission("SalaryStructure.View")]
+    [RequirePermission("Tax.View")]
     public async Task<ActionResult<IReadOnlyList<TaxSlabDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetTaxSlabsQuery(), cancellationToken));
 
     [HttpPost]
-    [RequirePermission("SalaryStructure.Set")]
+    [RequirePermission("Tax.Manage")]
     public async Task<ActionResult<Guid>> Create(CreateTaxSlabCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
 
     [HttpPut("{id:guid}")]
-    [RequirePermission("SalaryStructure.Set")]
+    [RequirePermission("Tax.Manage")]
     public async Task<IActionResult> Update(Guid id, UpdateTaxSlabRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new UpdateTaxSlabCommand(id, body.MinIncome, body.MaxIncome, body.Rate), cancellationToken);
@@ -45,7 +42,7 @@ public class TaxSlabsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [RequirePermission("SalaryStructure.Set")]
+    [RequirePermission("Tax.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeleteTaxSlabCommand(id), cancellationToken);

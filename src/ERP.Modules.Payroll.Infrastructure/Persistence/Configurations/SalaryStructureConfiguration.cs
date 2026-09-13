@@ -15,6 +15,9 @@ public class SalaryStructureConfiguration : IEntityTypeConfiguration<SalaryStruc
         builder.Property(s => s.SpecialAllowance).HasPrecision(12, 2);
         builder.Ignore(s => s.Gross); // computed property, not a column
 
-        builder.HasIndex(s => new { s.TenantId, s.EmployeeId }).IsUnique();
+        // Not unique — an employee can have multiple structures over time (a raise
+        // is a new effective-dated row, not an edit to the old one). See
+        // SalaryStructureRepository/ReadService for how "current" is resolved.
+        builder.HasIndex(s => new { s.TenantId, s.EmployeeId });
     }
 }

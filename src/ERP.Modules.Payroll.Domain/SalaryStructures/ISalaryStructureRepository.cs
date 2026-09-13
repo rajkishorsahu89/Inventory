@@ -2,6 +2,10 @@ namespace ERP.Modules.Payroll.Domain.SalaryStructures;
 
 public interface ISalaryStructureRepository
 {
-    Task<SalaryStructure?> GetByEmployeeId(Guid employeeId, CancellationToken cancellationToken);
+    // The structure currently in effect (latest EffectiveFrom that has already
+    // arrived) — not "the only row", now that an employee can have a history of
+    // revisions.
+    Task<SalaryStructure?> GetCurrentByEmployeeId(Guid employeeId, CancellationToken cancellationToken);
+    Task<bool> ExistsForEmployeeAndDate(Guid employeeId, DateOnly effectiveFrom, CancellationToken cancellationToken);
     Task Add(SalaryStructure salaryStructure, CancellationToken cancellationToken);
 }

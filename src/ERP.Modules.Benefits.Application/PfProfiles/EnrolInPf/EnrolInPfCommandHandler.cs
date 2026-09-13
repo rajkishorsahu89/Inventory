@@ -1,3 +1,4 @@
+using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Benefits.Domain.PfProfiles;
 using MediatR;
@@ -22,6 +23,9 @@ public class EnrolInPfCommandHandler : IRequestHandler<EnrolInPfCommand, Guid>
 
     public async Task<Guid> Handle(EnrolInPfCommand request, CancellationToken cancellationToken)
     {
+        if (await _repository.GetActiveByEmployeeId(request.EmployeeId, cancellationToken) is not null)
+            throw new DomainException("This employee is already enrolled in PF. Opt them out first to re-enrol.");
+
         var profile = EmployeePfProfile.Enrol(
             _tenantContext.TenantId,
             request.EmployeeId,

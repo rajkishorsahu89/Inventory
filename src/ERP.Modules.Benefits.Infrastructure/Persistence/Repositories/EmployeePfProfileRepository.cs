@@ -12,8 +12,8 @@ public class EmployeePfProfileRepository : IEmployeePfProfileRepository
         _db = db;
     }
 
-    public Task<EmployeePfProfile?> GetByEmployeeId(Guid employeeId, CancellationToken cancellationToken)
-        => _db.EmployeePfProfiles.SingleOrDefaultAsync(p => p.EmployeeId == employeeId, cancellationToken);
+    public Task<EmployeePfProfile?> GetActiveByEmployeeId(Guid employeeId, CancellationToken cancellationToken)
+        => _db.EmployeePfProfiles.SingleOrDefaultAsync(p => p.EmployeeId == employeeId && p.EffectiveTo == null, cancellationToken);
 
     public Task Add(EmployeePfProfile profile, CancellationToken cancellationToken)
     {
