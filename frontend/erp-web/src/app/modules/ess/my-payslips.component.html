@@ -1,0 +1,153 @@
+<div class="max-w-3xl space-y-6">
+  <app-page-header title="My Payslips" subtitle="Your current payslip and full pay history, grouped by year." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (!payslipsAvailable()) {
+    <app-card>
+      <app-empty-state icon="wallet" title="Payslips aren't available" description="This organisation doesn't have the Payroll module active." />
+    </app-card>
+  } @else if (payslips().length === 0) {
+    <app-card>
+      <app-empty-state icon="banknote" title="No payslips yet" description="Payslips appear here once a payroll run including you is approved." />
+    </app-card>
+  } @else {
+    <div>
+      <h2 class="mb-3 text-sm font-semibold text-fg">Current payslip</h2>
+      <app-card>
+        @if (loadingCurrent()) {
+          <app-skeleton [rows]="4" />
+        } @else if (currentDetail(); as detail) {
+          <div class="p-5">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="flex items-center gap-2 text-lg font-semibold text-fg">
+                  {{ monthName(detail.payPeriodMonth) }} {{ detail.payPeriodYear }}
+                  @if (detail.runStatus === 'Reversed') {
+                    <app-badge tone="danger">Reversed</app-badge>
+                  }
+                </p>
+                <p class="text-sm text-fg-muted">Run on {{ detail.runDate | date: 'mediumDate' }}</p>
+              </div>
+              <app-button
+                variant="secondary"
+                [loading]="downloadingId() === detail.payrollRunId"
+                (click)="downloadPayslip(detail.payrollRunId, detail.payPeriodMonth, detail.payPeriodYear)"
+              >
+                <app-icon name="download" [size]="3.5" />
+                Download PDF
+              </app-button>
+            </div>
+
+            <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+              <p class="col-span-2 mb-1 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
+              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
+
+              <p class="col-span-2 mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
+              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+
+              <div class="col-span-2 mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
+                <span class="text-fg">Net pay</span>
+                <span class="text-fg">{{ detail.netPay | currency: 'INR' }}</span>
+              </div>
+            </div>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    @if (yearGroups().length > 0) {
+      <div>
+        <h2 class="mb-3 text-sm font-semibold text-fg">History</h2>
+        <div class="space-y-3">
+          @for (group of yearGroups(); track group.year) {
+            <app-card>
+              <button
+                type="button"
+                (click)="toggleYear(group.year)"
+                class="flex w-full items-center justify-between px-5 py-3.5 text-left hover:bg-surface-hover"
+              >
+                <span class="text-sm font-semibold text-fg">{{ group.year }}</span>
+                <span class="flex items-center gap-2 text-xs text-fg-muted">
+                  {{ group.items.length }} payslip{{ group.items.length === 1 ? '' : 's' }}
+                  <app-icon name="chevron-down" [size]="3.5" class="transition-transform" [class.rotate-180]="isYearExpanded(group.year)" />
+                </span>
+              </button>
+
+              @if (isYearExpanded(group.year)) {
+                <div class="border-t border-border">
+                  @for (item of group.items; track item.payrollRunId) {
+                    <div class="border-b border-border last:border-0">
+                      <div
+                        role="button"
+                        tabindex="0"
+                        (click)="togglePayslip(item)"
+                        (keydown.enter)="togglePayslip(item)"
+                        class="flex w-full cursor-pointer items-center justify-between px-5 py-3 text-left hover:bg-surface-hover"
+                      >
+                        <span class="flex items-center gap-2 text-sm font-medium text-fg">
+                          {{ monthName(item.payPeriodMonth) }}
+                          @if (item.runStatus === 'Reversed') {
+                            <app-badge tone="danger">Reversed</app-badge>
+                          }
+                        </span>
+                        <span class="flex items-center gap-3">
+                          <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
+                          <button
+                            type="button"
+                            [disabled]="downloadingId() === item.payrollRunId"
+                            (click)="downloadPayslip(item.payrollRunId, item.payPeriodMonth, item.payPeriodYear); $event.stopPropagation()"
+                            class="rounded-md p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-50"
+                            aria-label="Download payslip PDF"
+                          >
+                            <app-icon name="download" [size]="3.5" />
+                          </button>
+                          <app-icon name="chevron-down" [size]="3.5" class="text-fg-muted transition-transform" [class.rotate-180]="expandedPayslipId() === item.payrollRunId" />
+                        </span>
+                      </div>
+
+                      @if (expandedPayslipId() === item.payrollRunId) {
+                        <div class="border-t border-border bg-surface-hover/40 px-5 py-3">
+                          @if (loadingPayslipDetail() === item.payrollRunId) {
+                            <app-skeleton [rows]="3" />
+                          } @else if (payslipDetails()[item.payrollRunId]; as detail) {
+                            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+                              <p class="col-span-2 mb-1 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
+                              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
+                              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
+                              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+                              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
+
+                              <p class="col-span-2 mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
+                              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
+                              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+
+                              <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-sm font-semibold">
+                                <span class="text-fg">Net pay</span>
+                                <span class="text-fg">{{ detail.netPay | currency: 'INR' }}</span>
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </app-card>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

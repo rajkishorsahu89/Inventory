@@ -184,6 +184,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
       },
       {
+        path: 'my-payslips',
+        loadComponent: () => import('./modules/ess/my-payslips.component').then((m) => m.MyPayslipsComponent),
+      },
+      {
         path: 'account/security',
         loadComponent: () =>
           import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),

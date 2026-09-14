@@ -43,6 +43,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/leave', icon: 'calendar', label: 'Leave' },
       { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
+      { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },
     ],
   },
   {

@@ -93,7 +93,10 @@
     @if (payslipsAvailable()) {
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">My payslips</h2>
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-fg">My payslips</h2>
+            <a routerLink="/my-payslips" class="text-xs font-medium text-primary hover:underline">View all & history by year</a>
+          </div>
           @if (payslips().length === 0) {
             <app-empty-state icon="banknote" title="No payslips yet" description="Payslips appear here once a payroll run including you is completed." />
           } @else {
