@@ -1,10 +1,12 @@
 using ERP.Modules.Payroll.Application;
+using ERP.Modules.Payroll.Application.Bonuses;
 using ERP.Modules.Payroll.Application.Loans;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Reimbursements;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
+using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
@@ -35,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<ILoanReadService, LoanReadService>();
         services.AddScoped<IReimbursementClaimRepository, ReimbursementClaimRepository>();
         services.AddScoped<IReimbursementClaimReadService, ReimbursementClaimReadService>();
+        services.AddScoped<IBonusRepository, BonusRepository>();
+        services.AddScoped<IBonusReadService, BonusReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

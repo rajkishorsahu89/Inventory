@@ -30,6 +30,7 @@ public static class PlanCatalog
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
                 "Loan.Approve", "Loan.View", "ESS.RequestLoan",
                 "Reimbursement.Approve", "Reimbursement.View", "ESS.SubmitClaim",
+                "Bonus.Manage", "Bonus.View",
                 "Pf.Enrol", "Pf.Manage", "Pf.View",
                 "Tax.Manage", "Tax.View",
                 "User.Manage",

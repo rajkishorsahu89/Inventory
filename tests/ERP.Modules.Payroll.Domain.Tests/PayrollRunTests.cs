@@ -132,4 +132,21 @@ public class PayrollRunTests
 
         Assert.Throws<DomainException>(() => run.Discard());
     }
+
+    [Fact]
+    public void AddItem_WithBonusLoanAndReimbursement_ComputesNetPayCorrectly()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+
+        run.AddItem(Input(Guid.NewGuid()) with
+        {
+            BonusAmount = 5000m,
+            LoanDeduction = 2000m,
+            ReimbursementAmount = 1000m
+        });
+
+        var item = Assert.Single(run.Items);
+        // 30000 + 5000 - 1800 - 500 - 2000 + 1000
+        Assert.Equal(31700m, item.NetPay);
+    }
 }

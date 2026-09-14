@@ -50,11 +50,20 @@
               <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+              @if (detail.bonusAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | currency: 'INR' }}</span></div>
+              }
               <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
 
               <p class="col-span-2 mb-1 mt-3 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
               <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+              @if (detail.loanDeduction > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | currency: 'INR' }}</span></div>
+              }
+              @if (detail.reimbursementAmount > 0) {
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
+              }
 
               <div class="col-span-2 mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
                 <span class="text-fg">Net pay</span>
@@ -160,11 +169,20 @@
                               <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
                               <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
                               <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+                              @if (detail.bonusAmount > 0) {
+                                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | currency: 'INR' }}</span></div>
+                              }
                               <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
 
                               <p class="col-span-2 mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
                               <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
                               <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+                              @if (detail.loanDeduction > 0) {
+                                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | currency: 'INR' }}</span></div>
+                              }
+                              @if (detail.reimbursementAmount > 0) {
+                                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
+                              }
 
                               <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-sm font-semibold">
                                 <span class="text-fg">Net pay</span>

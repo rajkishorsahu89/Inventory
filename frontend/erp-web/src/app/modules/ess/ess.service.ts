@@ -61,6 +61,9 @@ export interface Payslip {
   pfEmployerContribution: number;
   pensionContribution: number;
   taxDeducted: number;
+  loanDeduction: number;
+  reimbursementAmount: number;
+  bonusAmount: number;
   netPay: number;
 }
 

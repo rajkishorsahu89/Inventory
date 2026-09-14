@@ -53,6 +53,9 @@ public class PayslipPdfBuilder
             payslip.PfEmployerContribution,
             payslip.PensionContribution,
             payslip.TaxDeducted,
+            payslip.LoanDeduction,
+            payslip.ReimbursementAmount,
+            payslip.BonusAmount,
             payslip.NetPay);
 
         return new PayslipDocument(model).GeneratePdf();

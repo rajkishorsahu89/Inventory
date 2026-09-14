@@ -14,4 +14,7 @@ public record PayslipDto(
     decimal PfEmployerContribution,
     decimal PensionContribution,
     decimal TaxDeducted,
+    decimal LoanDeduction,
+    decimal ReimbursementAmount,
+    decimal BonusAmount,
     decimal NetPay);

@@ -60,6 +60,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/runs', icon: 'wallet', label: 'Payroll Runs' },
       { routerLink: '/payroll/loans', icon: 'banknote', label: 'Loans' },
       { routerLink: '/payroll/reimbursements', icon: 'banknote', label: 'Reimbursements' },
+      { routerLink: '/payroll/bonuses', icon: 'banknote', label: 'Bonuses' },
     ],
   },
   {

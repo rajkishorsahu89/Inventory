@@ -23,4 +23,10 @@ public record PayrollItemInput
     // Non-taxable — a refund of the employee's own money, added to net pay after
     // tax and never folded into taxable income or the loan-affordability ceiling.
     public decimal ReimbursementAmount { get; init; }
+
+    // Taxable — folded into GrossPay for the purposes of NetPay, and into
+    // taxable income and the loan-affordability ceiling by the caller (the
+    // Application layer computes tax and the loan cap using Gross + this value,
+    // since Domain has no tax/loan calculation of its own).
+    public decimal BonusAmount { get; init; }
 }

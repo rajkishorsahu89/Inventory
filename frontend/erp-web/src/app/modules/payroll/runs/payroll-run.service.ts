@@ -24,6 +24,7 @@ export interface PayrollItem {
   loanDeduction: number;
   loanId: string | null;
   reimbursementAmount: number;
+  bonusAmount: number;
   netPay: number;
 }
 

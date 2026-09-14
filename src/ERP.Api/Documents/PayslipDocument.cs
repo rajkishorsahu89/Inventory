@@ -80,8 +80,10 @@ public class PayslipDocument : IDocument
                     table.Cell().AlignRight().Text($"{_model.Hra:N2}");
                     table.Cell().Text("Special allowance");
                     table.Cell().AlignRight().Text($"{_model.SpecialAllowance:N2}");
-                    table.Cell().PaddingTop(4).Text("Gross pay").Bold();
-                    table.Cell().PaddingTop(4).AlignRight().Text($"{_model.GrossPay:N2}").Bold();
+                    table.Cell().Text("Bonus");
+                    table.Cell().AlignRight().Text($"{_model.BonusAmount:N2}");
+                    table.Cell().PaddingTop(4).Text("Total earnings").Bold();
+                    table.Cell().PaddingTop(4).AlignRight().Text($"{(_model.GrossPay + _model.BonusAmount):N2}").Bold();
                 });
 
                 col.Item().Table(table =>
@@ -103,7 +105,18 @@ public class PayslipDocument : IDocument
                     table.Cell().AlignRight().Text($"{_model.PfEmployeeContribution:N2}");
                     table.Cell().Text("Tax deducted");
                     table.Cell().AlignRight().Text($"{_model.TaxDeducted:N2}");
+                    table.Cell().Text("Loan EMI");
+                    table.Cell().AlignRight().Text($"{_model.LoanDeduction:N2}");
                 });
+
+                if (_model.ReimbursementAmount > 0)
+                {
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text("Reimbursement (non-taxable)").FontColor(Colors.Grey.Darken1);
+                        row.RelativeItem().AlignRight().Text($"+ INR {_model.ReimbursementAmount:N2}").FontColor(Colors.Grey.Darken1);
+                    });
+                }
 
                 col.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Darken1).PaddingTop(6)
                     .Row(row =>

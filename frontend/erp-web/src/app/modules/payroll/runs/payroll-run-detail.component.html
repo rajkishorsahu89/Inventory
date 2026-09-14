@@ -73,6 +73,7 @@
             <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
               <th class="px-5 py-3 font-medium">Employee</th>
               <th class="px-5 py-3 font-medium">Gross pay</th>
+              <th class="px-5 py-3 font-medium">Bonus</th>
               <th class="px-5 py-3 font-medium">PF (employee)</th>
               <th class="px-5 py-3 font-medium">PF (employer)</th>
               <th class="px-5 py-3 font-medium">Pension</th>
@@ -88,6 +89,9 @@
               <tr class="border-b border-border last:border-0">
                 <td class="px-5 py-3 font-medium text-fg">{{ employeeName(item.employeeId) }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.grossPay | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">
+                  {{ item.bonusAmount > 0 ? (item.bonusAmount | currency: 'INR') : '—' }}
+                </td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>

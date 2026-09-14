@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
@@ -25,6 +26,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IPayrollRunRepository _payrollRunRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly IReimbursementClaimRepository _claimRepository;
+    private readonly IBonusRepository _bonusRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -36,6 +38,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IPayrollRunRepository payrollRunRepository,
         ILoanRepository loanRepository,
         IReimbursementClaimRepository claimRepository,
+        IBonusRepository bonusRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
@@ -46,6 +49,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _payrollRunRepository = payrollRunRepository;
         _loanRepository = loanRepository;
         _claimRepository = claimRepository;
+        _bonusRepository = bonusRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -76,6 +80,11 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             .GroupBy(c => c.EmployeeId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        var unpaidBonusesByEmployeeId = (await _bonusRepository.GetUnpaidByEmployeeIds(
+                activeEmployees.Select(e => e.Id).ToList(), cancellationToken))
+            .GroupBy(b => b.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         foreach (var employee in activeEmployees)
         {
             // No salary structure configured yet — skip rather than fail the whole
@@ -87,17 +96,32 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 
             var pf = await _pfCalculationService.Calculate(employee.Id, structure.Basic, cancellationToken);
 
-            var taxableIncome = structure.Gross - pf.EmployeeContribution;
+            // Taxable and earnings — folded into taxable income (and, below, the
+            // loan-affordability ceiling) before tax is computed, unlike the
+            // reimbursement below which is neither.
+            decimal bonusAmount = 0;
+            if (unpaidBonusesByEmployeeId.TryGetValue(employee.Id, out var bonuses))
+            {
+                foreach (var bonus in bonuses)
+                {
+                    bonus.MarkPaid(payrollRun.Id);
+                    bonusAmount += bonus.Amount;
+                }
+            }
+
+            var taxableIncome = structure.Gross + bonusAmount - pf.EmployeeContribution;
             var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, cancellationToken);
 
             // A scheduled EMI larger than what's left after PF and tax is capped,
             // not refused — the loan just takes longer to close rather than
-            // blocking this employee's entire payslip for one period.
+            // blocking this employee's entire payslip for one period. The bonus
+            // (earnings) is included in what's affordable; the reimbursement
+            // below (a refund, not earnings) deliberately is not.
             decimal loanDeduction = 0;
             Guid? loanId = null;
             if (activeLoansByEmployeeId.TryGetValue(employee.Id, out var loan))
             {
-                var affordable = structure.Gross - pf.EmployeeContribution - tax.TaxAmount;
+                var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - tax.TaxAmount;
                 loanDeduction = Math.Max(0, Math.Min(loan.MonthlyEmi, Math.Min(loan.OutstandingBalance, affordable)));
                 if (loanDeduction > 0)
                 {
@@ -132,7 +156,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 TaxDeducted = tax.TaxAmount,
                 LoanDeduction = loanDeduction,
                 LoanId = loanId,
-                ReimbursementAmount = reimbursementAmount
+                ReimbursementAmount = reimbursementAmount,
+                BonusAmount = bonusAmount
             });
         }
 

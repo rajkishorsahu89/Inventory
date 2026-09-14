@@ -180,6 +180,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/reimbursements/reimbursements.component').then((m) => m.ReimbursementsComponent),
       },
       {
+        path: 'payroll/bonuses',
+        loadComponent: () => import('./modules/payroll/bonuses/bonuses.component').then((m) => m.BonusesComponent),
+      },
+      {
         path: 'payroll/benefits',
         loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
       },

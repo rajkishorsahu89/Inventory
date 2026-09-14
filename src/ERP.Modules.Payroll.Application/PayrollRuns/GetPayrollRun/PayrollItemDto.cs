@@ -14,4 +14,5 @@ public record PayrollItemDto(
     decimal LoanDeduction,
     Guid? LoanId,
     decimal ReimbursementAmount,
+    decimal BonusAmount,
     decimal NetPay);

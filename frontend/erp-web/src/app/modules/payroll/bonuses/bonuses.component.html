@@ -1,0 +1,102 @@
+<div class="max-w-5xl">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Bonuses</h1>
+      <p class="mt-1 text-sm text-fg-muted">Grant a one-off bonus. It's paid out — and taxed — in the employee's next payroll run.</p>
+    </div>
+    @if (!showForm()) {
+      <app-button (click)="showForm.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        Grant bonus
+      </app-button>
+    }
+  </div>
+
+  @if (showForm()) {
+    <app-card class="mb-5">
+      <div class="p-5">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Grant a bonus</h2>
+        <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
+          <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+          <app-input label="Amount" type="number" [(ngModel)]="form.amount" name="amount" />
+          <div class="sm:col-span-2">
+            <app-input label="Reason" [(ngModel)]="form.reason" name="reason" placeholder="e.g. Diwali bonus, performance award" />
+          </div>
+
+          @if (formError()) {
+            <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+          }
+
+          <div class="flex gap-2 sm:col-span-2">
+            <app-button type="submit" [loading]="granting()">Grant bonus</app-button>
+            <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+          </div>
+        </form>
+      </div>
+    </app-card>
+  }
+
+  @if (bonuses().length > 0) {
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-[220px]">
+        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        <input
+          type="search"
+          [(ngModel)]="search"
+          placeholder="Search by employee, reason…"
+          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+        />
+      </div>
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        @for (option of statusOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (bonuses().length === 0) {
+      <app-empty-state icon="banknote" title="No bonuses granted yet" description="Grant a bonus above to get started.">
+        <app-button (click)="showForm.set(true)">Grant bonus</app-button>
+      </app-empty-state>
+    } @else if (filteredBonuses().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Amount</th>
+            <th class="px-5 py-3 font-medium">Reason</th>
+            <th class="px-5 py-3 font-medium">Granted</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (bonus of filteredBonuses(); track bonus.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(bonus.employeeId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ bonus.amount | currency: 'INR' }}</td>
+              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="bonus.reason">{{ bonus.reason }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ bonus.grantedAt | date: 'mediumDate' }}</td>
+              <td class="px-5 py-3"><app-badge [tone]="statusTone(bonus.status)">{{ bonus.status }}</app-badge></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>
