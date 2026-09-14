@@ -1,5 +1,5 @@
 <div class="max-w-2xl space-y-6">
-  <app-page-header title="My Tax Declaration" [subtitle]="financialYearLabel + ': declare your rent and city for HRA exemption.'" />
+  <app-page-header title="My Tax Declaration" [subtitle]="financialYearLabel + ': declare your regime, rent, and deductions.'" />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="3" /></app-card>
@@ -25,8 +25,8 @@
 
         @if (!declaration()) {
           <p class="mb-4 text-sm text-fg-muted">
-            You haven't submitted a declaration for this financial year yet. Once verified, your rent and city are
-            used to compute your HRA exemption and reduce your monthly tax deduction.
+            You haven't submitted a declaration for this financial year yet. Once verified, this is used to compute
+            your HRA exemption and deductions, and reduce your monthly tax deduction.
           </p>
         } @else if (declaration()!.status === 'Submitted') {
           <p class="mb-4 text-sm text-fg-muted">
@@ -34,7 +34,7 @@
           </p>
         } @else if (declaration()!.status === 'Verified') {
           <p class="mb-4 text-sm text-success">
-            Verified — this declaration is being used to compute your HRA exemption.
+            Verified — this declaration is being used to compute your tax.
           </p>
         } @else if (declaration()!.status === 'Rejected') {
           <p class="mb-1 text-sm text-danger">
@@ -44,27 +44,71 @@
         }
 
         @if (!declaration() || declaration()!.status === 'Rejected') {
-          <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
-            <app-input label="Rent paid (annual)" type="number" [(ngModel)]="form.rentPaidAnnual" name="rentPaidAnnual" />
-            <label class="flex items-center gap-2 self-end pb-2.5 text-sm text-fg">
-              <input type="checkbox" [(ngModel)]="form.isMetroCity" name="isMetroCity" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
-              I live in a metro city
-            </label>
+          <form (ngSubmit)="submit()" class="space-y-5">
+            <div>
+              <span class="mb-1.5 block text-sm font-medium text-fg">Tax regime</span>
+              <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+                @for (option of ['Old', 'New']; track option) {
+                  <button
+                    type="button"
+                    (click)="form.regime = $any(option)"
+                    [class]="
+                      form.regime === option
+                        ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                        : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                    "
+                  >
+                    {{ option }}
+                  </button>
+                }
+              </div>
+              @if (form.regime === 'New') {
+                <p class="mt-1.5 text-xs text-fg-muted">
+                  Under the New regime, HRA exemption and Section 80C/80D deductions below don't apply — only a
+                  higher standard deduction and different slab rates do.
+                </p>
+              }
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <app-input label="Rent paid (annual)" type="number" [(ngModel)]="form.rentPaidAnnual" name="rentPaidAnnual" />
+              <label class="flex items-center gap-2 self-end pb-2.5 text-sm text-fg">
+                <input type="checkbox" [(ngModel)]="form.isMetroCity" name="isMetroCity" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+                I live in a metro city
+              </label>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+              <div>
+                <app-input label="Section 80C" type="number" [(ngModel)]="form.section80CAmount" name="section80CAmount" />
+                <p class="mt-1 text-xs text-fg-muted">Up to 1,50,000 (PPF, ELSS, life insurance, etc.)</p>
+              </div>
+              <div>
+                <app-input label="Section 80D (self &amp; family)" type="number" [(ngModel)]="form.section80DSelfAndFamily" name="section80DSelfAndFamily" />
+                <p class="mt-1 text-xs text-fg-muted">Up to 25,000</p>
+              </div>
+              <div>
+                <app-input label="Section 80D (parents)" type="number" [(ngModel)]="form.section80DParents" name="section80DParents" />
+                <p class="mt-1 text-xs text-fg-muted">Up to 50,000</p>
+              </div>
+            </div>
 
             @if (formError()) {
-              <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+              <p class="text-sm text-danger">{{ formError() }}</p>
             }
 
-            <div class="sm:col-span-2">
-              <app-button type="submit" [loading]="submitting()">
-                {{ declaration()?.status === 'Rejected' ? 'Resubmit' : 'Submit declaration' }}
-              </app-button>
-            </div>
+            <app-button type="submit" [loading]="submitting()">
+              {{ declaration()?.status === 'Rejected' ? 'Resubmit' : 'Submit declaration' }}
+            </app-button>
           </form>
         } @else if (declaration(); as d) {
           <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
-            <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | currency: 'INR' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Regime</span><span class="text-fg">{{ d.regime }}</span></div>
             <div class="flex justify-between"><span class="text-fg-muted">City</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | currency: 'INR' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-fg">{{ d.section80CAmount | currency: 'INR' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | currency: 'INR' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | currency: 'INR' }}</span></div>
             <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
           </div>
         }

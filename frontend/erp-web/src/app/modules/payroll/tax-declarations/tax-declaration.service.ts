@@ -3,12 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 
+export type TaxRegime = 'Old' | 'New';
+
 export interface EmployeeTaxDeclaration {
   id: string;
   employeeId: string;
   financialYearStartYear: number;
   rentPaidAnnual: number;
   isMetroCity: boolean;
+  section80CAmount: number;
+  section80DSelfAndFamily: number;
+  section80DParents: number;
+  regime: TaxRegime;
   status: string;
   submittedAt: string;
   rejectionReason: string | null;

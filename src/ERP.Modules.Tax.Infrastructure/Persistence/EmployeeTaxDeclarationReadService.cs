@@ -27,5 +27,6 @@ public class EmployeeTaxDeclarationReadService : IEmployeeTaxDeclarationReadServ
     private static IQueryable<EmployeeTaxDeclarationDto> Project(IQueryable<EmployeeTaxDeclaration> query)
         => query.Select(d => new EmployeeTaxDeclarationDto(
             d.Id, d.EmployeeId, d.FinancialYearStartYear, d.RentPaidAnnual, d.IsMetroCity,
+            d.Section80CAmount, d.Section80DSelfAndFamily, d.Section80DParents, d.Regime.ToString(),
             d.Status.ToString(), d.SubmittedAt, d.RejectionReason));
 }

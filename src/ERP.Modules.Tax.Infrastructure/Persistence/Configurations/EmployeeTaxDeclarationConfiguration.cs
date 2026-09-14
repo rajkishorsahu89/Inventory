@@ -12,7 +12,11 @@ public class EmployeeTaxDeclarationConfiguration : IEntityTypeConfiguration<Empl
         builder.HasKey(d => d.Id);
 
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(d => d.Regime).HasConversion<string>().HasMaxLength(10);
         builder.Property(d => d.RentPaidAnnual).HasPrecision(12, 2);
+        builder.Property(d => d.Section80CAmount).HasPrecision(12, 2);
+        builder.Property(d => d.Section80DSelfAndFamily).HasPrecision(12, 2);
+        builder.Property(d => d.Section80DParents).HasPrecision(12, 2);
         builder.Property(d => d.RejectionReason).HasMaxLength(500);
 
         // One declaration per employee per financial year — amended in place via

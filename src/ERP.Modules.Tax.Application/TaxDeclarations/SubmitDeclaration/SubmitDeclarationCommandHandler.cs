@@ -32,7 +32,8 @@ public class SubmitDeclarationCommandHandler : IRequestHandler<SubmitDeclaration
         if (existing is null)
         {
             var declaration = EmployeeTaxDeclaration.Submit(
-                _tenantContext.TenantId, request.EmployeeId, request.FinancialYearStartYear, request.RentPaidAnnual, request.IsMetroCity);
+                _tenantContext.TenantId, request.EmployeeId, request.FinancialYearStartYear, request.RentPaidAnnual, request.IsMetroCity,
+                request.Section80CAmount, request.Section80DSelfAndFamily, request.Section80DParents, request.Regime);
             await _declarationRepository.Add(declaration, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             return declaration.Id;
@@ -41,7 +42,8 @@ public class SubmitDeclarationCommandHandler : IRequestHandler<SubmitDeclaration
         if (existing.Status != TaxDeclarationStatus.Rejected)
             throw new DomainException($"This declaration has already been {existing.Status.ToString().ToLowerInvariant()} for this financial year.");
 
-        existing.AmendAndResubmit(request.RentPaidAnnual, request.IsMetroCity);
+        existing.AmendAndResubmit(
+            request.RentPaidAnnual, request.IsMetroCity, request.Section80CAmount, request.Section80DSelfAndFamily, request.Section80DParents, request.Regime);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return existing.Id;
     }

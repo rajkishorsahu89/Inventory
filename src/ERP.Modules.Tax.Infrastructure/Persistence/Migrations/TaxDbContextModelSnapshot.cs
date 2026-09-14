@@ -38,6 +38,11 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsMetroCity")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Regime")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<DateTime?>("RejectedAt")
                         .HasColumnType("datetime2");
 
@@ -49,6 +54,18 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("RentPaidAnnual")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Section80CAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Section80DParents")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("Section80DSelfAndFamily")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 

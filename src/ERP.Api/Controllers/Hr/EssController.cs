@@ -27,6 +27,7 @@ using ERP.BuildingBlocks.Time;
 using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
+using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -230,7 +231,9 @@ public class EssController : ControllerBase
     public async Task<ActionResult<Guid>> SubmitMyTaxDeclaration(SubmitTaxDeclarationBody body, CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
-        var command = new SubmitDeclarationCommand(me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity);
+        var command = new SubmitDeclarationCommand(
+            me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity,
+            body.Section80CAmount, body.Section80DSelfAndFamily, body.Section80DParents, body.Regime);
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
@@ -288,4 +291,11 @@ public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, strin
 
 public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
 
-public record SubmitTaxDeclarationBody(int FinancialYearStartYear, decimal RentPaidAnnual, bool IsMetroCity);
+public record SubmitTaxDeclarationBody(
+    int FinancialYearStartYear,
+    decimal RentPaidAnnual,
+    bool IsMetroCity,
+    decimal Section80CAmount,
+    decimal Section80DSelfAndFamily,
+    decimal Section80DParents,
+    TaxRegime Regime);

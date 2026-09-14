@@ -12,13 +12,24 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { Employee } from '../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../payroll/tax-slabs/tax-slab.service';
-import { EmployeeTaxDeclaration, EssService } from './ess.service';
+import { EmployeeTaxDeclaration, EssService, TaxRegime } from './ess.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Submitted: 'warning',
   Verified: 'success',
   Rejected: 'danger',
 };
+
+function emptyForm() {
+  return {
+    rentPaidAnnual: 0,
+    isMetroCity: false,
+    section80CAmount: 0,
+    section80DSelfAndFamily: 0,
+    section80DParents: 0,
+    regime: 'Old' as TaxRegime,
+  };
+}
 
 @Component({
   selector: 'app-my-tax-declaration',
@@ -39,7 +50,7 @@ export class MyTaxDeclarationComponent implements OnInit {
 
   submitting = signal(false);
   formError = signal('');
-  form = { rentPaidAnnual: 0, isMetroCity: false };
+  form = emptyForm();
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -54,7 +65,14 @@ export class MyTaxDeclarationComponent implements OnInit {
         const existing = await this.ess.getMyTaxDeclaration(this.financialYearStartYear);
         this.declaration.set(existing);
         if (existing) {
-          this.form = { rentPaidAnnual: existing.rentPaidAnnual, isMetroCity: existing.isMetroCity };
+          this.form = {
+            rentPaidAnnual: existing.rentPaidAnnual,
+            isMetroCity: existing.isMetroCity,
+            section80CAmount: existing.section80CAmount,
+            section80DSelfAndFamily: existing.section80DSelfAndFamily,
+            section80DParents: existing.section80DParents,
+            regime: existing.regime,
+          };
         }
       } catch {
         this.declarationAvailable.set(false);
@@ -75,6 +93,18 @@ export class MyTaxDeclarationComponent implements OnInit {
       this.formError.set('Rent paid cannot be negative.');
       return;
     }
+    if (this.form.section80CAmount > 150000) {
+      this.formError.set('Section 80C cannot exceed 1,50,000.');
+      return;
+    }
+    if (this.form.section80DSelfAndFamily > 25000) {
+      this.formError.set('Section 80D (self and family) cannot exceed 25,000.');
+      return;
+    }
+    if (this.form.section80DParents > 50000) {
+      this.formError.set('Section 80D (parents) cannot exceed 50,000.');
+      return;
+    }
 
     this.submitting.set(true);
     try {
@@ -82,6 +112,10 @@ export class MyTaxDeclarationComponent implements OnInit {
         financialYearStartYear: this.financialYearStartYear,
         rentPaidAnnual: this.form.rentPaidAnnual,
         isMetroCity: this.form.isMetroCity,
+        section80CAmount: this.form.section80CAmount,
+        section80DSelfAndFamily: this.form.section80DSelfAndFamily,
+        section80DParents: this.form.section80DParents,
+        regime: this.form.regime,
       });
       this.declaration.set(await this.ess.getMyTaxDeclaration(this.financialYearStartYear));
     } catch (err) {

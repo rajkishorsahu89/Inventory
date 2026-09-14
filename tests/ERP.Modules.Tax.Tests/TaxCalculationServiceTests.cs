@@ -222,7 +222,9 @@ public class TaxCalculationServiceTests
         // 150000; actual HRA received = 150000 — all three tie at 150000, so that's
         // the exemption (deliberately chosen to make the "least of three" formula
         // unambiguous to verify by hand).
-        var declaration = EmployeeTaxDeclaration.Submit(TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true);
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
+            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
 
@@ -248,7 +250,9 @@ public class TaxCalculationServiceTests
         // Submitted but never verified — must not affect tax, same as no
         // declaration at all (matches the Calculate_WithConfiguredSlabs test's
         // 3293.33 result exactly, since the exemption isn't applied).
-        var declaration = EmployeeTaxDeclaration.Submit(TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true);
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
+            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
         var slabs = new[]
         {
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
@@ -263,5 +267,64 @@ public class TaxCalculationServiceTests
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(3293.33m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Calculate_WithSection80Deductions_OldRegime_ReducesTaxableIncomeFurther()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // Same HRA setup as Calculate_WithVerifiedDeclaration_AppliesHraExemption
+        // (150000 exemption), plus 100000 under 80C and 20000 under 80D (self and
+        // family) -> 120000 extra deduction on top of the 50000 standard deduction
+        // and 150000 HRA exemption.
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
+            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
+
+        // Projected annual 600000 - 50000 (standard) - 150000 (HRA) - 120000 (80C +
+        // 80D) = 280000 taxable. 0 on first 240000, 10% of 40000 (=4000) on the rest
+        // -> 4000 before cess, x1.04 = 4160 annual. 1/12th, nothing withheld yet.
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 300000m, annualHraReceived: 150000m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(346.67m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Calculate_WithNewRegimeDeclaration_SkipsHraAnd80CD_UsesNewRegimeSlabsAndStandardDeduction()
+    {
+        var employeeId = Guid.NewGuid();
+
+        // Same rent/HRA/80C/80D figures as the Old-regime deduction test above, but
+        // Regime is New — none of them should apply. Uses the DefaultSlabsCatalog's
+        // New-regime table (no custom slabs configured) and the New regime's own
+        // (higher) standard deduction of 75000.
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
+            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.New);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(), declaration);
+
+        // Projected annual 600000 - 75000 (New regime standard deduction only, no
+        // HRA/80C/80D) = 525000 taxable. New regime: 0 on first 300000, 5% of
+        // 225000 (=11250) on the rest -> 11250 before cess, x1.04 = 11700 annual.
+        // 1/12th, nothing withheld yet.
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 300000m, annualHraReceived: 150000m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(975.00m, result.TaxAmount);
     }
 }
