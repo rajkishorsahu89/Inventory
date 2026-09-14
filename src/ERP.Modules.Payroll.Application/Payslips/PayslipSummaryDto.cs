@@ -5,5 +5,6 @@ public record PayslipSummaryDto(
     int PayPeriodMonth,
     int PayPeriodYear,
     string RunStatus,
+    string RunType,
     DateTime RunDate,
     decimal NetPay);

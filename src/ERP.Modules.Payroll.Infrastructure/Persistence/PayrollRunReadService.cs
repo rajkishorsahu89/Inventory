@@ -29,7 +29,7 @@ public class PayrollRunReadService : IPayrollRunReadService
                 i.PensionContribution, i.TaxDeducted, i.LoanDeduction, i.LoanId, i.ReimbursementAmount, i.BonusAmount, i.NetPay))
             .ToList();
 
-        return new PayrollRunDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunDate, items);
+        return new PayrollRunDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.Reason, run.RunDate, items);
     }
 
     public async Task<IReadOnlyList<PayrollRunSummaryDto>> GetAll(CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public class PayrollRunReadService : IPayrollRunReadService
             .AsNoTracking()
             .OrderByDescending(r => r.RunDate)
             .Select(r => new PayrollRunSummaryDto(
-                r.Id, r.PayPeriodMonth, r.PayPeriodYear, r.Status.ToString(), r.RunDate,
+                r.Id, r.PayPeriodMonth, r.PayPeriodYear, r.Status.ToString(), r.RunType.ToString(), r.RunDate,
                 r.Items.Count, r.Items.Sum(i => i.NetPay)))
             .ToListAsync(cancellationToken);
 }

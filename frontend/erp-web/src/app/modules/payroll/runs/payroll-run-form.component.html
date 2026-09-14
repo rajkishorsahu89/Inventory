@@ -11,9 +11,57 @@
         <app-input label="Year" type="number" [required]="true" [(ngModel)]="form.year" name="year" />
       </div>
 
-      <p class="mt-5 text-sm text-fg-muted">
-        Processes every active employee with a salary structure set, calculating PF and tax for each.
-      </p>
+      <label class="mt-5 flex items-center gap-2 text-sm text-fg">
+        <input type="checkbox" [(ngModel)]="form.offCycle" name="offCycle" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+        Off-cycle run
+      </label>
+
+      @if (!form.offCycle) {
+        <p class="mt-3 text-sm text-fg-muted">
+          Processes every active employee with a salary structure set, calculating PF and tax for each.
+        </p>
+      } @else {
+        <div class="mt-4 space-y-4 rounded-xl border border-border bg-surface-hover p-4">
+          <p class="text-sm text-fg-muted">
+            An off-cycle run can coexist with a regular run for the same period — useful for a final settlement, a
+            bonus-only run, or a correction. Multiple off-cycle runs for the same period are allowed.
+          </p>
+
+          <div>
+            <span class="mb-1.5 block text-sm font-medium text-fg">Reason<span class="text-danger">*</span></span>
+            <textarea
+              [(ngModel)]="form.reason"
+              name="reason"
+              rows="2"
+              placeholder="Why is this run off-cycle?"
+              class="w-full rounded-lg border border-transparent bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            ></textarea>
+          </div>
+
+          <div>
+            <span class="mb-1.5 block text-sm font-medium text-fg">
+              Employees
+              <span class="font-normal text-fg-muted">(optional — leave empty to include every active employee)</span>
+            </span>
+            <div class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-border bg-surface p-2">
+              @for (employee of employees(); track employee.id) {
+                <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-fg hover:bg-surface-hover">
+                  <input
+                    type="checkbox"
+                    [checked]="isEmployeeSelected(employee.id)"
+                    (change)="toggleEmployee(employee.id)"
+                    class="size-4 rounded border-border-strong text-primary focus:ring-primary/40"
+                  />
+                  {{ employeeName(employee) }}
+                  @if (employee.status !== 'Active') {
+                    <span class="text-xs text-fg-muted">({{ employee.status }})</span>
+                  }
+                </label>
+              }
+            </div>
+          </div>
+        </div>
+      }
 
       @if (error()) {
         <p class="mt-5 text-sm text-danger">{{ error() }}</p>

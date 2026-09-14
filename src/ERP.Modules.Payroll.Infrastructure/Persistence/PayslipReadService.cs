@@ -27,7 +27,7 @@ public class PayslipReadService : IPayslipReadService
             join run in _db.PayrollRuns.AsNoTracking() on item.PayrollRunId equals run.Id
             where run.Status == PayrollRunStatus.Completed || run.Status == PayrollRunStatus.Reversed
             orderby run.RunDate descending
-            select new PayslipSummaryDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunDate, item.NetPay))
+            select new PayslipSummaryDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.RunDate, item.NetPay))
             .ToListAsync(cancellationToken);
 
     public async Task<PayslipDto?> GetForEmployeeAndRun(Guid employeeId, Guid payrollRunId, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ public class PayslipReadService : IPayslipReadService
             join run in _db.PayrollRuns.AsNoTracking() on item.PayrollRunId equals run.Id
             where run.Status == PayrollRunStatus.Completed || run.Status == PayrollRunStatus.Reversed
             select new PayslipDto(
-                run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunDate,
+                run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.RunDate,
                 item.Basic, item.Hra, item.SpecialAllowance, item.GrossPay,
                 item.PfEmployeeContribution, item.PfEmployerContribution, item.PensionContribution,
                 item.TaxDeducted, item.LoanDeduction, item.ReimbursementAmount, item.BonusAmount, item.NetPay))

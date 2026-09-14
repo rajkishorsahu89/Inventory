@@ -5,5 +5,7 @@ public record PayrollRunDto(
     int PayPeriodMonth,
     int PayPeriodYear,
     string Status,
+    string RunType,
+    string? Reason,
     DateTime RunDate,
     IReadOnlyList<PayrollItemDto> Items);

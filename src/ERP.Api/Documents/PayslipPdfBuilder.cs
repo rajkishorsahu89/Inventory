@@ -44,6 +44,7 @@ public class PayslipPdfBuilder
             payslip.PayPeriodMonth,
             payslip.PayPeriodYear,
             payslip.RunStatus,
+            payslip.RunType,
             payslip.RunDate,
             payslip.Basic,
             payslip.Hra,

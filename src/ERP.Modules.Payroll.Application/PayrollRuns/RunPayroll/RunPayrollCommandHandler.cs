@@ -56,17 +56,24 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 
     public async Task<Guid> Handle(RunPayrollCommand request, CancellationToken cancellationToken)
     {
-        // Checked here, not left to the database's unique constraint (§4, same
-        // schema still enforces it as a safety net) — a raw constraint violation
-        // would surface as an unhandled 500 via DbUpdateException, which
-        // ExceptionMiddleware doesn't map, instead of a clean 400.
-        if (await _payrollRunRepository.ExistsForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
+        // Only Regular runs compete for "the one run for this period" — an
+        // off-cycle run (a final settlement, a bonus-only run, etc.) is allowed
+        // to coexist alongside it, so this check — and the DB's matching filtered
+        // unique index — are skipped entirely for OffCycle.
+        if (request.RunType == PayrollRunType.Regular
+            && await _payrollRunRepository.ExistsForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
             throw new DomainException($"A payroll run already exists for {request.PayPeriodMonth}/{request.PayPeriodYear}.");
 
-        var payrollRun = PayrollRun.Start(_tenantContext.TenantId, request.PayPeriodMonth, request.PayPeriodYear);
+        var payrollRun = PayrollRun.Start(_tenantContext.TenantId, request.PayPeriodMonth, request.PayPeriodYear, request.RunType, request.Reason);
 
         var employees = await _employeeReadService.GetAll(cancellationToken);
-        var activeEmployees = employees.Where(e => e.Status == "Active").ToList();
+        // A Regular run only ever pays active employees. An off-cycle run scoped
+        // to explicit EmployeeIds processes exactly those employees regardless of
+        // status — that's what makes it usable for an offboarded employee's final
+        // settlement.
+        var activeEmployees = request.EmployeeIds is { Count: > 0 }
+            ? employees.Where(e => request.EmployeeIds.Contains(e.Id)).ToList()
+            : employees.Where(e => e.Status == "Active").ToList();
 
         // Batched once for the whole run rather than once per employee inside the
         // loop below — same reasoning as everything else in this handler already

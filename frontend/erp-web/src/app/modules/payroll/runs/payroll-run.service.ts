@@ -8,6 +8,7 @@ export interface PayrollRunSummary {
   payPeriodMonth: number;
   payPeriodYear: number;
   status: string;
+  runType: string;
   runDate: string;
   employeeCount: number;
   totalNetPay: number;
@@ -33,6 +34,8 @@ export interface PayrollRunDetail {
   payPeriodMonth: number;
   payPeriodYear: number;
   status: string;
+  runType: string;
+  reason: string | null;
   runDate: string;
   items: PayrollItem[];
 }
@@ -40,6 +43,9 @@ export interface PayrollRunDetail {
 export interface RunPayrollRequest {
   payPeriodMonth: number;
   payPeriodYear: number;
+  runType?: 'Regular' | 'OffCycle';
+  reason?: string | null;
+  employeeIds?: string[] | null;
 }
 
 @Injectable({ providedIn: 'root' })

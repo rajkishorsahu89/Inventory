@@ -7,6 +7,8 @@ public class PayrollRun : Entity
     public int PayPeriodMonth { get; private set; }
     public int PayPeriodYear { get; private set; }
     public PayrollRunStatus Status { get; private set; }
+    public PayrollRunType RunType { get; private set; }
+    public string? Reason { get; private set; }
     public DateTime RunDate { get; private set; }
     public string? ReversalReason { get; private set; }
     public DateTime? ReversedAt { get; private set; }
@@ -20,10 +22,13 @@ public class PayrollRun : Entity
         // EF Core
     }
 
-    public static PayrollRun Start(Guid tenantId, int payPeriodMonth, int payPeriodYear)
+    public static PayrollRun Start(Guid tenantId, int payPeriodMonth, int payPeriodYear, PayrollRunType runType = PayrollRunType.Regular, string? reason = null)
     {
         if (payPeriodMonth is < 1 or > 12)
             throw new DomainException("Pay period month must be between 1 and 12.");
+
+        if (runType == PayrollRunType.OffCycle && string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("A reason is required for an off-cycle payroll run.");
 
         return new PayrollRun
         {
@@ -32,6 +37,8 @@ public class PayrollRun : Entity
             PayPeriodMonth = payPeriodMonth,
             PayPeriodYear = payPeriodYear,
             Status = PayrollRunStatus.Draft,
+            RunType = runType,
+            Reason = reason,
             RunDate = DateTime.UtcNow
         };
     }

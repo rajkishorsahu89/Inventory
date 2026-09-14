@@ -53,6 +53,7 @@
         <thead>
           <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
             <th class="px-5 py-3 font-medium">Period</th>
+            <th class="px-5 py-3 font-medium">Type</th>
             <th class="px-5 py-3 font-medium">Employees paid</th>
             <th class="px-5 py-3 font-medium">Total net pay</th>
             <th class="px-5 py-3 font-medium">Run date</th>
@@ -64,6 +65,13 @@
           @for (run of filteredRuns(); track run.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3 font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</td>
+              <td class="px-5 py-3 text-fg-muted">
+                @if (run.runType === 'OffCycle') {
+                  <app-badge tone="primary">Off-cycle</app-badge>
+                } @else {
+                  Regular
+                }
+              </td>
               <td class="px-5 py-3 text-fg-muted">{{ run.employeeCount }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ run.totalNetPay | currency: 'INR' }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ run.runDate | date }}</td>

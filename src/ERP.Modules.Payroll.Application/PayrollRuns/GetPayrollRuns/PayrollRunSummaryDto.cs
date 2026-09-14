@@ -5,6 +5,7 @@ public record PayrollRunSummaryDto(
     int PayPeriodMonth,
     int PayPeriodYear,
     string Status,
+    string RunType,
     DateTime RunDate,
     int EmployeeCount,
     decimal TotalNetPay);

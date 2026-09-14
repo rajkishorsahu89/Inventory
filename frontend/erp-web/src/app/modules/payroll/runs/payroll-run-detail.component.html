@@ -11,8 +11,16 @@
 
     <div class="mb-5 flex items-center justify-between">
       <div>
-        <h1 class="text-xl font-semibold text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }} payroll</h1>
+        <h1 class="flex items-center gap-2 text-xl font-semibold text-fg">
+          {{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }} payroll
+          @if (run.runType === 'OffCycle') {
+            <app-badge tone="primary">Off-cycle</app-badge>
+          }
+        </h1>
         <p class="mt-1 text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }}</p>
+        @if (run.reason) {
+          <p class="mt-1 text-sm text-fg-muted">Reason: {{ run.reason }}</p>
+        }
       </div>
       <div class="flex items-center gap-3">
         <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>

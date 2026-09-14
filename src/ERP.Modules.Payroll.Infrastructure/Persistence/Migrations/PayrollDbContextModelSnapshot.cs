@@ -205,6 +205,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<int>("PayPeriodYear")
                         .HasColumnType("int");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("ReversalReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -214,6 +218,11 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("RunDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("RunType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -227,7 +236,7 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "PayPeriodYear", "PayPeriodMonth")
                         .IsUnique()
-                        .HasFilter("[Status] <> 'Reversed' AND [Status] <> 'Discarded'");
+                        .HasFilter("[Status] <> 'Reversed' AND [Status] <> 'Discarded' AND [RunType] = 'Regular'");
 
                     b.ToTable("PayrollRuns", "payroll");
                 });

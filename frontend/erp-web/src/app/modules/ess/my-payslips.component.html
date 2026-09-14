@@ -32,6 +32,9 @@
                   @if (detail.runStatus === 'Reversed') {
                     <app-badge tone="danger">Reversed</app-badge>
                   }
+                  @if (detail.runType === 'OffCycle') {
+                    <app-badge tone="primary">Off-cycle</app-badge>
+                  }
                 </p>
                 <p class="text-sm text-fg-muted">Run on {{ detail.runDate | date: 'mediumDate' }}</p>
               </div>
@@ -142,6 +145,9 @@
                           {{ monthName(item.payPeriodMonth) }}
                           @if (item.runStatus === 'Reversed') {
                             <app-badge tone="danger">Reversed</app-badge>
+                          }
+                          @if (item.runType === 'OffCycle') {
+                            <app-badge tone="primary">Off-cycle</app-badge>
                           }
                         </span>
                         <span class="flex items-center gap-3">

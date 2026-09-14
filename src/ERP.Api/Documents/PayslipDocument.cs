@@ -26,7 +26,11 @@ public class PayslipDocument : IDocument
             page.Header().Column(col =>
             {
                 col.Item().Text(_model.OrganisationName).FontSize(16).Bold();
-                col.Item().Text($"Payslip — {_model.MonthName} {_model.PayPeriodYear}").FontSize(12).FontColor(Colors.Grey.Darken1);
+                col.Item().Text(
+                    _model.RunType == "OffCycle"
+                        ? $"Payslip — {_model.MonthName} {_model.PayPeriodYear} (Off-cycle)"
+                        : $"Payslip — {_model.MonthName} {_model.PayPeriodYear}")
+                    .FontSize(12).FontColor(Colors.Grey.Darken1);
 
                 if (_model.RunStatus == "Reversed")
                 {

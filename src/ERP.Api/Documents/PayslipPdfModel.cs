@@ -8,6 +8,7 @@ public record PayslipPdfModel(
     int PayPeriodMonth,
     int PayPeriodYear,
     string RunStatus,
+    string RunType,
     DateTime RunDate,
     decimal Basic,
     decimal Hra,

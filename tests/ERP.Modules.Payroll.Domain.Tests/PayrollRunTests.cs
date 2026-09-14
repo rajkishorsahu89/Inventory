@@ -35,6 +35,30 @@ public class PayrollRunTests
     }
 
     [Fact]
+    public void Start_DefaultsToRegularRun()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+
+        Assert.Equal(PayrollRunType.Regular, run.RunType);
+        Assert.Null(run.Reason);
+    }
+
+    [Fact]
+    public void Start_OffCycleWithReason_Succeeds()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.OffCycle, "Final settlement");
+
+        Assert.Equal(PayrollRunType.OffCycle, run.RunType);
+        Assert.Equal("Final settlement", run.Reason);
+    }
+
+    [Fact]
+    public void Start_OffCycleWithoutReason_ThrowsDomainException()
+    {
+        Assert.Throws<DomainException>(() => PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.OffCycle));
+    }
+
+    [Fact]
     public void AddItem_ComputesNetPayCorrectly()
     {
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);

@@ -43,6 +43,7 @@ export interface PayslipSummary {
   payPeriodMonth: number;
   payPeriodYear: number;
   runStatus: string;
+  runType: string;
   runDate: string;
   netPay: number;
 }
@@ -52,6 +53,7 @@ export interface Payslip {
   payPeriodMonth: number;
   payPeriodYear: number;
   runStatus: string;
+  runType: string;
   runDate: string;
   basic: number;
   hra: number;
