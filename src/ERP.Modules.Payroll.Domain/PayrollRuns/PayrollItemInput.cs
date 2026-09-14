@@ -14,4 +14,9 @@ public record PayrollItemInput
     public required decimal PfEmployerContribution { get; init; }
     public required decimal PensionContribution { get; init; }
     public required decimal TaxDeducted { get; init; }
+
+    // Optional add-ons — default to "no loan this run" so every existing call
+    // site keeps compiling unchanged.
+    public decimal LoanDeduction { get; init; }
+    public Guid? LoanId { get; init; }
 }

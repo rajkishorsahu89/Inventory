@@ -11,4 +11,6 @@ public record PayrollItemDto(
     decimal PfEmployerContribution,
     decimal PensionContribution,
     decimal TaxDeducted,
+    decimal LoanDeduction,
+    Guid? LoanId,
     decimal NetPay);

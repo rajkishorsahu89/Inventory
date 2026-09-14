@@ -172,6 +172,10 @@ export const routes: Routes = [
           import('./modules/payroll/runs/payroll-run-detail.component').then((m) => m.PayrollRunDetailComponent),
       },
       {
+        path: 'payroll/loans',
+        loadComponent: () => import('./modules/payroll/loans/loans.component').then((m) => m.LoansComponent),
+      },
+      {
         path: 'payroll/benefits',
         loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
       },
@@ -186,6 +190,10 @@ export const routes: Routes = [
       {
         path: 'my-payslips',
         loadComponent: () => import('./modules/ess/my-payslips.component').then((m) => m.MyPayslipsComponent),
+      },
+      {
+        path: 'my-loans',
+        loadComponent: () => import('./modules/ess/my-loans.component').then((m) => m.MyLoansComponent),
       },
       {
         path: 'account/security',

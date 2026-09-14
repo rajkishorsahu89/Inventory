@@ -22,6 +22,8 @@ public class PayrollItem
     public decimal PfEmployerContribution { get; private set; }
     public decimal PensionContribution { get; private set; }
     public decimal TaxDeducted { get; private set; }
+    public decimal LoanDeduction { get; private set; }
+    public Guid? LoanId { get; private set; }
     public decimal NetPay { get; private set; }
 
     private PayrollItem()
@@ -36,7 +38,7 @@ public class PayrollItem
     // consistent before it's ever persisted.
     internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
-        var netPay = input.GrossPay - input.PfEmployeeContribution - input.TaxDeducted;
+        var netPay = input.GrossPay - input.PfEmployeeContribution - input.TaxDeducted - input.LoanDeduction;
 
         if (netPay < 0)
             throw new DomainException($"Net pay for employee {input.EmployeeId} cannot be negative (deductions exceed gross pay).");
@@ -54,6 +56,8 @@ public class PayrollItem
             PfEmployerContribution = input.PfEmployerContribution,
             PensionContribution = input.PensionContribution,
             TaxDeducted = input.TaxDeducted,
+            LoanDeduction = input.LoanDeduction,
+            LoanId = input.LoanId,
             NetPay = netPay
         };
     }

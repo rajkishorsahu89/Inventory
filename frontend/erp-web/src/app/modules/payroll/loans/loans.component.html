@@ -1,0 +1,87 @@
+<div class="max-w-5xl">
+  <div class="mb-5">
+    <h1 class="text-xl font-semibold text-fg">Loans</h1>
+    <p class="mt-1 text-sm text-fg-muted">Review loan requests submitted from My Workspace and track repayment.</p>
+  </div>
+
+  @if (loans().length > 0) {
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-[220px]">
+        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        <input
+          type="search"
+          [(ngModel)]="search"
+          placeholder="Search by employee, purpose…"
+          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+        />
+      </div>
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        @for (option of statusOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (loans().length === 0) {
+      <app-empty-state icon="banknote" title="No loan requests yet" description="Employees can request a loan from My Workspace." />
+    } @else if (filteredLoans().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Principal</th>
+            <th class="px-5 py-3 font-medium">Monthly EMI</th>
+            <th class="px-5 py-3 font-medium">Outstanding</th>
+            <th class="px-5 py-3 font-medium">Purpose</th>
+            <th class="px-5 py-3 font-medium">Requested</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (loan of filteredLoans(); track loan.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(loan.employeeId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ loan.principalAmount | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ loan.monthlyEmi | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">
+                {{ loan.status === 'Pending' || loan.status === 'Rejected' ? '—' : (loan.outstandingBalance | currency: 'INR') }}
+              </td>
+              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="loan.purpose">{{ loan.purpose }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ loan.requestedAt | date: 'mediumDate' }}</td>
+              <td class="px-5 py-3"><app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge></td>
+              <td class="px-5 py-3 text-right">
+                @if (loan.status === 'Pending') {
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="secondary" [loading]="actingId() === loan.id" (click)="reject(loan)">
+                      <app-icon name="x" [size]="3.5" /> Reject
+                    </app-button>
+                    <app-button [loading]="actingId() === loan.id" (click)="approve(loan)">
+                      <app-icon name="check" [size]="3.5" /> Approve
+                    </app-button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

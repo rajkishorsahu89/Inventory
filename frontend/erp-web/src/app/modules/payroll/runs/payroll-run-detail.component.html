@@ -77,6 +77,7 @@
               <th class="px-5 py-3 font-medium">PF (employer)</th>
               <th class="px-5 py-3 font-medium">Pension</th>
               <th class="px-5 py-3 font-medium">Tax</th>
+              <th class="px-5 py-3 font-medium">Loan EMI</th>
               <th class="px-5 py-3 font-medium">Net pay</th>
               <th class="px-5 py-3 font-medium"></th>
             </tr>
@@ -90,6 +91,18 @@
                 <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">
+                  @if (item.loanDeduction > 0) {
+                    <span class="flex items-center gap-1.5">
+                      {{ item.loanDeduction | currency: 'INR' }}
+                      @if (isPartialEmi(item)) {
+                        <app-badge tone="warning">Partial</app-badge>
+                      }
+                    </span>
+                  } @else {
+                    —
+                  }
+                </td>
                 <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-right">
                   @if (run.status === 'Completed' || run.status === 'Reversed') {

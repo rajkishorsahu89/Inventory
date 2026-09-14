@@ -1,4 +1,6 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.Modules.Payroll.Application.Loans;
+using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using MediatR;
 
@@ -7,11 +9,13 @@ namespace ERP.Modules.Payroll.Application.PayrollRuns.DiscardPayrollRun;
 public class DiscardPayrollRunCommandHandler : IRequestHandler<DiscardPayrollRunCommand>
 {
     private readonly IPayrollRunRepository _payrollRunRepository;
+    private readonly ILoanRepository _loanRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public DiscardPayrollRunCommandHandler(IPayrollRunRepository payrollRunRepository, IUnitOfWork unitOfWork)
+    public DiscardPayrollRunCommandHandler(IPayrollRunRepository payrollRunRepository, ILoanRepository loanRepository, IUnitOfWork unitOfWork)
     {
         _payrollRunRepository = payrollRunRepository;
+        _loanRepository = loanRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -21,6 +25,8 @@ public class DiscardPayrollRunCommandHandler : IRequestHandler<DiscardPayrollRun
             ?? throw new DomainException("Payroll run not found.");
 
         payrollRun.Discard();
+
+        await LoanRepaymentReversal.Apply(payrollRun.Items, _loanRepository, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

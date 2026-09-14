@@ -13,6 +13,9 @@ using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Api.Documents;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Modules.Payroll.Application.Loans;
+using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
+using ERP.Modules.Payroll.Application.Loans.RequestLoan;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
@@ -157,6 +160,27 @@ public class EssController : ControllerBase
         return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Payslip-{payrollRunId}.pdf");
     }
 
+    // Loan data belongs to the Payroll module — same [RequireModule("PAYROLL")]
+    // layering as payslips above.
+    [HttpGet("loans")]
+    [RequirePermission("ESS.RequestLoan")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<LoanDto>>> GetMyLoans(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetLoansForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("loans")]
+    [RequirePermission("ESS.RequestLoan")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<Guid>> RequestLoan(RequestLoanBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new RequestLoanCommand(me.Id, body.PrincipalAmount, body.MonthlyEmi, body.Purpose);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
     [HttpGet("goals")]
     [RequirePermission("Goal.ManageOwn")]
     public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetMyGoals(CancellationToken cancellationToken)
@@ -206,3 +230,5 @@ public record AcknowledgeReviewRequest(string? EmployeeComments);
 public record CheckInRequest(AttendanceSource Source);
 
 public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
+
+public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);

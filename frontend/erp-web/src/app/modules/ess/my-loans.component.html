@@ -1,0 +1,71 @@
+<div class="max-w-3xl space-y-6">
+  <app-page-header title="My Loans" subtitle="Request a loan and track repayment against your payslips." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="3" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (!loansAvailable()) {
+    <app-card>
+      <app-empty-state icon="banknote" title="Loans aren't available" description="This organisation doesn't have the Payroll module active." />
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-fg">Request a loan</h2>
+          @if (!showForm()) {
+            <app-button (click)="showForm.set(true)">New request</app-button>
+          }
+        </div>
+
+        @if (showForm()) {
+          <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
+            <app-input label="Principal amount" type="number" [(ngModel)]="form.principalAmount" name="principalAmount" />
+            <app-input label="Monthly EMI" type="number" [(ngModel)]="form.monthlyEmi" name="monthlyEmi" />
+            <div class="sm:col-span-2">
+              <app-input label="Purpose" [(ngModel)]="form.purpose" name="purpose" placeholder="What is this loan for?" />
+            </div>
+
+            @if (formError()) {
+              <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+            }
+
+            <div class="flex gap-2 sm:col-span-2">
+              <app-button type="submit" [loading]="submitting()">Submit request</app-button>
+              <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+            </div>
+          </form>
+        } @else if (loans().length === 0) {
+          <app-empty-state icon="banknote" title="No loans yet" description="Submit a request above when you need one." />
+        }
+      </div>
+    </app-card>
+
+    @if (loans().length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">My loans</h2>
+          <div class="space-y-3">
+            @for (loan of loans(); track loan.id) {
+              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p class="text-sm text-fg">{{ loan.principalAmount | currency: 'INR' }} · EMI {{ loan.monthlyEmi | currency: 'INR' }}</p>
+                  <p class="text-xs text-fg-muted">{{ loan.purpose }}</p>
+                  @if (loan.status === 'Active' || loan.status === 'Closed') {
+                    <p class="text-xs text-fg-muted">Outstanding: {{ loan.outstandingBalance | currency: 'INR' }}</p>
+                  }
+                </div>
+                <app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+  }
+</div>

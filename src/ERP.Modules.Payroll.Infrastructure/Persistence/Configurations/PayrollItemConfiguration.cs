@@ -19,6 +19,7 @@ public class PayrollItemConfiguration : IEntityTypeConfiguration<PayrollItem>
         builder.Property(i => i.PfEmployerContribution).HasPrecision(12, 2);
         builder.Property(i => i.PensionContribution).HasPrecision(12, 2);
         builder.Property(i => i.TaxDeducted).HasPrecision(12, 2);
+        builder.Property(i => i.LoanDeduction).HasPrecision(12, 2);
         builder.Property(i => i.NetPay).HasPrecision(12, 2);
     }
 }

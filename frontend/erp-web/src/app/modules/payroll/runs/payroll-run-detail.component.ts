@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
+import { Loan, LoanService } from '../loans/loan.service';
 import { PayslipService } from '../payslips/payslip.service';
 import { PayrollItem, PayrollRunDetail, PayrollRunService } from './payroll-run.service';
 
@@ -35,10 +36,12 @@ export class PayrollRunDetailComponent implements OnInit {
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly employeeService = inject(EmployeeService);
   private readonly payslipService = inject(PayslipService);
+  private readonly loanService = inject(LoanService);
   private readonly toast = inject(ToastService);
 
   run = signal<PayrollRunDetail | null>(null);
   employees = signal<Employee[]>([]);
+  loansById = signal<Record<string, Loan>>({});
   loading = signal(true);
   approving = signal(false);
   reversing = signal(false);
@@ -52,6 +55,16 @@ export class PayrollRunDetailComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id')!;
     await this.load(id);
     this.employees.set(await this.employeeService.getAll());
+
+    // Best-effort — an org that hasn't granted Loan.View to Admin yet (permission
+    // codes don't retroactively reach existing orgs) just won't see the loan
+    // column instead of breaking the whole page.
+    try {
+      const loans = await this.loanService.getAll();
+      this.loansById.set(Object.fromEntries(loans.map((l) => [l.id, l])));
+    } catch {
+      this.loansById.set({});
+    }
   }
 
   private async load(id: string): Promise<void> {
@@ -74,6 +87,12 @@ export class PayrollRunDetailComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  isPartialEmi(item: PayrollItem): boolean {
+    if (!item.loanId || item.loanDeduction <= 0) return false;
+    const loan = this.loansById()[item.loanId];
+    return !!loan && item.loanDeduction < loan.monthlyEmi;
   }
 
   async approve(): Promise<void> {

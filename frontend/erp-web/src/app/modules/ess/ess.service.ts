@@ -64,6 +64,24 @@ export interface Payslip {
   netPay: number;
 }
 
+export interface Loan {
+  id: string;
+  employeeId: string;
+  principalAmount: number;
+  monthlyEmi: number;
+  purpose: string;
+  status: string;
+  requestedAt: string;
+  disbursedOn: string | null;
+  outstandingBalance: number;
+}
+
+export interface RequestLoanRequest {
+  principalAmount: number;
+  monthlyEmi: number;
+  purpose: string;
+}
+
 export interface Goal {
   id: string;
   employeeId: string;
@@ -153,6 +171,14 @@ export class EssService {
     link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  getMyLoans(): Promise<Loan[]> {
+    return firstValueFrom(this.http.get<Loan[]>(`${this.baseUrl}/loans`));
+  }
+
+  requestLoan(request: RequestLoanRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/loans`, request));
   }
 
   getMyGoals(): Promise<Goal[]> {

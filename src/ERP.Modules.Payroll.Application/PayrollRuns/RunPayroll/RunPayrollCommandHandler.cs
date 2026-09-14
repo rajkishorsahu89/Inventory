@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using ERP.Modules.Tax.Application.TaxCalculation;
@@ -21,6 +22,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IPfCalculationService _pfCalculationService;
     private readonly ITaxCalculationService _taxCalculationService;
     private readonly IPayrollRunRepository _payrollRunRepository;
+    private readonly ILoanRepository _loanRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -30,6 +32,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IPfCalculationService pfCalculationService,
         ITaxCalculationService taxCalculationService,
         IPayrollRunRepository payrollRunRepository,
+        ILoanRepository loanRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
@@ -38,6 +41,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _pfCalculationService = pfCalculationService;
         _taxCalculationService = taxCalculationService;
         _payrollRunRepository = payrollRunRepository;
+        _loanRepository = loanRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -54,7 +58,14 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         var payrollRun = PayrollRun.Start(_tenantContext.TenantId, request.PayPeriodMonth, request.PayPeriodYear);
 
         var employees = await _employeeReadService.GetAll(cancellationToken);
-        var activeEmployees = employees.Where(e => e.Status == "Active");
+        var activeEmployees = employees.Where(e => e.Status == "Active").ToList();
+
+        // Batched once for the whole run rather than once per employee inside the
+        // loop below — same reasoning as everything else in this handler already
+        // being a single pass per module, not N calls.
+        var activeLoansByEmployeeId = (await _loanRepository.GetActiveByEmployeeIds(
+                activeEmployees.Select(e => e.Id).ToList(), cancellationToken))
+            .ToDictionary(l => l.EmployeeId);
 
         foreach (var employee in activeEmployees)
         {
@@ -70,6 +81,22 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             var taxableIncome = structure.Gross - pf.EmployeeContribution;
             var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, cancellationToken);
 
+            // A scheduled EMI larger than what's left after PF and tax is capped,
+            // not refused — the loan just takes longer to close rather than
+            // blocking this employee's entire payslip for one period.
+            decimal loanDeduction = 0;
+            Guid? loanId = null;
+            if (activeLoansByEmployeeId.TryGetValue(employee.Id, out var loan))
+            {
+                var affordable = structure.Gross - pf.EmployeeContribution - tax.TaxAmount;
+                loanDeduction = Math.Max(0, Math.Min(loan.MonthlyEmi, Math.Min(loan.OutstandingBalance, affordable)));
+                if (loanDeduction > 0)
+                {
+                    loan.RecordRepayment(loanDeduction);
+                    loanId = loan.Id;
+                }
+            }
+
             payrollRun.AddItem(new PayrollItemInput
             {
                 EmployeeId = employee.Id,
@@ -80,7 +107,9 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 PfEmployeeContribution = pf.EmployeeContribution,
                 PfEmployerContribution = pf.EmployerContribution,
                 PensionContribution = pf.PensionContribution,
-                TaxDeducted = tax.TaxAmount
+                TaxDeducted = tax.TaxAmount,
+                LoanDeduction = loanDeduction,
+                LoanId = loanId
             });
         }
 

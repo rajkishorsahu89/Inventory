@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ public class PayrollDbContext : DbContext
 
     public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<Loan> Loans => Set<Loan>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,5 +27,6 @@ public class PayrollDbContext : DbContext
 
         modelBuilder.Entity<SalaryStructure>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<PayrollRun>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Loan>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
     }
 }
