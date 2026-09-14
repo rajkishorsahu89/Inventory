@@ -13,11 +13,12 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.ReversalReason).HasMaxLength(500);
 
-        // Filtered so a reversed run doesn't permanently block re-running that period —
-        // reversal is a correction, and the corrected re-run needs a fresh row.
+        // Filtered so a reversed or discarded run doesn't permanently block re-running
+        // that period — both are ways of saying "this row isn't the authoritative
+        // payroll for this period anymore," and the redo needs a fresh row.
         builder.HasIndex(r => new { r.TenantId, r.PayPeriodYear, r.PayPeriodMonth })
             .IsUnique()
-            .HasFilter("[Status] <> 'Reversed'");
+            .HasFilter("[Status] <> 'Reversed' AND [Status] <> 'Discarded'");
 
         builder.Metadata.FindNavigation(nameof(PayrollRun.Items))!
             .SetPropertyAccessMode(PropertyAccessMode.Field);

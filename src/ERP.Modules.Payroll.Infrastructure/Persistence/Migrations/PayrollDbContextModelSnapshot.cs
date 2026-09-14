@@ -84,6 +84,9 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("DiscardedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("PayPeriodMonth")
                         .HasColumnType("int");
 
@@ -112,7 +115,7 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "PayPeriodYear", "PayPeriodMonth")
                         .IsUnique()
-                        .HasFilter("[Status] <> 'Reversed'");
+                        .HasFilter("[Status] <> 'Reversed' AND [Status] <> 'Discarded'");
 
                     b.ToTable("PayrollRuns", "payroll");
                 });

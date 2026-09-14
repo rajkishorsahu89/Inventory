@@ -6,6 +6,19 @@ namespace ERP.Modules.Payroll.Domain.Tests;
 
 public class PayrollRunTests
 {
+    private static PayrollItemInput Input(Guid employeeId) => new()
+    {
+        EmployeeId = employeeId,
+        Basic = 20000m,
+        Hra = 8000m,
+        SpecialAllowance = 2000m,
+        GrossPay = 30000m,
+        PfEmployeeContribution = 1800m,
+        PfEmployerContribution = 1150.5m,
+        PensionContribution = 649.5m,
+        TaxDeducted = 500m
+    };
+
     [Fact]
     public void Start_CreatesDraftRun()
     {
@@ -27,9 +40,7 @@ public class PayrollRunTests
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
         var employeeId = Guid.NewGuid();
 
-        run.AddItem(
-            employeeId, basic: 20000m, hra: 8000m, specialAllowance: 2000m,
-            grossPay: 30000m, pfEmployeeContribution: 1800m, pfEmployerContribution: 1150.5m, pensionContribution: 649.5m, taxDeducted: 500m);
+        run.AddItem(Input(employeeId));
 
         var item = Assert.Single(run.Items);
         Assert.Equal(27700m, item.NetPay); // 30000 - 1800 - 500
@@ -42,9 +53,7 @@ public class PayrollRunTests
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
 
         Assert.Throws<DomainException>(() =>
-            run.AddItem(
-                Guid.NewGuid(), basic: 700m, hra: 200m, specialAllowance: 100m,
-                grossPay: 1000m, pfEmployeeContribution: 800m, pfEmployerContribution: 0m, pensionContribution: 0m, taxDeducted: 500m));
+            run.AddItem(Input(Guid.NewGuid()) with { Basic = 700m, Hra = 200m, SpecialAllowance = 100m, GrossPay = 1000m, PfEmployeeContribution = 800m, PfEmployerContribution = 0m, PensionContribution = 0m }));
     }
 
     [Fact]
@@ -52,21 +61,28 @@ public class PayrollRunTests
     {
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
         var employeeId = Guid.NewGuid();
-        run.AddItem(employeeId, 20000m, 8000m, 2000m, 30000m, 1800m, 1150.5m, 649.5m, 500m);
+        run.AddItem(Input(employeeId));
 
-        Assert.Throws<DomainException>(() =>
-            run.AddItem(employeeId, 20000m, 8000m, 2000m, 30000m, 1800m, 1150.5m, 649.5m, 500m));
+        Assert.Throws<DomainException>(() => run.AddItem(Input(employeeId)));
     }
 
     [Fact]
     public void AddItem_AfterCompleted_ThrowsDomainException()
     {
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
-        run.AddItem(Guid.NewGuid(), 20000m, 8000m, 2000m, 30000m, 1800m, 1150.5m, 649.5m, 500m);
+        run.AddItem(Input(Guid.NewGuid()));
         run.Complete();
 
-        Assert.Throws<DomainException>(() =>
-            run.AddItem(Guid.NewGuid(), 20000m, 8000m, 2000m, 30000m, 1800m, 1150.5m, 649.5m, 500m));
+        Assert.Throws<DomainException>(() => run.AddItem(Input(Guid.NewGuid())));
+    }
+
+    [Fact]
+    public void AddItem_AfterDiscarded_ThrowsDomainException()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        run.Discard();
+
+        Assert.Throws<DomainException>(() => run.AddItem(Input(Guid.NewGuid())));
     }
 
     [Fact]
@@ -81,9 +97,39 @@ public class PayrollRunTests
     public void Complete_WhenAlreadyCompleted_ThrowsDomainException()
     {
         var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
-        run.AddItem(Guid.NewGuid(), 20000m, 8000m, 2000m, 30000m, 1800m, 1150.5m, 649.5m, 500m);
+        run.AddItem(Input(Guid.NewGuid()));
         run.Complete();
 
         Assert.Throws<DomainException>(() => run.Complete());
+    }
+
+    [Fact]
+    public void Discard_FromDraft_SetsDiscardedStatus()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+
+        run.Discard();
+
+        Assert.Equal(PayrollRunStatus.Discarded, run.Status);
+        Assert.NotNull(run.DiscardedAt);
+    }
+
+    [Fact]
+    public void Discard_WhenCompleted_ThrowsDomainException()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        run.AddItem(Input(Guid.NewGuid()));
+        run.Complete();
+
+        Assert.Throws<DomainException>(() => run.Discard());
+    }
+
+    [Fact]
+    public void Discard_WhenAlreadyDiscarded_ThrowsDomainException()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        run.Discard();
+
+        Assert.Throws<DomainException>(() => run.Discard());
     }
 }

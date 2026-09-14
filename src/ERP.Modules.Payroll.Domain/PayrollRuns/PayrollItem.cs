@@ -34,36 +34,26 @@ public class PayrollItem
     // those directly without depending on another module's Infrastructure. This
     // factory just enforces that whatever Application computed is internally
     // consistent before it's ever persisted.
-    internal static PayrollItem Create(
-        Guid payrollRunId,
-        Guid employeeId,
-        decimal basic,
-        decimal hra,
-        decimal specialAllowance,
-        decimal grossPay,
-        decimal pfEmployeeContribution,
-        decimal pfEmployerContribution,
-        decimal pensionContribution,
-        decimal taxDeducted)
+    internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
-        var netPay = grossPay - pfEmployeeContribution - taxDeducted;
+        var netPay = input.GrossPay - input.PfEmployeeContribution - input.TaxDeducted;
 
         if (netPay < 0)
-            throw new DomainException($"Net pay for employee {employeeId} cannot be negative (deductions exceed gross pay).");
+            throw new DomainException($"Net pay for employee {input.EmployeeId} cannot be negative (deductions exceed gross pay).");
 
         return new PayrollItem
         {
             Id = Guid.NewGuid(),
             PayrollRunId = payrollRunId,
-            EmployeeId = employeeId,
-            Basic = basic,
-            Hra = hra,
-            SpecialAllowance = specialAllowance,
-            GrossPay = grossPay,
-            PfEmployeeContribution = pfEmployeeContribution,
-            PfEmployerContribution = pfEmployerContribution,
-            PensionContribution = pensionContribution,
-            TaxDeducted = taxDeducted,
+            EmployeeId = input.EmployeeId,
+            Basic = input.Basic,
+            Hra = input.Hra,
+            SpecialAllowance = input.SpecialAllowance,
+            GrossPay = input.GrossPay,
+            PfEmployeeContribution = input.PfEmployeeContribution,
+            PfEmployerContribution = input.PfEmployerContribution,
+            PensionContribution = input.PensionContribution,
+            TaxDeducted = input.TaxDeducted,
             NetPay = netPay
         };
     }

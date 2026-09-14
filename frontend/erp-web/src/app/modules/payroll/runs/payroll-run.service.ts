@@ -62,4 +62,8 @@ export class PayrollRunService {
   reverse(id: string, reason: string | null): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reverse`, { reason }));
   }
+
+  discard(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/discard`, {}));
+  }
 }

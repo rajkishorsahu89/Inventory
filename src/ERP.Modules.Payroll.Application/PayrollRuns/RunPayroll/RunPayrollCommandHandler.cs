@@ -70,16 +70,18 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             var taxableIncome = structure.Gross - pf.EmployeeContribution;
             var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, cancellationToken);
 
-            payrollRun.AddItem(
-                employee.Id,
-                structure.Basic,
-                structure.Hra,
-                structure.SpecialAllowance,
-                structure.Gross,
-                pf.EmployeeContribution,
-                pf.EmployerContribution,
-                pf.PensionContribution,
-                tax.TaxAmount);
+            payrollRun.AddItem(new PayrollItemInput
+            {
+                EmployeeId = employee.Id,
+                Basic = structure.Basic,
+                Hra = structure.Hra,
+                SpecialAllowance = structure.SpecialAllowance,
+                GrossPay = structure.Gross,
+                PfEmployeeContribution = pf.EmployeeContribution,
+                PfEmployerContribution = pf.EmployerContribution,
+                PensionContribution = pf.PensionContribution,
+                TaxDeducted = tax.TaxAmount
+            });
         }
 
         // Left in Draft — an admin reviews the computed items and explicitly

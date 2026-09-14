@@ -4,5 +4,6 @@ public enum PayrollRunStatus
 {
     Draft,
     Completed,
-    Reversed
+    Reversed,
+    Discarded
 }

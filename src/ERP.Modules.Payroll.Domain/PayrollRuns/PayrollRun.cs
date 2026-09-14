@@ -10,6 +10,7 @@ public class PayrollRun : Entity
     public DateTime RunDate { get; private set; }
     public string? ReversalReason { get; private set; }
     public DateTime? ReversedAt { get; private set; }
+    public DateTime? DiscardedAt { get; private set; }
 
     private readonly List<PayrollItem> _items = new();
     public IReadOnlyCollection<PayrollItem> Items => _items;
@@ -37,25 +38,15 @@ public class PayrollRun : Entity
 
     // Called once per employee by the Application-layer orchestration (§2.1) after
     // it has already resolved gross pay, PF, and tax from their respective modules.
-    public void AddItem(
-        Guid employeeId,
-        decimal basic,
-        decimal hra,
-        decimal specialAllowance,
-        decimal grossPay,
-        decimal pfEmployeeContribution,
-        decimal pfEmployerContribution,
-        decimal pensionContribution,
-        decimal taxDeducted)
+    public void AddItem(PayrollItemInput input)
     {
         if (Status != PayrollRunStatus.Draft)
             throw new DomainException("Cannot add items to a payroll run that is no longer in Draft.");
 
-        if (_items.Any(i => i.EmployeeId == employeeId))
-            throw new DomainException($"Employee {employeeId} already has an item in this payroll run.");
+        if (_items.Any(i => i.EmployeeId == input.EmployeeId))
+            throw new DomainException($"Employee {input.EmployeeId} already has an item in this payroll run.");
 
-        _items.Add(PayrollItem.Create(
-            Id, employeeId, basic, hra, specialAllowance, grossPay, pfEmployeeContribution, pfEmployerContribution, pensionContribution, taxDeducted));
+        _items.Add(PayrollItem.Create(Id, input));
     }
 
     public void Complete()
@@ -81,5 +72,17 @@ public class PayrollRun : Entity
         Status = PayrollRunStatus.Reversed;
         ReversalReason = reason;
         ReversedAt = DateTime.UtcNow;
+    }
+
+    // Unlike Reverse (which corrects a run that was already finalized), Discard is
+    // for a Draft that should never have been created — nothing was ever paid out
+    // against it, so there's nothing to correct, just a period to free up again.
+    public void Discard()
+    {
+        if (Status != PayrollRunStatus.Draft)
+            throw new DomainException("Only a draft payroll run can be discarded.");
+
+        Status = PayrollRunStatus.Discarded;
+        DiscardedAt = DateTime.UtcNow;
     }
 }

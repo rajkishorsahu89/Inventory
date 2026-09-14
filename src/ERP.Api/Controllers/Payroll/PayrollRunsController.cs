@@ -1,4 +1,5 @@
 using ERP.Modules.Payroll.Application.PayrollRuns.ApprovePayrollRun;
+using ERP.Modules.Payroll.Application.PayrollRuns.DiscardPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRuns;
 using ERP.Modules.Payroll.Application.PayrollRuns.ReversePayrollRun;
@@ -54,6 +55,14 @@ public class PayrollRunsController : ControllerBase
     public async Task<IActionResult> Reverse(Guid id, ReversePayrollRunRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ReversePayrollRunCommand(id, body.Reason), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/discard")]
+    [RequirePermission("Payroll.Approve")]
+    public async Task<IActionResult> Discard(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DiscardPayrollRunCommand(id), cancellationToken);
         return NoContent();
     }
 }

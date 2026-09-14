@@ -1,0 +1,27 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.Modules.Payroll.Domain.PayrollRuns;
+using MediatR;
+
+namespace ERP.Modules.Payroll.Application.PayrollRuns.DiscardPayrollRun;
+
+public class DiscardPayrollRunCommandHandler : IRequestHandler<DiscardPayrollRunCommand>
+{
+    private readonly IPayrollRunRepository _payrollRunRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public DiscardPayrollRunCommandHandler(IPayrollRunRepository payrollRunRepository, IUnitOfWork unitOfWork)
+    {
+        _payrollRunRepository = payrollRunRepository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task Handle(DiscardPayrollRunCommand request, CancellationToken cancellationToken)
+    {
+        var payrollRun = await _payrollRunRepository.GetById(request.PayrollRunId, cancellationToken)
+            ?? throw new DomainException("Payroll run not found.");
+
+        payrollRun.Discard();
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}

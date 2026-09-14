@@ -14,6 +14,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
   Completed: 'success',
   Reversed: 'danger',
+  Discarded: 'neutral',
 };
 
 const MONTH_NAMES = [
@@ -21,7 +22,7 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-type StatusFilter = 'All' | 'Draft' | 'Completed' | 'Reversed';
+type StatusFilter = 'All' | 'Draft' | 'Completed' | 'Reversed' | 'Discarded';
 
 @Component({
   selector: 'app-payroll-runs',
@@ -43,6 +44,7 @@ export class PayrollRunsComponent implements OnInit {
     { value: 'Draft', label: 'Draft' },
     { value: 'Completed', label: 'Completed' },
     { value: 'Reversed', label: 'Reversed' },
+    { value: 'Discarded', label: 'Discarded' },
   ];
 
   filteredRuns = computed(() => {

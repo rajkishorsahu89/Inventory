@@ -16,6 +16,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
   Completed: 'success',
   Reversed: 'danger',
+  Discarded: 'neutral',
 };
 
 const MONTH_NAMES = [
@@ -41,7 +42,9 @@ export class PayrollRunDetailComponent implements OnInit {
   loading = signal(true);
   approving = signal(false);
   reversing = signal(false);
+  discarding = signal(false);
   showReverseForm = signal(false);
+  showDiscardConfirm = signal(false);
   reverseReason = '';
   downloadingItemId = signal<string | null>(null);
 
@@ -102,6 +105,22 @@ export class PayrollRunDetailComponent implements OnInit {
       this.toast.error('Could not reverse this payroll run.');
     } finally {
       this.reversing.set(false);
+    }
+  }
+
+  async confirmDiscard(): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.discarding.set(true);
+    try {
+      await this.payrollRunService.discard(run.id);
+      this.toast.success('Payroll run discarded.');
+      this.showDiscardConfirm.set(false);
+      await this.load(run.id);
+    } catch {
+      this.toast.error('Could not discard this payroll run.');
+    } finally {
+      this.discarding.set(false);
     }
   }
 
