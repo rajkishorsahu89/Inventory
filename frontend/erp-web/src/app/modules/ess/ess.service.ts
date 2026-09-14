@@ -105,6 +105,23 @@ export interface SubmitClaimRequest {
   description: string;
 }
 
+export interface EmployeeTaxDeclaration {
+  id: string;
+  employeeId: string;
+  financialYearStartYear: number;
+  rentPaidAnnual: number;
+  isMetroCity: boolean;
+  status: string;
+  submittedAt: string;
+  rejectionReason: string | null;
+}
+
+export interface SubmitTaxDeclarationRequest {
+  financialYearStartYear: number;
+  rentPaidAnnual: number;
+  isMetroCity: boolean;
+}
+
 export interface Goal {
   id: string;
   employeeId: string;
@@ -210,6 +227,16 @@ export class EssService {
 
   submitClaim(request: SubmitClaimRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/reimbursement-claims`, request));
+  }
+
+  getMyTaxDeclaration(financialYearStartYear: number): Promise<EmployeeTaxDeclaration | null> {
+    return firstValueFrom(
+      this.http.get<EmployeeTaxDeclaration | null>(`${this.baseUrl}/tax-declaration`, { params: { financialYearStartYear } }),
+    );
+  }
+
+  submitTaxDeclaration(request: SubmitTaxDeclarationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/tax-declaration`, request));
   }
 
   getMyGoals(): Promise<Goal[]> {

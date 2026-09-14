@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,7 @@ public class TaxDbContext : DbContext
     }
 
     public DbSet<TaxSlab> TaxSlabs => Set<TaxSlab>();
+    public DbSet<EmployeeTaxDeclaration> EmployeeTaxDeclarations => Set<EmployeeTaxDeclaration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,5 +24,6 @@ public class TaxDbContext : DbContext
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TaxDbContext).Assembly);
 
         modelBuilder.Entity<TaxSlab>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeTaxDeclaration>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
     }
 }

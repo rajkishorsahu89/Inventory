@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.Tax.Infrastructure;
 using Xunit;
@@ -44,10 +45,38 @@ public class TaxCalculationServiceTests
         }
     }
 
+    // No declarations by default — matches every tenant/employee before this phase's
+    // HRA feature is ever used, so pre-existing tests are unaffected.
+    private class FakeEmployeeTaxDeclarationRepository : IEmployeeTaxDeclarationRepository
+    {
+        private readonly List<EmployeeTaxDeclaration> _declarations = new();
+
+        public FakeEmployeeTaxDeclarationRepository(params EmployeeTaxDeclaration[] declarations) => _declarations.AddRange(declarations);
+
+        public Task<EmployeeTaxDeclaration?> GetById(Guid id, CancellationToken cancellationToken)
+            => Task.FromResult(_declarations.SingleOrDefault(d => d.Id == id));
+
+        public Task<EmployeeTaxDeclaration?> GetForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+            => Task.FromResult(_declarations.SingleOrDefault(d => d.EmployeeId == employeeId && d.FinancialYearStartYear == financialYearStartYear));
+
+        public Task<EmployeeTaxDeclaration?> GetVerifiedForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+            => Task.FromResult(_declarations.SingleOrDefault(
+                d => d.EmployeeId == employeeId && d.FinancialYearStartYear == financialYearStartYear && d.Status == TaxDeclarationStatus.Verified));
+
+        public Task Add(EmployeeTaxDeclaration declaration, CancellationToken cancellationToken)
+        {
+            _declarations.Add(declaration);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static TaxCalculationService BuildService(FakeTaxSlabRepository slabRepository, params EmployeeTaxDeclaration[] declarations)
+        => new(slabRepository, new FakeEmployeeTaxDeclarationRepository(declarations), new FakeTenantContext());
+
     [Fact]
     public async Task Calculate_FirstMonthOfYear_WithNoSlabsConfigured_UsesDefaultFallbackAndStandardDeduction()
     {
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository());
 
         // April (month 1 of FY): flat 60000/month, no YTD yet. Projected annual =
         // 60000 x 12 = 720000, minus the 50000 standard deduction = 670000 taxable.
@@ -57,7 +86,8 @@ public class TaxCalculationServiceTests
         // month's TDS.
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(4030.00m, result.TaxAmount);
     }
@@ -65,13 +95,14 @@ public class TaxCalculationServiceTests
     [Fact]
     public async Task Calculate_BelowStandardDeductionThreshold_ReturnsZero()
     {
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository());
 
         // 15000/month annualizes to 180000, entirely absorbed by the 50000 standard
         // deduction plus the 0% bracket.
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 15000m, recurringMonthlyTaxableIncome: 15000m,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(0m, result.TaxAmount);
     }
@@ -80,11 +111,12 @@ public class TaxCalculationServiceTests
     public async Task Calculate_IgnoresSlabsFromAnotherTenant()
     {
         var otherTenantSlab = TaxSlab.Create(Guid.NewGuid(), FinancialYearStartYear, TaxRegime.Old, 0m, null, 0.50m);
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(otherTenantSlab), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository(otherTenantSlab));
 
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(4030.00m, result.TaxAmount);
     }
@@ -93,11 +125,12 @@ public class TaxCalculationServiceTests
     public async Task Calculate_IgnoresSlabsFromAnotherFinancialYear()
     {
         var lastYearSlab = TaxSlab.Create(TenantId, FinancialYearStartYear - 1, TaxRegime.Old, 0m, null, 0.50m);
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(lastYearSlab), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository(lastYearSlab));
 
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(4030.00m, result.TaxAmount);
     }
@@ -111,7 +144,7 @@ public class TaxCalculationServiceTests
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
         };
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(slabs), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository(slabs));
 
         // April, flat 50000/month -> projected annual 600000, minus 50000 standard
         // deduction = 550000 taxable. 0 on first 240000, 10% of 240000 (=24000) on
@@ -119,7 +152,8 @@ public class TaxCalculationServiceTests
         // x1.04 = 39520 annual. 1/12th, nothing withheld yet.
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
         Assert.Equal(3293.33m, result.TaxAmount);
     }
@@ -138,18 +172,18 @@ public class TaxCalculationServiceTests
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
         };
-        var service = new TaxCalculationService(new FakeTaxSlabRepository(slabs), new FakeTenantContext());
+        var service = BuildService(new FakeTaxSlabRepository(slabs));
         var employeeId = Guid.NewGuid();
         const decimal recurring = 50000m;
 
         // April: first month of the FY, nothing withheld yet.
         var april = await service.Calculate(employeeId, taxableMonthlyIncome: recurring, recurringMonthlyTaxableIncome: recurring,
-            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m, payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
         Assert.Equal(3293.33m, april.TaxAmount);
 
         // May: no bonus, YTD carries April's actual income and tax withheld.
         var may = await service.Calculate(employeeId, taxableMonthlyIncome: recurring, recurringMonthlyTaxableIncome: recurring,
-            ytdTaxableIncome: recurring, ytdTaxDeducted: april.TaxAmount, payPeriodMonth: 5, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: recurring, ytdTaxDeducted: april.TaxAmount, annualBasic: 0m, annualHraReceived: 0m, payPeriodMonth: 5, payPeriodYear: 2025, CancellationToken.None);
         Assert.Equal(3293.34m, may.TaxAmount);
 
         // June: a 100000 bonus lands. TDS rises, but nowhere near "bonus taxed as
@@ -157,7 +191,7 @@ public class TaxCalculationServiceTests
         var juneYtdIncome = recurring * 2;
         var juneYtdTax = april.TaxAmount + may.TaxAmount;
         var june = await service.Calculate(employeeId, taxableMonthlyIncome: recurring + 100000m, recurringMonthlyTaxableIncome: recurring,
-            ytdTaxableIncome: juneYtdIncome, ytdTaxDeducted: juneYtdTax, payPeriodMonth: 6, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: juneYtdIncome, ytdTaxDeducted: juneYtdTax, annualBasic: 0m, annualHraReceived: 0m, payPeriodMonth: 6, payPeriodYear: 2025, CancellationToken.None);
         Assert.Equal(8493.33m, june.TaxAmount);
         Assert.True(june.TaxAmount < april.TaxAmount * 12, "A single bonus month must not be taxed as if it repeated all year.");
 
@@ -167,9 +201,67 @@ public class TaxCalculationServiceTests
         var julyYtdIncome = juneYtdIncome + (recurring + 100000m);
         var julyYtdTax = juneYtdTax + june.TaxAmount;
         var july = await service.Calculate(employeeId, taxableMonthlyIncome: recurring, recurringMonthlyTaxableIncome: recurring,
-            ytdTaxableIncome: julyYtdIncome, ytdTaxDeducted: julyYtdTax, payPeriodMonth: 7, payPeriodYear: 2025, CancellationToken.None);
+            ytdTaxableIncome: julyYtdIncome, ytdTaxDeducted: julyYtdTax, annualBasic: 0m, annualHraReceived: 0m, payPeriodMonth: 7, payPeriodYear: 2025, CancellationToken.None);
         Assert.Equal(5026.67m, july.TaxAmount);
         Assert.True(july.TaxAmount > april.TaxAmount, "Total FY liability is higher because of the bonus, so post-bonus months settle above the pre-bonus baseline.");
         Assert.True(july.TaxAmount < june.TaxAmount, "The bonus month itself absorbs most of the catch-up, not every following month.");
+    }
+
+    [Fact]
+    public async Task Calculate_WithVerifiedDeclaration_AppliesHraExemption()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // Rent (180000) - 10% of basic (30000) = 150000; 50% of basic (metro) =
+        // 150000; actual HRA received = 150000 — all three tie at 150000, so that's
+        // the exemption (deliberately chosen to make the "least of three" formula
+        // unambiguous to verify by hand).
+        var declaration = EmployeeTaxDeclaration.Submit(TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
+
+        // Basic 25000 + HRA 12500 + special 12500 = 50000/month gross, matching the
+        // progressive test above (which had no declaration): projected annual
+        // taxable before exemptions is the same 600000. Minus 50000 standard
+        // deduction AND 150000 HRA exemption = 400000 taxable. 0 on first 240000,
+        // 10% of 160000 (=16000) on the rest (480000 bracket never reached) -> 16000
+        // before cess, x1.04 = 16640 annual. 1/12th, nothing withheld yet.
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 300000m, annualHraReceived: 150000m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(1386.67m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Calculate_WithUnverifiedDeclaration_DoesNotApplyHraExemption()
+    {
+        var employeeId = Guid.NewGuid();
+
+        // Submitted but never verified — must not affect tax, same as no
+        // declaration at all (matches the Calculate_WithConfiguredSlabs test's
+        // 3293.33 result exactly, since the exemption isn't applied).
+        var declaration = EmployeeTaxDeclaration.Submit(TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true);
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
+
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 300000m, annualHraReceived: 150000m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(3293.33m, result.TaxAmount);
     }
 }

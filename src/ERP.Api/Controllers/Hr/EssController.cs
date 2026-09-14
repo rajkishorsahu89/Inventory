@@ -23,6 +23,10 @@ using ERP.Modules.Payroll.Application.Reimbursements.SubmitClaim;
 using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
+using ERP.BuildingBlocks.Time;
+using ERP.Modules.Tax.Application.TaxDeclarations;
+using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
+using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -206,6 +210,30 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
+    // Tax declaration data belongs to the Tax module — an extra [RequireModule]
+    // layered on top of the controller-level [RequireModule("HR")], same reasoning
+    // as payslips/loans/reimbursements above (all cross a module boundary this way).
+    [HttpGet("tax-declaration")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<EmployeeTaxDeclarationDto?>> GetMyTaxDeclaration(
+        [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+        return Ok(await _mediator.Send(new GetDeclarationForEmployeeQuery(me.Id, fy), cancellationToken));
+    }
+
+    [HttpPost("tax-declaration")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<Guid>> SubmitMyTaxDeclaration(SubmitTaxDeclarationBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new SubmitDeclarationCommand(me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
     [HttpGet("goals")]
     [RequirePermission("Goal.ManageOwn")]
     public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetMyGoals(CancellationToken cancellationToken)
@@ -259,3 +287,5 @@ public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 
 public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
+
+public record SubmitTaxDeclarationBody(int FinancialYearStartYear, decimal RentPaidAnnual, bool IsMetroCity);

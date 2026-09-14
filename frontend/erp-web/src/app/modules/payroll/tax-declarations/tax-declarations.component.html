@@ -1,0 +1,52 @@
+<div class="max-w-5xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Tax Declarations" />
+
+  <p class="-mt-4 mb-5 text-sm text-fg-muted">
+    Verify employees' rent and city declarations for HRA exemption. Only Verified declarations affect tax withholding
+    — this queue shows declarations awaiting a decision.
+  </p>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (declarations().length === 0) {
+      <app-empty-state icon="shield-check" title="Nothing to review" description="Employee tax declarations awaiting verification will appear here." />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Employee</th>
+            <th class="px-5 py-3 font-medium">Financial year</th>
+            <th class="px-5 py-3 font-medium">Rent paid (annual)</th>
+            <th class="px-5 py-3 font-medium">City</th>
+            <th class="px-5 py-3 font-medium">Submitted</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (declaration of declarations(); track declaration.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(declaration.employeeId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ financialYearLabel(declaration.financialYearStartYear) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ declaration.rentPaidAnnual | currency: 'INR' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ declaration.isMetroCity ? 'Metro' : 'Non-metro' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ declaration.submittedAt | date: 'mediumDate' }}</td>
+              <td class="px-5 py-3"><app-badge [tone]="statusTone(declaration.status)">{{ declaration.status }}</app-badge></td>
+              <td class="px-5 py-3 text-right">
+                <div class="flex justify-end gap-2">
+                  <app-button variant="secondary" [loading]="actingId() === declaration.id" (click)="reject(declaration)">
+                    Reject
+                  </app-button>
+                  <app-button [loading]="actingId() === declaration.id" (click)="verify(declaration)">
+                    Verify
+                  </app-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

@@ -140,6 +140,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 
             var tax = await _taxCalculationService.Calculate(
                 employee.Id, taxableIncome, recurringMonthlyTaxableIncome, ytdTaxableIncome, ytdTaxDeducted,
+                structure.Basic * 12, structure.Hra * 12,
                 request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
 
             // A scheduled EMI larger than what's left after PF and tax is capped,

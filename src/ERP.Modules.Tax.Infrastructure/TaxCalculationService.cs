@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.Tax.Application.TaxCalculation;
+using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.Tax.Infrastructure.TaxSlabs;
 
@@ -16,28 +17,37 @@ namespace ERP.Modules.Tax.Infrastructure;
 //      (taxableMonthlyIncome, which may include a one-off bonus), plus a projection
 //      for the months still to come using the RECURRING baseline (no one-off
 //      amounts) — so a bonus this month doesn't get assumed to repeat.
-//   2. Subtract the standard deduction, walk the FY/regime's annual slabs, apply
-//      cess -> the full year's tax liability as currently projected.
+//   2. Subtract the standard deduction and, if the employee has a Verified
+//      EmployeeTaxDeclaration for this FY, the HRA exemption (least of actual HRA
+//      received, rent paid minus 10% of basic, and 50%/40% of basic for a metro/
+//      non-metro city) — an unverified or absent declaration means 0 exemption,
+//      exactly today's pre-declaration behavior, so this is opt-in, not a breaking
+//      change. Walk the FY/regime's annual slabs, apply cess -> the full year's tax
+//      liability as currently projected.
 //   3. Take this liability's pro-rata share for the months elapsed so far
 //      (including this one) and subtract what's already been withheld this FY
 //      (ytdTaxDeducted) -> this month's TDS. Every month re-runs this whole
 //      calculation, so a bonus (or any income change) self-corrects the remaining
 //      months automatically instead of needing a separate year-end true-up.
 //
-// Regime is hardcoded to Old here — EmployeeTaxDeclaration (which lets an employee
-// choose a regime) doesn't exist yet, that's a later phase. HRA exemption and
-// Section 80C/80D are also later phases; this phase's job is annualization, cess,
-// and the standard deduction only.
+// Regime is hardcoded to Old here — a regime CHOICE on EmployeeTaxDeclaration
+// doesn't exist yet, that's a later phase. Section 80C/80D are also a later phase.
 public class TaxCalculationService : ITaxCalculationService
 {
     private const decimal CessRate = 0.04m;
+    private const decimal MetroHraPercent = 0.50m;
+    private const decimal NonMetroHraPercent = 0.40m;
+    private const decimal HraRentThresholdPercent = 0.10m;
 
     private readonly ITaxSlabRepository _taxSlabRepository;
+    private readonly IEmployeeTaxDeclarationRepository _declarationRepository;
     private readonly ITenantContext _tenantContext;
 
-    public TaxCalculationService(ITaxSlabRepository taxSlabRepository, ITenantContext tenantContext)
+    public TaxCalculationService(
+        ITaxSlabRepository taxSlabRepository, IEmployeeTaxDeclarationRepository declarationRepository, ITenantContext tenantContext)
     {
         _taxSlabRepository = taxSlabRepository;
+        _declarationRepository = declarationRepository;
         _tenantContext = tenantContext;
     }
 
@@ -47,6 +57,8 @@ public class TaxCalculationService : ITaxCalculationService
         decimal recurringMonthlyTaxableIncome,
         decimal ytdTaxableIncome,
         decimal ytdTaxDeducted,
+        decimal annualBasic,
+        decimal annualHraReceived,
         int payPeriodMonth,
         int payPeriodYear,
         CancellationToken cancellationToken)
@@ -61,7 +73,8 @@ public class TaxCalculationService : ITaxCalculationService
         var projectedAnnualIncome = ytdTaxableIncome + taxableMonthlyIncome + (recurringMonthlyTaxableIncome * monthsRemainingAfterThis);
 
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
-        var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction);
+        var hraExemption = await GetHraExemption(employeeId, financialYearStartYear, annualBasic, annualHraReceived, cancellationToken);
+        var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction - hraExemption);
 
         var configured = await _taxSlabRepository.GetForTenant(_tenantContext.TenantId, financialYearStartYear, regime, cancellationToken);
         var slabs = configured.Count > 0
@@ -85,5 +98,18 @@ public class TaxCalculationService : ITaxCalculationService
         var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted);
 
         return new TaxCalculationResult(Math.Round(thisMonthTds, 2));
+    }
+
+    private async Task<decimal> GetHraExemption(
+        Guid employeeId, int financialYearStartYear, decimal annualBasic, decimal annualHraReceived, CancellationToken cancellationToken)
+    {
+        var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
+        if (declaration is null)
+            return 0;
+
+        var hraPercentOfBasic = declaration.IsMetroCity ? MetroHraPercent : NonMetroHraPercent;
+        var rentMinusThreshold = declaration.RentPaidAnnual - (annualBasic * HraRentThresholdPercent);
+
+        return Math.Max(0, Math.Min(annualHraReceived, Math.Min(rentMinusThreshold, annualBasic * hraPercentOfBasic)));
     }
 }

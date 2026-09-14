@@ -159,6 +159,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/tax-slabs/tax-slabs.component').then((m) => m.TaxSlabsComponent),
       },
       {
+        path: 'payroll/tax-declarations',
+        loadComponent: () =>
+          import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),
+      },
+      {
         path: 'payroll/runs',
         loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
       },
@@ -206,6 +211,10 @@ export const routes: Routes = [
       {
         path: 'my-reimbursements',
         loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
+      },
+      {
+        path: 'my-tax-declaration',
+        loadComponent: () => import('./modules/ess/my-tax-declaration.component').then((m) => m.MyTaxDeclarationComponent),
       },
       {
         path: 'account/security',

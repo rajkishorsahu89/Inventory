@@ -46,6 +46,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },
       { routerLink: '/my-loans', icon: 'banknote', label: 'My Loans', requiresModule: 'PAYROLL' },
       { routerLink: '/my-reimbursements', icon: 'banknote', label: 'My Reimbursements', requiresModule: 'PAYROLL' },
+      { routerLink: '/my-tax-declaration', icon: 'shield-check', label: 'My Tax Declaration', requiresModule: 'PAYROLL' },
     ],
   },
   {
@@ -57,6 +58,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
       { routerLink: '/payroll/tax-slabs', icon: 'shield-check', label: 'Tax Slabs' },
+      { routerLink: '/payroll/tax-declarations', icon: 'shield-check', label: 'Tax Declarations' },
       { routerLink: '/payroll/runs', icon: 'wallet', label: 'Payroll Runs' },
       { routerLink: '/payroll/loans', icon: 'banknote', label: 'Loans' },
       { routerLink: '/payroll/reimbursements', icon: 'banknote', label: 'Reimbursements' },

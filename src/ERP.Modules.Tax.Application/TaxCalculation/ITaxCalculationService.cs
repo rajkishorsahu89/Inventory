@@ -14,6 +14,9 @@ namespace ERP.Modules.Tax.Application.TaxCalculation;
 //   - ytdTaxableIncome / ytdTaxDeducted: sums from this employee's own Completed
 //     payroll runs earlier in the same financial year (0 for the first run of the
 //     year), used to true up this month's withholding against the year so far.
+//   - annualBasic / annualHraReceived: the employee's Basic/HRA salary components,
+//     annualized (x12), used only for HRA exemption — 0 if the caller has no
+//     salary structure figures to offer (exemption then correctly resolves to 0).
 public interface ITaxCalculationService
 {
     Task<TaxCalculationResult> Calculate(
@@ -22,6 +25,8 @@ public interface ITaxCalculationService
         decimal recurringMonthlyTaxableIncome,
         decimal ytdTaxableIncome,
         decimal ytdTaxDeducted,
+        decimal annualBasic,
+        decimal annualHraReceived,
         int payPeriodMonth,
         int payPeriodYear,
         CancellationToken cancellationToken);

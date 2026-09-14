@@ -1,0 +1,94 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
+import { Employee, EmployeeService } from '../../hr/employees/employee.service';
+import { financialYearDisplay } from '../tax-slabs/tax-slab.service';
+import { EmployeeTaxDeclaration, TaxDeclarationService } from './tax-declaration.service';
+
+const STATUS_TONES: Record<string, BadgeTone> = {
+  Submitted: 'warning',
+  Verified: 'success',
+  Rejected: 'danger',
+};
+
+@Component({
+  selector: 'app-tax-declarations',
+  standalone: true,
+  imports: [CurrencyPipe, DatePipe, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent],
+  templateUrl: './tax-declarations.component.html',
+})
+export class TaxDeclarationsComponent implements OnInit {
+  private readonly declarationService = inject(TaxDeclarationService);
+  private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
+
+  readonly breadcrumbs = [{ label: 'Payroll' }];
+
+  declarations = signal<EmployeeTaxDeclaration[]>([]);
+  employees = signal<Employee[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [declarations, employees] = await Promise.all([this.declarationService.getPending(), this.employeeService.getAll()]);
+      this.declarations.set(declarations);
+      this.employees.set(employees);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  employeeName(employeeId: string): string {
+    const employee = this.employees().find((e) => e.id === employeeId);
+    return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  financialYearLabel(startYear: number): string {
+    return `FY ${financialYearDisplay(startYear)}`;
+  }
+
+  statusTone(status: string): BadgeTone {
+    return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  async verify(declaration: EmployeeTaxDeclaration): Promise<void> {
+    this.actingId.set(declaration.id);
+    try {
+      await this.declarationService.verify(declaration.id);
+      this.toast.success(`Verified ${this.employeeName(declaration.employeeId)}'s declaration.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not verify this declaration.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+
+  async reject(declaration: EmployeeTaxDeclaration): Promise<void> {
+    const reason = window.prompt(`Reason for rejecting ${this.employeeName(declaration.employeeId)}'s declaration (optional):`);
+    if (reason === null) return; // cancelled
+
+    this.actingId.set(declaration.id);
+    try {
+      await this.declarationService.reject(declaration.id, reason.trim() || null);
+      this.toast.info(`Rejected ${this.employeeName(declaration.employeeId)}'s declaration.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not reject this declaration.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+}

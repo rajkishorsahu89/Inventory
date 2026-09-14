@@ -1,7 +1,9 @@
 using ERP.Modules.Tax.Application;
 using ERP.Modules.Tax.Application.TaxCalculation;
+using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxSlabs;
 using ERP.Modules.Tax.Application.TaxSlabs.CreateTaxSlab;
+using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.Tax.Infrastructure.Persistence;
 using ERP.Modules.Tax.Infrastructure.Persistence.Repositories;
@@ -22,6 +24,8 @@ public static class DependencyInjection
 
         services.AddScoped<ITaxSlabRepository, TaxSlabRepository>();
         services.AddScoped<ITaxSlabReadService, TaxSlabReadService>();
+        services.AddScoped<IEmployeeTaxDeclarationRepository, EmployeeTaxDeclarationRepository>();
+        services.AddScoped<IEmployeeTaxDeclarationReadService, EmployeeTaxDeclarationReadService>();
         services.AddScoped<ITaxCalculationService, TaxCalculationService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

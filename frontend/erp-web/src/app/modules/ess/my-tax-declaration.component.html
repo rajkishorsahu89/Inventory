@@ -1,0 +1,74 @@
+<div class="max-w-2xl space-y-6">
+  <app-page-header title="My Tax Declaration" [subtitle]="financialYearLabel + ': declare your rent and city for HRA exemption.'" />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="3" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (!declarationAvailable()) {
+    <app-card>
+      <app-empty-state icon="shield-check" title="Tax declarations aren't available" description="This organisation doesn't have the Tax module active." />
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-fg">{{ financialYearLabel }}</h2>
+          @if (declaration(); as d) {
+            <app-badge [tone]="statusTone(d.status)">{{ d.status }}</app-badge>
+          }
+        </div>
+
+        @if (!declaration()) {
+          <p class="mb-4 text-sm text-fg-muted">
+            You haven't submitted a declaration for this financial year yet. Once verified, your rent and city are
+            used to compute your HRA exemption and reduce your monthly tax deduction.
+          </p>
+        } @else if (declaration()!.status === 'Submitted') {
+          <p class="mb-4 text-sm text-fg-muted">
+            Your declaration is awaiting review. It won't affect your tax deduction until it's verified.
+          </p>
+        } @else if (declaration()!.status === 'Verified') {
+          <p class="mb-4 text-sm text-success">
+            Verified — this declaration is being used to compute your HRA exemption.
+          </p>
+        } @else if (declaration()!.status === 'Rejected') {
+          <p class="mb-1 text-sm text-danger">
+            Rejected{{ declaration()!.rejectionReason ? ': ' + declaration()!.rejectionReason : '.' }}
+          </p>
+          <p class="mb-4 text-sm text-fg-muted">Update the details below and resubmit.</p>
+        }
+
+        @if (!declaration() || declaration()!.status === 'Rejected') {
+          <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
+            <app-input label="Rent paid (annual)" type="number" [(ngModel)]="form.rentPaidAnnual" name="rentPaidAnnual" />
+            <label class="flex items-center gap-2 self-end pb-2.5 text-sm text-fg">
+              <input type="checkbox" [(ngModel)]="form.isMetroCity" name="isMetroCity" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+              I live in a metro city
+            </label>
+
+            @if (formError()) {
+              <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+            }
+
+            <div class="sm:col-span-2">
+              <app-button type="submit" [loading]="submitting()">
+                {{ declaration()?.status === 'Rejected' ? 'Resubmit' : 'Submit declaration' }}
+              </app-button>
+            </div>
+          </form>
+        } @else if (declaration(); as d) {
+          <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+            <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | currency: 'INR' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">City</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span></div>
+            <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>
