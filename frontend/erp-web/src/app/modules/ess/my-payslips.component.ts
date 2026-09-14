@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -22,10 +23,12 @@ interface PayslipYearGroup {
   items: PayslipSummary[];
 }
 
+type StatusFilter = 'All' | 'Completed' | 'Reversed';
+
 @Component({
   selector: 'app-my-payslips',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './my-payslips.component.html',
 })
 export class MyPayslipsComponent implements OnInit {
@@ -53,9 +56,28 @@ export class MyPayslipsComponent implements OnInit {
 
   historyPayslips = computed(() => this.payslips().slice(1));
 
+  search = signal('');
+  statusFilter = signal<StatusFilter>('All');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Completed', label: 'Completed' },
+    { value: 'Reversed', label: 'Reversed' },
+  ];
+
+  filteredHistory = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.historyPayslips().filter((p) => {
+      if (status !== 'All' && p.runStatus !== status) return false;
+      if (!term) return true;
+      return `${this.monthName(p.payPeriodMonth)} ${p.payPeriodYear}`.toLowerCase().includes(term);
+    });
+  });
+
   yearGroups = computed<PayslipYearGroup[]>(() => {
     const map = new Map<number, PayslipSummary[]>();
-    for (const p of this.historyPayslips()) {
+    for (const p of this.filteredHistory()) {
       if (!map.has(p.payPeriodYear)) map.set(p.payPeriodYear, []);
       map.get(p.payPeriodYear)!.push(p);
     }
@@ -98,6 +120,10 @@ export class MyPayslipsComponent implements OnInit {
     return MONTH_NAMES[month - 1] ?? String(month);
   }
 
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
+  }
+
   toggleYear(year: number): void {
     this.expandedYears.update((years) => {
       const next = new Set(years);
@@ -108,6 +134,9 @@ export class MyPayslipsComponent implements OnInit {
   }
 
   isYearExpanded(year: number): boolean {
+    // While actively filtering, expand every year so matches aren't hidden
+    // behind a collapsed section the user never asked to close.
+    if (this.search().trim() || this.statusFilter() !== 'All') return true;
     return this.expandedYears().has(year);
   }
 

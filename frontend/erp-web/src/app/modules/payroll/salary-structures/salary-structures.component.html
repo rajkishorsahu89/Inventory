@@ -10,6 +10,18 @@
     </app-button>
   </div>
 
+  @if (structures().length > 0) {
+    <div class="relative mb-4 max-w-sm">
+      <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      <input
+        type="search"
+        [(ngModel)]="search"
+        placeholder="Search by employee…"
+        class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+      />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
@@ -17,6 +29,8 @@
       <app-empty-state icon="banknote" title="No salary structures set" description="Set a salary structure before running payroll for an employee.">
         <app-button routerLink="/payroll/salary-structures/new">Set salary structure</app-button>
       </app-empty-state>
+    } @else if (filteredStructures().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
       <table class="w-full text-left text-sm">
         <thead>
@@ -30,7 +44,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (structure of structures(); track structure.id) {
+          @for (structure of filteredStructures(); track structure.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3 font-medium text-fg">{{ employeeName(structure.employeeId) }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ structure.basic | currency: 'INR' }}</td>

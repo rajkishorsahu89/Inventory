@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -20,10 +21,12 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+type StatusFilter = 'All' | 'Draft' | 'Completed' | 'Reversed';
+
 @Component({
   selector: 'app-payroll-runs',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   templateUrl: './payroll-runs.component.html',
 })
 export class PayrollRunsComponent implements OnInit {
@@ -31,6 +34,27 @@ export class PayrollRunsComponent implements OnInit {
 
   runs = signal<PayrollRunSummary[]>([]);
   loading = signal(true);
+
+  search = signal('');
+  statusFilter = signal<StatusFilter>('All');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Draft', label: 'Draft' },
+    { value: 'Completed', label: 'Completed' },
+    { value: 'Reversed', label: 'Reversed' },
+  ];
+
+  filteredRuns = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.runs().filter((r) => {
+      if (status !== 'All' && r.status !== status) return false;
+      if (!term) return true;
+      const haystack = `${this.monthName(r.payPeriodMonth)} ${r.payPeriodYear}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -43,6 +67,10 @@ export class PayrollRunsComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
   }
 
   monthName(month: number): string {

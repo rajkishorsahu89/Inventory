@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -12,7 +13,7 @@ import { SalaryStructure, SalaryStructureService } from './salary-structure.serv
 @Component({
   selector: 'app-salary-structures',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   templateUrl: './salary-structures.component.html',
 })
 export class SalaryStructuresComponent implements OnInit {
@@ -22,6 +23,14 @@ export class SalaryStructuresComponent implements OnInit {
   structures = signal<SalaryStructure[]>([]);
   employees = signal<Employee[]>([]);
   loading = signal(true);
+
+  search = signal('');
+
+  filteredStructures = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.structures();
+    return this.structures().filter((s) => this.employeeName(s.employeeId).toLowerCase().includes(term));
+  });
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

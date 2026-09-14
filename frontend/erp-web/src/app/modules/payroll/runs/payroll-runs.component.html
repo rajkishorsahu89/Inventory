@@ -10,6 +10,35 @@
     </app-button>
   </div>
 
+  @if (runs().length > 0) {
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-[220px]">
+        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        <input
+          type="search"
+          [(ngModel)]="search"
+          placeholder="Search by period…"
+          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+        />
+      </div>
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        @for (option of statusOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
@@ -17,6 +46,8 @@
       <app-empty-state icon="wallet" title="No payroll runs yet" description="Run payroll for a period once salary structures are set.">
         <app-button routerLink="/payroll/runs/new">Run payroll</app-button>
       </app-empty-state>
+    } @else if (filteredRuns().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
       <table class="w-full text-left text-sm">
         <thead>
@@ -30,7 +61,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (run of runs(); track run.id) {
+          @for (run of filteredRuns(); track run.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3 font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ run.employeeCount }}</td>

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -11,10 +12,12 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PfProfile, PfProfileService } from './pf-profile.service';
 
+type StatusFilter = 'All' | 'Enrolled' | 'OptedOut';
+
 @Component({
   selector: 'app-pf-profiles',
   standalone: true,
-  imports: [DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   templateUrl: './pf-profiles.component.html',
 })
 export class PfProfilesComponent implements OnInit {
@@ -26,6 +29,31 @@ export class PfProfilesComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   optingOutId = signal<string | null>(null);
+
+  search = signal('');
+  statusFilter = signal<StatusFilter>('All');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Enrolled', label: 'Enrolled' },
+    { value: 'OptedOut', label: 'Opted out' },
+  ];
+
+  filteredProfiles = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.profiles().filter((p) => {
+      if (status === 'Enrolled' && !p.pfApplicable) return false;
+      if (status === 'OptedOut' && p.pfApplicable) return false;
+      if (!term) return true;
+      const haystack = `${this.employeeName(p.employeeId)} ${p.uan}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
+
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
