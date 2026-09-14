@@ -82,6 +82,24 @@ export interface RequestLoanRequest {
   purpose: string;
 }
 
+export interface ReimbursementClaim {
+  id: string;
+  employeeId: string;
+  category: string;
+  amount: number;
+  claimDate: string;
+  description: string;
+  status: string;
+  requestedAt: string;
+}
+
+export interface SubmitClaimRequest {
+  category: string;
+  amount: number;
+  claimDate: string;
+  description: string;
+}
+
 export interface Goal {
   id: string;
   employeeId: string;
@@ -179,6 +197,14 @@ export class EssService {
 
   requestLoan(request: RequestLoanRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/loans`, request));
+  }
+
+  getMyClaims(): Promise<ReimbursementClaim[]> {
+    return firstValueFrom(this.http.get<ReimbursementClaim[]>(`${this.baseUrl}/reimbursement-claims`));
+  }
+
+  submitClaim(request: SubmitClaimRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/reimbursement-claims`, request));
   }
 
   getMyGoals(): Promise<Goal[]> {

@@ -29,6 +29,7 @@ public static class PlanCatalog
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
                 "Loan.Approve", "Loan.View", "ESS.RequestLoan",
+                "Reimbursement.Approve", "Reimbursement.View", "ESS.SubmitClaim",
                 "Pf.Enrol", "Pf.Manage", "Pf.View",
                 "Tax.Manage", "Tax.View",
                 "User.Manage",
@@ -45,7 +46,7 @@ public static class PlanCatalog
     // a restricted teammate to on day one.
     public static readonly string[] EmployeeRolePermissionCodes =
     [
-        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "Goal.ManageOwn", "Review.Acknowledge"
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "Goal.ManageOwn", "Review.Acknowledge"
     ];
 
     // A real middle tier between Admin (everything) and Employee (self only): can

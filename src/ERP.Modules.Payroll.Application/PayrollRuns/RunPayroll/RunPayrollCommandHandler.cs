@@ -4,6 +4,7 @@ using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
+using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using ERP.Modules.Tax.Application.TaxCalculation;
 using MediatR;
@@ -23,6 +24,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly ITaxCalculationService _taxCalculationService;
     private readonly IPayrollRunRepository _payrollRunRepository;
     private readonly ILoanRepository _loanRepository;
+    private readonly IReimbursementClaimRepository _claimRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -33,6 +35,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         ITaxCalculationService taxCalculationService,
         IPayrollRunRepository payrollRunRepository,
         ILoanRepository loanRepository,
+        IReimbursementClaimRepository claimRepository,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
@@ -42,6 +45,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _taxCalculationService = taxCalculationService;
         _payrollRunRepository = payrollRunRepository;
         _loanRepository = loanRepository;
+        _claimRepository = claimRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -66,6 +70,11 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         var activeLoansByEmployeeId = (await _loanRepository.GetActiveByEmployeeIds(
                 activeEmployees.Select(e => e.Id).ToList(), cancellationToken))
             .ToDictionary(l => l.EmployeeId);
+
+        var unpaidClaimsByEmployeeId = (await _claimRepository.GetApprovedUnpaidByEmployeeIds(
+                activeEmployees.Select(e => e.Id).ToList(), cancellationToken))
+            .GroupBy(c => c.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         foreach (var employee in activeEmployees)
         {
@@ -97,6 +106,19 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 }
             }
 
+            // Non-taxable — a refund of the employee's own money, so it's added
+            // after tax rather than folded into taxableIncome, and deliberately
+            // excluded from the loan-affordability ceiling above.
+            decimal reimbursementAmount = 0;
+            if (unpaidClaimsByEmployeeId.TryGetValue(employee.Id, out var claims))
+            {
+                foreach (var claim in claims)
+                {
+                    claim.MarkPaid(payrollRun.Id);
+                    reimbursementAmount += claim.Amount;
+                }
+            }
+
             payrollRun.AddItem(new PayrollItemInput
             {
                 EmployeeId = employee.Id,
@@ -109,7 +131,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 PensionContribution = pf.PensionContribution,
                 TaxDeducted = tax.TaxAmount,
                 LoanDeduction = loanDeduction,
-                LoanId = loanId
+                LoanId = loanId,
+                ReimbursementAmount = reimbursementAmount
             });
         }
 

@@ -23,6 +23,7 @@ export interface PayrollItem {
   taxDeducted: number;
   loanDeduction: number;
   loanId: string | null;
+  reimbursementAmount: number;
   netPay: number;
 }
 

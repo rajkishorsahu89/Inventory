@@ -1,0 +1,70 @@
+<div class="max-w-3xl space-y-6">
+  <app-page-header title="My Reimbursements" subtitle="Submit expense claims and track their approval and payout." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="3" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (!claimsAvailable()) {
+    <app-card>
+      <app-empty-state icon="banknote" title="Reimbursements aren't available" description="This organisation doesn't have the Payroll module active." />
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-fg">Submit a claim</h2>
+          @if (!showForm()) {
+            <app-button (click)="showForm.set(true)">New claim</app-button>
+          }
+        </div>
+
+        @if (showForm()) {
+          <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
+            <app-select label="Category" [options]="categoryOptions" [(ngModel)]="form.category" name="category" />
+            <app-input label="Amount" type="number" [(ngModel)]="form.amount" name="amount" />
+            <app-input label="Claim date" type="date" [(ngModel)]="form.claimDate" name="claimDate" />
+            <div></div>
+            <div class="sm:col-span-2">
+              <app-input label="Description" [(ngModel)]="form.description" name="description" placeholder="What was this expense for?" />
+            </div>
+
+            @if (formError()) {
+              <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+            }
+
+            <div class="flex gap-2 sm:col-span-2">
+              <app-button type="submit" [loading]="submitting()">Submit claim</app-button>
+              <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+            </div>
+          </form>
+        } @else if (claims().length === 0) {
+          <app-empty-state icon="banknote" title="No claims yet" description="Submit a claim above when you have an expense to be reimbursed." />
+        }
+      </div>
+    </app-card>
+
+    @if (claims().length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">My claims</h2>
+          <div class="space-y-3">
+            @for (claim of claims(); track claim.id) {
+              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p class="text-sm text-fg">{{ claim.category }} · {{ claim.amount | currency: 'INR' }}</p>
+                  <p class="text-xs text-fg-muted">{{ claim.description }} · {{ claim.claimDate | date: 'mediumDate' }}</p>
+                </div>
+                <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+  }
+</div>

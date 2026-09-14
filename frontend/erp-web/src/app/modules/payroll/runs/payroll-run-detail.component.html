@@ -78,6 +78,7 @@
               <th class="px-5 py-3 font-medium">Pension</th>
               <th class="px-5 py-3 font-medium">Tax</th>
               <th class="px-5 py-3 font-medium">Loan EMI</th>
+              <th class="px-5 py-3 font-medium">Reimbursement</th>
               <th class="px-5 py-3 font-medium">Net pay</th>
               <th class="px-5 py-3 font-medium"></th>
             </tr>
@@ -102,6 +103,9 @@
                   } @else {
                     —
                   }
+                </td>
+                <td class="px-5 py-3 text-fg-muted">
+                  {{ item.reimbursementAmount > 0 ? (item.reimbursementAmount | currency: 'INR') : '—' }}
                 </td>
                 <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-right">

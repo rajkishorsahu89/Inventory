@@ -176,6 +176,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/loans/loans.component').then((m) => m.LoansComponent),
       },
       {
+        path: 'payroll/reimbursements',
+        loadComponent: () => import('./modules/payroll/reimbursements/reimbursements.component').then((m) => m.ReimbursementsComponent),
+      },
+      {
         path: 'payroll/benefits',
         loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
       },
@@ -194,6 +198,10 @@ export const routes: Routes = [
       {
         path: 'my-loans',
         loadComponent: () => import('./modules/ess/my-loans.component').then((m) => m.MyLoansComponent),
+      },
+      {
+        path: 'my-reimbursements',
+        loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
       },
       {
         path: 'account/security',

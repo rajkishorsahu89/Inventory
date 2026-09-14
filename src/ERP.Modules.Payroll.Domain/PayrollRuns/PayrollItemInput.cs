@@ -15,8 +15,12 @@ public record PayrollItemInput
     public required decimal PensionContribution { get; init; }
     public required decimal TaxDeducted { get; init; }
 
-    // Optional add-ons — default to "no loan this run" so every existing call
-    // site keeps compiling unchanged.
+    // Optional add-ons — default to "none this run" so every existing call site
+    // keeps compiling unchanged.
     public decimal LoanDeduction { get; init; }
     public Guid? LoanId { get; init; }
+
+    // Non-taxable — a refund of the employee's own money, added to net pay after
+    // tax and never folded into taxable income or the loan-affordability ceiling.
+    public decimal ReimbursementAmount { get; init; }
 }

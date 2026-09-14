@@ -17,6 +17,10 @@ using ERP.Modules.Payroll.Application.Loans;
 using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
 using ERP.Modules.Payroll.Application.Payslips;
+using ERP.Modules.Payroll.Application.Reimbursements;
+using ERP.Modules.Payroll.Application.Reimbursements.GetClaimsForEmployee;
+using ERP.Modules.Payroll.Application.Reimbursements.SubmitClaim;
+using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
 using ERP.Platform.Authorization;
@@ -181,6 +185,27 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
+    // Reimbursement claim data belongs to the Payroll module — same
+    // [RequireModule("PAYROLL")] layering as loans/payslips above.
+    [HttpGet("reimbursement-claims")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<ReimbursementClaimDto>>> GetMyClaims(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetClaimsForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("reimbursement-claims")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<Guid>> SubmitClaim(SubmitClaimBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new SubmitClaimCommand(me.Id, body.Category, body.Amount, body.ClaimDate, body.Description);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
     [HttpGet("goals")]
     [RequirePermission("Goal.ManageOwn")]
     public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetMyGoals(CancellationToken cancellationToken)
@@ -232,3 +257,5 @@ public record CheckInRequest(AttendanceSource Source);
 public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
 
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
+
+public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);

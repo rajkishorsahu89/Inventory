@@ -45,6 +45,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
       { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },
       { routerLink: '/my-loans', icon: 'banknote', label: 'My Loans', requiresModule: 'PAYROLL' },
+      { routerLink: '/my-reimbursements', icon: 'banknote', label: 'My Reimbursements', requiresModule: 'PAYROLL' },
     ],
   },
   {
@@ -58,6 +59,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/tax-slabs', icon: 'shield-check', label: 'Tax Slabs' },
       { routerLink: '/payroll/runs', icon: 'wallet', label: 'Payroll Runs' },
       { routerLink: '/payroll/loans', icon: 'banknote', label: 'Loans' },
+      { routerLink: '/payroll/reimbursements', icon: 'banknote', label: 'Reimbursements' },
     ],
   },
   {

@@ -1,0 +1,114 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
+import { Employee, EmployeeService } from '../../hr/employees/employee.service';
+import { ReimbursementClaim, ReimbursementClaimService } from './reimbursement-claim.service';
+
+const STATUS_TONES: Record<string, BadgeTone> = {
+  Pending: 'warning',
+  Approved: 'success',
+  Rejected: 'danger',
+  Paid: 'neutral',
+};
+
+type StatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Paid';
+
+@Component({
+  selector: 'app-reimbursements',
+  standalone: true,
+  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  templateUrl: './reimbursements.component.html',
+})
+export class ReimbursementsComponent implements OnInit {
+  private readonly claimService = inject(ReimbursementClaimService);
+  private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
+
+  claims = signal<ReimbursementClaim[]>([]);
+  employees = signal<Employee[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+
+  search = signal('');
+  statusFilter = signal<StatusFilter>('All');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Pending', label: 'Pending' },
+    { value: 'Approved', label: 'Approved' },
+    { value: 'Rejected', label: 'Rejected' },
+    { value: 'Paid', label: 'Paid' },
+  ];
+
+  filteredClaims = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.claims().filter((c) => {
+      if (status !== 'All' && c.status !== status) return false;
+      if (!term) return true;
+      const haystack = `${this.employeeName(c.employeeId)} ${c.description} ${c.category}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
+
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const [claims, employees] = await Promise.all([this.claimService.getAll(), this.employeeService.getAll()]);
+      this.claims.set(claims);
+      this.employees.set(employees);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
+  }
+
+  employeeName(employeeId: string): string {
+    const employee = this.employees().find((e) => e.id === employeeId);
+    return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  statusTone(status: string): BadgeTone {
+    return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  async approve(claim: ReimbursementClaim): Promise<void> {
+    this.actingId.set(claim.id);
+    try {
+      await this.claimService.approve(claim.id);
+      this.toast.success(`Approved ${this.employeeName(claim.employeeId)}'s claim.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not approve this claim.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+
+  async reject(claim: ReimbursementClaim): Promise<void> {
+    this.actingId.set(claim.id);
+    try {
+      await this.claimService.reject(claim.id);
+      this.toast.info(`Rejected ${this.employeeName(claim.employeeId)}'s claim.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not reject this claim.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+}
