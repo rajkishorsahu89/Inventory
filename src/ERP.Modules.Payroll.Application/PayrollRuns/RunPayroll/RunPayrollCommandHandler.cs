@@ -117,7 +117,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             }
 
             var taxableIncome = structure.Gross + bonusAmount - pf.EmployeeContribution;
-            var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, cancellationToken);
+            var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
 
             // A scheduled EMI larger than what's left after PF and tax is capped,
             // not refused — the loan just takes longer to close rather than

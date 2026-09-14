@@ -29,6 +29,9 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("FinancialYearStartYear")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("MaxIncome")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -41,12 +44,17 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 4)
                         .HasColumnType("decimal(5,4)");
 
+                    b.Property<string>("Regime")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId", "MinIncome");
+                    b.HasIndex("TenantId", "FinancialYearStartYear", "Regime", "MinIncome");
 
                     b.ToTable("TaxSlabs", "tax");
                 });

@@ -10,7 +10,13 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
-import { TaxSlab, TaxSlabRequest, TaxSlabService } from './tax-slab.service';
+import {
+  TaxRegime,
+  TaxSlab,
+  TaxSlabService,
+  currentFinancialYearStartYear,
+  financialYearDisplay,
+} from './tax-slab.service';
 
 interface SlabForm {
   minIncome: number;
@@ -20,14 +26,6 @@ interface SlabForm {
 
 function emptyForm(): SlabForm {
   return { minIncome: 0, maxIncomeInput: '', ratePercent: 0 };
-}
-
-function toRequest(form: SlabForm): TaxSlabRequest {
-  return {
-    minIncome: Number(form.minIncome),
-    maxIncome: form.maxIncomeInput === '' ? null : Number(form.maxIncomeInput),
-    rate: Number(form.ratePercent) / 100,
-  };
 }
 
 @Component({
@@ -41,6 +39,15 @@ export class TaxSlabsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];
+
+  private readonly currentFy = currentFinancialYearStartYear();
+  readonly financialYearOptions = [this.currentFy - 1, this.currentFy, this.currentFy + 1].map((year) => ({
+    value: year,
+    label: `FY ${financialYearDisplay(year)}`,
+  }));
+
+  financialYearStartYear = signal(this.currentFy);
+  regime = signal<TaxRegime>('Old');
 
   loading = signal(true);
   slabs = signal<TaxSlab[]>([]);
@@ -64,14 +71,31 @@ export class TaxSlabsComponent implements OnInit {
     }
   }
 
+  async onScopeChange(): Promise<void> {
+    this.addingSlab.set(false);
+    this.editingId.set(null);
+    this.loading.set(true);
+    try {
+      await this.refresh();
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   private async refresh(): Promise<void> {
-    this.slabs.set(await this.taxSlabService.getAll());
+    this.slabs.set(await this.taxSlabService.getAll(this.financialYearStartYear(), this.regime()));
   }
 
   async addSlab(): Promise<void> {
     this.savingNew.set(true);
     try {
-      await this.taxSlabService.create(toRequest(this.newForm));
+      await this.taxSlabService.create({
+        financialYearStartYear: this.financialYearStartYear(),
+        regime: this.regime(),
+        minIncome: Number(this.newForm.minIncome),
+        maxIncome: this.newForm.maxIncomeInput === '' ? null : Number(this.newForm.maxIncomeInput),
+        rate: Number(this.newForm.ratePercent) / 100,
+      });
       await this.refresh();
       this.newForm = emptyForm();
       this.addingSlab.set(false);
@@ -99,7 +123,11 @@ export class TaxSlabsComponent implements OnInit {
   async saveEdit(slab: TaxSlab): Promise<void> {
     this.saving.set(true);
     try {
-      await this.taxSlabService.update(slab.id, toRequest(this.editForm));
+      await this.taxSlabService.update(slab.id, {
+        minIncome: Number(this.editForm.minIncome),
+        maxIncome: this.editForm.maxIncomeInput === '' ? null : Number(this.editForm.maxIncomeInput),
+        rate: Number(this.editForm.ratePercent) / 100,
+      });
       await this.refresh();
       this.editingId.set(null);
       this.toast.success('Tax slab updated.');

@@ -2,17 +2,18 @@ using ERP.BuildingBlocks.Domain;
 
 namespace ERP.Modules.Tax.Domain.TaxSlabs;
 
-// One bracket of an org's progressive monthly income-tax structure — e.g. "income
-// from 25,000 to 50,000 is taxed at 5%". Replaces the old hardcoded flat-rate
-// SimplifiedTaxCalculationService: an org configures its own slabs here instead of
-// a single constant baked into code. MaxIncome null means "and above" (the top,
+// One bracket of an org's progressive ANNUAL income-tax structure for a given
+// financial year and regime — e.g. "in FY 2025-26 under the Old regime, income from
+// 2,50,000 to 5,00,000 is taxed at 5%". MaxIncome null means "and above" (the top,
 // open-ended slab).
 //
-// Still a deliberate simplification, same spirit as the placeholder it replaces:
-// no old-vs-new regime choice, surcharge, health & education cess, HRA exemption,
-// standard deduction, or Section 80C/80D declarations — those remain future work.
+// Still a deliberate simplification: no surcharge, no Section 80C/80D declarations
+// beyond what EmployeeTaxDeclaration models — see that entity and
+// TaxCalculationService for what's covered.
 public class TaxSlab : Entity
 {
+    public int FinancialYearStartYear { get; private set; }
+    public TaxRegime Regime { get; private set; }
     public decimal MinIncome { get; private set; }
     public decimal? MaxIncome { get; private set; }
     public decimal Rate { get; private set; }
@@ -22,7 +23,7 @@ public class TaxSlab : Entity
         // EF Core
     }
 
-    public static TaxSlab Create(Guid tenantId, decimal minIncome, decimal? maxIncome, decimal rate)
+    public static TaxSlab Create(Guid tenantId, int financialYearStartYear, TaxRegime regime, decimal minIncome, decimal? maxIncome, decimal rate)
     {
         Validate(minIncome, maxIncome, rate);
 
@@ -30,6 +31,8 @@ public class TaxSlab : Entity
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            FinancialYearStartYear = financialYearStartYear,
+            Regime = regime,
             MinIncome = minIncome,
             MaxIncome = maxIncome,
             Rate = rate
@@ -45,12 +48,15 @@ public class TaxSlab : Entity
         Rate = rate;
     }
 
-    // Do these two income ranges (this slab's, and the given one) overlap? Used by
-    // the Application-layer Create/Update handlers to reject overlapping slabs —
-    // kept here as a domain-meaningful operation on the entity rather than
-    // duplicated interval-math in the handler.
-    public bool Overlaps(decimal minIncome, decimal? maxIncome)
+    // Do these two income ranges overlap, WITHIN the same financial year and regime?
+    // Slabs in different FY/regime scopes are free to overlap numerically — a New
+    // Regime bracket and an Old Regime bracket both covering 5,00,000-10,00,000 is
+    // expected, not a conflict.
+    public bool Overlaps(int financialYearStartYear, TaxRegime regime, decimal minIncome, decimal? maxIncome)
     {
+        if (FinancialYearStartYear != financialYearStartYear || Regime != regime)
+            return false;
+
         var thisMax = MaxIncome ?? decimal.MaxValue;
         var otherMax = maxIncome ?? decimal.MaxValue;
         return minIncome < thisMax && MinIncome < otherMax;

@@ -15,8 +15,10 @@ public class TaxSlabRepository : ITaxSlabRepository
     public Task<TaxSlab?> GetById(Guid id, CancellationToken cancellationToken)
         => _db.TaxSlabs.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<TaxSlab>> GetAllForTenant(Guid tenantId, CancellationToken cancellationToken)
-        => await _db.TaxSlabs.Where(s => s.TenantId == tenantId).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<TaxSlab>> GetForTenant(Guid tenantId, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
+        => await _db.TaxSlabs
+            .Where(s => s.TenantId == tenantId && s.FinancialYearStartYear == financialYearStartYear && s.Regime == regime)
+            .ToListAsync(cancellationToken);
 
     public Task Add(TaxSlab slab, CancellationToken cancellationToken)
     {

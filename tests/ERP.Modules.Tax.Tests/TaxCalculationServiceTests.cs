@@ -9,6 +9,11 @@ public class TaxCalculationServiceTests
 {
     private static readonly Guid TenantId = Guid.NewGuid();
 
+    // Any month/year in FY 2025-26 (Apr 2025 - Mar 2026) — DefaultSlabsCatalog is
+    // seeded for FinancialYearStartYear 2025.
+    private const int PayPeriodMonth = 6;
+    private const int PayPeriodYear = 2025;
+
     private class FakeTenantContext : ITenantContext
     {
         public Guid TenantId => TaxCalculationServiceTests.TenantId;
@@ -25,8 +30,10 @@ public class TaxCalculationServiceTests
         public Task<TaxSlab?> GetById(Guid id, CancellationToken cancellationToken)
             => Task.FromResult(_slabs.SingleOrDefault(s => s.Id == id));
 
-        public Task<IReadOnlyList<TaxSlab>> GetAllForTenant(Guid tenantId, CancellationToken cancellationToken)
-            => Task.FromResult<IReadOnlyList<TaxSlab>>(_slabs.Where(s => s.TenantId == tenantId).ToList());
+        public Task<IReadOnlyList<TaxSlab>> GetForTenant(Guid tenantId, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<TaxSlab>>(_slabs
+                .Where(s => s.TenantId == tenantId && s.FinancialYearStartYear == financialYearStartYear && s.Regime == regime)
+                .ToList());
 
         public Task Add(TaxSlab slab, CancellationToken cancellationToken)
         {
@@ -46,10 +53,12 @@ public class TaxCalculationServiceTests
     {
         var service = new TaxCalculationService(new FakeTaxSlabRepository(), new FakeTenantContext());
 
-        // Default fallback: 0% up to 25000, 5% 25000-50000, 10% above 50000.
-        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 35000m, CancellationToken.None);
+        // Default Old-regime FY2025-26 fallback: 0% to 2.5L, 5% 2.5L-5L, ... Monthly
+        // income 30000 annualizes (x12) to 360000 -> 5% of (360000-250000)=110000
+        // = 5500 annual tax -> 5500/12 = 458.33 monthly.
+        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 30000m, PayPeriodMonth, PayPeriodYear, CancellationToken.None);
 
-        Assert.Equal(500m, result.TaxAmount); // 5% of (35000 - 25000)
+        Assert.Equal(458.33m, result.TaxAmount);
     }
 
     [Fact]
@@ -57,7 +66,8 @@ public class TaxCalculationServiceTests
     {
         var service = new TaxCalculationService(new FakeTaxSlabRepository(), new FakeTenantContext());
 
-        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 20000m, CancellationToken.None);
+        // Monthly 15000 annualizes to 180000, under the 2.5L 0% threshold.
+        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 15000m, PayPeriodMonth, PayPeriodYear, CancellationToken.None);
 
         Assert.Equal(0m, result.TaxAmount);
     }
@@ -67,15 +77,20 @@ public class TaxCalculationServiceTests
     {
         var slabs = new[]
         {
-            TaxSlab.Create(TenantId, 0m, 20000m, 0m),
-            TaxSlab.Create(TenantId, 20000m, 40000m, 0.10m),
-            TaxSlab.Create(TenantId, 40000m, null, 0.20m),
+            TaxSlab.Create(TenantId, 2025, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, 2025, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, 2025, TaxRegime.Old, 480000m, null, 0.20m),
         };
         var service = new TaxCalculationService(new FakeTaxSlabRepository(slabs), new FakeTenantContext());
 
-        // Income 50000: 0 on first 20000, 10% of 20000 (=2000) on the middle slab,
-        // 20% of 10000 (=2000) on the excess above 40000 -> 4000 total.
-        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 50000m, CancellationToken.None);
+        // Monthly income 50000 annualizes to 600000: 0 on the first 240000, 10% of
+        // 240000 (=24000) on the middle slab, 20% of 120000 (=24000) above 480000 ->
+        // 48000 annual tax -> 4000/month. (Annualizing both the income and the slab
+        // boundaries by the same factor and then de-annualizing the tax reproduces
+        // the original flat monthly-slab result for a non-varying income — the same
+        // property confirmed against real data by the AddFinancialYearAndRegimeTo-
+        // TaxSlabs migration's backfill.)
+        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 50000m, PayPeriodMonth, PayPeriodYear, CancellationToken.None);
 
         Assert.Equal(4000m, result.TaxAmount);
     }
@@ -83,13 +98,26 @@ public class TaxCalculationServiceTests
     [Fact]
     public async Task Calculate_IgnoresSlabsFromAnotherTenant()
     {
-        var otherTenantSlab = TaxSlab.Create(Guid.NewGuid(), 0m, null, 0.50m);
+        var otherTenantSlab = TaxSlab.Create(Guid.NewGuid(), 2025, TaxRegime.Old, 0m, null, 0.50m);
         var service = new TaxCalculationService(new FakeTaxSlabRepository(otherTenantSlab), new FakeTenantContext());
 
-        // GetAllForTenant filters by tenant, so with only another tenant's slab
+        // GetForTenant filters by tenant, so with only another tenant's slab
         // present, this tenant has none configured -> falls back to the default.
-        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 35000m, CancellationToken.None);
+        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 30000m, PayPeriodMonth, PayPeriodYear, CancellationToken.None);
 
-        Assert.Equal(500m, result.TaxAmount);
+        Assert.Equal(458.33m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Calculate_IgnoresSlabsFromAnotherFinancialYear()
+    {
+        var lastYearSlab = TaxSlab.Create(TenantId, 2024, TaxRegime.Old, 0m, null, 0.50m);
+        var service = new TaxCalculationService(new FakeTaxSlabRepository(lastYearSlab), new FakeTenantContext());
+
+        // A slab configured for FY 2024-25 must not apply to a PayPeriodYear/Month
+        // that resolves to FY 2025-26 -> falls back to the default for that FY.
+        var result = await service.Calculate(Guid.NewGuid(), taxableMonthlyIncome: 30000m, PayPeriodMonth, PayPeriodYear, CancellationToken.None);
+
+        Assert.Equal(458.33m, result.TaxAmount);
     }
 }

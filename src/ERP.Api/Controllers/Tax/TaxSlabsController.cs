@@ -3,6 +3,7 @@ using ERP.Modules.Tax.Application.TaxSlabs.CreateTaxSlab;
 using ERP.Modules.Tax.Application.TaxSlabs.DeleteTaxSlab;
 using ERP.Modules.Tax.Application.TaxSlabs.GetTaxSlabs;
 using ERP.Modules.Tax.Application.TaxSlabs.UpdateTaxSlab;
+using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -25,8 +26,11 @@ public class TaxSlabsController : ControllerBase
 
     [HttpGet]
     [RequirePermission("Tax.View")]
-    public async Task<ActionResult<IReadOnlyList<TaxSlabDto>>> GetAll(CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new GetTaxSlabsQuery(), cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<TaxSlabDto>>> GetAll(
+        [FromQuery] int? financialYearStartYear,
+        [FromQuery] TaxRegime? regime,
+        CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetTaxSlabsQuery(financialYearStartYear, regime), cancellationToken));
 
     [HttpPost]
     [RequirePermission("Tax.Manage")]

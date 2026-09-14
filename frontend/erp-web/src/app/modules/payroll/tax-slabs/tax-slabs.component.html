@@ -9,9 +9,44 @@
   </app-page-header>
 
   <p class="-mt-4 mb-5 text-sm text-fg-muted">
-    Progressive monthly income tax brackets used to calculate deductions during payroll. Leave "up to" empty for the top,
-    open-ended bracket. If no slabs are configured, a simple default (0% to 25,000; 5% to 50,000; 10% above) is used.
+    Progressive annual income tax brackets used to calculate deductions during payroll, per financial year and regime.
+    Leave "up to" empty for the top, open-ended bracket. If no slabs are configured for a financial year and regime,
+    a built-in default table is used.
   </p>
+
+  <div class="mb-5 flex flex-wrap items-center gap-3">
+    <div class="w-40">
+      <label class="mb-1 block text-xs font-medium text-fg-muted">Financial year</label>
+      <select
+        [ngModel]="financialYearStartYear()"
+        (ngModelChange)="financialYearStartYear.set($event); onScopeChange()"
+        class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-4 focus:ring-primary/10"
+      >
+        @for (option of financialYearOptions; track option.value) {
+          <option [ngValue]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-xs font-medium text-fg-muted">Regime</label>
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        @for (option of ['Old', 'New']; track option) {
+          <button
+            type="button"
+            (click)="regime.set($any(option)); onScopeChange()"
+            [class]="
+              regime() === option
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>

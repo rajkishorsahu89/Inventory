@@ -10,10 +10,11 @@ public class TaxSlabConfiguration : IEntityTypeConfiguration<TaxSlab>
     {
         builder.ToTable("TaxSlabs");
         builder.HasKey(s => s.Id);
+        builder.Property(s => s.Regime).HasConversion<string>().HasMaxLength(10);
         builder.Property(s => s.MinIncome).HasPrecision(12, 2);
         builder.Property(s => s.MaxIncome).HasPrecision(12, 2);
         builder.Property(s => s.Rate).HasPrecision(5, 4);
 
-        builder.HasIndex(s => new { s.TenantId, s.MinIncome });
+        builder.HasIndex(s => new { s.TenantId, s.FinancialYearStartYear, s.Regime, s.MinIncome });
     }
 }
