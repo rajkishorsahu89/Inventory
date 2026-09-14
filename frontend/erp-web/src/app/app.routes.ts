@@ -197,6 +197,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/benefits/pf-profile-form.component').then((m) => m.PfProfileFormComponent),
       },
       {
+        path: 'payroll/esi',
+        loadComponent: () => import('./modules/payroll/benefits/esi-profiles.component').then((m) => m.EsiProfilesComponent),
+      },
+      {
+        path: 'payroll/esi/new',
+        loadComponent: () => import('./modules/payroll/benefits/esi-profile-form.component').then((m) => m.EsiProfileFormComponent),
+      },
+      {
         path: 'my-workspace',
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
       },

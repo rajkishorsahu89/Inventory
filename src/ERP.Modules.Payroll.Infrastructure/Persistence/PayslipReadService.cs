@@ -40,6 +40,7 @@ public class PayslipReadService : IPayslipReadService
                 run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.RunDate,
                 item.Basic, item.Hra, item.SpecialAllowance, item.GrossPay,
                 item.PfEmployeeContribution, item.PfEmployerContribution, item.PensionContribution,
+                item.EsiEmployeeDeduction, item.EsiEmployerContribution,
                 item.TaxDeducted, item.LoanDeduction, item.ReimbursementAmount, item.BonusAmount, item.NetPay))
             .SingleOrDefaultAsync(cancellationToken);
 }

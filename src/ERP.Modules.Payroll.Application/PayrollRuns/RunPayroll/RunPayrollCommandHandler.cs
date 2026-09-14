@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
+using ERP.Modules.Benefits.Application.EsiCalculation;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.Payroll.Domain.Bonuses;
@@ -23,6 +24,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IEmployeeReadService _employeeReadService;
     private readonly ISalaryStructureRepository _salaryStructureRepository;
     private readonly IPfCalculationService _pfCalculationService;
+    private readonly IEsiCalculationService _esiCalculationService;
     private readonly ITaxCalculationService _taxCalculationService;
     private readonly IPayrollRunRepository _payrollRunRepository;
     private readonly ILoanRepository _loanRepository;
@@ -35,6 +37,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IEmployeeReadService employeeReadService,
         ISalaryStructureRepository salaryStructureRepository,
         IPfCalculationService pfCalculationService,
+        IEsiCalculationService esiCalculationService,
         ITaxCalculationService taxCalculationService,
         IPayrollRunRepository payrollRunRepository,
         ILoanRepository loanRepository,
@@ -46,6 +49,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _employeeReadService = employeeReadService;
         _salaryStructureRepository = salaryStructureRepository;
         _pfCalculationService = pfCalculationService;
+        _esiCalculationService = esiCalculationService;
         _taxCalculationService = taxCalculationService;
         _payrollRunRepository = payrollRunRepository;
         _loanRepository = loanRepository;
@@ -112,6 +116,12 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 
             var pf = await _pfCalculationService.Calculate(employee.Id, structure.Basic, cancellationToken);
 
+            // Computed on Gross (ESI's own wage definition), not Basic like PF.
+            // Not folded into taxable income anywhere below — ESI is a welfare-fund
+            // deduction, not an Income-Tax-Act exempt component, unlike PF's
+            // employee contribution which this codebase already treats as pre-tax.
+            var esi = await _esiCalculationService.Calculate(employee.Id, structure.Gross, cancellationToken);
+
             // Taxable and earnings — folded into taxable income (and, below, the
             // loan-affordability ceiling) before tax is computed, unlike the
             // reimbursement below which is neither.
@@ -152,7 +162,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             Guid? loanId = null;
             if (activeLoansByEmployeeId.TryGetValue(employee.Id, out var loan))
             {
-                var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - tax.TaxAmount;
+                var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - esi.EmployeeContribution - tax.TaxAmount;
                 loanDeduction = Math.Max(0, Math.Min(loan.MonthlyEmi, Math.Min(loan.OutstandingBalance, affordable)));
                 if (loanDeduction > 0)
                 {
@@ -184,6 +194,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 PfEmployeeContribution = pf.EmployeeContribution,
                 PfEmployerContribution = pf.EmployerContribution,
                 PensionContribution = pf.PensionContribution,
+                EsiEmployeeDeduction = esi.EmployeeContribution,
+                EsiEmployerContribution = esi.EmployerContribution,
                 TaxDeducted = tax.TaxAmount,
                 LoanDeduction = loanDeduction,
                 LoanId = loanId,

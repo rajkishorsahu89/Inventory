@@ -21,6 +21,8 @@ export interface PayrollItem {
   pfEmployeeContribution: number;
   pfEmployerContribution: number;
   pensionContribution: number;
+  esiEmployeeDeduction: number;
+  esiEmployerContribution: number;
   taxDeducted: number;
   loanDeduction: number;
   loanId: string | null;

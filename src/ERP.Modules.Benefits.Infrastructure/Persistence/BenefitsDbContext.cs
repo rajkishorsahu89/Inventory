@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Benefits.Domain.EsiProfiles;
 using ERP.Modules.Benefits.Domain.PfProfiles;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,7 @@ public class BenefitsDbContext : DbContext
     }
 
     public DbSet<EmployeePfProfile> EmployeePfProfiles => Set<EmployeePfProfile>();
+    public DbSet<EmployeeEsiProfile> EmployeeEsiProfiles => Set<EmployeeEsiProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,5 +24,6 @@ public class BenefitsDbContext : DbContext
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BenefitsDbContext).Assembly);
 
         modelBuilder.Entity<EmployeePfProfile>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeEsiProfile>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
     }
 }

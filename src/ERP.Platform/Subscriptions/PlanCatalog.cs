@@ -32,6 +32,7 @@ public static class PlanCatalog
                 "Reimbursement.Approve", "Reimbursement.View", "ESS.SubmitClaim",
                 "Bonus.Manage", "Bonus.View",
                 "Pf.Enrol", "Pf.Manage", "Pf.View",
+                "Esi.Enrol", "Esi.Manage", "Esi.View",
                 "Tax.Manage", "Tax.View",
                 "TaxDeclaration.Manage", "TaxDeclaration.View", "ESS.SubmitTaxDeclaration",
                 "User.Manage",

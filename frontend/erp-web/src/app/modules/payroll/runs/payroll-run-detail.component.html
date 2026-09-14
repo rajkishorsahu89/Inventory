@@ -85,6 +85,7 @@
               <th class="px-5 py-3 font-medium">PF (employee)</th>
               <th class="px-5 py-3 font-medium">PF (employer)</th>
               <th class="px-5 py-3 font-medium">Pension</th>
+              <th class="px-5 py-3 font-medium">ESI (employee)</th>
               <th class="px-5 py-3 font-medium">Tax</th>
               <th class="px-5 py-3 font-medium">Loan EMI</th>
               <th class="px-5 py-3 font-medium">Reimbursement</th>
@@ -103,6 +104,7 @@
                 <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ item.esiEmployeeDeduction | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">
                   @if (item.loanDeduction > 0) {

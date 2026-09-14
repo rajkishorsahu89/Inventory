@@ -13,6 +13,13 @@ public record PayrollItemInput
     public required decimal PfEmployeeContribution { get; init; }
     public required decimal PfEmployerContribution { get; init; }
     public required decimal PensionContribution { get; init; }
+
+    // Optional add-ons — default to "none this run" so every existing call site
+    // keeps compiling unchanged. Employer share is record-only (no NetPay impact),
+    // same as PfEmployerContribution/PensionContribution.
+    public decimal EsiEmployeeDeduction { get; init; }
+    public decimal EsiEmployerContribution { get; init; }
+
     public required decimal TaxDeducted { get; init; }
 
     // Optional add-ons — default to "none this run" so every existing call site

@@ -8,8 +8,11 @@ internal class FakePfProfileRepository : IEmployeePfProfileRepository
 
     public void Seed(Guid employeeId, EmployeePfProfile profile) => _profiles[employeeId] = profile;
 
-    public Task<EmployeePfProfile?> GetByEmployeeId(Guid employeeId, CancellationToken cancellationToken)
+    public Task<EmployeePfProfile?> GetActiveByEmployeeId(Guid employeeId, CancellationToken cancellationToken)
         => Task.FromResult(_profiles.GetValueOrDefault(employeeId));
+
+    public Task<IReadOnlyList<EmployeePfProfile>> GetActiveForTenant(CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<EmployeePfProfile>>(_profiles.Values.ToList());
 
     public Task Add(EmployeePfProfile profile, CancellationToken cancellationToken)
     {

@@ -10,6 +10,8 @@ public record PayrollItemDto(
     decimal PfEmployeeContribution,
     decimal PfEmployerContribution,
     decimal PensionContribution,
+    decimal EsiEmployeeDeduction,
+    decimal EsiEmployerContribution,
     decimal TaxDeducted,
     decimal LoanDeduction,
     Guid? LoanId,

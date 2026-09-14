@@ -71,7 +71,10 @@ export const MODULES: ModuleDef[] = [
     icon: 'shield',
     tone: 'accent',
     homeRoute: '/payroll/benefits',
-    navItems: [{ routerLink: '/payroll/benefits', icon: 'shield', label: 'Benefits (PF)' }],
+    navItems: [
+      { routerLink: '/payroll/benefits', icon: 'shield', label: 'Benefits (PF)' },
+      { routerLink: '/payroll/esi', icon: 'shield', label: 'Benefits (ESI)' },
+    ],
   },
   {
     code: 'CRM',

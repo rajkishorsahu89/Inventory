@@ -148,6 +148,9 @@
 
                           <p class="col-span-2 mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
                           <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
+                          @if (detail.esiEmployeeDeduction > 0) {
+                            <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | currency: 'INR' }}</span></div>
+                          }
                           <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
                           @if (detail.loanDeduction > 0) {
                             <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | currency: 'INR' }}</span></div>

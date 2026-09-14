@@ -53,6 +53,8 @@ public class PayslipPdfBuilder
             payslip.PfEmployeeContribution,
             payslip.PfEmployerContribution,
             payslip.PensionContribution,
+            payslip.EsiEmployeeDeduction,
+            payslip.EsiEmployerContribution,
             payslip.TaxDeducted,
             payslip.LoanDeduction,
             payslip.ReimbursementAmount,

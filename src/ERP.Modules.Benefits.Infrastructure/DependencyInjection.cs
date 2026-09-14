@@ -1,7 +1,10 @@
 using ERP.Modules.Benefits.Application;
+using ERP.Modules.Benefits.Application.EsiCalculation;
+using ERP.Modules.Benefits.Application.EsiProfiles.GetEsiProfile;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.Benefits.Application.PfProfiles.EnrolInPf;
 using ERP.Modules.Benefits.Application.PfProfiles.GetPfProfile;
+using ERP.Modules.Benefits.Domain.EsiProfiles;
 using ERP.Modules.Benefits.Domain.PfProfiles;
 using ERP.Modules.Benefits.Infrastructure.Persistence;
 using ERP.Modules.Benefits.Infrastructure.Persistence.Repositories;
@@ -23,6 +26,9 @@ public static class DependencyInjection
         services.AddScoped<IEmployeePfProfileRepository, EmployeePfProfileRepository>();
         services.AddScoped<IPfProfileReadService, PfProfileReadService>();
         services.AddScoped<IPfCalculationService, PfCalculationService>();
+        services.AddScoped<IEmployeeEsiProfileRepository, EmployeeEsiProfileRepository>();
+        services.AddScoped<IEsiProfileReadService, EsiProfileReadService>();
+        services.AddScoped<IEsiCalculationService, EsiCalculationService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

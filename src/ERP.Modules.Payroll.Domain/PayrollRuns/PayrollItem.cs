@@ -21,6 +21,8 @@ public class PayrollItem
     public decimal PfEmployeeContribution { get; private set; }
     public decimal PfEmployerContribution { get; private set; }
     public decimal PensionContribution { get; private set; }
+    public decimal EsiEmployeeDeduction { get; private set; }
+    public decimal EsiEmployerContribution { get; private set; }
     public decimal TaxDeducted { get; private set; }
     public decimal LoanDeduction { get; private set; }
     public Guid? LoanId { get; private set; }
@@ -33,14 +35,15 @@ public class PayrollItem
         // EF Core
     }
 
-    // The actual PF/tax figures are computed in Application (orchestrating the
+    // The actual PF/ESI/tax figures are computed in Application (orchestrating the
     // Benefits and Tax modules' calculation services, §2.1) — Domain can't reach
     // those directly without depending on another module's Infrastructure. This
     // factory just enforces that whatever Application computed is internally
     // consistent before it's ever persisted.
     internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
-        var netPay = input.GrossPay + input.BonusAmount - input.PfEmployeeContribution - input.TaxDeducted - input.LoanDeduction + input.ReimbursementAmount;
+        var netPay = input.GrossPay + input.BonusAmount - input.PfEmployeeContribution - input.EsiEmployeeDeduction
+            - input.TaxDeducted - input.LoanDeduction + input.ReimbursementAmount;
 
         if (netPay < 0)
             throw new DomainException($"Net pay for employee {input.EmployeeId} cannot be negative (deductions exceed gross pay).");
@@ -57,6 +60,8 @@ public class PayrollItem
             PfEmployeeContribution = input.PfEmployeeContribution,
             PfEmployerContribution = input.PfEmployerContribution,
             PensionContribution = input.PensionContribution,
+            EsiEmployeeDeduction = input.EsiEmployeeDeduction,
+            EsiEmployerContribution = input.EsiEmployerContribution,
             TaxDeducted = input.TaxDeducted,
             LoanDeduction = input.LoanDeduction,
             LoanId = input.LoanId,

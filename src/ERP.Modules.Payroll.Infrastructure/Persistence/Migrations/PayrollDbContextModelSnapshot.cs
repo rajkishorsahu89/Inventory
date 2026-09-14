@@ -137,6 +137,14 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("EsiEmployeeDeduction")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("EsiEmployerContribution")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<decimal>("GrossPay")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");

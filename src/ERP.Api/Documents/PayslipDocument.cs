@@ -107,6 +107,8 @@ public class PayslipDocument : IDocument
 
                     table.Cell().Text("PF (employee contribution)");
                     table.Cell().AlignRight().Text($"{_model.PfEmployeeContribution:N2}");
+                    table.Cell().Text("ESI (employee contribution)");
+                    table.Cell().AlignRight().Text($"{_model.EsiEmployeeDeduction:N2}");
                     table.Cell().Text("Tax deducted");
                     table.Cell().AlignRight().Text($"{_model.TaxDeducted:N2}");
                     table.Cell().Text("Loan EMI");
@@ -134,6 +136,10 @@ public class PayslipDocument : IDocument
                 {
                     row.RelativeItem().Text($"PF (employer contribution): INR {_model.PfEmployerContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
                     row.RelativeItem().Text($"Pension contribution: INR {_model.PensionContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
+                });
+                col.Item().Row(row =>
+                {
+                    row.RelativeItem().Text($"ESI (employer contribution): INR {_model.EsiEmployerContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
                 });
             });
 
