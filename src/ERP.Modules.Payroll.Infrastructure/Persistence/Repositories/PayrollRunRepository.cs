@@ -55,4 +55,24 @@ public class PayrollRunRepository : IPayrollRunRepository
                 g.Sum(i => i.TaxDeducted)))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PayrollItemPeriodDto>> GetCompletedItemsForFinancialYear(
+        Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var nextYear = financialYearStartYear + 1;
+
+        var items =
+            from run in _db.PayrollRuns
+            join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+            where run.Status == PayrollRunStatus.Completed
+                && item.EmployeeId == employeeId
+                && ((run.PayPeriodYear == financialYearStartYear && run.PayPeriodMonth >= 4)
+                    || (run.PayPeriodYear == nextYear && run.PayPeriodMonth <= 3))
+            orderby run.PayPeriodYear, run.PayPeriodMonth
+            select new PayrollItemPeriodDto(
+                run.PayPeriodMonth, run.PayPeriodYear, item.Basic, item.Hra, item.SpecialAllowance, item.GrossPay,
+                item.BonusAmount, item.PfEmployeeContribution, item.EsiEmployeeDeduction, item.TaxDeducted);
+
+        return await items.ToListAsync(cancellationToken);
+    }
 }

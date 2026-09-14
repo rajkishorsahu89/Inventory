@@ -416,6 +416,34 @@
             }
           </div>
         </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-3 text-sm font-semibold text-fg">Form 16</h2>
+            <p class="mb-3 text-xs text-fg-muted">
+              Structurally correct, not government-portal validated — a CA/compliance review is required before filing.
+            </p>
+            <div class="flex items-center gap-2">
+              <select
+                [(ngModel)]="form16FinancialYearStartYear"
+                class="rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-primary"
+              >
+                @for (year of form16FinancialYearOptions; track year.value) {
+                  <option [ngValue]="year.value">{{ year.label }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                [disabled]="downloadingForm16()"
+                (click)="downloadForm16()"
+                class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                <app-icon name="download" [size]="3.5" />
+                Download
+              </button>
+            </div>
+          </div>
+        </app-card>
       </div>
     </div>
   </div>

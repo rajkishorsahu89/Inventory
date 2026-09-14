@@ -15,4 +15,10 @@ public interface IPayrollRunRepository
     // bookkeeping.
     Task<IReadOnlyList<PayrollItemFinancialYearTotals>> GetCompletedItemTotalsByEmployeeIds(
         IReadOnlyList<Guid> employeeIds, int financialYearStartYear, CancellationToken cancellationToken);
+
+    // One employee's raw per-month figures for the FY, not pre-summed — Form 16
+    // needs quarter-wise TDS (derived by the caller from PayPeriodMonth) and the
+    // full annual breakup, neither producible from a single aggregate.
+    Task<IReadOnlyList<PayrollItemPeriodDto>> GetCompletedItemsForFinancialYear(
+        Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken);
 }

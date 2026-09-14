@@ -16,8 +16,10 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
+import { ComplianceExportService } from '../../payroll/compliance-exports/compliance-export.service';
 import { PayslipService, PayslipSummary } from '../../payroll/payslips/payslip.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
+import { currentFinancialYearStartYear, financialYearDisplay } from '../../payroll/tax-slabs/tax-slab.service';
 import {
   Employee,
   EmployeeDocumentEntry,
@@ -71,6 +73,7 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly salaryStructureService = inject(SalaryStructureService);
   private readonly pfProfileService = inject(PfProfileService);
   private readonly payslipService = inject(PayslipService);
+  private readonly complianceExportService = inject(ComplianceExportService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -89,6 +92,13 @@ export class EmployeeDetailComponent implements OnInit {
   pfProfile = signal<PfProfile | null>(null);
   payslips = signal<PayslipSummary[]>([]);
   downloadingPayslipId = signal<string | null>(null);
+  downloadingForm16 = signal(false);
+  private readonly currentFy = currentFinancialYearStartYear();
+  readonly form16FinancialYearOptions = [this.currentFy - 1, this.currentFy].map((year) => ({
+    value: year,
+    label: `FY ${financialYearDisplay(year)}`,
+  }));
+  form16FinancialYearStartYear = this.currentFy;
   jobHistory = signal<EmployeeJobHistoryEntry[]>([]);
   priorEmployment = signal<PriorEmploymentEntry[]>([]);
 
@@ -304,6 +314,18 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not download this payslip.');
     } finally {
       this.downloadingPayslipId.set(null);
+    }
+  }
+
+  async downloadForm16(): Promise<void> {
+    this.downloadingForm16.set(true);
+    try {
+      const fileName = `Form16-${financialYearDisplay(this.form16FinancialYearStartYear)}.pdf`;
+      await this.complianceExportService.downloadForm16(this.employeeId, this.form16FinancialYearStartYear, fileName);
+    } catch {
+      this.toast.error('Could not generate Form 16 — this employee may have no completed payroll for that financial year.');
+    } finally {
+      this.downloadingForm16.set(false);
     }
   }
 }

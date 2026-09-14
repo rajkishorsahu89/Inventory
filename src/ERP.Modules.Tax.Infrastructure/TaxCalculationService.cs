@@ -80,6 +80,39 @@ public class TaxCalculationService : ITaxCalculationService
             : 0;
         var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction - exemptionsAndDeductions);
 
+        var annualTaxWithCess = await GetAnnualTaxWithCess(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
+        var cumulativeTaxDueByNow = annualTaxWithCess * monthsElapsedIncludingThis / 12;
+        var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted);
+
+        return new TaxCalculationResult(Math.Round(thisMonthTds, 2));
+    }
+
+    public async Task<TaxAnnualBreakupResult> GetAnnualBreakup(
+        Guid employeeId,
+        int financialYearStartYear,
+        decimal annualGrossIncome,
+        decimal annualBasic,
+        decimal annualHraReceived,
+        CancellationToken cancellationToken)
+    {
+        var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
+        var regime = declaration?.Regime ?? TaxRegime.Old;
+
+        var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
+        var hraExemption = regime == TaxRegime.Old ? GetHraExemption(declaration, annualBasic, annualHraReceived) : 0;
+        var section80CAmount = regime == TaxRegime.Old ? declaration?.Section80CAmount ?? 0 : 0;
+        var section80DAmount = regime == TaxRegime.Old ? (declaration?.Section80DSelfAndFamily ?? 0) + (declaration?.Section80DParents ?? 0) : 0;
+
+        var taxableIncome = Math.Max(0, annualGrossIncome - standardDeduction - hraExemption - section80CAmount - section80DAmount);
+        var totalTaxLiability = await GetAnnualTaxWithCess(taxableIncome, financialYearStartYear, regime, cancellationToken);
+
+        return new TaxAnnualBreakupResult(
+            annualGrossIncome, standardDeduction, hraExemption, section80CAmount, section80DAmount,
+            taxableIncome, Math.Round(totalTaxLiability, 2), regime.ToString());
+    }
+
+    private async Task<decimal> GetAnnualTaxWithCess(decimal taxableAnnualIncome, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
+    {
         var configured = await _taxSlabRepository.GetForTenant(_tenantContext.TenantId, financialYearStartYear, regime, cancellationToken);
         var slabs = configured.Count > 0
             ? configured.OrderBy(s => s.MinIncome).Select(s => (Min: s.MinIncome, Max: s.MaxIncome, s.Rate)).ToArray()
@@ -97,11 +130,7 @@ public class TaxCalculationService : ITaxCalculationService
                 annualTaxBeforeCess += amountInSlab * slab.Rate;
         }
 
-        var annualTaxWithCess = annualTaxBeforeCess * (1 + CessRate);
-        var cumulativeTaxDueByNow = annualTaxWithCess * monthsElapsedIncludingThis / 12;
-        var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted);
-
-        return new TaxCalculationResult(Math.Round(thisMonthTds, 2));
+        return annualTaxBeforeCess * (1 + CessRate);
     }
 
     private static decimal GetHraExemption(EmployeeTaxDeclaration? declaration, decimal annualBasic, decimal annualHraReceived)

@@ -327,4 +327,56 @@ public class TaxCalculationServiceTests
 
         Assert.Equal(975.00m, result.TaxAmount);
     }
+
+    [Fact]
+    public async Task GetAnnualBreakup_WithNoDeclaration_UsesDefaultSlabsAndZeroExemptions()
+    {
+        var service = BuildService(new FakeTaxSlabRepository());
+        var employeeId = Guid.NewGuid();
+
+        // 12 months of Basic 30000 + HRA 12000 = 42000/month gross -> 504000 annual.
+        // No declaration -> HRA exemption 0. Standard deduction 50000 (FY2025 Old).
+        // Taxable = 504000 - 50000 = 454000. Default Old-regime slabs: 0 on first
+        // 250000, 5% of the remaining 204000 (=10200) -> 10200 before cess, x1.04 =
+        // 10608.00.
+        var result = await service.GetAnnualBreakup(
+            employeeId, FinancialYearStartYear, annualGrossIncome: 504000m, annualBasic: 360000m, annualHraReceived: 144000m,
+            CancellationToken.None);
+
+        Assert.Equal(504000m, result.GrossSalary);
+        Assert.Equal(50000m, result.StandardDeduction);
+        Assert.Equal(0m, result.HraExemption);
+        Assert.Equal(0m, result.Section80CAmount);
+        Assert.Equal(0m, result.Section80DAmount);
+        Assert.Equal(454000m, result.TaxableIncome);
+        Assert.Equal(10608.00m, result.TotalTaxLiability);
+        Assert.Equal("Old", result.Regime);
+    }
+
+    [Fact]
+    public async Task GetAnnualBreakup_WithVerifiedDeclaration_AppliesHraAndSection80Deductions()
+    {
+        var employeeId = Guid.NewGuid();
+
+        // Same HRA setup as Calculate_WithVerifiedDeclaration_AppliesHraExemption
+        // (rent 180000, metro, basic 300000 annual -> 150000 exemption), plus
+        // 100000 under 80C and 20000 under 80D.
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
+            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(), declaration);
+
+        // 504000 gross - 50000 standard - 150000 HRA - 120000 (80C+80D) = 184000
+        // taxable, entirely within the default 0% bracket (below 250000) -> zero tax.
+        var result = await service.GetAnnualBreakup(
+            employeeId, FinancialYearStartYear, annualGrossIncome: 504000m, annualBasic: 300000m, annualHraReceived: 150000m,
+            CancellationToken.None);
+
+        Assert.Equal(150000m, result.HraExemption);
+        Assert.Equal(100000m, result.Section80CAmount);
+        Assert.Equal(20000m, result.Section80DAmount);
+        Assert.Equal(184000m, result.TaxableIncome);
+        Assert.Equal(0m, result.TotalTaxLiability);
+    }
 }

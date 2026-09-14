@@ -36,4 +36,20 @@ public static class FinancialYear
     }
 
     public static string ToDisplayString(int startYear) => $"{startYear}-{(startYear + 1) % 100:D2}";
+
+    // Indian FY quarters: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar — the
+    // statutory grouping Form 24Q files by and Form 16 Part A summarizes by.
+    public static int QuarterFor(int calendarMonth)
+    {
+        if (calendarMonth is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(calendarMonth), "Month must be between 1 and 12.");
+
+        return calendarMonth switch
+        {
+            >= 4 and <= 6 => 1,
+            >= 7 and <= 9 => 2,
+            >= 10 and <= 12 => 3,
+            _ => 4 // Jan-Mar
+        };
+    }
 }

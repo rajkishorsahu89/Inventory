@@ -30,4 +30,15 @@ public interface ITaxCalculationService
         int payPeriodMonth,
         int payPeriodYear,
         CancellationToken cancellationToken);
+
+    // Form 16's annual breakup for a FINISHED financial year — no projection, no
+    // YTD true-up (the year is already known), just the same exemption/deduction
+    // rules Calculate applies monthly, run once over the year's actual totals.
+    Task<TaxAnnualBreakupResult> GetAnnualBreakup(
+        Guid employeeId,
+        int financialYearStartYear,
+        decimal annualGrossIncome,
+        decimal annualBasic,
+        decimal annualHraReceived,
+        CancellationToken cancellationToken);
 }
