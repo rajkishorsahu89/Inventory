@@ -16,6 +16,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
+import { PayslipService, PayslipSummary } from '../../payroll/payslips/payslip.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
 import {
   Employee,
@@ -49,6 +50,11 @@ const LEAVE_STATUS_TONES: Record<string, BadgeTone> = {
   Cancelled: 'neutral',
 };
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
 @Component({
   selector: 'app-employee-detail',
   standalone: true,
@@ -64,6 +70,7 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly salaryStructureService = inject(SalaryStructureService);
   private readonly pfProfileService = inject(PfProfileService);
+  private readonly payslipService = inject(PayslipService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -80,6 +87,8 @@ export class EmployeeDetailComponent implements OnInit {
   balance = signal<LeaveBalance[]>([]);
   salaryStructure = signal<SalaryStructure | null>(null);
   pfProfile = signal<PfProfile | null>(null);
+  payslips = signal<PayslipSummary[]>([]);
+  downloadingPayslipId = signal<string | null>(null);
   jobHistory = signal<EmployeeJobHistoryEntry[]>([]);
   priorEmployment = signal<PriorEmploymentEntry[]>([]);
 
@@ -106,7 +115,7 @@ export class EmployeeDetailComponent implements OnInit {
   onboardingCompletedCount = computed(() => this.onboardingTasks().filter((t) => t.status === 'Completed').length);
 
   async ngOnInit(): Promise<void> {
-    const [employee, attendance, leave, balance, salaryStructure, pfProfile, jobHistory, priorEmployment, documents, onboardingTasks] =
+    const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks] =
       await Promise.all([
         this.employeeService.getById(this.employeeId),
         this.attendanceAdminService.getForEmployee(this.employeeId),
@@ -114,6 +123,7 @@ export class EmployeeDetailComponent implements OnInit {
         this.leaveAdminService.getBalance(this.employeeId),
         this.salaryStructureService.getByEmployeeId(this.employeeId),
         this.pfProfileService.getByEmployeeId(this.employeeId),
+        this.payslipService.getForEmployee(this.employeeId),
         this.employeeService.getJobHistory(this.employeeId),
         this.employeeService.getPriorEmployment(this.employeeId),
         this.employeeService.getDocuments(this.employeeId),
@@ -126,6 +136,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.balance.set(balance);
     this.salaryStructure.set(salaryStructure);
     this.pfProfile.set(pfProfile);
+    this.payslips.set(payslips);
     this.jobHistory.set(jobHistory);
     this.priorEmployment.set(priorEmployment);
     this.documents.set(documents);
@@ -278,5 +289,21 @@ export class EmployeeDetailComponent implements OnInit {
 
   leaveStatusTone(status: string): BadgeTone {
     return LEAVE_STATUS_TONES[status] ?? 'neutral';
+  }
+
+  monthName(month: number): string {
+    return MONTH_NAMES[month - 1] ?? String(month);
+  }
+
+  async downloadPayslip(payslip: PayslipSummary): Promise<void> {
+    this.downloadingPayslipId.set(payslip.payrollRunId);
+    try {
+      const fileName = `Payslip-${this.monthName(payslip.payPeriodMonth)}-${payslip.payPeriodYear}.pdf`;
+      await this.payslipService.downloadPdf(this.employeeId, payslip.payrollRunId, fileName);
+    } catch {
+      this.toast.error('Could not download this payslip.');
+    } finally {
+      this.downloadingPayslipId.set(null);
+    }
   }
 }

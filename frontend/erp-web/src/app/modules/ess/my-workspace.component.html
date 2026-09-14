@@ -100,10 +100,12 @@
             <div class="space-y-2">
               @for (item of payslips(); track item.payrollRunId) {
                 <div class="rounded-lg border border-border">
-                  <button
-                    type="button"
+                  <div
+                    role="button"
+                    tabindex="0"
                     (click)="togglePayslip(item)"
-                    class="flex w-full items-center justify-between px-3.5 py-3 text-left hover:bg-surface-hover"
+                    (keydown.enter)="togglePayslip(item)"
+                    class="flex w-full cursor-pointer items-center justify-between px-3.5 py-3 text-left hover:bg-surface-hover"
                   >
                     <span class="flex items-center gap-2 text-sm font-medium text-fg">
                       {{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}
@@ -113,9 +115,18 @@
                     </span>
                     <span class="flex items-center gap-3">
                       <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
+                      <button
+                        type="button"
+                        [disabled]="downloadingPayslipId() === item.payrollRunId"
+                        (click)="downloadPayslip(item, $event)"
+                        class="rounded-md p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-50"
+                        aria-label="Download payslip PDF"
+                      >
+                        <app-icon name="download" [size]="3.5" />
+                      </button>
                       <app-icon name="chevron-down" [size]="3.5" class="text-fg-muted transition-transform" [class.rotate-180]="expandedPayslipId() === item.payrollRunId" />
                     </span>
-                  </button>
+                  </div>
 
                   @if (expandedPayslipId() === item.payrollRunId) {
                     <div class="border-t border-border px-3.5 py-3">

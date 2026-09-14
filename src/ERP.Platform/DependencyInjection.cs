@@ -1,6 +1,7 @@
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
+using ERP.Platform.Organisations;
 using ERP.Platform.Persistence;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
@@ -20,6 +21,7 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("Erp")));
 
         services.AddScoped<IEntitlementService, EntitlementService>();
+        services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();

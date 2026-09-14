@@ -10,6 +10,7 @@ using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
 using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
+using ERP.Api.Documents;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.Payroll.Application.Payslips;
@@ -33,10 +34,12 @@ namespace ERP.Api.Controllers.Hr;
 public class EssController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly PayslipPdfBuilder _payslipPdfBuilder;
 
-    public EssController(IMediator mediator)
+    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder)
     {
         _mediator = mediator;
+        _payslipPdfBuilder = payslipPdfBuilder;
     }
 
     private async Task<EmployeeDto> ResolveMe(CancellationToken cancellationToken)
@@ -142,6 +145,16 @@ public class EssController : ControllerBase
         var me = await ResolveMe(cancellationToken);
         var payslip = await _mediator.Send(new GetPayslipQuery(me.Id, payrollRunId), cancellationToken);
         return payslip is null ? NotFound() : Ok(payslip);
+    }
+
+    [HttpGet("payslips/{payrollRunId:guid}/pdf")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<IActionResult> GetMyPayslipPdf(Guid payrollRunId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var pdf = await _payslipPdfBuilder.Build(me.Id, payrollRunId, cancellationToken);
+        return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Payslip-{payrollRunId}.pdf");
     }
 
     [HttpGet("goals")]

@@ -16,6 +16,11 @@ using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
+
+// Free for this project under QuestPDF's Community license (organisations under
+// $1M USD annual revenue) — see https://www.questpdf.com/license/.
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -145,6 +150,8 @@ builder.Services.AddTaxModule(builder.Configuration);
 builder.Services.AddBenefitsModule(builder.Configuration);
 builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
+
+builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 
 var app = builder.Build();
 

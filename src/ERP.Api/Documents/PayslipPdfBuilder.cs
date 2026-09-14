@@ -1,0 +1,60 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Employees.GetEmployee;
+using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
+using ERP.Platform.Organisations;
+using MediatR;
+using QuestPDF.Fluent;
+
+namespace ERP.Api.Documents;
+
+// Shared by both the ESS self-service download and the admin payslip view —
+// composing a PayslipDto (Payroll module) with an EmployeeDto (HR module) and the
+// org name (Platform) is exactly the kind of cross-module orchestration that
+// belongs at the API layer, not inside any one module.
+public class PayslipPdfBuilder
+{
+    private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly IOrganisationDirectory _organisationDirectory;
+
+    public PayslipPdfBuilder(IMediator mediator, ITenantContext tenantContext, IOrganisationDirectory organisationDirectory)
+    {
+        _mediator = mediator;
+        _tenantContext = tenantContext;
+        _organisationDirectory = organisationDirectory;
+    }
+
+    public async Task<byte[]?> Build(Guid employeeId, Guid payrollRunId, CancellationToken cancellationToken)
+    {
+        var payslip = await _mediator.Send(new GetPayslipQuery(employeeId, payrollRunId), cancellationToken);
+        if (payslip is null)
+            return null;
+
+        var employee = await _mediator.Send(new GetEmployeeQuery(employeeId), cancellationToken);
+        if (employee is null)
+            return null;
+
+        var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your organisation";
+
+        var model = new PayslipPdfModel(
+            organisationName,
+            $"{employee.FirstName} {employee.LastName}",
+            employee.DesignationName,
+            employee.Email,
+            payslip.PayPeriodMonth,
+            payslip.PayPeriodYear,
+            payslip.RunStatus,
+            payslip.RunDate,
+            payslip.Basic,
+            payslip.Hra,
+            payslip.SpecialAllowance,
+            payslip.GrossPay,
+            payslip.PfEmployeeContribution,
+            payslip.PfEmployerContribution,
+            payslip.PensionContribution,
+            payslip.TaxDeducted,
+            payslip.NetPay);
+
+        return new PayslipDocument(model).GeneratePdf();
+    }
+}

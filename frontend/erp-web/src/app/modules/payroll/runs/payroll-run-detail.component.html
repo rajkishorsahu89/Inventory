@@ -60,6 +60,7 @@
               <th class="px-5 py-3 font-medium">Pension</th>
               <th class="px-5 py-3 font-medium">Tax</th>
               <th class="px-5 py-3 font-medium">Net pay</th>
+              <th class="px-5 py-3 font-medium"></th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +73,19 @@
                 <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
                 <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
+                <td class="px-5 py-3 text-right">
+                  @if (run.status !== 'Draft') {
+                    <button
+                      type="button"
+                      [disabled]="downloadingItemId() === item.id"
+                      (click)="downloadPayslip(item)"
+                      class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <app-icon name="download" [size]="3.5" />
+                      PDF
+                    </button>
+                  }
+                </td>
               </tr>
             }
           </tbody>

@@ -385,6 +385,37 @@
             }
           </div>
         </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-3 text-sm font-semibold text-fg">Payslips</h2>
+            @if (payslips().length === 0) {
+              <p class="text-sm text-fg-muted">No payslips yet.</p>
+            } @else {
+              <div class="space-y-2">
+                @for (payslip of payslips(); track payslip.payrollRunId) {
+                  <div class="flex items-center justify-between gap-2 text-sm">
+                    <div class="flex items-center gap-2">
+                      <span class="text-fg">{{ monthName(payslip.payPeriodMonth) }} {{ payslip.payPeriodYear }}</span>
+                      @if (payslip.runStatus === 'Reversed') {
+                        <app-badge tone="danger">Reversed</app-badge>
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      [disabled]="downloadingPayslipId() === payslip.payrollRunId"
+                      (click)="downloadPayslip(payslip)"
+                      class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <app-icon name="download" [size]="3.5" />
+                      PDF
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
       </div>
     </div>
   </div>

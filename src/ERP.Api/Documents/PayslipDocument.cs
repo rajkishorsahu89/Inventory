@@ -1,0 +1,129 @@
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace ERP.Api.Documents;
+
+public class PayslipDocument : IDocument
+{
+    private readonly PayslipPdfModel _model;
+
+    public PayslipDocument(PayslipPdfModel model)
+    {
+        _model = model;
+    }
+
+    public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
+
+    public void Compose(IDocumentContainer container)
+    {
+        container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(36);
+            page.DefaultTextStyle(x => x.FontSize(10));
+
+            page.Header().Column(col =>
+            {
+                col.Item().Text(_model.OrganisationName).FontSize(16).Bold();
+                col.Item().Text($"Payslip — {_model.MonthName} {_model.PayPeriodYear}").FontSize(12).FontColor(Colors.Grey.Darken1);
+
+                if (_model.RunStatus == "Reversed")
+                {
+                    col.Item().PaddingTop(4).Background(Colors.Red.Lighten4).Padding(6)
+                        .Text("This payroll run was reversed after issue — treat these figures as superseded.")
+                        .FontColor(Colors.Red.Darken2).Bold();
+                }
+            });
+
+            page.Content().PaddingVertical(14).Column(col =>
+            {
+                col.Spacing(14);
+
+                col.Item().Row(row =>
+                {
+                    row.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text("Employee").SemiBold().FontColor(Colors.Grey.Darken1);
+                        c.Item().Text(_model.EmployeeName).FontSize(12);
+                        if (!string.IsNullOrWhiteSpace(_model.DesignationName))
+                            c.Item().Text(_model.DesignationName);
+                        c.Item().Text(_model.EmployeeEmail).FontColor(Colors.Grey.Darken1);
+                    });
+
+                    row.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text("Pay period").SemiBold().FontColor(Colors.Grey.Darken1);
+                        c.Item().Text($"{_model.MonthName} {_model.PayPeriodYear}").FontSize(12);
+                        c.Item().Text($"Run date: {_model.RunDate:d MMM yyyy}").FontColor(Colors.Grey.Darken1);
+                    });
+                });
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(3);
+                        columns.RelativeColumn(2);
+                    });
+
+                    table.Header(header =>
+                    {
+                        header.Cell().Text("Earnings").SemiBold();
+                        header.Cell().AlignRight().Text("Amount (INR)").SemiBold();
+                        header.Cell().ColumnSpan(2).PaddingTop(2).BorderBottom(1).BorderColor(Colors.Grey.Lighten1);
+                    });
+
+                    table.Cell().Text("Basic");
+                    table.Cell().AlignRight().Text($"{_model.Basic:N2}");
+                    table.Cell().Text("HRA");
+                    table.Cell().AlignRight().Text($"{_model.Hra:N2}");
+                    table.Cell().Text("Special allowance");
+                    table.Cell().AlignRight().Text($"{_model.SpecialAllowance:N2}");
+                    table.Cell().PaddingTop(4).Text("Gross pay").Bold();
+                    table.Cell().PaddingTop(4).AlignRight().Text($"{_model.GrossPay:N2}").Bold();
+                });
+
+                col.Item().Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(3);
+                        columns.RelativeColumn(2);
+                    });
+
+                    table.Header(header =>
+                    {
+                        header.Cell().Text("Deductions").SemiBold();
+                        header.Cell().AlignRight().Text("Amount (INR)").SemiBold();
+                        header.Cell().ColumnSpan(2).PaddingTop(2).BorderBottom(1).BorderColor(Colors.Grey.Lighten1);
+                    });
+
+                    table.Cell().Text("PF (employee contribution)");
+                    table.Cell().AlignRight().Text($"{_model.PfEmployeeContribution:N2}");
+                    table.Cell().Text("Tax deducted");
+                    table.Cell().AlignRight().Text($"{_model.TaxDeducted:N2}");
+                });
+
+                col.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Darken1).PaddingTop(6)
+                    .Row(row =>
+                    {
+                        row.RelativeItem().Text("Net pay").FontSize(13).Bold();
+                        row.RelativeItem().AlignRight().Text($"INR {_model.NetPay:N2}").FontSize(13).Bold();
+                    });
+
+                col.Item().PaddingTop(10).Text("Employer contributions (not deducted from pay)").FontSize(9).FontColor(Colors.Grey.Darken1);
+                col.Item().Row(row =>
+                {
+                    row.RelativeItem().Text($"PF (employer contribution): INR {_model.PfEmployerContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
+                    row.RelativeItem().Text($"Pension contribution: INR {_model.PensionContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
+                });
+            });
+
+            page.Footer().AlignCenter().Text(text =>
+            {
+                text.Span("This is a system-generated payslip and does not require a signature.").FontSize(8).FontColor(Colors.Grey.Medium);
+            });
+        });
+    }
+}

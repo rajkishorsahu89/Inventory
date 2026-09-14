@@ -13,6 +13,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
+import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 
@@ -56,6 +57,7 @@ function todayIso(): string {
 })
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
+  private readonly toast = inject(ToastService);
   readonly leaveTypeOptions = LEAVE_TYPE_OPTIONS;
 
   loading = signal(true);
@@ -75,6 +77,7 @@ export class MyWorkspaceComponent implements OnInit {
   expandedPayslipId = signal<string | null>(null);
   payslipDetails = signal<Record<string, Payslip>>({});
   loadingPayslipDetail = signal<string | null>(null);
+  downloadingPayslipId = signal<string | null>(null);
 
   goals = signal<Goal[]>([]);
   addingGoal = signal(false);
@@ -198,6 +201,19 @@ export class MyWorkspaceComponent implements OnInit {
 
   monthLabel(month: number): string {
     return new Date(2000, month - 1, 1).toLocaleString('default', { month: 'long' });
+  }
+
+  async downloadPayslip(item: PayslipSummary, event: Event): Promise<void> {
+    event.stopPropagation();
+    this.downloadingPayslipId.set(item.payrollRunId);
+    try {
+      const fileName = `Payslip-${this.monthLabel(item.payPeriodMonth)}-${item.payPeriodYear}.pdf`;
+      await this.ess.downloadMyPayslipPdf(item.payrollRunId, fileName);
+    } catch {
+      this.toast.error('Could not download this payslip.');
+    } finally {
+      this.downloadingPayslipId.set(null);
+    }
   }
 
   async addGoal(): Promise<void> {

@@ -1,0 +1,23 @@
+namespace ERP.Api.Documents;
+
+public record PayslipPdfModel(
+    string OrganisationName,
+    string EmployeeName,
+    string? DesignationName,
+    string EmployeeEmail,
+    int PayPeriodMonth,
+    int PayPeriodYear,
+    string RunStatus,
+    DateTime RunDate,
+    decimal Basic,
+    decimal Hra,
+    decimal SpecialAllowance,
+    decimal GrossPay,
+    decimal PfEmployeeContribution,
+    decimal PfEmployerContribution,
+    decimal PensionContribution,
+    decimal TaxDeducted,
+    decimal NetPay)
+{
+    public string MonthName => new DateTime(PayPeriodYear, PayPeriodMonth, 1).ToString("MMMM");
+}

@@ -145,6 +145,16 @@ export class EssService {
     return firstValueFrom(this.http.get<Payslip>(`${this.baseUrl}/payslips/${payrollRunId}`));
   }
 
+  async downloadMyPayslipPdf(payrollRunId: string, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(`${this.baseUrl}/payslips/${payrollRunId}/pdf`, { responseType: 'blob' }));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   getMyGoals(): Promise<Goal[]> {
     return firstValueFrom(this.http.get<Goal[]>(`${this.baseUrl}/goals`));
   }

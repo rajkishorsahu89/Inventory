@@ -9,7 +9,8 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { PayrollRunDetail, PayrollRunService } from './payroll-run.service';
+import { PayslipService } from '../payslips/payslip.service';
+import { PayrollItem, PayrollRunDetail, PayrollRunService } from './payroll-run.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -32,6 +33,7 @@ export class PayrollRunDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly payslipService = inject(PayslipService);
   private readonly toast = inject(ToastService);
 
   run = signal<PayrollRunDetail | null>(null);
@@ -41,6 +43,7 @@ export class PayrollRunDetailComponent implements OnInit {
   reversing = signal(false);
   showReverseForm = signal(false);
   reverseReason = '';
+  downloadingItemId = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -99,6 +102,20 @@ export class PayrollRunDetailComponent implements OnInit {
       this.toast.error('Could not reverse this payroll run.');
     } finally {
       this.reversing.set(false);
+    }
+  }
+
+  async downloadPayslip(item: PayrollItem): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.downloadingItemId.set(item.id);
+    try {
+      const fileName = `Payslip-${this.employeeName(item.employeeId)}-${this.monthName(run.payPeriodMonth)}-${run.payPeriodYear}.pdf`;
+      await this.payslipService.downloadPdf(item.employeeId, run.id, fileName);
+    } catch {
+      this.toast.error('Could not download this payslip.');
+    } finally {
+      this.downloadingItemId.set(null);
     }
   }
 }
