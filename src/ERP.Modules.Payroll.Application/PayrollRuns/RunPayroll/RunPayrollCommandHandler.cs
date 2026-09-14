@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.BuildingBlocks.Time;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.Payroll.Domain.Bonuses;
@@ -92,6 +93,14 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             .GroupBy(b => b.EmployeeId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        // Annualized TDS (see TaxCalculationService) needs each employee's actuals
+        // from earlier Completed runs in the same financial year — batched once for
+        // the whole run, same reasoning as the loan/claim/bonus dictionaries above.
+        var financialYearStartYear = FinancialYear.StartYearFor(request.PayPeriodMonth, request.PayPeriodYear);
+        var ytdTotalsByEmployeeId = (await _payrollRunRepository.GetCompletedItemTotalsByEmployeeIds(
+                activeEmployees.Select(e => e.Id).ToList(), financialYearStartYear, cancellationToken))
+            .ToDictionary(t => t.EmployeeId);
+
         foreach (var employee in activeEmployees)
         {
             // No salary structure configured yet — skip rather than fail the whole
@@ -116,8 +125,22 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 }
             }
 
+            // "Recurring" excludes bonus deliberately — it's the baseline used to
+            // project the FY's still-to-come months, and a one-off bonus this month
+            // must not be assumed to repeat every remaining month (see
+            // TaxCalculationService). "taxableIncome" below is this month's actual,
+            // bonus included, used for both this month's own liability and next
+            // month's YTD-so-far figure.
+            var recurringMonthlyTaxableIncome = structure.Gross - pf.EmployeeContribution;
             var taxableIncome = structure.Gross + bonusAmount - pf.EmployeeContribution;
-            var tax = await _taxCalculationService.Calculate(employee.Id, taxableIncome, request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
+
+            ytdTotalsByEmployeeId.TryGetValue(employee.Id, out var ytd);
+            var ytdTaxableIncome = ytd is null ? 0 : ytd.GrossPay + ytd.BonusAmount - ytd.PfEmployeeContribution;
+            var ytdTaxDeducted = ytd?.TaxDeducted ?? 0;
+
+            var tax = await _taxCalculationService.Calculate(
+                employee.Id, taxableIncome, recurringMonthlyTaxableIncome, ytdTaxableIncome, ytdTaxDeducted,
+                request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
 
             // A scheduled EMI larger than what's left after PF and tax is capped,
             // not refused — the loan just takes longer to close rather than

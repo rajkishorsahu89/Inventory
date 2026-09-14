@@ -187,6 +187,8 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PayrollRunId");
 
+                    b.HasIndex("EmployeeId", "PayrollRunId");
+
                     b.ToTable("PayrollItems", "payroll");
                 });
 

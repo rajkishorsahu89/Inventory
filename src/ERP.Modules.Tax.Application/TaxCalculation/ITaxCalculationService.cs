@@ -3,10 +3,26 @@ namespace ERP.Modules.Tax.Application.TaxCalculation;
 // §2.1's "Tax Engine" step in the payroll pipeline. The stable public contract
 // Payroll depends on — same seam as Benefits' IPfCalculationService.
 //
-// payPeriodMonth/payPeriodYear are required (not DateTime.Now) so the financial year
-// slabs are looked up against is always the run's own period, not "today" — matching
-// the rest of the codebase's convention of passing period info in explicitly.
+// All period/YTD info is passed in explicitly (never DateTime.Now, never looked up
+// by this service itself) so a payroll run's tax is always computed against its own
+// period and its own prior-runs history, not "today":
+//   - taxableMonthlyIncome: this month's ACTUAL taxable income, including any
+//     one-off amount like a bonus.
+//   - recurringMonthlyTaxableIncome: the baseline used to PROJECT the remaining
+//     months of the financial year — excludes one-off amounts, so a bonus this
+//     month isn't wrongly assumed to repeat every remaining month.
+//   - ytdTaxableIncome / ytdTaxDeducted: sums from this employee's own Completed
+//     payroll runs earlier in the same financial year (0 for the first run of the
+//     year), used to true up this month's withholding against the year so far.
 public interface ITaxCalculationService
 {
-    Task<TaxCalculationResult> Calculate(Guid employeeId, decimal taxableMonthlyIncome, int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
+    Task<TaxCalculationResult> Calculate(
+        Guid employeeId,
+        decimal taxableMonthlyIncome,
+        decimal recurringMonthlyTaxableIncome,
+        decimal ytdTaxableIncome,
+        decimal ytdTaxDeducted,
+        int payPeriodMonth,
+        int payPeriodYear,
+        CancellationToken cancellationToken);
 }

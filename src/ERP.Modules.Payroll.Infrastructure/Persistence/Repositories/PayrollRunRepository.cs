@@ -26,4 +26,33 @@ public class PayrollRunRepository : IPayrollRunRepository
         _db.PayrollRuns.Add(payrollRun);
         return Task.CompletedTask;
     }
+
+    // _db.PayrollRuns already carries the tenant HasQueryFilter, so joining PayrollItem
+    // (which has no TenantId of its own) through it is what makes this tenant-safe —
+    // querying _db.Set<PayrollItem>() on its own would not be.
+    public async Task<IReadOnlyList<PayrollItemFinancialYearTotals>> GetCompletedItemTotalsByEmployeeIds(
+        IReadOnlyList<Guid> employeeIds, int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        // Indian FY: April (start year) through March (start year + 1).
+        var nextYear = financialYearStartYear + 1;
+
+        var items =
+            from run in _db.PayrollRuns
+            join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+            where run.Status == PayrollRunStatus.Completed
+                && employeeIds.Contains(item.EmployeeId)
+                && ((run.PayPeriodYear == financialYearStartYear && run.PayPeriodMonth >= 4)
+                    || (run.PayPeriodYear == nextYear && run.PayPeriodMonth <= 3))
+            select item;
+
+        return await items
+            .GroupBy(i => i.EmployeeId)
+            .Select(g => new PayrollItemFinancialYearTotals(
+                g.Key,
+                g.Sum(i => i.GrossPay),
+                g.Sum(i => i.BonusAmount),
+                g.Sum(i => i.PfEmployeeContribution),
+                g.Sum(i => i.TaxDeducted)))
+            .ToListAsync(cancellationToken);
+    }
 }

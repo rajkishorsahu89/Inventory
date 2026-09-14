@@ -23,5 +23,10 @@ public class PayrollItemConfiguration : IEntityTypeConfiguration<PayrollItem>
         builder.Property(i => i.ReimbursementAmount).HasPrecision(12, 2);
         builder.Property(i => i.BonusAmount).HasPrecision(12, 2);
         builder.Property(i => i.NetPay).HasPrecision(12, 2);
+
+        // Supports GetCompletedItemTotalsByEmployeeIds, which now runs once per
+        // employee per payroll run (annualized TDS) — same frequency class as the
+        // batched loan/claim/bonus lookups already in RunPayrollCommandHandler.
+        builder.HasIndex(i => new { i.EmployeeId, i.PayrollRunId });
     }
 }
