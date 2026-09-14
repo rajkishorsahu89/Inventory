@@ -1,0 +1,22 @@
+<div class="max-w-2xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Compliance Exports" subtitle="Indian statutory payroll compliance exports." />
+
+  <app-card>
+    <div class="p-5">
+      <h2 class="mb-1 text-sm font-semibold text-fg">Form 24Q — Quarterly TDS Return</h2>
+      <p class="mb-4 text-xs text-fg-muted">
+        Structurally correct, not NSDL FVU-validated — a CA/compliance review is required before filing. Form 16 is
+        generated per employee from that employee's detail page.
+      </p>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-select label="Financial year" [options]="financialYearOptions" [(ngModel)]="financialYearStartYear" name="financialYearStartYear" />
+        <app-select label="Quarter" [options]="quarterOptions" [(ngModel)]="quarter" name="quarter" />
+      </div>
+
+      <div class="mt-4">
+        <app-button [loading]="downloadingForm24Q()" (click)="downloadForm24Q()">Download Form 24Q</app-button>
+      </div>
+    </div>
+  </app-card>
+</div>

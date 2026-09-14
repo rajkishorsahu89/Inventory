@@ -21,4 +21,10 @@ public interface IPayrollRunRepository
     // full annual breakup, neither producible from a single aggregate.
     Task<IReadOnlyList<PayrollItemPeriodDto>> GetCompletedItemsForFinancialYear(
         Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken);
+
+    // All employees' Completed PayrollItems for one FY quarter — Form 24Q's
+    // deductee-wise return, quarter derived from the caller (1=Apr-Jun ...
+    // 4=Jan-Mar, see FinancialYear.QuarterFor).
+    Task<IReadOnlyList<PayrollItemQuarterDto>> GetCompletedItemsForQuarter(
+        int financialYearStartYear, int quarter, CancellationToken cancellationToken);
 }

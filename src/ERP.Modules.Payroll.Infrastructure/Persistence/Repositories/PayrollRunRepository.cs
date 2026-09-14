@@ -75,4 +75,28 @@ public class PayrollRunRepository : IPayrollRunRepository
 
         return await items.ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PayrollItemQuarterDto>> GetCompletedItemsForQuarter(
+        int financialYearStartYear, int quarter, CancellationToken cancellationToken)
+    {
+        // Indian FY quarters: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec (all in the FY's
+        // start calendar year), Q4 Jan-Mar (in the FY's end calendar year).
+        var (startMonth, endMonth, calendarYear) = quarter switch
+        {
+            1 => (4, 6, financialYearStartYear),
+            2 => (7, 9, financialYearStartYear),
+            3 => (10, 12, financialYearStartYear),
+            4 => (1, 3, financialYearStartYear + 1),
+            _ => throw new ArgumentOutOfRangeException(nameof(quarter), "Quarter must be between 1 and 4.")
+        };
+
+        var items =
+            from run in _db.PayrollRuns
+            join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+            where run.Status == PayrollRunStatus.Completed
+                && run.PayPeriodYear == calendarYear && run.PayPeriodMonth >= startMonth && run.PayPeriodMonth <= endMonth
+            select new PayrollItemQuarterDto(item.EmployeeId, run.PayPeriodMonth, run.PayPeriodYear, item.GrossPay, item.TaxDeducted);
+
+        return await items.ToListAsync(cancellationToken);
+    }
 }

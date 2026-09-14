@@ -1,3 +1,4 @@
+using ERP.Api.ComplianceExports;
 using ERP.Api.Documents;
 using ERP.Platform.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -5,11 +6,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.Api.Controllers.Tax;
 
-// Indian statutory compliance exports — Form 16 (this phase), Form 24Q (next).
-// Every export here is structurally correct, not government-portal validated — see
-// each builder's own doc comment. Generate-on-demand-and-stream, same as payslip
-// PDFs: nothing is persisted, so regenerating any period reproduces the same output
-// unless the underlying payroll data was itself later corrected.
+// Indian statutory compliance exports — Form 16, Form 24Q. Every export here is
+// structurally correct, not government-portal validated — see each builder's own
+// doc comment. Generate-on-demand-and-stream, same as payslip PDFs: nothing is
+// persisted, so regenerating any period reproduces the same output unless the
+// underlying payroll data was itself later corrected.
 [ApiController]
 [Route("api/compliance-exports")]
 [Authorize]
@@ -17,10 +18,12 @@ namespace ERP.Api.Controllers.Tax;
 public class ComplianceExportsController : ControllerBase
 {
     private readonly Form16PdfBuilder _form16PdfBuilder;
+    private readonly Form24QFileBuilder _form24QFileBuilder;
 
-    public ComplianceExportsController(Form16PdfBuilder form16PdfBuilder)
+    public ComplianceExportsController(Form16PdfBuilder form16PdfBuilder, Form24QFileBuilder form24QFileBuilder)
     {
         _form16PdfBuilder = form16PdfBuilder;
+        _form24QFileBuilder = form24QFileBuilder;
     }
 
     [HttpGet("form16/employee/{employeeId:guid}/fy/{financialYearStartYear:int}")]
@@ -31,5 +34,15 @@ public class ComplianceExportsController : ControllerBase
         return pdf is null
             ? NotFound()
             : File(pdf, "application/pdf", $"Form16-{employeeId}-{financialYearStartYear}.pdf");
+    }
+
+    [HttpGet("form24q/fy/{financialYearStartYear:int}/quarter/{quarter:int}")]
+    [RequirePermission("TaxCompliance.Export")]
+    public async Task<IActionResult> GetForm24Q(int financialYearStartYear, int quarter, CancellationToken cancellationToken)
+    {
+        var file = await _form24QFileBuilder.Build(financialYearStartYear, quarter, cancellationToken);
+        return file is null
+            ? NotFound()
+            : File(file, "text/plain", $"Form24Q-Q{quarter}-{financialYearStartYear}.txt");
     }
 }

@@ -164,6 +164,11 @@ export const routes: Routes = [
           import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),
       },
       {
+        path: 'payroll/compliance-exports',
+        loadComponent: () =>
+          import('./modules/payroll/compliance-exports/compliance-exports.component').then((m) => m.ComplianceExportsComponent),
+      },
+      {
         path: 'payroll/runs',
         loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
       },

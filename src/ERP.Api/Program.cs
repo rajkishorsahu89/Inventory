@@ -153,6 +153,7 @@ builder.Services.AddCrmModule(builder.Configuration);
 
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();
+builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();
 
 var app = builder.Build();
 

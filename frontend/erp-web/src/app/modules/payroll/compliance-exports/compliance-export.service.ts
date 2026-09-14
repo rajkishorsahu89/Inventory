@@ -15,6 +15,17 @@ export class ComplianceExportService {
     const blob = await firstValueFrom(
       this.http.get(`${this.baseUrl}/form16/employee/${employeeId}/fy/${financialYearStartYear}`, { responseType: 'blob' }),
     );
+    this.triggerDownload(blob, fileName);
+  }
+
+  async downloadForm24Q(financialYearStartYear: number, quarter: number, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/form24q/fy/${financialYearStartYear}/quarter/${quarter}`, { responseType: 'blob' }),
+    );
+    this.triggerDownload(blob, fileName);
+  }
+
+  private triggerDownload(blob: Blob, fileName: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
