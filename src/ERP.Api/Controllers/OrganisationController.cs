@@ -1,7 +1,9 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.PlatformAdmin.Application.Organisations;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationSubscription;
+using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
+using ERP.Platform.Organisations;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,12 +24,15 @@ public class OrganisationController : ControllerBase
     private readonly IMediator _mediator;
     private readonly ITenantContext _tenantContext;
     private readonly IEntitlementService _entitlementService;
+    private readonly IOrganisationComplianceService _complianceService;
 
-    public OrganisationController(IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService)
+    public OrganisationController(
+        IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService, IOrganisationComplianceService complianceService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _entitlementService = entitlementService;
+        _complianceService = complianceService;
     }
 
     [HttpGet("subscription")]
@@ -40,4 +45,25 @@ public class OrganisationController : ControllerBase
     [HttpGet("modules")]
     public async Task<ActionResult<IReadOnlyList<string>>> GetActiveModules(CancellationToken cancellationToken)
         => Ok(await _entitlementService.GetActiveModules(_tenantContext.TenantId, cancellationToken));
+
+    // PAN/TAN/registered address — the deductor identity compliance exports
+    // (Form 16/24Q) print. Reading needs no extra gate (same reasoning as
+    // subscription/modules above); editing does, since it's compliance-sensitive
+    // data, not just self-info.
+    [HttpGet("compliance-profile")]
+    public async Task<ActionResult<OrganisationComplianceProfileDto>> GetComplianceProfile(CancellationToken cancellationToken)
+    {
+        var profile = await _complianceService.Get(_tenantContext.TenantId, cancellationToken);
+        return profile is null ? NotFound() : Ok(profile);
+    }
+
+    [HttpPut("compliance-profile")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateComplianceProfile(UpdateComplianceProfileRequest body, CancellationToken cancellationToken)
+    {
+        await _complianceService.Update(_tenantContext.TenantId, body.Pan, body.Tan, body.RegisteredAddress, cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress);

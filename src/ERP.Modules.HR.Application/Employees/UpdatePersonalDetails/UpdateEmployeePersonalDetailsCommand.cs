@@ -15,4 +15,4 @@ public record UpdateEmployeePersonalDetailsCommand(
     string? EmergencyContactRelationship,
     string? EmergencyContactPhone,
     string? NationalId,
-    string? TaxId) : IRequest;
+    string? Pan) : IRequest;

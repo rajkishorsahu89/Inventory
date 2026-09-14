@@ -22,6 +22,7 @@ public static class DependencyInjection
 
         services.AddScoped<IEntitlementService, EntitlementService>();
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();
+        services.AddScoped<IOrganisationComplianceService, OrganisationComplianceService>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();

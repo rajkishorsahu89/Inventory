@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Domain;
+using PanValidator = ERP.BuildingBlocks.Compliance.Pan;
 
 namespace ERP.Modules.HR.Domain.Employees;
 
@@ -40,7 +41,12 @@ public class Employee : Entity
     public string? EmergencyContactRelationship { get; private set; }
     public string? EmergencyContactPhone { get; private set; }
     public string? NationalId { get; private set; }
-    public string? TaxId { get; private set; }
+
+    // Indian Income Tax PAN — validated on write (Pan.IsValid), stored normalized
+    // (uppercase, trimmed). Named for what it actually is (statutory forms like
+    // Form 16/24Q need it unambiguously), not the vaguer "TaxId" this field used to
+    // be called before compliance exports needed to rely on it.
+    public string? Pan { get; private set; }
 
     private Employee()
     {
@@ -106,8 +112,11 @@ public class Employee : Entity
         string? emergencyContactRelationship,
         string? emergencyContactPhone,
         string? nationalId,
-        string? taxId)
+        string? pan)
     {
+        if (!PanValidator.IsValid(pan))
+            throw new DomainException("PAN must be in the format AAAAA9999A.");
+
         DateOfBirth = dateOfBirth;
         Gender = gender;
         MaritalStatus = maritalStatus;
@@ -119,7 +128,7 @@ public class Employee : Entity
         EmergencyContactRelationship = emergencyContactRelationship;
         EmergencyContactPhone = emergencyContactPhone;
         NationalId = nationalId;
-        TaxId = taxId;
+        this.Pan = string.IsNullOrWhiteSpace(pan) ? null : PanValidator.Normalize(pan);
     }
 
     public void Offboard()

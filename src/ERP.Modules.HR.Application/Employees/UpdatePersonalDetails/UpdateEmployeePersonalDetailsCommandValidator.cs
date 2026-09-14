@@ -1,3 +1,4 @@
+using ERP.BuildingBlocks.Compliance;
 using ERP.Modules.HR.Domain.Employees;
 using FluentValidation;
 
@@ -20,7 +21,7 @@ public class UpdateEmployeePersonalDetailsCommandValidator : AbstractValidator<U
         RuleFor(x => x.EmergencyContactRelationship).MaximumLength(100);
         RuleFor(x => x.EmergencyContactPhone).MaximumLength(30);
         RuleFor(x => x.NationalId).MaximumLength(100);
-        RuleFor(x => x.TaxId).MaximumLength(100);
+        RuleFor(x => x.Pan).Must(Pan.IsValid).WithMessage("PAN must be in the format AAAAA9999A.");
     }
 
     private static bool BeAValidEnum<TEnum>(string? value) where TEnum : struct, Enum

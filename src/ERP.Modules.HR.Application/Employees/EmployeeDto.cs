@@ -25,4 +25,4 @@ public record EmployeeDto(
     string? EmergencyContactRelationship,
     string? EmergencyContactPhone,
     string? NationalId,
-    string? TaxId);
+    string? Pan);

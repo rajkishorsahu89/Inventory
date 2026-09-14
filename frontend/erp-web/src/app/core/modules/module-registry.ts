@@ -102,6 +102,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
   navItems: [
     { routerLink: '/team/users', icon: 'users', label: 'Users' },
     { routerLink: '/team/roles', icon: 'shield-check', label: 'Role Permissions' },
+    { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
     { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
     { routerLink: '/hr/branches', icon: 'building', label: 'Branches', requiresModule: 'HR' },

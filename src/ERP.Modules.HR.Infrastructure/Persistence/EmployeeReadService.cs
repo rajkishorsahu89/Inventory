@@ -44,5 +44,5 @@ public class EmployeeReadService : IEmployeeReadService
                e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
                e.PersonalPhone, e.PersonalEmail, e.Address,
                e.EmergencyContactName, e.EmergencyContactRelationship, e.EmergencyContactPhone,
-               e.NationalId, e.TaxId);
+               e.NationalId, e.Pan);
 }

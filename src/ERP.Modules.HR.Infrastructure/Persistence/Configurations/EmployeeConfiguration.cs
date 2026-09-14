@@ -26,7 +26,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.EmergencyContactRelationship).HasMaxLength(100);
         builder.Property(e => e.EmergencyContactPhone).HasMaxLength(30);
         builder.Property(e => e.NationalId).HasMaxLength(100);
-        builder.Property(e => e.TaxId).HasMaxLength(100);
+        builder.Property(e => e.Pan).HasMaxLength(10);
 
         builder.HasIndex(e => new { e.TenantId, e.Email }).IsUnique();
 

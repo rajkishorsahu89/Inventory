@@ -235,6 +235,11 @@ export const routes: Routes = [
           import('./modules/team/role-permissions.component').then((m) => m.RolePermissionsComponent),
       },
       {
+        path: 'organisation/compliance-profile',
+        loadComponent: () =>
+          import('./modules/organisation/compliance-profile/compliance-profile.component').then((m) => m.ComplianceProfileComponent),
+      },
+      {
         path: 'crm/leads',
         loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
       },

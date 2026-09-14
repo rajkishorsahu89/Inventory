@@ -1,0 +1,21 @@
+<div class="max-w-2xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Compliance Profile" subtitle="Statutory identity used on payroll compliance exports (Form 16, Form 24Q)." />
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="3" />
+    } @else {
+      <form (ngSubmit)="save()" class="grid gap-4 p-5 sm:grid-cols-2">
+        <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
+        <app-input label="TAN" [(ngModel)]="form.tan" name="tan" placeholder="AAAA99999A" />
+        <div class="sm:col-span-2">
+          <app-input label="Registered address" [(ngModel)]="form.registeredAddress" name="registeredAddress" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <app-button type="submit" [loading]="saving()">Save</app-button>
+        </div>
+      </form>
+    }
+  </app-card>
+</div>

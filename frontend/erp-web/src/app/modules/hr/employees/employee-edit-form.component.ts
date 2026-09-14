@@ -43,7 +43,7 @@ export class EmployeeEditFormComponent implements OnInit {
   form = {
     firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '',
     dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '',
-    emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', taxId: '',
+    emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', pan: '',
   };
 
   readonly genderOptions: SelectOption[] = [
@@ -116,7 +116,7 @@ export class EmployeeEditFormComponent implements OnInit {
       emergencyContactRelationship: employee.emergencyContactRelationship ?? '',
       emergencyContactPhone: employee.emergencyContactPhone ?? '',
       nationalId: employee.nationalId ?? '',
-      taxId: employee.taxId ?? '',
+      pan: employee.pan ?? '',
     };
     this.loading.set(false);
   }
@@ -147,7 +147,7 @@ export class EmployeeEditFormComponent implements OnInit {
         emergencyContactRelationship: this.form.emergencyContactRelationship || null,
         emergencyContactPhone: this.form.emergencyContactPhone || null,
         nationalId: this.form.nationalId || null,
-        taxId: this.form.taxId || null,
+        pan: this.form.pan || null,
       });
       this.toast.success('Employee updated.');
       await this.router.navigate(['/hr/employees', this.employeeId]);

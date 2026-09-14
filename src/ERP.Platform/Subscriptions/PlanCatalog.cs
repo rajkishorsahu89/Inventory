@@ -35,6 +35,7 @@ public static class PlanCatalog
                 "Tax.Manage", "Tax.View",
                 "TaxDeclaration.Manage", "TaxDeclaration.View", "ESS.SubmitTaxDeclaration",
                 "User.Manage",
+                "Organisation.ManageComplianceProfile",
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage"
