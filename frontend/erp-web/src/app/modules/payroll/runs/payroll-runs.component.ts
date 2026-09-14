@@ -12,6 +12,7 @@ import { PayrollRunService, PayrollRunSummary } from './payroll-run.service';
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
   Completed: 'success',
+  Reversed: 'danger',
 };
 
 const MONTH_NAMES = [

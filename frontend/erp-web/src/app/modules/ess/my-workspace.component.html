@@ -105,7 +105,12 @@
                     (click)="togglePayslip(item)"
                     class="flex w-full items-center justify-between px-3.5 py-3 text-left hover:bg-surface-hover"
                   >
-                    <span class="text-sm font-medium text-fg">{{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}</span>
+                    <span class="flex items-center gap-2 text-sm font-medium text-fg">
+                      {{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}
+                      @if (item.runStatus === 'Reversed') {
+                        <app-badge tone="danger">Reversed</app-badge>
+                      }
+                    </span>
                     <span class="flex items-center gap-3">
                       <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
                       <app-icon name="chevron-down" [size]="3.5" class="text-fg-muted transition-transform" [class.rotate-180]="expandedPayslipId() === item.payrollRunId" />

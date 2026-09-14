@@ -54,4 +54,12 @@ export class PayrollRunService {
   run(request: RunPayrollRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  approve(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/approve`, {}));
+  }
+
+  reverse(id: string, reason: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reverse`, { reason }));
+  }
 }

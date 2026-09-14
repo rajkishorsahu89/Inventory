@@ -8,6 +8,8 @@ public class PayrollRun : Entity
     public int PayPeriodYear { get; private set; }
     public PayrollRunStatus Status { get; private set; }
     public DateTime RunDate { get; private set; }
+    public string? ReversalReason { get; private set; }
+    public DateTime? ReversedAt { get; private set; }
 
     private readonly List<PayrollItem> _items = new();
     public IReadOnlyCollection<PayrollItem> Items => _items;
@@ -65,5 +67,19 @@ public class PayrollRun : Entity
             throw new DomainException("Cannot complete a payroll run with no items.");
 
         Status = PayrollRunStatus.Completed;
+    }
+
+    // Reversal is a correction, not a delete — items stay in place for audit
+    // history (they're still what ESS payslip history and Payslip PDFs read
+    // from), but the run's Status flips so it stops counting as this period's
+    // authoritative payroll and the period becomes runnable again.
+    public void Reverse(string? reason)
+    {
+        if (Status != PayrollRunStatus.Completed)
+            throw new DomainException("Only a completed payroll run can be reversed.");
+
+        Status = PayrollRunStatus.Reversed;
+        ReversalReason = reason;
+        ReversedAt = DateTime.UtcNow;
     }
 }

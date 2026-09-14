@@ -11,8 +11,13 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
         builder.ToTable("PayrollRuns");
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.ReversalReason).HasMaxLength(500);
 
-        builder.HasIndex(r => new { r.TenantId, r.PayPeriodYear, r.PayPeriodMonth }).IsUnique();
+        // Filtered so a reversed run doesn't permanently block re-running that period —
+        // reversal is a correction, and the corrected re-run needs a fresh row.
+        builder.HasIndex(r => new { r.TenantId, r.PayPeriodYear, r.PayPeriodMonth })
+            .IsUnique()
+            .HasFilter("[Status] <> 'Reversed'");
 
         builder.Metadata.FindNavigation(nameof(PayrollRun.Items))!
             .SetPropertyAccessMode(PropertyAccessMode.Field);

@@ -82,8 +82,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 tax.TaxAmount);
         }
 
-        payrollRun.Complete();
-
+        // Left in Draft — an admin reviews the computed items and explicitly
+        // approves the run (see ApprovePayrollRunCommand) before it's final.
         await _payrollRunRepository.Add(payrollRun, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

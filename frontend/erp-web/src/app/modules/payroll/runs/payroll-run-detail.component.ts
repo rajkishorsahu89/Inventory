@@ -1,16 +1,20 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PayrollRunDetail, PayrollRunService } from './payroll-run.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
   Completed: 'success',
+  Reversed: 'danger',
 };
 
 const MONTH_NAMES = [
@@ -21,24 +25,36 @@ const MONTH_NAMES = [
 @Component({
   selector: 'app-payroll-run-detail',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, BadgeComponent, CardComponent, IconComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, IconComponent, SkeletonComponent],
   templateUrl: './payroll-run-detail.component.html',
 })
 export class PayrollRunDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   run = signal<PayrollRunDetail | null>(null);
   employees = signal<Employee[]>([]);
   loading = signal(true);
+  approving = signal(false);
+  reversing = signal(false);
+  showReverseForm = signal(false);
+  reverseReason = '';
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
-    const [run, employees] = await Promise.all([this.payrollRunService.getById(id), this.employeeService.getAll()]);
-    this.run.set(run);
-    this.employees.set(employees);
-    this.loading.set(false);
+    await this.load(id);
+    this.employees.set(await this.employeeService.getAll());
+  }
+
+  private async load(id: string): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.run.set(await this.payrollRunService.getById(id));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   employeeName(employeeId: string): string {
@@ -52,5 +68,37 @@ export class PayrollRunDetailComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  async approve(): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.approving.set(true);
+    try {
+      await this.payrollRunService.approve(run.id);
+      this.toast.success('Payroll run approved.');
+      await this.load(run.id);
+    } catch {
+      this.toast.error('Could not approve this payroll run.');
+    } finally {
+      this.approving.set(false);
+    }
+  }
+
+  async confirmReverse(): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.reversing.set(true);
+    try {
+      await this.payrollRunService.reverse(run.id, this.reverseReason.trim() || null);
+      this.toast.success('Payroll run reversed.');
+      this.showReverseForm.set(false);
+      this.reverseReason = '';
+      await this.load(run.id);
+    } catch {
+      this.toast.error('Could not reverse this payroll run.');
+    } finally {
+      this.reversing.set(false);
+    }
   }
 }

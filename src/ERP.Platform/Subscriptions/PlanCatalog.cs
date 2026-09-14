@@ -27,7 +27,7 @@ public static class PlanCatalog
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View",
-                "Payroll.Run", "Payroll.View",
+                "Payroll.Run", "Payroll.View", "Payroll.Approve",
                 "Pf.Enrol", "Pf.Manage", "Pf.View",
                 "Tax.Manage", "Tax.View",
                 "User.Manage",

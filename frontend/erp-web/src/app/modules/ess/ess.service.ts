@@ -42,6 +42,7 @@ export interface PayslipSummary {
   payrollRunId: string;
   payPeriodMonth: number;
   payPeriodYear: number;
+  runStatus: string;
   runDate: string;
   netPay: number;
 }

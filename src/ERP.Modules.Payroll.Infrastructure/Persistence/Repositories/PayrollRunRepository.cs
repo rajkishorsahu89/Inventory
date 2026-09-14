@@ -16,7 +16,9 @@ public class PayrollRunRepository : IPayrollRunRepository
         => _db.PayrollRuns.Include(r => r.Items).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public Task<bool> ExistsForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken)
-        => _db.PayrollRuns.AnyAsync(r => r.PayPeriodMonth == payPeriodMonth && r.PayPeriodYear == payPeriodYear, cancellationToken);
+        => _db.PayrollRuns.AnyAsync(
+            r => r.PayPeriodMonth == payPeriodMonth && r.PayPeriodYear == payPeriodYear && r.Status != PayrollRunStatus.Reversed,
+            cancellationToken);
 
     public Task Add(PayrollRun payrollRun, CancellationToken cancellationToken)
     {

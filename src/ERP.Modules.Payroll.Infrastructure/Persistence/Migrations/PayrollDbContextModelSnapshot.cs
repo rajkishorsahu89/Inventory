@@ -90,6 +90,13 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<int>("PayPeriodYear")
                         .HasColumnType("int");
 
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReversedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("RunDate")
                         .HasColumnType("datetime2");
 
@@ -104,7 +111,8 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "PayPeriodYear", "PayPeriodMonth")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Status] <> 'Reversed'");
 
                     b.ToTable("PayrollRuns", "payroll");
                 });
