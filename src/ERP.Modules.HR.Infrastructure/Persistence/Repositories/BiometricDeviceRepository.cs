@@ -25,6 +25,13 @@ public class BiometricDeviceRepository : IBiometricDeviceRepository
     public Task<BiometricDevice?> GetByTokenHash(string tokenHash, CancellationToken cancellationToken)
         => _db.BiometricDevices.IgnoreQueryFilters().SingleOrDefaultAsync(d => d.TokenHash == tokenHash, cancellationToken);
 
+    // Cross-tenant by design — see the interface's own comment. BiometricPullSyncWorker
+    // uses this once per tick to build its worklist, then re-scopes per device.
+    public async Task<IReadOnlyList<BiometricDevice>> GetAllEnabledScheduledPullDevicesAcrossTenants(CancellationToken cancellationToken)
+        => await _db.BiometricDevices.IgnoreQueryFilters()
+            .Where(d => d.IsEnabled && d.SyncMode == BiometricDeviceSyncMode.ScheduledPull)
+            .ToListAsync(cancellationToken);
+
     public Task Add(BiometricDevice device, CancellationToken cancellationToken)
     {
         _db.BiometricDevices.Add(device);

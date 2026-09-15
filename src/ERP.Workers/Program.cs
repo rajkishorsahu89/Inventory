@@ -1,10 +1,27 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Infrastructure;
+using ERP.Modules.HR.Infrastructure;
 using ERP.Platform;
 using ERP.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddPlatform(builder.Configuration);
+builder.Services.AddHrModule(builder.Configuration);
+
+// AddErpInfrastructure registers ISecretProtector + a matching-named DataProtection
+// key ring (needed to decrypt a device's vendor API credential — the same keys
+// ERP.Api encrypted it with, since both processes run under the same "AdvancedERP"
+// application name) along with the HTTP-request-based TenantContext, which doesn't
+// apply here. The two registrations below run after it and take over ITenantContext
+// for this process — last registration wins — without needing a second copy of the
+// DataProtection setup.
+builder.Services.AddErpInfrastructure();
+builder.Services.AddScoped<WorkerTenantContext>();
+builder.Services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<WorkerTenantContext>());
+
 builder.Services.AddHostedService<TrialExpiryWorker>();
+builder.Services.AddHostedService<BiometricPullSyncWorker>();
 
 var host = builder.Build();
 host.Run();

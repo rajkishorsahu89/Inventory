@@ -2,6 +2,7 @@ using ERP.Modules.HR.Application.BiometricDevices.GetAllDevices;
 using ERP.Modules.HR.Application.BiometricDevices.GetDevice;
 using ERP.Modules.HR.Application.BiometricDevices.GetMappingsForDevice;
 using ERP.Modules.HR.Application.BiometricDevices.MapEmployeeToDevice;
+using ERP.Modules.HR.Application.BiometricDevices.PullSync;
 using ERP.Modules.HR.Application.BiometricDevices.RegenerateDeviceToken;
 using ERP.Modules.HR.Application.BiometricDevices.RegisterDevice;
 using ERP.Modules.HR.Application.BiometricDevices.SetDeviceEnabled;
@@ -86,6 +87,11 @@ public class BiometricDevicesController : ControllerBase
         await _mediator.Send(new SetVendorApiCredentialCommand(id, request.VendorApiCredential), cancellationToken);
         return NoContent();
     }
+
+    [HttpPost("{id:guid}/sync-now")]
+    [RequirePermission("BiometricDevice.Manage")]
+    public async Task<ActionResult<PullSyncResult>> SyncNow(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new SyncDeviceNowCommand(id), cancellationToken));
 
     [HttpGet("{id:guid}/mappings")]
     [RequirePermission("BiometricDevice.View")]

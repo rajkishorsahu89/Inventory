@@ -47,6 +47,12 @@ export interface EmployeeDeviceMapping {
   deviceUserId: string;
 }
 
+export interface PullSyncResult {
+  connected: boolean;
+  punchesRecorded: number;
+  message: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BiometricDeviceService {
   private readonly http = inject(HttpClient);
@@ -79,6 +85,10 @@ export class BiometricDeviceService {
 
   setVendorCredential(id: string, vendorApiCredential: string | null): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/vendor-credential`, { vendorApiCredential }));
+  }
+
+  syncNow(id: string): Promise<PullSyncResult> {
+    return firstValueFrom(this.http.post<PullSyncResult>(`${this.baseUrl}/${id}/sync-now`, {}));
   }
 
   getMappings(deviceId: string): Promise<EmployeeDeviceMapping[]> {

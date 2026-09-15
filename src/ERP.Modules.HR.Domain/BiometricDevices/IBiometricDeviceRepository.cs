@@ -12,5 +12,11 @@ public interface IBiometricDeviceRepository
     // tenant query filter deliberately, same rationale as PublicCareersEndpoint).
     Task<BiometricDevice?> GetByTokenHash(string tokenHash, CancellationToken cancellationToken);
 
+    // The other IgnoreQueryFilters() caller — BiometricPullSyncWorker (ERP.Workers)
+    // has no per-request tenant to scope by (there is no request), so it needs
+    // every enabled scheduled-pull device across every tenant up front, then
+    // processes each one in its own tenant-scoped DI scope.
+    Task<IReadOnlyList<BiometricDevice>> GetAllEnabledScheduledPullDevicesAcrossTenants(CancellationToken cancellationToken);
+
     Task Add(BiometricDevice device, CancellationToken cancellationToken);
 }

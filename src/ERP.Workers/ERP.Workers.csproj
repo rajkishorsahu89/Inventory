@@ -13,5 +13,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ERP.Platform\ERP.Platform.csproj" />
+    <!-- For AddHrModule (HrDbContext, biometric device repositories, PullSyncService)
+         and ISecretProtector/DataProtection (to decrypt a device's vendor API
+         credential) — a composition-root project like ERP.Workers, same as ERP.Api,
+         is allowed to reference multiple modules' Infrastructure directly. -->
+    <ProjectReference Include="..\ERP.Modules.HR.Infrastructure\ERP.Modules.HR.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

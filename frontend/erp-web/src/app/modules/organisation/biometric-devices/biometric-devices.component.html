@@ -68,7 +68,7 @@
               <td class="px-5 py-3 text-fg-muted">{{ device.punchCountToday }}</td>
               <td class="px-5 py-3 text-right">
                 @if (device.syncMode === 'ScheduledPull') {
-                  <app-button variant="secondary" (click)="syncNow(device)">Sync now</app-button>
+                  <app-button variant="secondary" [loading]="syncingId() === device.id" (click)="syncNow(device)">Sync now</app-button>
                 }
                 <app-button variant="secondary" [loading]="regeneratingId() === device.id" (click)="regenerateToken(device)">Regenerate token</app-button>
                 <app-button [variant]="device.isEnabled ? 'danger' : 'secondary'" [loading]="togglingId() === device.id" (click)="toggleEnabled(device)">

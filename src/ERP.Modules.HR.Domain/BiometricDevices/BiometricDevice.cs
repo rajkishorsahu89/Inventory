@@ -86,11 +86,15 @@ public class BiometricDevice : Entity
 
     public void RecordSync() => LastSyncedAt = DateTime.UtcNow;
 
-    // A disabled or scheduled-pull device isn't expected to be pushing anything
-    // right now, so staleness only applies to an enabled push-mode device — a
-    // simple, explicit 24h threshold (no configurable per-device SLA yet),
-    // computed at read time rather than via a background worker (see
-    // TrialExpiryWorker for that pattern if proactive alerting is ever needed).
+    // A disabled device isn't expected to be doing anything right now, so
+    // staleness only applies while enabled — a simple, explicit 24h threshold (no
+    // configurable per-device SLA yet), computed at read time rather than via a
+    // background worker for the *check* itself (see TrialExpiryWorker for that
+    // pattern if proactive alerting is ever needed). Applies to both sync modes:
+    // BiometricPullSyncWorker calls RecordSync() on every tick it successfully
+    // reaches the vendor (even with zero new punches), so a scheduled-pull device
+    // stuck on the not-connected stub correctly goes stale after 24h too — that's
+    // real, honest signal, not a false alarm, since nothing is actually syncing.
     public bool IsStale(DateTime asOf)
-        => IsEnabled && SyncMode == BiometricDeviceSyncMode.Push && (LastSyncedAt ?? CreatedAt) < asOf.AddHours(-24);
+        => IsEnabled && (LastSyncedAt ?? CreatedAt) < asOf.AddHours(-24);
 }

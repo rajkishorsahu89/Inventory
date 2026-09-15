@@ -130,13 +130,27 @@ public class BiometricDeviceTests
         Assert.False(device.IsStale(DateTime.UtcNow.AddHours(48)));
     }
 
+    // Scheduled-pull devices now go through BiometricPullSyncWorker, which calls
+    // RecordSync() on every tick it reaches the vendor client (even a not-connected
+    // stub response updates nothing — see PullSyncService) — so staleness applies
+    // to both sync modes; a pull device stuck on the not-connected stub correctly
+    // goes stale, since nothing is actually syncing for it.
     [Fact]
-    public void IsStale_ScheduledPullDevice_IsNeverStale()
+    public void IsStale_ScheduledPullDevice_RecentlyCreated_IsFalse()
     {
         var (device, _) = BiometricDevice.Register(
             Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.ScheduledPull);
 
-        Assert.False(device.IsStale(DateTime.UtcNow.AddHours(48)));
+        Assert.False(device.IsStale(DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void IsStale_ScheduledPullDevice_CreatedOver24HoursAgo_IsTrue()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.ScheduledPull);
+
+        Assert.True(device.IsStale(DateTime.UtcNow.AddHours(48)));
     }
 
     [Fact]

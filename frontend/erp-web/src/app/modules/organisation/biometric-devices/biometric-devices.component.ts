@@ -45,6 +45,7 @@ export class BiometricDevicesComponent implements OnInit {
   loading = signal(true);
   togglingId = signal<string | null>(null);
   regeneratingId = signal<string | null>(null);
+  syncingId = signal<string | null>(null);
   revealedToken = signal<{ deviceId: string; rawToken: string } | null>(null);
 
   async ngOnInit(): Promise<void> {
@@ -127,10 +128,24 @@ export class BiometricDevicesComponent implements OnInit {
     return 'Active';
   }
 
-  // ScheduledPull is selectable as a sync mode (decision confirmed with the user:
-  // push mode fully works for every provider, pull is config-only for now), so
-  // this deliberately tells the truth rather than pretending to sync.
-  syncNow(device: BiometricDevice): void {
-    this.toast.error(`Pull-mode sync for ${this.providerLabel(device.provider)} isn't implemented yet.`);
+  // Calls the real backend sync path (same PullSyncService the background worker
+  // uses) rather than a hardcoded frontend message — whatever it reports back
+  // (today: "not implemented yet" from the not-connected stub client) is the
+  // truth, so a future real vendor adapter needs zero changes here.
+  async syncNow(device: BiometricDevice): Promise<void> {
+    this.syncingId.set(device.id);
+    try {
+      const result = await this.deviceService.syncNow(device.id);
+      if (result.connected) {
+        this.toast.success(`Synced — ${result.punchesRecorded} punch(es) recorded.`);
+        await this.refresh();
+      } else {
+        this.toast.error(result.message ?? 'Could not sync this device.');
+      }
+    } catch {
+      this.toast.error('Could not sync this device.');
+    } finally {
+      this.syncingId.set(null);
+    }
   }
 }
