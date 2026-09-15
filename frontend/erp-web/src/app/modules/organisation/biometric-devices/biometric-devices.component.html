@@ -1,0 +1,79 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Biometric Devices" subtitle="Connect attendance scanners so punches flow straight into HR attendance." />
+
+  @if (revealedToken(); as revealed) {
+    <app-card class="mb-6 border-primary/30">
+      <div class="p-5">
+        <p class="mb-1 text-sm font-semibold text-fg">New device token — copy it now</p>
+        <p class="mb-3 text-xs text-fg-muted">This is shown once. If you lose it, regenerate a new one from this page.</p>
+        <div class="flex items-center gap-2">
+          <code class="flex-1 overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg">{{ revealed.rawToken }}</code>
+          <app-button variant="secondary" (click)="copyToken(revealed.rawToken)">Copy</app-button>
+          <app-button variant="ghost" (click)="dismissRevealedToken()">Dismiss</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card class="mb-6">
+    <div class="p-5">
+      <p class="mb-1 text-sm font-semibold text-fg">Add a device</p>
+      <p class="mb-4 text-xs text-fg-muted">Pick the vendor that matches your hardware, then configure its label, branch, and sync mode.</p>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+        @for (provider of providers; track provider.value) {
+          <button
+            type="button"
+            (click)="addProvider(provider.value)"
+            class="flex flex-col items-center gap-2 rounded-xl border border-border p-4 text-center transition-colors hover:border-border-strong hover:bg-surface-hover"
+          >
+            <app-icon name="shield-check" [size]="6" />
+            <span class="text-xs font-medium text-fg">{{ provider.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </app-card>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (devices().length === 0) {
+      <app-empty-state icon="shield-check" title="No devices configured" description="Pick a provider above to connect your first device." />
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Device</th>
+            <th class="px-5 py-3 font-medium">Branch</th>
+            <th class="px-5 py-3 font-medium">Sync mode</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium">Last synced</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (device of devices(); track device.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3">
+                <a [routerLink]="['/organisation/biometric-devices', device.id]" class="font-medium text-fg hover:underline">{{ device.label }}</a>
+                <p class="text-xs text-fg-muted">{{ providerLabel(device.provider) }}</p>
+              </td>
+              <td class="px-5 py-3 text-fg-muted">{{ branchName(device.branchId) }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ device.syncMode === 'Push' ? 'Push' : 'Scheduled pull' }}</td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="device.isEnabled ? 'success' : 'neutral'">{{ device.isEnabled ? 'Active' : 'Disabled' }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-fg-muted">{{ device.lastSyncedAt ? (device.lastSyncedAt | date: 'medium') : 'Never' }}</td>
+              <td class="px-5 py-3 text-right">
+                <app-button variant="secondary" [loading]="regeneratingId() === device.id" (click)="regenerateToken(device)">Regenerate token</app-button>
+                <app-button [variant]="device.isEnabled ? 'danger' : 'secondary'" [loading]="togglingId() === device.id" (click)="toggleEnabled(device)">
+                  {{ device.isEnabled ? 'Disable' : 'Enable' }}
+                </app-button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

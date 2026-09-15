@@ -1,0 +1,57 @@
+<div class="max-w-2xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" [title]="deviceId ? 'Edit Device' : 'Add ' + providerLabel() + ' Device'" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <div class="p-5">Loading...</div>
+    } @else if (registeredToken(); as token) {
+      <div class="p-6">
+        <p class="mb-1 text-sm font-semibold text-fg">Device registered — copy its token now</p>
+        <p class="mb-4 text-xs text-fg-muted">
+          Configure this token as the "push server" authorization header on your {{ providerLabel() }} device. This is
+          shown once — if you lose it, come back here and regenerate a new one.
+        </p>
+        <div class="mb-4 flex items-center gap-2">
+          <code class="flex-1 overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg">{{ token }}</code>
+          <app-button variant="secondary" (click)="copyToken()">Copy</app-button>
+        </div>
+        <app-button (click)="done()">Done</app-button>
+      </div>
+    } @else {
+      <form (ngSubmit)="save()" class="p-6">
+        <div class="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+          <app-input label="Label" [required]="true" [(ngModel)]="form.label" name="label" placeholder="e.g. Main Gate — ZKTeco" />
+          <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="form.branchId" name="branchId" />
+
+          @if (!deviceId) {
+            <div>
+              <span class="mb-1.5 block text-sm font-medium text-fg">Provider</span>
+              <p class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg">{{ providerLabel() }}</p>
+            </div>
+          }
+
+          <app-select label="Sync mode" [options]="syncModeOptions" [(ngModel)]="form.syncMode" name="syncMode" />
+        </div>
+
+        @if (form.syncMode === 'ScheduledPull') {
+          <p class="mt-4 rounded-lg bg-warning-bg px-3.5 py-2.5 text-xs text-warning">
+            Scheduled pull isn't implemented for any vendor yet — this device will show as configured but won't sync
+            until push mode or a real pull integration is available.
+          </p>
+        }
+
+        @if (error()) {
+          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        }
+
+        <div class="mt-6">
+          <app-button type="submit" [loading]="saving()" [disabled]="!form.label.trim()">
+            {{ deviceId ? 'Save' : 'Register device' }}
+          </app-button>
+        </div>
+      </form>
+    }
+  </app-card>
+</div>

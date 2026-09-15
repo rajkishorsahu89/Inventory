@@ -26,6 +26,7 @@ public static class PlanCatalog
                 "Team.View", "Leave.ApproveTeam",
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
+                "BiometricDevice.View", "BiometricDevice.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
                 "Loan.Approve", "Loan.View", "ESS.RequestLoan",

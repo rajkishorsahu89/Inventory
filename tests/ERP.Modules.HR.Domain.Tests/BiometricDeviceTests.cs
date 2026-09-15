@@ -1,0 +1,94 @@
+using ERP.BuildingBlocks.Domain;
+using ERP.Modules.HR.Domain.BiometricDevices;
+using Xunit;
+
+namespace ERP.Modules.HR.Domain.Tests;
+
+public class BiometricDeviceTests
+{
+    [Fact]
+    public void Register_WithValidLabel_ReturnsDeviceAndRawToken()
+    {
+        var (device, rawToken) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.Equal("Main Gate", device.Label);
+        Assert.True(device.IsEnabled);
+        Assert.NotEmpty(rawToken);
+    }
+
+    [Fact]
+    public void Register_TokenHashIsNotTheRawToken()
+    {
+        var (device, rawToken) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.NotEqual(rawToken, device.TokenHash);
+    }
+
+    [Fact]
+    public void Register_WithEmptyLabel_ThrowsDomainException()
+        => Assert.Throws<DomainException>(
+            () => BiometricDevice.Register(Guid.NewGuid(), "", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push));
+
+    [Fact]
+    public void RegenerateToken_ChangesTokenHash_AndReturnsANewRawToken()
+    {
+        var (device, originalRawToken) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        var originalHash = device.TokenHash;
+
+        var newRawToken = device.RegenerateToken();
+
+        Assert.NotEqual(originalHash, device.TokenHash);
+        Assert.NotEqual(originalRawToken, newRawToken);
+    }
+
+    [Fact]
+    public void Disable_ThenEnable_TogglesIsEnabled()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        device.Disable();
+        Assert.False(device.IsEnabled);
+
+        device.Enable();
+        Assert.True(device.IsEnabled);
+    }
+
+    [Fact]
+    public void RecordSync_SetsLastSyncedAt()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        Assert.Null(device.LastSyncedAt);
+
+        device.RecordSync();
+
+        Assert.NotNull(device.LastSyncedAt);
+    }
+
+    [Fact]
+    public void UpdateConfig_WithEmptyLabel_ThrowsDomainException()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.Throws<DomainException>(() => device.UpdateConfig("", null, BiometricDeviceSyncMode.Push));
+    }
+
+    [Fact]
+    public void UpdateConfig_WithValidValues_UpdatesFields()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        var branchId = Guid.NewGuid();
+
+        device.UpdateConfig("Branch Gate", branchId, BiometricDeviceSyncMode.ScheduledPull);
+
+        Assert.Equal("Branch Gate", device.Label);
+        Assert.Equal(branchId, device.BranchId);
+        Assert.Equal(BiometricDeviceSyncMode.ScheduledPull, device.SyncMode);
+    }
+}

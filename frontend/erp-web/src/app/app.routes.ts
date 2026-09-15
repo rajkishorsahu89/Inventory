@@ -253,6 +253,21 @@ export const routes: Routes = [
           import('./modules/organisation/compliance-profile/compliance-profile.component').then((m) => m.ComplianceProfileComponent),
       },
       {
+        path: 'organisation/biometric-devices',
+        loadComponent: () =>
+          import('./modules/organisation/biometric-devices/biometric-devices.component').then((m) => m.BiometricDevicesComponent),
+      },
+      {
+        path: 'organisation/biometric-devices/new',
+        loadComponent: () =>
+          import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
+      },
+      {
+        path: 'organisation/biometric-devices/:id',
+        loadComponent: () =>
+          import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
+      },
+      {
         path: 'crm/leads',
         loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
       },

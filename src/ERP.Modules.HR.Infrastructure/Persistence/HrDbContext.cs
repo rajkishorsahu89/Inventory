@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
@@ -28,6 +29,8 @@ public class HrDbContext : DbContext
 
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<BiometricDevice> BiometricDevices => Set<BiometricDevice>();
+    public DbSet<BiometricPunchEvent> BiometricPunchEvents => Set<BiometricPunchEvent>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<Department> Departments => Set<Department>();
@@ -58,6 +61,11 @@ public class HrDbContext : DbContext
         // cross-tenant data by forgetting a filter.
         modelBuilder.Entity<Employee>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AttendanceRecord>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
+        // BiometricDevice's normal filter is correct for every caller except
+        // IBiometricDeviceRepository.GetByTokenHash, which explicitly bypasses it
+        // via .IgnoreQueryFilters() — see that method's own comment.
+        modelBuilder.Entity<BiometricDevice>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<BiometricPunchEvent>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<LeaveRequest>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);

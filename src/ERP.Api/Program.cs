@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using ERP.Api;
+using ERP.Api.Authentication;
 using ERP.Api.Middleware;
 using ERP.BuildingBlocks.Behaviors;
 using ERP.Infrastructure;
@@ -13,6 +14,7 @@ using ERP.Modules.PlatformAdmin.Infrastructure;
 using ERP.Modules.Tax.Infrastructure;
 using ERP.Platform;
 using MediatR;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -99,7 +101,13 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(candidateJwt["SigningKey"]!)),
             ValidateLifetime = true
         };
-    });
+    })
+    // Fourth scheme, but not JWT-shaped: a biometric device authenticates with a
+    // static opaque bearer token (see DeviceTokenAuthenticationHandler and the
+    // biometric-devices plan's decision 1) — unattended hardware can't do refresh
+    // flows, and instant revocation needs a live DB check on every request anyway,
+    // at which point a JWT buys nothing over checking a token's hash directly.
+    .AddScheme<AuthenticationSchemeOptions, DeviceTokenAuthenticationHandler>("DeviceAuth", _ => { });
 builder.Services.AddAuthorization();
 
 // Per-IP throttle on the credential-guessing surface (login only — not every

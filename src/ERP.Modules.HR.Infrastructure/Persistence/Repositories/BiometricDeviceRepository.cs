@@ -1,0 +1,33 @@
+using ERP.Modules.HR.Domain.BiometricDevices;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.HR.Infrastructure.Persistence.Repositories;
+
+public class BiometricDeviceRepository : IBiometricDeviceRepository
+{
+    private readonly HrDbContext _db;
+
+    public BiometricDeviceRepository(HrDbContext db)
+    {
+        _db = db;
+    }
+
+    public Task<BiometricDevice?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.BiometricDevices.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<BiometricDevice>> GetAllForTenant(CancellationToken cancellationToken)
+        => await _db.BiometricDevices.ToListAsync(cancellationToken);
+
+    // No tenant is known yet at this call site — that's the point of it (DeviceAuth
+    // is what establishes one). IgnoreQueryFilters() deliberately bypasses the
+    // normal tenant scoping; TokenHash is globally unique (see
+    // BiometricDeviceConfiguration) so this stays a single, unambiguous lookup.
+    public Task<BiometricDevice?> GetByTokenHash(string tokenHash, CancellationToken cancellationToken)
+        => _db.BiometricDevices.IgnoreQueryFilters().SingleOrDefaultAsync(d => d.TokenHash == tokenHash, cancellationToken);
+
+    public Task Add(BiometricDevice device, CancellationToken cancellationToken)
+    {
+        _db.BiometricDevices.Add(device);
+        return Task.CompletedTask;
+    }
+}

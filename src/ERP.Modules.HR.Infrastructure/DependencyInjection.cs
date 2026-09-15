@@ -17,6 +17,7 @@ using ERP.Modules.HR.Application.Recruitment.Applications;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.JobPostings;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Modules.HR.Domain.Branches;
 using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
@@ -51,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IEmployeeReadService, EmployeeReadService>();
         services.AddScoped<IAttendanceRepository, AttendanceRepository>();
         services.AddScoped<IAttendanceReadService, AttendanceReadService>();
+        services.AddScoped<IBiometricDeviceRepository, BiometricDeviceRepository>();
+        services.AddScoped<IBiometricPunchEventRepository, BiometricPunchEventRepository>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<ILeaveRequestReadService, LeaveRequestReadService>();
         services.AddScoped<IHolidayRepository, HolidayRepository>();
