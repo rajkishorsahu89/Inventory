@@ -4,4 +4,5 @@ public record PfCalculationResult(
     decimal PfWage,
     decimal EmployeeContribution,
     decimal EmployerContribution,
-    decimal PensionContribution);
+    decimal PensionContribution,
+    decimal EdliContribution);

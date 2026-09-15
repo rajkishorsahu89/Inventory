@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -15,10 +16,20 @@ const QUARTER_OPTIONS: SelectOption[] = [
   { value: '4', label: 'Q4 (Jan-Mar)' },
 ];
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+function currentPeriod() {
+  const now = new Date();
+  return { month: now.getMonth() + 1, year: now.getFullYear() };
+}
+
 @Component({
   selector: 'app-compliance-exports',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, PageHeaderComponent, SelectComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
   templateUrl: './compliance-exports.component.html',
 })
 export class ComplianceExportsComponent {
@@ -38,6 +49,9 @@ export class ComplianceExportsComponent {
   quarter = '1';
   downloadingForm24Q = signal(false);
 
+  pfEcrPeriod = currentPeriod();
+  downloadingPfEcr = signal(false);
+
   async downloadForm24Q(): Promise<void> {
     this.downloadingForm24Q.set(true);
     try {
@@ -51,5 +65,24 @@ export class ComplianceExportsComponent {
     } finally {
       this.downloadingForm24Q.set(false);
     }
+  }
+
+  async downloadPfEcr(): Promise<void> {
+    this.downloadingPfEcr.set(true);
+    try {
+      const month = Number(this.pfEcrPeriod.month);
+      const year = Number(this.pfEcrPeriod.year);
+      const fileName = `PF-ECR-${year}-${String(month).padStart(2, '0')}.txt`;
+      await this.complianceExportService.downloadPfEcr(month, year, fileName);
+      this.toast.success('PF ECR generated.');
+    } catch {
+      this.toast.error('Could not generate PF ECR — no completed payroll with PF contributions for that month.');
+    } finally {
+      this.downloadingPfEcr.set(false);
+    }
+  }
+
+  monthName(month: number): string {
+    return MONTH_NAMES[month - 1] ?? String(month);
   }
 }

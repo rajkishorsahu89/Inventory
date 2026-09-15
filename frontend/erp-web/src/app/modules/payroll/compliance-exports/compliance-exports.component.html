@@ -19,4 +19,23 @@
       </div>
     </div>
   </app-card>
+
+  <app-card class="mt-6">
+    <div class="p-5">
+      <h2 class="mb-1 text-sm font-semibold text-fg">PF ECR — Monthly EPFO Return</h2>
+      <p class="mb-4 text-xs text-fg-muted">
+        Structurally correct, not EPFO-portal-validated — a CA/compliance review is required before filing. Includes
+        only employees who had a PF contribution withheld that wage month.
+      </p>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-input label="Month (1–12)" type="number" [(ngModel)]="pfEcrPeriod.month" name="pfEcrMonth" />
+        <app-input label="Year" type="number" [(ngModel)]="pfEcrPeriod.year" name="pfEcrYear" />
+      </div>
+
+      <div class="mt-4">
+        <app-button [loading]="downloadingPfEcr()" (click)="downloadPfEcr()">Download PF ECR</app-button>
+      </div>
+    </div>
+  </app-card>
 </div>

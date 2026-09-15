@@ -27,4 +27,11 @@ public interface IPayrollRunRepository
     // 4=Jan-Mar, see FinancialYear.QuarterFor).
     Task<IReadOnlyList<PayrollItemQuarterDto>> GetCompletedItemsForQuarter(
         int financialYearStartYear, int quarter, CancellationToken cancellationToken);
+
+    // All employees' Completed PayrollItem PF figures for one wage month — PF ECR's
+    // monthly return. One row per contributing run; the caller sums by EmployeeId to
+    // cover the (rare) case of a Regular and an OffCycle run both completing in the
+    // same wage month.
+    Task<IReadOnlyList<PayrollItemPfMonthDto>> GetCompletedItemsForPeriod(
+        int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
 }

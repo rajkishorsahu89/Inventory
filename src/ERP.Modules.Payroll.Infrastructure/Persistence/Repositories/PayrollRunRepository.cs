@@ -99,4 +99,19 @@ public class PayrollRunRepository : IPayrollRunRepository
 
         return await items.ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PayrollItemPfMonthDto>> GetCompletedItemsForPeriod(
+        int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken)
+    {
+        var items =
+            from run in _db.PayrollRuns
+            join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+            where run.Status == PayrollRunStatus.Completed
+                && run.PayPeriodMonth == payPeriodMonth && run.PayPeriodYear == payPeriodYear
+            select new PayrollItemPfMonthDto(
+                item.EmployeeId, item.GrossPay, item.PfWage, item.PfEmployeeContribution,
+                item.PfEmployerContribution, item.PensionContribution, item.EdliContribution);
+
+        return await items.ToListAsync(cancellationToken);
+    }
 }

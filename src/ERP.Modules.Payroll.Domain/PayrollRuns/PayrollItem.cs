@@ -18,9 +18,11 @@ public class PayrollItem
     public decimal SpecialAllowance { get; private set; }
 
     public decimal GrossPay { get; private set; }
+    public decimal PfWage { get; private set; }
     public decimal PfEmployeeContribution { get; private set; }
     public decimal PfEmployerContribution { get; private set; }
     public decimal PensionContribution { get; private set; }
+    public decimal EdliContribution { get; private set; }
     public decimal EsiEmployeeDeduction { get; private set; }
     public decimal EsiEmployerContribution { get; private set; }
     public decimal TaxDeducted { get; private set; }
@@ -57,9 +59,11 @@ public class PayrollItem
             Hra = input.Hra,
             SpecialAllowance = input.SpecialAllowance,
             GrossPay = input.GrossPay,
+            PfWage = input.PfWage,
             PfEmployeeContribution = input.PfEmployeeContribution,
             PfEmployerContribution = input.PfEmployerContribution,
             PensionContribution = input.PensionContribution,
+            EdliContribution = input.EdliContribution,
             EsiEmployeeDeduction = input.EsiEmployeeDeduction,
             EsiEmployerContribution = input.EsiEmployerContribution,
             TaxDeducted = input.TaxDeducted,

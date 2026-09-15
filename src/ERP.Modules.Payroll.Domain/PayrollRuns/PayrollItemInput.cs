@@ -14,6 +14,14 @@ public record PayrollItemInput
     public required decimal PfEmployerContribution { get; init; }
     public required decimal PensionContribution { get; init; }
 
+    // Optional, default 0 — same "existing call sites keep compiling" reasoning as
+    // every other add-on below, even though these ride along with the mandatory PF
+    // fields above (added a phase later, once PF ECR needed the figures as their
+    // own columns). No NetPay impact, same as PfEmployerContribution/
+    // PensionContribution.
+    public decimal PfWage { get; init; }
+    public decimal EdliContribution { get; init; }
+
     // Optional add-ons — default to "none this run" so every existing call site
     // keeps compiling unchanged. Employer share is record-only (no NetPay impact),
     // same as PfEmployerContribution/PensionContribution.

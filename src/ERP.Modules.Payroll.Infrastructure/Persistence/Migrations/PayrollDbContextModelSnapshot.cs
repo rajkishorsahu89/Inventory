@@ -134,6 +134,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<decimal>("EdliContribution")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -176,6 +180,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("PfEmployerContribution")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("PfWage")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 

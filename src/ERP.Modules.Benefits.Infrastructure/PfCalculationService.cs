@@ -16,6 +16,11 @@ public class PfCalculationService : IPfCalculationService
     private const decimal EmployerEpsRate = 0.0833m;
     private const decimal EmployerTotalRate = 0.12m;
 
+    // EDLI (Employee Deposit Linked Insurance) — employer-only, 0.5% of the same
+    // capped PF wage. Added for PF ECR, which requires the figure as its own column;
+    // has no NetPay impact, same as PensionContribution/PfEmployerContribution.
+    private const decimal EdliRate = 0.005m;
+
     private readonly IEmployeePfProfileRepository _repository;
 
     public PfCalculationService(IEmployeePfProfileRepository repository)
@@ -27,7 +32,7 @@ public class PfCalculationService : IPfCalculationService
     {
         var profile = await _repository.GetActiveByEmployeeId(employeeId, cancellationToken);
         if (profile is null || !profile.PfApplicable)
-            return new PfCalculationResult(0, 0, 0, 0);
+            return new PfCalculationResult(0, 0, 0, 0, 0);
 
         var pfWage = Math.Min(basicWage, PfWageCeiling);
 
@@ -48,6 +53,8 @@ public class PfCalculationService : IPfCalculationService
             employerContribution = Math.Round(pfWage * EmployerTotalRate, 2);
         }
 
-        return new PfCalculationResult(pfWage, employeeContribution, employerContribution, pensionContribution);
+        var edliContribution = Math.Round(pfWage * EdliRate, 2);
+
+        return new PfCalculationResult(pfWage, employeeContribution, employerContribution, pensionContribution, edliContribution);
     }
 }

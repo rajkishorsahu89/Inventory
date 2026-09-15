@@ -10,6 +10,7 @@ import { API_BASE_URL } from '../../../core/api/api.config';
 export class ComplianceExportService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/compliance-exports`;
+  private readonly benefitsBaseUrl = `${API_BASE_URL}/api/benefits/compliance-exports`;
 
   async downloadForm16(employeeId: string, financialYearStartYear: number, fileName: string): Promise<void> {
     const blob = await firstValueFrom(
@@ -21,6 +22,15 @@ export class ComplianceExportService {
   async downloadForm24Q(financialYearStartYear: number, quarter: number, fileName: string): Promise<void> {
     const blob = await firstValueFrom(
       this.http.get(`${this.baseUrl}/form24q/fy/${financialYearStartYear}/quarter/${quarter}`, { responseType: 'blob' }),
+    );
+    this.triggerDownload(blob, fileName);
+  }
+
+  // Gated by PfEcr.Export, not TaxCompliance.Export — a distinct BENEFITS-module
+  // endpoint, unlike Form 16/24Q above (TAX-module).
+  async downloadPfEcr(month: number, year: number, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.benefitsBaseUrl}/pf-ecr/month/${month}/year/${year}`, { responseType: 'blob' }),
     );
     this.triggerDownload(blob, fileName);
   }
