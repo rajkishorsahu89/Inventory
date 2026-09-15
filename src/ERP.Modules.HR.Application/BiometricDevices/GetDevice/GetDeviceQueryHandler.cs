@@ -24,6 +24,6 @@ public class GetDeviceQueryHandler : IRequestHandler<GetDeviceQuery, BiometricDe
         var punchCountToday = await _punchEventRepository.CountForDeviceToday(device.Id, cancellationToken);
         return new BiometricDeviceDto(
             device.Id, device.Label, device.BranchId, device.Provider, device.SyncMode, device.IsEnabled,
-            device.LastSyncedAt, punchCountToday, device.IsStale(DateTime.UtcNow));
+            device.LastSyncedAt, punchCountToday, device.IsStale(DateTime.UtcNow), device.VendorApiCredentialProtected is not null);
     }
 }

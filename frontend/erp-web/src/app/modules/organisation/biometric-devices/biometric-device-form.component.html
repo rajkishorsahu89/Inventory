@@ -33,6 +33,21 @@
           }
 
           <app-select label="Sync mode" [options]="syncModeOptions" [(ngModel)]="form.syncMode" name="syncMode" />
+
+          @if (!deviceId) {
+            <div class="sm:col-span-2">
+              <app-input
+                label="Vendor API credential (optional)"
+                type="password"
+                [(ngModel)]="form.vendorApiCredential"
+                name="vendorApiCredential"
+                placeholder="API key / client secret, if your vendor issues one"
+              />
+              <p class="mt-1 text-xs text-fg-muted">
+                Stored encrypted. Not required for push mode today — useful to have on file for either sync mode.
+              </p>
+            </div>
+          }
         </div>
 
         @if (form.syncMode === 'ScheduledPull') {
@@ -87,6 +102,30 @@
               <p class="text-xs text-warning">Hasn't synced in over 24 hours</p>
             </div>
           }
+        </div>
+
+        <div class="mt-6 border-t border-border pt-5">
+          <p class="mb-1 text-sm font-semibold text-fg">Vendor API credential</p>
+          <p class="mb-3 text-xs text-fg-muted">
+            {{ d.hasVendorApiCredential ? 'A credential is stored (encrypted) for this device.' : 'No credential stored yet.' }}
+            Used for calling {{ providerLabel() }}'s own API — not required for push mode.
+          </p>
+          <div class="flex items-end gap-2">
+            <div class="flex-1">
+              <app-input
+                type="password"
+                [(ngModel)]="vendorCredentialInput"
+                name="vendorCredentialInput"
+                [placeholder]="d.hasVendorApiCredential ? 'Enter a new value to replace it' : 'API key / client secret'"
+              />
+            </div>
+            <app-button [loading]="savingVendorCredential()" [disabled]="!vendorCredentialInput.trim()" (click)="setVendorCredential()">
+              Save
+            </app-button>
+            @if (d.hasVendorApiCredential) {
+              <app-button variant="ghost" [loading]="savingVendorCredential()" (click)="clearVendorCredential()">Remove</app-button>
+            }
+          </div>
         </div>
       </div>
     </app-card>

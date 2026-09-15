@@ -5,6 +5,7 @@ using ERP.Modules.HR.Application.BiometricDevices.MapEmployeeToDevice;
 using ERP.Modules.HR.Application.BiometricDevices.RegenerateDeviceToken;
 using ERP.Modules.HR.Application.BiometricDevices.RegisterDevice;
 using ERP.Modules.HR.Application.BiometricDevices.SetDeviceEnabled;
+using ERP.Modules.HR.Application.BiometricDevices.SetVendorApiCredential;
 using ERP.Modules.HR.Application.BiometricDevices.UnmapEmployee;
 using ERP.Modules.HR.Application.BiometricDevices.UpdateDevice;
 using ERP.Modules.HR.Domain.BiometricDevices;
@@ -78,6 +79,14 @@ public class BiometricDevicesController : ControllerBase
         return Ok(new RegenerateTokenResponse(rawToken));
     }
 
+    [HttpPut("{id:guid}/vendor-credential")]
+    [RequirePermission("BiometricDevice.Manage")]
+    public async Task<IActionResult> SetVendorCredential(Guid id, SetVendorCredentialRequest request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SetVendorApiCredentialCommand(id, request.VendorApiCredential), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("{id:guid}/mappings")]
     [RequirePermission("BiometricDevice.View")]
     public async Task<ActionResult<IReadOnlyList<EmployeeDeviceMappingDto>>> GetMappings(Guid id, CancellationToken cancellationToken)
@@ -102,3 +111,5 @@ public record UpdateDeviceRequest(string Label, Guid? BranchId, BiometricDeviceS
 public record RegenerateTokenResponse(string RawToken);
 
 public record AddMappingRequest(Guid EmployeeId, string DeviceUserId);
+
+public record SetVendorCredentialRequest(string? VendorApiCredential);

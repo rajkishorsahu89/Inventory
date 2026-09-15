@@ -14,6 +14,7 @@ public class BiometricDeviceConfiguration : IEntityTypeConfiguration<BiometricDe
         builder.Property(d => d.Provider).HasConversion<string>().HasMaxLength(30);
         builder.Property(d => d.SyncMode).HasConversion<string>().HasMaxLength(20);
         builder.Property(d => d.TokenHash).HasMaxLength(64).IsRequired();
+        builder.Property(d => d.VendorApiCredentialProtected).HasMaxLength(4000);
 
         // Globally unique, not per-tenant: GetByTokenHash looks a device up before
         // any tenant is known (that's the point of it), so the hash itself is what

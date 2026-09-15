@@ -138,4 +138,46 @@ public class BiometricDeviceTests
 
         Assert.False(device.IsStale(DateTime.UtcNow.AddHours(48)));
     }
+
+    [Fact]
+    public void Register_WithoutVendorApiCredential_LeavesItNull()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.Null(device.VendorApiCredentialProtected);
+    }
+
+    [Fact]
+    public void Register_WithVendorApiCredential_StoresTheAlreadyProtectedValue()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.Suprema, BiometricDeviceSyncMode.ScheduledPull,
+            "protected-ciphertext");
+
+        Assert.Equal("protected-ciphertext", device.VendorApiCredentialProtected);
+    }
+
+    [Fact]
+    public void SetVendorApiCredential_WithValue_SetsIt()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        device.SetVendorApiCredential("protected-ciphertext");
+
+        Assert.Equal("protected-ciphertext", device.VendorApiCredentialProtected);
+    }
+
+    [Fact]
+    public void SetVendorApiCredential_WithNull_ClearsIt()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push,
+            "protected-ciphertext");
+
+        device.SetVendorApiCredential(null);
+
+        Assert.Null(device.VendorApiCredentialProtected);
+    }
 }

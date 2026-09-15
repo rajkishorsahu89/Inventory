@@ -68,12 +68,16 @@ export class BiometricDeviceFormComponent implements OnInit {
       .map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
   );
 
-  form: { label: string; branchId: string; provider: BiometricDeviceProvider; syncMode: BiometricDeviceSyncMode } = {
+  form: { label: string; branchId: string; provider: BiometricDeviceProvider; syncMode: BiometricDeviceSyncMode; vendorApiCredential: string } = {
     label: '',
     branchId: '',
     provider: 'ZkTeco',
     syncMode: 'Push',
+    vendorApiCredential: '',
   };
+
+  vendorCredentialInput = '';
+  savingVendorCredential = signal(false);
 
   providerLabel(): string {
     return PROVIDERS.find((p) => p.value === this.form.provider)?.label ?? this.form.provider;
@@ -91,7 +95,13 @@ export class BiometricDeviceFormComponent implements OnInit {
       ]);
       const device = devices.find((d) => d.id === this.deviceId);
       if (device) {
-        this.form = { label: device.label, branchId: device.branchId ?? '', provider: device.provider, syncMode: device.syncMode };
+        this.form = {
+          label: device.label,
+          branchId: device.branchId ?? '',
+          provider: device.provider,
+          syncMode: device.syncMode,
+          vendorApiCredential: '',
+        };
         this.device.set(device);
       }
       this.employees.set(employees);
@@ -122,6 +132,7 @@ export class BiometricDeviceFormComponent implements OnInit {
           branchId: this.form.branchId || null,
           provider: this.form.provider,
           syncMode: this.form.syncMode,
+          vendorApiCredential: this.form.vendorApiCredential.trim() || null,
         });
         this.registeredToken.set(result.rawToken);
       }
@@ -140,6 +151,37 @@ export class BiometricDeviceFormComponent implements OnInit {
       this.toast.success('Token copied.');
     } catch {
       this.toast.error('Could not copy — select and copy the token manually.');
+    }
+  }
+
+  async setVendorCredential(): Promise<void> {
+    if (!this.deviceId || !this.vendorCredentialInput.trim()) return;
+
+    this.savingVendorCredential.set(true);
+    try {
+      await this.deviceService.setVendorCredential(this.deviceId, this.vendorCredentialInput.trim());
+      this.device.update((d) => (d ? { ...d, hasVendorApiCredential: true } : d));
+      this.vendorCredentialInput = '';
+      this.toast.success('Vendor API credential saved.');
+    } catch {
+      this.toast.error('Could not save this credential.');
+    } finally {
+      this.savingVendorCredential.set(false);
+    }
+  }
+
+  async clearVendorCredential(): Promise<void> {
+    if (!this.deviceId) return;
+
+    this.savingVendorCredential.set(true);
+    try {
+      await this.deviceService.setVendorCredential(this.deviceId, null);
+      this.device.update((d) => (d ? { ...d, hasVendorApiCredential: false } : d));
+      this.toast.success('Vendor API credential removed.');
+    } catch {
+      this.toast.error('Could not remove this credential.');
+    } finally {
+      this.savingVendorCredential.set(false);
     }
   }
 

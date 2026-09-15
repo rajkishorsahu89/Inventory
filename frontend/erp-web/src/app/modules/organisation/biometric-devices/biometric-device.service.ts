@@ -19,6 +19,7 @@ export interface BiometricDevice {
   lastSyncedAt: string | null;
   punchCountToday: number;
   isStale: boolean;
+  hasVendorApiCredential: boolean;
 }
 
 export interface RegisterDeviceRequest {
@@ -26,6 +27,7 @@ export interface RegisterDeviceRequest {
   branchId: string | null;
   provider: BiometricDeviceProvider;
   syncMode: BiometricDeviceSyncMode;
+  vendorApiCredential: string | null;
 }
 
 export interface RegisterDeviceResult {
@@ -73,6 +75,10 @@ export class BiometricDeviceService {
   regenerateToken(id: string): Promise<string> {
     return firstValueFrom(this.http.post<{ rawToken: string }>(`${this.baseUrl}/${id}/regenerate-token`, {}))
       .then((r) => r.rawToken);
+  }
+
+  setVendorCredential(id: string, vendorApiCredential: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/vendor-credential`, { vendorApiCredential }));
   }
 
   getMappings(deviceId: string): Promise<EmployeeDeviceMapping[]> {

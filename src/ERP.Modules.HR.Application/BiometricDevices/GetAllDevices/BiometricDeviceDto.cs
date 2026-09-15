@@ -11,4 +11,7 @@ public record BiometricDeviceDto(
     bool IsEnabled,
     DateTime? LastSyncedAt,
     int PunchCountToday,
-    bool IsStale);
+    bool IsStale,
+    // Never the credential itself — only whether one is stored, mirroring the
+    // "show once, never re-expose" discipline the device token already follows.
+    bool HasVendorApiCredential);

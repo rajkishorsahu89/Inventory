@@ -23,7 +23,7 @@ public class GetAllDevicesQueryHandler : IRequestHandler<GetAllDevicesQuery, IRe
         return devices
             .Select(d => new BiometricDeviceDto(
                 d.Id, d.Label, d.BranchId, d.Provider, d.SyncMode, d.IsEnabled, d.LastSyncedAt,
-                punchCounts.GetValueOrDefault(d.Id), d.IsStale(now)))
+                punchCounts.GetValueOrDefault(d.Id), d.IsStale(now), d.VendorApiCredentialProtected is not null))
             .ToList();
     }
 }
