@@ -1,8 +1,11 @@
 using ERP.Modules.HR.Application.BiometricDevices.GetAllDevices;
 using ERP.Modules.HR.Application.BiometricDevices.GetDevice;
+using ERP.Modules.HR.Application.BiometricDevices.GetMappingsForDevice;
+using ERP.Modules.HR.Application.BiometricDevices.MapEmployeeToDevice;
 using ERP.Modules.HR.Application.BiometricDevices.RegenerateDeviceToken;
 using ERP.Modules.HR.Application.BiometricDevices.RegisterDevice;
 using ERP.Modules.HR.Application.BiometricDevices.SetDeviceEnabled;
+using ERP.Modules.HR.Application.BiometricDevices.UnmapEmployee;
 using ERP.Modules.HR.Application.BiometricDevices.UpdateDevice;
 using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Platform.Authorization;
@@ -74,8 +77,28 @@ public class BiometricDevicesController : ControllerBase
         var rawToken = await _mediator.Send(new RegenerateDeviceTokenCommand(id), cancellationToken);
         return Ok(new RegenerateTokenResponse(rawToken));
     }
+
+    [HttpGet("{id:guid}/mappings")]
+    [RequirePermission("BiometricDevice.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDeviceMappingDto>>> GetMappings(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMappingsForDeviceQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/mappings")]
+    [RequirePermission("BiometricDevice.Manage")]
+    public async Task<ActionResult<Guid>> AddMapping(Guid id, AddMappingRequest request, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new MapEmployeeToDeviceCommand(id, request.EmployeeId, request.DeviceUserId), cancellationToken));
+
+    [HttpDelete("{id:guid}/mappings/{mappingId:guid}")]
+    [RequirePermission("BiometricDevice.Manage")]
+    public async Task<IActionResult> RemoveMapping(Guid id, Guid mappingId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UnmapEmployeeCommand(mappingId), cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateDeviceRequest(string Label, Guid? BranchId, BiometricDeviceSyncMode SyncMode);
 
 public record RegenerateTokenResponse(string RawToken);
+
+public record AddMappingRequest(Guid EmployeeId, string DeviceUserId);

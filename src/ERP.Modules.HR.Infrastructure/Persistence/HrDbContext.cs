@@ -31,6 +31,7 @@ public class HrDbContext : DbContext
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<BiometricDevice> BiometricDevices => Set<BiometricDevice>();
     public DbSet<BiometricPunchEvent> BiometricPunchEvents => Set<BiometricPunchEvent>();
+    public DbSet<EmployeeDeviceMapping> EmployeeDeviceMappings => Set<EmployeeDeviceMapping>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<Department> Departments => Set<Department>();
@@ -66,6 +67,7 @@ public class HrDbContext : DbContext
         // via .IgnoreQueryFilters() — see that method's own comment.
         modelBuilder.Entity<BiometricDevice>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<BiometricPunchEvent>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeDeviceMapping>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<LeaveRequest>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);

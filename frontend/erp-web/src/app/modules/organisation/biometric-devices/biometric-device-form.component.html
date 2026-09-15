@@ -1,5 +1,5 @@
 <div class="max-w-2xl">
-  <app-page-header [breadcrumbs]="breadcrumbs" [title]="deviceId ? 'Edit Device' : 'Add ' + providerLabel() + ' Device'" badge="Not saved">
+  <app-page-header [breadcrumbs]="breadcrumbs" [title]="deviceId ? 'Edit Device' : 'Add ' + providerLabel() + ' Device'" [badge]="deviceId ? '' : 'Not saved'">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
   </app-page-header>
 
@@ -54,4 +54,57 @@
       </form>
     }
   </app-card>
+
+  @if (deviceId && !loading() && !registeredToken()) {
+    <app-card class="mt-6">
+      <div class="p-6">
+        <p class="mb-1 text-sm font-semibold text-fg">Employee mappings</p>
+        <p class="mb-4 text-xs text-fg-muted">
+          Pair this device's own user IDs (badge numbers, internal enrollment IDs) to employees so their punches
+          resolve to attendance.
+        </p>
+
+        <div class="mb-4 flex items-end gap-2">
+          <div class="flex-1">
+            <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="mappingForm.employeeId" name="mappingEmployeeId" />
+          </div>
+          <div class="flex-1">
+            <app-input label="Device user ID" [(ngModel)]="mappingForm.deviceUserId" name="mappingDeviceUserId" placeholder="e.g. U0001" />
+          </div>
+          <app-button
+            [loading]="addingMapping()"
+            [disabled]="!mappingForm.employeeId || !mappingForm.deviceUserId.trim()"
+            (click)="addMapping()"
+          >
+            Add
+          </app-button>
+        </div>
+
+        @if (mappings().length === 0) {
+          <p class="text-sm text-fg-muted">No employees mapped yet.</p>
+        } @else {
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+                <th class="py-2 font-medium">Employee</th>
+                <th class="py-2 font-medium">Device user ID</th>
+                <th class="py-2 font-medium"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (mapping of mappings(); track mapping.id) {
+                <tr class="border-b border-border last:border-0">
+                  <td class="py-2.5 font-medium text-fg">{{ employeeName(mapping.employeeId) }}</td>
+                  <td class="py-2.5 text-fg-muted">{{ mapping.deviceUserId }}</td>
+                  <td class="py-2.5 text-right">
+                    <app-button variant="ghost" [loading]="removingMappingId() === mapping.id" (click)="removeMapping(mapping)">Remove</app-button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </app-card>
+  }
 </div>

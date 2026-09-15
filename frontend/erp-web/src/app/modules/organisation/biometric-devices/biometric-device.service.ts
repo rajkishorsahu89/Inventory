@@ -37,6 +37,12 @@ export interface UpdateDeviceRequest {
   syncMode: BiometricDeviceSyncMode;
 }
 
+export interface EmployeeDeviceMapping {
+  id: string;
+  employeeId: string;
+  deviceUserId: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BiometricDeviceService {
   private readonly http = inject(HttpClient);
@@ -65,5 +71,17 @@ export class BiometricDeviceService {
   regenerateToken(id: string): Promise<string> {
     return firstValueFrom(this.http.post<{ rawToken: string }>(`${this.baseUrl}/${id}/regenerate-token`, {}))
       .then((r) => r.rawToken);
+  }
+
+  getMappings(deviceId: string): Promise<EmployeeDeviceMapping[]> {
+    return firstValueFrom(this.http.get<EmployeeDeviceMapping[]>(`${this.baseUrl}/${deviceId}/mappings`));
+  }
+
+  addMapping(deviceId: string, employeeId: string, deviceUserId: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${deviceId}/mappings`, { employeeId, deviceUserId }));
+  }
+
+  removeMapping(deviceId: string, mappingId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${deviceId}/mappings/${mappingId}`));
   }
 }

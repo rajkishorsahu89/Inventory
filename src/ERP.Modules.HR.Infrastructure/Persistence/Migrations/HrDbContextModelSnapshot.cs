@@ -142,6 +142,37 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("BiometricPunchEvents", "attendance");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.BiometricDevices.EmployeeDeviceMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DeviceUserId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DeviceId", "DeviceUserId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "DeviceId", "EmployeeId")
+                        .IsUnique();
+
+                    b.ToTable("EmployeeDeviceMappings", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Branches.Branch", b =>
                 {
                     b.Property<Guid>("Id")

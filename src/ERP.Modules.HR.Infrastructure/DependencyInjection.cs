@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IAttendanceReadService, AttendanceReadService>();
         services.AddScoped<IBiometricDeviceRepository, BiometricDeviceRepository>();
         services.AddScoped<IBiometricPunchEventRepository, BiometricPunchEventRepository>();
+        services.AddScoped<IEmployeeDeviceMappingRepository, EmployeeDeviceMappingRepository>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<ILeaveRequestReadService, LeaveRequestReadService>();
         services.AddScoped<IHolidayRepository, HolidayRepository>();

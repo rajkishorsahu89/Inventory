@@ -8,8 +8,14 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../../hr/branches/branch.service';
+import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PROVIDERS } from './biometric-devices.component';
-import { BiometricDeviceProvider, BiometricDeviceService, BiometricDeviceSyncMode } from './biometric-device.service';
+import {
+  BiometricDeviceProvider,
+  BiometricDeviceService,
+  BiometricDeviceSyncMode,
+  EmployeeDeviceMapping,
+} from './biometric-device.service';
 
 const SYNC_MODE_OPTIONS: SelectOption[] = [
   { value: 'Push', label: 'Push — the device calls us' },
@@ -25,6 +31,7 @@ const SYNC_MODE_OPTIONS: SelectOption[] = [
 export class BiometricDeviceFormComponent implements OnInit {
   private readonly deviceService = inject(BiometricDeviceService);
   private readonly branchService = inject(BranchService);
+  private readonly employeeService = inject(EmployeeService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -39,10 +46,22 @@ export class BiometricDeviceFormComponent implements OnInit {
   branches = signal<Branch[]>([]);
   registeredToken = signal<string | null>(null);
 
+  employees = signal<Employee[]>([]);
+  mappings = signal<EmployeeDeviceMapping[]>([]);
+  mappingForm = { employeeId: '', deviceUserId: '' };
+  addingMapping = signal(false);
+  removingMappingId = signal<string | null>(null);
+
   branchOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All branches (optional)' },
     ...this.branches().map((b) => ({ value: b.id, label: b.name })),
   ]);
+
+  employeeOptions = computed<SelectOption[]>(() =>
+    this.employees()
+      .filter((e) => !this.mappings().some((m) => m.employeeId === e.id))
+      .map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  );
 
   form: { label: string; branchId: string; provider: BiometricDeviceProvider; syncMode: BiometricDeviceSyncMode } = {
     label: '',
@@ -60,11 +79,17 @@ export class BiometricDeviceFormComponent implements OnInit {
     this.branches.set(await this.branchService.getAll());
 
     if (this.deviceId) {
-      const devices = await this.deviceService.getAll();
+      const [devices, employees, mappings] = await Promise.all([
+        this.deviceService.getAll(),
+        this.employeeService.getAll(),
+        this.deviceService.getMappings(this.deviceId),
+      ]);
       const device = devices.find((d) => d.id === this.deviceId);
       if (device) {
         this.form = { label: device.label, branchId: device.branchId ?? '', provider: device.provider, syncMode: device.syncMode };
       }
+      this.employees.set(employees);
+      this.mappings.set(mappings);
     } else {
       const providerParam = this.route.snapshot.queryParamMap.get('provider') as BiometricDeviceProvider | null;
       if (providerParam) this.form.provider = providerParam;
@@ -84,7 +109,6 @@ export class BiometricDeviceFormComponent implements OnInit {
           syncMode: this.form.syncMode,
         });
         this.toast.success('Device updated.');
-        await this.router.navigate(['/organisation/biometric-devices']);
       } else {
         const result = await this.deviceService.register({
           label: this.form.label.trim(),
@@ -118,5 +142,44 @@ export class BiometricDeviceFormComponent implements OnInit {
 
   cancel(): void {
     this.router.navigate(['/organisation/biometric-devices']);
+  }
+
+  employeeName(employeeId: string): string {
+    const employee = this.employees().find((e) => e.id === employeeId);
+    return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  async addMapping(): Promise<void> {
+    if (!this.deviceId || !this.mappingForm.employeeId || !this.mappingForm.deviceUserId.trim()) return;
+
+    this.addingMapping.set(true);
+    try {
+      const id = await this.deviceService.addMapping(this.deviceId, this.mappingForm.employeeId, this.mappingForm.deviceUserId.trim());
+      this.mappings.update((list) => [
+        ...list,
+        { id, employeeId: this.mappingForm.employeeId, deviceUserId: this.mappingForm.deviceUserId.trim() },
+      ]);
+      this.mappingForm = { employeeId: '', deviceUserId: '' };
+      this.toast.success('Employee mapped.');
+    } catch {
+      this.toast.error('Could not map this employee — the device user ID may already be in use.');
+    } finally {
+      this.addingMapping.set(false);
+    }
+  }
+
+  async removeMapping(mapping: EmployeeDeviceMapping): Promise<void> {
+    if (!this.deviceId) return;
+
+    this.removingMappingId.set(mapping.id);
+    try {
+      await this.deviceService.removeMapping(this.deviceId, mapping.id);
+      this.mappings.update((list) => list.filter((m) => m.id !== mapping.id));
+      this.toast.success('Mapping removed.');
+    } catch {
+      this.toast.error('Could not remove this mapping.');
+    } finally {
+      this.removingMappingId.set(null);
+    }
   }
 }
