@@ -55,7 +55,42 @@
     }
   </app-card>
 
-  @if (deviceId && !loading() && !registeredToken()) {
+  @if (deviceId && !loading() && !registeredToken() && device(); as d) {
+    <app-card class="mt-6">
+      <div class="p-6">
+        <p class="mb-1 text-sm font-semibold text-fg">{{ d.syncMode === 'Push' ? 'Endpoint & token' : 'Sync status' }}</p>
+
+        @if (d.syncMode === 'Push') {
+          <p class="mb-4 text-xs text-fg-muted">
+            Configure your {{ providerLabel() }} device's "push server" settings to POST here with the token you were
+            given at registration (regenerate it from the devices list if it's been lost).
+          </p>
+          <code class="mb-4 block overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg">POST {{ pushEndpointUrl }}</code>
+        } @else {
+          <p class="mb-4 text-xs text-fg-muted">
+            Scheduled pull isn't implemented for any vendor yet — nothing will sync until push mode or a real pull
+            integration is available.
+          </p>
+        }
+
+        <div class="flex gap-6 text-sm">
+          <div>
+            <p class="text-xs text-fg-muted">Last synced</p>
+            <p class="font-medium text-fg">{{ d.lastSyncedAt ? (d.lastSyncedAt | date: 'medium') : 'Never' }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-fg-muted">Punches today</p>
+            <p class="font-medium text-fg">{{ d.punchCountToday }}</p>
+          </div>
+          @if (d.isStale) {
+            <div>
+              <p class="text-xs text-warning">Hasn't synced in over 24 hours</p>
+            </div>
+          }
+        </div>
+      </div>
+    </app-card>
+
     <app-card class="mt-6">
       <div class="p-6">
         <p class="mb-1 text-sm font-semibold text-fg">Employee mappings</p>

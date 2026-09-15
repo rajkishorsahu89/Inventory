@@ -9,4 +9,6 @@ public record BiometricDeviceDto(
     BiometricDeviceProvider Provider,
     BiometricDeviceSyncMode SyncMode,
     bool IsEnabled,
-    DateTime? LastSyncedAt);
+    DateTime? LastSyncedAt,
+    int PunchCountToday,
+    bool IsStale);

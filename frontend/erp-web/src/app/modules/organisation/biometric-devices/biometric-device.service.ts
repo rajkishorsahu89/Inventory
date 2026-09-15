@@ -17,6 +17,8 @@ export interface BiometricDevice {
   syncMode: BiometricDeviceSyncMode;
   isEnabled: boolean;
   lastSyncedAt: string | null;
+  punchCountToday: number;
+  isStale: boolean;
 }
 
 export interface RegisterDeviceRequest {

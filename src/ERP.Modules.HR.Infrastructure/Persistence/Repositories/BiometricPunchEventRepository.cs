@@ -27,4 +27,18 @@ public class BiometricPunchEventRepository : IBiometricPunchEventRepository
             p => p.DeviceId == deviceId && p.ReceivedAt >= todayStart && p.ReceivedAt < tomorrowStart,
             cancellationToken);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountForDevicesToday(IReadOnlyList<Guid> deviceIds, CancellationToken cancellationToken)
+    {
+        var todayStart = DateTime.UtcNow.Date;
+        var tomorrowStart = todayStart.AddDays(1);
+
+        var counts = await _db.BiometricPunchEvents
+            .Where(p => deviceIds.Contains(p.DeviceId) && p.ReceivedAt >= todayStart && p.ReceivedAt < tomorrowStart)
+            .GroupBy(p => p.DeviceId)
+            .Select(g => new { DeviceId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return counts.ToDictionary(c => c.DeviceId, c => c.Count);
+    }
 }

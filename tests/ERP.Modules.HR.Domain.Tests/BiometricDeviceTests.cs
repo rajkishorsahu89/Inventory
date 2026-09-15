@@ -91,4 +91,51 @@ public class BiometricDeviceTests
         Assert.Equal(branchId, device.BranchId);
         Assert.Equal(BiometricDeviceSyncMode.ScheduledPull, device.SyncMode);
     }
+
+    [Fact]
+    public void IsStale_NeverSynced_RecentlyCreated_IsFalse()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.False(device.IsStale(DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void IsStale_NeverSynced_CreatedOver24HoursAgo_IsTrue()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        Assert.True(device.IsStale(DateTime.UtcNow.AddHours(25)));
+    }
+
+    [Fact]
+    public void IsStale_RecentlySynced_IsFalse()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        device.RecordSync();
+
+        Assert.False(device.IsStale(DateTime.UtcNow.AddHours(1)));
+    }
+
+    [Fact]
+    public void IsStale_DisabledDevice_IsNeverStale()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        device.Disable();
+
+        Assert.False(device.IsStale(DateTime.UtcNow.AddHours(48)));
+    }
+
+    [Fact]
+    public void IsStale_ScheduledPullDevice_IsNeverStale()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.ScheduledPull);
+
+        Assert.False(device.IsStale(DateTime.UtcNow.AddHours(48)));
+    }
 }

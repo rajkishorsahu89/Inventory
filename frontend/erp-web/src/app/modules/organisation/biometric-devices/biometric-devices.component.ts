@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BadgeComponent } from '../../../shared/components/badge.component';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -113,5 +113,24 @@ export class BiometricDevicesComponent implements OnInit {
     } catch {
       this.toast.error('Could not copy — select and copy the token manually.');
     }
+  }
+
+  statusTone(device: BiometricDevice): BadgeTone {
+    if (!device.isEnabled) return 'neutral';
+    if (device.isStale) return 'warning';
+    return 'success';
+  }
+
+  statusLabel(device: BiometricDevice): string {
+    if (!device.isEnabled) return 'Disabled';
+    if (device.isStale) return 'Stale';
+    return 'Active';
+  }
+
+  // ScheduledPull is selectable as a sync mode (decision confirmed with the user:
+  // push mode fully works for every provider, pull is config-only for now), so
+  // this deliberately tells the truth rather than pretending to sync.
+  syncNow(device: BiometricDevice): void {
+    this.toast.error(`Pull-mode sync for ${this.providerLabel(device.provider)} isn't implemented yet.`);
   }
 }

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -6,11 +7,13 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { API_BASE_URL } from '../../../core/api/api.config';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../../hr/branches/branch.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PROVIDERS } from './biometric-devices.component';
 import {
+  BiometricDevice,
   BiometricDeviceProvider,
   BiometricDeviceService,
   BiometricDeviceSyncMode,
@@ -25,7 +28,7 @@ const SYNC_MODE_OPTIONS: SelectOption[] = [
 @Component({
   selector: 'app-biometric-device-form',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [DatePipe, FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
   templateUrl: './biometric-device-form.component.html',
 })
 export class BiometricDeviceFormComponent implements OnInit {
@@ -38,6 +41,7 @@ export class BiometricDeviceFormComponent implements OnInit {
 
   readonly breadcrumbs = [{ label: 'Biometric Devices', routerLink: '/organisation/biometric-devices' }, { label: 'Add Device' }];
   readonly syncModeOptions = SYNC_MODE_OPTIONS;
+  readonly pushEndpointUrl = `${API_BASE_URL}/api/hr/attendance/device-punch`;
 
   deviceId: string | null = null;
   loading = signal(true);
@@ -45,6 +49,7 @@ export class BiometricDeviceFormComponent implements OnInit {
   error = signal('');
   branches = signal<Branch[]>([]);
   registeredToken = signal<string | null>(null);
+  device = signal<BiometricDevice | null>(null);
 
   employees = signal<Employee[]>([]);
   mappings = signal<EmployeeDeviceMapping[]>([]);
@@ -87,6 +92,7 @@ export class BiometricDeviceFormComponent implements OnInit {
       const device = devices.find((d) => d.id === this.deviceId);
       if (device) {
         this.form = { label: device.label, branchId: device.branchId ?? '', provider: device.provider, syncMode: device.syncMode };
+        this.device.set(device);
       }
       this.employees.set(employees);
       this.mappings.set(mappings);
@@ -108,6 +114,7 @@ export class BiometricDeviceFormComponent implements OnInit {
           branchId: this.form.branchId || null,
           syncMode: this.form.syncMode,
         });
+        this.device.update((d) => (d ? { ...d, label: this.form.label.trim(), branchId: this.form.branchId || null, syncMode: this.form.syncMode } : d));
         this.toast.success('Device updated.');
       } else {
         const result = await this.deviceService.register({

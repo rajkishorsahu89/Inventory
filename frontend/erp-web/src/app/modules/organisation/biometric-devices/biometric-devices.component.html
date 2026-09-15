@@ -48,6 +48,7 @@
             <th class="px-5 py-3 font-medium">Sync mode</th>
             <th class="px-5 py-3 font-medium">Status</th>
             <th class="px-5 py-3 font-medium">Last synced</th>
+            <th class="px-5 py-3 font-medium">Punches today</th>
             <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
@@ -61,10 +62,14 @@
               <td class="px-5 py-3 text-fg-muted">{{ branchName(device.branchId) }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ device.syncMode === 'Push' ? 'Push' : 'Scheduled pull' }}</td>
               <td class="px-5 py-3">
-                <app-badge [tone]="device.isEnabled ? 'success' : 'neutral'">{{ device.isEnabled ? 'Active' : 'Disabled' }}</app-badge>
+                <app-badge [tone]="statusTone(device)">{{ statusLabel(device) }}</app-badge>
               </td>
               <td class="px-5 py-3 text-fg-muted">{{ device.lastSyncedAt ? (device.lastSyncedAt | date: 'medium') : 'Never' }}</td>
+              <td class="px-5 py-3 text-fg-muted">{{ device.punchCountToday }}</td>
               <td class="px-5 py-3 text-right">
+                @if (device.syncMode === 'ScheduledPull') {
+                  <app-button variant="secondary" (click)="syncNow(device)">Sync now</app-button>
+                }
                 <app-button variant="secondary" [loading]="regeneratingId() === device.id" (click)="regenerateToken(device)">Regenerate token</app-button>
                 <app-button [variant]="device.isEnabled ? 'danger' : 'secondary'" [loading]="togglingId() === device.id" (click)="toggleEnabled(device)">
                   {{ device.isEnabled ? 'Disable' : 'Enable' }}
