@@ -16,6 +16,11 @@ const QUARTER_OPTIONS: SelectOption[] = [
   { value: '4', label: 'Q4 (Jan-Mar)' },
 ];
 
+const HALF_OPTIONS: SelectOption[] = [
+  { value: '1', label: 'April-September' },
+  { value: '2', label: 'October-March' },
+];
+
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -38,6 +43,7 @@ export class ComplianceExportsComponent {
 
   readonly breadcrumbs = [{ label: 'Payroll' }];
   readonly quarterOptions = QUARTER_OPTIONS;
+  readonly halfOptions = HALF_OPTIONS;
 
   private readonly currentFy = currentFinancialYearStartYear();
   readonly financialYearOptions = [this.currentFy - 1, this.currentFy].map((year) => ({
@@ -51,6 +57,10 @@ export class ComplianceExportsComponent {
 
   pfEcrPeriod = currentPeriod();
   downloadingPfEcr = signal(false);
+
+  esiReturnFinancialYearStartYear = String(this.currentFy);
+  esiReturnHalf = '1';
+  downloadingEsiReturn = signal(false);
 
   async downloadForm24Q(): Promise<void> {
     this.downloadingForm24Q.set(true);
@@ -79,6 +89,21 @@ export class ComplianceExportsComponent {
       this.toast.error('Could not generate PF ECR — no completed payroll with PF contributions for that month.');
     } finally {
       this.downloadingPfEcr.set(false);
+    }
+  }
+
+  async downloadEsiReturn(): Promise<void> {
+    this.downloadingEsiReturn.set(true);
+    try {
+      const fy = Number(this.esiReturnFinancialYearStartYear);
+      const half = Number(this.esiReturnHalf);
+      const fileName = `ESI-Return-H${half}-${financialYearDisplay(fy)}.txt`;
+      await this.complianceExportService.downloadEsiReturn(fy, half, fileName);
+      this.toast.success('ESI Return generated.');
+    } catch {
+      this.toast.error('Could not generate ESI Return — no completed payroll with ESI contributions for that half.');
+    } finally {
+      this.downloadingEsiReturn.set(false);
     }
   }
 

@@ -34,4 +34,11 @@ public interface IPayrollRunRepository
     // same wage month.
     Task<IReadOnlyList<PayrollItemPfMonthDto>> GetCompletedItemsForPeriod(
         int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
+
+    // All employees' Completed PayrollItem ESI figures for one ESI half-yearly
+    // contribution period (1=Apr-Sep, 2=Oct-Mar — ESI's own period, distinct from
+    // 24Q's quarters). One row per month; the caller sums by EmployeeId across the
+    // half for the ESI Return.
+    Task<IReadOnlyList<PayrollItemHalfDto>> GetCompletedItemsForContributionPeriod(
+        int financialYearStartYear, int half, CancellationToken cancellationToken);
 }

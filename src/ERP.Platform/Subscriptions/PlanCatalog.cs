@@ -34,6 +34,7 @@ public static class PlanCatalog
                 "Pf.Enrol", "Pf.Manage", "Pf.View",
                 "PfEcr.Export",
                 "Esi.Enrol", "Esi.Manage", "Esi.View",
+                "EsiReturn.Export",
                 "Tax.Manage", "Tax.View",
                 "TaxCompliance.Export",
                 "TaxDeclaration.Manage", "TaxDeclaration.View", "ESS.SubmitTaxDeclaration",

@@ -114,4 +114,34 @@ public class PayrollRunRepository : IPayrollRunRepository
 
         return await items.ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PayrollItemHalfDto>> GetCompletedItemsForContributionPeriod(
+        int financialYearStartYear, int half, CancellationToken cancellationToken)
+    {
+        // ESI contribution periods: 1 = Apr-Sep (both in the FY's start calendar
+        // year), 2 = Oct-Mar (Oct-Dec in the start year, Jan-Mar in the next).
+        var items = half switch
+        {
+            1 =>
+                from run in _db.PayrollRuns
+                join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+                where run.Status == PayrollRunStatus.Completed
+                    && run.PayPeriodYear == financialYearStartYear && run.PayPeriodMonth >= 4 && run.PayPeriodMonth <= 9
+                select new PayrollItemHalfDto(
+                    item.EmployeeId, run.PayPeriodMonth, run.PayPeriodYear, item.GrossPay,
+                    item.EsiEmployeeDeduction, item.EsiEmployerContribution),
+            2 =>
+                from run in _db.PayrollRuns
+                join item in _db.Set<PayrollItem>() on run.Id equals item.PayrollRunId
+                where run.Status == PayrollRunStatus.Completed
+                    && ((run.PayPeriodYear == financialYearStartYear && run.PayPeriodMonth >= 10)
+                        || (run.PayPeriodYear == financialYearStartYear + 1 && run.PayPeriodMonth <= 3))
+                select new PayrollItemHalfDto(
+                    item.EmployeeId, run.PayPeriodMonth, run.PayPeriodYear, item.GrossPay,
+                    item.EsiEmployeeDeduction, item.EsiEmployerContribution),
+            _ => throw new ArgumentOutOfRangeException(nameof(half), "Half must be 1 or 2.")
+        };
+
+        return await items.ToListAsync(cancellationToken);
+    }
 }

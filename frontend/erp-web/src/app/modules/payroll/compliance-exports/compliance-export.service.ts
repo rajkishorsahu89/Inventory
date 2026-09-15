@@ -35,6 +35,14 @@ export class ComplianceExportService {
     this.triggerDownload(blob, fileName);
   }
 
+  // Gated by EsiReturn.Export, also a BENEFITS-module endpoint.
+  async downloadEsiReturn(financialYearStartYear: number, half: number, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.benefitsBaseUrl}/esi-return/fy/${financialYearStartYear}/half/${half}`, { responseType: 'blob' }),
+    );
+    this.triggerDownload(blob, fileName);
+  }
+
   private triggerDownload(blob: Blob, fileName: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

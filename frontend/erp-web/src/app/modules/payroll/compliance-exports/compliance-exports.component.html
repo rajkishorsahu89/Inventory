@@ -38,4 +38,23 @@
       </div>
     </div>
   </app-card>
+
+  <app-card class="mt-6">
+    <div class="p-5">
+      <h2 class="mb-1 text-sm font-semibold text-fg">ESI Return — Half-Yearly Return</h2>
+      <p class="mb-4 text-xs text-fg-muted">
+        Structurally correct, not ESIC-portal-validated — a CA/compliance review is required before filing. Includes
+        only employees who had an ESI contribution withheld at some point in the half.
+      </p>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-select label="Financial year" [options]="financialYearOptions" [(ngModel)]="esiReturnFinancialYearStartYear" name="esiReturnFinancialYearStartYear" />
+        <app-select label="Half" [options]="halfOptions" [(ngModel)]="esiReturnHalf" name="esiReturnHalf" />
+      </div>
+
+      <div class="mt-4">
+        <app-button [loading]="downloadingEsiReturn()" (click)="downloadEsiReturn()">Download ESI Return</app-button>
+      </div>
+    </div>
+  </app-card>
 </div>

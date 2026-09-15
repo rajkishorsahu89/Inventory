@@ -155,6 +155,7 @@ builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.PfEcrFileBuilder>();
+builder.Services.AddScoped<ERP.Api.ComplianceExports.EsiReturnFileBuilder>();
 
 var app = builder.Build();
 
