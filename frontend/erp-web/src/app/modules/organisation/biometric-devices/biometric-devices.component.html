@@ -66,14 +66,45 @@
               </td>
               <td class="px-5 py-3 text-fg-muted">{{ device.lastSyncedAt ? (device.lastSyncedAt | date: 'medium') : 'Never' }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ device.punchCountToday }}</td>
-              <td class="px-5 py-3 text-right">
-                @if (device.syncMode === 'ScheduledPull') {
-                  <app-button variant="secondary" [loading]="syncingId() === device.id" (click)="syncNow(device)">Sync now</app-button>
-                }
-                <app-button variant="secondary" [loading]="regeneratingId() === device.id" (click)="regenerateToken(device)">Regenerate token</app-button>
-                <app-button [variant]="device.isEnabled ? 'danger' : 'secondary'" [loading]="togglingId() === device.id" (click)="toggleEnabled(device)">
-                  {{ device.isEnabled ? 'Disable' : 'Enable' }}
-                </app-button>
+              <td class="px-5 py-3">
+                <div class="flex items-center justify-end gap-1">
+                  @if (device.syncMode === 'ScheduledPull') {
+                    <button
+                      type="button"
+                      [disabled]="syncingId() === device.id"
+                      (click)="syncNow(device)"
+                      class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                      title="Sync now"
+                      aria-label="Sync now"
+                    >
+                      <app-icon name="refresh" [size]="4" [class.animate-spin]="syncingId() === device.id" />
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    [disabled]="regeneratingId() === device.id"
+                    (click)="regenerateToken(device)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                    title="Regenerate token"
+                    aria-label="Regenerate token"
+                  >
+                    <app-icon name="key" [size]="4" />
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="togglingId() === device.id"
+                    (click)="toggleEnabled(device)"
+                    class="rounded-lg p-1.5 text-fg-muted disabled:opacity-50"
+                    [class.hover:bg-danger-bg]="device.isEnabled"
+                    [class.hover:text-danger]="device.isEnabled"
+                    [class.hover:bg-success-bg]="!device.isEnabled"
+                    [class.hover:text-success]="!device.isEnabled"
+                    [title]="device.isEnabled ? 'Disable device' : 'Enable device'"
+                    [attr.aria-label]="device.isEnabled ? 'Disable device' : 'Enable device'"
+                  >
+                    <app-icon [name]="device.isEnabled ? 'x-circle' : 'check-circle'" [size]="4" />
+                  </button>
+                </div>
               </td>
             </tr>
           }
