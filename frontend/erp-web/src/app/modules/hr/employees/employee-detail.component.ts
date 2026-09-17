@@ -17,6 +17,7 @@ import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/att
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { ComplianceExportService } from '../../payroll/compliance-exports/compliance-export.service';
+import { GratuityEstimate, GratuityService } from '../../payroll/gratuity/gratuity.service';
 import { PayslipService, PayslipSummary } from '../../payroll/payslips/payslip.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../../payroll/tax-slabs/tax-slab.service';
@@ -74,6 +75,7 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly pfProfileService = inject(PfProfileService);
   private readonly payslipService = inject(PayslipService);
   private readonly complianceExportService = inject(ComplianceExportService);
+  private readonly gratuityService = inject(GratuityService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -99,6 +101,12 @@ export class EmployeeDetailComponent implements OnInit {
     label: `FY ${financialYearDisplay(year)}`,
   }));
   form16FinancialYearStartYear = this.currentFy;
+
+  gratuityAsOfDate = new Date().toISOString().slice(0, 10);
+  gratuityEstimate = signal<GratuityEstimate | null>(null);
+  calculatingGratuity = signal(false);
+  gratuityError = signal('');
+
   jobHistory = signal<EmployeeJobHistoryEntry[]>([]);
   priorEmployment = signal<PriorEmploymentEntry[]>([]);
 
@@ -314,6 +322,19 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not download this payslip.');
     } finally {
       this.downloadingPayslipId.set(null);
+    }
+  }
+
+  async calculateGratuity(): Promise<void> {
+    this.gratuityError.set('');
+    this.calculatingGratuity.set(true);
+    try {
+      this.gratuityEstimate.set(await this.gratuityService.getEstimate(this.employeeId, this.gratuityAsOfDate));
+    } catch {
+      this.gratuityEstimate.set(null);
+      this.gratuityError.set('Could not calculate gratuity — check the employee has a salary structure and the date is after their joining date.');
+    } finally {
+      this.calculatingGratuity.set(false);
     }
   }
 

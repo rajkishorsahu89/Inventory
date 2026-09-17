@@ -389,6 +389,28 @@
 
         <app-card>
           <div class="p-5">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Gratuity estimate</h2>
+            <p class="mb-3 text-xs text-fg-muted">Payment of Gratuity Act, 1972 — a what-if estimate as of any date, using the current salary structure.</p>
+            <div class="mb-3 flex items-end gap-2">
+              <div class="flex-1">
+                <app-input label="As of" type="date" [(ngModel)]="gratuityAsOfDate" name="gratuityAsOfDate" />
+              </div>
+              <app-button variant="secondary" [loading]="calculatingGratuity()" (click)="calculateGratuity()">Calculate</app-button>
+            </div>
+            @if (gratuityError()) {
+              <p class="text-sm text-danger">{{ gratuityError() }}</p>
+            } @else if (gratuityEstimate(); as estimate) {
+              <dl class="space-y-1.5 text-sm">
+                <div class="flex justify-between"><dt class="text-fg-muted">Completed years</dt><dd class="text-fg">{{ estimate.completedYears }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Eligible</dt><dd><app-badge [tone]="estimate.eligible ? 'success' : 'neutral'">{{ estimate.eligible ? 'Yes' : 'Not yet' }}</app-badge></dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Estimated amount</dt><dd class="font-medium text-fg">{{ estimate.amount | currency: 'INR' }}</dd></div>
+              </dl>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
             <h2 class="mb-3 text-sm font-semibold text-fg">Payslips</h2>
             @if (payslips().length === 0) {
               <p class="text-sm text-fg-muted">No payslips yet.</p>
