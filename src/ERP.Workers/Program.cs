@@ -22,6 +22,7 @@ builder.Services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<WorkerTen
 
 builder.Services.AddHostedService<TrialExpiryWorker>();
 builder.Services.AddHostedService<BiometricPullSyncWorker>();
+builder.Services.AddHostedService<DeadDeviceAlertWorker>();
 
 var host = builder.Build();
 host.Run();

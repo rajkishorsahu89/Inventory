@@ -85,6 +85,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("StaleAlertSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("SyncMode")
                         .IsRequired()
                         .HasMaxLength(20)

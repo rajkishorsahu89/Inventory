@@ -32,6 +32,14 @@ public class BiometricDeviceRepository : IBiometricDeviceRepository
             .Where(d => d.IsEnabled && d.SyncMode == BiometricDeviceSyncMode.ScheduledPull)
             .ToListAsync(cancellationToken);
 
+    // Cross-tenant by design, same rationale as the Pull-only worklist above — but
+    // unfiltered by SyncMode since DeadDeviceAlertWorker cares about every enabled
+    // device, Push or Pull.
+    public async Task<IReadOnlyList<BiometricDevice>> GetAllEnabledDevicesAcrossTenants(CancellationToken cancellationToken)
+        => await _db.BiometricDevices.IgnoreQueryFilters()
+            .Where(d => d.IsEnabled)
+            .ToListAsync(cancellationToken);
+
     public Task Add(BiometricDevice device, CancellationToken cancellationToken)
     {
         _db.BiometricDevices.Add(device);

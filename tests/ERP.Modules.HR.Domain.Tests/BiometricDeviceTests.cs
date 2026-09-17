@@ -194,4 +194,30 @@ public class BiometricDeviceTests
 
         Assert.Null(device.VendorApiCredentialProtected);
     }
+
+    [Fact]
+    public void RecordStaleAlertSent_SetsTheTimestamp()
+    {
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+
+        device.RecordStaleAlertSent();
+
+        Assert.NotNull(device.StaleAlertSentAt);
+    }
+
+    [Fact]
+    public void RecordSync_ClearsAPreviouslySetStaleAlert()
+    {
+        // The guard DeadDeviceAlertWorker checks (IsStale && StaleAlertSentAt is
+        // null) must reset on recovery — otherwise a device that goes stale again
+        // after its first outage would never alert a second time.
+        var (device, _) = BiometricDevice.Register(
+            Guid.NewGuid(), "Main Gate", null, BiometricDeviceProvider.ZkTeco, BiometricDeviceSyncMode.Push);
+        device.RecordStaleAlertSent();
+
+        device.RecordSync();
+
+        Assert.Null(device.StaleAlertSentAt);
+    }
 }

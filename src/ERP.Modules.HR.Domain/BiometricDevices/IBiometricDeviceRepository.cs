@@ -18,5 +18,10 @@ public interface IBiometricDeviceRepository
     // processes each one in its own tenant-scoped DI scope.
     Task<IReadOnlyList<BiometricDevice>> GetAllEnabledScheduledPullDevicesAcrossTenants(CancellationToken cancellationToken);
 
+    // Same cross-tenant reasoning, for DeadDeviceAlertWorker — staleness applies to
+    // BOTH sync modes (RecordSync() is called on every successful Push AND Pull
+    // tick), so unlike the Pull-only worklist above, this one is not SyncMode-filtered.
+    Task<IReadOnlyList<BiometricDevice>> GetAllEnabledDevicesAcrossTenants(CancellationToken cancellationToken);
+
     Task Add(BiometricDevice device, CancellationToken cancellationToken);
 }

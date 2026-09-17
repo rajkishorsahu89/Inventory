@@ -36,6 +36,31 @@ public class UserService : IUserService
                 x.u.Id, x.u.Email, x.u.FirstName, x.u.LastName, r.Name, x.u.CreatedAt, x.u.IsActive))
             .ToListAsync(cancellationToken);
 
+    // No single canonical "admin" role name to rely on (a tenant can grant this
+    // permission to a custom role) — resolved purely via RolePermissions, same
+    // check RequirePermissionFilter itself does per-request, just for every
+    // matching user in the org instead of one. A user could theoretically hold the
+    // permission via more than one role; Distinct() on the final projection (not
+    // the id-only intermediate query) collapses that back to one row per user.
+    public async Task<IReadOnlyList<UserSummary>> GetUsersWithPermission(Guid organisationId, string permissionCode, CancellationToken cancellationToken)
+    {
+        var roleIds = await _db.RolePermissions
+            .AsNoTracking()
+            .Where(rp => rp.PermissionCode == permissionCode)
+            .Select(rp => rp.RoleId)
+            .ToListAsync(cancellationToken);
+
+        return await _db.Users
+            .AsNoTracking()
+            .Where(u => u.OrganisationId == organisationId && u.IsActive)
+            .Join(_db.UserRoles.AsNoTracking(), u => u.Id, ur => ur.UserId, (u, ur) => new { u, ur })
+            .Where(x => roleIds.Contains(x.ur.RoleId))
+            .Join(_db.Roles.AsNoTracking(), x => x.ur.RoleId, r => r.Id, (x, r) => new UserSummary(
+                x.u.Id, x.u.Email, x.u.FirstName, x.u.LastName, r.Name, x.u.CreatedAt, x.u.IsActive))
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
+
     // Invited users are still created directly with a password set by the inviting
     // admin, not a real invite-link flow where they'd choose their own — that would
     // be a bigger change to how an account gets its first password than this pass

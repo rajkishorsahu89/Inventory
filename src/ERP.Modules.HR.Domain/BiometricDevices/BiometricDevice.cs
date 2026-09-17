@@ -17,6 +17,13 @@ public class BiometricDevice : Entity
     public DateTime? LastSyncedAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Set when DeadDeviceAlertWorker has already emailed about the CURRENT stale
+    // streak — cleared by RecordSync() on recovery, so a device that goes stale
+    // again later gets a fresh alert rather than permanent silence after its first
+    // outage. Null means "no alert outstanding" (either never stale, or stale but
+    // not yet alerted, or already recovered).
+    public DateTime? StaleAlertSentAt { get; private set; }
+
     // Encrypted (reversible), never hashed — unlike TokenHash, which we only ever
     // compare, this is a credential we need to send back out to the vendor's own
     // API for scheduled-pull sync, so it must be retrievable. Protection/
@@ -84,7 +91,16 @@ public class BiometricDevice : Entity
 
     public void Disable() => IsEnabled = false;
 
-    public void RecordSync() => LastSyncedAt = DateTime.UtcNow;
+    public void RecordSync()
+    {
+        LastSyncedAt = DateTime.UtcNow;
+        StaleAlertSentAt = null; // recovery clears any outstanding alert guard
+    }
+
+    // Called by DeadDeviceAlertWorker exactly once per stale streak, right after
+    // it sends the email — the guard IsStale(now) && StaleAlertSentAt is null
+    // checks against.
+    public void RecordStaleAlertSent() => StaleAlertSentAt = DateTime.UtcNow;
 
     // A disabled device isn't expected to be doing anything right now, so
     // staleness only applies while enabled — a simple, explicit 24h threshold (no

@@ -5,6 +5,13 @@ public interface IUserService
     Task<User?> FindByEmail(string email, CancellationToken cancellationToken);
     Task<User?> GetById(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<UserSummary>> GetForOrganisation(Guid organisationId, CancellationToken cancellationToken);
+
+    // General-purpose "who should be notified about X" resolution — any active user
+    // in the org holding a role that grants permissionCode, regardless of which
+    // role (there's no single canonical "admin" role name to rely on; a tenant can
+    // grant this permission to a custom role too). First consumer is
+    // DeadDeviceAlertWorker (ERP.Workers), resolving BiometricDevice.Manage holders.
+    Task<IReadOnlyList<UserSummary>> GetUsersWithPermission(Guid organisationId, string permissionCode, CancellationToken cancellationToken);
     Task<Guid> Invite(Guid organisationId, string email, string firstName, string lastName, string password, string roleName, CancellationToken cancellationToken);
     bool VerifyPassword(User user, string password);
 
