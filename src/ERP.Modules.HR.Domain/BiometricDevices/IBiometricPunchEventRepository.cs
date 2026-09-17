@@ -17,4 +17,8 @@ public interface IBiometricPunchEventRepository
     // though its historical rows were logged Mapped=false before that mapping
     // existed — see BiometricPunchEventRepository for why.
     Task<IReadOnlyList<UnmappedDeviceUserIdSummary>> GetUnmappedDeviceUserIdsForDevice(Guid deviceId, DateTime sinceUtc, CancellationToken cancellationToken);
+
+    // Backs the punch-dedup check — a device event id is only ever meaningful
+    // scoped to the device that issued it.
+    Task<BiometricPunchEvent?> GetByDeviceAndEventId(Guid deviceId, string deviceEventId, CancellationToken cancellationToken);
 }

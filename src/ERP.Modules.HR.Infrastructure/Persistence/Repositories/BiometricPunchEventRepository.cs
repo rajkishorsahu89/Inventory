@@ -61,4 +61,8 @@ public class BiometricPunchEventRepository : IBiometricPunchEventRepository
 
         return groups.Select(g => new UnmappedDeviceUserIdSummary(g.DeviceUserId, g.Count, g.LastSeenAt)).ToList();
     }
+
+    public Task<BiometricPunchEvent?> GetByDeviceAndEventId(Guid deviceId, string deviceEventId, CancellationToken cancellationToken)
+        => _db.BiometricPunchEvents.SingleOrDefaultAsync(
+            p => p.DeviceId == deviceId && p.DeviceEventId == deviceEventId, cancellationToken);
 }

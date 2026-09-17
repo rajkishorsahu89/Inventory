@@ -33,10 +33,10 @@ public class DeviceAttendanceController : ControllerBase
             return Unauthorized();
 
         var result = await _mediator.Send(
-            new RecordDevicePunchCommand(deviceId, request.DeviceUserId, request.PunchAt), cancellationToken);
+            new RecordDevicePunchCommand(deviceId, request.DeviceUserId, request.PunchAt, request.DeviceEventId), cancellationToken);
 
         return Ok(result);
     }
 }
 
-public record DevicePunchRequest(string DeviceUserId, DateTime PunchAt);
+public record DevicePunchRequest(string DeviceUserId, DateTime PunchAt, string? DeviceEventId = null);

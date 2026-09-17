@@ -17,12 +17,19 @@ public class BiometricPunchEvent : Entity
     public Guid? EmployeeId { get; private set; }
     public bool Mapped { get; private set; }
 
+    // The device's own native event/log id, when it sends one — lets a retried
+    // punch (a real failure mode after a network hiccup) be recognized and
+    // dropped instead of recorded as a second, genuine punch. Null for every
+    // device that doesn't supply one (everything registered today).
+    public string? DeviceEventId { get; private set; }
+
     private BiometricPunchEvent()
     {
         // EF Core
     }
 
-    public static BiometricPunchEvent Record(Guid tenantId, Guid deviceId, string deviceUserId, DateTime punchAt, Guid? employeeId)
+    public static BiometricPunchEvent Record(
+        Guid tenantId, Guid deviceId, string deviceUserId, DateTime punchAt, Guid? employeeId, string? deviceEventId)
         => new()
         {
             Id = Guid.NewGuid(),
@@ -32,6 +39,7 @@ public class BiometricPunchEvent : Entity
             PunchAt = punchAt,
             ReceivedAt = DateTime.UtcNow,
             EmployeeId = employeeId,
-            Mapped = employeeId is not null
+            Mapped = employeeId is not null,
+            DeviceEventId = deviceEventId
         };
 }

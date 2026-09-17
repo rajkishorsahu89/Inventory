@@ -4,4 +4,4 @@ namespace ERP.Modules.HR.Domain.BiometricDevices;
 // push-mode device sends to DeviceAttendanceController, so both sources feed the
 // exact same RecordDevicePunchCommand pipeline (fold logic, mapping resolution,
 // punch-event logging) with no duplication.
-public record VendorPunch(string DeviceUserId, DateTime PunchAt);
+public record VendorPunch(string DeviceUserId, DateTime PunchAt, string? DeviceEventId = null);

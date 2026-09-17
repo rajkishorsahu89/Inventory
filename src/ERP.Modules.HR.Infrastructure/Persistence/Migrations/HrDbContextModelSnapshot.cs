@@ -60,7 +60,6 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ERP.Modules.HR.Domain.Attendance.AttendanceSession", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("AttendanceRecordId")
@@ -141,6 +140,10 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DeviceEventId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("DeviceId")
                         .HasColumnType("uniqueidentifier");
 
@@ -165,6 +168,10 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DeviceId", "DeviceEventId")
+                        .IsUnique()
+                        .HasFilter("[DeviceEventId] IS NOT NULL");
 
                     b.HasIndex("TenantId", "DeviceId", "ReceivedAt");
 
