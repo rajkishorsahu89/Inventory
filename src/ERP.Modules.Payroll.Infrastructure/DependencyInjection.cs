@@ -13,6 +13,7 @@ using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using ERP.Modules.Payroll.Infrastructure.Persistence;
 using ERP.Modules.Payroll.Infrastructure.Persistence.Repositories;
+using ERP.Modules.Payroll.Infrastructure.Reimbursements;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<ILoanReadService, LoanReadService>();
         services.AddScoped<IReimbursementClaimRepository, ReimbursementClaimRepository>();
         services.AddScoped<IReimbursementClaimReadService, ReimbursementClaimReadService>();
+        services.AddScoped<IReimbursementReceiptRepository, ReimbursementReceiptRepository>();
+        services.AddScoped<IReimbursementReceiptStorage, LocalReimbursementReceiptStorage>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBonusReadService, BonusReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

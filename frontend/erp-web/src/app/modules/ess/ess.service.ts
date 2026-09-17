@@ -107,6 +107,14 @@ export interface SubmitClaimRequest {
   description: string;
 }
 
+export interface ReimbursementReceipt {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
 export type TaxRegime = 'Old' | 'New';
 
 export interface EmployeeTaxDeclaration {
@@ -239,6 +247,32 @@ export class EssService {
 
   submitClaim(request: SubmitClaimRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/reimbursement-claims`, request));
+  }
+
+  getClaimReceipts(claimId: string): Promise<ReimbursementReceipt[]> {
+    return firstValueFrom(this.http.get<ReimbursementReceipt[]>(`${this.baseUrl}/reimbursement-claims/${claimId}/receipts`));
+  }
+
+  uploadClaimReceipt(claimId: string, file: File): Promise<string> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/reimbursement-claims/${claimId}/receipts`, form));
+  }
+
+  async downloadClaimReceipt(claimId: string, receipt: ReimbursementReceipt): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/reimbursement-claims/${claimId}/receipts/${receipt.id}/download`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = receipt.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  deleteClaimReceipt(claimId: string, receiptId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/reimbursement-claims/${claimId}/receipts/${receiptId}`));
   }
 
   getMyTaxDeclaration(financialYearStartYear: number): Promise<EmployeeTaxDeclaration | null> {

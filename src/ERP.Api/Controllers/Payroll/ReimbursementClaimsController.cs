@@ -1,8 +1,10 @@
 using ERP.Modules.Payroll.Application.Reimbursements;
 using ERP.Modules.Payroll.Application.Reimbursements.ApproveClaim;
+using ERP.Modules.Payroll.Application.Reimbursements.DownloadReceipt;
 using ERP.Modules.Payroll.Application.Reimbursements.GetClaims;
 using ERP.Modules.Payroll.Application.Reimbursements.GetClaimsForEmployee;
 using ERP.Modules.Payroll.Application.Reimbursements.GetPendingClaims;
+using ERP.Modules.Payroll.Application.Reimbursements.GetReceiptsForClaim;
 using ERP.Modules.Payroll.Application.Reimbursements.RejectClaim;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -53,5 +55,21 @@ public class ReimbursementClaimsController : ControllerBase
     {
         await _mediator.Send(new RejectClaimCommand(id), cancellationToken);
         return NoContent();
+    }
+
+    // Read-only: an approver needs to see evidence before deciding a claim, but
+    // uploading/removing receipts is ESS-only (see EssController) — a claim's
+    // owner manages their own evidence, an approver only reviews it.
+    [HttpGet("{id:guid}/receipts")]
+    [RequirePermission("Reimbursement.View")]
+    public async Task<ActionResult<IReadOnlyList<ReimbursementReceiptDto>>> GetReceipts(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetReceiptsForClaimQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/receipts/{receiptId:guid}/download")]
+    [RequirePermission("Reimbursement.View")]
+    public async Task<IActionResult> DownloadReceipt(Guid id, Guid receiptId, CancellationToken cancellationToken)
+    {
+        var download = await _mediator.Send(new DownloadReimbursementReceiptQuery(id, receiptId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, download.ContentType, download.FileName);
     }
 }

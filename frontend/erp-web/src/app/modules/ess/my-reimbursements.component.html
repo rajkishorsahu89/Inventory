@@ -54,12 +54,86 @@
           <h2 class="mb-4 text-sm font-semibold text-fg">My claims</h2>
           <div class="space-y-3">
             @for (claim of claims(); track claim.id) {
-              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
-                <div>
-                  <p class="text-sm text-fg">{{ claim.category }} · {{ claim.amount | currency: 'INR' }}</p>
-                  <p class="text-xs text-fg-muted">{{ claim.description }} · {{ claim.claimDate | date: 'mediumDate' }}</p>
+              <div class="border-b border-border pb-3 last:border-0 last:pb-0">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-sm text-fg">{{ claim.category }} · {{ claim.amount | currency: 'INR' }}</p>
+                    <p class="text-xs text-fg-muted">{{ claim.description }} · {{ claim.claimDate | date: 'mediumDate' }}</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
+                    <button
+                      type="button"
+                      (click)="toggleReceipts(claim)"
+                      class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                      title="Receipts"
+                      aria-label="Receipts"
+                    >
+                      <app-icon name="paperclip" [size]="4" />
+                    </button>
+                  </div>
                 </div>
-                <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
+
+                @if (expandedClaimId() === claim.id) {
+                  <div class="mt-3 rounded-lg border border-border bg-surface-hover/40 p-3">
+                    @if (claim.status === 'Pending') {
+                      <label
+                        class="mb-2 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+                      >
+                        <app-icon name="paperclip" [size]="3.5" />
+                        {{ uploadingReceiptFor() === claim.id ? 'Uploading…' : 'Add receipt' }}
+                        <input
+                          type="file"
+                          class="hidden"
+                          [disabled]="uploadingReceiptFor() === claim.id"
+                          (change)="onReceiptFileSelected($event, claim)"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                        />
+                      </label>
+                    }
+
+                    @if (receiptError()) {
+                      <p class="mb-2 text-xs text-danger">{{ receiptError() }}</p>
+                    }
+
+                    @if (receiptsFor(claim).length === 0) {
+                      <p class="text-xs text-fg-muted">No receipts attached yet.</p>
+                    } @else {
+                      <div class="space-y-1.5">
+                        @for (receipt of receiptsFor(claim); track receipt.id) {
+                          <div class="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2">
+                            <div>
+                              <p class="text-xs font-medium text-fg">{{ receipt.fileName }}</p>
+                              <p class="text-xs text-fg-muted">{{ formatFileSize(receipt.sizeBytes) }} · {{ receipt.uploadedAt | date: 'mediumDate' }}</p>
+                            </div>
+                            <div class="flex items-center gap-1">
+                              <button
+                                type="button"
+                                [disabled]="downloadingReceiptId() === receipt.id"
+                                (click)="downloadReceipt(claim, receipt)"
+                                class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                                aria-label="Download"
+                              >
+                                <app-icon name="download" [size]="3.5" />
+                              </button>
+                              @if (claim.status === 'Pending') {
+                                <button
+                                  type="button"
+                                  [disabled]="deletingReceiptId() === receipt.id"
+                                  (click)="deleteReceipt(claim, receipt)"
+                                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                                  aria-label="Remove"
+                                >
+                                  <app-icon name="trash" [size]="3.5" />
+                                </button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
               </div>
             }
           </div>

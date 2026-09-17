@@ -312,6 +312,49 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.ToTable("ReimbursementClaims", "payroll");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Payroll.Domain.Reimbursements.ReimbursementReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClaimId");
+
+                    b.ToTable("ReimbursementReceipts", "payroll");
+                });
+
             modelBuilder.Entity("ERP.Modules.Payroll.Domain.SalaryStructures.SalaryStructure", b =>
                 {
                     b.Property<Guid>("Id")

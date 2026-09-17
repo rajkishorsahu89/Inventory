@@ -63,18 +63,54 @@
               <td class="px-5 py-3 text-fg-muted">{{ claim.claimDate | date: 'mediumDate' }}</td>
               <td class="px-5 py-3"><app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge></td>
               <td class="px-5 py-3 text-right">
-                @if (claim.status === 'Pending') {
-                  <div class="flex justify-end gap-2">
+                <div class="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="toggleReceipts(claim)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Receipts"
+                    aria-label="Receipts"
+                  >
+                    <app-icon name="paperclip" [size]="4" />
+                  </button>
+                  @if (claim.status === 'Pending') {
                     <app-button variant="secondary" [loading]="actingId() === claim.id" (click)="reject(claim)">
                       <app-icon name="x" [size]="3.5" /> Reject
                     </app-button>
                     <app-button [loading]="actingId() === claim.id" (click)="approve(claim)">
                       <app-icon name="check" [size]="3.5" /> Approve
                     </app-button>
-                  </div>
-                }
+                  }
+                </div>
               </td>
             </tr>
+            @if (expandedClaimId() === claim.id) {
+              <tr class="border-b border-border last:border-0">
+                <td colspan="7" class="bg-surface-hover/40 px-5 py-3">
+                  @if (receiptsFor(claim).length === 0) {
+                    <p class="text-xs text-fg-muted">No receipts attached.</p>
+                  } @else {
+                    <div class="flex flex-wrap gap-2">
+                      @for (receipt of receiptsFor(claim); track receipt.id) {
+                        <div class="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5">
+                          <span class="text-xs font-medium text-fg">{{ receipt.fileName }}</span>
+                          <span class="text-xs text-fg-muted">{{ formatFileSize(receipt.sizeBytes) }}</span>
+                          <button
+                            type="button"
+                            [disabled]="downloadingReceiptId() === receipt.id"
+                            (click)="downloadReceipt(claim, receipt)"
+                            class="rounded-lg p-1 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                            aria-label="Download"
+                          >
+                            <app-icon name="download" [size]="3.5" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

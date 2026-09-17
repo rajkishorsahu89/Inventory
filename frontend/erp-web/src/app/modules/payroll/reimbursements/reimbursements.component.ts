@@ -9,7 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { ReimbursementClaim, ReimbursementClaimService } from './reimbursement-claim.service';
+import { ReimbursementClaim, ReimbursementClaimService, ReimbursementReceipt } from './reimbursement-claim.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -38,6 +38,10 @@ export class ReimbursementsComponent implements OnInit {
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');
+
+  expandedClaimId = signal<string | null>(null);
+  receiptsByClaim = signal<Record<string, ReimbursementReceipt[]>>({});
+  downloadingReceiptId = signal<string | null>(null);
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'All', label: 'All' },
@@ -110,5 +114,43 @@ export class ReimbursementsComponent implements OnInit {
     } finally {
       this.actingId.set(null);
     }
+  }
+
+  receiptsFor(claim: ReimbursementClaim): ReimbursementReceipt[] {
+    return this.receiptsByClaim()[claim.id] ?? [];
+  }
+
+  async toggleReceipts(claim: ReimbursementClaim): Promise<void> {
+    if (this.expandedClaimId() === claim.id) {
+      this.expandedClaimId.set(null);
+      return;
+    }
+
+    this.expandedClaimId.set(claim.id);
+    if (!this.receiptsByClaim()[claim.id]) {
+      try {
+        const receipts = await this.claimService.getReceipts(claim.id);
+        this.receiptsByClaim.update((byClaim) => ({ ...byClaim, [claim.id]: receipts }));
+      } catch {
+        this.toast.error('Could not load receipts for this claim.');
+      }
+    }
+  }
+
+  async downloadReceipt(claim: ReimbursementClaim, receipt: ReimbursementReceipt): Promise<void> {
+    this.downloadingReceiptId.set(receipt.id);
+    try {
+      await this.claimService.downloadReceipt(claim.id, receipt);
+    } catch {
+      this.toast.error('Could not download this receipt.');
+    } finally {
+      this.downloadingReceiptId.set(null);
+    }
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 }

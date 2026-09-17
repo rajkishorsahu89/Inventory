@@ -22,6 +22,7 @@ public class PayrollDbContext : DbContext
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<ReimbursementClaim> ReimbursementClaims => Set<ReimbursementClaim>();
+    public DbSet<ReimbursementReceipt> ReimbursementReceipts => Set<ReimbursementReceipt>();
     public DbSet<Bonus> Bonuses => Set<Bonus>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -33,6 +34,7 @@ public class PayrollDbContext : DbContext
         modelBuilder.Entity<PayrollRun>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Loan>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ReimbursementClaim>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ReimbursementReceipt>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Bonus>().HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
     }
 }

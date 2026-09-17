@@ -18,8 +18,12 @@ using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Reimbursements;
+using ERP.Modules.Payroll.Application.Reimbursements.DeleteReceipt;
+using ERP.Modules.Payroll.Application.Reimbursements.DownloadReceipt;
 using ERP.Modules.Payroll.Application.Reimbursements.GetClaimsForEmployee;
+using ERP.Modules.Payroll.Application.Reimbursements.GetReceiptsForClaim;
 using ERP.Modules.Payroll.Application.Reimbursements.SubmitClaim;
+using ERP.Modules.Payroll.Application.Reimbursements.UploadReceipt;
 using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
@@ -211,6 +215,69 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
+    [HttpGet("reimbursement-claims/{claimId:guid}/receipts")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<ReimbursementReceiptDto>>> GetMyClaimReceipts(Guid claimId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await EnsureOwnClaim(me.Id, claimId, cancellationToken);
+        return Ok(await _mediator.Send(new GetReceiptsForClaimQuery(claimId), cancellationToken));
+    }
+
+    [HttpPost("reimbursement-claims/{claimId:guid}/receipts")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    [RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<ActionResult<Guid>> UploadMyClaimReceipt(Guid claimId, [FromForm] UploadReceiptForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+
+        var me = await ResolveMe(cancellationToken);
+        await EnsureOwnClaim(me.Id, claimId, cancellationToken);
+
+        await using var stream = form.File.OpenReadStream();
+        var receiptId = await _mediator.Send(
+            new UploadReimbursementReceiptCommand(claimId, form.File.FileName, form.File.ContentType, form.File.Length, stream),
+            cancellationToken);
+        return Ok(receiptId);
+    }
+
+    [HttpGet("reimbursement-claims/{claimId:guid}/receipts/{receiptId:guid}/download")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    public async Task<IActionResult> DownloadMyClaimReceipt(Guid claimId, Guid receiptId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await EnsureOwnClaim(me.Id, claimId, cancellationToken);
+
+        var download = await _mediator.Send(new DownloadReimbursementReceiptQuery(claimId, receiptId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, download.ContentType, download.FileName);
+    }
+
+    [HttpDelete("reimbursement-claims/{claimId:guid}/receipts/{receiptId:guid}")]
+    [RequirePermission("ESS.SubmitClaim")]
+    [RequireModule("PAYROLL")]
+    public async Task<IActionResult> DeleteMyClaimReceipt(Guid claimId, Guid receiptId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await EnsureOwnClaim(me.Id, claimId, cancellationToken);
+
+        await _mediator.Send(new DeleteReimbursementReceiptCommand(claimId, receiptId), cancellationToken);
+        return NoContent();
+    }
+
+    // Ownership check: GetClaimsForEmployeeQuery is already scoped to "me", so
+    // confirming claimId is in that list is enough to prove it's mine before
+    // touching its receipts — mirrors CancelLeave's ownership check above.
+    private async Task EnsureOwnClaim(Guid employeeId, Guid claimId, CancellationToken cancellationToken)
+    {
+        var myClaims = await _mediator.Send(new GetClaimsForEmployeeQuery(employeeId), cancellationToken);
+        if (myClaims.All(c => c.Id != claimId))
+            throw new DomainException("You can only manage receipts on your own claims.");
+    }
+
     // Tax declaration data belongs to the Tax module — an extra [RequireModule]
     // layered on top of the controller-level [RequireModule("HR")], same reasoning
     // as payslips/loans/reimbursements above (all cross a module boundary this way).
@@ -290,6 +357,11 @@ public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 
 public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
+
+public class UploadReceiptForm
+{
+    public IFormFile? File { get; set; }
+}
 
 public record SubmitTaxDeclarationBody(
     int FinancialYearStartYear,

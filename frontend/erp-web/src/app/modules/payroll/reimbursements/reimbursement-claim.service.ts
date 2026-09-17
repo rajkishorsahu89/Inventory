@@ -14,6 +14,14 @@ export interface ReimbursementClaim {
   requestedAt: string;
 }
 
+export interface ReimbursementReceipt {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
 // Admin-facing claim access for any employee, gated by Reimbursement.View/
 // Reimbursement.Approve — distinct from EssService's claim methods, which are
 // always scoped to the logged-in user's own employee record.
@@ -40,5 +48,21 @@ export class ReimbursementClaimService {
 
   reject(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reject`, {}));
+  }
+
+  getReceipts(claimId: string): Promise<ReimbursementReceipt[]> {
+    return firstValueFrom(this.http.get<ReimbursementReceipt[]>(`${this.baseUrl}/${claimId}/receipts`));
+  }
+
+  async downloadReceipt(claimId: string, receipt: ReimbursementReceipt): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/${claimId}/receipts/${receipt.id}/download`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = receipt.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 }
