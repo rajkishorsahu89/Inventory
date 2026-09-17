@@ -10,7 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
-import { AttendanceAdminService, AttendanceRecordAdmin } from './attendance-admin.service';
+import { AttendanceAdminService, AttendanceRecordAdmin, AttendanceSession } from './attendance-admin.service';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -45,6 +45,10 @@ export class AttendanceAdminComponent implements OnInit {
   checkedOutCount = computed(() => this.records().filter((r) => r.checkOutAt).length);
   stillInCount = computed(() => this.records().filter((r) => !r.checkOutAt).length);
 
+  expandedRecordId = signal<string | null>(null);
+  sessions = signal<AttendanceSession[]>([]);
+  sessionsLoading = signal(false);
+
   async ngOnInit(): Promise<void> {
     await this.refresh();
   }
@@ -59,6 +63,23 @@ export class AttendanceAdminComponent implements OnInit {
       this.records.set(await this.attendanceAdminService.getForDate(this.date));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  // Lazily fetches the session breakdown only when a multi-session row is
+  // expanded — a normal single-session day never needs this call.
+  async toggleSessions(record: AttendanceRecordAdmin): Promise<void> {
+    if (this.expandedRecordId() === record.id) {
+      this.expandedRecordId.set(null);
+      return;
+    }
+
+    this.expandedRecordId.set(record.id);
+    this.sessionsLoading.set(true);
+    try {
+      this.sessions.set(await this.attendanceAdminService.getSessions(record.id));
+    } finally {
+      this.sessionsLoading.set(false);
     }
   }
 }

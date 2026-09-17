@@ -7,4 +7,5 @@ public record AttendanceRecordDto(
     DateOnly Date,
     DateTime CheckInAt,
     DateTime? CheckOutAt,
-    string Source);
+    string Source,
+    int SessionCount);

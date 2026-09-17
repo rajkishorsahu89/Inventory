@@ -39,7 +39,18 @@
           @for (record of records(); track record.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3 font-medium text-fg">{{ record.employeeName }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ record.checkInAt | date: 'shortTime' }}</td>
+              <td class="px-5 py-3 text-fg-muted">
+                {{ record.checkInAt | date: 'shortTime' }}
+                @if (record.sessionCount > 1) {
+                  <button
+                    type="button"
+                    class="ml-1.5 text-xs font-medium text-primary hover:underline"
+                    (click)="toggleSessions(record)"
+                  >
+                    {{ record.sessionCount }} sessions
+                  </button>
+                }
+              </td>
               <td class="px-5 py-3 text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ record.source }}</td>
               <td class="px-5 py-3">
@@ -53,6 +64,23 @@
                 </a>
               </td>
             </tr>
+            @if (expandedRecordId() === record.id) {
+              <tr class="border-b border-border bg-surface-hover last:border-0">
+                <td colspan="6" class="px-5 py-3">
+                  @if (sessionsLoading()) {
+                    <span class="text-xs text-fg-muted">Loading sessions…</span>
+                  } @else {
+                    <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-muted">
+                      @for (session of sessions(); track session.checkInAt) {
+                        <li>
+                          {{ session.checkInAt | date: 'shortTime' }} – {{ session.checkOutAt ? (session.checkOutAt | date: 'shortTime') : 'still in' }}
+                        </li>
+                      }
+                    </ul>
+                  }
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>

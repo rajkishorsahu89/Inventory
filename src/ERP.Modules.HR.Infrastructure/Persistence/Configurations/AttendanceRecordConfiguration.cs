@@ -13,5 +13,13 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
         builder.Property(a => a.Source).HasConversion<string>().HasMaxLength(20);
 
         builder.HasIndex(a => new { a.TenantId, a.EmployeeId, a.Date }).IsUnique();
+
+        builder.Metadata.FindNavigation(nameof(AttendanceRecord.Sessions))!
+            .SetPropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.HasMany(a => a.Sessions)
+            .WithOne()
+            .HasForeignKey(s => s.AttendanceRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

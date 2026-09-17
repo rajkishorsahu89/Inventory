@@ -48,7 +48,10 @@ public class PullSyncService : IPullSyncService
         if (!result.Connected)
             return new PullSyncResult(false, 0, result.ErrorMessage);
 
-        foreach (var punch in result.Punches)
+        // FoldBiometricPunch pairs punches into sessions by alternation, which
+        // requires chronological order — a vendor API isn't guaranteed to return
+        // punches in PunchAt order, so that's enforced here rather than assumed.
+        foreach (var punch in result.Punches.OrderBy(p => p.PunchAt))
             await _mediator.Send(new RecordDevicePunchCommand(device.Id, punch.DeviceUserId, punch.PunchAt), cancellationToken);
 
         // RecordDevicePunchCommandHandler already calls RecordSync() per punch it

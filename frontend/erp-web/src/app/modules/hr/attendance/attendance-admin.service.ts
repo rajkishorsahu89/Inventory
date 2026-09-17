@@ -13,6 +13,12 @@ export interface AttendanceRecordAdmin {
   checkInAt: string;
   checkOutAt: string | null;
   source: string;
+  sessionCount: number;
+}
+
+export interface AttendanceSession {
+  checkInAt: string;
+  checkOutAt: string | null;
 }
 
 export interface CreateManualAttendanceRequest {
@@ -43,6 +49,10 @@ export class AttendanceAdminService {
 
   getById(id: string): Promise<AttendanceRecordAdmin> {
     return firstValueFrom(this.http.get<AttendanceRecordAdmin>(`${this.baseUrl}/${id}`));
+  }
+
+  getSessions(id: string): Promise<AttendanceSession[]> {
+    return firstValueFrom(this.http.get<AttendanceSession[]>(`${this.baseUrl}/${id}/sessions`));
   }
 
   createManual(request: CreateManualAttendanceRequest): Promise<string> {

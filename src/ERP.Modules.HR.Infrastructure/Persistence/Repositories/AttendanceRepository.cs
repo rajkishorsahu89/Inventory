@@ -13,10 +13,10 @@ public class AttendanceRepository : IAttendanceRepository
     }
 
     public Task<AttendanceRecord?> GetByEmployeeAndDate(Guid employeeId, DateOnly date, CancellationToken cancellationToken)
-        => _db.AttendanceRecords.SingleOrDefaultAsync(a => a.EmployeeId == employeeId && a.Date == date, cancellationToken);
+        => _db.AttendanceRecords.Include(a => a.Sessions).SingleOrDefaultAsync(a => a.EmployeeId == employeeId && a.Date == date, cancellationToken);
 
     public Task<AttendanceRecord?> GetById(Guid id, CancellationToken cancellationToken)
-        => _db.AttendanceRecords.SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+        => _db.AttendanceRecords.Include(a => a.Sessions).SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
 
     public Task Add(AttendanceRecord record, CancellationToken cancellationToken)
     {

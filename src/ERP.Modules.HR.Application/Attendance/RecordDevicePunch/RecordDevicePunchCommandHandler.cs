@@ -10,13 +10,9 @@ namespace ERP.Modules.HR.Application.Attendance.RecordDevicePunch;
 // plan) — an unmapped deviceUserId is still real signal ("the device is reaching
 // us, but this badge isn't linked to an employee yet"), not an error.
 //
-// A mapped punch folds into the day's single AttendanceRecord check-in/check-out
-// pair (decision 4): the earliest punch of the day becomes CheckInAt, and every
-// later punch — regardless of arrival order — extends CheckOutAt to the latest
-// punch seen. This is what "first punch = check-in, last = check-out" reduces to
-// without needing AttendanceRecord to model more than one pair per day. Reuses
-// CreateManual/Regularize exactly as they already exist; AttendanceRecord itself
-// is never touched.
+// A mapped punch folds into the day's AttendanceRecord via FoldBiometricPunch,
+// which pairs punches into sessions by alternation (open/close) so a lunch break
+// or a mid-day site visit shows up as two sessions instead of one [min, max] span.
 public class RecordDevicePunchCommandHandler : IRequestHandler<RecordDevicePunchCommand, RecordDevicePunchResult>
 {
     private readonly IBiometricDeviceRepository _deviceRepository;
@@ -76,7 +72,6 @@ public class RecordDevicePunchCommandHandler : IRequestHandler<RecordDevicePunch
             return;
         }
 
-        var (checkInAt, checkOutAt) = BiometricPunchFold.Apply(existing.CheckInAt, existing.CheckOutAt, punchAt);
-        existing.Regularize(checkInAt, checkOutAt);
+        existing.FoldBiometricPunch(punchAt);
     }
 }

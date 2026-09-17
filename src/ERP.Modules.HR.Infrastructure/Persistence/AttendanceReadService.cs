@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
+using ERP.Modules.HR.Application.Attendance.GetAttendanceSessionsForRecord;
 using ERP.Modules.HR.Domain.Attendance;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,16 @@ public class AttendanceReadService : IAttendanceReadService
                 .OrderBy(a => a.CheckInAt))
             .ToListAsync(cancellationToken);
 
+    // Starts from the tenant-filtered AttendanceRecords set (rather than querying
+    // AttendanceSession directly) so tenant scoping is inherited, not re-implemented.
+    public async Task<IReadOnlyList<AttendanceSessionDto>> GetSessionsForRecord(Guid attendanceRecordId, CancellationToken cancellationToken)
+        => await _db.AttendanceRecords
+            .Where(a => a.Id == attendanceRecordId)
+            .SelectMany(a => a.Sessions)
+            .OrderBy(s => s.CheckInAt)
+            .Select(s => new AttendanceSessionDto(s.CheckInAt, s.CheckOutAt))
+            .ToListAsync(cancellationToken);
+
     // Ordering is applied by the caller before projecting, not after: EF Core
     // couldn't translate an OrderBy applied to the already-projected DTO shape
     // (it tried to reconstruct the record just to read one property back out of it).
@@ -48,5 +59,6 @@ public class AttendanceReadService : IAttendanceReadService
                 a.Date,
                 a.CheckInAt,
                 a.CheckOutAt,
-                a.Source.ToString()));
+                a.Source.ToString(),
+                a.Sessions.Count));
 }

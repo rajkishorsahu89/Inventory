@@ -57,6 +57,28 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("AttendanceRecords", "attendance");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Attendance.AttendanceSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttendanceRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CheckInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CheckOutAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttendanceRecordId");
+
+                    b.ToTable("AttendanceSessions", "attendance");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.BiometricDevices.BiometricDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -864,6 +886,20 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("JobPosting", "hr");
+                });
+
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Attendance.AttendanceSession", b =>
+                {
+                    b.HasOne("ERP.Modules.HR.Domain.Attendance.AttendanceRecord", null)
+                        .WithMany("Sessions")
+                        .HasForeignKey("AttendanceRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Attendance.AttendanceRecord", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 #pragma warning restore 612, 618
         }
