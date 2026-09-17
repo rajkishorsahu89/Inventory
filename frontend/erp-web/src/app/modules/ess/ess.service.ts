@@ -123,6 +123,12 @@ export interface EmployeeTaxDeclaration {
   financialYearStartYear: number;
   rentPaidAnnual: number;
   isMetroCity: boolean;
+  ppfAmount: number;
+  elssAmount: number;
+  lifeInsurancePremiumAmount: number;
+  homeLoanPrincipalAmount: number;
+  tuitionFeesAmount: number;
+  otherSection80CAmount: number;
   section80CAmount: number;
   section80DSelfAndFamily: number;
   section80DParents: number;
@@ -161,7 +167,12 @@ export interface SubmitTaxDeclarationRequest {
   financialYearStartYear: number;
   rentPaidAnnual: number;
   isMetroCity: boolean;
-  section80CAmount: number;
+  ppfAmount: number;
+  elssAmount: number;
+  lifeInsurancePremiumAmount: number;
+  homeLoanPrincipalAmount: number;
+  tuitionFeesAmount: number;
+  otherSection80CAmount: number;
   section80DSelfAndFamily: number;
   section80DParents: number;
   regime: TaxRegime;

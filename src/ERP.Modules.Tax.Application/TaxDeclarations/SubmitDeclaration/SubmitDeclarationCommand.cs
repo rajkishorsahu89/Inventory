@@ -8,7 +8,12 @@ public record SubmitDeclarationCommand(
     int FinancialYearStartYear,
     decimal RentPaidAnnual,
     bool IsMetroCity,
-    decimal Section80CAmount,
+    decimal PpfAmount,
+    decimal ElssAmount,
+    decimal LifeInsurancePremiumAmount,
+    decimal HomeLoanPrincipalAmount,
+    decimal TuitionFeesAmount,
+    decimal OtherSection80CAmount,
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
     TaxRegime Regime) : IRequest<Guid>;

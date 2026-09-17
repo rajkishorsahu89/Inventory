@@ -20,11 +20,18 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Rejected: 'danger',
 };
 
+const SECTION_80C_CAP = 150000;
+
 function emptyForm() {
   return {
     rentPaidAnnual: 0,
     isMetroCity: false,
-    section80CAmount: 0,
+    ppfAmount: 0,
+    elssAmount: 0,
+    lifeInsurancePremiumAmount: 0,
+    homeLoanPrincipalAmount: 0,
+    tuitionFeesAmount: 0,
+    otherSection80CAmount: 0,
     section80DSelfAndFamily: 0,
     section80DParents: 0,
     regime: 'Old' as TaxRegime,
@@ -80,7 +87,12 @@ export class MyTaxDeclarationComponent implements OnInit {
           this.form = {
             rentPaidAnnual: existing.rentPaidAnnual,
             isMetroCity: existing.isMetroCity,
-            section80CAmount: existing.section80CAmount,
+            ppfAmount: existing.ppfAmount,
+            elssAmount: existing.elssAmount,
+            lifeInsurancePremiumAmount: existing.lifeInsurancePremiumAmount,
+            homeLoanPrincipalAmount: existing.homeLoanPrincipalAmount,
+            tuitionFeesAmount: existing.tuitionFeesAmount,
+            otherSection80CAmount: existing.otherSection80CAmount,
             section80DSelfAndFamily: existing.section80DSelfAndFamily,
             section80DParents: existing.section80DParents,
             regime: existing.regime,
@@ -105,14 +117,38 @@ export class MyTaxDeclarationComponent implements OnInit {
     return null;
   }
 
+  get section80CDeclaredTotal(): number {
+    return (
+      this.form.ppfAmount +
+      this.form.elssAmount +
+      this.form.lifeInsurancePremiumAmount +
+      this.form.homeLoanPrincipalAmount +
+      this.form.tuitionFeesAmount +
+      this.form.otherSection80CAmount
+    );
+  }
+
+  get section80CCappedTotal(): number {
+    return Math.min(this.section80CDeclaredTotal, SECTION_80C_CAP);
+  }
+
   async submit(): Promise<void> {
     this.formError.set('');
     if (this.form.rentPaidAnnual < 0) {
       this.formError.set('Rent paid cannot be negative.');
       return;
     }
-    if (this.form.section80CAmount > 150000) {
-      this.formError.set('Section 80C cannot exceed 1,50,000.');
+    const section80CFields: [string, number][] = [
+      ['PPF', this.form.ppfAmount],
+      ['ELSS', this.form.elssAmount],
+      ['Life insurance premium', this.form.lifeInsurancePremiumAmount],
+      ['Home loan principal', this.form.homeLoanPrincipalAmount],
+      ['Tuition fees', this.form.tuitionFeesAmount],
+      ['Other', this.form.otherSection80CAmount],
+    ];
+    const negativeField = section80CFields.find(([, amount]) => amount < 0);
+    if (negativeField) {
+      this.formError.set(`${negativeField[0]} cannot be negative.`);
       return;
     }
     if (this.form.section80DSelfAndFamily > 25000) {
@@ -130,7 +166,12 @@ export class MyTaxDeclarationComponent implements OnInit {
         financialYearStartYear: this.financialYearStartYear,
         rentPaidAnnual: this.form.rentPaidAnnual,
         isMetroCity: this.form.isMetroCity,
-        section80CAmount: this.form.section80CAmount,
+        ppfAmount: this.form.ppfAmount,
+        elssAmount: this.form.elssAmount,
+        lifeInsurancePremiumAmount: this.form.lifeInsurancePremiumAmount,
+        homeLoanPrincipalAmount: this.form.homeLoanPrincipalAmount,
+        tuitionFeesAmount: this.form.tuitionFeesAmount,
+        otherSection80CAmount: this.form.otherSection80CAmount,
         section80DSelfAndFamily: this.form.section80DSelfAndFamily,
         section80DParents: this.form.section80DParents,
         regime: this.form.regime,

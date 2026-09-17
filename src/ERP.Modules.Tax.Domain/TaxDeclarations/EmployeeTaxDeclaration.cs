@@ -15,9 +15,7 @@ namespace ERP.Modules.Tax.Domain.TaxDeclarations;
 // Rejected verdict, not while a decision is still pending.
 public class EmployeeTaxDeclaration : Entity
 {
-    // Statutory caps for FY2025-26 (Old Regime) — flat totals, not sub-type-
-    // validated (e.g. 80C doesn't distinguish PPF vs ELSS vs life insurance). That
-    // level of detail only matters for Form 16/24Q filing, which is out of scope.
+    // Statutory caps for FY2025-26 (Old Regime).
     private const decimal Section80CCap = 150_000m;
     private const decimal Section80DSelfAndFamilyCap = 25_000m;
     private const decimal Section80DParentsCap = 50_000m;
@@ -26,7 +24,20 @@ public class EmployeeTaxDeclaration : Entity
     public int FinancialYearStartYear { get; private set; }
     public decimal RentPaidAnnual { get; private set; }
     public bool IsMetroCity { get; private set; }
-    public decimal Section80CAmount { get; private set; }
+
+    // Section 80C, itemized (confirmed scope: PPF/ELSS/Life Insurance/Home Loan
+    // Principal/Tuition Fees/Other) — unlike the two Section 80D caps below, these
+    // are NOT individually or in-aggregate capped at declaration time. Someone can
+    // genuinely have invested more than the statutory deduction limit across
+    // instruments; what's capped is the DEDUCTION (Section80CAmount below), not
+    // what they're allowed to declare having invested.
+    public decimal PpfAmount { get; private set; }
+    public decimal ElssAmount { get; private set; }
+    public decimal LifeInsurancePremiumAmount { get; private set; }
+    public decimal HomeLoanPrincipalAmount { get; private set; }
+    public decimal TuitionFeesAmount { get; private set; }
+    public decimal OtherSection80CAmount { get; private set; }
+
     public decimal Section80DSelfAndFamily { get; private set; }
     public decimal Section80DParents { get; private set; }
     public TaxRegime Regime { get; private set; }
@@ -38,6 +49,16 @@ public class EmployeeTaxDeclaration : Entity
     public DateTime? RejectedAt { get; private set; }
     public string? RejectionReason { get; private set; }
 
+    // The actual Section 80C deduction TaxCalculationService uses — the sum of the
+    // itemized amounts above, capped at the statutory limit. Computed, never
+    // stored: only ever read on an already-materialized entity (never inside an EF
+    // LINQ projection — EmployeeTaxDeclarationReadService projects the 6 raw fields
+    // instead, for exactly that reason), so this stays transparent to every caller
+    // that used to read a flat Section80CAmount column.
+    public decimal Section80CAmount => Math.Min(
+        PpfAmount + ElssAmount + LifeInsurancePremiumAmount + HomeLoanPrincipalAmount + TuitionFeesAmount + OtherSection80CAmount,
+        Section80CCap);
+
     private EmployeeTaxDeclaration()
     {
         // EF Core
@@ -45,9 +66,13 @@ public class EmployeeTaxDeclaration : Entity
 
     public static EmployeeTaxDeclaration Submit(
         Guid tenantId, Guid employeeId, int financialYearStartYear, decimal rentPaidAnnual, bool isMetroCity,
-        decimal section80CAmount, decimal section80DSelfAndFamily, decimal section80DParents, TaxRegime regime)
+        decimal ppfAmount, decimal elssAmount, decimal lifeInsurancePremiumAmount, decimal homeLoanPrincipalAmount,
+        decimal tuitionFeesAmount, decimal otherSection80CAmount,
+        decimal section80DSelfAndFamily, decimal section80DParents, TaxRegime regime)
     {
-        Validate(rentPaidAnnual, section80CAmount, section80DSelfAndFamily, section80DParents);
+        Validate(
+            rentPaidAnnual, ppfAmount, elssAmount, lifeInsurancePremiumAmount, homeLoanPrincipalAmount,
+            tuitionFeesAmount, otherSection80CAmount, section80DSelfAndFamily, section80DParents);
 
         return new EmployeeTaxDeclaration
         {
@@ -57,7 +82,12 @@ public class EmployeeTaxDeclaration : Entity
             FinancialYearStartYear = financialYearStartYear,
             RentPaidAnnual = rentPaidAnnual,
             IsMetroCity = isMetroCity,
-            Section80CAmount = section80CAmount,
+            PpfAmount = ppfAmount,
+            ElssAmount = elssAmount,
+            LifeInsurancePremiumAmount = lifeInsurancePremiumAmount,
+            HomeLoanPrincipalAmount = homeLoanPrincipalAmount,
+            TuitionFeesAmount = tuitionFeesAmount,
+            OtherSection80CAmount = otherSection80CAmount,
             Section80DSelfAndFamily = section80DSelfAndFamily,
             Section80DParents = section80DParents,
             Regime = regime,
@@ -92,16 +122,25 @@ public class EmployeeTaxDeclaration : Entity
     // (Verified). Puts it back in Submitted for another review pass.
     public void AmendAndResubmit(
         decimal rentPaidAnnual, bool isMetroCity,
-        decimal section80CAmount, decimal section80DSelfAndFamily, decimal section80DParents, TaxRegime regime)
+        decimal ppfAmount, decimal elssAmount, decimal lifeInsurancePremiumAmount, decimal homeLoanPrincipalAmount,
+        decimal tuitionFeesAmount, decimal otherSection80CAmount,
+        decimal section80DSelfAndFamily, decimal section80DParents, TaxRegime regime)
     {
         if (Status != TaxDeclarationStatus.Rejected)
             throw new DomainException("Only a rejected declaration can be amended and resubmitted.");
 
-        Validate(rentPaidAnnual, section80CAmount, section80DSelfAndFamily, section80DParents);
+        Validate(
+            rentPaidAnnual, ppfAmount, elssAmount, lifeInsurancePremiumAmount, homeLoanPrincipalAmount,
+            tuitionFeesAmount, otherSection80CAmount, section80DSelfAndFamily, section80DParents);
 
         RentPaidAnnual = rentPaidAnnual;
         IsMetroCity = isMetroCity;
-        Section80CAmount = section80CAmount;
+        PpfAmount = ppfAmount;
+        ElssAmount = elssAmount;
+        LifeInsurancePremiumAmount = lifeInsurancePremiumAmount;
+        HomeLoanPrincipalAmount = homeLoanPrincipalAmount;
+        TuitionFeesAmount = tuitionFeesAmount;
+        OtherSection80CAmount = otherSection80CAmount;
         Section80DSelfAndFamily = section80DSelfAndFamily;
         Section80DParents = section80DParents;
         Regime = regime;
@@ -112,12 +151,25 @@ public class EmployeeTaxDeclaration : Entity
         RejectionReason = null;
     }
 
-    private static void Validate(decimal rentPaidAnnual, decimal section80CAmount, decimal section80DSelfAndFamily, decimal section80DParents)
+    private static void Validate(
+        decimal rentPaidAnnual, decimal ppfAmount, decimal elssAmount, decimal lifeInsurancePremiumAmount,
+        decimal homeLoanPrincipalAmount, decimal tuitionFeesAmount, decimal otherSection80CAmount,
+        decimal section80DSelfAndFamily, decimal section80DParents)
     {
         if (rentPaidAnnual < 0)
             throw new DomainException("Rent paid cannot be negative.");
-        if (section80CAmount is < 0 or > Section80CCap)
-            throw new DomainException($"Section 80C amount must be between 0 and {Section80CCap:N0}.");
+        if (ppfAmount < 0)
+            throw new DomainException("PPF amount cannot be negative.");
+        if (elssAmount < 0)
+            throw new DomainException("ELSS amount cannot be negative.");
+        if (lifeInsurancePremiumAmount < 0)
+            throw new DomainException("Life insurance premium cannot be negative.");
+        if (homeLoanPrincipalAmount < 0)
+            throw new DomainException("Home loan principal cannot be negative.");
+        if (tuitionFeesAmount < 0)
+            throw new DomainException("Tuition fees cannot be negative.");
+        if (otherSection80CAmount < 0)
+            throw new DomainException("Other Section 80C amount cannot be negative.");
         if (section80DSelfAndFamily is < 0 or > Section80DSelfAndFamilyCap)
             throw new DomainException($"Section 80D (self and family) amount must be between 0 and {Section80DSelfAndFamilyCap:N0}.");
         if (section80DParents is < 0 or > Section80DParentsCap)

@@ -257,7 +257,7 @@ public class TaxCalculationServiceTests
         // unambiguous to verify by hand).
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
-            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
 
@@ -285,7 +285,7 @@ public class TaxCalculationServiceTests
         // 3293.33 result exactly, since the exemption isn't applied).
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
-            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
         var slabs = new[]
         {
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
@@ -319,7 +319,7 @@ public class TaxCalculationServiceTests
         // and 150000 HRA exemption.
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
-            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
 
@@ -335,6 +335,42 @@ public class TaxCalculationServiceTests
     }
 
     [Fact]
+    public async Task Calculate_Section80CSumExceedsCap_UsesCappedAmountNotRawSum()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // PPF 200000 + ELSS 100000 = 300000 declared, well over the 150000 cap.
+        // If the calculation engine wrongly used the raw sum instead of the capped
+        // Section80CAmount, taxable income would be 850000 (98000 before cess,
+        // x1.04/12 = 8493.33) instead of the correct 1000000 (128000 before cess,
+        // x1.04/12 = 11093.33) — the two are far enough apart to prove which one
+        // the engine actually used, not just close enough to coincidentally match.
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 0m, isMetroCity: false,
+            ppfAmount: 200000m, elssAmount: 100000m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m,
+            tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
+
+        // April, flat 100000/month, no YTD yet -> projected annual 1200000, minus
+        // 50000 standard deduction and the CAPPED 150000 (not the raw 300000) =
+        // 1000000 taxable. 0 on first 240000, 10% of 240000 (=24000), 20% of 520000
+        // (=104000) -> 128000 before cess, x1.04 = 133120 annual. 1/12th.
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 100000m, recurringMonthlyTaxableIncome: 100000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(11093.33m, result.TaxAmount);
+    }
+
+    [Fact]
     public async Task Calculate_WithNewRegimeDeclaration_SkipsHraAnd80CD_UsesNewRegimeSlabsAndStandardDeduction()
     {
         var employeeId = Guid.NewGuid();
@@ -345,7 +381,7 @@ public class TaxCalculationServiceTests
         // (higher) standard deduction of 75000.
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
-            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.New);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.New);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(), declaration);
 
@@ -396,7 +432,7 @@ public class TaxCalculationServiceTests
         // 100000 under 80C and 20000 under 80D.
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
-            section80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 100000m, section80DSelfAndFamily: 20000m, section80DParents: 0m, regime: TaxRegime.Old);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(), declaration);
 
@@ -569,7 +605,7 @@ public class TaxCalculationServiceTests
         var employeeId = Guid.NewGuid();
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 0m, isMetroCity: false,
-            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.New);
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.New);
         declaration.Verify(Guid.NewGuid());
         var service = BuildService(new FakeTaxSlabRepository(), declaration);
 

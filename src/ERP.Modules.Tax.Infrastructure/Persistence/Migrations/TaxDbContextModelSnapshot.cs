@@ -88,14 +88,34 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("ElssAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("FinancialYearStartYear")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("HomeLoanPrincipalAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<bool>("IsMetroCity")
                         .HasColumnType("bit");
+
+                    b.Property<decimal>("LifeInsurancePremiumAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("OtherSection80CAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("PpfAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<string>("Regime")
                         .IsRequired()
@@ -113,10 +133,6 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<decimal>("RentPaidAnnual")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
-
-                    b.Property<decimal>("Section80CAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
@@ -138,6 +154,10 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TuitionFeesAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
 
                     b.Property<DateTime?>("VerifiedAt")
                         .HasColumnType("datetime2");

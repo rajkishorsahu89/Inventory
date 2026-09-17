@@ -24,9 +24,14 @@ public class EmployeeTaxDeclarationReadService : IEmployeeTaxDeclarationReadServ
                 .OrderBy(d => d.SubmittedAt))
             .ToListAsync(cancellationToken);
 
+    // Selects the 6 raw itemized fields, not the computed Section80CAmount property
+    // — that property is only safe to read on an already-materialized entity (see
+    // its own doc comment); EmployeeTaxDeclarationDto computes its own capped total
+    // from these raw fields after the query has already run.
     private static IQueryable<EmployeeTaxDeclarationDto> Project(IQueryable<EmployeeTaxDeclaration> query)
         => query.Select(d => new EmployeeTaxDeclarationDto(
             d.Id, d.EmployeeId, d.FinancialYearStartYear, d.RentPaidAnnual, d.IsMetroCity,
-            d.Section80CAmount, d.Section80DSelfAndFamily, d.Section80DParents, d.Regime.ToString(),
+            d.PpfAmount, d.ElssAmount, d.LifeInsurancePremiumAmount, d.HomeLoanPrincipalAmount, d.TuitionFeesAmount, d.OtherSection80CAmount,
+            d.Section80DSelfAndFamily, d.Section80DParents, d.Regime.ToString(),
             d.Status.ToString(), d.SubmittedAt, d.RejectionReason));
 }

@@ -14,10 +14,19 @@ public class EmployeeTaxDeclarationConfiguration : IEntityTypeConfiguration<Empl
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(d => d.Regime).HasConversion<string>().HasMaxLength(10);
         builder.Property(d => d.RentPaidAnnual).HasPrecision(12, 2);
-        builder.Property(d => d.Section80CAmount).HasPrecision(12, 2);
+        builder.Property(d => d.PpfAmount).HasPrecision(12, 2);
+        builder.Property(d => d.ElssAmount).HasPrecision(12, 2);
+        builder.Property(d => d.LifeInsurancePremiumAmount).HasPrecision(12, 2);
+        builder.Property(d => d.HomeLoanPrincipalAmount).HasPrecision(12, 2);
+        builder.Property(d => d.TuitionFeesAmount).HasPrecision(12, 2);
+        builder.Property(d => d.OtherSection80CAmount).HasPrecision(12, 2);
         builder.Property(d => d.Section80DSelfAndFamily).HasPrecision(12, 2);
         builder.Property(d => d.Section80DParents).HasPrecision(12, 2);
         builder.Property(d => d.RejectionReason).HasMaxLength(500);
+
+        // Computed from the 6 itemized amounts above, capped at the statutory
+        // limit — never a stored column (see the property's own doc comment).
+        builder.Ignore(d => d.Section80CAmount);
 
         // One declaration per employee per financial year — amended in place via
         // AmendAndResubmit rather than ever inserting a second row for the same FY.

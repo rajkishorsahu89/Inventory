@@ -304,7 +304,9 @@ public class EssController : ControllerBase
         var me = await ResolveMe(cancellationToken);
         var command = new SubmitDeclarationCommand(
             me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity,
-            body.Section80CAmount, body.Section80DSelfAndFamily, body.Section80DParents, body.Regime);
+            body.PpfAmount, body.ElssAmount, body.LifeInsurancePremiumAmount, body.HomeLoanPrincipalAmount,
+            body.TuitionFeesAmount, body.OtherSection80CAmount,
+            body.Section80DSelfAndFamily, body.Section80DParents, body.Regime);
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
@@ -406,7 +408,12 @@ public record SubmitTaxDeclarationBody(
     int FinancialYearStartYear,
     decimal RentPaidAnnual,
     bool IsMetroCity,
-    decimal Section80CAmount,
+    decimal PpfAmount,
+    decimal ElssAmount,
+    decimal LifeInsurancePremiumAmount,
+    decimal HomeLoanPrincipalAmount,
+    decimal TuitionFeesAmount,
+    decimal OtherSection80CAmount,
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
     TaxRegime Regime);

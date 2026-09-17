@@ -78,11 +78,23 @@
               </label>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-3">
-              <div>
-                <app-input label="Section 80C" type="number" [(ngModel)]="form.section80CAmount" name="section80CAmount" />
-                <p class="mt-1 text-xs text-fg-muted">Up to 1,50,000 (PPF, ELSS, life insurance, etc.)</p>
+            <div>
+              <span class="mb-1.5 block text-sm font-medium text-fg">Section 80C</span>
+              <div class="grid gap-4 sm:grid-cols-3">
+                <app-input label="PPF" type="number" [(ngModel)]="form.ppfAmount" name="ppfAmount" />
+                <app-input label="ELSS" type="number" [(ngModel)]="form.elssAmount" name="elssAmount" />
+                <app-input label="Life insurance premium" type="number" [(ngModel)]="form.lifeInsurancePremiumAmount" name="lifeInsurancePremiumAmount" />
+                <app-input label="Home loan principal" type="number" [(ngModel)]="form.homeLoanPrincipalAmount" name="homeLoanPrincipalAmount" />
+                <app-input label="Tuition fees" type="number" [(ngModel)]="form.tuitionFeesAmount" name="tuitionFeesAmount" />
+                <app-input label="Other" type="number" [(ngModel)]="form.otherSection80CAmount" name="otherSection80CAmount" />
               </div>
+              <p class="mt-1.5 text-xs text-fg-muted">
+                Declared: {{ section80CDeclaredTotal | currency: 'INR' }} · Counted toward your deduction (capped at 1,50,000):
+                {{ section80CCappedTotal | currency: 'INR' }}
+              </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
               <div>
                 <app-input label="Section 80D (self &amp; family)" type="number" [(ngModel)]="form.section80DSelfAndFamily" name="section80DSelfAndFamily" />
                 <p class="mt-1 text-xs text-fg-muted">Up to 25,000</p>
@@ -106,7 +118,37 @@
             <div class="flex justify-between"><span class="text-fg-muted">Regime</span><span class="text-fg">{{ d.regime }}</span></div>
             <div class="flex justify-between"><span class="text-fg-muted">City</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span></div>
             <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | currency: 'INR' }}</span></div>
-            <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-fg">{{ d.section80CAmount | currency: 'INR' }}</span></div>
+          </div>
+
+          <div class="mt-4">
+            <p class="mb-1.5 text-xs font-medium text-fg-muted">Section 80C</p>
+            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+              @if (d.ppfAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">PPF</span><span class="text-fg">{{ d.ppfAmount | currency: 'INR' }}</span></div>
+              }
+              @if (d.elssAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">ELSS</span><span class="text-fg">{{ d.elssAmount | currency: 'INR' }}</span></div>
+              }
+              @if (d.lifeInsurancePremiumAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Life insurance premium</span><span class="text-fg">{{ d.lifeInsurancePremiumAmount | currency: 'INR' }}</span></div>
+              }
+              @if (d.homeLoanPrincipalAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Home loan principal</span><span class="text-fg">{{ d.homeLoanPrincipalAmount | currency: 'INR' }}</span></div>
+              }
+              @if (d.tuitionFeesAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Tuition fees</span><span class="text-fg">{{ d.tuitionFeesAmount | currency: 'INR' }}</span></div>
+              }
+              @if (d.otherSection80CAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Other</span><span class="text-fg">{{ d.otherSection80CAmount | currency: 'INR' }}</span></div>
+              }
+            </div>
+            <div class="mt-1.5 flex justify-between text-sm font-medium">
+              <span class="text-fg-muted">Counted toward your deduction</span>
+              <span class="text-fg">{{ d.section80CAmount | currency: 'INR' }}</span>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | currency: 'INR' }}</span></div>
             <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | currency: 'INR' }}</span></div>
             <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
