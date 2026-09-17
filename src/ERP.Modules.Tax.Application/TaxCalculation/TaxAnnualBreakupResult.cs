@@ -14,4 +14,5 @@ public record TaxAnnualBreakupResult(
     decimal TotalTaxLiability,
     string Regime,
     decimal PriorEmployerIncome,
-    decimal PriorEmployerTaxDeducted);
+    decimal PriorEmployerTaxDeducted,
+    decimal Surcharge);

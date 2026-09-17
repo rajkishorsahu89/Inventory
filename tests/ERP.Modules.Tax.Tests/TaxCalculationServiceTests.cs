@@ -497,4 +497,99 @@ public class TaxCalculationServiceTests
         Assert.Equal(550000m, result.TaxableIncome);
         Assert.Equal(39520.00m, result.TotalTaxLiability);
     }
+
+    [Fact]
+    public async Task GetAnnualBreakup_BelowSurchargeThreshold_NoSurcharge()
+    {
+        var service = BuildService(new FakeTaxSlabRepository());
+
+        // Taxable income lands exactly at 50,00,000 (the threshold itself) — surcharge
+        // applies only to income STRICTLY ABOVE 50L, so this must be zero.
+        // Default Old-regime slabs: 0 on first 250000, 5% of 250000 (=12500), 20% of
+        // 500000 (=100000), 30% of the remaining 4000000 (=1200000) -> 1312500 before
+        // cess, x1.04 = 1365000.
+        var result = await service.GetAnnualBreakup(
+            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 5050000m, annualBasic: 0m, annualHraReceived: 0m,
+            CancellationToken.None);
+
+        Assert.Equal(5000000m, result.TaxableIncome);
+        Assert.Equal(0m, result.Surcharge);
+        Assert.Equal(1365000.00m, result.TotalTaxLiability);
+    }
+
+    [Fact]
+    public async Task GetAnnualBreakup_JustAboveSurchargeThreshold_AppliesMarginalRelief()
+    {
+        var service = BuildService(new FakeTaxSlabRepository());
+
+        // Taxable income 51,00,000 — just above the 50L/10% surcharge threshold.
+        // Slab tax: 0 on first 250000, 5% of 250000 (=12500), 20% of 500000
+        // (=100000), 30% of the remaining 4100000 (=1230000) -> 1342500.
+        // Surcharge before relief: 1342500 x 10% = 134250.
+        // Tax AT the 50L threshold (surcharge-free, since nothing applies below it):
+        // 1312500. Total before relief: 1342500+134250=1476750. The extra income
+        // over the threshold is only 100000, but total would have risen by
+        // 1476750-1312500=164250 — marginal relief caps the rise at the extra
+        // income, so relief = 164250-100000 = 64250, final surcharge = 134250-64250
+        // = 70000. Total with cess: (1342500+70000) x 1.04 = 1469000.
+        var result = await service.GetAnnualBreakup(
+            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 5150000m, annualBasic: 0m, annualHraReceived: 0m,
+            CancellationToken.None);
+
+        Assert.Equal(5100000m, result.TaxableIncome);
+        Assert.Equal(70000.00m, result.Surcharge);
+        Assert.Equal(1469000.00m, result.TotalTaxLiability);
+    }
+
+    [Fact]
+    public async Task GetAnnualBreakup_WellAboveSurchargeThreshold_NoReliefNeeded()
+    {
+        var service = BuildService(new FakeTaxSlabRepository());
+
+        // Taxable income 2.5 Cr — deep in the 2Cr/25% bracket, far enough above the
+        // threshold that marginal relief doesn't reduce anything (plain tax x rate).
+        // Slab tax: 12500 + 100000 + 30% of 24000000 (=7200000) = 7312500. Surcharge
+        // before relief: 7312500 x 25% = 1828125. Tax at the 2Cr threshold (using
+        // the PRIOR 15% surcharge rate): 5812500 x 1.15 = 6684375. Extra income over
+        // threshold = 5000000, actual increase = 9140625-6684375 = 2456250, well
+        // under the 5000000 cap -> relief = 0, surcharge stays 1828125. Total with
+        // cess: (7312500+1828125) x 1.04 = 9506250.
+        var result = await service.GetAnnualBreakup(
+            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 25050000m, annualBasic: 0m, annualHraReceived: 0m,
+            CancellationToken.None);
+
+        Assert.Equal(25000000m, result.TaxableIncome);
+        Assert.Equal(1828125.00m, result.Surcharge);
+        Assert.Equal(9506250.00m, result.TotalTaxLiability);
+    }
+
+    [Fact]
+    public async Task GetAnnualBreakup_NewRegimeAboveTwoCrore_CapsSurchargeAt25PercentNeverReaching37()
+    {
+        var employeeId = Guid.NewGuid();
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 0m, isMetroCity: false,
+            section80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.New);
+        declaration.Verify(Guid.NewGuid());
+        var service = BuildService(new FakeTaxSlabRepository(), declaration);
+
+        // Taxable income 6 Cr under New Regime — Old Regime's 5Cr/37% bracket would
+        // apply here, but New Regime's surcharge catalog has NO 37% bracket (Budget
+        // 2023 capped it at 25%), so this must stay at 25% despite the huge income.
+        // Default New-regime slabs: 0 on first 300000, 5% of 400000 (=20000), 10% of
+        // 300000 (=30000), 15% of 200000 (=30000), 20% of 300000 (=60000), 30% of the
+        // remaining 58500000 (=17550000) -> 17690000 before surcharge/cess.
+        // Surcharge before relief: 17690000 x 25% = 4422500. Tax at the 2Cr
+        // threshold (using the prior 15% rate): 5690000 x 1.15 = 6543500. Extra
+        // income over threshold = 40000000, actual increase = 22112500-6543500 =
+        // 15569000, well under the cap -> relief = 0. Total with cess:
+        // (17690000+4422500) x 1.04 = 22997000.
+        var result = await service.GetAnnualBreakup(
+            employeeId, FinancialYearStartYear, annualGrossIncome: 60075000m, annualBasic: 0m, annualHraReceived: 0m,
+            CancellationToken.None);
+
+        Assert.Equal(60000000m, result.TaxableIncome);
+        Assert.Equal(4422500.00m, result.Surcharge);
+        Assert.Equal(22997000.00m, result.TotalTaxLiability);
+    }
 }

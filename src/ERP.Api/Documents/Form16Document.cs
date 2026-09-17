@@ -151,6 +151,15 @@ public class Form16Document : IDocument
                     table.Cell().AlignRight().Text($"{_model.Section80DAmount:N2}");
                 });
 
+                if (_model.Surcharge > 0)
+                {
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text("Surcharge (on tax, after marginal relief)");
+                        row.RelativeItem().AlignRight().Text($"INR {_model.Surcharge:N2}");
+                    });
+                }
+
                 col.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Darken1).PaddingTop(6)
                     .Row(row =>
                     {

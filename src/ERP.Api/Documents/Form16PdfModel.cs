@@ -32,7 +32,8 @@ public record Form16PdfModel(
     decimal TotalTaxDeposited,
     string Regime,
     decimal PriorEmployerIncome,
-    decimal PriorEmployerTaxDeducted)
+    decimal PriorEmployerTaxDeducted,
+    decimal Surcharge)
 {
     public string FinancialYearDisplay => $"FY {FinancialYear.ToDisplayString(FinancialYearStartYear)}";
 }

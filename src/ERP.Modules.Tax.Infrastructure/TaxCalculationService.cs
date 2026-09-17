@@ -40,6 +40,11 @@ namespace ERP.Modules.Tax.Infrastructure;
 //      and tax already withheld by the prior employer reduces what this employer
 //      still needs to deduct. Only Verified rows count, same trust boundary as the
 //      declaration above.
+//   5. Surcharge (income above ~50L) with marginal relief: SurchargeCatalog picks
+//      the highest bracket the taxable income exceeds, applied to slab tax (not
+//      income), then capped so crossing a threshold can never raise total tax by
+//      more than the extra income earned — the standard CBDT marginal-relief rule.
+//      Cess is charged on (slab tax + surcharge), not slab tax alone.
 public class TaxCalculationService : ITaxCalculationService
 {
     private const decimal CessRate = 0.04m;
@@ -96,8 +101,8 @@ public class TaxCalculationService : ITaxCalculationService
             : 0;
         var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction - exemptionsAndDeductions);
 
-        var annualTaxWithCess = await GetAnnualTaxWithCess(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
-        var cumulativeTaxDueByNow = annualTaxWithCess * monthsElapsedIncludingThis / 12;
+        var breakdown = await GetAnnualTaxBreakdown(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
+        var cumulativeTaxDueByNow = breakdown.TotalWithCess * monthsElapsedIncludingThis / 12;
         var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted - priorEmployerTaxDeductedTotal);
 
         return new TaxCalculationResult(Math.Round(thisMonthTds, 2));
@@ -127,12 +132,12 @@ public class TaxCalculationService : ITaxCalculationService
         // separately reported, not a silently merged total.
         var combinedAnnualIncome = annualGrossIncome + priorEmployerIncomeTotal;
         var taxableIncome = Math.Max(0, combinedAnnualIncome - standardDeduction - hraExemption - section80CAmount - section80DAmount);
-        var totalTaxLiability = await GetAnnualTaxWithCess(taxableIncome, financialYearStartYear, regime, cancellationToken);
+        var breakdown = await GetAnnualTaxBreakdown(taxableIncome, financialYearStartYear, regime, cancellationToken);
 
         return new TaxAnnualBreakupResult(
             annualGrossIncome, standardDeduction, hraExemption, section80CAmount, section80DAmount,
-            taxableIncome, Math.Round(totalTaxLiability, 2), regime.ToString(),
-            priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal);
+            taxableIncome, Math.Round(breakdown.TotalWithCess, 2), regime.ToString(),
+            priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal, Math.Round(breakdown.Surcharge, 2));
     }
 
     private async Task<(decimal IncomeTotal, decimal TaxDeductedTotal)> GetPriorEmployerTotals(
@@ -142,14 +147,28 @@ public class TaxCalculationService : ITaxCalculationService
         return (priorEmployerIncomes.Sum(p => p.IncomeEarned), priorEmployerIncomes.Sum(p => p.TaxDeducted));
     }
 
-    private async Task<decimal> GetAnnualTaxWithCess(decimal taxableAnnualIncome, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
+    private async Task<(decimal TaxBeforeSurcharge, decimal Surcharge, decimal TotalWithCess)> GetAnnualTaxBreakdown(
+        decimal taxableAnnualIncome, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
+    {
+        var slabs = await GetSlabs(financialYearStartYear, regime, cancellationToken);
+        var taxBeforeSurcharge = WalkSlabs(taxableAnnualIncome, slabs);
+        var surcharge = ComputeSurcharge(taxableAnnualIncome, taxBeforeSurcharge, slabs, financialYearStartYear, regime);
+        var totalWithCess = (taxBeforeSurcharge + surcharge) * (1 + CessRate);
+
+        return (taxBeforeSurcharge, surcharge, totalWithCess);
+    }
+
+    private async Task<(decimal Min, decimal? Max, decimal Rate)[]> GetSlabs(int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
     {
         var configured = await _taxSlabRepository.GetForTenant(_tenantContext.TenantId, financialYearStartYear, regime, cancellationToken);
-        var slabs = configured.Count > 0
+        return configured.Count > 0
             ? configured.OrderBy(s => s.MinIncome).Select(s => (Min: s.MinIncome, Max: s.MaxIncome, s.Rate)).ToArray()
             : DefaultSlabsCatalog.GetFor(financialYearStartYear, regime);
+    }
 
-        decimal annualTaxBeforeCess = 0;
+    private static decimal WalkSlabs(decimal taxableAnnualIncome, (decimal Min, decimal? Max, decimal Rate)[] slabs)
+    {
+        decimal tax = 0;
         foreach (var slab in slabs)
         {
             if (taxableAnnualIncome <= slab.Min)
@@ -158,10 +177,46 @@ public class TaxCalculationService : ITaxCalculationService
             var slabMax = slab.Max ?? decimal.MaxValue;
             var amountInSlab = Math.Min(taxableAnnualIncome, slabMax) - slab.Min;
             if (amountInSlab > 0)
-                annualTaxBeforeCess += amountInSlab * slab.Rate;
+                tax += amountInSlab * slab.Rate;
         }
 
-        return annualTaxBeforeCess * (1 + CessRate);
+        return tax;
+    }
+
+    // Marginal relief (CBDT rule): crossing a surcharge threshold can never raise
+    // total tax + surcharge by more than the extra income earned crossing it —
+    // otherwise a rupee of extra income could leave someone worse off than someone
+    // who earned a rupee less. taxAtThreshold uses the PRIOR bracket's rate (0 for
+    // the first bracket) since that's what applied just below this threshold.
+    private static decimal ComputeSurcharge(
+        decimal taxableAnnualIncome, decimal taxBeforeSurcharge, (decimal Min, decimal? Max, decimal Rate)[] slabs,
+        int financialYearStartYear, TaxRegime regime)
+    {
+        var brackets = SurchargeCatalog.GetFor(financialYearStartYear, regime);
+
+        var index = -1;
+        for (var i = 0; i < brackets.Length; i++)
+        {
+            if (taxableAnnualIncome > brackets[i].Threshold)
+                index = i;
+        }
+
+        if (index == -1)
+            return 0;
+
+        var (threshold, rate) = brackets[index];
+        var surchargeBeforeRelief = taxBeforeSurcharge * rate;
+
+        var priorRate = index == 0 ? 0m : brackets[index - 1].Rate;
+        var taxAtThreshold = WalkSlabs(threshold, slabs);
+        var totalAtThreshold = taxAtThreshold * (1 + priorRate);
+
+        var totalBeforeRelief = taxBeforeSurcharge + surchargeBeforeRelief;
+        var maxAllowedIncrease = taxableAnnualIncome - threshold;
+        var actualIncrease = totalBeforeRelief - totalAtThreshold;
+        var relief = Math.Max(0, actualIncrease - maxAllowedIncrease);
+
+        return surchargeBeforeRelief - relief;
     }
 
     private static decimal GetHraExemption(EmployeeTaxDeclaration? declaration, decimal annualBasic, decimal annualHraReceived)

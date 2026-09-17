@@ -7,9 +7,11 @@ namespace ERP.Modules.Tax.Domain.TaxSlabs;
 // 2,50,000 to 5,00,000 is taxed at 5%". MaxIncome null means "and above" (the top,
 // open-ended slab).
 //
-// Still a deliberate simplification: no surcharge, no Section 80C/80D declarations
-// beyond what EmployeeTaxDeclaration models — see that entity and
-// TaxCalculationService for what's covered.
+// Still a deliberate simplification: no Section 80C/80D declarations beyond what
+// EmployeeTaxDeclaration models — see that entity and TaxCalculationService for
+// what's covered. Surcharge (with marginal relief) is modeled separately as a fixed
+// catalog (SurchargeCatalog), not tenant-configurable like these slabs — it's set
+// nationally by the Finance Act, not something an individual employer customizes.
 public class TaxSlab : Entity
 {
     public int FinancialYearStartYear { get; private set; }
