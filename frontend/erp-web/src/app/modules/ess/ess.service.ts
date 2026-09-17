@@ -132,6 +132,31 @@ export interface EmployeeTaxDeclaration {
   rejectionReason: string | null;
 }
 
+export interface PriorEmployerIncome {
+  id: string;
+  employeeId: string;
+  financialYearStartYear: number;
+  employerName: string;
+  incomeEarned: number;
+  taxDeducted: number;
+  status: string;
+  submittedAt: string;
+  rejectionReason: string | null;
+}
+
+export interface SubmitPriorEmployerIncomeRequest {
+  financialYearStartYear: number;
+  employerName: string;
+  incomeEarned: number;
+  taxDeducted: number;
+}
+
+export interface AmendPriorEmployerIncomeRequest {
+  employerName: string;
+  incomeEarned: number;
+  taxDeducted: number;
+}
+
 export interface SubmitTaxDeclarationRequest {
   financialYearStartYear: number;
   rentPaidAnnual: number;
@@ -283,6 +308,20 @@ export class EssService {
 
   submitTaxDeclaration(request: SubmitTaxDeclarationRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/tax-declaration`, request));
+  }
+
+  getMyPriorEmployerIncomes(financialYearStartYear: number): Promise<PriorEmployerIncome[]> {
+    return firstValueFrom(
+      this.http.get<PriorEmployerIncome[]>(`${this.baseUrl}/prior-employer-income`, { params: { financialYearStartYear } }),
+    );
+  }
+
+  submitPriorEmployerIncome(request: SubmitPriorEmployerIncomeRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/prior-employer-income`, request));
+  }
+
+  amendPriorEmployerIncome(id: string, request: AmendPriorEmployerIncomeRequest): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/prior-employer-income/${id}/amend`, request));
   }
 
   getMyGoals(): Promise<Goal[]> {

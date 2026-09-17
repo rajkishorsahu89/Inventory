@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.Tax.Application.TaxCalculation;
+using ERP.Modules.Tax.Domain.PriorEmployerIncomes;
 using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.Tax.Infrastructure.TaxSlabs;
@@ -32,6 +33,13 @@ namespace ERP.Modules.Tax.Infrastructure;
 //      (ytdTaxDeducted) -> this month's TDS. Every month re-runs this whole
 //      calculation, so a bonus (or any income change) self-corrects the remaining
 //      months automatically instead of needing a separate year-end true-up.
+//   4. Multi-employer reconciliation: a mid-year joiner's Verified
+//      PriorEmployerIncome rows for this employee+FY (income already earned, tax
+//      already withheld, at an employer before this one) are folded into the same
+//      projection/true-up — combined income determines the tax bracket (Rule 26A),
+//      and tax already withheld by the prior employer reduces what this employer
+//      still needs to deduct. Only Verified rows count, same trust boundary as the
+//      declaration above.
 public class TaxCalculationService : ITaxCalculationService
 {
     private const decimal CessRate = 0.04m;
@@ -41,13 +49,18 @@ public class TaxCalculationService : ITaxCalculationService
 
     private readonly ITaxSlabRepository _taxSlabRepository;
     private readonly IEmployeeTaxDeclarationRepository _declarationRepository;
+    private readonly IPriorEmployerIncomeRepository _priorEmployerIncomeRepository;
     private readonly ITenantContext _tenantContext;
 
     public TaxCalculationService(
-        ITaxSlabRepository taxSlabRepository, IEmployeeTaxDeclarationRepository declarationRepository, ITenantContext tenantContext)
+        ITaxSlabRepository taxSlabRepository,
+        IEmployeeTaxDeclarationRepository declarationRepository,
+        IPriorEmployerIncomeRepository priorEmployerIncomeRepository,
+        ITenantContext tenantContext)
     {
         _taxSlabRepository = taxSlabRepository;
         _declarationRepository = declarationRepository;
+        _priorEmployerIncomeRepository = priorEmployerIncomeRepository;
         _tenantContext = tenantContext;
     }
 
@@ -68,11 +81,14 @@ public class TaxCalculationService : ITaxCalculationService
         var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
         var regime = declaration?.Regime ?? TaxRegime.Old;
 
+        var (priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal) =
+            await GetPriorEmployerTotals(employeeId, financialYearStartYear, cancellationToken);
+
         var monthsRemainingIncludingThis = FinancialYear.MonthsRemainingInFinancialYear(payPeriodMonth, payPeriodYear);
         var monthsRemainingAfterThis = monthsRemainingIncludingThis - 1;
         var monthsElapsedIncludingThis = 12 - monthsRemainingAfterThis;
 
-        var projectedAnnualIncome = ytdTaxableIncome + taxableMonthlyIncome + (recurringMonthlyTaxableIncome * monthsRemainingAfterThis);
+        var projectedAnnualIncome = ytdTaxableIncome + taxableMonthlyIncome + (recurringMonthlyTaxableIncome * monthsRemainingAfterThis) + priorEmployerIncomeTotal;
 
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
         var exemptionsAndDeductions = regime == TaxRegime.Old
@@ -82,7 +98,7 @@ public class TaxCalculationService : ITaxCalculationService
 
         var annualTaxWithCess = await GetAnnualTaxWithCess(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
         var cumulativeTaxDueByNow = annualTaxWithCess * monthsElapsedIncludingThis / 12;
-        var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted);
+        var thisMonthTds = Math.Max(0, cumulativeTaxDueByNow - ytdTaxDeducted - priorEmployerTaxDeductedTotal);
 
         return new TaxCalculationResult(Math.Round(thisMonthTds, 2));
     }
@@ -98,17 +114,32 @@ public class TaxCalculationService : ITaxCalculationService
         var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
         var regime = declaration?.Regime ?? TaxRegime.Old;
 
+        var (priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal) =
+            await GetPriorEmployerTotals(employeeId, financialYearStartYear, cancellationToken);
+
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
         var hraExemption = regime == TaxRegime.Old ? GetHraExemption(declaration, annualBasic, annualHraReceived) : 0;
         var section80CAmount = regime == TaxRegime.Old ? declaration?.Section80CAmount ?? 0 : 0;
         var section80DAmount = regime == TaxRegime.Old ? (declaration?.Section80DSelfAndFamily ?? 0) + (declaration?.Section80DParents ?? 0) : 0;
 
-        var taxableIncome = Math.Max(0, annualGrossIncome - standardDeduction - hraExemption - section80CAmount - section80DAmount);
+        // Combined income determines the bracket, but GrossSalary in the result
+        // stays this employer's own figure — Form 16 must show what each employer
+        // separately reported, not a silently merged total.
+        var combinedAnnualIncome = annualGrossIncome + priorEmployerIncomeTotal;
+        var taxableIncome = Math.Max(0, combinedAnnualIncome - standardDeduction - hraExemption - section80CAmount - section80DAmount);
         var totalTaxLiability = await GetAnnualTaxWithCess(taxableIncome, financialYearStartYear, regime, cancellationToken);
 
         return new TaxAnnualBreakupResult(
             annualGrossIncome, standardDeduction, hraExemption, section80CAmount, section80DAmount,
-            taxableIncome, Math.Round(totalTaxLiability, 2), regime.ToString());
+            taxableIncome, Math.Round(totalTaxLiability, 2), regime.ToString(),
+            priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal);
+    }
+
+    private async Task<(decimal IncomeTotal, decimal TaxDeductedTotal)> GetPriorEmployerTotals(
+        Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var priorEmployerIncomes = await _priorEmployerIncomeRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
+        return (priorEmployerIncomes.Sum(p => p.IncomeEarned), priorEmployerIncomes.Sum(p => p.TaxDeducted));
     }
 
     private async Task<decimal> GetAnnualTaxWithCess(decimal taxableAnnualIncome, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)

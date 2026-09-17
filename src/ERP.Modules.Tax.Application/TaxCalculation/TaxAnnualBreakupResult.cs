@@ -12,4 +12,6 @@ public record TaxAnnualBreakupResult(
     decimal Section80DAmount,
     decimal TaxableIncome,
     decimal TotalTaxLiability,
-    string Regime);
+    string Regime,
+    decimal PriorEmployerIncome,
+    decimal PriorEmployerTaxDeducted);

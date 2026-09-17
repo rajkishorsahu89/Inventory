@@ -39,6 +39,7 @@ public static class PlanCatalog
                 "Tax.Manage", "Tax.View",
                 "TaxCompliance.Export",
                 "TaxDeclaration.Manage", "TaxDeclaration.View", "ESS.SubmitTaxDeclaration",
+                "PriorEmployerIncome.Manage", "PriorEmployerIncome.View", "ESS.SubmitPriorEmployerIncome",
                 "User.Manage",
                 "Organisation.ManageComplianceProfile",
                 "Lead.Create", "Lead.View", "Lead.Manage",
@@ -55,6 +56,7 @@ public static class PlanCatalog
     public static readonly string[] EmployeeRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
+        "ESS.SubmitPriorEmployerIncome",
         "Goal.ManageOwn", "Review.Acknowledge"
     ];
 

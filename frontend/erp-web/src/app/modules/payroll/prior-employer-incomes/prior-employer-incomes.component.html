@@ -1,0 +1,85 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Prior Employer Incomes" />
+
+  <p class="-mt-4 mb-5 text-sm text-fg-muted">
+    A mid-year joiner's income and TDS already withheld by a previous employer this financial year, so their tax is
+    computed on their combined income. Only Verified entries affect tax withholding.
+  </p>
+
+  <app-card class="mb-6">
+    <div class="p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <p class="text-sm font-semibold text-fg">Add on behalf of an employee</p>
+        @if (!showAddForm()) {
+          <app-button (click)="showAddForm.set(true)">Add entry</app-button>
+        }
+      </div>
+
+      @if (showAddForm()) {
+        <form (ngSubmit)="submitAddForm()" class="grid gap-4 sm:grid-cols-2">
+          <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="employeeId" />
+          <app-input label="Prior employer name" [(ngModel)]="addForm.employerName" name="employerName" />
+          <app-input label="Income earned" type="number" [(ngModel)]="addForm.incomeEarned" name="incomeEarned" />
+          <app-input label="Tax deducted" type="number" [(ngModel)]="addForm.taxDeducted" name="taxDeducted" />
+
+          @if (addFormError()) {
+            <p class="text-sm text-danger sm:col-span-2">{{ addFormError() }}</p>
+          }
+
+          <div class="flex gap-2 sm:col-span-2">
+            <app-button type="submit" [loading]="adding()">Add (verified)</app-button>
+            <app-button type="button" variant="secondary" (click)="showAddForm.set(false)">Cancel</app-button>
+          </div>
+        </form>
+      }
+    </div>
+  </app-card>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else if (entries().length === 0) {
+    <app-card>
+      <app-empty-state icon="shield-check" title="Nothing to review" description="Employee-submitted prior-employer income entries awaiting verification will appear here." />
+    </app-card>
+  } @else {
+    <div class="space-y-4">
+      @for (entry of entries(); track entry.id) {
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-start justify-between">
+              <div>
+                <p class="flex items-center gap-2 text-sm font-semibold text-fg">
+                  {{ employeeName(entry.employeeId) }}
+                  <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
+                </p>
+                <p class="text-xs text-fg-muted">
+                  {{ financialYearLabel(entry.financialYearStartYear) }} · {{ entry.employerName }} ·
+                  submitted {{ entry.submittedAt | date: 'mediumDate' }}
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <app-button variant="secondary" [loading]="actingId() === entry.id" (click)="reject(entry)">
+                  Reject
+                </app-button>
+                <app-button [loading]="actingId() === entry.id" (click)="verify(entry)">
+                  Verify
+                </app-button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+              <div>
+                <p class="text-xs text-fg-muted">Income earned</p>
+                <p class="text-fg">{{ entry.incomeEarned | currency: 'INR' }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-fg-muted">Tax deducted</p>
+                <p class="text-fg">{{ entry.taxDeducted | currency: 'INR' }}</p>
+              </div>
+            </div>
+          </div>
+        </app-card>
+      }
+    </div>
+  }
+</div>

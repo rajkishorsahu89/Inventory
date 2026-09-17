@@ -114,5 +114,74 @@
         }
       </div>
     </app-card>
+
+    @if (entriesAvailable()) {
+      <app-card>
+        <div class="p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-fg">Income from previous employer(s) this year</h2>
+            @if (!showEntryForm()) {
+              <app-button (click)="startAddEntry()">Add entry</app-button>
+            }
+          </div>
+
+          @if (!showEntryForm()) {
+            <p class="mb-4 text-sm text-fg-muted">
+              If you joined mid-year, add the income and tax already deducted by your previous employer(s) so your
+              tax here is computed on your combined income — not just what you've earned since joining.
+            </p>
+          }
+
+          @if (showEntryForm()) {
+            <form (ngSubmit)="submitEntryForm()" class="mb-4 space-y-4">
+              <app-input label="Prior employer name" [(ngModel)]="entryForm.employerName" name="employerName" />
+              <div class="grid gap-4 sm:grid-cols-2">
+                <app-input label="Income earned" type="number" [(ngModel)]="entryForm.incomeEarned" name="incomeEarned" />
+                <app-input label="Tax deducted" type="number" [(ngModel)]="entryForm.taxDeducted" name="taxDeducted" />
+              </div>
+
+              @if (entryFormError()) {
+                <p class="text-sm text-danger">{{ entryFormError() }}</p>
+              }
+
+              <div class="flex gap-2">
+                <app-button type="submit" [loading]="submittingEntry()">
+                  {{ amendingEntryId() ? 'Resubmit' : 'Submit' }}
+                </app-button>
+                <app-button type="button" variant="secondary" (click)="showEntryForm.set(false)">Cancel</app-button>
+              </div>
+            </form>
+          }
+
+          @if (entries().length === 0) {
+            @if (!showEntryForm()) {
+              <app-empty-state icon="shield-check" title="No entries yet" description="Add one above if you had a prior employer this financial year." />
+            }
+          } @else {
+            <div class="space-y-3">
+              @for (entry of entries(); track entry.id) {
+                <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                  <div>
+                    <p class="flex items-center gap-2 text-sm text-fg">
+                      {{ entry.employerName }}
+                      <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
+                    </p>
+                    <p class="text-xs text-fg-muted">
+                      {{ entry.incomeEarned | currency: 'INR' }} earned · {{ entry.taxDeducted | currency: 'INR' }} deducted
+                      @if (entry.status === 'Rejected' && entry.rejectionReason) {
+                        · {{ entry.rejectionReason }}
+                      }
+                    </p>
+                  </div>
+                  @if (entry.status === 'Rejected') {
+                    <app-button variant="secondary" (click)="startAmendEntry(entry)">Amend</app-button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    }
   }
 </div>

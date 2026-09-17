@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Tax.Domain.PriorEmployerIncomes;
 using ERP.Modules.Tax.Domain.TaxDeclarations;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.Tax.Infrastructure;
@@ -70,8 +71,40 @@ public class TaxCalculationServiceTests
         }
     }
 
+    // No prior-employer entries by default — matches every employee before this
+    // feature is ever used, so pre-existing tests are unaffected.
+    private class FakePriorEmployerIncomeRepository : IPriorEmployerIncomeRepository
+    {
+        private readonly List<PriorEmployerIncome> _entries = new();
+
+        public FakePriorEmployerIncomeRepository(params PriorEmployerIncome[] entries) => _entries.AddRange(entries);
+
+        public Task<PriorEmployerIncome?> GetById(Guid id, CancellationToken cancellationToken)
+            => Task.FromResult(_entries.SingleOrDefault(e => e.Id == id));
+
+        public Task<IReadOnlyList<PriorEmployerIncome>> GetForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PriorEmployerIncome>>(_entries
+                .Where(e => e.EmployeeId == employeeId && e.FinancialYearStartYear == financialYearStartYear)
+                .ToList());
+
+        public Task<IReadOnlyList<PriorEmployerIncome>> GetVerifiedForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<PriorEmployerIncome>>(_entries
+                .Where(e => e.EmployeeId == employeeId && e.FinancialYearStartYear == financialYearStartYear && e.Status == PriorEmployerIncomeStatus.Verified)
+                .ToList());
+
+        public Task Add(PriorEmployerIncome entry, CancellationToken cancellationToken)
+        {
+            _entries.Add(entry);
+            return Task.CompletedTask;
+        }
+    }
+
     private static TaxCalculationService BuildService(FakeTaxSlabRepository slabRepository, params EmployeeTaxDeclaration[] declarations)
-        => new(slabRepository, new FakeEmployeeTaxDeclarationRepository(declarations), new FakeTenantContext());
+        => new(slabRepository, new FakeEmployeeTaxDeclarationRepository(declarations), new FakePriorEmployerIncomeRepository(), new FakeTenantContext());
+
+    private static TaxCalculationService BuildServiceWithPriorEmployerIncomes(
+        FakeTaxSlabRepository slabRepository, PriorEmployerIncome[] priorEmployerIncomes, params EmployeeTaxDeclaration[] declarations)
+        => new(slabRepository, new FakeEmployeeTaxDeclarationRepository(declarations), new FakePriorEmployerIncomeRepository(priorEmployerIncomes), new FakeTenantContext());
 
     [Fact]
     public async Task Calculate_FirstMonthOfYear_WithNoSlabsConfigured_UsesDefaultFallbackAndStandardDeduction()
@@ -378,5 +411,90 @@ public class TaxCalculationServiceTests
         Assert.Equal(20000m, result.Section80DAmount);
         Assert.Equal(184000m, result.TaxableIncome);
         Assert.Equal(0m, result.TotalTaxLiability);
+    }
+
+    [Fact]
+    public async Task Calculate_WithVerifiedPriorEmployerIncome_ReducesTdsByPriorEmployerTaxDeducted()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // Same shape as Calculate_WithConfiguredSlabs_ComputesProgressivelyAfterStandardDeduction
+        // (April, flat 50000/month -> 600000 base projection), plus a Verified
+        // prior-employer entry: 200000 already earned, 2000 already withheld before
+        // this employee joined. Projected annual = 600000 + 200000 = 800000, minus
+        // 50000 standard deduction = 750000 taxable. 0 on first 240000, 10% of
+        // 240000 (=24000) on the middle slab, 20% of 270000 (=54000) above 480000 ->
+        // 78000 before cess, x1.04 = 81120 annual. 1/12th (=6760) minus the 2000
+        // already withheld by the prior employer.
+        var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 200000m, 2000m);
+        priorEmployerIncome.Verify(Guid.NewGuid());
+        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(4760.00m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task Calculate_WithUnverifiedPriorEmployerIncome_DoesNotAffectTds()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // Submitted but never verified -> must not affect tax, same as no entry at
+        // all (matches Calculate_WithConfiguredSlabs_ComputesProgressivelyAfterStandardDeduction's
+        // 3293.33 result exactly).
+        var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 200000m, 2000m);
+        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+
+        var result = await service.Calculate(
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
+            payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
+
+        Assert.Equal(3293.33m, result.TaxAmount);
+    }
+
+    [Fact]
+    public async Task GetAnnualBreakup_WithVerifiedPriorEmployerIncome_CombinesForTaxableIncomeButKeepsGrossSalarySeparate()
+    {
+        var slabs = new[]
+        {
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
+            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
+        };
+        var employeeId = Guid.NewGuid();
+
+        // 300000 gross from this employer + 300000 from a Verified prior employer =
+        // 600000 combined, minus 50000 standard deduction = 550000 taxable. 0 on
+        // first 240000, 10% of 240000 (=24000), 20% of 70000 (=14000) above 480000
+        // -> 38000 before cess, x1.04 = 39520.
+        var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 300000m, 10000m);
+        priorEmployerIncome.Verify(Guid.NewGuid());
+        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+
+        var result = await service.GetAnnualBreakup(
+            employeeId, FinancialYearStartYear, annualGrossIncome: 300000m, annualBasic: 0m, annualHraReceived: 0m, CancellationToken.None);
+
+        Assert.Equal(300000m, result.GrossSalary);
+        Assert.Equal(300000m, result.PriorEmployerIncome);
+        Assert.Equal(10000m, result.PriorEmployerTaxDeducted);
+        Assert.Equal(550000m, result.TaxableIncome);
+        Assert.Equal(39520.00m, result.TotalTaxLiability);
     }
 }

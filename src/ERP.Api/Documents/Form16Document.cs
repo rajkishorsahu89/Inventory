@@ -81,6 +81,12 @@ public class Form16Document : IDocument
                         table.Cell().AlignRight().Text($"{taxDeducted:N2}");
                     }
 
+                    if (_model.PriorEmployerIncome > 0)
+                    {
+                        table.Cell().Text("Tax deducted by previous employer(s)");
+                        table.Cell().AlignRight().Text($"{_model.PriorEmployerTaxDeducted:N2}");
+                    }
+
                     table.Cell().PaddingTop(4).Text("Total tax deposited").Bold();
                     table.Cell().PaddingTop(4).AlignRight().Text($"{_model.TotalTaxDeposited:N2}").Bold();
                 });
@@ -110,8 +116,14 @@ public class Form16Document : IDocument
                     table.Cell().AlignRight().Text($"{_model.AnnualSpecialAllowance:N2}");
                     table.Cell().Text("Bonus");
                     table.Cell().AlignRight().Text($"{_model.AnnualBonusAmount:N2}");
-                    table.Cell().PaddingTop(4).Text("Gross salary").Bold();
+                    table.Cell().PaddingTop(4).Text("Gross salary (this employer)").Bold();
                     table.Cell().PaddingTop(4).AlignRight().Text($"{_model.GrossSalary:N2}").Bold();
+
+                    if (_model.PriorEmployerIncome > 0)
+                    {
+                        table.Cell().PaddingTop(2).Text("Income from previous employer(s)");
+                        table.Cell().PaddingTop(2).AlignRight().Text($"{_model.PriorEmployerIncome:N2}");
+                    }
                 });
 
                 col.Item().Table(table =>

@@ -12,7 +12,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { Employee } from '../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../payroll/tax-slabs/tax-slab.service';
-import { EmployeeTaxDeclaration, EssService, TaxRegime } from './ess.service';
+import { EmployeeTaxDeclaration, EssService, PriorEmployerIncome, TaxRegime } from './ess.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Submitted: 'warning',
@@ -29,6 +29,10 @@ function emptyForm() {
     section80DParents: 0,
     regime: 'Old' as TaxRegime,
   };
+}
+
+function emptyEntryForm() {
+  return { employerName: '', incomeEarned: 0, taxDeducted: 0 };
 }
 
 @Component({
@@ -51,6 +55,14 @@ export class MyTaxDeclarationComponent implements OnInit {
   submitting = signal(false);
   formError = signal('');
   form = emptyForm();
+
+  entriesAvailable = signal(true);
+  entries = signal<PriorEmployerIncome[]>([]);
+  showEntryForm = signal(false);
+  submittingEntry = signal(false);
+  entryFormError = signal('');
+  amendingEntryId = signal<string | null>(null);
+  entryForm = emptyEntryForm();
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -76,6 +88,12 @@ export class MyTaxDeclarationComponent implements OnInit {
         }
       } catch {
         this.declarationAvailable.set(false);
+      }
+
+      try {
+        this.entries.set(await this.ess.getMyPriorEmployerIncomes(this.financialYearStartYear));
+      } catch {
+        this.entriesAvailable.set(false);
       }
     }
 
@@ -127,5 +145,56 @@ export class MyTaxDeclarationComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  startAddEntry(): void {
+    this.entryForm = emptyEntryForm();
+    this.amendingEntryId.set(null);
+    this.entryFormError.set('');
+    this.showEntryForm.set(true);
+  }
+
+  startAmendEntry(entry: PriorEmployerIncome): void {
+    this.entryForm = { employerName: entry.employerName, incomeEarned: entry.incomeEarned, taxDeducted: entry.taxDeducted };
+    this.amendingEntryId.set(entry.id);
+    this.entryFormError.set('');
+    this.showEntryForm.set(true);
+  }
+
+  async submitEntryForm(): Promise<void> {
+    this.entryFormError.set('');
+    if (!this.entryForm.employerName.trim()) {
+      this.entryFormError.set("Enter the prior employer's name.");
+      return;
+    }
+    if (this.entryForm.taxDeducted > this.entryForm.incomeEarned) {
+      this.entryFormError.set('Tax deducted cannot exceed income earned.');
+      return;
+    }
+
+    this.submittingEntry.set(true);
+    try {
+      const amendingId = this.amendingEntryId();
+      if (amendingId) {
+        await this.ess.amendPriorEmployerIncome(amendingId, {
+          employerName: this.entryForm.employerName.trim(),
+          incomeEarned: this.entryForm.incomeEarned,
+          taxDeducted: this.entryForm.taxDeducted,
+        });
+      } else {
+        await this.ess.submitPriorEmployerIncome({
+          financialYearStartYear: this.financialYearStartYear,
+          employerName: this.entryForm.employerName.trim(),
+          incomeEarned: this.entryForm.incomeEarned,
+          taxDeducted: this.entryForm.taxDeducted,
+        });
+      }
+      this.entries.set(await this.ess.getMyPriorEmployerIncomes(this.financialYearStartYear));
+      this.showEntryForm.set(false);
+    } catch (err) {
+      this.entryFormError.set(this.extractErrorMessage(err) ?? 'Could not save this entry.');
+    } finally {
+      this.submittingEntry.set(false);
+    }
   }
 }

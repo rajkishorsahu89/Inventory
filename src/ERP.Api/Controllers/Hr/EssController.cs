@@ -28,6 +28,10 @@ using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Application.Payslips.GetMyPayslips;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
 using ERP.BuildingBlocks.Time;
+using ERP.Modules.Tax.Application.PriorEmployerIncomes;
+using ERP.Modules.Tax.Application.PriorEmployerIncomes.AmendPriorEmployerIncome;
+using ERP.Modules.Tax.Application.PriorEmployerIncomes.GetPriorEmployerIncomesForEmployee;
+using ERP.Modules.Tax.Application.PriorEmployerIncomes.SubmitPriorEmployerIncome;
 using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
@@ -304,6 +308,41 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
+    // Prior-employer income/TDS for a mid-year joiner — same module-crossing
+    // reasoning as tax-declaration above. Multiple rows are legitimate (a joiner
+    // can have had more than one prior employer in the same FY), so this is a
+    // plain list + create + amend, not a single upsert-by-FY like the declaration.
+    [HttpGet("prior-employer-income")]
+    [RequirePermission("ESS.SubmitPriorEmployerIncome")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<IReadOnlyList<PriorEmployerIncomeDto>>> GetMyPriorEmployerIncomes(
+        [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+        return Ok(await _mediator.Send(new GetPriorEmployerIncomesForEmployeeQuery(me.Id, fy), cancellationToken));
+    }
+
+    [HttpPost("prior-employer-income")]
+    [RequirePermission("ESS.SubmitPriorEmployerIncome")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<Guid>> SubmitMyPriorEmployerIncome(SubmitPriorEmployerIncomeBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new SubmitPriorEmployerIncomeCommand(me.Id, body.FinancialYearStartYear, body.EmployerName, body.IncomeEarned, body.TaxDeducted);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    [HttpPost("prior-employer-income/{id:guid}/amend")]
+    [RequirePermission("ESS.SubmitPriorEmployerIncome")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> AmendMyPriorEmployerIncome(Guid id, AmendPriorEmployerIncomeBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new AmendPriorEmployerIncomeCommand(id, me.Id, body.EmployerName, body.IncomeEarned, body.TaxDeducted), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("goals")]
     [RequirePermission("Goal.ManageOwn")]
     public async Task<ActionResult<IReadOnlyList<GoalDto>>> GetMyGoals(CancellationToken cancellationToken)
@@ -371,3 +410,7 @@ public record SubmitTaxDeclarationBody(
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
     TaxRegime Regime);
+
+public record SubmitPriorEmployerIncomeBody(int FinancialYearStartYear, string EmployerName, decimal IncomeEarned, decimal TaxDeducted);
+
+public record AmendPriorEmployerIncomeBody(string EmployerName, decimal IncomeEarned, decimal TaxDeducted);

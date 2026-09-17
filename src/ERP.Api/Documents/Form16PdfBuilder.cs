@@ -88,7 +88,9 @@ public class Form16PdfBuilder
             breakup.TaxableIncome,
             breakup.TotalTaxLiability,
             totalTaxDeposited,
-            breakup.Regime);
+            breakup.Regime,
+            breakup.PriorEmployerIncome,
+            breakup.PriorEmployerTaxDeducted);
 
         return new Form16Document(model).GeneratePdf();
     }
