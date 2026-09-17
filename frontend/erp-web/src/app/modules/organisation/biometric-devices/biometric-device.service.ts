@@ -47,6 +47,12 @@ export interface EmployeeDeviceMapping {
   deviceUserId: string;
 }
 
+export interface UnmappedPunchSummary {
+  deviceUserId: string;
+  count: number;
+  lastSeenAt: string;
+}
+
 export interface PullSyncResult {
   connected: boolean;
   punchesRecorded: number;
@@ -101,5 +107,9 @@ export class BiometricDeviceService {
 
   removeMapping(deviceId: string, mappingId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${deviceId}/mappings/${mappingId}`));
+  }
+
+  getUnmappedPunches(deviceId: string): Promise<UnmappedPunchSummary[]> {
+    return firstValueFrom(this.http.get<UnmappedPunchSummary[]>(`${this.baseUrl}/${deviceId}/unmapped-punches`));
   }
 }

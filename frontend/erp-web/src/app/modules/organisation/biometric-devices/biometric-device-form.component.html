@@ -132,6 +132,42 @@
 
     <app-card class="mt-6">
       <div class="p-6">
+        <p class="mb-1 text-sm font-semibold text-fg">Unmapped punches</p>
+        <p class="mb-4 text-xs text-fg-muted">
+          Device user IDs that have punched in the last 7 days but aren't mapped to an employee yet.
+        </p>
+
+        @if (unmappedPunches().length === 0) {
+          <p class="text-sm text-fg-muted">Nothing unmapped in the last 7 days.</p>
+        } @else {
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+                <th class="py-2 font-medium">Device user ID</th>
+                <th class="py-2 font-medium">Punches</th>
+                <th class="py-2 font-medium">Last seen</th>
+                <th class="py-2 font-medium"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (summary of unmappedPunches(); track summary.deviceUserId) {
+                <tr class="border-b border-border last:border-0">
+                  <td class="py-2.5 font-medium text-fg">{{ summary.deviceUserId }}</td>
+                  <td class="py-2.5 text-fg-muted">{{ summary.count }}</td>
+                  <td class="py-2.5 text-fg-muted">{{ summary.lastSeenAt | date: 'medium' }}</td>
+                  <td class="py-2.5 text-right">
+                    <app-button variant="ghost" (click)="mapUnmapped(summary)">Map</app-button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </app-card>
+
+    <app-card class="mt-6">
+      <div class="p-6">
         <p class="mb-1 text-sm font-semibold text-fg">Employee mappings</p>
         <p class="mb-4 text-xs text-fg-muted">
           Pair this device's own user IDs (badge numbers, internal enrollment IDs) to employees so their punches

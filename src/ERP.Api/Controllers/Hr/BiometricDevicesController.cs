@@ -1,6 +1,7 @@
 using ERP.Modules.HR.Application.BiometricDevices.GetAllDevices;
 using ERP.Modules.HR.Application.BiometricDevices.GetDevice;
 using ERP.Modules.HR.Application.BiometricDevices.GetMappingsForDevice;
+using ERP.Modules.HR.Application.BiometricDevices.GetUnmappedPunchesForDevice;
 using ERP.Modules.HR.Application.BiometricDevices.MapEmployeeToDevice;
 using ERP.Modules.HR.Application.BiometricDevices.PullSync;
 using ERP.Modules.HR.Application.BiometricDevices.RegenerateDeviceToken;
@@ -97,6 +98,11 @@ public class BiometricDevicesController : ControllerBase
     [RequirePermission("BiometricDevice.View")]
     public async Task<ActionResult<IReadOnlyList<EmployeeDeviceMappingDto>>> GetMappings(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMappingsForDeviceQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/unmapped-punches")]
+    [RequirePermission("BiometricDevice.View")]
+    public async Task<ActionResult<IReadOnlyList<UnmappedPunchSummaryDto>>> GetUnmappedPunches(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetUnmappedPunchesForDeviceQuery(id), cancellationToken));
 
     [HttpPost("{id:guid}/mappings")]
     [RequirePermission("BiometricDevice.Manage")]

@@ -41,4 +41,24 @@ public class BiometricPunchEventRepository : IBiometricPunchEventRepository
 
         return counts.ToDictionary(c => c.DeviceId, c => c.Count);
     }
+
+    // A DeviceUserId's historical punch rows stay Mapped=false forever even after a
+    // mapping is added later — RecordDevicePunchCommandHandler resolves the mapping
+    // once, at ingestion time, and never rewrites old rows — so this excludes any
+    // DeviceUserId that has a CURRENT mapping, otherwise the debugging view would
+    // keep "helpfully" pointing at an ID that's already been mapped.
+    public async Task<IReadOnlyList<UnmappedDeviceUserIdSummary>> GetUnmappedDeviceUserIdsForDevice(
+        Guid deviceId, DateTime sinceUtc, CancellationToken cancellationToken)
+    {
+        var groups = await _db.BiometricPunchEvents
+            .Where(p => p.DeviceId == deviceId && !p.Mapped && p.ReceivedAt >= sinceUtc)
+            .Where(p => !_db.EmployeeDeviceMappings.Any(m => m.DeviceId == deviceId && m.DeviceUserId == p.DeviceUserId))
+            .GroupBy(p => p.DeviceUserId)
+            .Select(g => new { DeviceUserId = g.Key, Count = g.Count(), LastSeenAt = g.Max(p => p.PunchAt) })
+            .OrderByDescending(g => g.LastSeenAt)
+            .Take(20)
+            .ToListAsync(cancellationToken);
+
+        return groups.Select(g => new UnmappedDeviceUserIdSummary(g.DeviceUserId, g.Count, g.LastSeenAt)).ToList();
+    }
 }

@@ -18,6 +18,7 @@ import {
   BiometricDeviceService,
   BiometricDeviceSyncMode,
   EmployeeDeviceMapping,
+  UnmappedPunchSummary,
 } from './biometric-device.service';
 
 const SYNC_MODE_OPTIONS: SelectOption[] = [
@@ -57,6 +58,8 @@ export class BiometricDeviceFormComponent implements OnInit {
   addingMapping = signal(false);
   removingMappingId = signal<string | null>(null);
 
+  unmappedPunches = signal<UnmappedPunchSummary[]>([]);
+
   branchOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All branches (optional)' },
     ...this.branches().map((b) => ({ value: b.id, label: b.name })),
@@ -88,10 +91,11 @@ export class BiometricDeviceFormComponent implements OnInit {
     this.branches.set(await this.branchService.getAll());
 
     if (this.deviceId) {
-      const [devices, employees, mappings] = await Promise.all([
+      const [devices, employees, mappings, unmappedPunches] = await Promise.all([
         this.deviceService.getAll(),
         this.employeeService.getAll(),
         this.deviceService.getMappings(this.deviceId),
+        this.deviceService.getUnmappedPunches(this.deviceId),
       ]);
       const device = devices.find((d) => d.id === this.deviceId);
       if (device) {
@@ -106,6 +110,7 @@ export class BiometricDeviceFormComponent implements OnInit {
       }
       this.employees.set(employees);
       this.mappings.set(mappings);
+      this.unmappedPunches.set(unmappedPunches);
     } else {
       const providerParam = this.route.snapshot.queryParamMap.get('provider') as BiometricDeviceProvider | null;
       if (providerParam) this.form.provider = providerParam;
@@ -210,11 +215,19 @@ export class BiometricDeviceFormComponent implements OnInit {
       ]);
       this.mappingForm = { employeeId: '', deviceUserId: '' };
       this.toast.success('Employee mapped.');
+      this.unmappedPunches.set(await this.deviceService.getUnmappedPunches(this.deviceId));
     } catch {
       this.toast.error('Could not map this employee — the device user ID may already be in use.');
     } finally {
       this.addingMapping.set(false);
     }
+  }
+
+  // Pre-fills the device user ID from a punch that's actually arrived — the admin
+  // still picks who it belongs to, since a raw badge number like "U0001" doesn't
+  // say that on its own.
+  mapUnmapped(summary: UnmappedPunchSummary): void {
+    this.mappingForm.deviceUserId = summary.deviceUserId;
   }
 
   async removeMapping(mapping: EmployeeDeviceMapping): Promise<void> {
