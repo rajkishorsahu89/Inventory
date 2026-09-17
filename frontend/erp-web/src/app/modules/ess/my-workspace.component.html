@@ -37,18 +37,19 @@
                 @if (record.checkOutAt) {
                   · checked out {{ record.checkOutAt | date: 'shortTime' }}
                 }
+                @if (record.sessionCount > 1) {
+                  · {{ record.sessionCount }} sessions today
+                }
               </p>
             } @else {
               <p class="mt-1 text-sm text-fg-muted">Not checked in yet.</p>
             }
           </div>
         </div>
-        @if (!todayRecord()) {
+        @if (!todayRecord() || todayRecord()!.checkOutAt) {
           <app-button [loading]="attendanceBusy()" (click)="checkIn()">Check in</app-button>
-        } @else if (!todayRecord()!.checkOutAt) {
-          <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
         } @else {
-          <app-badge tone="success">Done for today</app-badge>
+          <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
         }
       </div>
     </app-card>

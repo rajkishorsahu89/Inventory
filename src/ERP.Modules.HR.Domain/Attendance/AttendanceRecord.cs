@@ -70,6 +70,18 @@ public class AttendanceRecord : Entity
         CheckOutAt = now;
     }
 
+    // Re-check-in after a break (lunch, etc.) via self-service — as opposed to the
+    // static CheckIn factory, which creates the day's FIRST record, this opens a
+    // new session on an EXISTING one.
+    public void Resume()
+    {
+        if (CheckOutAt is null)
+            throw new DomainException("This employee has already checked in today.");
+
+        _sessions.Add(AttendanceSession.Create(Id, DateTime.UtcNow, null));
+        RefreshSummary();
+    }
+
     // An admin correcting an existing record's times — e.g. someone checked in but
     // the system recorded the wrong time, or they forgot to check out and the
     // record needs a real check-out time filled in after the fact. This is an

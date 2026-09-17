@@ -11,6 +11,7 @@ export interface AttendanceRecord {
   checkInAt: string;
   checkOutAt: string | null;
   source: string;
+  sessionCount: number;
 }
 
 export interface LeaveRequest {

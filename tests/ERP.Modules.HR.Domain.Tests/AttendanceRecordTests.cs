@@ -37,6 +37,42 @@ public class AttendanceRecordTests
     }
 
     [Fact]
+    public void Resume_WhenCheckedOut_OpensANewSession()
+    {
+        var record = AttendanceRecord.CheckIn(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), AttendanceSource.Web);
+        var originalCheckInAt = record.CheckInAt;
+        record.CheckOut();
+
+        record.Resume();
+
+        Assert.Equal(2, record.Sessions.Count);
+        Assert.Null(record.CheckOutAt);
+        Assert.Equal(originalCheckInAt, record.CheckInAt);
+    }
+
+    [Fact]
+    public void Resume_WhenAlreadyCheckedIn_ThrowsDomainException()
+    {
+        var record = AttendanceRecord.CheckIn(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), AttendanceSource.Web);
+
+        Assert.Throws<DomainException>(() => record.Resume());
+    }
+
+    [Fact]
+    public void Resume_ThenCheckOut_ClosesTheSecondSession()
+    {
+        var record = AttendanceRecord.CheckIn(Guid.NewGuid(), Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), AttendanceSource.Web);
+        record.CheckOut();
+        record.Resume();
+
+        record.CheckOut();
+
+        Assert.Equal(2, record.Sessions.Count);
+        Assert.All(record.Sessions, s => Assert.NotNull(s.CheckOutAt));
+        Assert.NotNull(record.CheckOutAt);
+    }
+
+    [Fact]
     public void CreateManual_WithCheckOutBeforeCheckIn_ThrowsDomainException()
     {
         var date = DateOnly.FromDateTime(DateTime.UtcNow);

@@ -27,7 +27,11 @@ public class CheckInCommandHandler : IRequestHandler<CheckInCommand, Guid>
 
         var existing = await _attendanceRepository.GetByEmployeeAndDate(request.EmployeeId, today, cancellationToken);
         if (existing is not null)
-            throw new DomainException("This employee has already checked in today.");
+        {
+            existing.Resume();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return existing.Id;
+        }
 
         var record = AttendanceRecord.CheckIn(_tenantContext.TenantId, request.EmployeeId, today, request.Source);
 
