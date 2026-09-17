@@ -13,6 +13,7 @@ public record PayrollItemDto(
     decimal EsiEmployeeDeduction,
     decimal EsiEmployerContribution,
     decimal TaxDeducted,
+    decimal ProfessionalTaxDeducted,
     decimal LoanDeduction,
     Guid? LoanId,
     decimal ReimbursementAmount,

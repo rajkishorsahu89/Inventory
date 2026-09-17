@@ -159,6 +159,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/tax-slabs/tax-slabs.component').then((m) => m.TaxSlabsComponent),
       },
       {
+        path: 'payroll/professional-tax-slabs',
+        loadComponent: () =>
+          import('./modules/payroll/professional-tax-slabs/professional-tax-slabs.component').then((m) => m.ProfessionalTaxSlabsComponent),
+      },
+      {
         path: 'payroll/tax-declarations',
         loadComponent: () =>
           import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),

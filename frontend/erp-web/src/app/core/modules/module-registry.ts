@@ -58,6 +58,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
       { routerLink: '/payroll/tax-slabs', icon: 'shield-check', label: 'Tax Slabs' },
+      { routerLink: '/payroll/professional-tax-slabs', icon: 'shield-check', label: 'Professional Tax Slabs' },
       { routerLink: '/payroll/tax-declarations', icon: 'shield-check', label: 'Tax Declarations' },
       { routerLink: '/payroll/prior-employer-incomes', icon: 'shield-check', label: 'Prior Employer Incomes' },
       { routerLink: '/payroll/compliance-exports', icon: 'shield-check', label: 'Compliance Exports' },

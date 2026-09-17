@@ -26,6 +26,7 @@ public class PayrollItem
     public decimal EsiEmployeeDeduction { get; private set; }
     public decimal EsiEmployerContribution { get; private set; }
     public decimal TaxDeducted { get; private set; }
+    public decimal ProfessionalTaxDeducted { get; private set; }
     public decimal LoanDeduction { get; private set; }
     public Guid? LoanId { get; private set; }
     public decimal ReimbursementAmount { get; private set; }
@@ -45,7 +46,7 @@ public class PayrollItem
     internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
         var netPay = input.GrossPay + input.BonusAmount - input.PfEmployeeContribution - input.EsiEmployeeDeduction
-            - input.TaxDeducted - input.LoanDeduction + input.ReimbursementAmount;
+            - input.TaxDeducted - input.ProfessionalTaxDeducted - input.LoanDeduction + input.ReimbursementAmount;
 
         if (netPay < 0)
             throw new DomainException($"Net pay for employee {input.EmployeeId} cannot be negative (deductions exceed gross pay).");
@@ -67,6 +68,7 @@ public class PayrollItem
             EsiEmployeeDeduction = input.EsiEmployeeDeduction,
             EsiEmployerContribution = input.EsiEmployerContribution,
             TaxDeducted = input.TaxDeducted,
+            ProfessionalTaxDeducted = input.ProfessionalTaxDeducted,
             LoanDeduction = input.LoanDeduction,
             LoanId = input.LoanId,
             ReimbursementAmount = input.ReimbursementAmount,

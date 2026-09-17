@@ -25,4 +25,5 @@ public record EmployeeDto(
     string? EmergencyContactRelationship,
     string? EmergencyContactPhone,
     string? NationalId,
-    string? Pan);
+    string? Pan,
+    string? State);

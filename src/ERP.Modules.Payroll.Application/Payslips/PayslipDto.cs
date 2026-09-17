@@ -17,6 +17,7 @@ public record PayslipDto(
     decimal EsiEmployeeDeduction,
     decimal EsiEmployerContribution,
     decimal TaxDeducted,
+    decimal ProfessionalTaxDeducted,
     decimal LoanDeduction,
     decimal ReimbursementAmount,
     decimal BonusAmount,

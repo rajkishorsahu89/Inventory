@@ -27,7 +27,7 @@ public class PayrollRunReadService : IPayrollRunReadService
             .Select(i => new PayrollItemDto(
                 i.Id, i.EmployeeId, i.Basic, i.Hra, i.SpecialAllowance, i.GrossPay, i.PfEmployeeContribution, i.PfEmployerContribution,
                 i.PensionContribution, i.EsiEmployeeDeduction, i.EsiEmployerContribution,
-                i.TaxDeducted, i.LoanDeduction, i.LoanId, i.ReimbursementAmount, i.BonusAmount, i.NetPay))
+                i.TaxDeducted, i.ProfessionalTaxDeducted, i.LoanDeduction, i.LoanId, i.ReimbursementAmount, i.BonusAmount, i.NetPay))
             .ToList();
 
         return new PayrollRunDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.Reason, run.RunDate, items);

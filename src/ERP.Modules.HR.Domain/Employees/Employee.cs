@@ -48,6 +48,13 @@ public class Employee : Entity
     // be called before compliance exports needed to rely on it.
     public string? Pan { get; private set; }
 
+    // The state Professional Tax is computed against — plain free text (not an
+    // enum), same treatment as BloodGroup; the frontend offers a dropdown of Indian
+    // state names to cut down on typos, since a typo here silently means "no PT
+    // slab matches" rather than a validation error. Null until set (no PT deducted
+    // until then — ProfessionalTaxCalculationService's zero-safe default).
+    public string? State { get; private set; }
+
     private Employee()
     {
         // EF Core
@@ -112,7 +119,8 @@ public class Employee : Entity
         string? emergencyContactRelationship,
         string? emergencyContactPhone,
         string? nationalId,
-        string? pan)
+        string? pan,
+        string? state)
     {
         if (!PanValidator.IsValid(pan))
             throw new DomainException("PAN must be in the format AAAAA9999A.");
@@ -129,6 +137,7 @@ public class Employee : Entity
         EmergencyContactPhone = emergencyContactPhone;
         NationalId = nationalId;
         this.Pan = string.IsNullOrWhiteSpace(pan) ? null : PanValidator.Normalize(pan);
+        State = state;
     }
 
     public void Offboard()

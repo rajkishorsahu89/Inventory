@@ -52,6 +52,10 @@
           <div class="col-span-2">
             <app-input label="Address" [(ngModel)]="form.address" name="address" />
           </div>
+          <div class="col-span-2">
+            <app-select label="State" [options]="stateOptions" [(ngModel)]="form.state" name="state" />
+            <p class="mt-1 text-xs text-fg-muted">Used to compute Professional Tax deductions in payroll.</p>
+          </div>
 
           <p class="col-span-2 -mb-1 mt-2 text-sm font-semibold text-fg">Emergency contact</p>
           <div class="col-span-2 border-t border-border"></div>

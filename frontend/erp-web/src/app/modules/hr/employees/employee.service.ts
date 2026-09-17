@@ -29,6 +29,7 @@ export interface Employee {
   emergencyContactPhone: string | null;
   nationalId: string | null;
   pan: string | null;
+  state: string | null;
 }
 
 export interface UpdatePersonalDetailsRequest {
@@ -44,6 +45,7 @@ export interface UpdatePersonalDetailsRequest {
   emergencyContactPhone: string | null;
   nationalId: string | null;
   pan: string | null;
+  state: string | null;
 }
 
 export interface EmployeeJobHistoryEntry {

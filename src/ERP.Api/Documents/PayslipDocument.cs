@@ -111,6 +111,8 @@ public class PayslipDocument : IDocument
                     table.Cell().AlignRight().Text($"{_model.EsiEmployeeDeduction:N2}");
                     table.Cell().Text("Tax deducted");
                     table.Cell().AlignRight().Text($"{_model.TaxDeducted:N2}");
+                    table.Cell().Text("Professional tax");
+                    table.Cell().AlignRight().Text($"{_model.ProfessionalTaxDeducted:N2}");
                     table.Cell().Text("Loan EMI");
                     table.Cell().AlignRight().Text($"{_model.LoanDeduction:N2}");
                 });

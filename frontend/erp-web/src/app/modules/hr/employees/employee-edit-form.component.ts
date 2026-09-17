@@ -42,9 +42,24 @@ export class EmployeeEditFormComponent implements OnInit {
 
   form = {
     firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '',
-    dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '',
+    dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '', state: '',
     emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', pan: '',
   };
+
+  // Drives Professional Tax slab matching (ProfessionalTaxSlabsController) — a
+  // dropdown rather than free text to cut down on typos that would otherwise
+  // silently mean "no slab matches, zero PT deducted" instead of an error.
+  readonly stateOptions: SelectOption[] = [
+    { value: '', label: 'Not set' },
+    ...[
+      'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
+      'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+      'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana',
+      'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+      'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi',
+      'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
+    ].map((s) => ({ value: s, label: s })),
+  ];
 
   readonly genderOptions: SelectOption[] = [
     { value: '', label: 'Not set' },
@@ -112,6 +127,7 @@ export class EmployeeEditFormComponent implements OnInit {
       personalPhone: employee.personalPhone ?? '',
       personalEmail: employee.personalEmail ?? '',
       address: employee.address ?? '',
+      state: employee.state ?? '',
       emergencyContactName: employee.emergencyContactName ?? '',
       emergencyContactRelationship: employee.emergencyContactRelationship ?? '',
       emergencyContactPhone: employee.emergencyContactPhone ?? '',
@@ -148,6 +164,7 @@ export class EmployeeEditFormComponent implements OnInit {
         emergencyContactPhone: this.form.emergencyContactPhone || null,
         nationalId: this.form.nationalId || null,
         pan: this.form.pan || null,
+        state: this.form.state || null,
       });
       this.toast.success('Employee updated.');
       await this.router.navigate(['/hr/employees', this.employeeId]);

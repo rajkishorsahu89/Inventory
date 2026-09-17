@@ -9,6 +9,7 @@ using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
+using ERP.Modules.Tax.Application.ProfessionalTaxCalculation;
 using ERP.Modules.Tax.Application.TaxCalculation;
 using MediatR;
 
@@ -26,6 +27,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IPfCalculationService _pfCalculationService;
     private readonly IEsiCalculationService _esiCalculationService;
     private readonly ITaxCalculationService _taxCalculationService;
+    private readonly IProfessionalTaxCalculationService _professionalTaxCalculationService;
     private readonly IPayrollRunRepository _payrollRunRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly IReimbursementClaimRepository _claimRepository;
@@ -39,6 +41,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IPfCalculationService pfCalculationService,
         IEsiCalculationService esiCalculationService,
         ITaxCalculationService taxCalculationService,
+        IProfessionalTaxCalculationService professionalTaxCalculationService,
         IPayrollRunRepository payrollRunRepository,
         ILoanRepository loanRepository,
         IReimbursementClaimRepository claimRepository,
@@ -51,6 +54,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _pfCalculationService = pfCalculationService;
         _esiCalculationService = esiCalculationService;
         _taxCalculationService = taxCalculationService;
+        _professionalTaxCalculationService = professionalTaxCalculationService;
         _payrollRunRepository = payrollRunRepository;
         _loanRepository = loanRepository;
         _claimRepository = claimRepository;
@@ -153,6 +157,11 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 structure.Basic * 12, structure.Hra * 12,
                 request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
 
+            // Gross-wage-based like ESI, no annualization — flat monthly amount
+            // per the employee's state, zero if they have none set.
+            var professionalTax = await _professionalTaxCalculationService.Calculate(
+                employee.Id, employee.State, structure.Gross, cancellationToken);
+
             // A scheduled EMI larger than what's left after PF and tax is capped,
             // not refused — the loan just takes longer to close rather than
             // blocking this employee's entire payslip for one period. The bonus
@@ -162,7 +171,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             Guid? loanId = null;
             if (activeLoansByEmployeeId.TryGetValue(employee.Id, out var loan))
             {
-                var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - esi.EmployeeContribution - tax.TaxAmount;
+                var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - esi.EmployeeContribution
+                    - tax.TaxAmount - professionalTax.Amount;
                 loanDeduction = Math.Max(0, Math.Min(loan.MonthlyEmi, Math.Min(loan.OutstandingBalance, affordable)));
                 if (loanDeduction > 0)
                 {
@@ -199,6 +209,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 EsiEmployeeDeduction = esi.EmployeeContribution,
                 EsiEmployerContribution = esi.EmployerContribution,
                 TaxDeducted = tax.TaxAmount,
+                ProfessionalTaxDeducted = professionalTax.Amount,
                 LoanDeduction = loanDeduction,
                 LoanId = loanId,
                 ReimbursementAmount = reimbursementAmount,

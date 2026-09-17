@@ -187,6 +187,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<decimal>("ProfessionalTaxDeducted")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<decimal>("ReimbursementAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");

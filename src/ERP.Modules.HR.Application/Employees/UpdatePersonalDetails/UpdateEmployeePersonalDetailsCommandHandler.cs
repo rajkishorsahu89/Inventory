@@ -27,7 +27,7 @@ public class UpdateEmployeePersonalDetailsCommandHandler : IRequestHandler<Updat
             request.DateOfBirth, gender, maritalStatus, request.BloodGroup,
             request.PersonalPhone, request.PersonalEmail, request.Address,
             request.EmergencyContactName, request.EmergencyContactRelationship, request.EmergencyContactPhone,
-            request.NationalId, request.Pan);
+            request.NationalId, request.Pan, request.State);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

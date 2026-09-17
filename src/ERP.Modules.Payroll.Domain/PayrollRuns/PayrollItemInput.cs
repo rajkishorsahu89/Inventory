@@ -30,6 +30,11 @@ public record PayrollItemInput
 
     public required decimal TaxDeducted { get; init; }
 
+    // Optional, default 0 — same reasoning as TaxDeducted being required but this
+    // not: an employee with no State set has nothing to compute, and most existing
+    // call sites (tests) never set this.
+    public decimal ProfessionalTaxDeducted { get; init; }
+
     // Optional add-ons — default to "none this run" so every existing call site
     // keeps compiling unchanged.
     public decimal LoanDeduction { get; init; }

@@ -66,6 +66,7 @@ export interface Payslip {
   esiEmployeeDeduction: number;
   esiEmployerContribution: number;
   taxDeducted: number;
+  professionalTaxDeducted: number;
   loanDeduction: number;
   reimbursementAmount: number;
   bonusAmount: number;

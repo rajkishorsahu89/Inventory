@@ -189,4 +189,17 @@ public class PayrollRunTests
         // 30000 - 1800 - 225 - 500 (employer contribution never affects NetPay)
         Assert.Equal(27475m, item.NetPay);
     }
+
+    [Fact]
+    public void AddItem_WithProfessionalTaxDeduction_ReducesNetPay()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+
+        run.AddItem(Input(Guid.NewGuid()) with { ProfessionalTaxDeducted = 200m });
+
+        var item = Assert.Single(run.Items);
+        // 30000 - 1800 - 500 - 200
+        Assert.Equal(27500m, item.NetPay);
+        Assert.Equal(200m, item.ProfessionalTaxDeducted);
+    }
 }

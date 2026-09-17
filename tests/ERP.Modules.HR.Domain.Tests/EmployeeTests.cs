@@ -141,7 +141,7 @@ public class EmployeeTests
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
             "+91-9000000000", "asha.personal@example.com", "221B Baker Street",
-            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F");
+            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka");
 
         Assert.Equal(new DateOnly(1995, 4, 12), employee.DateOfBirth);
         Assert.Equal(Gender.Female, employee.Gender);
@@ -150,6 +150,7 @@ public class EmployeeTests
         Assert.Equal("Raj Rao", employee.EmergencyContactName);
         Assert.Equal("NID-123", employee.NationalId);
         Assert.Equal("ABCDE1234F", employee.Pan);
+        Assert.Equal("Karnataka", employee.State);
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public class EmployeeTests
     {
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
-        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "abcde1234f");
+        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "abcde1234f", null);
 
         Assert.Equal("ABCDE1234F", employee.Pan);
     }
@@ -168,7 +169,7 @@ public class EmployeeTests
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
-            employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "not-a-pan"));
+            employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "not-a-pan", null));
     }
 
     [Fact]
@@ -178,12 +179,13 @@ public class EmployeeTests
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
             "+91-9000000000", "asha.personal@example.com", "221B Baker Street",
-            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F");
+            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka");
 
-        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null);
+        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         Assert.Null(employee.DateOfBirth);
         Assert.Null(employee.Gender);
         Assert.Null(employee.NationalId);
+        Assert.Null(employee.State);
     }
 }

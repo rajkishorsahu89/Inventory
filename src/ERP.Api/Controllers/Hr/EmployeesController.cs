@@ -86,7 +86,7 @@ public class EmployeesController : ControllerBase
                 id, body.DateOfBirth, body.Gender, body.MaritalStatus, body.BloodGroup,
                 body.PersonalPhone, body.PersonalEmail, body.Address,
                 body.EmergencyContactName, body.EmergencyContactRelationship, body.EmergencyContactPhone,
-                body.NationalId, body.Pan),
+                body.NationalId, body.Pan, body.State),
             cancellationToken);
         return NoContent();
     }
@@ -202,7 +202,8 @@ public record UpdatePersonalDetailsRequest(
     string? EmergencyContactRelationship,
     string? EmergencyContactPhone,
     string? NationalId,
-    string? Pan);
+    string? Pan,
+    string? State);
 
 public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);
 

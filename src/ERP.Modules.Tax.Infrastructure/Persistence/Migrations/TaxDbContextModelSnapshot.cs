@@ -82,6 +82,39 @@ namespace ERP.Modules.Tax.Infrastructure.Persistence.Migrations
                     b.ToTable("PriorEmployerIncomes", "tax");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Tax.Domain.ProfessionalTaxSlabs.ProfessionalTaxSlab", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal?>("MaxIncome")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("MinIncome")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "State", "MinIncome");
+
+                    b.ToTable("ProfessionalTaxSlabs", "tax");
+                });
+
             modelBuilder.Entity("ERP.Modules.Tax.Domain.TaxDeclarations.EmployeeTaxDeclaration", b =>
                 {
                     b.Property<Guid>("Id")
