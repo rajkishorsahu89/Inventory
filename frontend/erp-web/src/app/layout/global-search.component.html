@@ -1,0 +1,43 @@
+<div class="relative w-72">
+  <div class="relative">
+    <app-icon name="search" [size]="3.5" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+    <input
+      type="text"
+      [(ngModel)]="query"
+      (ngModelChange)="onQueryChange()"
+      (focus)="query.trim().length >= 2 && open.set(true)"
+      placeholder="Search employees, leads, contacts…"
+      class="w-full rounded-xl border border-transparent bg-bg py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+    />
+  </div>
+
+  @if (open()) {
+    <div class="fixed inset-0 z-40" (click)="close()"></div>
+
+    <div class="absolute left-0 z-50 mt-2 w-96 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
+      @if (loading()) {
+        <p class="px-4 py-6 text-center text-sm text-fg-muted">Searching…</p>
+      } @else if (results().length === 0) {
+        <p class="px-4 py-6 text-center text-sm text-fg-muted">No matches yet — keep typing.</p>
+      } @else {
+        <div class="max-h-96 overflow-y-auto">
+          @for (result of results(); track result.type + result.id) {
+            <button
+              type="button"
+              (click)="select(result)"
+              class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover"
+            >
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon [name]="iconFor(result.type)" [size]="4" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-fg">{{ result.title }}</span>
+                <span class="block truncate text-xs text-fg-muted">{{ result.type }} · {{ result.subtitle }}</span>
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

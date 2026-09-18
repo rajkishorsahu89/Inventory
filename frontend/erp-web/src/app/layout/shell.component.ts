@@ -10,13 +10,14 @@ import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
 import { IconComponent } from '../shared/components/icon.component';
+import { GlobalSearchComponent } from './global-search.component';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, GlobalSearchComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent implements OnInit, OnDestroy {
