@@ -55,6 +55,38 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("PlatformAuditLog", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Audit.TenantActivityLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OccurredAt");
+
+                    b.ToTable("TenantActivityLog", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Authorization.Role", b =>
                 {
                     b.Property<Guid>("Id")

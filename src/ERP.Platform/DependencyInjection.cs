@@ -1,3 +1,4 @@
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
@@ -27,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IPlatformStaffUserService, PlatformStaffUserService>();
+        services.AddScoped<TenantActivityLogger>();
+        services.AddScoped<ITenantActivityLogger>(sp => sp.GetRequiredService<TenantActivityLogger>());
+        services.AddScoped<ITenantActivityReadService>(sp => sp.GetRequiredService<TenantActivityLogger>());
 
         // Real transport only once a real Azure Communication Services connection
         // string is configured; otherwise every email-sending code path still runs,

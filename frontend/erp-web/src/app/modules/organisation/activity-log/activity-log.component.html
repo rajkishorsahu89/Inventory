@@ -1,0 +1,29 @@
+<div class="max-w-3xl">
+  <app-page-header title="Activity Log" subtitle="Who did what in your organisation — payroll approvals, employee offboarding, and team changes." />
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="6" />
+    } @else if (entries().length === 0) {
+      <app-empty-state icon="clock" title="No activity yet" description="Sensitive actions — payroll approvals, offboarding, team changes — will show up here as they happen." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (entry of entries(); track entry.id) {
+          <div class="flex items-start gap-3 px-5 py-3.5">
+            <span [class]="'flex size-8 shrink-0 items-center justify-center rounded-lg ' + actionTint(entry)">
+              <app-icon [name]="actionIcon(entry)" [size]="4" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm text-fg">
+                <span class="font-medium">{{ entry.actorName }}</span>
+                {{ actionLabel(entry) }}
+              </p>
+              <p class="mt-0.5 text-xs text-fg-muted">{{ entry.details }}</p>
+            </div>
+            <span class="shrink-0 text-xs text-fg-subtle">{{ entry.occurredAt | date: 'MMM d, h:mm a' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

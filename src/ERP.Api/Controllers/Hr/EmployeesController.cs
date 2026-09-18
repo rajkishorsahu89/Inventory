@@ -10,6 +10,9 @@ using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
 using ERP.Modules.HR.Application.Employees.UpdatePersonalDetails;
 using ERP.Modules.HR.Application.Onboarding;
+using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -24,10 +27,17 @@ namespace ERP.Api.Controllers.Hr;
 public class EmployeesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public EmployeesController(IMediator mediator)
+    public EmployeesController(
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpPost]
@@ -66,6 +76,8 @@ public class EmployeesController : ControllerBase
     public async Task<IActionResult> Offboard(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new OffboardEmployeeCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "employee.offboarded", $"Offboarded employee {id}.", cancellationToken);
         return NoContent();
     }
 

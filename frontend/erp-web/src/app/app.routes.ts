@@ -267,6 +267,10 @@ export const routes: Routes = [
           import('./modules/organisation/compliance-profile/compliance-profile.component').then((m) => m.ComplianceProfileComponent),
       },
       {
+        path: 'organisation/activity-log',
+        loadComponent: () => import('./modules/organisation/activity-log/activity-log.component').then((m) => m.ActivityLogComponent),
+      },
+      {
         path: 'organisation/biometric-devices',
         loadComponent: () =>
           import('./modules/organisation/biometric-devices/biometric-devices.component').then((m) => m.BiometricDevicesComponent),

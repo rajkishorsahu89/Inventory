@@ -1,4 +1,6 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -16,11 +18,16 @@ public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
     private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public UsersController(IUserService userService, ITenantContext tenantContext)
+    public UsersController(
+        IUserService userService, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _userService = userService;
         _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpGet]
@@ -34,6 +41,9 @@ public class UsersController : ControllerBase
     {
         var userId = await _userService.Invite(
             _tenantContext.TenantId, request.Email, request.FirstName, request.LastName, request.Password, request.Role, cancellationToken);
+
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.invited", $"Invited {request.Email} as {request.Role}.", cancellationToken);
 
         return Ok(userId);
     }
@@ -50,6 +60,8 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         await _userService.ResetPassword(_tenantContext.TenantId, id, request.NewPassword, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.password_reset", $"Reset the password for user {id}.", cancellationToken);
         return NoContent();
     }
 }

@@ -1,10 +1,13 @@
 using ERP.Api.Documents;
+using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Payroll.Application.PayrollRuns.ApprovePayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.DiscardPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRuns;
 using ERP.Modules.Payroll.Application.PayrollRuns.ReversePayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -20,11 +23,22 @@ public class PayrollRunsController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly PayslipEmailSender _payslipEmailSender;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public PayrollRunsController(IMediator mediator, PayslipEmailSender payslipEmailSender)
+    public PayrollRunsController(
+        IMediator mediator,
+        PayslipEmailSender payslipEmailSender,
+        ITenantContext tenantContext,
+        ICurrentUserContext currentUserContext,
+        ITenantActivityLogger activityLogger)
     {
         _mediator = mediator;
         _payslipEmailSender = payslipEmailSender;
+        _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpPost]
@@ -51,6 +65,8 @@ public class PayrollRunsController : ControllerBase
     {
         await _mediator.Send(new ApprovePayrollRunCommand(id), cancellationToken);
         await _payslipEmailSender.SendForRun(id, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "payroll_run.approved", $"Approved payroll run {id}.", cancellationToken);
         return NoContent();
     }
 
@@ -59,6 +75,9 @@ public class PayrollRunsController : ControllerBase
     public async Task<IActionResult> Reverse(Guid id, ReversePayrollRunRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ReversePayrollRunCommand(id, body.Reason), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "payroll_run.reversed",
+            $"Reversed payroll run {id}.{(string.IsNullOrWhiteSpace(body.Reason) ? "" : $" Reason: {body.Reason}")}", cancellationToken);
         return NoContent();
     }
 
@@ -67,6 +86,8 @@ public class PayrollRunsController : ControllerBase
     public async Task<IActionResult> Discard(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DiscardPayrollRunCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "payroll_run.discarded", $"Discarded payroll run {id}.", cancellationToken);
         return NoContent();
     }
 }
