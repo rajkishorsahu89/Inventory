@@ -19,4 +19,12 @@ public class LeadReadService : ILeadReadService
             .Select(l => new LeadDto(
                 l.Id, l.FirstName, l.LastName, l.Company, l.Email, l.Phone, l.Source.ToString(), l.Status.ToString(), l.CreatedAt))
             .ToListAsync(cancellationToken);
+
+    public Task<LeadDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.Leads
+            .AsNoTracking()
+            .Where(l => l.Id == id)
+            .Select(l => new LeadDto(
+                l.Id, l.FirstName, l.LastName, l.Company, l.Email, l.Phone, l.Source.ToString(), l.Status.ToString(), l.CreatedAt))
+            .SingleOrDefaultAsync(cancellationToken);
 }

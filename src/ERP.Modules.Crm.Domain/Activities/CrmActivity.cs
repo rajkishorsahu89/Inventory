@@ -2,13 +2,19 @@ using ERP.BuildingBlocks.Domain;
 
 namespace ERP.Modules.Crm.Domain.Activities;
 
-// A logged call/email/note/meeting against an Opportunity — the sales-rep-facing
-// "what happened" trail a pipeline needs beyond just the stage. Append-only by
-// design (no Update/Delete, same as TenantActivityLog in ERP.Platform): a log
-// entry is a record of what was done, not something to go back and edit.
+// A logged call/email/note/meeting against an Opportunity or a Lead — the
+// sales-rep-facing "what happened" trail a pipeline needs beyond just the
+// stage/status. Append-only by design (no Update/Delete, same as
+// TenantActivityLog in ERP.Platform): a log entry is a record of what was done,
+// not something to go back and edit.
+//
+// Exactly one of OpportunityId/LeadId is ever set — same "which parent" shape as
+// Contact.LeadId, just enforced here instead of left to convention, since this
+// entity actually has two possible parents rather than one optional one.
 public class CrmActivity : Entity
 {
-    public Guid OpportunityId { get; private set; }
+    public Guid? OpportunityId { get; private set; }
+    public Guid? LeadId { get; private set; }
     public ActivityType Type { get; private set; }
     public string Notes { get; private set; } = null!;
     public DateTime OccurredAt { get; private set; }
@@ -20,6 +26,12 @@ public class CrmActivity : Entity
     }
 
     public static CrmActivity Create(Guid tenantId, Guid opportunityId, ActivityType type, string notes, DateTime occurredAt)
+        => Build(tenantId, opportunityId, null, type, notes, occurredAt);
+
+    public static CrmActivity CreateForLead(Guid tenantId, Guid leadId, ActivityType type, string notes, DateTime occurredAt)
+        => Build(tenantId, null, leadId, type, notes, occurredAt);
+
+    private static CrmActivity Build(Guid tenantId, Guid? opportunityId, Guid? leadId, ActivityType type, string notes, DateTime occurredAt)
     {
         if (string.IsNullOrWhiteSpace(notes))
             throw new DomainException("Notes are required.");
@@ -29,6 +41,7 @@ public class CrmActivity : Entity
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             OpportunityId = opportunityId,
+            LeadId = leadId,
             Type = type,
             Notes = notes,
             OccurredAt = occurredAt,

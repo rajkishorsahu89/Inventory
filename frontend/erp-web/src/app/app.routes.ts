@@ -307,6 +307,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/leads/lead-form.component').then((m) => m.LeadFormComponent),
       },
       {
+        path: 'crm/leads/:id',
+        loadComponent: () => import('./modules/crm/leads/lead-detail.component').then((m) => m.LeadDetailComponent),
+      },
+      {
         path: 'crm/leads/:id/edit',
         loadComponent: () => import('./modules/crm/leads/lead-edit-form.component').then((m) => m.LeadEditFormComponent),
       },

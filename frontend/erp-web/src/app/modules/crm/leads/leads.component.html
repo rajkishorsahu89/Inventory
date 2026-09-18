@@ -32,7 +32,9 @@
         <tbody>
           @for (lead of leads(); track lead.id) {
             <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</td>
+              <td class="px-5 py-3 font-medium text-fg">
+                <a [routerLink]="['/crm/leads', lead.id]" class="hover:underline">{{ lead.firstName }} {{ lead.lastName }}</a>
+              </td>
               <td class="px-5 py-3 text-fg-muted">{{ lead.company }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ lead.email }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ lead.source }}</td>

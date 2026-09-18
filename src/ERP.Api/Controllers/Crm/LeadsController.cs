@@ -1,9 +1,14 @@
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForLead;
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.Activities.LogActivityForLead;
 using ERP.Modules.Crm.Application.Leads.ConvertLead;
 using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.DisqualifyLead;
+using ERP.Modules.Crm.Application.Leads.GetLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Leads.QualifyLead;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
+using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -29,6 +34,24 @@ public class LeadsController : ControllerBase
     [RequirePermission("Lead.View")]
     public async Task<ActionResult<IReadOnlyList<LeadDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetLeadsQuery(), cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<LeadDto>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var lead = await _mediator.Send(new GetLeadQuery(id), cancellationToken);
+        return lead is null ? NotFound() : Ok(lead);
+    }
+
+    [HttpGet("{id:guid}/activities")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<IReadOnlyList<ActivityDto>>> GetActivities(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetActivitiesForLeadQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/activities")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<ActionResult<Guid>> LogActivity(Guid id, LogLeadActivityRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new LogActivityForLeadCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
 
     [HttpPost]
     [RequirePermission("Lead.Create")]
@@ -71,3 +94,5 @@ public class LeadsController : ControllerBase
 public record ConvertLeadRequest(string OpportunityTitle, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
 
 public record UpdateLeadRequest(string FirstName, string LastName, string Company, string Email, string? Phone, LeadSource Source);
+
+public record LogLeadActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);

@@ -37,6 +37,22 @@ export interface ConvertLeadResult {
   opportunityId: string;
 }
 
+export interface LeadActivity {
+  id: string;
+  opportunityId: string | null;
+  leadId: string | null;
+  type: string;
+  notes: string;
+  occurredAt: string;
+  createdAt: string;
+}
+
+export interface LogLeadActivityRequest {
+  type: string;
+  notes: string;
+  occurredAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LeadService {
   private readonly http = inject(HttpClient);
@@ -44,6 +60,18 @@ export class LeadService {
 
   getAll(): Promise<Lead[]> {
     return firstValueFrom(this.http.get<Lead[]>(this.baseUrl));
+  }
+
+  getById(id: string): Promise<Lead> {
+    return firstValueFrom(this.http.get<Lead>(`${this.baseUrl}/${id}`));
+  }
+
+  getActivities(id: string): Promise<LeadActivity[]> {
+    return firstValueFrom(this.http.get<LeadActivity[]>(`${this.baseUrl}/${id}/activities`));
+  }
+
+  logActivity(id: string, request: LogLeadActivityRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
   }
 
   create(request: CreateLeadRequest): Promise<string> {

@@ -17,6 +17,14 @@ public class ActivityReadService : IActivityReadService
             .AsNoTracking()
             .Where(a => a.OpportunityId == opportunityId)
             .OrderByDescending(a => a.OccurredAt)
-            .Select(a => new ActivityDto(a.Id, a.OpportunityId, a.Type.ToString(), a.Notes, a.OccurredAt, a.CreatedAt))
+            .Select(a => new ActivityDto(a.Id, a.OpportunityId, a.LeadId, a.Type.ToString(), a.Notes, a.OccurredAt, a.CreatedAt))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ActivityDto>> GetForLead(Guid leadId, CancellationToken cancellationToken)
+        => await _db.Activities
+            .AsNoTracking()
+            .Where(a => a.LeadId == leadId)
+            .OrderByDescending(a => a.OccurredAt)
+            .Select(a => new ActivityDto(a.Id, a.OpportunityId, a.LeadId, a.Type.ToString(), a.Notes, a.OccurredAt, a.CreatedAt))
             .ToListAsync(cancellationToken);
 }
