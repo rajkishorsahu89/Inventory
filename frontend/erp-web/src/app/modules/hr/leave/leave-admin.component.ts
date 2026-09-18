@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
 
 type LeaveFilter = 'pending' | 'all';
+type ViewMode = 'list' | 'calendar';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -17,6 +18,32 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Rejected: 'danger',
   Cancelled: 'neutral',
 };
+
+interface CalendarDay {
+  date: Date;
+  inMonth: boolean;
+  isToday: boolean;
+  entries: LeaveRequestAdmin[];
+}
+
+function toDateOnly(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isSameDate(a: Date, b: Date): boolean {
+  return a.getTime() === b.getTime();
+}
+
+// "2026-09-18" parsed as local-calendar y/m/d, not through Date's UTC-based string
+// parsing — new Date("2026-09-18") is midnight UTC, which .getDate() can read back
+// as the previous day in a timezone behind UTC. A leave date is a pure calendar
+// date with no time-of-day meaning, so it should never round-trip through UTC.
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 @Component({
   selector: 'app-leave-admin',
@@ -35,8 +62,65 @@ export class LeaveAdminComponent implements OnInit {
 
   pendingCount = computed(() => this.requests().filter((r) => r.status === 'Pending').length);
 
+  // Independent of the list view's pending/all filter — the calendar always shows
+  // the full picture (it needs Approved leave regardless of what the list is
+  // currently filtered to), fetched once, lazily, the first time Calendar is opened.
+  viewMode = signal<ViewMode>('list');
+  readonly weekdayLabels = WEEKDAY_LABELS;
+  calendarRequests = signal<LeaveRequestAdmin[] | null>(null);
+  calendarLoading = signal(false);
+  currentMonth = signal(toDateOnly(new Date()));
+
+  monthLabel = computed(() => this.currentMonth().toLocaleString('default', { month: 'long', year: 'numeric' }));
+
+  calendarWeeks = computed<CalendarDay[][]>(() => {
+    const month = this.currentMonth();
+    const today = toDateOnly(new Date());
+    const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+    const gridStart = new Date(firstOfMonth);
+    gridStart.setDate(gridStart.getDate() - firstOfMonth.getDay());
+
+    // Only Approved/Pending leave shows on the calendar — Rejected/Cancelled
+    // requests never actually took anyone out of the office, so they'd just be
+    // noise here (the list view above is still where those are visible).
+    const relevant = (this.calendarRequests() ?? []).filter((r) => r.status === 'Approved' || r.status === 'Pending');
+
+    const days: CalendarDay[] = [];
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(gridStart);
+      date.setDate(gridStart.getDate() + i);
+      const entries = relevant.filter((r) => date >= parseDateOnly(r.startDate) && date <= parseDateOnly(r.endDate));
+      days.push({ date, inMonth: date.getMonth() === month.getMonth(), isToday: isSameDate(date, today), entries });
+    }
+
+    const weeks: CalendarDay[][] = [];
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    return weeks;
+  });
+
   async ngOnInit(): Promise<void> {
     await this.refresh();
+  }
+
+  async setViewMode(mode: ViewMode): Promise<void> {
+    this.viewMode.set(mode);
+    if (mode === 'calendar' && this.calendarRequests() === null) {
+      this.calendarLoading.set(true);
+      try {
+        this.calendarRequests.set(await this.leaveAdminService.getAll());
+      } finally {
+        this.calendarLoading.set(false);
+      }
+    }
+  }
+
+  changeMonth(delta: number): void {
+    const month = this.currentMonth();
+    this.currentMonth.set(toDateOnly(new Date(month.getFullYear(), month.getMonth() + delta, 1)));
+  }
+
+  goToCurrentMonth(): void {
+    this.currentMonth.set(toDateOnly(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   }
 
   async setFilter(filter: LeaveFilter): Promise<void> {
@@ -60,6 +144,7 @@ export class LeaveAdminComponent implements OnInit {
     try {
       await this.leaveAdminService.approve(request.id);
       this.toast.success(`Approved ${request.employeeName}'s ${request.leaveType.toLowerCase()} leave.`);
+      this.calendarRequests.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not approve this request.');
@@ -73,6 +158,7 @@ export class LeaveAdminComponent implements OnInit {
     try {
       await this.leaveAdminService.reject(request.id);
       this.toast.info(`Rejected ${request.employeeName}'s ${request.leaveType.toLowerCase()} leave.`);
+      this.calendarRequests.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not reject this request.');
