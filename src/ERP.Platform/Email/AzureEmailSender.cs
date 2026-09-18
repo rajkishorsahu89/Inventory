@@ -27,10 +27,19 @@ public class AzureEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken cancellationToken)
+    public async Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken cancellationToken, IReadOnlyList<EmailAttachment>? attachments = null)
     {
         var content = new EmailContent(subject) { Html = htmlBody };
         var message = new EmailMessage(_senderAddress, toEmail, content);
+
+        if (attachments is not null)
+        {
+            foreach (var attachment in attachments)
+            {
+                message.Attachments.Add(new Azure.Communication.Email.EmailAttachment(
+                    attachment.FileName, attachment.ContentType, BinaryData.FromBytes(attachment.Content)));
+            }
+        }
 
         try
         {

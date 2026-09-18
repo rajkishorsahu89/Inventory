@@ -1,3 +1,4 @@
+using ERP.Api.Documents;
 using ERP.Modules.Payroll.Application.PayrollRuns.ApprovePayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.DiscardPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
@@ -18,10 +19,12 @@ namespace ERP.Api.Controllers.Payroll;
 public class PayrollRunsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly PayslipEmailSender _payslipEmailSender;
 
-    public PayrollRunsController(IMediator mediator)
+    public PayrollRunsController(IMediator mediator, PayslipEmailSender payslipEmailSender)
     {
         _mediator = mediator;
+        _payslipEmailSender = payslipEmailSender;
     }
 
     [HttpPost]
@@ -47,6 +50,7 @@ public class PayrollRunsController : ControllerBase
     public async Task<IActionResult> Approve(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ApprovePayrollRunCommand(id), cancellationToken);
+        await _payslipEmailSender.SendForRun(id, cancellationToken);
         return NoContent();
     }
 
