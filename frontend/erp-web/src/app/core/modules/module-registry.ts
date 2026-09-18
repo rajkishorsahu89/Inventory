@@ -116,6 +116,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
     { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
     { routerLink: '/hr/branches', icon: 'building', label: 'Branches', requiresModule: 'HR' },
+    { routerLink: '/hr/shifts', icon: 'clock', label: 'Shifts', requiresModule: 'HR' },
     { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays', requiresModule: 'HR' },
   ],
 };

@@ -29,4 +29,7 @@ public class EmployeeRepository : IEmployeeRepository
 
     public Task<bool> AnyWithBranchId(Guid branchId, CancellationToken cancellationToken)
         => _db.Employees.AnyAsync(e => e.BranchId == branchId, cancellationToken);
+
+    public Task<bool> AnyWithShiftId(Guid shiftId, CancellationToken cancellationToken)
+        => _db.Employees.AnyAsync(e => e.ShiftId == shiftId, cancellationToken);
 }

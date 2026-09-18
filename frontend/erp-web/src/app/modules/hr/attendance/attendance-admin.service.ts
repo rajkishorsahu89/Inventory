@@ -14,6 +14,7 @@ export interface AttendanceRecordAdmin {
   checkOutAt: string | null;
   source: string;
   sessionCount: number;
+  lateByMinutes: number | null;
 }
 
 export interface AttendanceSession {

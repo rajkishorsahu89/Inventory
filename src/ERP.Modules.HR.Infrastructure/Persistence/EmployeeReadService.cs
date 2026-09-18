@@ -38,11 +38,14 @@ public class EmployeeReadService : IEmployeeReadService
            from ds in designations.DefaultIfEmpty()
            join b in _db.Branches.AsNoTracking() on e.BranchId equals b.Id into branches
            from b in branches.DefaultIfEmpty()
+           join sh in _db.Shifts.AsNoTracking() on e.ShiftId equals sh.Id into shifts
+           from sh in shifts.DefaultIfEmpty()
            select new EmployeeDto(
                e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
                e.DepartmentId, d != null ? d.Name : null,
                e.DesignationId, ds != null ? ds.Name : null,
                e.BranchId, b != null ? b.Name : null, e.ManagerId,
+               e.ShiftId, sh != null ? sh.Name : null,
                e.DateOfBirth, e.Gender != null ? e.Gender.ToString() : null,
                e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
                e.PersonalPhone, e.PersonalEmail, e.Address,

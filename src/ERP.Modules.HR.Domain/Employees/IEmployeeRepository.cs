@@ -12,4 +12,5 @@ public interface IEmployeeRepository
     Task<bool> AnyWithDepartmentId(Guid departmentId, CancellationToken cancellationToken);
     Task<bool> AnyWithDesignationId(Guid designationId, CancellationToken cancellationToken);
     Task<bool> AnyWithBranchId(Guid branchId, CancellationToken cancellationToken);
+    Task<bool> AnyWithShiftId(Guid shiftId, CancellationToken cancellationToken);
 }

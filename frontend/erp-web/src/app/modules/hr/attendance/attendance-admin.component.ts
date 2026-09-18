@@ -45,6 +45,7 @@ export class AttendanceAdminComponent implements OnInit {
   checkedInCount = computed(() => this.records().length);
   checkedOutCount = computed(() => this.records().filter((r) => r.checkOutAt).length);
   stillInCount = computed(() => this.records().filter((r) => !r.checkOutAt).length);
+  lateCount = computed(() => this.records().filter((r) => r.lateByMinutes !== null).length);
 
   expandedRecordId = signal<string | null>(null);
   sessions = signal<AttendanceSession[]>([]);
@@ -92,6 +93,7 @@ export class AttendanceAdminComponent implements OnInit {
       'Check out': r.checkOutAt ?? '',
       Source: r.source,
       Sessions: r.sessionCount,
+      'Late (min)': r.lateByMinutes ?? '',
     }));
     exportToCsv(`attendance-${this.date}.csv`, rows);
   }

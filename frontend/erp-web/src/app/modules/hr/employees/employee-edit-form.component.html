@@ -24,6 +24,9 @@
           <div class="col-span-2">
             <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="form.managerId" name="managerId" />
           </div>
+          <div class="col-span-2">
+            <app-select label="Shift" [options]="shiftOptions()" [(ngModel)]="form.shiftId" name="shiftId" />
+          </div>
           @if (departments().length === 0) {
             <p class="col-span-2 -mt-2 text-xs text-fg-muted">
               No departments yet. <a routerLink="/hr/departments/new" class="text-primary hover:underline">Add one</a>.
@@ -37,6 +40,11 @@
           @if (branches().length === 0) {
             <p class="col-span-2 -mt-2 text-xs text-fg-muted">
               No branches yet. <a routerLink="/hr/branches/new" class="text-primary hover:underline">Add one</a>.
+            </p>
+          }
+          @if (shifts().length === 0) {
+            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+              No shifts yet. <a routerLink="/hr/shifts/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
 

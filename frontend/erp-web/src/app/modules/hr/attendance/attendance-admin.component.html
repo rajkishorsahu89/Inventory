@@ -16,10 +16,11 @@
     </app-button>
   </app-page-header>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+  <div class="mb-5 grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
     <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
     <app-stat-card label="Checked out" [value]="checkedOutCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Late" [value]="lateCount()" icon="alert-circle" tone="warning" />
   </div>
 
   <app-card>
@@ -45,6 +46,9 @@
               <td class="px-5 py-3 font-medium text-fg">{{ record.employeeName }}</td>
               <td class="px-5 py-3 text-fg-muted">
                 {{ record.checkInAt | date: 'shortTime' }}
+                @if (record.lateByMinutes !== null) {
+                  <span class="ml-1.5"><app-badge tone="warning">{{ record.lateByMinutes }}m late</app-badge></span>
+                }
                 @if (record.sessionCount > 1) {
                   <button
                     type="button"

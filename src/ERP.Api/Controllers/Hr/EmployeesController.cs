@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
@@ -78,6 +79,14 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new OffboardEmployeeCommand(id), cancellationToken);
         await _activityLogger.Record(
             _tenantContext.TenantId, _currentUserContext.UserId, "employee.offboarded", $"Offboarded employee {id}.", cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/shift")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> AssignShift(Guid id, AssignShiftRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new AssignEmployeeShiftCommand(id, body.ShiftId), cancellationToken);
         return NoContent();
     }
 
@@ -199,6 +208,8 @@ public class UploadDocumentForm
 }
 
 public record LinkEmployeeUserRequest(Guid UserId);
+
+public record AssignShiftRequest(Guid? ShiftId);
 
 public record UpdateEmployeeRequest(
     string FirstName, string LastName, string Email, DateOnly DateOfJoining, Guid? DepartmentId, Guid? DesignationId, Guid? BranchId, Guid? ManagerId);

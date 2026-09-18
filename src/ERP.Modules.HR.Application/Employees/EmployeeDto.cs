@@ -14,6 +14,8 @@ public record EmployeeDto(
     Guid? BranchId,
     string? BranchName,
     Guid? ManagerId,
+    Guid? ShiftId,
+    string? ShiftName,
     DateOnly? DateOfBirth,
     string? Gender,
     string? MaritalStatus,

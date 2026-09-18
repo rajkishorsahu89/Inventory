@@ -17,6 +17,8 @@ export interface Employee {
   branchId: string | null;
   branchName: string | null;
   managerId: string | null;
+  shiftId: string | null;
+  shiftName: string | null;
   dateOfBirth: string | null;
   gender: string | null;
   maritalStatus: string | null;
@@ -158,6 +160,10 @@ export class EmployeeService {
 
   linkUser(employeeId: string, userId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${employeeId}/link-user`, { userId }));
+  }
+
+  assignShift(employeeId: string, shiftId: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${employeeId}/shift`, { shiftId }));
   }
 
   updatePersonalDetails(id: string, request: UpdatePersonalDetailsRequest): Promise<void> {

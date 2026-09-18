@@ -22,6 +22,15 @@ public class Employee : Entity
     // department/title/reporting-line structure modelled on day one.
     public Guid? ManagerId { get; private set; }
 
+    // Which defined work schedule (Shifts/Shift.cs) this employee is expected to
+    // follow — used by AttendanceReadService to flag a late check-in. Deliberately
+    // not threaded through Create/Update like the other org fields above: assigning
+    // a shift is a separate concern from editing an employee's core record, set via
+    // its own AssignShift mutator (same "one small focused mutator" shape as
+    // LinkUser below), so this doesn't cascade into EmployeeJobHistory or
+    // HireApplicationCommandHandler.
+    public Guid? ShiftId { get; private set; }
+
     // Links this record to the platform User who can log in as this employee for
     // Employee Self Service (§9 Phase 1 / ESS). Null until an admin links an
     // account — an Employee can exist in HR before the person ever logs in.
@@ -166,6 +175,11 @@ public class Employee : Entity
 
         Status = EmployeeStatus.Offboarded;
         Raise(new EmployeeOffboardedEvent(TenantId, Id, UserId));
+    }
+
+    public void AssignShift(Guid? shiftId)
+    {
+        ShiftId = shiftId;
     }
 
     public void LinkUser(Guid userId)

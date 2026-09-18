@@ -205,4 +205,26 @@ public class EmployeeTests
         Assert.Null(employee.BankIfscCode);
         Assert.Null(employee.BankAccountHolderName);
     }
+
+    [Fact]
+    public void AssignShift_SetsShiftId()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var shiftId = Guid.NewGuid();
+
+        employee.AssignShift(shiftId);
+
+        Assert.Equal(shiftId, employee.ShiftId);
+    }
+
+    [Fact]
+    public void AssignShift_WithNull_ClearsShiftId()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        employee.AssignShift(Guid.NewGuid());
+
+        employee.AssignShift(null);
+
+        Assert.Null(employee.ShiftId);
+    }
 }

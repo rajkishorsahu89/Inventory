@@ -11,6 +11,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../branches/branch.service';
 import { Department, DepartmentService } from '../departments/department.service';
 import { Designation, DesignationService } from '../designations/designation.service';
+import { Shift, ShiftService } from '../shifts/shift.service';
 import { Employee, EmployeeService } from './employee.service';
 
 @Component({
@@ -24,6 +25,7 @@ export class EmployeeEditFormComponent implements OnInit {
   private readonly departmentService = inject(DepartmentService);
   private readonly designationService = inject(DesignationService);
   private readonly branchService = inject(BranchService);
+  private readonly shiftService = inject(ShiftService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -36,12 +38,13 @@ export class EmployeeEditFormComponent implements OnInit {
   departments = signal<Department[]>([]);
   designations = signal<Designation[]>([]);
   branches = signal<Branch[]>([]);
+  shifts = signal<Shift[]>([]);
   loading = signal(true);
   saving = signal(false);
   error = signal('');
 
   form = {
-    firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '',
+    firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '', shiftId: '',
     dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '', state: '',
     emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', pan: '',
     bankAccountNumber: '', bankIfscCode: '', bankAccountHolderName: '',
@@ -100,18 +103,25 @@ export class EmployeeEditFormComponent implements OnInit {
     ...this.branches().map((b) => ({ value: b.id, label: b.name })),
   ]);
 
+  shiftOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No shift' },
+    ...this.shifts().map((s) => ({ value: s.id, label: `${s.name} (${s.startTime.slice(0, 5)}–${s.endTime.slice(0, 5)})` })),
+  ]);
+
   async ngOnInit(): Promise<void> {
-    const [employee, employees, departments, designations, branches] = await Promise.all([
+    const [employee, employees, departments, designations, branches, shifts] = await Promise.all([
       this.employeeService.getById(this.employeeId),
       this.employeeService.getAll(),
       this.departmentService.getAll(),
       this.designationService.getAll(),
       this.branchService.getAll(),
+      this.shiftService.getAll(),
     ]);
     this.employees.set(employees);
     this.departments.set(departments);
     this.designations.set(designations);
     this.branches.set(branches);
+    this.shifts.set(shifts);
     this.form = {
       firstName: employee.firstName,
       lastName: employee.lastName,
@@ -121,6 +131,7 @@ export class EmployeeEditFormComponent implements OnInit {
       designationId: employee.designationId ?? '',
       branchId: employee.branchId ?? '',
       managerId: employee.managerId ?? '',
+      shiftId: employee.shiftId ?? '',
       dateOfBirth: employee.dateOfBirth ?? '',
       gender: employee.gender ?? '',
       maritalStatus: employee.maritalStatus ?? '',
@@ -155,6 +166,7 @@ export class EmployeeEditFormComponent implements OnInit {
         branchId: this.form.branchId || null,
         managerId: this.form.managerId || null,
       });
+      await this.employeeService.assignShift(this.employeeId, this.form.shiftId || null);
       await this.employeeService.updatePersonalDetails(this.employeeId, {
         dateOfBirth: this.form.dateOfBirth || null,
         gender: this.form.gender || null,

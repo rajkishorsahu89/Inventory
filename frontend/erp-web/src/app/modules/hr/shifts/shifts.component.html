@@ -1,0 +1,98 @@
+<div class="max-w-4xl">
+  <app-page-header
+    title="Shifts"
+    subtitle="Define work schedules employees can be assigned to."
+    [badge]="shifts().length > 0 ? shifts().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    <app-button routerLink="/hr/shifts/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add shift
+    </app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (shifts().length === 0) {
+      <app-empty-state icon="clock" title="No shifts yet" description="Add a shift so employees can be assigned to it.">
+        <app-button routerLink="/hr/shifts/new">Add shift</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+            <th class="px-5 py-3 font-medium">Start</th>
+            <th class="px-5 py-3 font-medium">End</th>
+            <th class="px-5 py-3 font-medium">Grace (min)</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (shift of shifts(); track shift.id) {
+            <tr class="border-b border-border last:border-0">
+              @if (editingId() === shift.id) {
+                <td class="px-5 py-2.5" colspan="5">
+                  <div class="flex flex-wrap items-end gap-2">
+                    <div class="min-w-[10rem] flex-1">
+                      <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
+                    </div>
+                    <div class="w-32">
+                      <app-input label="Start" type="time" [(ngModel)]="editingForm.startTime" name="editingStartTime" />
+                    </div>
+                    <div class="w-32">
+                      <app-input label="End" type="time" [(ngModel)]="editingForm.endTime" name="editingEndTime" />
+                    </div>
+                    <div class="w-24">
+                      <app-input label="Grace" type="number" [(ngModel)]="editingForm.graceMinutes" name="editingGraceMinutes" />
+                    </div>
+                    <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+                    <app-button
+                      [loading]="saving()"
+                      [disabled]="!editingForm.name.trim() || !editingForm.startTime || !editingForm.endTime"
+                      (click)="saveEdit(shift)"
+                    >
+                      Save
+                    </app-button>
+                  </div>
+                </td>
+              } @else {
+                <td class="px-5 py-3 font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="clock" [size]="3.5" />
+                    </span>
+                    {{ shift.name }}
+                  </span>
+                </td>
+                <td class="px-5 py-3 text-fg-muted">{{ shift.startTime.slice(0, 5) }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ shift.endTime.slice(0, 5) }}</td>
+                <td class="px-5 py-3 text-fg-muted">{{ shift.graceMinutes }}</td>
+                <td class="px-5 py-3 text-right">
+                  <button
+                    type="button"
+                    (click)="startEdit(shift)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="deletingId() === shift.id"
+                    (click)="remove(shift)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    aria-label="Delete"
+                  >
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>
