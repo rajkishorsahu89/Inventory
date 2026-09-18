@@ -26,4 +26,7 @@ public record EmployeeDto(
     string? EmergencyContactPhone,
     string? NationalId,
     string? Pan,
-    string? State);
+    string? State,
+    string? BankAccountNumber,
+    string? BankIfscCode,
+    string? BankAccountHolderName);

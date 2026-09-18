@@ -16,4 +16,7 @@ public record UpdateEmployeePersonalDetailsCommand(
     string? EmergencyContactPhone,
     string? NationalId,
     string? Pan,
-    string? State) : IRequest;
+    string? State,
+    string? BankAccountNumber,
+    string? BankIfscCode,
+    string? BankAccountHolderName) : IRequest;

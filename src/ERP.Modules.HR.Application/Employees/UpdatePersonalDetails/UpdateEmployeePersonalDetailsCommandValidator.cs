@@ -22,6 +22,9 @@ public class UpdateEmployeePersonalDetailsCommandValidator : AbstractValidator<U
         RuleFor(x => x.EmergencyContactPhone).MaximumLength(30);
         RuleFor(x => x.NationalId).MaximumLength(100);
         RuleFor(x => x.Pan).Must(Pan.IsValid).WithMessage("PAN must be in the format AAAAA9999A.");
+        RuleFor(x => x.BankAccountNumber).MaximumLength(30);
+        RuleFor(x => x.BankIfscCode).Must(Ifsc.IsValid).WithMessage("IFSC code must be in the format AAAA0999999.");
+        RuleFor(x => x.BankAccountHolderName).MaximumLength(200);
     }
 
     private static bool BeAValidEnum<TEnum>(string? value) where TEnum : struct, Enum

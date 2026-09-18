@@ -141,7 +141,8 @@ public class EmployeeTests
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
             "+91-9000000000", "asha.personal@example.com", "221B Baker Street",
-            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka");
+            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka",
+            "000123456789", "hdfc0000123", "Asha Rao");
 
         Assert.Equal(new DateOnly(1995, 4, 12), employee.DateOfBirth);
         Assert.Equal(Gender.Female, employee.Gender);
@@ -151,6 +152,9 @@ public class EmployeeTests
         Assert.Equal("NID-123", employee.NationalId);
         Assert.Equal("ABCDE1234F", employee.Pan);
         Assert.Equal("Karnataka", employee.State);
+        Assert.Equal("000123456789", employee.BankAccountNumber);
+        Assert.Equal("HDFC0000123", employee.BankIfscCode);
+        Assert.Equal("Asha Rao", employee.BankAccountHolderName);
     }
 
     [Fact]
@@ -158,7 +162,7 @@ public class EmployeeTests
     {
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
-        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "abcde1234f", null);
+        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "abcde1234f", null, null, null, null);
 
         Assert.Equal("ABCDE1234F", employee.Pan);
     }
@@ -169,7 +173,16 @@ public class EmployeeTests
         var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
-            employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "not-a-pan", null));
+            employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "not-a-pan", null, null, null, null));
+    }
+
+    [Fact]
+    public void UpdatePersonalDetails_WithMalformedIfsc_ThrowsDomainException()
+    {
+        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+
+        Assert.Throws<DomainException>(() =>
+            employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null, null, null, "not-an-ifsc", null));
     }
 
     [Fact]
@@ -179,13 +192,17 @@ public class EmployeeTests
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
             "+91-9000000000", "asha.personal@example.com", "221B Baker Street",
-            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka");
+            "Raj Rao", "Father", "+91-9000000001", "NID-123", "ABCDE1234F", "Karnataka",
+            "000123456789", "HDFC0000123", "Asha Rao");
 
-        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null, null);
+        employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         Assert.Null(employee.DateOfBirth);
         Assert.Null(employee.Gender);
         Assert.Null(employee.NationalId);
         Assert.Null(employee.State);
+        Assert.Null(employee.BankAccountNumber);
+        Assert.Null(employee.BankIfscCode);
+        Assert.Null(employee.BankAccountHolderName);
     }
 }

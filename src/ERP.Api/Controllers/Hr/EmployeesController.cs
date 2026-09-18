@@ -98,7 +98,8 @@ public class EmployeesController : ControllerBase
                 id, body.DateOfBirth, body.Gender, body.MaritalStatus, body.BloodGroup,
                 body.PersonalPhone, body.PersonalEmail, body.Address,
                 body.EmergencyContactName, body.EmergencyContactRelationship, body.EmergencyContactPhone,
-                body.NationalId, body.Pan, body.State),
+                body.NationalId, body.Pan, body.State,
+                body.BankAccountNumber, body.BankIfscCode, body.BankAccountHolderName),
             cancellationToken);
         return NoContent();
     }
@@ -215,7 +216,10 @@ public record UpdatePersonalDetailsRequest(
     string? EmergencyContactPhone,
     string? NationalId,
     string? Pan,
-    string? State);
+    string? State,
+    string? BankAccountNumber,
+    string? BankIfscCode,
+    string? BankAccountHolderName);
 
 public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);
 

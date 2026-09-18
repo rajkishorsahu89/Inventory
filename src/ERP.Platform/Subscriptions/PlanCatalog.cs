@@ -29,6 +29,7 @@ public static class PlanCatalog
                 "BiometricDevice.View", "BiometricDevice.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View",
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
+                "SalaryBankFile.Export",
                 "Loan.Approve", "Loan.View", "ESS.RequestLoan",
                 "Reimbursement.Approve", "Reimbursement.View", "ESS.SubmitClaim",
                 "Bonus.Manage", "Bonus.View",

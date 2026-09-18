@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -6,6 +6,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../tax-slabs/tax-slab.service';
 import { ComplianceExportService } from './compliance-export.service';
 
@@ -37,8 +38,9 @@ function currentPeriod() {
   imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
   templateUrl: './compliance-exports.component.html',
 })
-export class ComplianceExportsComponent {
+export class ComplianceExportsComponent implements OnInit {
   private readonly complianceExportService = inject(ComplianceExportService);
+  private readonly payrollRunService = inject(PayrollRunService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];
@@ -61,6 +63,39 @@ export class ComplianceExportsComponent {
   esiReturnFinancialYearStartYear = String(this.currentFy);
   esiReturnHalf = '1';
   downloadingEsiReturn = signal(false);
+
+  completedRuns = signal<PayrollRunSummary[]>([]);
+  selectedPayrollRunId = '';
+  downloadingSalaryBankFile = signal(false);
+
+  get completedRunOptions(): SelectOption[] {
+    return this.completedRuns().map((r) => ({
+      value: r.id,
+      label: `${this.monthName(r.payPeriodMonth)} ${r.payPeriodYear} — ${r.employeeCount} employee${r.employeeCount === 1 ? '' : 's'}`,
+    }));
+  }
+
+  async ngOnInit(): Promise<void> {
+    const runs = await this.payrollRunService.getAll();
+    this.completedRuns.set(runs.filter((r) => r.status === 'Completed'));
+    this.selectedPayrollRunId = this.completedRuns()[0]?.id ?? '';
+  }
+
+  async downloadSalaryBankFile(): Promise<void> {
+    if (!this.selectedPayrollRunId) return;
+
+    this.downloadingSalaryBankFile.set(true);
+    try {
+      const run = this.completedRuns().find((r) => r.id === this.selectedPayrollRunId);
+      const fileName = run ? `Salary-Bank-File-${run.payPeriodYear}-${String(run.payPeriodMonth).padStart(2, '0')}.csv` : 'Salary-Bank-File.csv';
+      await this.complianceExportService.downloadSalaryBankFile(this.selectedPayrollRunId, fileName);
+      this.toast.success('Salary bank file generated.');
+    } catch {
+      this.toast.error('Could not generate the salary bank file for that run.');
+    } finally {
+      this.downloadingSalaryBankFile.set(false);
+    }
+  }
 
   async downloadForm24Q(): Promise<void> {
     this.downloadingForm24Q.set(true);

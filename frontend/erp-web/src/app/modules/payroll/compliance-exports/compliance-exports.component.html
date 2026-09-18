@@ -22,6 +22,29 @@
 
   <app-card class="mt-6">
     <div class="p-5">
+      <h2 class="mb-1 text-sm font-semibold text-fg">Salary Bank File</h2>
+      <p class="mb-4 text-xs text-fg-muted">
+        A generic NEFT/RTGS transfer batch (employee name, account number, IFSC, amount) for one completed payroll
+        run — reshape into your bank's specific bulk-upload format before submitting. Employees with no bank details
+        on file get blank account/IFSC columns.
+      </p>
+
+      @if (completedRunOptions.length === 0) {
+        <p class="text-sm text-fg-muted">No completed payroll runs yet.</p>
+      } @else {
+        <app-select label="Payroll run" [options]="completedRunOptions" [(ngModel)]="selectedPayrollRunId" name="salaryBankFileRunId" />
+
+        <div class="mt-4">
+          <app-button [loading]="downloadingSalaryBankFile()" [disabled]="!selectedPayrollRunId" (click)="downloadSalaryBankFile()">
+            Download Salary Bank File
+          </app-button>
+        </div>
+      }
+    </div>
+  </app-card>
+
+  <app-card class="mt-6">
+    <div class="p-5">
       <h2 class="mb-1 text-sm font-semibold text-fg">PF ECR — Monthly EPFO Return</h2>
       <p class="mb-4 text-xs text-fg-muted">
         Structurally correct, not EPFO-portal-validated — a CA/compliance review is required before filing. Includes

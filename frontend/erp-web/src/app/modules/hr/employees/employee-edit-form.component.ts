@@ -44,6 +44,7 @@ export class EmployeeEditFormComponent implements OnInit {
     firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '',
     dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '', state: '',
     emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', pan: '',
+    bankAccountNumber: '', bankIfscCode: '', bankAccountHolderName: '',
   };
 
   // Drives Professional Tax slab matching (ProfessionalTaxSlabsController) — a
@@ -133,6 +134,9 @@ export class EmployeeEditFormComponent implements OnInit {
       emergencyContactPhone: employee.emergencyContactPhone ?? '',
       nationalId: employee.nationalId ?? '',
       pan: employee.pan ?? '',
+      bankAccountNumber: employee.bankAccountNumber ?? '',
+      bankIfscCode: employee.bankIfscCode ?? '',
+      bankAccountHolderName: employee.bankAccountHolderName ?? '',
     };
     this.loading.set(false);
   }
@@ -165,6 +169,9 @@ export class EmployeeEditFormComponent implements OnInit {
         nationalId: this.form.nationalId || null,
         pan: this.form.pan || null,
         state: this.form.state || null,
+        bankAccountNumber: this.form.bankAccountNumber || null,
+        bankIfscCode: this.form.bankIfscCode || null,
+        bankAccountHolderName: this.form.bankAccountHolderName || null,
       });
       this.toast.success('Employee updated.');
       await this.router.navigate(['/hr/employees', this.employeeId]);

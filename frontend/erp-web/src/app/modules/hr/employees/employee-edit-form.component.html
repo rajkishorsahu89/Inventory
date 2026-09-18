@@ -69,6 +69,15 @@
 
           <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
           <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
+
+          <p class="col-span-2 -mb-1 mt-2 text-sm font-semibold text-fg">Bank details</p>
+          <div class="col-span-2 border-t border-border"></div>
+
+          <app-input label="Account number" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber" />
+          <app-input label="IFSC code" [(ngModel)]="form.bankIfscCode" name="bankIfscCode" placeholder="AAAA0999999" />
+          <div class="col-span-2">
+            <app-input label="Account holder name" [(ngModel)]="form.bankAccountHolderName" name="bankAccountHolderName" placeholder="Defaults to the employee's name if left blank" />
+          </div>
         </div>
 
         @if (error()) {

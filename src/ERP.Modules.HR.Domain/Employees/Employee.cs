@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Domain;
+using IfscValidator = ERP.BuildingBlocks.Compliance.Ifsc;
 using PanValidator = ERP.BuildingBlocks.Compliance.Pan;
 
 namespace ERP.Modules.HR.Domain.Employees;
@@ -54,6 +55,16 @@ public class Employee : Entity
     // slab matches" rather than a validation error. Null until set (no PT deducted
     // until then — ProfessionalTaxCalculationService's zero-safe default).
     public string? State { get; private set; }
+
+    // For the salary bank transfer file (SalaryBankFileBuilder) — all three null
+    // until set, same "not required on day one" treatment as the rest of personal
+    // details. AccountHolderName is deliberately separate from FirstName/LastName:
+    // a bank account is sometimes held in a slightly different name (middle name
+    // included, a maiden name, etc.) and the transfer file must match the bank's
+    // records exactly, not this system's.
+    public string? BankAccountNumber { get; private set; }
+    public string? BankIfscCode { get; private set; }
+    public string? BankAccountHolderName { get; private set; }
 
     private Employee()
     {
@@ -120,10 +131,15 @@ public class Employee : Entity
         string? emergencyContactPhone,
         string? nationalId,
         string? pan,
-        string? state)
+        string? state,
+        string? bankAccountNumber,
+        string? bankIfscCode,
+        string? bankAccountHolderName)
     {
         if (!PanValidator.IsValid(pan))
             throw new DomainException("PAN must be in the format AAAAA9999A.");
+        if (!IfscValidator.IsValid(bankIfscCode))
+            throw new DomainException("IFSC code must be in the format AAAA0999999.");
 
         DateOfBirth = dateOfBirth;
         Gender = gender;
@@ -138,6 +154,9 @@ public class Employee : Entity
         NationalId = nationalId;
         this.Pan = string.IsNullOrWhiteSpace(pan) ? null : PanValidator.Normalize(pan);
         State = state;
+        BankAccountNumber = bankAccountNumber;
+        BankIfscCode = string.IsNullOrWhiteSpace(bankIfscCode) ? null : IfscValidator.Normalize(bankIfscCode);
+        BankAccountHolderName = bankAccountHolderName;
     }
 
     public void Offboard()

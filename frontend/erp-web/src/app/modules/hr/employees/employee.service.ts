@@ -30,6 +30,9 @@ export interface Employee {
   nationalId: string | null;
   pan: string | null;
   state: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankAccountHolderName: string | null;
 }
 
 export interface UpdatePersonalDetailsRequest {
@@ -46,6 +49,9 @@ export interface UpdatePersonalDetailsRequest {
   nationalId: string | null;
   pan: string | null;
   state: string | null;
+  bankAccountNumber: string | null;
+  bankIfscCode: string | null;
+  bankAccountHolderName: string | null;
 }
 
 export interface EmployeeJobHistoryEntry {

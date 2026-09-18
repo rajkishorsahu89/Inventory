@@ -11,6 +11,7 @@ export class ComplianceExportService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/compliance-exports`;
   private readonly benefitsBaseUrl = `${API_BASE_URL}/api/benefits/compliance-exports`;
+  private readonly payrollBaseUrl = `${API_BASE_URL}/api/payroll/compliance-exports`;
 
   async downloadForm16(employeeId: string, financialYearStartYear: number, fileName: string): Promise<void> {
     const blob = await firstValueFrom(
@@ -39,6 +40,15 @@ export class ComplianceExportService {
   async downloadEsiReturn(financialYearStartYear: number, half: number, fileName: string): Promise<void> {
     const blob = await firstValueFrom(
       this.http.get(`${this.benefitsBaseUrl}/esi-return/fy/${financialYearStartYear}/half/${half}`, { responseType: 'blob' }),
+    );
+    this.triggerDownload(blob, fileName);
+  }
+
+  // Gated by SalaryBankFile.Export, a PAYROLL-module endpoint — scoped to one
+  // Completed payroll run, not a month/year period like the exports above.
+  async downloadSalaryBankFile(payrollRunId: string, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.payrollBaseUrl}/salary-bank-file/run/${payrollRunId}`, { responseType: 'blob' }),
     );
     this.triggerDownload(blob, fileName);
   }
