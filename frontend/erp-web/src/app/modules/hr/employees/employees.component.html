@@ -4,6 +4,10 @@
       <app-icon name="sitemap" [size]="3.5" />
       Org chart
     </app-button>
+    <app-button variant="secondary" (click)="exportCsv()" [disabled]="filteredEmployees().length === 0">
+      <app-icon name="download" [size]="3.5" />
+      Export CSV
+    </app-button>
     <app-button routerLink="/hr/employees/new">
       <app-icon name="plus" [size]="3.5" />
       Add employee

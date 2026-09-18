@@ -10,6 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { AttendanceAdminService, AttendanceRecordAdmin, AttendanceSession } from './attendance-admin.service';
 
 function today(): string {
@@ -81,5 +82,17 @@ export class AttendanceAdminComponent implements OnInit {
     } finally {
       this.sessionsLoading.set(false);
     }
+  }
+
+  exportCsv(): void {
+    const rows = this.records().map((r) => ({
+      Employee: r.employeeName,
+      Date: r.date,
+      'Check in': r.checkInAt,
+      'Check out': r.checkOutAt ?? '',
+      Source: r.source,
+      Sessions: r.sessionCount,
+    }));
+    exportToCsv(`attendance-${this.date}.csv`, rows);
   }
 }

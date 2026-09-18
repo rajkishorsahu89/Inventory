@@ -6,6 +6,10 @@
       (ngModelChange)="onDateChange()"
       class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
     />
+    <app-button variant="secondary" (click)="exportCsv()" [disabled]="records().length === 0">
+      <app-icon name="download" [size]="3.5" />
+      Export CSV
+    </app-button>
     <app-button routerLink="/hr/attendance/new">
       <app-icon name="plus" [size]="3.5" />
       Add manual entry

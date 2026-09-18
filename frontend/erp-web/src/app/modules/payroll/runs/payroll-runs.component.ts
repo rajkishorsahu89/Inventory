@@ -8,6 +8,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { PayrollRunService, PayrollRunSummary } from './payroll-run.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -81,5 +82,16 @@ export class PayrollRunsComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  exportCsv(): void {
+    const rows = this.filteredRuns().map((r) => ({
+      Period: `${this.monthName(r.payPeriodMonth)} ${r.payPeriodYear}`,
+      Status: r.status,
+      'Run date': r.runDate,
+      'Employee count': r.employeeCount,
+      'Total net pay': r.totalNetPay,
+    }));
+    exportToCsv(`payroll-runs-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 }

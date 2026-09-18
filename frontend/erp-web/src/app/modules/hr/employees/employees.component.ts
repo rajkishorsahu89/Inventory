@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { Employee, EmployeeService } from './employee.service';
 
 type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
@@ -83,6 +84,20 @@ export class EmployeesComponent implements OnInit {
 
   setStatusFilter(status: StatusFilter): void {
     this.statusFilter.set(status);
+  }
+
+  exportCsv(): void {
+    const rows = this.filteredEmployees().map((e) => ({
+      'First name': e.firstName,
+      'Last name': e.lastName,
+      Email: e.email,
+      Status: e.status,
+      'Date of joining': e.dateOfJoining,
+      Department: e.departmentName ?? '',
+      Designation: e.designationName ?? '',
+      Branch: e.branchName ?? '',
+    }));
+    exportToCsv(`employees-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
   initials(employee: Employee): string {
