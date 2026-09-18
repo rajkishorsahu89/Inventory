@@ -1,5 +1,10 @@
 <div class="max-w-3xl">
-  <app-page-header title="Branches" subtitle="Manage the office locations employees are assigned to.">
+  <app-page-header
+    title="Branches"
+    subtitle="Manage the office locations employees are assigned to."
+    [badge]="branches().length > 0 ? branches().length + ' total' : ''"
+    badgeTone="neutral"
+  >
     <app-button routerLink="/hr/branches/new">
       <app-icon name="plus" [size]="3.5" />
       Add branch
@@ -35,7 +40,14 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">{{ branch.name }}</td>
+                <td class="px-5 py-3 font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                      <app-icon name="building" [size]="3.5" />
+                    </span>
+                    {{ branch.name }}
+                  </span>
+                </td>
                 <td class="px-5 py-3 text-right">
                   <button
                     type="button"

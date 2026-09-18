@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BadgeComponent } from './badge.component';
+import { BadgeComponent, BadgeTone } from './badge.component';
 import { IconComponent } from './icon.component';
 
 export interface Breadcrumb {
@@ -19,4 +19,8 @@ export class PageHeaderComponent {
   title = input.required<string>();
   subtitle = input('');
   badge = input('');
+  // Defaults to 'warning' — every existing caller relies on that today (e.g. the
+  // biometric device form's "Not saved" badge) — so a plain informational badge
+  // (a count, say) needs to opt into a different tone explicitly.
+  badgeTone = input<BadgeTone>('warning');
 }

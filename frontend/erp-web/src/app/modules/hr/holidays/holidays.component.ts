@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -31,6 +31,24 @@ export class HolidaysComponent implements OnInit {
   editingName = '';
   saving = signal(false);
   deletingId = signal<string | null>(null);
+
+  private readonly todayIso = new Date().toISOString().slice(0, 10);
+
+  // Sorted client-side rather than assumed from the API, so the "next holiday"
+  // summary and the past/upcoming split below are correct regardless of insertion
+  // order.
+  sortedHolidays = computed(() => [...this.holidays()].sort((a, b) => a.date.localeCompare(b.date)));
+
+  nextHoliday = computed(() => this.sortedHolidays().find((h) => h.date >= this.todayIso) ?? null);
+
+  daysUntil(dateIso: string): number {
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    return Math.round((new Date(dateIso).getTime() - new Date(this.todayIso).getTime()) / oneDayMs);
+  }
+
+  isPast(dateIso: string): boolean {
+    return dateIso < this.todayIso;
+  }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);

@@ -1,6 +1,14 @@
 <div class="max-w-4xl">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Biometric Devices" subtitle="Connect attendance scanners so punches flow straight into HR attendance." />
 
+  @if (!loading() && devices().length > 0) {
+    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total devices" [value]="totalCount()" icon="shield-check" tone="primary" />
+      <app-stat-card label="Enabled" [value]="enabledCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Stale" [value]="staleCount()" icon="alert-circle" tone="warning" />
+    </div>
+  }
+
   @if (revealedToken(); as revealed) {
     <app-card class="mb-6 border-primary/30">
       <div class="p-5">

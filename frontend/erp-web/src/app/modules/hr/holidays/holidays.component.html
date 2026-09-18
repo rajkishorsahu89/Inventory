@@ -1,10 +1,28 @@
 <div class="max-w-3xl">
-  <app-page-header title="Holidays" subtitle="Non-working days, excluded from leave day counting along with weekends.">
+  <app-page-header
+    title="Holidays"
+    subtitle="Non-working days, excluded from leave day counting along with weekends."
+    [badge]="holidays().length > 0 ? holidays().length + ' total' : ''"
+    badgeTone="neutral"
+  >
     <app-button routerLink="/hr/holidays/new">
       <app-icon name="plus" [size]="3.5" />
       Add holiday
     </app-button>
   </app-page-header>
+
+  @if (nextHoliday(); as next) {
+    <div class="mb-5 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary-bg px-5 py-3.5">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+        <app-icon name="calendar" [size]="4.5" />
+      </span>
+      <p class="text-sm text-fg">
+        <span class="font-semibold">Next: {{ next.name }}</span>
+        · {{ next.date | date: 'fullDate' }}
+        · {{ daysUntil(next.date) === 0 ? 'today' : daysUntil(next.date) === 1 ? 'tomorrow' : 'in ' + daysUntil(next.date) + ' days' }}
+      </p>
+    </div>
+  }
 
   <app-card>
     @if (loading()) {
@@ -23,8 +41,8 @@
           </tr>
         </thead>
         <tbody>
-          @for (holiday of holidays(); track holiday.id) {
-            <tr class="border-b border-border last:border-0">
+          @for (holiday of sortedHolidays(); track holiday.id) {
+            <tr class="border-b border-border last:border-0" [class.opacity-60]="isPast(holiday.date)">
               @if (editingId() === holiday.id) {
                 <td class="px-5 py-2.5" colspan="3">
                   <div class="flex items-center gap-2">
@@ -39,7 +57,20 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">{{ holiday.date | date: 'fullDate' }}</td>
+                <td class="px-5 py-3 font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span
+                      class="flex size-7 shrink-0 items-center justify-center rounded-lg"
+                      [class.bg-primary-bg]="!isPast(holiday.date)"
+                      [class.text-primary]="!isPast(holiday.date)"
+                      [class.bg-surface-hover]="isPast(holiday.date)"
+                      [class.text-fg-subtle]="isPast(holiday.date)"
+                    >
+                      <app-icon name="calendar" [size]="3.5" />
+                    </span>
+                    {{ holiday.date | date: 'fullDate' }}
+                  </span>
+                </td>
                 <td class="px-5 py-3 text-fg-muted">{{ holiday.name }}</td>
                 <td class="px-5 py-3 text-right">
                   <button

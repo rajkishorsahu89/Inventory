@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../../hr/branches/branch.service';
 import { BiometricDevice, BiometricDeviceProvider, BiometricDeviceService } from './biometric-device.service';
@@ -28,7 +29,10 @@ export const PROVIDERS: { value: BiometricDeviceProvider; label: string }[] = [
 @Component({
   selector: 'app-biometric-devices',
   standalone: true,
-  imports: [DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent,
+  ],
   templateUrl: './biometric-devices.component.html',
 })
 export class BiometricDevicesComponent implements OnInit {
@@ -47,6 +51,10 @@ export class BiometricDevicesComponent implements OnInit {
   regeneratingId = signal<string | null>(null);
   syncingId = signal<string | null>(null);
   revealedToken = signal<{ deviceId: string; rawToken: string } | null>(null);
+
+  totalCount = computed(() => this.devices().length);
+  enabledCount = computed(() => this.devices().filter((d) => d.isEnabled).length);
+  staleCount = computed(() => this.devices().filter((d) => d.isEnabled && d.isStale).length);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
