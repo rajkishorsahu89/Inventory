@@ -24,6 +24,27 @@ public class JobApplicationReadService : IJobApplicationReadService
         => await Project(_db.JobApplications.AsNoTracking().Where(a => a.CandidateId == candidateId).OrderByDescending(a => a.AppliedAt))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ApplicationSourceSummaryDto>> GetSourceSummary(CancellationToken cancellationToken)
+    {
+        // EF Core can't translate a GroupBy projected straight into the DTO's
+        // constructor (a conditional Count alongside a plain Count in the same
+        // Select isn't translatable) — group into a plain anonymous shape SQL can
+        // express, materialize, then map to the DTO client-side.
+        var rows = await _db.JobApplications
+            .AsNoTracking()
+            .GroupBy(a => a.Source)
+            .Select(g => new
+            {
+                Source = g.Key,
+                Total = g.Count(),
+                Hired = g.Count(a => a.Stage == JobApplicationStage.Hired)
+            })
+            .OrderByDescending(s => s.Total)
+            .ToListAsync(cancellationToken);
+
+        return rows.Select(r => new ApplicationSourceSummaryDto(r.Source.ToString(), r.Total, r.Hired)).ToList();
+    }
+
     private IQueryable<JobApplicationDto> Project(IQueryable<JobApplication> source)
         => from a in source
            join j in _db.JobPostings.AsNoTracking() on a.JobPostingId equals j.Id
@@ -36,6 +57,8 @@ public class JobApplicationReadService : IJobApplicationReadService
                c.FirstName + " " + c.LastName,
                c.Email,
                a.Stage.ToString(),
+               a.Source.ToString(),
+               a.SourceDetail,
                a.Notes,
                a.RejectedReason,
                a.HiredEmployeeId,

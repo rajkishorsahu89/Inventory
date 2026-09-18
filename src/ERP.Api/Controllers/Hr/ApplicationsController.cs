@@ -72,6 +72,15 @@ public class ApplicationsController : ControllerBase
     [RequirePermission("Recruitment.Manage")]
     public async Task<ActionResult<Guid>> Hire(Guid id, HireRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new HireApplicationCommand(id, body.DateOfJoining, body.BranchId, body.ManagerId), cancellationToken));
+
+    // Org-wide across every posting — which channels actually produce hires,
+    // not a single posting's pipeline. Placed here rather than under
+    // JobPostingsController for the same "not scoped to one posting" reason
+    // this whole controller is flat by application id.
+    [HttpGet("source-summary")]
+    [RequirePermission("Recruitment.View")]
+    public async Task<ActionResult<IReadOnlyList<ApplicationSourceSummaryDto>>> GetSourceSummary(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetApplicationSourceSummaryQuery(), cancellationToken));
 }
 
 public record AdvanceStageRequest(string Stage, string? Notes);

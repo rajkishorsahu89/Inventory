@@ -30,10 +30,14 @@
       </div>
 
       @if (addingToPipeline()) {
-        <div class="flex items-end gap-3 border-b border-border p-5">
-          <app-select label="Candidate" [options]="candidateOptions()" [(ngModel)]="selectedCandidateId" name="selectedCandidateId" class="flex-1" />
-          <app-button variant="secondary" (click)="addingToPipeline.set(false)">Cancel</app-button>
-          <app-button [loading]="savingAddToPipeline()" [disabled]="!selectedCandidateId" (click)="addToPipeline()">Add</app-button>
+        <div class="grid grid-cols-3 gap-3 border-b border-border p-5">
+          <app-select label="Candidate" [options]="candidateOptions()" [(ngModel)]="selectedCandidateId" name="selectedCandidateId" class="col-span-3 sm:col-span-1" />
+          <app-select label="Source" [options]="sourceOptions" [(ngModel)]="selectedSource" name="selectedSource" />
+          <app-input label="Source detail (optional)" [(ngModel)]="selectedSourceDetail" name="selectedSourceDetail" placeholder="Referrer name, board name, ..." />
+          <div class="col-span-3 flex justify-end gap-2">
+            <app-button variant="secondary" (click)="addingToPipeline.set(false)">Cancel</app-button>
+            <app-button [loading]="savingAddToPipeline()" [disabled]="!selectedCandidateId" (click)="addToPipeline()">Add</app-button>
+          </div>
         </div>
       }
 
@@ -50,7 +54,10 @@
               <div class="mb-2 flex items-center justify-between">
                 <div>
                   <p class="text-sm font-medium text-fg">{{ application.candidateName }}</p>
-                  <p class="text-xs text-fg-muted">{{ application.candidateEmail }} · Applied {{ application.appliedAt | date: 'mediumDate' }}</p>
+                  <p class="text-xs text-fg-muted">
+                    {{ application.candidateEmail }} · Applied {{ application.appliedAt | date: 'mediumDate' }}
+                    · {{ sourceLabel(application.source) }}{{ application.sourceDetail ? ' (' + application.sourceDetail + ')' : '' }}
+                  </p>
                 </div>
                 <app-badge [tone]="stageTone(application.stage)">{{ application.stage }}</app-badge>
               </div>

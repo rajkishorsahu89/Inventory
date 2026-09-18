@@ -6,6 +6,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
+import { ApplicationSourceSummary, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { AttendanceSummary, ReportsService } from './reports.service';
 
@@ -14,6 +15,15 @@ interface MonthlyBar {
   value: number;
   pct: number;
 }
+
+const SOURCE_LABELS: Record<string, string> = {
+  CareerSite: 'Career site',
+  Referral: 'Referral',
+  JobBoard: 'Job board',
+  Agency: 'Agency',
+  SocialMedia: 'Social media',
+  Other: 'Other',
+};
 
 @Component({
   selector: 'app-reports',
@@ -25,11 +35,13 @@ export class ReportsComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly reportsService = inject(ReportsService);
+  private readonly recruitmentService = inject(RecruitmentService);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
   payrollRuns = signal<PayrollRunSummary[]>([]);
   attendanceSummary = signal<AttendanceSummary | null>(null);
+  sourceSummary = signal<ApplicationSourceSummary[]>([]);
 
   totalEmployees = computed(() => this.employees().length);
   activeEmployees = computed(() => this.employees().filter((e) => e.status === 'Active').length);
@@ -68,16 +80,26 @@ export class ReportsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const now = new Date();
-    const [employees, payrollRuns, attendanceSummary] = await Promise.allSettled([
+    const [employees, payrollRuns, attendanceSummary, sourceSummary] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.payrollRunService.getAll(),
       this.reportsService.getAttendanceSummary(now.getFullYear(), now.getMonth() + 1),
+      this.recruitmentService.getSourceSummary(),
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
     if (payrollRuns.status === 'fulfilled') this.payrollRuns.set(payrollRuns.value);
     if (attendanceSummary.status === 'fulfilled') this.attendanceSummary.set(attendanceSummary.value);
+    if (sourceSummary.status === 'fulfilled') this.sourceSummary.set(sourceSummary.value);
     this.loading.set(false);
+  }
+
+  sourceLabel(source: string): string {
+    return SOURCE_LABELS[source] ?? source;
+  }
+
+  hireRate(summary: ApplicationSourceSummary): number {
+    return summary.totalApplications === 0 ? 0 : Math.round((summary.hiredCount / summary.totalApplications) * 100);
   }
 
   private lastNMonths(n: number): { key: string; label: string }[] {

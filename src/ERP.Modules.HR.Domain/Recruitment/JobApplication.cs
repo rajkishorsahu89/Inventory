@@ -15,6 +15,15 @@ public class JobApplication : Entity
     public Guid JobPostingId { get; private set; }
     public Guid CandidateId { get; private set; }
     public JobApplicationStage Stage { get; private set; }
+
+    // Set once at Create — how this specific application came in, not an
+    // attribute of the candidate as a whole (the same person could come in via a
+    // referral for one posting and a job board for another). Immutable after
+    // creation; there's no "recategorize the source" action, since it's a record
+    // of what actually happened, not a mutable classification.
+    public ApplicationSource Source { get; private set; }
+    public string? SourceDetail { get; private set; }
+
     public string? Notes { get; private set; }
     public string? RejectedReason { get; private set; }
     public Guid? HiredEmployeeId { get; private set; }
@@ -26,7 +35,8 @@ public class JobApplication : Entity
         // EF Core
     }
 
-    public static JobApplication Create(Guid tenantId, Guid jobPostingId, Guid candidateId)
+    public static JobApplication Create(
+        Guid tenantId, Guid jobPostingId, Guid candidateId, ApplicationSource source = ApplicationSource.Other, string? sourceDetail = null)
     {
         var now = DateTimeOffset.UtcNow;
         return new JobApplication
@@ -36,6 +46,8 @@ public class JobApplication : Entity
             JobPostingId = jobPostingId,
             CandidateId = candidateId,
             Stage = JobApplicationStage.Applied,
+            Source = source,
+            SourceDetail = sourceDetail,
             AppliedAt = now,
             StageUpdatedAt = now
         };

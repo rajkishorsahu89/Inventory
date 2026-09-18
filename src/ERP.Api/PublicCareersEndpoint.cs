@@ -130,7 +130,7 @@ public static class PublicCareersEndpoint
                 candidate.AttachResume(storageKey, resume.FileName);
             }
 
-            var application = JobApplication.Create(organisationId, jobPostingId, candidate.Id);
+            var application = JobApplication.Create(organisationId, jobPostingId, candidate.Id, ApplicationSource.CareerSite);
             hrDb.JobApplications.Add(application);
 
             await hrDb.SaveChangesAsync(cancellationToken);

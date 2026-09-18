@@ -29,6 +29,24 @@ const STAGE_TONES: Record<string, BadgeTone> = {
   Rejected: 'danger',
 };
 
+const SOURCE_OPTIONS: SelectOption[] = [
+  { value: 'CareerSite', label: 'Career site' },
+  { value: 'Referral', label: 'Referral' },
+  { value: 'JobBoard', label: 'Job board' },
+  { value: 'Agency', label: 'Agency' },
+  { value: 'SocialMedia', label: 'Social media' },
+  { value: 'Other', label: 'Other' },
+];
+
+const SOURCE_LABELS: Record<string, string> = {
+  CareerSite: 'Career site',
+  Referral: 'Referral',
+  JobBoard: 'Job board',
+  Agency: 'Agency',
+  SocialMedia: 'Social media',
+  Other: 'Other',
+};
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -63,6 +81,9 @@ export class JobPostingDetailComponent implements OnInit {
   addingToPipeline = signal(false);
   savingAddToPipeline = signal(false);
   selectedCandidateId = '';
+  selectedSource = 'CareerSite';
+  selectedSourceDetail = '';
+  readonly sourceOptions = SOURCE_OPTIONS;
 
   advancingId = signal<string | null>(null);
   rejectingId = signal<string | null>(null);
@@ -171,9 +192,13 @@ export class JobPostingDetailComponent implements OnInit {
 
     this.savingAddToPipeline.set(true);
     try {
-      await this.recruitmentService.addToPipeline(this.postingId, this.selectedCandidateId);
+      await this.recruitmentService.addToPipeline(
+        this.postingId, this.selectedCandidateId, this.selectedSource, this.selectedSourceDetail.trim() || null,
+      );
       await this.refreshApplications();
       this.selectedCandidateId = '';
+      this.selectedSource = 'CareerSite';
+      this.selectedSourceDetail = '';
       this.addingToPipeline.set(false);
       this.toast.success('Candidate added to the pipeline.');
     } catch {
@@ -181,6 +206,10 @@ export class JobPostingDetailComponent implements OnInit {
     } finally {
       this.savingAddToPipeline.set(false);
     }
+  }
+
+  sourceLabel(source: string): string {
+    return SOURCE_LABELS[source] ?? source;
   }
 
   async advance(application: JobApplication): Promise<void> {

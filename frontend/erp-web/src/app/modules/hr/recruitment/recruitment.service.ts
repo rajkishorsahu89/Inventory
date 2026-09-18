@@ -53,6 +53,8 @@ export interface JobApplication {
   candidateName: string;
   candidateEmail: string;
   stage: string;
+  source: string;
+  sourceDetail: string | null;
   notes: string | null;
   rejectedReason: string | null;
   hiredEmployeeId: string | null;
@@ -64,6 +66,12 @@ export interface HireRequest {
   dateOfJoining: string;
   branchId: string | null;
   managerId: string | null;
+}
+
+export interface ApplicationSourceSummary {
+  source: string;
+  totalApplications: number;
+  hiredCount: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -97,8 +105,14 @@ export class RecruitmentService {
     return firstValueFrom(this.http.get<JobApplication[]>(`${this.postingsUrl}/${jobPostingId}/applications`));
   }
 
-  addToPipeline(jobPostingId: string, candidateId: string): Promise<string> {
-    return firstValueFrom(this.http.post<string>(`${this.postingsUrl}/${jobPostingId}/applications`, { candidateId }));
+  addToPipeline(jobPostingId: string, candidateId: string, source: string | null, sourceDetail: string | null): Promise<string> {
+    return firstValueFrom(
+      this.http.post<string>(`${this.postingsUrl}/${jobPostingId}/applications`, { candidateId, source, sourceDetail }),
+    );
+  }
+
+  getSourceSummary(): Promise<ApplicationSourceSummary[]> {
+    return firstValueFrom(this.http.get<ApplicationSourceSummary[]>(`${this.applicationsUrl}/source-summary`));
   }
 
   getCandidates(): Promise<Candidate[]> {

@@ -36,7 +36,8 @@ public class CreateJobApplicationCommandHandler : IRequestHandler<CreateJobAppli
         if (await _applicationRepository.ExistsForCandidateAndPosting(request.CandidateId, request.JobPostingId, cancellationToken))
             throw new DomainException("This candidate is already in the pipeline for this job posting.");
 
-        var application = JobApplication.Create(_tenantContext.TenantId, request.JobPostingId, request.CandidateId);
+        var source = request.Source is null ? ApplicationSource.Other : Enum.Parse<ApplicationSource>(request.Source);
+        var application = JobApplication.Create(_tenantContext.TenantId, request.JobPostingId, request.CandidateId, source, request.SourceDetail);
 
         await _applicationRepository.Add(application, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

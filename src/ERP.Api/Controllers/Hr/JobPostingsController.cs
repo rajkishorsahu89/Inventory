@@ -72,10 +72,10 @@ public class JobPostingsController : ControllerBase
     [HttpPost("{id:guid}/applications")]
     [RequirePermission("Recruitment.Manage")]
     public async Task<ActionResult<Guid>> AddToPipeline(Guid id, AddToPipelineRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new CreateJobApplicationCommand(id, body.CandidateId), cancellationToken));
+        => Ok(await _mediator.Send(new CreateJobApplicationCommand(id, body.CandidateId, body.Source, body.SourceDetail), cancellationToken));
 }
 
 public record UpdateJobPostingRequest(
     string Title, Guid? DepartmentId, Guid? DesignationId, string? Description, string EmploymentType, int PositionsCount);
 
-public record AddToPipelineRequest(Guid CandidateId);
+public record AddToPipelineRequest(Guid CandidateId, string? Source, string? SourceDetail);

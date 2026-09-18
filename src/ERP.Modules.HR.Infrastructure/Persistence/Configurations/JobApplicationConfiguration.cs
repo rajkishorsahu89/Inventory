@@ -11,6 +11,8 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.ToTable("JobApplication");
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Stage).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.Source).HasConversion<string>().HasMaxLength(20);
+        builder.Property(a => a.SourceDetail).HasMaxLength(200);
         builder.Property(a => a.Notes).HasMaxLength(2000);
         builder.Property(a => a.RejectedReason).HasMaxLength(500);
 

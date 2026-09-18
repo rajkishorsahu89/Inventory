@@ -52,6 +52,36 @@
       </app-card>
     </div>
 
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Recruitment sources</h2>
+      <app-card>
+        @if (sourceSummary().length === 0) {
+          <app-empty-state icon="briefcase" title="No applications yet" description="Source breakdown will appear here once candidates start applying." />
+        } @else {
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+                <th class="px-5 py-3 font-medium">Source</th>
+                <th class="px-5 py-3 font-medium">Applications</th>
+                <th class="px-5 py-3 font-medium">Hired</th>
+                <th class="px-5 py-3 font-medium">Hire rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (summary of sourceSummary(); track summary.source) {
+                <tr class="border-b border-border last:border-0">
+                  <td class="px-5 py-3 font-medium text-fg">{{ sourceLabel(summary.source) }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ summary.totalApplications }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ summary.hiredCount }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ hireRate(summary) }}%</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+
     <div>
       <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this month</h2>
       @if (attendanceSummary(); as summary) {

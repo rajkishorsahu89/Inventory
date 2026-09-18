@@ -8,6 +8,8 @@ public record JobApplicationDto(
     string CandidateName,
     string CandidateEmail,
     string Stage,
+    string Source,
+    string? SourceDetail,
     string? Notes,
     string? RejectedReason,
     Guid? HiredEmployeeId,
