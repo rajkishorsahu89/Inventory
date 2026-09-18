@@ -125,6 +125,95 @@
           </div>
         </app-card>
 
+        @if (employee.status === 'Offboarded') {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-fg">
+                  Offboarding
+                  @if (offboardingTasks().length > 0) {
+                    <span class="ml-1.5 font-normal text-fg-muted">{{ offboardingCompletedCount() }} of {{ offboardingTasks().length }} done</span>
+                  }
+                </h2>
+                @if (!addingOffboardingTask()) {
+                  <app-button variant="secondary" (click)="addingOffboardingTask.set(true)">Add task</app-button>
+                }
+              </div>
+
+              @if (addingOffboardingTask()) {
+                <div class="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-border p-4">
+                  <app-input label="Title" [required]="true" [(ngModel)]="offboardingTaskForm.title" name="offboardingTaskTitle" class="col-span-2" />
+                  <label class="block">
+                    <span class="mb-1.5 block text-sm font-medium text-fg">Category</span>
+                    <select
+                      [(ngModel)]="offboardingTaskForm.category"
+                      name="offboardingTaskCategory"
+                      class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:bg-surface"
+                    >
+                      @for (option of offboardingCategoryOptions; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <app-input label="Due date" type="date" [(ngModel)]="offboardingTaskForm.dueDate" name="offboardingTaskDueDate" />
+                  <div class="col-span-2 flex justify-end gap-2">
+                    <app-button variant="secondary" (click)="addingOffboardingTask.set(false)">Cancel</app-button>
+                    <app-button [loading]="savingOffboardingTask()" [disabled]="!offboardingTaskForm.title.trim()" (click)="addOffboardingTask()">
+                      Save
+                    </app-button>
+                  </div>
+                </div>
+              }
+
+              @if (offboardingTasks().length === 0) {
+                <app-empty-state icon="check-circle" title="No offboarding tasks" description="Add a checklist item to track this exit." />
+              } @else {
+                <div class="space-y-2">
+                  @for (task of offboardingTasks(); track task.id) {
+                    <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
+                      <div class="flex items-center gap-3">
+                        <button
+                          type="button"
+                          [disabled]="togglingOffboardingTaskId() === task.id"
+                          (click)="toggleOffboardingTask(task)"
+                          class="flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 disabled:opacity-50"
+                          [class.border-success]="task.status === 'Completed'"
+                          [class.bg-success]="task.status === 'Completed'"
+                          [class.text-white]="task.status === 'Completed'"
+                          [class.border-border-strong]="task.status !== 'Completed'"
+                          [class.text-transparent]="task.status !== 'Completed'"
+                          [attr.aria-label]="task.status === 'Completed' ? 'Mark as pending' : 'Mark as done'"
+                        >
+                          <app-icon name="check" [size]="3.5" />
+                        </button>
+                        <div>
+                          <p class="text-sm font-medium text-fg" [class.line-through]="task.status === 'Completed'" [class.text-fg-muted]="task.status === 'Completed'">
+                            {{ task.title }}
+                          </p>
+                          <p class="text-xs text-fg-muted">
+                            {{ task.category | humanizeStatus }}
+                            @if (task.dueDate) { · Due {{ task.dueDate | date: 'mediumDate' }} }
+                            @if (task.completedAt) { · Completed {{ task.completedAt | date: 'mediumDate' }} }
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        [disabled]="deletingOffboardingTaskId() === task.id"
+                        (click)="deleteOffboardingTask(task)"
+                        class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                        aria-label="Delete"
+                      >
+                        <app-icon name="trash" [size]="4" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent attendance</h2>

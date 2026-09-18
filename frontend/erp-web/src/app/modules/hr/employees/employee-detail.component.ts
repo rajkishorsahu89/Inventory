@@ -27,6 +27,7 @@ import {
   EmployeeDocumentEntry,
   EmployeeJobHistoryEntry,
   EmployeeService,
+  OffboardingTaskEntry,
   OnboardingTaskEntry,
   PriorEmploymentEntry,
 } from './employee.service';
@@ -44,6 +45,14 @@ const ONBOARDING_CATEGORY_OPTIONS = [
   { value: 'AccountSetup', label: 'Account setup' },
   { value: 'Equipment', label: 'Equipment' },
   { value: 'Training', label: 'Training' },
+  { value: 'Other', label: 'Other' },
+];
+
+const OFFBOARDING_CATEGORY_OPTIONS = [
+  { value: 'AssetReturn', label: 'Asset return' },
+  { value: 'AccessRevocation', label: 'Access revocation' },
+  { value: 'FinalSettlement', label: 'Final settlement' },
+  { value: 'Documentation', label: 'Documentation' },
   { value: 'Other', label: 'Other' },
 ];
 
@@ -151,8 +160,18 @@ export class EmployeeDetailComponent implements OnInit {
 
   onboardingCompletedCount = computed(() => this.onboardingTasks().filter((t) => t.status === 'Completed').length);
 
+  readonly offboardingCategoryOptions = OFFBOARDING_CATEGORY_OPTIONS;
+  offboardingTasks = signal<OffboardingTaskEntry[]>([]);
+  addingOffboardingTask = signal(false);
+  savingOffboardingTask = signal(false);
+  offboardingTaskForm = { title: '', category: 'Other', dueDate: '' };
+  togglingOffboardingTaskId = signal<string | null>(null);
+  deletingOffboardingTaskId = signal<string | null>(null);
+
+  offboardingCompletedCount = computed(() => this.offboardingTasks().filter((t) => t.status === 'Completed').length);
+
   async ngOnInit(): Promise<void> {
-    const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks] =
+    const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks] =
       await Promise.all([
         this.employeeService.getById(this.employeeId),
         this.attendanceAdminService.getForEmployee(this.employeeId),
@@ -165,6 +184,7 @@ export class EmployeeDetailComponent implements OnInit {
         this.employeeService.getPriorEmployment(this.employeeId),
         this.employeeService.getDocuments(this.employeeId),
         this.employeeService.getOnboardingTasks(this.employeeId),
+        this.employeeService.getOffboardingTasks(this.employeeId),
       ]);
 
     this.employee.set(employee);
@@ -178,6 +198,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.priorEmployment.set(priorEmployment);
     this.documents.set(documents);
     this.onboardingTasks.set(onboardingTasks);
+    this.offboardingTasks.set(offboardingTasks);
 
     if (employee.managerId) {
       this.manager.set(await this.employeeService.getById(employee.managerId));
@@ -215,6 +236,7 @@ export class EmployeeDetailComponent implements OnInit {
       await this.employeeService.offboard(employee.id);
       this.toast.success(`${employee.firstName} ${employee.lastName} has been offboarded.`);
       this.employee.set({ ...employee, status: 'Offboarded' });
+      this.offboardingTasks.set(await this.employeeService.getOffboardingTasks(this.employeeId));
     } catch {
       this.toast.error('Could not offboard this employee.');
     } finally {
@@ -311,6 +333,55 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not delete that task.');
     } finally {
       this.deletingTaskId.set(null);
+    }
+  }
+
+  async addOffboardingTask(): Promise<void> {
+    if (!this.offboardingTaskForm.title.trim()) return;
+
+    this.savingOffboardingTask.set(true);
+    try {
+      await this.employeeService.createOffboardingTask(this.employeeId, {
+        title: this.offboardingTaskForm.title.trim(),
+        category: this.offboardingTaskForm.category,
+        dueDate: this.offboardingTaskForm.dueDate || null,
+      });
+      this.offboardingTasks.set(await this.employeeService.getOffboardingTasks(this.employeeId));
+      this.offboardingTaskForm = { title: '', category: 'Other', dueDate: '' };
+      this.addingOffboardingTask.set(false);
+      this.toast.success('Offboarding task added.');
+    } catch {
+      this.toast.error('Could not add that task.');
+    } finally {
+      this.savingOffboardingTask.set(false);
+    }
+  }
+
+  async toggleOffboardingTask(task: OffboardingTaskEntry): Promise<void> {
+    this.togglingOffboardingTaskId.set(task.id);
+    try {
+      if (task.status === 'Completed') {
+        await this.employeeService.reopenOffboardingTask(this.employeeId, task.id);
+      } else {
+        await this.employeeService.completeOffboardingTask(this.employeeId, task.id);
+      }
+      this.offboardingTasks.set(await this.employeeService.getOffboardingTasks(this.employeeId));
+    } catch {
+      this.toast.error('Could not update that task.');
+    } finally {
+      this.togglingOffboardingTaskId.set(null);
+    }
+  }
+
+  async deleteOffboardingTask(task: OffboardingTaskEntry): Promise<void> {
+    this.deletingOffboardingTaskId.set(task.id);
+    try {
+      await this.employeeService.deleteOffboardingTask(this.employeeId, task.id);
+      this.offboardingTasks.update((list) => list.filter((t) => t.id !== task.id));
+    } catch {
+      this.toast.error('Could not delete that task.');
+    } finally {
+      this.deletingOffboardingTaskId.set(null);
     }
   }
 

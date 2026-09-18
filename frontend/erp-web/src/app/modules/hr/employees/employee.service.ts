@@ -111,6 +111,23 @@ export interface CreateOnboardingTaskRequest {
   dueDate: string | null;
 }
 
+export interface OffboardingTaskEntry {
+  id: string;
+  employeeId: string;
+  title: string;
+  category: string;
+  status: string;
+  dueDate: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface CreateOffboardingTaskRequest {
+  title: string;
+  category: string;
+  dueDate: string | null;
+}
+
 export interface CreateEmployeeRequest {
   firstName: string;
   lastName: string;
@@ -245,5 +262,25 @@ export class EmployeeService {
 
   deleteOnboardingTask(id: string, taskId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/onboarding-tasks/${taskId}`));
+  }
+
+  getOffboardingTasks(id: string): Promise<OffboardingTaskEntry[]> {
+    return firstValueFrom(this.http.get<OffboardingTaskEntry[]>(`${this.baseUrl}/${id}/offboarding-tasks`));
+  }
+
+  createOffboardingTask(id: string, request: CreateOffboardingTaskRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/offboarding-tasks`, request));
+  }
+
+  completeOffboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/offboarding-tasks/${taskId}/complete`, {}));
+  }
+
+  reopenOffboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/offboarding-tasks/${taskId}/reopen`, {}));
+  }
+
+  deleteOffboardingTask(id: string, taskId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/offboarding-tasks/${taskId}`));
   }
 }

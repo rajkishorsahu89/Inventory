@@ -11,6 +11,7 @@ using ERP.Modules.HR.Application.Employees.OffboardEmployee;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
 using ERP.Modules.HR.Application.Employees.UpdatePersonalDetails;
+using ERP.Modules.HR.Application.Offboarding;
 using ERP.Modules.HR.Application.Onboarding;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
@@ -217,6 +218,40 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new DeleteOnboardingTaskCommand(id, taskId), cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("{id:guid}/offboarding-tasks")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<OffboardingTaskDto>>> GetOffboardingTasks(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetOffboardingTasksQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/offboarding-tasks")]
+    [RequirePermission("Employee.Update")]
+    public async Task<ActionResult<Guid>> CreateOffboardingTask(Guid id, CreateOffboardingTaskRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new CreateOffboardingTaskCommand(id, body.Title, body.Category, body.DueDate), cancellationToken));
+
+    [HttpPost("{id:guid}/offboarding-tasks/{taskId:guid}/complete")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> CompleteOffboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CompleteOffboardingTaskCommand(id, taskId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/offboarding-tasks/{taskId:guid}/reopen")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> ReopenOffboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ReopenOffboardingTaskCommand(id, taskId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/offboarding-tasks/{taskId:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> DeleteOffboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteOffboardingTaskCommand(id, taskId), cancellationToken);
+        return NoContent();
+    }
 }
 
 public class UploadDocumentForm
@@ -258,3 +293,5 @@ public record UpdatePersonalDetailsRequest(
 public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);
 
 public record CreateOnboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
+
+public record CreateOffboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
