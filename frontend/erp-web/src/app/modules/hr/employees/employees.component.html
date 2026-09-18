@@ -8,11 +8,33 @@
       <app-icon name="download" [size]="3.5" />
       Export CSV
     </app-button>
+    <label
+      class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:bg-surface-hover"
+      [class.pointer-events-none]="importing()"
+      [class.opacity-50]="importing()"
+    >
+      <app-icon name="paperclip" [size]="3.5" />
+      {{ importing() ? 'Importing…' : 'Import CSV' }}
+      <input type="file" class="hidden" [disabled]="importing()" (change)="onCsvSelected($event)" accept=".csv" />
+    </label>
     <app-button routerLink="/hr/employees/new">
       <app-icon name="plus" [size]="3.5" />
       Add employee
     </app-button>
   </app-page-header>
+
+  @if (importErrors().length > 0) {
+    <app-card class="mb-5 border-warning/30">
+      <div class="p-4">
+        <p class="mb-2 text-sm font-semibold text-fg">{{ importErrors().length }} row(s) skipped</p>
+        <ul class="space-y-1 text-xs text-fg-muted">
+          @for (error of importErrors(); track error.rowNumber) {
+            <li>Row {{ error.rowNumber }} ({{ error.email || 'no email' }}): {{ error.message }}</li>
+          }
+        </ul>
+      </div>
+    </app-card>
+  }
 
   <div class="mb-5 grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Total" [value]="totalCount()" icon="users" tone="primary" />

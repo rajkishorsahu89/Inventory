@@ -122,6 +122,18 @@ export interface CreateEmployeeRequest {
   managerId: string | null;
 }
 
+export interface ImportRowError {
+  rowNumber: number;
+  email: string;
+  message: string;
+}
+
+export interface ImportEmployeesResult {
+  totalRows: number;
+  successCount: number;
+  errors: ImportRowError[];
+}
+
 export interface UpdateEmployeeRequest {
   firstName: string;
   lastName: string;
@@ -148,6 +160,12 @@ export class EmployeeService {
 
   create(request: CreateEmployeeRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  importCsv(file: File): Promise<ImportEmployeesResult> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<ImportEmployeesResult>(`${this.baseUrl}/import`, form));
   }
 
   update(id: string, request: UpdateEmployeeRequest): Promise<void> {

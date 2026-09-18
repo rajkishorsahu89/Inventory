@@ -12,7 +12,8 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../../shared/utils/csv-export';
-import { Employee, EmployeeService } from './employee.service';
+import { ToastService } from '../../../core/toast/toast.service';
+import { Employee, EmployeeService, ImportRowError } from './employee.service';
 
 type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
 
@@ -37,11 +38,15 @@ type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
 export class EmployeesComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   employees = signal<Employee[]>([]);
   loading = signal(true);
   linkingId = signal<string | null>(null);
   linkMessage = signal('');
+
+  importing = signal(false);
+  importErrors = signal<ImportRowError[]>([]);
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');
@@ -98,6 +103,33 @@ export class EmployeesComponent implements OnInit {
       Branch: e.branchName ?? '',
     }));
     exportToCsv(`employees-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
+  async onCsvSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.importing.set(true);
+    this.importErrors.set([]);
+    try {
+      const result = await this.employeeService.importCsv(file);
+      this.importErrors.set(result.errors);
+      if (result.successCount > 0) {
+        this.toast.success(`Imported ${result.successCount} of ${result.totalRows} employees.`);
+        await this.refresh();
+      }
+      if (result.errors.length > 0 && result.successCount === 0) {
+        this.toast.error(`Could not import any rows — see the details below.`);
+      } else if (result.errors.length > 0) {
+        this.toast.info(`${result.errors.length} row(s) were skipped — see the details below.`);
+      }
+    } catch {
+      this.toast.error('Could not import this file — check it is a valid CSV.');
+    } finally {
+      this.importing.set(false);
+      input.value = '';
+    }
   }
 
   initials(employee: Employee): string {

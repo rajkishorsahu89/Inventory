@@ -1,6 +1,7 @@
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
+using ERP.Modules.HR.Application.Employees.ImportEmployees;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
@@ -53,6 +54,23 @@ public class EmployeesController : ControllerBase
     [RequirePermission("Employee.View")]
     public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetEmployeesQuery(), cancellationToken));
+
+    // Bulk creation via CSV — reuses Employee.Create (the same permission a
+    // single manual "Add employee" needs), since importing 200 rows is the same
+    // action as adding one, just more of it.
+    [HttpPost("import")]
+    [RequirePermission("Employee.Create")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<ActionResult<ImportEmployeesResult>> Import([FromForm] ImportEmployeesForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+
+        using var reader = new StreamReader(form.File.OpenReadStream());
+        var content = await reader.ReadToEndAsync(cancellationToken);
+        var result = await _mediator.Send(new ImportEmployeesCommand(content), cancellationToken);
+        return Ok(result);
+    }
 
     [HttpGet("{id:guid}")]
     [RequirePermission("Employee.View")]
@@ -205,6 +223,11 @@ public class UploadDocumentForm
 {
     public IFormFile? File { get; set; }
     public string Category { get; set; } = "Other";
+}
+
+public class ImportEmployeesForm
+{
+    public IFormFile? File { get; set; }
 }
 
 public record LinkEmployeeUserRequest(Guid UserId);
