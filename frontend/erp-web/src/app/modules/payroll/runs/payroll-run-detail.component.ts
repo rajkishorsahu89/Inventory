@@ -1,4 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -7,8 +8,10 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Loan, LoanService } from '../loans/loan.service';
 import { PayslipService } from '../payslips/payslip.service';
 import { PayrollItem, PayrollRunDetail, PayrollRunService } from './payroll-run.service';
@@ -37,11 +40,14 @@ export class PayrollRunDetailComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly payslipService = inject(PayslipService);
   private readonly loanService = inject(LoanService);
+  private readonly usersService = inject(UsersService);
+  protected readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
   run = signal<PayrollRunDetail | null>(null);
   employees = signal<Employee[]>([]);
   loansById = signal<Record<string, Loan>>({});
+  usersById = signal<Record<string, OrgUser>>({});
   loading = signal(true);
   approving = signal(false);
   reversing = signal(false);
@@ -65,6 +71,29 @@ export class PayrollRunDetailComponent implements OnInit {
     } catch {
       this.loansById.set({});
     }
+
+    // Same best-effort shape — GET /api/users needs User.Manage, which a
+    // Payroll.Approve holder doesn't necessarily also have. Without it, "run by"
+    // and "approved by" just fall back to a raw id instead of breaking the page.
+    try {
+      const users = await this.usersService.getAll();
+      this.usersById.set(Object.fromEntries(users.map((u) => [u.id, u])));
+    } catch {
+      this.usersById.set({});
+    }
+  }
+
+  userName(userId: string | null): string {
+    if (!userId) return '—';
+    const user = this.usersById()[userId];
+    return user ? `${user.firstName} ${user.lastName}` : userId;
+  }
+
+  // The domain rejects this too (Complete throws if approvedByUserId ==
+  // RunByUserId) — this is purely to disable the button and explain why up
+  // front, rather than let the obvious attempt round-trip to a 400.
+  isOwnRun(run: PayrollRunDetail): boolean {
+    return run.runByUserId === this.auth.userId();
   }
 
   private async load(id: string): Promise<void> {
@@ -103,11 +132,18 @@ export class PayrollRunDetailComponent implements OnInit {
       await this.payrollRunService.approve(run.id);
       this.toast.success('Payroll run approved.');
       await this.load(run.id);
-    } catch {
-      this.toast.error('Could not approve this payroll run.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not approve this payroll run.');
     } finally {
       this.approving.set(false);
     }
+  }
+
+  private extractErrorMessage(err: unknown): string | null {
+    if (err instanceof HttpErrorResponse && typeof err.error?.error === 'string') {
+      return err.error.error;
+    }
+    return null;
   }
 
   async confirmReverse(): Promise<void> {

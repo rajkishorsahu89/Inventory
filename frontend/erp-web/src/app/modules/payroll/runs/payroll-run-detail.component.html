@@ -17,15 +17,21 @@
             <app-badge tone="primary">Off-cycle</app-badge>
           }
         </h1>
-        <p class="mt-1 text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }}</p>
+        <p class="mt-1 text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
+        @if (run.approvedByUserId) {
+          <p class="mt-1 text-sm text-fg-muted">Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
+        }
         @if (run.reason) {
           <p class="mt-1 text-sm text-fg-muted">Reason: {{ run.reason }}</p>
+        }
+        @if (run.status === 'Draft' && isOwnRun(run)) {
+          <p class="mt-1 text-xs text-warning">Payroll must be approved by someone other than whoever ran it.</p>
         }
       </div>
       <div class="flex items-center gap-3">
         <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
         @if (run.status === 'Draft') {
-          <app-button [loading]="approving()" (click)="approve()">Approve</app-button>
+          <app-button [loading]="approving()" [disabled]="isOwnRun(run)" (click)="approve()">Approve</app-button>
         }
         @if (run.status === 'Draft' && !showDiscardConfirm()) {
           <app-button variant="secondary" (click)="showDiscardConfirm.set(true)">Discard</app-button>

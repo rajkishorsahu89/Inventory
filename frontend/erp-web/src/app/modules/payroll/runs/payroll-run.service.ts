@@ -42,6 +42,9 @@ export interface PayrollRunDetail {
   runType: string;
   reason: string | null;
   runDate: string;
+  runByUserId: string;
+  approvedByUserId: string | null;
+  approvedAt: string | null;
   items: PayrollItem[];
 }
 

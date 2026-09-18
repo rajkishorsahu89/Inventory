@@ -6,6 +6,9 @@ namespace ERP.Modules.Payroll.Domain.Tests;
 
 public class PayrollRunTests
 {
+    private static readonly Guid RunBy = Guid.NewGuid();
+    private static readonly Guid ApprovedBy = Guid.NewGuid();
+
     private static PayrollItemInput Input(Guid employeeId) => new()
     {
         EmployeeId = employeeId,
@@ -22,22 +25,23 @@ public class PayrollRunTests
     [Fact]
     public void Start_CreatesDraftRun()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         Assert.Equal(PayrollRunStatus.Draft, run.Status);
         Assert.Empty(run.Items);
+        Assert.Equal(RunBy, run.RunByUserId);
     }
 
     [Fact]
     public void Start_WithInvalidMonth_ThrowsDomainException()
     {
-        Assert.Throws<DomainException>(() => PayrollRun.Start(Guid.NewGuid(), 13, 2026));
+        Assert.Throws<DomainException>(() => PayrollRun.Start(Guid.NewGuid(), RunBy, 13, 2026));
     }
 
     [Fact]
     public void Start_DefaultsToRegularRun()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         Assert.Equal(PayrollRunType.Regular, run.RunType);
         Assert.Null(run.Reason);
@@ -46,7 +50,7 @@ public class PayrollRunTests
     [Fact]
     public void Start_OffCycleWithReason_Succeeds()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.OffCycle, "Final settlement");
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026, PayrollRunType.OffCycle, "Final settlement");
 
         Assert.Equal(PayrollRunType.OffCycle, run.RunType);
         Assert.Equal("Final settlement", run.Reason);
@@ -55,13 +59,13 @@ public class PayrollRunTests
     [Fact]
     public void Start_OffCycleWithoutReason_ThrowsDomainException()
     {
-        Assert.Throws<DomainException>(() => PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.OffCycle));
+        Assert.Throws<DomainException>(() => PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026, PayrollRunType.OffCycle));
     }
 
     [Fact]
     public void AddItem_ComputesNetPayCorrectly()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         var employeeId = Guid.NewGuid();
 
         run.AddItem(Input(employeeId));
@@ -74,7 +78,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_WhenDeductionsExceedGross_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         Assert.Throws<DomainException>(() =>
             run.AddItem(Input(Guid.NewGuid()) with { Basic = 700m, Hra = 200m, SpecialAllowance = 100m, GrossPay = 1000m, PfEmployeeContribution = 800m, PfEmployerContribution = 0m, PensionContribution = 0m }));
@@ -83,7 +87,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_SameEmployeeTwice_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         var employeeId = Guid.NewGuid();
         run.AddItem(Input(employeeId));
 
@@ -93,9 +97,9 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_AfterCompleted_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         run.AddItem(Input(Guid.NewGuid()));
-        run.Complete();
+        run.Complete(ApprovedBy);
 
         Assert.Throws<DomainException>(() => run.AddItem(Input(Guid.NewGuid())));
     }
@@ -103,7 +107,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_AfterDiscarded_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         run.Discard();
 
         Assert.Throws<DomainException>(() => run.AddItem(Input(Guid.NewGuid())));
@@ -112,25 +116,47 @@ public class PayrollRunTests
     [Fact]
     public void Complete_WithNoItems_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
-        Assert.Throws<DomainException>(() => run.Complete());
+        Assert.Throws<DomainException>(() => run.Complete(ApprovedBy));
     }
 
     [Fact]
     public void Complete_WhenAlreadyCompleted_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         run.AddItem(Input(Guid.NewGuid()));
-        run.Complete();
+        run.Complete(ApprovedBy);
 
-        Assert.Throws<DomainException>(() => run.Complete());
+        Assert.Throws<DomainException>(() => run.Complete(ApprovedBy));
+    }
+
+    [Fact]
+    public void Complete_BySameUserWhoRanIt_ThrowsDomainException()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
+        run.AddItem(Input(Guid.NewGuid()));
+
+        Assert.Throws<DomainException>(() => run.Complete(RunBy));
+    }
+
+    [Fact]
+    public void Complete_ByDifferentUser_RecordsApprover()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
+        run.AddItem(Input(Guid.NewGuid()));
+
+        run.Complete(ApprovedBy);
+
+        Assert.Equal(PayrollRunStatus.Completed, run.Status);
+        Assert.Equal(ApprovedBy, run.ApprovedByUserId);
+        Assert.NotNull(run.ApprovedAt);
     }
 
     [Fact]
     public void Discard_FromDraft_SetsDiscardedStatus()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         run.Discard();
 
@@ -141,9 +167,9 @@ public class PayrollRunTests
     [Fact]
     public void Discard_WhenCompleted_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         run.AddItem(Input(Guid.NewGuid()));
-        run.Complete();
+        run.Complete(ApprovedBy);
 
         Assert.Throws<DomainException>(() => run.Discard());
     }
@@ -151,7 +177,7 @@ public class PayrollRunTests
     [Fact]
     public void Discard_WhenAlreadyDiscarded_ThrowsDomainException()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
         run.Discard();
 
         Assert.Throws<DomainException>(() => run.Discard());
@@ -160,7 +186,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_WithBonusLoanAndReimbursement_ComputesNetPayCorrectly()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         run.AddItem(Input(Guid.NewGuid()) with
         {
@@ -177,7 +203,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_WithEsiDeduction_ReducesNetPay()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         run.AddItem(Input(Guid.NewGuid()) with
         {
@@ -193,7 +219,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_WithProfessionalTaxDeduction_ReducesNetPay()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026);
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026);
 
         run.AddItem(Input(Guid.NewGuid()) with { ProfessionalTaxDeducted = 200m });
 
@@ -206,7 +232,7 @@ public class PayrollRunTests
     [Fact]
     public void AddItem_WithGratuityAndLeaveEncashment_IncreasesNetPay()
     {
-        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.FinalSettlement, "Final settlement");
+        var run = PayrollRun.Start(Guid.NewGuid(), RunBy, 3, 2026, PayrollRunType.FinalSettlement, "Final settlement");
 
         run.AddItem(Input(Guid.NewGuid()) with { GratuityAmount = 173076.92m, LeaveEncashmentAmount = 5769.23m });
 

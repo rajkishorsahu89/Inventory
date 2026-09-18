@@ -31,7 +31,9 @@ public class PayrollRunReadService : IPayrollRunReadService
                 i.GratuityAmount, i.LeaveEncashmentAmount, i.NetPay))
             .ToList();
 
-        return new PayrollRunDto(run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.Reason, run.RunDate, items);
+        return new PayrollRunDto(
+            run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.Reason, run.RunDate,
+            run.RunByUserId, run.ApprovedByUserId, run.ApprovedAt, items);
     }
 
     public async Task<IReadOnlyList<PayrollRunSummaryDto>> GetAll(CancellationToken cancellationToken)

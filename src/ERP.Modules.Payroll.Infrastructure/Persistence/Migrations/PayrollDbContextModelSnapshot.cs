@@ -226,6 +226,12 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("DiscardedAt")
                         .HasColumnType("datetime2");
 
@@ -245,6 +251,9 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("ReversedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RunByUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("RunDate")
                         .HasColumnType("datetime2");

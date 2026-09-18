@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.Benefits.Application.EsiCalculation;
@@ -36,6 +37,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IReimbursementClaimRepository _claimRepository;
     private readonly IBonusRepository _bonusRepository;
     private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMediator _mediator;
 
@@ -52,6 +54,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IReimbursementClaimRepository claimRepository,
         IBonusRepository bonusRepository,
         ITenantContext tenantContext,
+        ICurrentUserContext currentUserContext,
         IUnitOfWork unitOfWork,
         IMediator mediator)
     {
@@ -67,6 +70,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _claimRepository = claimRepository;
         _bonusRepository = bonusRepository;
         _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
         _unitOfWork = unitOfWork;
         _mediator = mediator;
     }
@@ -81,7 +85,8 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             && await _payrollRunRepository.ExistsForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
             throw new DomainException($"A payroll run already exists for {request.PayPeriodMonth}/{request.PayPeriodYear}.");
 
-        var payrollRun = PayrollRun.Start(_tenantContext.TenantId, request.PayPeriodMonth, request.PayPeriodYear, request.RunType, request.Reason);
+        var payrollRun = PayrollRun.Start(
+            _tenantContext.TenantId, _currentUserContext.UserId, request.PayPeriodMonth, request.PayPeriodYear, request.RunType, request.Reason);
 
         var employees = await _employeeReadService.GetAll(cancellationToken);
         // A Regular run only ever pays active employees. An off-cycle run scoped

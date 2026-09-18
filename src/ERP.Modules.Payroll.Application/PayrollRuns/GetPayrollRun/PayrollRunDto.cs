@@ -8,4 +8,7 @@ public record PayrollRunDto(
     string RunType,
     string? Reason,
     DateTime RunDate,
+    Guid RunByUserId,
+    Guid? ApprovedByUserId,
+    DateTime? ApprovedAt,
     IReadOnlyList<PayrollItemDto> Items);

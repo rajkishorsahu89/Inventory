@@ -14,6 +14,14 @@ public class PayrollRun : Entity
     public DateTime? ReversedAt { get; private set; }
     public DateTime? DiscardedAt { get; private set; }
 
+    // Maker-checker: whoever ran this payroll can never also be the one who
+    // approves it (enforced in Complete()) — a real segregation-of-duties control,
+    // not just an audit note. ApprovedByUserId/ApprovedAt stay null until Complete
+    // actually succeeds.
+    public Guid RunByUserId { get; private set; }
+    public Guid? ApprovedByUserId { get; private set; }
+    public DateTime? ApprovedAt { get; private set; }
+
     private readonly List<PayrollItem> _items = new();
     public IReadOnlyCollection<PayrollItem> Items => _items;
 
@@ -22,7 +30,8 @@ public class PayrollRun : Entity
         // EF Core
     }
 
-    public static PayrollRun Start(Guid tenantId, int payPeriodMonth, int payPeriodYear, PayrollRunType runType = PayrollRunType.Regular, string? reason = null)
+    public static PayrollRun Start(
+        Guid tenantId, Guid runByUserId, int payPeriodMonth, int payPeriodYear, PayrollRunType runType = PayrollRunType.Regular, string? reason = null)
     {
         if (payPeriodMonth is < 1 or > 12)
             throw new DomainException("Pay period month must be between 1 and 12.");
@@ -34,6 +43,7 @@ public class PayrollRun : Entity
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            RunByUserId = runByUserId,
             PayPeriodMonth = payPeriodMonth,
             PayPeriodYear = payPeriodYear,
             Status = PayrollRunStatus.Draft,
@@ -56,7 +66,7 @@ public class PayrollRun : Entity
         _items.Add(PayrollItem.Create(Id, input));
     }
 
-    public void Complete()
+    public void Complete(Guid approvedByUserId)
     {
         if (Status != PayrollRunStatus.Draft)
             throw new DomainException("This payroll run has already been completed.");
@@ -64,7 +74,12 @@ public class PayrollRun : Entity
         if (_items.Count == 0)
             throw new DomainException("Cannot complete a payroll run with no items.");
 
+        if (approvedByUserId == RunByUserId)
+            throw new DomainException("Payroll must be approved by someone other than whoever ran it.");
+
         Status = PayrollRunStatus.Completed;
+        ApprovedByUserId = approvedByUserId;
+        ApprovedAt = DateTime.UtcNow;
     }
 
     // Reversal is a correction, not a delete — items stay in place for audit
