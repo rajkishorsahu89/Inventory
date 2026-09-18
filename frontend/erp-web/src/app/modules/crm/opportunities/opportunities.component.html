@@ -1,23 +1,90 @@
-<div class="max-w-5xl">
+<div [class.max-w-5xl]="viewMode() === 'list'">
   <div class="mb-5 flex items-center justify-between">
     <div>
       <h1 class="text-xl font-semibold text-fg">Opportunities</h1>
       <p class="mt-1 text-sm text-fg-muted">Deals in progress against a contact.</p>
     </div>
-    <app-button routerLink="/crm/opportunities/new">
-      <app-icon name="plus" [size]="3.5" />
-      Add opportunity
-    </app-button>
+    <div class="flex items-center gap-3">
+      <div class="inline-flex rounded-lg border border-border p-0.5">
+        <button
+          type="button"
+          (click)="viewMode.set('board')"
+          [class.bg-surface-hover]="viewMode() === 'board'"
+          [class.text-fg]="viewMode() === 'board'"
+          class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
+        >
+          Board
+        </button>
+        <button
+          type="button"
+          (click)="viewMode.set('list')"
+          [class.bg-surface-hover]="viewMode() === 'list'"
+          [class.text-fg]="viewMode() === 'list'"
+          class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
+        >
+          List
+        </button>
+      </div>
+      <app-button routerLink="/crm/opportunities/new">
+        <app-icon name="plus" [size]="3.5" />
+        Add opportunity
+      </app-button>
+    </div>
   </div>
 
-  <app-card>
-    @if (loading()) {
+  @if (loading()) {
+    <app-card>
       <app-skeleton [rows]="4" />
-    } @else if (opportunities().length === 0) {
+    </app-card>
+  } @else if (opportunities().length === 0) {
+    <app-card>
       <app-empty-state icon="banknote" title="No opportunities yet" description="Add an opportunity directly, or convert a qualified lead.">
         <app-button routerLink="/crm/opportunities/new">Add opportunity</app-button>
       </app-empty-state>
-    } @else {
+    </app-card>
+  } @else if (viewMode() === 'board') {
+    <div class="flex gap-4 overflow-x-auto pb-2">
+      @for (column of columns(); track column.stage) {
+        <div
+          [class]="columnClasses(column.stage)"
+          (dragover)="$event.preventDefault()"
+          (dragenter)="onDragEnterColumn(column.stage)"
+          (drop)="onDrop(column.stage)"
+        >
+          <div class="mb-3 flex items-center justify-between px-1">
+            <app-badge [tone]="stageTone(column.stage)">{{ column.stage }}</app-badge>
+            <span class="text-xs text-fg-subtle">{{ column.items.length }}</span>
+          </div>
+          <div class="space-y-2.5">
+            @for (opportunity of column.items; track opportunity.id) {
+              <div
+                draggable="true"
+                (dragstart)="onDragStart($event, opportunity)"
+                (dragend)="onDragEnd()"
+                class="cursor-grab rounded-xl border border-border/70 bg-surface p-3.5 shadow-[var(--shadow-xs)] transition-opacity active:cursor-grabbing"
+                [class.opacity-40]="draggingId() === opportunity.id"
+              >
+                <a [routerLink]="['/crm/opportunities', opportunity.id, 'edit']" class="text-sm font-medium text-fg hover:underline">
+                  {{ opportunity.title }}
+                </a>
+                <p class="mt-1 text-xs text-fg-muted">{{ contactName(opportunity.contactId) }}</p>
+                <div class="mt-2.5 flex items-center justify-between text-xs">
+                  <span class="font-semibold text-fg">{{ opportunity.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  @if (opportunity.expectedCloseDate) {
+                    <span class="text-fg-subtle">{{ opportunity.expectedCloseDate | date: 'MMM d' }}</span>
+                  }
+                </div>
+              </div>
+            }
+            @if (column.items.length === 0) {
+              <p class="px-1 py-4 text-center text-xs text-fg-subtle">Drop here</p>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <app-card>
       <table class="w-full text-left text-sm">
         <thead>
           <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
@@ -61,6 +128,6 @@
           }
         </tbody>
       </table>
-    }
-  </app-card>
+    </app-card>
+  }
 </div>
