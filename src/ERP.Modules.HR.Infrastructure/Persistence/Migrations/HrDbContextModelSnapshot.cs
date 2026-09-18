@@ -804,6 +804,45 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("CandidateLoginToken", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.Interview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Feedback")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset?>("FeedbackSubmittedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InterviewerEmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ScheduledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId");
+
+                    b.ToTable("Interview", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")

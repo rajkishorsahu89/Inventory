@@ -14,6 +14,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../branches/branch.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
+import { Interview, InterviewService } from './interview.service';
 import { Candidate, JobApplication, JobPosting, RecruitmentService } from './recruitment.service';
 
 const STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer'];
@@ -44,6 +45,7 @@ export class JobPostingDetailComponent implements OnInit {
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly employeeService = inject(EmployeeService);
   private readonly branchService = inject(BranchService);
+  private readonly interviewService = inject(InterviewService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
@@ -67,6 +69,17 @@ export class JobPostingDetailComponent implements OnInit {
   savingHire = signal(false);
   hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
 
+  expandedInterviewsId = signal<string | null>(null);
+  interviewsByApplication = signal<Record<string, Interview[]>>({});
+  interviewsLoading = signal(false);
+
+  schedulingApplicationId = signal<string | null>(null);
+  savingSchedule = signal(false);
+  scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', notes: '' };
+
+  submittingFeedbackId = signal<string | null>(null);
+  feedbackDraft: Record<string, { rating: number; feedback: string }> = {};
+
   candidatesNotInPipeline = computed<Candidate[]>(() => {
     const inPipeline = new Set(this.applications().map((a) => a.candidateId));
     return this.candidates().filter((c) => !inPipeline.has(c.id));
@@ -87,6 +100,12 @@ export class JobPostingDetailComponent implements OnInit {
       .filter((e) => e.status === 'Active')
       .map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
   ]);
+
+  interviewerOptions = computed<SelectOption[]>(() =>
+    this.employees()
+      .filter((e) => e.status === 'Active')
+      .map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
+  );
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -190,6 +209,80 @@ export class JobPostingDetailComponent implements OnInit {
       this.toast.error('Could not hire this candidate — check the date of joining and try again.');
     } finally {
       this.savingHire.set(false);
+    }
+  }
+
+  interviewsFor(application: JobApplication): Interview[] {
+    return this.interviewsByApplication()[application.id] ?? [];
+  }
+
+  // Lazily fetches interviews only on first expand, same pattern as
+  // AttendanceAdminComponent.toggleSessions — a card never scheduled for
+  // interview never needs the extra request.
+  async toggleInterviews(application: JobApplication): Promise<void> {
+    if (this.expandedInterviewsId() === application.id) {
+      this.expandedInterviewsId.set(null);
+      return;
+    }
+
+    this.expandedInterviewsId.set(application.id);
+    if (this.interviewsByApplication()[application.id]) return;
+
+    this.interviewsLoading.set(true);
+    try {
+      const interviews = await this.interviewService.getForApplication(application.id);
+      this.interviewsByApplication.update((map) => ({ ...map, [application.id]: interviews }));
+    } finally {
+      this.interviewsLoading.set(false);
+    }
+  }
+
+  startSchedule(application: JobApplication): void {
+    this.scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', notes: '' };
+    this.schedulingApplicationId.set(application.id);
+  }
+
+  async confirmSchedule(application: JobApplication): Promise<void> {
+    if (!this.scheduleForm.interviewerEmployeeId || !this.scheduleForm.date || !this.scheduleForm.time) return;
+
+    this.savingSchedule.set(true);
+    try {
+      const scheduledAt = new Date(`${this.scheduleForm.date}T${this.scheduleForm.time}`).toISOString();
+      await this.interviewService.schedule({
+        jobApplicationId: application.id,
+        interviewerEmployeeId: this.scheduleForm.interviewerEmployeeId,
+        scheduledAt,
+        notes: this.scheduleForm.notes.trim() || null,
+      });
+      const interviews = await this.interviewService.getForApplication(application.id);
+      this.interviewsByApplication.update((map) => ({ ...map, [application.id]: interviews }));
+      this.schedulingApplicationId.set(null);
+      this.toast.success('Interview scheduled.');
+    } catch {
+      this.toast.error('Could not schedule that interview.');
+    } finally {
+      this.savingSchedule.set(false);
+    }
+  }
+
+  feedbackFor(interview: Interview): { rating: number; feedback: string } {
+    return this.feedbackDraft[interview.id] ?? (this.feedbackDraft[interview.id] = { rating: 5, feedback: '' });
+  }
+
+  async submitFeedback(application: JobApplication, interview: Interview): Promise<void> {
+    const draft = this.feedbackFor(interview);
+    if (!draft.feedback.trim()) return;
+
+    this.submittingFeedbackId.set(interview.id);
+    try {
+      await this.interviewService.submitFeedback(interview.id, draft.rating, draft.feedback.trim());
+      const interviews = await this.interviewService.getForApplication(application.id);
+      this.interviewsByApplication.update((map) => ({ ...map, [application.id]: interviews }));
+      this.toast.success('Feedback submitted.');
+    } catch {
+      this.toast.error('Could not submit feedback for that interview.');
+    } finally {
+      this.submittingFeedbackId.set(null);
     }
   }
 }

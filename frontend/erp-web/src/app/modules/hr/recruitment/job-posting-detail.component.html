@@ -62,6 +62,99 @@
                 <a [routerLink]="['/hr/employees', application.hiredEmployeeId]" class="text-sm text-primary hover:underline">View employee record →</a>
               }
 
+              <button
+                type="button"
+                (click)="toggleInterviews(application)"
+                class="mt-2 flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg"
+              >
+                <app-icon name="calendar" [size]="3.5" />
+                Interviews ({{ interviewsFor(application).length || '—' }})
+                <app-icon name="chevron-down" [size]="3" [class.rotate-180]="expandedInterviewsId() === application.id" />
+              </button>
+
+              @if (expandedInterviewsId() === application.id) {
+                <div class="mt-2 space-y-2 rounded-lg border border-border bg-surface-hover/40 p-3">
+                  @if (interviewsLoading()) {
+                    <app-skeleton [rows]="2" />
+                  } @else {
+                    @for (interview of interviewsFor(application); track interview.id) {
+                      <div class="rounded-lg border border-border bg-surface p-3">
+                        <div class="flex items-center justify-between">
+                          <p class="text-sm font-medium text-fg">{{ interview.interviewerName }}</p>
+                          <p class="text-xs text-fg-muted">{{ interview.scheduledAt | date: 'medium' }}</p>
+                        </div>
+                        @if (interview.notes) {
+                          <p class="mt-1 text-xs text-fg-muted">{{ interview.notes }}</p>
+                        }
+
+                        @if (interview.feedbackSubmittedAt) {
+                          <div class="mt-2 flex items-start gap-1.5">
+                            <app-icon name="star" [size]="3.5" class="mt-0.5 shrink-0 text-warning" />
+                            <p class="text-xs text-fg"><span class="font-semibold">{{ interview.rating }}/5</span> — {{ interview.feedback }}</p>
+                          </div>
+                        } @else {
+                          <div class="mt-2 flex items-end gap-2">
+                            <app-select
+                              label="Rating"
+                              [options]="[
+                                { value: '5', label: '5 — Strong yes' },
+                                { value: '4', label: '4 — Yes' },
+                                { value: '3', label: '3 — Neutral' },
+                                { value: '2', label: '2 — No' },
+                                { value: '1', label: '1 — Strong no' },
+                              ]"
+                              [ngModel]="feedbackFor(interview).rating + ''"
+                              (ngModelChange)="feedbackFor(interview).rating = +$event"
+                              [name]="'rating-' + interview.id"
+                              class="w-40"
+                            />
+                            <app-input
+                              [ngModel]="feedbackFor(interview).feedback"
+                              (ngModelChange)="feedbackFor(interview).feedback = $event"
+                              [name]="'feedback-' + interview.id"
+                              placeholder="Feedback notes"
+                              class="flex-1"
+                            />
+                            <app-button
+                              variant="secondary"
+                              [loading]="submittingFeedbackId() === interview.id"
+                              [disabled]="!feedbackFor(interview).feedback.trim()"
+                              (click)="submitFeedback(application, interview)"
+                            >
+                              Submit
+                            </app-button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+
+                  @if (schedulingApplicationId() === application.id) {
+                    <div class="grid grid-cols-3 gap-2 rounded-lg border border-border p-3">
+                      <app-select label="Interviewer" [options]="interviewerOptions()" [(ngModel)]="scheduleForm.interviewerEmployeeId" name="interviewerEmployeeId" />
+                      <app-input label="Date" type="date" [(ngModel)]="scheduleForm.date" name="interviewDate" />
+                      <app-input label="Time" type="time" [(ngModel)]="scheduleForm.time" name="interviewTime" />
+                      <app-input label="Notes (optional)" [(ngModel)]="scheduleForm.notes" name="interviewNotes" class="col-span-2" />
+                      <div class="flex items-end justify-end gap-2">
+                        <app-button variant="secondary" (click)="schedulingApplicationId.set(null)">Cancel</app-button>
+                        <app-button
+                          [loading]="savingSchedule()"
+                          [disabled]="!scheduleForm.interviewerEmployeeId"
+                          (click)="confirmSchedule(application)"
+                        >
+                          Schedule
+                        </app-button>
+                      </div>
+                    </div>
+                  } @else {
+                    <app-button variant="secondary" (click)="startSchedule(application)">
+                      <app-icon name="plus" [size]="3.5" />
+                      Schedule interview
+                    </app-button>
+                  }
+                </div>
+              }
+
               @if (!isTerminal(application.stage)) {
                 @if (hiringApplicationId() === application.id) {
                   <div class="mt-3 grid grid-cols-3 gap-3 rounded-lg border border-border p-3">

@@ -46,6 +46,7 @@ public class HrDbContext : DbContext
     public DbSet<JobPosting> JobPostings => Set<JobPosting>();
     public DbSet<Candidate> Candidates => Set<Candidate>();
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+    public DbSet<Interview> Interviews => Set<Interview>();
     public DbSet<CandidateLoginToken> CandidateLoginTokens => Set<CandidateLoginToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
