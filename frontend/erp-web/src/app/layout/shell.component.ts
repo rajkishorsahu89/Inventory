@@ -1,26 +1,32 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
+import { AppNotification, NotificationService } from '../core/notifications/notification.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { IconComponent } from '../shared/components/icon.component';
 
+const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
+
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly entitledModules = inject(EntitledModulesStore);
+  private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly routerSub: Subscription;
+  private notificationPoll?: ReturnType<typeof setInterval>;
 
   private readonly currentUrl = signal(this.router.url);
   protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
@@ -29,6 +35,10 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   profileMenuOpen = signal(false);
   switcherOpen = signal(false);
+
+  notificationsOpen = signal(false);
+  notifications = signal<AppNotification[]>([]);
+  unreadCount = signal(0);
 
   constructor() {
     this.routerSub = this.router.events
@@ -42,10 +52,49 @@ export class ShellComponent implements OnInit, OnDestroy {
     } catch {
       this.toast.error('Could not load your modules — check your connection and refresh.');
     }
+
+    await this.refreshUnreadCount();
+    this.notificationPoll = setInterval(() => this.refreshUnreadCount(), NOTIFICATION_POLL_INTERVAL_MS);
   }
 
   ngOnDestroy(): void {
     this.routerSub.unsubscribe();
+    if (this.notificationPoll) clearInterval(this.notificationPoll);
+  }
+
+  private async refreshUnreadCount(): Promise<void> {
+    try {
+      this.unreadCount.set(await this.notificationService.getUnreadCount());
+    } catch {
+      // Silent — a failed background poll shouldn't interrupt whatever the user is doing.
+    }
+  }
+
+  async toggleNotifications(): Promise<void> {
+    this.notificationsOpen.update((open) => !open);
+    if (this.notificationsOpen()) {
+      this.notifications.set(await this.notificationService.getRecent());
+    }
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen.set(false);
+  }
+
+  async openNotification(notification: AppNotification): Promise<void> {
+    if (!notification.isRead) {
+      await this.notificationService.markRead(notification.id);
+      this.notifications.update((list) => list.map((n) => (n.id === notification.id ? { ...n, isRead: true } : n)));
+      this.unreadCount.update((count) => Math.max(0, count - 1));
+    }
+    this.closeNotifications();
+    if (notification.link) this.router.navigateByUrl(notification.link);
+  }
+
+  async markAllNotificationsRead(): Promise<void> {
+    await this.notificationService.markAllRead();
+    this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
+    this.unreadCount.set(0);
   }
 
   toggleSwitcher(): void {

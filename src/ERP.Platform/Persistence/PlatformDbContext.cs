@@ -1,6 +1,7 @@
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
+using ERP.Platform.Notifications;
 using ERP.Platform.Organisations;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
@@ -22,6 +23,7 @@ public class PlatformDbContext : DbContext
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<PlatformAuditLog> PlatformAuditLog => Set<PlatformAuditLog>();
     public DbSet<TenantActivityLog> TenantActivityLog => Set<TenantActivityLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<OrganisationSubscription> OrganisationSubscriptions => Set<OrganisationSubscription>();
     public DbSet<User> Users => Set<User>();
     public DbSet<MfaBackupCode> MfaBackupCodes => Set<MfaBackupCode>();

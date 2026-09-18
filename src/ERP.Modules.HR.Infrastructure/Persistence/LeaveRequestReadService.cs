@@ -13,6 +13,10 @@ public class LeaveRequestReadService : ILeaveRequestReadService
         _db = db;
     }
 
+    public async Task<LeaveRequestDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.LeaveRequests.Where(l => l.Id == id))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<LeaveRequestDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => await Project(_db.LeaveRequests
                 .Where(l => l.EmployeeId == employeeId)

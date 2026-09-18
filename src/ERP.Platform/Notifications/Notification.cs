@@ -1,0 +1,42 @@
+namespace ERP.Platform.Notifications;
+
+// In-app counterpart to an email — same trigger points as IEmailSender in several
+// cases (leave decisions, dead-device alerts), but visible in the app itself for
+// a recipient who doesn't check email as often. Scoped to one recipient UserId,
+// unlike TenantActivityLog which records an actor's own action for org-wide
+// visibility — these are two different audiences for two different questions
+// ("what did I do" vs "what happened to me").
+public class Notification
+{
+    public Guid Id { get; private set; }
+    public Guid TenantId { get; private set; }
+    public Guid UserId { get; private set; }
+    public string Title { get; private set; } = null!;
+    public string Body { get; private set; } = null!;
+    public string? Link { get; private set; }
+    public bool IsRead { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private Notification()
+    {
+        // EF Core
+    }
+
+    public static Notification Create(Guid tenantId, Guid userId, string title, string body, string? link)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            UserId = userId,
+            Title = title,
+            Body = body,
+            Link = link,
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        };
+
+    public void MarkRead()
+    {
+        IsRead = true;
+    }
+}

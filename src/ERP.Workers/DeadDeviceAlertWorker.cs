@@ -2,6 +2,7 @@ using ERP.Modules.HR.Application;
 using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Modules.HR.Domain.Branches;
 using ERP.Platform.Email;
+using ERP.Platform.Notifications;
 using ERP.Platform.Users;
 
 namespace ERP.Workers;
@@ -125,8 +126,13 @@ public class DeadDeviceAlertWorker : BackgroundService
             $"<p><a href=\"{webBaseUrl}/organisation/biometric-devices\">View biometric devices</a></p>";
 
         var emailSender = services.GetRequiredService<IEmailSender>();
+        var notificationService = services.GetRequiredService<INotificationService>();
+        var inAppBody = $"{device.Label} hasn't synced since {lastSyncedText}. Check that it's powered on and connected.";
         foreach (var recipient in recipients)
+        {
             await emailSender.SendAsync(recipient.Email, subject, body, cancellationToken);
+            await notificationService.Create(tenantId, recipient.Id, subject, inAppBody, "/organisation/biometric-devices", cancellationToken);
+        }
 
         device.RecordStaleAlertSent();
         var unitOfWork = services.GetRequiredService<IUnitOfWork>();

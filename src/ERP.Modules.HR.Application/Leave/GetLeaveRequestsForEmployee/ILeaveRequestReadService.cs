@@ -2,6 +2,8 @@ namespace ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 
 public interface ILeaveRequestReadService
 {
+    Task<LeaveRequestDto?> GetById(Guid id, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LeaveRequestDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LeaveRequestDto>> GetPending(CancellationToken cancellationToken);

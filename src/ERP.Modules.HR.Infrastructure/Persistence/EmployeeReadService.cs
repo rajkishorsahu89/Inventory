@@ -24,6 +24,9 @@ public class EmployeeReadService : IEmployeeReadService
     public async Task<IReadOnlyList<EmployeeDto>> GetByManagerId(Guid managerId, CancellationToken cancellationToken)
         => await Project(_db.Employees.Where(e => e.ManagerId == managerId)).ToListAsync(cancellationToken);
 
+    public async Task<Guid?> GetUserId(Guid employeeId, CancellationToken cancellationToken)
+        => await _db.Employees.AsNoTracking().Where(e => e.Id == employeeId).Select(e => e.UserId).SingleOrDefaultAsync(cancellationToken);
+
     // Left joins, not inner joins — an employee with no department/designation/
     // branch set must still come back (the name just stays null), not disappear
     // from results.
