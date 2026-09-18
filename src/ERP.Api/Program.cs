@@ -162,6 +162,7 @@ builder.Services.AddCrmModule(builder.Configuration);
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.OfferLetterPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.PfEcrFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.EsiReturnFileBuilder>();

@@ -1,3 +1,4 @@
+using ERP.Api.Documents;
 using ERP.Modules.HR.Application.Recruitment.Applications;
 using ERP.Modules.HR.Application.Recruitment.Offers;
 using ERP.Platform.Authorization;
@@ -19,11 +20,13 @@ public class OffersController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IEmailSender _emailSender;
+    private readonly OfferLetterPdfBuilder _offerLetterPdfBuilder;
 
-    public OffersController(IMediator mediator, IEmailSender emailSender)
+    public OffersController(IMediator mediator, IEmailSender emailSender, OfferLetterPdfBuilder offerLetterPdfBuilder)
     {
         _mediator = mediator;
         _emailSender = emailSender;
+        _offerLetterPdfBuilder = offerLetterPdfBuilder;
     }
 
     [HttpPost]
@@ -54,6 +57,14 @@ public class OffersController : ControllerBase
     {
         var offer = await _mediator.Send(new GetOfferForApplicationQuery(jobApplicationId), cancellationToken);
         return offer is null ? NotFound() : Ok(offer);
+    }
+
+    [HttpGet("application/{jobApplicationId:guid}/letter")]
+    [RequirePermission("Recruitment.Manage")]
+    public async Task<IActionResult> GetLetter(Guid jobApplicationId, CancellationToken cancellationToken)
+    {
+        var pdf = await _offerLetterPdfBuilder.Build(jobApplicationId, cancellationToken);
+        return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Offer-Letter-{jobApplicationId}.pdf");
     }
 }
 

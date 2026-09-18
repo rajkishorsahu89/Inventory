@@ -38,4 +38,16 @@ export class OfferService {
   extend(request: ExtendOfferRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  async downloadLetter(jobApplicationId: string, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/application/${jobApplicationId}/letter`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 }

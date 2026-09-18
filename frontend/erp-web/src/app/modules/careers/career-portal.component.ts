@@ -116,6 +116,14 @@ export class CareerPortalComponent implements OnInit {
     }
   }
 
+  async downloadOfferLetter(application: MyApplication): Promise<void> {
+    try {
+      await this.candidatePortalService.downloadOfferLetter(application.id);
+    } catch {
+      this.toast.error('Could not download the offer letter.');
+    }
+  }
+
   async saveProfile(): Promise<void> {
     if (!this.form.firstName.trim() || !this.form.lastName.trim()) return;
 

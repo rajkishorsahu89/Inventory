@@ -373,4 +373,12 @@ export class JobPostingDetailComponent implements OnInit {
     if (status === 'Declined') return 'danger';
     return 'warning';
   }
+
+  async downloadOfferLetter(application: JobApplication): Promise<void> {
+    try {
+      await this.offerService.downloadLetter(application.id, `Offer-Letter-${application.candidateName}.pdf`);
+    } catch {
+      this.toast.error('Could not download the offer letter.');
+    }
+  }
 }

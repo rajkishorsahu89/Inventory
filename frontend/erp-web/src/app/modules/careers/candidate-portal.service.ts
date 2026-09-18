@@ -71,6 +71,18 @@ export class CandidatePortalService {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/applications/${applicationId}/offer/decline`, { reason }));
   }
 
+  async downloadOfferLetter(applicationId: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/applications/${applicationId}/offer/letter`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = 'Offer-Letter.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   uploadResume(file: File): Promise<void> {
     const form = new FormData();
     form.append('file', file);

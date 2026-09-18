@@ -76,6 +76,10 @@
                         }
                       </p>
                       <app-badge [tone]="offerStatusTone(offer.status)">{{ offer.status }}</app-badge>
+                      <app-button variant="ghost" (click)="downloadOfferLetter(application)">
+                        <app-icon name="download" [size]="3.5" />
+                        Letter
+                      </app-button>
                     </div>
 
                     @if (offer.status === 'Pending') {

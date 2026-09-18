@@ -82,6 +82,15 @@
                   @if (offer.status === 'Declined' && offer.declineReason) {
                     <span class="text-xs text-fg-muted">— {{ offer.declineReason }}</span>
                   }
+                  <button
+                    type="button"
+                    (click)="downloadOfferLetter(application)"
+                    class="ml-auto rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Download offer letter"
+                    aria-label="Download offer letter"
+                  >
+                    <app-icon name="download" [size]="4" />
+                  </button>
                 </div>
               }
 

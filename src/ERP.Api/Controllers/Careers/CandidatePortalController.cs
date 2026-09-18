@@ -1,3 +1,4 @@
+using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.CandidatePortal;
@@ -23,11 +24,13 @@ public class CandidatePortalController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ICurrentCandidateContext _currentCandidate;
+    private readonly OfferLetterPdfBuilder _offerLetterPdfBuilder;
 
-    public CandidatePortalController(IMediator mediator, ICurrentCandidateContext currentCandidate)
+    public CandidatePortalController(IMediator mediator, ICurrentCandidateContext currentCandidate, OfferLetterPdfBuilder offerLetterPdfBuilder)
     {
         _mediator = mediator;
         _currentCandidate = currentCandidate;
+        _offerLetterPdfBuilder = offerLetterPdfBuilder;
     }
 
     [HttpGet("me")]
@@ -86,6 +89,20 @@ public class CandidatePortalController : ControllerBase
     {
         await _mediator.Send(new DeclineOfferCommand(applicationId, _currentCandidate.CandidateId, body.Reason), cancellationToken);
         return NoContent();
+    }
+
+    // Ownership check via GetMyOfferQuery first, same shape as GetMyOffer above —
+    // only once that confirms the offer is both real and this candidate's own is
+    // the (unchecked, admin-shared) PDF builder ever invoked.
+    [HttpGet("applications/{applicationId:guid}/offer/letter")]
+    public async Task<IActionResult> GetMyOfferLetter(Guid applicationId, CancellationToken cancellationToken)
+    {
+        var offer = await _mediator.Send(new GetMyOfferQuery(applicationId, _currentCandidate.CandidateId), cancellationToken);
+        if (offer is null)
+            return NotFound();
+
+        var pdf = await _offerLetterPdfBuilder.Build(applicationId, cancellationToken);
+        return pdf is null ? NotFound() : File(pdf, "application/pdf", "Offer-Letter.pdf");
     }
 }
 
