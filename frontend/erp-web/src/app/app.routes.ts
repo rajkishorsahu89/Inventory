@@ -58,6 +58,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/desktop/desktop.component').then((m) => m.DesktopComponent),
       },
       {
+        path: 'reports',
+        loadComponent: () => import('./pages/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
         path: 'hr/employees',
         loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
       },

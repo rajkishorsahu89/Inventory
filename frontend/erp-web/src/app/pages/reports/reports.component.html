@@ -1,0 +1,82 @@
+<div class="mx-auto max-w-5xl">
+  <app-page-header title="Reports" subtitle="Org-wide trends across headcount, payroll cost, and attendance." />
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else {
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Headcount</h2>
+      <div class="mb-4 grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Total employees" [value]="totalEmployees()" icon="users" tone="primary" />
+        <app-stat-card label="Active" [value]="activeEmployees()" icon="check-circle" tone="success" />
+        <app-stat-card label="Offboarded" [value]="offboardedEmployees()" icon="x-circle" tone="warning" />
+      </div>
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">New hires per month</p>
+          <div class="space-y-3">
+            @for (bar of hiresByMonth(); track bar.label + bar.value) {
+              <div class="flex items-center gap-3">
+                <span class="w-10 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
+                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
+                </div>
+                <span class="w-6 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Payroll cost trend</h2>
+      <app-card>
+        @if (payrollCostByPeriod().length === 0) {
+          <app-empty-state icon="wallet" title="No completed payroll runs yet" description="Payroll cost trends will appear here once a run is approved." />
+        } @else {
+          <div class="p-5">
+            <div class="space-y-3">
+              @for (bar of payrollCostByPeriod(); track bar.label + bar.value) {
+                <div class="flex items-center gap-3">
+                  <span class="w-14 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
+                  <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-success" [style.width.%]="bar.pct"></div>
+                  </div>
+                  <span class="w-24 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <div>
+      <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this month</h2>
+      @if (attendanceSummary(); as summary) {
+        @if (summary.workingDaysElapsed === 0) {
+          <app-card>
+            <app-empty-state icon="clock" title="No attendance data yet" description="Attendance figures will appear here once employees start checking in." />
+          </app-card>
+        } @else {
+          <div class="grid gap-4 sm:grid-cols-3">
+            <app-stat-card label="Attendance rate" [value]="summary.attendanceRatePercent + '%'" icon="trending-up" tone="primary" />
+            <app-stat-card
+              label="Present employee-days"
+              [value]="summary.presentEmployeeDays"
+              icon="clock"
+              tone="success"
+              [hint]="'of ' + summary.workingDaysElapsed * summary.activeEmployeeCount + ' possible'"
+            />
+            <app-stat-card label="Working days elapsed" [value]="summary.workingDaysElapsed" icon="calendar" tone="accent" />
+          </div>
+        }
+      } @else {
+        <app-card>
+          <app-empty-state icon="clock" title="No attendance data" description="Attendance figures will appear here once employees start checking in." />
+        </app-card>
+      }
+    </div>
+  }
+</div>

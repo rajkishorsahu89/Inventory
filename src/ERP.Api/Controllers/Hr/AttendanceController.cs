@@ -5,6 +5,7 @@ using ERP.Modules.HR.Application.Attendance.GetAttendanceForDate;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceRecord;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceSessionsForRecord;
+using ERP.Modules.HR.Application.Attendance.GetAttendanceSummary;
 using ERP.Modules.HR.Application.Attendance.RegularizeAttendance;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -62,6 +63,11 @@ public class AttendanceController : ControllerBase
     [RequirePermission("Attendance.View")]
     public async Task<ActionResult<IReadOnlyList<AttendanceSessionDto>>> GetSessions(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetAttendanceSessionsForRecordQuery(id), cancellationToken));
+
+    [HttpGet("summary")]
+    [RequirePermission("Attendance.View")]
+    public async Task<ActionResult<AttendanceSummaryDto>> GetSummary([FromQuery] int year, [FromQuery] int month, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAttendanceSummaryQuery(year, month), cancellationToken));
 
     [HttpPost("manual")]
     [RequirePermission("Attendance.Manage")]

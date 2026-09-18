@@ -46,6 +46,9 @@ public class AttendanceReadService : IAttendanceReadService
             .Select(s => new AttendanceSessionDto(s.CheckInAt, s.CheckOutAt))
             .ToListAsync(cancellationToken);
 
+    public Task<int> GetPresentDaysCount(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        => _db.AttendanceRecords.Where(a => a.Date >= from && a.Date <= to).CountAsync(cancellationToken);
+
     // Ordering is applied by the caller before projecting, not after: EF Core
     // couldn't translate an OrderBy applied to the already-projected DTO shape
     // (it tried to reconstruct the record just to read one property back out of it).
