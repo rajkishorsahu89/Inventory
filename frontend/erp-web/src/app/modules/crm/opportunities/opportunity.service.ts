@@ -26,6 +26,27 @@ export interface UpdateOpportunityRequest {
   expectedCloseDate: string | null;
 }
 
+export interface Activity {
+  id: string;
+  opportunityId: string;
+  type: string;
+  notes: string;
+  occurredAt: string;
+  createdAt: string;
+}
+
+export interface LogActivityRequest {
+  type: string;
+  notes: string;
+  occurredAt: string;
+}
+
+export interface PipelineStageSummary {
+  stage: string;
+  count: number;
+  totalValue: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OpportunityService {
   private readonly http = inject(HttpClient);
@@ -33,6 +54,22 @@ export class OpportunityService {
 
   getAll(): Promise<Opportunity[]> {
     return firstValueFrom(this.http.get<Opportunity[]>(this.baseUrl));
+  }
+
+  getById(id: string): Promise<Opportunity> {
+    return firstValueFrom(this.http.get<Opportunity>(`${this.baseUrl}/${id}`));
+  }
+
+  getPipelineByStage(): Promise<PipelineStageSummary[]> {
+    return firstValueFrom(this.http.get<PipelineStageSummary[]>(`${this.baseUrl}/pipeline-by-stage`));
+  }
+
+  getActivities(id: string): Promise<Activity[]> {
+    return firstValueFrom(this.http.get<Activity[]>(`${this.baseUrl}/${id}/activities`));
+  }
+
+  logActivity(id: string, request: LogActivityRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
   }
 
   create(request: CreateOpportunityRequest): Promise<string> {

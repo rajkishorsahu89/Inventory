@@ -1,9 +1,14 @@
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.Activities.LogActivity;
 using ERP.Modules.Crm.Application.Opportunities.AdvanceOpportunityStage;
 using ERP.Modules.Crm.Application.Opportunities.CreateOpportunity;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
+using ERP.Modules.Crm.Application.Opportunities.GetOpportunity;
+using ERP.Modules.Crm.Application.Opportunities.GetPipelineByStage;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityLost;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityWon;
 using ERP.Modules.Crm.Application.Opportunities.UpdateOpportunity;
+using ERP.Modules.Crm.Domain.Activities;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +33,29 @@ public class OpportunitiesController : ControllerBase
     [RequirePermission("Opportunity.View")]
     public async Task<ActionResult<IReadOnlyList<OpportunityDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetOpportunitiesQuery(), cancellationToken));
+
+    [HttpGet("pipeline-by-stage")]
+    [RequirePermission("Opportunity.View")]
+    public async Task<ActionResult<IReadOnlyList<PipelineStageSummaryDto>>> GetPipelineByStage(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetPipelineByStageQuery(), cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    [RequirePermission("Opportunity.View")]
+    public async Task<ActionResult<OpportunityDto>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var opportunity = await _mediator.Send(new GetOpportunityQuery(id), cancellationToken);
+        return opportunity is null ? NotFound() : Ok(opportunity);
+    }
+
+    [HttpGet("{id:guid}/activities")]
+    [RequirePermission("Opportunity.View")]
+    public async Task<ActionResult<IReadOnlyList<ActivityDto>>> GetActivities(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetActivitiesForOpportunityQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/activities")]
+    [RequirePermission("Opportunity.Manage")]
+    public async Task<ActionResult<Guid>> LogActivity(Guid id, LogActivityRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new LogActivityCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
 
     [HttpPost]
     [RequirePermission("Opportunity.Create")]
@@ -68,3 +96,5 @@ public class OpportunitiesController : ControllerBase
 }
 
 public record UpdateOpportunityRequest(string Title, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
+
+public record LogActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);

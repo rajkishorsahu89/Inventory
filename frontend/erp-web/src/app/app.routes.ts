@@ -329,6 +329,11 @@ export const routes: Routes = [
           import('./modules/crm/opportunities/opportunity-form.component').then((m) => m.OpportunityFormComponent),
       },
       {
+        path: 'crm/opportunities/:id',
+        loadComponent: () =>
+          import('./modules/crm/opportunities/opportunity-detail.component').then((m) => m.OpportunityDetailComponent),
+      },
+      {
         path: 'crm/opportunities/:id/edit',
         loadComponent: () =>
           import('./modules/crm/opportunities/opportunity-edit-form.component').then((m) => m.OpportunityEditFormComponent),

@@ -1,8 +1,10 @@
 using ERP.Modules.Crm.Application;
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
+using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
@@ -26,10 +28,12 @@ public static class DependencyInjection
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
+        services.AddScoped<IActivityRepository, ActivityRepository>();
 
         services.AddScoped<ILeadReadService, LeadReadService>();
         services.AddScoped<IContactReadService, ContactReadService>();
         services.AddScoped<IOpportunityReadService, OpportunityReadService>();
+        services.AddScoped<IActivityReadService, ActivityReadService>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

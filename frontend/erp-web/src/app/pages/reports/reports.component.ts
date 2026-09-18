@@ -7,6 +7,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
 import { ApplicationSourceSummary, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
+import { OpportunityService, PipelineStageSummary } from '../../modules/crm/opportunities/opportunity.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { AttendanceSummary, ReportsService } from './reports.service';
 
@@ -25,6 +26,10 @@ const SOURCE_LABELS: Record<string, string> = {
   Other: 'Other',
 };
 
+// Display order for the pipeline stage bars — mirrors Opportunity.OpenStageOrder
+// in the CRM domain (Qualification -> Proposal -> Negotiation).
+const PIPELINE_STAGE_ORDER = ['Qualification', 'Proposal', 'Negotiation'];
+
 @Component({
   selector: 'app-reports',
   standalone: true,
@@ -36,12 +41,27 @@ export class ReportsComponent implements OnInit {
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly reportsService = inject(ReportsService);
   private readonly recruitmentService = inject(RecruitmentService);
+  private readonly opportunityService = inject(OpportunityService);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
   payrollRuns = signal<PayrollRunSummary[]>([]);
   attendanceSummary = signal<AttendanceSummary | null>(null);
   sourceSummary = signal<ApplicationSourceSummary[]>([]);
+  pipelineByStage = signal<PipelineStageSummary[]>([]);
+
+  totalPipelineValue = computed(() => this.pipelineByStage().reduce((sum, s) => sum + s.totalValue, 0));
+  totalOpenDeals = computed(() => this.pipelineByStage().reduce((sum, s) => sum + s.count, 0));
+
+  pipelineBars = computed<MonthlyBar[]>(() => {
+    const byStage = new Map(this.pipelineByStage().map((s) => [s.stage, s.totalValue]));
+    const max = Math.max(1, ...this.pipelineByStage().map((s) => s.totalValue));
+    return PIPELINE_STAGE_ORDER.map((stage) => ({
+      label: stage,
+      value: byStage.get(stage) ?? 0,
+      pct: Math.round(((byStage.get(stage) ?? 0) / max) * 100),
+    }));
+  });
 
   totalEmployees = computed(() => this.employees().length);
   activeEmployees = computed(() => this.employees().filter((e) => e.status === 'Active').length);
@@ -80,17 +100,19 @@ export class ReportsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const now = new Date();
-    const [employees, payrollRuns, attendanceSummary, sourceSummary] = await Promise.allSettled([
+    const [employees, payrollRuns, attendanceSummary, sourceSummary, pipelineByStage] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.payrollRunService.getAll(),
       this.reportsService.getAttendanceSummary(now.getFullYear(), now.getMonth() + 1),
       this.recruitmentService.getSourceSummary(),
+      this.opportunityService.getPipelineByStage(),
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
     if (payrollRuns.status === 'fulfilled') this.payrollRuns.set(payrollRuns.value);
     if (attendanceSummary.status === 'fulfilled') this.attendanceSummary.set(attendanceSummary.value);
     if (sourceSummary.status === 'fulfilled') this.sourceSummary.set(sourceSummary.value);
+    if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
     this.loading.set(false);
   }
 

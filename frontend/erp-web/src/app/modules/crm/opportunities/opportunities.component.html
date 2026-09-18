@@ -64,7 +64,7 @@
                 class="cursor-grab rounded-xl border border-border/70 bg-surface p-3.5 shadow-[var(--shadow-xs)] transition-opacity active:cursor-grabbing"
                 [class.opacity-40]="draggingId() === opportunity.id"
               >
-                <a [routerLink]="['/crm/opportunities', opportunity.id, 'edit']" class="text-sm font-medium text-fg hover:underline">
+                <a [routerLink]="['/crm/opportunities', opportunity.id]" class="text-sm font-medium text-fg hover:underline">
                   {{ opportunity.title }}
                 </a>
                 <p class="mt-1 text-xs text-fg-muted">{{ contactName(opportunity.contactId) }}</p>
@@ -99,7 +99,9 @@
         <tbody>
           @for (opportunity of opportunities(); track opportunity.id) {
             <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ opportunity.title }}</td>
+              <td class="px-5 py-3 font-medium text-fg">
+                <a [routerLink]="['/crm/opportunities', opportunity.id]" class="hover:underline">{{ opportunity.title }}</a>
+              </td>
               <td class="px-5 py-3 text-fg-muted">{{ contactName(opportunity.contactId) }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ opportunity.estimatedValue | currency: 'INR' }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>

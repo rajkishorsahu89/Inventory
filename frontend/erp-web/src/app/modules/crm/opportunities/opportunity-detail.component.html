@@ -1,0 +1,81 @@
+<div class="max-w-3xl">
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="5" /></app-card>
+  } @else if (opportunity(); as opportunity) {
+    <div class="mb-5 flex items-start justify-between">
+      <div>
+        <a routerLink="/crm/opportunities" class="text-xs text-fg-muted hover:text-fg">&larr; Opportunities</a>
+        <h1 class="mt-1 text-xl font-semibold text-fg">{{ opportunity.title }}</h1>
+        <p class="mt-1 text-sm text-fg-muted">{{ contactName(opportunity.contactId) }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
+        <a
+          [routerLink]="['/crm/opportunities', opportunity.id, 'edit']"
+          class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Edit"
+        >
+          <app-icon name="pencil" [size]="4" />
+        </a>
+      </div>
+    </div>
+
+    <app-card class="mb-5">
+      <div class="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3">
+        <div>
+          <p class="text-xs text-fg-muted">Estimated value</p>
+          <p class="mt-0.5 text-sm font-semibold text-fg">{{ opportunity.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-fg-muted">Expected close</p>
+          <p class="mt-0.5 text-sm text-fg">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : 'Not set' }}</p>
+        </div>
+        <div>
+          <p class="text-xs text-fg-muted">Created</p>
+          <p class="mt-0.5 text-sm text-fg">{{ opportunity.createdAt | date }}</p>
+        </div>
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="border-b border-border p-5">
+        <h2 class="text-sm font-semibold text-fg">Log an activity</h2>
+        <div class="mt-3 grid gap-3 sm:grid-cols-[8rem_1fr_10rem]">
+          <app-select [options]="activityTypeOptions" [(ngModel)]="form.type" name="activityType" />
+          <input
+            type="text"
+            [(ngModel)]="form.notes"
+            name="activityNotes"
+            placeholder="What happened?"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <input
+            type="datetime-local"
+            [(ngModel)]="form.occurredAt"
+            name="activityOccurredAt"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <div class="mt-3 flex justify-end">
+          <app-button [loading]="logging()" [disabled]="!form.notes.trim()" (click)="logActivity()">Log activity</app-button>
+        </div>
+      </div>
+
+      @if (activities().length === 0) {
+        <app-empty-state icon="clipboard-list" title="No activity yet" description="Calls, emails, meetings, and notes logged against this deal will show up here." />
+      } @else {
+        <div class="divide-y divide-border">
+          @for (activity of activities(); track activity.id) {
+            <div class="px-5 py-4">
+              <div class="flex items-center gap-2">
+                <app-badge tone="neutral">{{ activity.type }}</app-badge>
+                <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
+              </div>
+              <p class="mt-1.5 text-sm text-fg">{{ activity.notes }}</p>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+</div>

@@ -82,6 +82,35 @@
       </app-card>
     </div>
 
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Sales pipeline</h2>
+      @if (pipelineByStage().length === 0) {
+        <app-card>
+          <app-empty-state icon="banknote" title="No open deals" description="Pipeline value by stage will appear here once opportunities are in progress." />
+        </app-card>
+      } @else {
+        <div class="mb-4 grid gap-4 sm:grid-cols-2">
+          <app-stat-card label="Open pipeline value" [value]="(totalPipelineValue() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+          <app-stat-card label="Open deals" [value]="totalOpenDeals()" icon="target" tone="accent" />
+        </div>
+        <app-card>
+          <div class="p-5">
+            <div class="space-y-3">
+              @for (bar of pipelineBars(); track bar.label) {
+                <div class="flex items-center gap-3">
+                  <span class="w-24 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
+                  <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
+                  </div>
+                  <span class="w-24 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </app-card>
+      }
+    </div>
+
     <div>
       <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this month</h2>
       @if (attendanceSummary(); as summary) {

@@ -1,0 +1,3 @@
+namespace ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+
+public record ActivityDto(Guid Id, Guid OpportunityId, string Type, string Notes, DateTime OccurredAt, DateTime CreatedAt);
