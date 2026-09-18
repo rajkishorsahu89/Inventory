@@ -1,5 +1,6 @@
 using ERP.Modules.HR.Application.Recruitment.Applications;
 using ERP.Platform.Authorization;
+using ERP.Platform.Email;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,10 +17,12 @@ namespace ERP.Api.Controllers.Hr;
 public class ApplicationsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IEmailSender _emailSender;
 
-    public ApplicationsController(IMediator mediator)
+    public ApplicationsController(IMediator mediator, IEmailSender emailSender)
     {
         _mediator = mediator;
+        _emailSender = emailSender;
     }
 
     [HttpPost("{id:guid}/advance")]
@@ -27,6 +30,19 @@ public class ApplicationsController : ControllerBase
     public async Task<IActionResult> Advance(Guid id, AdvanceStageRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new AdvanceApplicationStageCommand(id, body.Stage, body.Notes), cancellationToken);
+
+        var application = await _mediator.Send(new GetJobApplicationQuery(id), cancellationToken);
+        if (application is not null)
+        {
+            await _emailSender.SendAsync(
+                application.CandidateEmail,
+                $"Update on your {application.JobPostingTitle} application",
+                $"<p>Hi {application.CandidateName},</p>" +
+                $"<p>Your application for <strong>{application.JobPostingTitle}</strong> has moved to the <strong>{application.Stage}</strong> stage.</p>" +
+                "<p>Log in to your candidate portal for the latest status.</p>",
+                cancellationToken);
+        }
+
         return NoContent();
     }
 
@@ -35,6 +51,20 @@ public class ApplicationsController : ControllerBase
     public async Task<IActionResult> Reject(Guid id, RejectRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RejectApplicationCommand(id, body.Reason), cancellationToken);
+
+        var application = await _mediator.Send(new GetJobApplicationQuery(id), cancellationToken);
+        if (application is not null)
+        {
+            await _emailSender.SendAsync(
+                application.CandidateEmail,
+                $"Update on your {application.JobPostingTitle} application",
+                $"<p>Hi {application.CandidateName},</p>" +
+                $"<p>Thank you for your interest in <strong>{application.JobPostingTitle}</strong>. " +
+                "We've decided not to move forward with your application at this time.</p>" +
+                "<p>We appreciate the time you invested and wish you the best in your search.</p>",
+                cancellationToken);
+        }
+
         return NoContent();
     }
 
