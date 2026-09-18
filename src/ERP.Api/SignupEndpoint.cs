@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.BuildingBlocks.Domain;
 using ERP.Platform.Email;
+using ERP.Platform.Sessions;
 using ERP.Platform.Subscriptions;
 
 namespace ERP.Api;
@@ -20,6 +21,8 @@ public static class SignupEndpoint
             IConfiguration configuration,
             SubscriptionService subscriptionService,
             IEmailSender emailSender,
+            IUserSessionService sessionService,
+            HttpContext httpContext,
             SignUpRequest request,
             CancellationToken cancellationToken) =>
         {
@@ -44,10 +47,17 @@ public static class SignupEndpoint
                 "Your 14-day trial has started - no card required.</p>",
                 cancellationToken);
 
+            var session = await sessionService.Create(
+                organisationId, adminUserId,
+                httpContext.Request.Headers.UserAgent.ToString(),
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken);
+
             var claims = new[]
             {
                 new Claim("tid", organisationId.ToString()),
-                new Claim(ClaimTypes.NameIdentifier, adminUserId.ToString())
+                new Claim(ClaimTypes.NameIdentifier, adminUserId.ToString()),
+                new Claim("sid", session.Id.ToString())
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims);

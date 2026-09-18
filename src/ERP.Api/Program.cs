@@ -62,6 +62,31 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!)),
             ValidateLifetime = true
         };
+
+        // Default-scheme tokens carry a "sid" claim (see LoginEndpoint/SignupEndpoint/
+        // DevTokenEndpoint) identifying the UserSession row they were issued for —
+        // checked live on every request so a session revoked from the "active
+        // sessions" UI (AccountController) stops working immediately rather than
+        // waiting out the token's own 1-hour expiry. Not applied to AdminAuth or
+        // CandidateAuth: those are separate, smaller-blast-radius audiences and
+        // "view/revoke my sessions" is specifically an end-user self-service concept.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sessionId = context.Principal?.FindFirst("sid")?.Value;
+                if (!Guid.TryParse(sessionId, out var sid))
+                {
+                    context.Fail("Missing session.");
+                    return;
+                }
+
+                var sessionService = context.HttpContext.RequestServices.GetRequiredService<ERP.Platform.Sessions.IUserSessionService>();
+                var active = await sessionService.TouchIfActive(sid, context.HttpContext.RequestAborted);
+                if (!active)
+                    context.Fail("Session has been revoked.");
+            }
+        };
     })
     .AddJwtBearer("AdminAuth", options =>
     {

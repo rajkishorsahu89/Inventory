@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ERP.Platform.Persistence;
+using ERP.Platform.Sessions;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,9 @@ public static class LoginEndpoint
         app.MapPost("/api/login", async (
             IConfiguration configuration,
             IUserService userService,
+            IUserSessionService sessionService,
             PlatformDbContext db,
+            HttpContext httpContext,
             LoginRequest request,
             CancellationToken cancellationToken) =>
         {
@@ -67,10 +70,17 @@ public static class LoginEndpoint
             user.RecordSuccessfulLogin();
             await db.SaveChangesAsync(cancellationToken);
 
+            var session = await sessionService.Create(
+                user.OrganisationId, user.Id,
+                httpContext.Request.Headers.UserAgent.ToString(),
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken);
+
             var claims = new[]
             {
                 new Claim("tid", user.OrganisationId.ToString()),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim("sid", session.Id.ToString())
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims);

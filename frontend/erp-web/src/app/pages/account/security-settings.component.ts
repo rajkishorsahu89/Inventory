@@ -1,13 +1,16 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { AccountService } from '../../core/auth/account.service';
+import { AccountService, UserSession } from '../../core/auth/account.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
 
 type MfaViewState =
@@ -22,7 +25,10 @@ type MfaViewState =
 @Component({
   selector: 'app-security-settings',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent, InputComponent,
+    PageHeaderComponent, SkeletonComponent,
+  ],
   templateUrl: './security-settings.component.html',
 })
 export class SecuritySettingsComponent implements OnInit {
@@ -51,9 +57,45 @@ export class SecuritySettingsComponent implements OnInit {
   regeneratePassword = '';
   regenerating = signal(false);
 
+  sessionsLoading = signal(true);
+  sessions = signal<UserSession[]>([]);
+  revokingSessionId = signal<string | null>(null);
+  revokingOthers = signal(false);
+
   async ngOnInit(): Promise<void> {
-    const status = await this.mfaService.getStatus();
+    const [status] = await Promise.all([this.mfaService.getStatus(), this.loadSessions()]);
     this.state.set(status.enabled ? 'enabled' : 'disabled');
+  }
+
+  private async loadSessions(): Promise<void> {
+    this.sessions.set(await this.accountService.getSessions());
+    this.sessionsLoading.set(false);
+  }
+
+  async revokeSession(session: UserSession): Promise<void> {
+    this.revokingSessionId.set(session.id);
+    try {
+      await this.accountService.revokeSession(session.id);
+      this.sessions.update((list) => list.filter((s) => s.id !== session.id));
+      this.toast.success('Session signed out.');
+    } catch {
+      this.toast.error('Could not sign out that session.');
+    } finally {
+      this.revokingSessionId.set(null);
+    }
+  }
+
+  async revokeOtherSessions(): Promise<void> {
+    this.revokingOthers.set(true);
+    try {
+      await this.accountService.revokeOtherSessions();
+      this.sessions.update((list) => list.filter((s) => s.isCurrent));
+      this.toast.success('Signed out of all other sessions.');
+    } catch {
+      this.toast.error('Could not sign out other sessions.');
+    } finally {
+      this.revokingOthers.set(false);
+    }
   }
 
   async startEnroll(): Promise<void> {

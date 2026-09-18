@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ERP.Platform.Sessions;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 
@@ -18,6 +19,8 @@ public static class DevTokenEndpoint
         app.MapPost("/api/dev/token", async (
             IConfiguration configuration,
             SubscriptionService subscriptionService,
+            IUserSessionService sessionService,
+            HttpContext httpContext,
             Guid? tenantId,
             CancellationToken cancellationToken) =>
         {
@@ -28,10 +31,17 @@ public static class DevTokenEndpoint
                 organisationId, userId, "Dev Organisation", DefaultPlanCode,
                 $"dev+{userId:N}@example.com", "DevPassword123!", "Dev", "User", cancellationToken);
 
+            var session = await sessionService.Create(
+                organisationId, userId,
+                httpContext.Request.Headers.UserAgent.ToString(),
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken);
+
             var claims = new[]
             {
                 new Claim("tid", organisationId.ToString()),
-                new Claim(ClaimTypes.NameIdentifier, userId.ToString())
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim("sid", session.Id.ToString())
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims);

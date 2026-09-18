@@ -5,6 +5,7 @@ using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
 using ERP.Platform.Organisations;
 using ERP.Platform.Persistence;
+using ERP.Platform.Sessions;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantActivityLogger>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<ITenantActivityReadService>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IUserSessionService, UserSessionService>();
 
         // Real transport only once a real Azure Communication Services connection
         // string is configured; otherwise every email-sending code path still runs,

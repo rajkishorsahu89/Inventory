@@ -3,6 +3,7 @@ using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
 using ERP.Platform.Organisations;
+using ERP.Platform.Sessions;
 using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
@@ -30,6 +31,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<PlatformStaffUser> PlatformStaffUsers => Set<PlatformStaffUser>();
     public DbSet<StaffPasswordResetToken> StaffPasswordResetTokens => Set<StaffPasswordResetToken>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using ERP.BuildingBlocks.Identity;
+using ERP.Platform.Sessions;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,11 +19,13 @@ namespace ERP.Api.Controllers;
 public class AccountController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IUserSessionService _sessionService;
     private readonly ICurrentUserContext _currentUserContext;
 
-    public AccountController(IUserService userService, ICurrentUserContext currentUserContext)
+    public AccountController(IUserService userService, IUserSessionService sessionService, ICurrentUserContext currentUserContext)
     {
         _userService = userService;
+        _sessionService = sessionService;
         _currentUserContext = currentUserContext;
     }
 
@@ -31,6 +35,35 @@ public class AccountController : ControllerBase
         var changed = await _userService.ChangePassword(_currentUserContext.UserId, request.CurrentPassword, request.NewPassword, cancellationToken);
         return changed ? NoContent() : Unauthorized(new { error = "Incorrect current password." });
     }
+
+    // Device/session self-service — same reasoning as MeController's MFA endpoints:
+    // gated purely by [Authorize] + the caller's own identity, not a permission
+    // code. CurrentSessionId comes straight off the request's own "sid" claim
+    // (see Program.cs's OnTokenValidated) rather than ICurrentUserContext, which
+    // only carries the user id.
+    [HttpGet("sessions")]
+    public async Task<ActionResult<IReadOnlyList<UserSessionDto>>> GetSessions(CancellationToken cancellationToken)
+    {
+        var sessions = await _sessionService.GetActiveForUser(_currentUserContext.UserId, CurrentSessionId, cancellationToken);
+        return Ok(sessions);
+    }
+
+    [HttpDelete("sessions/{id:guid}")]
+    public async Task<IActionResult> RevokeSession(Guid id, CancellationToken cancellationToken)
+    {
+        await _sessionService.Revoke(_currentUserContext.UserId, id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("sessions/revoke-others")]
+    public async Task<IActionResult> RevokeOtherSessions(CancellationToken cancellationToken)
+    {
+        await _sessionService.RevokeAllOthers(_currentUserContext.UserId, CurrentSessionId, cancellationToken);
+        return NoContent();
+    }
+
+    private Guid? CurrentSessionId =>
+        Guid.TryParse(User.FindFirst("sid")?.Value, out var sid) ? sid : null;
 }
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);

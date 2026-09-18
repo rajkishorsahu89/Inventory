@@ -123,5 +123,54 @@
         }
       </div>
     </app-card>
+
+    <app-card class="mt-5">
+      <div class="p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Active sessions</h2>
+            <p class="mt-1 text-sm text-fg-muted">Devices and browsers currently signed in to your account.</p>
+          </div>
+          @if (sessions().length > 1) {
+            <app-button variant="secondary" [loading]="revokingOthers()" (click)="revokeOtherSessions()">
+              Sign out everywhere else
+            </app-button>
+          }
+        </div>
+
+        @if (sessionsLoading()) {
+          <app-skeleton [rows]="2" class="mt-4" />
+        } @else {
+          <div class="mt-4 divide-y divide-border rounded-lg border border-border">
+            @for (session of sessions(); track session.id) {
+              <div class="flex items-center justify-between px-4 py-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-fg">{{ session.deviceLabel ?? 'Unknown device' }}</span>
+                    @if (session.isCurrent) {
+                      <app-badge tone="success">This device</app-badge>
+                    }
+                  </div>
+                  <p class="mt-0.5 text-xs text-fg-muted">
+                    {{ session.ipAddress ?? 'Unknown location' }} · last active {{ session.lastSeenAt | date: 'medium' }}
+                  </p>
+                </div>
+                @if (!session.isCurrent) {
+                  <button
+                    type="button"
+                    class="text-fg-muted hover:text-danger"
+                    [disabled]="revokingSessionId() === session.id"
+                    (click)="revokeSession(session)"
+                    aria-label="Sign out this session"
+                  >
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
   }
 </div>
