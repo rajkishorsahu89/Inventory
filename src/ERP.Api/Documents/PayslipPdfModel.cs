@@ -24,6 +24,8 @@ public record PayslipPdfModel(
     decimal LoanDeduction,
     decimal ReimbursementAmount,
     decimal BonusAmount,
+    decimal GratuityAmount,
+    decimal LeaveEncashmentAmount,
     decimal NetPay)
 {
     public string MonthName => new DateTime(PayPeriodYear, PayPeriodMonth, 1).ToString("MMMM");

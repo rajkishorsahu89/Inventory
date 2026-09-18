@@ -29,6 +29,8 @@ export interface PayrollItem {
   loanId: string | null;
   reimbursementAmount: number;
   bonusAmount: number;
+  gratuityAmount: number;
+  leaveEncashmentAmount: number;
   netPay: number;
 }
 
@@ -46,9 +48,10 @@ export interface PayrollRunDetail {
 export interface RunPayrollRequest {
   payPeriodMonth: number;
   payPeriodYear: number;
-  runType?: 'Regular' | 'OffCycle';
+  runType?: 'Regular' | 'OffCycle' | 'FinalSettlement';
   reason?: string | null;
   employeeIds?: string[] | null;
+  asOfDate?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

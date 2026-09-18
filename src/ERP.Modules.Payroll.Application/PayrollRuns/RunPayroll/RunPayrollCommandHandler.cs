@@ -2,8 +2,10 @@ using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.Benefits.Application.EsiCalculation;
+using ERP.Modules.Benefits.Application.GratuityCalculation;
 using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
@@ -28,12 +30,14 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IEsiCalculationService _esiCalculationService;
     private readonly ITaxCalculationService _taxCalculationService;
     private readonly IProfessionalTaxCalculationService _professionalTaxCalculationService;
+    private readonly IGratuityCalculationService _gratuityCalculationService;
     private readonly IPayrollRunRepository _payrollRunRepository;
     private readonly ILoanRepository _loanRepository;
     private readonly IReimbursementClaimRepository _claimRepository;
     private readonly IBonusRepository _bonusRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IMediator _mediator;
 
     public RunPayrollCommandHandler(
         IEmployeeReadService employeeReadService,
@@ -42,12 +46,14 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IEsiCalculationService esiCalculationService,
         ITaxCalculationService taxCalculationService,
         IProfessionalTaxCalculationService professionalTaxCalculationService,
+        IGratuityCalculationService gratuityCalculationService,
         IPayrollRunRepository payrollRunRepository,
         ILoanRepository loanRepository,
         IReimbursementClaimRepository claimRepository,
         IBonusRepository bonusRepository,
         ITenantContext tenantContext,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IMediator mediator)
     {
         _employeeReadService = employeeReadService;
         _salaryStructureRepository = salaryStructureRepository;
@@ -55,12 +61,14 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         _esiCalculationService = esiCalculationService;
         _taxCalculationService = taxCalculationService;
         _professionalTaxCalculationService = professionalTaxCalculationService;
+        _gratuityCalculationService = gratuityCalculationService;
         _payrollRunRepository = payrollRunRepository;
         _loanRepository = loanRepository;
         _claimRepository = claimRepository;
         _bonusRepository = bonusRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
+        _mediator = mediator;
     }
 
     public async Task<Guid> Handle(RunPayrollCommand request, CancellationToken cancellationToken)
@@ -162,18 +170,46 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             var professionalTax = await _professionalTaxCalculationService.Calculate(
                 employee.Id, employee.State, structure.Gross, cancellationToken);
 
+            // Final-settlement-only — zero on every ordinary run. Gratuity reuses
+            // the standalone calculation service directly (no repository of its
+            // own); leave encashment reuses the existing GetLeaveBalanceQuery
+            // rather than reimplementing entitlement/holiday-exclusion math here
+            // (that logic lives in HR.Domain, which this module must never reach
+            // into directly) — only Earned leave is encashable, at Basic/26 per day,
+            // same divisor GratuityCalculationService already uses.
+            decimal gratuityAmount = 0;
+            decimal leaveEncashmentAmount = 0;
+            if (request.RunType == PayrollRunType.FinalSettlement)
+            {
+                var asOfDate = request.AsOfDate!.Value;
+
+                var gratuity = await _gratuityCalculationService.Calculate(structure.Basic, employee.DateOfJoining, asOfDate, cancellationToken);
+                gratuityAmount = gratuity.Amount;
+
+                var leaveBalance = await _mediator.Send(new GetLeaveBalanceQuery(employee.Id, asOfDate.Year), cancellationToken);
+                var earnedRemaining = leaveBalance.SingleOrDefault(b => b.LeaveType == "Earned")?.Remaining ?? 0;
+                leaveEncashmentAmount = Math.Round(earnedRemaining * structure.Basic / 26m, 2);
+            }
+
             // A scheduled EMI larger than what's left after PF and tax is capped,
             // not refused — the loan just takes longer to close rather than
             // blocking this employee's entire payslip for one period. The bonus
             // (earnings) is included in what's affordable; the reimbursement
-            // below (a refund, not earnings) deliberately is not.
+            // below (a refund, not earnings) deliberately is not. A
+            // FinalSettlement run drops the MonthlyEmi cap entirely (this is the
+            // one chance to recover the balance) and folds gratuity/leave
+            // encashment into what's available to recover it from — this is exit
+            // money paid out in the same run, reasonable to net a loan against;
+            // any amount still unrecoverable after that stays outstanding, not
+            // written off.
             decimal loanDeduction = 0;
             Guid? loanId = null;
             if (activeLoansByEmployeeId.TryGetValue(employee.Id, out var loan))
             {
                 var affordable = structure.Gross + bonusAmount - pf.EmployeeContribution - esi.EmployeeContribution
-                    - tax.TaxAmount - professionalTax.Amount;
-                loanDeduction = Math.Max(0, Math.Min(loan.MonthlyEmi, Math.Min(loan.OutstandingBalance, affordable)));
+                    - tax.TaxAmount - professionalTax.Amount + gratuityAmount + leaveEncashmentAmount;
+                var emiCeiling = request.RunType == PayrollRunType.FinalSettlement ? loan.OutstandingBalance : loan.MonthlyEmi;
+                loanDeduction = Math.Max(0, Math.Min(emiCeiling, Math.Min(loan.OutstandingBalance, affordable)));
                 if (loanDeduction > 0)
                 {
                     loan.RecordRepayment(loanDeduction);
@@ -213,7 +249,9 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 LoanDeduction = loanDeduction,
                 LoanId = loanId,
                 ReimbursementAmount = reimbursementAmount,
-                BonusAmount = bonusAmount
+                BonusAmount = bonusAmount,
+                GratuityAmount = gratuityAmount,
+                LeaveEncashmentAmount = leaveEncashmentAmount
             });
         }
 

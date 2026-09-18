@@ -202,4 +202,18 @@ public class PayrollRunTests
         Assert.Equal(27500m, item.NetPay);
         Assert.Equal(200m, item.ProfessionalTaxDeducted);
     }
+
+    [Fact]
+    public void AddItem_WithGratuityAndLeaveEncashment_IncreasesNetPay()
+    {
+        var run = PayrollRun.Start(Guid.NewGuid(), 3, 2026, PayrollRunType.FinalSettlement, "Final settlement");
+
+        run.AddItem(Input(Guid.NewGuid()) with { GratuityAmount = 173076.92m, LeaveEncashmentAmount = 5769.23m });
+
+        var item = Assert.Single(run.Items);
+        // 30000 - 1800 - 500 + 173076.92 + 5769.23 (both non-taxable, added post-tax)
+        Assert.Equal(206546.15m, item.NetPay);
+        Assert.Equal(173076.92m, item.GratuityAmount);
+        Assert.Equal(5769.23m, item.LeaveEncashmentAmount);
+    }
 }

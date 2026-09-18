@@ -149,11 +149,19 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<decimal>("GratuityAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<decimal>("GrossPay")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
                     b.Property<decimal>("Hra")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("LeaveEncashmentAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 

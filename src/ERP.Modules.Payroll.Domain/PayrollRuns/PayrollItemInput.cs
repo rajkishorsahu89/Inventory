@@ -49,4 +49,12 @@ public record PayrollItemInput
     // Application layer computes tax and the loan cap using Gross + this value,
     // since Domain has no tax/loan calculation of its own).
     public decimal BonusAmount { get; init; }
+
+    // Final-settlement-only — zero on every ordinary run. Non-taxable, added to
+    // NetPay after tax like ReimbursementAmount, but (unlike ReimbursementAmount)
+    // the caller DOES fold these into the loan-affordability ceiling for a
+    // FinalSettlement run specifically — this is exit money being paid out in the
+    // same run, reasonable to net an outstanding loan against.
+    public decimal GratuityAmount { get; init; }
+    public decimal LeaveEncashmentAmount { get; init; }
 }

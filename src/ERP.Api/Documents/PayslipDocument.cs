@@ -126,6 +126,24 @@ public class PayslipDocument : IDocument
                     });
                 }
 
+                if (_model.GratuityAmount > 0)
+                {
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text("Gratuity (non-taxable)").FontColor(Colors.Grey.Darken1);
+                        row.RelativeItem().AlignRight().Text($"+ INR {_model.GratuityAmount:N2}").FontColor(Colors.Grey.Darken1);
+                    });
+                }
+
+                if (_model.LeaveEncashmentAmount > 0)
+                {
+                    col.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text("Leave encashment (non-taxable)").FontColor(Colors.Grey.Darken1);
+                        row.RelativeItem().AlignRight().Text($"+ INR {_model.LeaveEncashmentAmount:N2}").FontColor(Colors.Grey.Darken1);
+                    });
+                }
+
                 col.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Darken1).PaddingTop(6)
                     .Row(row =>
                     {

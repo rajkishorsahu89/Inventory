@@ -18,4 +18,6 @@ public record PayrollItemDto(
     Guid? LoanId,
     decimal ReimbursementAmount,
     decimal BonusAmount,
+    decimal GratuityAmount,
+    decimal LeaveEncashmentAmount,
     decimal NetPay);

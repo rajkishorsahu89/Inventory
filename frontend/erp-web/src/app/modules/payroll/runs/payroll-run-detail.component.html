@@ -90,6 +90,8 @@
               <th class="px-5 py-3 font-medium">Professional tax</th>
               <th class="px-5 py-3 font-medium">Loan EMI</th>
               <th class="px-5 py-3 font-medium">Reimbursement</th>
+              <th class="px-5 py-3 font-medium">Gratuity</th>
+              <th class="px-5 py-3 font-medium">Leave encashment</th>
               <th class="px-5 py-3 font-medium">Net pay</th>
               <th class="px-5 py-3 font-medium"></th>
             </tr>
@@ -122,6 +124,12 @@
                 </td>
                 <td class="px-5 py-3 text-fg-muted">
                   {{ item.reimbursementAmount > 0 ? (item.reimbursementAmount | currency: 'INR') : '—' }}
+                </td>
+                <td class="px-5 py-3 text-fg-muted">
+                  {{ item.gratuityAmount > 0 ? (item.gratuityAmount | currency: 'INR') : '—' }}
+                </td>
+                <td class="px-5 py-3 text-fg-muted">
+                  {{ item.leaveEncashmentAmount > 0 ? (item.leaveEncashmentAmount | currency: 'INR') : '—' }}
                 </td>
                 <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
                 <td class="px-5 py-3 text-right">

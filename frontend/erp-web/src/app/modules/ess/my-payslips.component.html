@@ -73,6 +73,12 @@
               @if (detail.reimbursementAmount > 0) {
                 <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
               }
+              @if (detail.gratuityAmount > 0) {
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | currency: 'INR' }}</span></div>
+              }
+              @if (detail.leaveEncashmentAmount > 0) {
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | currency: 'INR' }}</span></div>
+              }
 
               <div class="col-span-2 mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
                 <span class="text-fg">Net pay</span>
@@ -197,6 +203,12 @@
                               }
                               @if (detail.reimbursementAmount > 0) {
                                 <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
+                              }
+                              @if (detail.gratuityAmount > 0) {
+                                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | currency: 'INR' }}</span></div>
+                              }
+                              @if (detail.leaveEncashmentAmount > 0) {
+                                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | currency: 'INR' }}</span></div>
                               }
 
                               <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-sm font-semibold">

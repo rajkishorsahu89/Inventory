@@ -27,8 +27,8 @@ public class PayrollRun : Entity
         if (payPeriodMonth is < 1 or > 12)
             throw new DomainException("Pay period month must be between 1 and 12.");
 
-        if (runType == PayrollRunType.OffCycle && string.IsNullOrWhiteSpace(reason))
-            throw new DomainException("A reason is required for an off-cycle payroll run.");
+        if (runType != PayrollRunType.Regular && string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("A reason is required for a non-regular payroll run.");
 
         return new PayrollRun
         {

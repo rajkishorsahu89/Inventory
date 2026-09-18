@@ -409,6 +409,30 @@
           </div>
         </app-card>
 
+        @if (employee.status === 'Offboarded') {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Run final settlement</h2>
+              <p class="mb-3 text-xs text-fg-muted">
+                Nets out the outstanding loan balance, unused Earned leave, and gratuity into one final payslip. Uses
+                the "As of" date set above.
+              </p>
+              @if (leaveEncashmentPreview() > 0) {
+                <p class="mb-3 text-xs text-fg-muted">
+                  Estimated leave encashment: <span class="font-medium text-fg">{{ leaveEncashmentPreview() | currency: 'INR' }}</span>
+                </p>
+              }
+              <div class="mb-3">
+                <app-input label="Reason" [(ngModel)]="finalSettlementReason" name="finalSettlementReason" placeholder="Full and final settlement" />
+              </div>
+              @if (finalSettlementError()) {
+                <p class="mb-3 text-sm text-danger">{{ finalSettlementError() }}</p>
+              }
+              <app-button [loading]="runningFinalSettlement()" (click)="runFinalSettlement()">Run final settlement</app-button>
+            </div>
+          </app-card>
+        }
+
         <app-card>
           <div class="p-5">
             <h2 class="mb-3 text-sm font-semibold text-fg">Payslips</h2>

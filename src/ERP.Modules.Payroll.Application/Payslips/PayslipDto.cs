@@ -21,4 +21,6 @@ public record PayslipDto(
     decimal LoanDeduction,
     decimal ReimbursementAmount,
     decimal BonusAmount,
+    decimal GratuityAmount,
+    decimal LeaveEncashmentAmount,
     decimal NetPay);

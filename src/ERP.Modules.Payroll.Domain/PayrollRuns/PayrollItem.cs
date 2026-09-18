@@ -31,6 +31,17 @@ public class PayrollItem
     public Guid? LoanId { get; private set; }
     public decimal ReimbursementAmount { get; private set; }
     public decimal BonusAmount { get; private set; }
+
+    // Final-settlement-only figures (Payment of Gratuity Act, 1972 and unused
+    // Earned leave encashed at exit) — zero on every ordinary run. Non-taxable
+    // here, added post-tax like ReimbursementAmount: gratuity is exempt up to its
+    // own statutory cap (Sec 10(10)), and while leave encashment's real exemption
+    // is more nuanced (Sec 10(10AA), capped and condition-dependent), it's
+    // simplified to fully non-taxable here — needs CA review before relying on it,
+    // same disclaimer EsiCalculationService/GratuityCalculationService already use.
+    public decimal GratuityAmount { get; private set; }
+    public decimal LeaveEncashmentAmount { get; private set; }
+
     public decimal NetPay { get; private set; }
 
     private PayrollItem()
@@ -46,7 +57,8 @@ public class PayrollItem
     internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
         var netPay = input.GrossPay + input.BonusAmount - input.PfEmployeeContribution - input.EsiEmployeeDeduction
-            - input.TaxDeducted - input.ProfessionalTaxDeducted - input.LoanDeduction + input.ReimbursementAmount;
+            - input.TaxDeducted - input.ProfessionalTaxDeducted - input.LoanDeduction
+            + input.ReimbursementAmount + input.GratuityAmount + input.LeaveEncashmentAmount;
 
         if (netPay < 0)
             throw new DomainException($"Net pay for employee {input.EmployeeId} cannot be negative (deductions exceed gross pay).");
@@ -73,6 +85,8 @@ public class PayrollItem
             LoanId = input.LoanId,
             ReimbursementAmount = input.ReimbursementAmount,
             BonusAmount = input.BonusAmount,
+            GratuityAmount = input.GratuityAmount,
+            LeaveEncashmentAmount = input.LeaveEncashmentAmount,
             NetPay = netPay
         };
     }

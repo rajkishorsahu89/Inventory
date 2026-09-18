@@ -70,6 +70,8 @@ export interface Payslip {
   loanDeduction: number;
   reimbursementAmount: number;
   bonusAmount: number;
+  gratuityAmount: number;
+  leaveEncashmentAmount: number;
   netPay: number;
 }
 

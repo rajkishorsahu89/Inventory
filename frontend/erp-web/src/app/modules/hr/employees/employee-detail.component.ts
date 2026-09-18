@@ -18,6 +18,7 @@ import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/lea
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { ComplianceExportService } from '../../payroll/compliance-exports/compliance-export.service';
 import { GratuityEstimate, GratuityService } from '../../payroll/gratuity/gratuity.service';
+import { PayrollRunService } from '../../payroll/runs/payroll-run.service';
 import { PayslipService, PayslipSummary } from '../../payroll/payslips/payslip.service';
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../../payroll/tax-slabs/tax-slab.service';
@@ -76,6 +77,7 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly payslipService = inject(PayslipService);
   private readonly complianceExportService = inject(ComplianceExportService);
   private readonly gratuityService = inject(GratuityService);
+  private readonly payrollRunService = inject(PayrollRunService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -106,6 +108,23 @@ export class EmployeeDetailComponent implements OnInit {
   gratuityEstimate = signal<GratuityEstimate | null>(null);
   calculatingGratuity = signal(false);
   gratuityError = signal('');
+
+  // Same as-of date drives both the gratuity preview above and the settlement
+  // run below — one date picker, not two, since they're the same real-world
+  // "last working day" concept.
+  finalSettlementReason = '';
+  runningFinalSettlement = signal(false);
+  finalSettlementError = signal('');
+
+  // Client-side estimate only, from data already loaded on this page — the
+  // authoritative figure is computed server-side (against the as-of date's
+  // year) when the settlement run actually executes.
+  leaveEncashmentPreview = computed(() => {
+    const structure = this.salaryStructure();
+    const earned = this.balance().find((b) => b.leaveType === 'Earned');
+    if (!structure || !earned || earned.remaining <= 0) return 0;
+    return Math.round((earned.remaining * structure.basic) / 26 * 100) / 100;
+  });
 
   jobHistory = signal<EmployeeJobHistoryEntry[]>([]);
   priorEmployment = signal<PriorEmploymentEntry[]>([]);
@@ -335,6 +354,33 @@ export class EmployeeDetailComponent implements OnInit {
       this.gratuityError.set('Could not calculate gratuity — check the employee has a salary structure and the date is after their joining date.');
     } finally {
       this.calculatingGratuity.set(false);
+    }
+  }
+
+  async runFinalSettlement(): Promise<void> {
+    const employee = this.employee();
+    if (!employee) return;
+
+    this.finalSettlementError.set('');
+    this.runningFinalSettlement.set(true);
+    try {
+      const asOf = new Date(this.gratuityAsOfDate);
+      const runId = await this.payrollRunService.run({
+        payPeriodMonth: asOf.getMonth() + 1,
+        payPeriodYear: asOf.getFullYear(),
+        runType: 'FinalSettlement',
+        reason: this.finalSettlementReason.trim() || 'Full and final settlement',
+        employeeIds: [employee.id],
+        asOfDate: this.gratuityAsOfDate,
+      });
+      this.toast.success('Final settlement run created — review and approve it from Payroll Runs.');
+      await this.router.navigate(['/payroll/runs', runId]);
+    } catch {
+      this.finalSettlementError.set(
+        'Could not run the final settlement — check the employee has a salary structure and the as-of date is after their joining date.',
+      );
+    } finally {
+      this.runningFinalSettlement.set(false);
     }
   }
 
