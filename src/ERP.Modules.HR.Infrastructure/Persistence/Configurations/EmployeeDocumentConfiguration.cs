@@ -14,6 +14,7 @@ public class EmployeeDocumentConfiguration : IEntityTypeConfiguration<EmployeeDo
         builder.Property(d => d.ContentType).HasMaxLength(100).IsRequired();
         builder.Property(d => d.StorageKey).HasMaxLength(500).IsRequired();
         builder.Property(d => d.Category).HasConversion<string>().HasMaxLength(50);
+        builder.Property(d => d.SignatureName).HasMaxLength(255);
 
         builder.HasIndex(d => d.EmployeeId);
     }

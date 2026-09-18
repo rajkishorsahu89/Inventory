@@ -22,7 +22,7 @@ public static class PlanCatalog
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View",
                 "Holiday.View", "Holiday.Manage",
-                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave",
+                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.SignDocument",
                 "Team.View", "Leave.ApproveTeam",
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
@@ -58,7 +58,7 @@ public static class PlanCatalog
     public static readonly string[] EmployeeRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
-        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance",
+        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument",
         "Goal.ManageOwn", "Review.Acknowledge"
     ];
 

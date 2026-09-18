@@ -265,6 +265,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-tax-declaration.component').then((m) => m.MyTaxDeclarationComponent),
       },
       {
+        path: 'my-documents',
+        loadComponent: () => import('./modules/ess/my-documents.component').then((m) => m.MyDocumentsComponent),
+      },
+      {
         path: 'account/security',
         loadComponent: () =>
           import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),

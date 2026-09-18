@@ -44,6 +44,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
       { routerLink: '/reports', icon: 'trending-up', label: 'Reports' },
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
+      { routerLink: '/my-documents', icon: 'file-text', label: 'My Documents' },
       { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },
       { routerLink: '/my-loans', icon: 'banknote', label: 'My Loans', requiresModule: 'PAYROLL' },
       { routerLink: '/my-insurance', icon: 'shield-check', label: 'My Insurance', requiresModule: 'BENEFITS' },

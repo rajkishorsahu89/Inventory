@@ -360,6 +360,10 @@
                     <option [value]="option.value">{{ option.label }}</option>
                   }
                 </select>
+                <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-fg-muted">
+                  <input type="checkbox" [(ngModel)]="uploadRequiresSignature" name="uploadRequiresSignature" class="rounded border-border-strong text-primary" />
+                  Requires signature
+                </label>
                 <label
                   class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
                 >
@@ -391,7 +395,14 @@
                         </p>
                       </div>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-2">
+                      @if (document.requiresSignature) {
+                        @if (document.signedAt) {
+                          <app-badge tone="success">Signed by {{ document.signatureName }}</app-badge>
+                        } @else {
+                          <app-badge tone="warning">Awaiting signature</app-badge>
+                        }
+                      }
                       <button
                         type="button"
                         [disabled]="downloadingId() === document.id"

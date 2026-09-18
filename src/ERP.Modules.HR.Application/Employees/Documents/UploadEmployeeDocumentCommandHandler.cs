@@ -51,7 +51,8 @@ public class UploadEmployeeDocumentCommandHandler : IRequestHandler<UploadEmploy
             request.SizeBytes,
             category,
             storageKey,
-            _currentUser.UserId);
+            _currentUser.UserId,
+            request.RequiresSignature);
 
         await _documentRepository.Add(document, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

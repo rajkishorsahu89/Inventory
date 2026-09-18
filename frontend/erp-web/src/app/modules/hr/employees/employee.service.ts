@@ -92,6 +92,9 @@ export interface EmployeeDocumentEntry {
   sizeBytes: number;
   category: string;
   uploadedAt: string;
+  requiresSignature: boolean;
+  signedAt: string | null;
+  signatureName: string | null;
 }
 
 export interface OnboardingTaskEntry {
@@ -221,10 +224,11 @@ export class EmployeeService {
     return firstValueFrom(this.http.get<EmployeeDocumentEntry[]>(`${this.baseUrl}/${id}/documents`));
   }
 
-  uploadDocument(id: string, file: File, category: string): Promise<string> {
+  uploadDocument(id: string, file: File, category: string, requiresSignature = false): Promise<string> {
     const form = new FormData();
     form.append('file', file);
     form.append('category', category);
+    form.append('requiresSignature', String(requiresSignature));
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/documents`, form));
   }
 

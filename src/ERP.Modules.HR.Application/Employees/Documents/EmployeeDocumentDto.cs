@@ -6,4 +6,7 @@ public record EmployeeDocumentDto(
     string ContentType,
     long SizeBytes,
     string Category,
-    DateTimeOffset UploadedAt);
+    DateTimeOffset UploadedAt,
+    bool RequiresSignature,
+    DateTimeOffset? SignedAt,
+    string? SignatureName);

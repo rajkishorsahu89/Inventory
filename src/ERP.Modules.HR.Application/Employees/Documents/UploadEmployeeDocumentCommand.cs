@@ -11,4 +11,5 @@ public record UploadEmployeeDocumentCommand(
     string ContentType,
     long SizeBytes,
     string Category,
-    Stream Content) : IRequest<Guid>;
+    Stream Content,
+    bool RequiresSignature = false) : IRequest<Guid>;

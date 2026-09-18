@@ -18,6 +18,10 @@ public class EmployeeDocument : Entity
     public string StorageKey { get; private set; } = null!;
     public Guid UploadedByUserId { get; private set; }
     public DateTimeOffset UploadedAt { get; private set; }
+    public bool RequiresSignature { get; private set; }
+    public DateTimeOffset? SignedAt { get; private set; }
+    public Guid? SignedByUserId { get; private set; }
+    public string? SignatureName { get; private set; }
 
     private EmployeeDocument()
     {
@@ -32,7 +36,8 @@ public class EmployeeDocument : Entity
         long sizeBytes,
         EmployeeDocumentCategory category,
         string storageKey,
-        Guid uploadedByUserId)
+        Guid uploadedByUserId,
+        bool requiresSignature = false)
     {
         if (string.IsNullOrWhiteSpace(fileName))
             throw new DomainException("File name is required.");
@@ -54,7 +59,26 @@ public class EmployeeDocument : Entity
             Category = category,
             StorageKey = storageKey,
             UploadedByUserId = uploadedByUserId,
-            UploadedAt = DateTimeOffset.UtcNow
+            UploadedAt = DateTimeOffset.UtcNow,
+            RequiresSignature = requiresSignature
         };
+    }
+
+    // A typed-name attestation, not a cryptographic/legal signature — this simply
+    // records that the employee acknowledged the document, mirroring how
+    // OnboardingTask/OffboardingTask record a "CompletedAt/CompletedByUserId"
+    // audit trail for a one-way state transition.
+    public void Sign(Guid signedByUserId, string signatureName)
+    {
+        if (!RequiresSignature)
+            throw new DomainException("This document does not require a signature.");
+        if (SignedAt is not null)
+            throw new DomainException("This document has already been signed.");
+        if (string.IsNullOrWhiteSpace(signatureName))
+            throw new DomainException("Type your full name to sign.");
+
+        SignedAt = DateTimeOffset.UtcNow;
+        SignedByUserId = signedByUserId;
+        SignatureName = signatureName.Length > 255 ? signatureName[..255] : signatureName.Trim();
     }
 }

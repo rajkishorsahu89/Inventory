@@ -141,6 +141,18 @@ export interface ReimbursementReceipt {
   uploadedAt: string;
 }
 
+export interface EmployeeDocument {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  category: string;
+  uploadedAt: string;
+  requiresSignature: boolean;
+  signedAt: string | null;
+  signatureName: string | null;
+}
+
 export type TaxRegime = 'Old' | 'New';
 
 export interface EmployeeTaxDeclaration {
@@ -375,6 +387,26 @@ export class EssService {
 
   amendPriorEmployerIncome(id: string, request: AmendPriorEmployerIncomeRequest): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/prior-employer-income/${id}/amend`, request));
+  }
+
+  getMyDocuments(): Promise<EmployeeDocument[]> {
+    return firstValueFrom(this.http.get<EmployeeDocument[]>(`${this.baseUrl}/documents`));
+  }
+
+  async downloadMyDocument(document: EmployeeDocument): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/documents/${document.id}/download`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = document.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  signDocument(documentId: string, signatureName: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/documents/${documentId}/sign`, { signatureName }));
   }
 
   getMyGoals(): Promise<Goal[]> {

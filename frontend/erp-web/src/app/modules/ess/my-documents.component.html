@@ -1,0 +1,77 @@
+<div class="max-w-3xl space-y-6">
+  <app-page-header title="My Documents" subtitle="Download your documents and sign anything that needs your acknowledgement." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="3" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (documents().length === 0) {
+    <app-card>
+      <app-empty-state icon="file-text" title="No documents yet" description="Documents your HR team uploads for you will show up here." />
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="p-5">
+        <div class="space-y-3">
+          @for (document of documents(); track document.id) {
+            <div class="rounded-lg border border-border px-3.5 py-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="file-text" [size]="4" />
+                  </span>
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ document.fileName }}</p>
+                    <p class="text-xs text-fg-muted">{{ document.category }} · {{ document.uploadedAt | date: 'mediumDate' }}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  @if (document.requiresSignature) {
+                    @if (document.signedAt) {
+                      <app-badge tone="success">Signed {{ document.signedAt | date: 'mediumDate' }}</app-badge>
+                    } @else {
+                      <app-badge tone="warning">Signature needed</app-badge>
+                    }
+                  }
+                  <button
+                    type="button"
+                    [disabled]="downloadingId() === document.id"
+                    (click)="download(document)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                    aria-label="Download"
+                  >
+                    <app-icon name="download" [size]="4" />
+                  </button>
+                </div>
+              </div>
+
+              @if (document.requiresSignature && !document.signedAt) {
+                <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
+                  <div class="flex-1">
+                    <app-input
+                      label="Type your full name to sign"
+                      [(ngModel)]="signatureDraft[document.id]"
+                      [name]="'signature-' + document.id"
+                      placeholder="Your full name"
+                    />
+                  </div>
+                  <app-button
+                    [loading]="signingId() === document.id"
+                    [disabled]="!signatureDraft[document.id]?.trim()"
+                    (click)="sign(document)"
+                  >
+                    Sign
+                  </app-button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </app-card>
+  }
+</div>

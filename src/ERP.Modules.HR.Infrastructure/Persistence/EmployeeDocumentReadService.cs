@@ -17,6 +17,8 @@ public class EmployeeDocumentReadService : IEmployeeDocumentReadService
             .AsNoTracking()
             .Where(d => d.EmployeeId == employeeId)
             .OrderByDescending(d => d.UploadedAt)
-            .Select(d => new EmployeeDocumentDto(d.Id, d.FileName, d.ContentType, d.SizeBytes, d.Category.ToString(), d.UploadedAt))
+            .Select(d => new EmployeeDocumentDto(
+                d.Id, d.FileName, d.ContentType, d.SizeBytes, d.Category.ToString(), d.UploadedAt,
+                d.RequiresSignature, d.SignedAt, d.SignatureName))
             .ToListAsync(cancellationToken);
 }

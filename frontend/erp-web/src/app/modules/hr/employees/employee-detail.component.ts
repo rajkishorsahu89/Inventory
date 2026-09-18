@@ -145,6 +145,7 @@ export class EmployeeDetailComponent implements OnInit {
   readonly documentCategoryOptions = DOCUMENT_CATEGORY_OPTIONS;
   documents = signal<EmployeeDocumentEntry[]>([]);
   uploadCategory = 'Other';
+  uploadRequiresSignature = false;
   uploading = signal(false);
   downloadingId = signal<string | null>(null);
   deletingDocumentId = signal<string | null>(null);
@@ -252,7 +253,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.documentError.set('');
     this.uploading.set(true);
     try {
-      await this.employeeService.uploadDocument(this.employeeId, file, this.uploadCategory);
+      await this.employeeService.uploadDocument(this.employeeId, file, this.uploadCategory, this.uploadRequiresSignature);
       this.documents.set(await this.employeeService.getDocuments(this.employeeId));
       this.toast.success('Document uploaded.');
     } catch {

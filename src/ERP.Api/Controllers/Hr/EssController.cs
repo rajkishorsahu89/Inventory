@@ -9,6 +9,7 @@ using ERP.Modules.HR.Application.Attendance.CheckIn;
 using ERP.Modules.HR.Application.Attendance.CheckOut;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
@@ -417,6 +418,41 @@ public class EssController : ControllerBase
         return NoContent();
     }
 
+    // Document data belongs to the same HR module as everything else on this
+    // controller, but ownership still has to be proven per-request — mirrors the
+    // CancelLeave/EnsureOwnClaim pattern: GetEmployeeDocumentsQuery is already
+    // scoped to "me", so confirming the id is in that list is enough before
+    // downloading or signing it.
+    [HttpGet("documents")]
+    [RequirePermission("ESS.SignDocument")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDocumentDto>>> GetMyDocuments(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetEmployeeDocumentsQuery(me.Id), cancellationToken));
+    }
+
+    [HttpGet("documents/{documentId:guid}/download")]
+    [RequirePermission("ESS.SignDocument")]
+    public async Task<IActionResult> DownloadMyDocument(Guid documentId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var download = await _mediator.Send(new DownloadEmployeeDocumentQuery(me.Id, documentId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, download.ContentType, download.FileName);
+    }
+
+    [HttpPost("documents/{documentId:guid}/sign")]
+    [RequirePermission("ESS.SignDocument")]
+    public async Task<IActionResult> SignMyDocument(Guid documentId, SignDocumentBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var myDocuments = await _mediator.Send(new GetEmployeeDocumentsQuery(me.Id), cancellationToken);
+        if (myDocuments.All(d => d.Id != documentId))
+            throw new DomainException("You can only sign your own documents.");
+
+        await _mediator.Send(new SignEmployeeDocumentCommand(me.Id, documentId, body.SignatureName), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("reviews")]
     [RequirePermission("Review.Acknowledge")]
     public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetMyReviews(CancellationToken cancellationToken)
@@ -444,6 +480,8 @@ public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 
 public record EnrolInInsuranceBody(Guid PlanId);
+
+public record SignDocumentBody(string SignatureName);
 
 public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
 

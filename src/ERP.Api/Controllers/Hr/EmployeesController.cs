@@ -164,7 +164,7 @@ public class EmployeesController : ControllerBase
 
         await using var stream = form.File.OpenReadStream();
         var documentId = await _mediator.Send(
-            new UploadEmployeeDocumentCommand(id, form.File.FileName, form.File.ContentType, form.File.Length, form.Category, stream),
+            new UploadEmployeeDocumentCommand(id, form.File.FileName, form.File.ContentType, form.File.Length, form.Category, stream, form.RequiresSignature),
             cancellationToken);
         return Ok(documentId);
     }
@@ -258,6 +258,7 @@ public class UploadDocumentForm
 {
     public IFormFile? File { get; set; }
     public string Category { get; set; } = "Other";
+    public bool RequiresSignature { get; set; }
 }
 
 public class ImportEmployeesForm
