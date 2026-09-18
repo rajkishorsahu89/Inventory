@@ -1,0 +1,77 @@
+<div class="max-w-3xl space-y-6">
+  <app-page-header title="My Insurance" subtitle="Browse available plans and manage your enrollments." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="3" /></app-card>
+  } @else if (!profile()) {
+    <app-card>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
+        <app-button routerLink="/hr/employees">Go to Employees</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else if (!insuranceAvailable()) {
+    <app-card>
+      <app-empty-state icon="shield-check" title="Insurance isn't available" description="This organisation doesn't have the Benefits module active." />
+    </app-card>
+  } @else {
+    @if (enrollments().length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">My enrollments</h2>
+          <div class="space-y-3">
+            @for (enrollment of enrollments(); track enrollment.id) {
+              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p class="text-sm text-fg">{{ enrollment.planName }}</p>
+                  <p class="text-xs text-fg-muted">
+                    {{ enrollment.planType }} · {{ enrollment.monthlyPremium | currency: 'INR' }}/mo
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <app-badge [tone]="statusTone(enrollment.status)">{{ enrollment.status }}</app-badge>
+                  @if (enrollment.status === 'Active') {
+                    <app-button
+                      variant="secondary"
+                      [loading]="actingEnrollmentId() === enrollment.id"
+                      (click)="cancel(enrollment)"
+                    >
+                      Cancel
+                    </app-button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="p-5">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Available plans</h2>
+        @if (plans().length === 0) {
+          <app-empty-state icon="shield-check" title="No plans available yet" description="Ask your admin to add an insurance plan." />
+        } @else {
+          <div class="space-y-3">
+            @for (plan of plans(); track plan.id) {
+              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
+                <div>
+                  <p class="text-sm text-fg">{{ plan.name }}</p>
+                  <p class="text-xs text-fg-muted">
+                    {{ plan.provider }} · {{ plan.type }} · Coverage {{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }} ·
+                    {{ plan.monthlyPremium | currency: 'INR' }}/mo
+                  </p>
+                </div>
+                @if (enrolledPlanIds().has(plan.id)) {
+                  <app-badge tone="success">Enrolled</app-badge>
+                } @else {
+                  <app-button [loading]="actingPlanId() === plan.id" (click)="enrol(plan)">Enrol</app-button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>

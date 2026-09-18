@@ -1,4 +1,10 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments.CancelEnrollment;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments.EnrolInInsurance;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments.GetMyEnrollments;
+using ERP.Modules.Benefits.Application.InsurancePlans;
+using ERP.Modules.Benefits.Application.InsurancePlans.GetActivePlans;
 using ERP.Modules.HR.Application.Attendance.CheckIn;
 using ERP.Modules.HR.Application.Attendance.CheckOut;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
@@ -196,6 +202,46 @@ public class EssController : ControllerBase
         var me = await ResolveMe(cancellationToken);
         var command = new RequestLoanCommand(me.Id, body.PrincipalAmount, body.MonthlyEmi, body.Purpose);
         return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    // Insurance data belongs to the Benefits module — same [RequireModule] layering
+    // as loans/payslips above.
+    [HttpGet("insurance/plans")]
+    [RequirePermission("ESS.EnrolInsurance")]
+    [RequireModule("BENEFITS")]
+    public async Task<ActionResult<IReadOnlyList<PlanDto>>> GetInsurancePlans(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetActivePlansQuery(), cancellationToken));
+
+    [HttpGet("insurance/enrollments")]
+    [RequirePermission("ESS.EnrolInsurance")]
+    [RequireModule("BENEFITS")]
+    public async Task<ActionResult<IReadOnlyList<EnrollmentDto>>> GetMyInsuranceEnrollments(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetMyEnrollmentsQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("insurance/enrollments")]
+    [RequirePermission("ESS.EnrolInsurance")]
+    [RequireModule("BENEFITS")]
+    public async Task<ActionResult<Guid>> EnrolInInsurance(EnrolInInsuranceBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new EnrolInInsuranceCommand(me.Id, body.PlanId), cancellationToken));
+    }
+
+    [HttpPost("insurance/enrollments/{id:guid}/cancel")]
+    [RequirePermission("ESS.EnrolInsurance")]
+    [RequireModule("BENEFITS")]
+    public async Task<IActionResult> CancelInsuranceEnrollment(Guid id, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var mine = await _mediator.Send(new GetMyEnrollmentsQuery(me.Id), cancellationToken);
+        if (mine.All(e => e.Id != id))
+            throw new DomainException("You can only cancel your own insurance enrollment.");
+
+        await _mediator.Send(new CancelEnrollmentCommand(id), cancellationToken);
+        return NoContent();
     }
 
     // Reimbursement claim data belongs to the Payroll module — same
@@ -396,6 +442,8 @@ public record CheckInRequest(AttendanceSource Source);
 public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
 
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
+
+public record EnrolInInsuranceBody(Guid PlanId);
 
 public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
 

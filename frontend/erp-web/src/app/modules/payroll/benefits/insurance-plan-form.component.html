@@ -1,0 +1,20 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="New Plan" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.name || !form.provider" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="grid gap-4 p-6 sm:grid-cols-2">
+      <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" placeholder="e.g. Group Health - Family Floater" />
+      <app-input label="Provider" [required]="true" [(ngModel)]="form.provider" name="provider" placeholder="e.g. Star Health" />
+      <app-select label="Type" [options]="typeOptions" [(ngModel)]="form.type" name="type" />
+      <app-input label="Coverage amount" type="number" [(ngModel)]="form.coverageAmount" name="coverageAmount" />
+      <app-input label="Monthly premium" type="number" [(ngModel)]="form.monthlyPremium" name="monthlyPremium" />
+
+      @if (error()) {
+        <p class="sm:col-span-2 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

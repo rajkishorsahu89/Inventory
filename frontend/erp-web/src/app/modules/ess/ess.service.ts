@@ -75,6 +75,28 @@ export interface Payslip {
   netPay: number;
 }
 
+export interface InsurancePlan {
+  id: string;
+  name: string;
+  provider: string;
+  type: string;
+  coverageAmount: number;
+  monthlyPremium: number;
+  isActive: boolean;
+}
+
+export interface InsuranceEnrollment {
+  id: string;
+  employeeId: string;
+  planId: string;
+  planName: string;
+  planType: string;
+  monthlyPremium: number;
+  status: string;
+  enrolledAt: string;
+  cancelledAt: string | null;
+}
+
 export interface Loan {
   id: string;
   employeeId: string;
@@ -279,6 +301,22 @@ export class EssService {
 
   requestLoan(request: RequestLoanRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/loans`, request));
+  }
+
+  getInsurancePlans(): Promise<InsurancePlan[]> {
+    return firstValueFrom(this.http.get<InsurancePlan[]>(`${this.baseUrl}/insurance/plans`));
+  }
+
+  getMyInsuranceEnrollments(): Promise<InsuranceEnrollment[]> {
+    return firstValueFrom(this.http.get<InsuranceEnrollment[]>(`${this.baseUrl}/insurance/enrollments`));
+  }
+
+  enrolInInsurance(planId: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/insurance/enrollments`, { planId }));
+  }
+
+  cancelInsuranceEnrollment(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/insurance/enrollments/${id}/cancel`, {}));
   }
 
   getMyClaims(): Promise<ReimbursementClaim[]> {

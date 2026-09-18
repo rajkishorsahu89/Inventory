@@ -46,6 +46,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace' },
       { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },
       { routerLink: '/my-loans', icon: 'banknote', label: 'My Loans', requiresModule: 'PAYROLL' },
+      { routerLink: '/my-insurance', icon: 'shield-check', label: 'My Insurance', requiresModule: 'BENEFITS' },
       { routerLink: '/my-reimbursements', icon: 'banknote', label: 'My Reimbursements', requiresModule: 'PAYROLL' },
       { routerLink: '/my-tax-declaration', icon: 'shield-check', label: 'My Tax Declaration', requiresModule: 'PAYROLL' },
     ],
@@ -78,6 +79,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/payroll/benefits', icon: 'shield', label: 'Benefits (PF)' },
       { routerLink: '/payroll/esi', icon: 'shield', label: 'Benefits (ESI)' },
+      { routerLink: '/payroll/insurance-plans', icon: 'shield-check', label: 'Insurance Plans' },
     ],
   },
   {

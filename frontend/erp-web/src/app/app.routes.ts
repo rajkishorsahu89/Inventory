@@ -232,6 +232,15 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/benefits/esi-profile-form.component').then((m) => m.EsiProfileFormComponent),
       },
       {
+        path: 'payroll/insurance-plans',
+        loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
+      },
+      {
+        path: 'payroll/insurance-plans/new',
+        loadComponent: () =>
+          import('./modules/payroll/benefits/insurance-plan-form.component').then((m) => m.InsurancePlanFormComponent),
+      },
+      {
         path: 'my-workspace',
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
       },
@@ -246,6 +255,10 @@ export const routes: Routes = [
       {
         path: 'my-reimbursements',
         loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
+      },
+      {
+        path: 'my-insurance',
+        loadComponent: () => import('./modules/ess/my-insurance.component').then((m) => m.MyInsuranceComponent),
       },
       {
         path: 'my-tax-declaration',
