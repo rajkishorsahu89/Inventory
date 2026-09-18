@@ -27,4 +27,27 @@
       </form>
     }
   </app-card>
+
+  <app-card class="mt-5">
+    <div class="p-5">
+      <h2 class="text-sm font-semibold text-fg">Security policy</h2>
+      <p class="mt-1 text-sm text-fg-muted">
+        Require every user in this organisation to have two-factor authentication enabled. Anyone who hasn't set it
+        up yet will be asked to before they can use the rest of the app.
+      </p>
+
+      @if (securityPolicyLoading()) {
+        <app-skeleton [rows]="1" class="mt-4" />
+      } @else {
+        <div class="mt-4 flex items-center justify-between rounded-lg border border-border px-4 py-3">
+          <span class="text-sm" [class.text-success]="requireMfaForAllUsers()" [class.text-fg-muted]="!requireMfaForAllUsers()">
+            {{ requireMfaForAllUsers() ? 'Required for all users' : 'Not required' }}
+          </span>
+          <app-button variant="secondary" [loading]="savingSecurityPolicy()" (click)="toggleMfaRequirement()">
+            {{ requireMfaForAllUsers() ? 'Turn off' : 'Require MFA' }}
+          </app-button>
+        </div>
+      }
+    </div>
+  </app-card>
 </div>

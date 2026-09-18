@@ -1,6 +1,12 @@
 <div class="max-w-2xl">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Security" />
 
+  @if (mfaEnforcement.setupRequired()) {
+    <p class="mb-5 rounded-lg bg-warning-bg px-3.5 py-2.5 text-sm text-warning">
+      Your organisation requires two-factor authentication. Set it up below to continue using the app.
+    </p>
+  }
+
   @if (state() === 'loading') {
     <app-card><app-skeleton [rows]="3" /></app-card>
   } @else {

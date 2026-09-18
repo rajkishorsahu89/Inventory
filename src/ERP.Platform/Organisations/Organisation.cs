@@ -29,6 +29,13 @@ public class Organisation
     public string? Timezone { get; private set; }
     public string? Locale { get; private set; }
 
+    // Org-wide security policy, distinct from branding/display above — a tenant
+    // admin can require every user in the org to have TOTP MFA enabled (§6.6) on
+    // top of the existing per-user self-service opt-in (MeController). Defaults to
+    // false so this is opt-in per tenant, never silently locking out an org that
+    // never asked for it.
+    public bool RequireMfaForAllUsers { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -77,6 +84,11 @@ public class Organisation
         LogoUrl = string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl;
         Timezone = string.IsNullOrWhiteSpace(timezone) ? null : timezone;
         Locale = string.IsNullOrWhiteSpace(locale) ? null : locale;
+    }
+
+    public void SetMfaRequirement(bool required)
+    {
+        RequireMfaForAllUsers = required;
     }
 
     private static bool IsKnownTimezone(string timezone)

@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Identity;
+using ERP.Platform.Authorization;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,7 @@ namespace ERP.Api.Controllers;
 [ApiController]
 [Route("api/me/mfa")]
 [Authorize]
+[AllowWithoutMfa]
 public class MeController : ControllerBase
 {
     private readonly IUserService _userService;
@@ -31,7 +33,10 @@ public class MeController : ControllerBase
     public async Task<ActionResult<MfaStatusResponse>> GetStatus(CancellationToken cancellationToken)
     {
         var user = await _userService.GetById(_currentUserContext.UserId, cancellationToken);
-        return user is null ? NotFound() : Ok(new MfaStatusResponse(user.MfaEnabled));
+        if (user is null) return NotFound();
+
+        var requiredByOrganisation = !user.MfaEnabled && await _userService.RequiresMfaSetup(user.Id, cancellationToken);
+        return Ok(new MfaStatusResponse(user.MfaEnabled, requiredByOrganisation));
     }
 
     [HttpPost("enroll")]
@@ -65,7 +70,7 @@ public class MeController : ControllerBase
     }
 }
 
-public record MfaStatusResponse(bool Enabled);
+public record MfaStatusResponse(bool Enabled, bool RequiredByOrganisation);
 public record MfaEnrollResponse(string Secret, string OtpAuthUri);
 public record MfaConfirmRequest(string Code);
 public record MfaPasswordRequest(string Password);

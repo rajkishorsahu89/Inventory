@@ -50,4 +50,10 @@ public interface IUserService
     // — the single place both login and any future MFA-gated action should check
     // against, so the fallback logic only exists once.
     Task<bool> VerifyMfaCode(User user, string code, CancellationToken cancellationToken);
+
+    // True when this user's org requires MFA (Organisation.RequireMfaForAllUsers)
+    // and this user hasn't set it up yet — the single check both MeController's own
+    // status endpoint and MfaEnforcementFilter need, done as one joined query
+    // rather than two round trips (fetch org policy, fetch user) per request.
+    Task<bool> RequiresMfaSetup(Guid userId, CancellationToken cancellationToken);
 }

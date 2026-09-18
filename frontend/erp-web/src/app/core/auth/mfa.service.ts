@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../api/api.config';
 
 export interface MfaStatus {
   enabled: boolean;
+  requiredByOrganisation: boolean;
 }
 
 export interface MfaEnrollment {

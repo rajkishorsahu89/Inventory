@@ -26,16 +26,19 @@ public class OrganisationController : ControllerBase
     private readonly IEntitlementService _entitlementService;
     private readonly IOrganisationComplianceService _complianceService;
     private readonly IOrganisationProfileService _profileService;
+    private readonly IOrganisationSecurityPolicyService _securityPolicyService;
 
     public OrganisationController(
         IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
-        IOrganisationComplianceService complianceService, IOrganisationProfileService profileService)
+        IOrganisationComplianceService complianceService, IOrganisationProfileService profileService,
+        IOrganisationSecurityPolicyService securityPolicyService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _entitlementService = entitlementService;
         _complianceService = complianceService;
         _profileService = profileService;
+        _securityPolicyService = securityPolicyService;
     }
 
     [HttpGet("subscription")]
@@ -88,8 +91,28 @@ public class OrganisationController : ControllerBase
         await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, cancellationToken);
         return NoContent();
     }
+
+    // Whether every user in this org must have MFA enabled (§6.6, enforced live by
+    // MfaEnforcementFilter). Same read-open/write-gated split and same reused
+    // permission as profile/compliance-profile above.
+    [HttpGet("security-policy")]
+    public async Task<ActionResult<OrganisationSecurityPolicyDto>> GetSecurityPolicy(CancellationToken cancellationToken)
+    {
+        var policy = await _securityPolicyService.Get(_tenantContext.TenantId, cancellationToken);
+        return policy is null ? NotFound() : Ok(policy);
+    }
+
+    [HttpPut("security-policy")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateSecurityPolicy(UpdateSecurityPolicyRequest body, CancellationToken cancellationToken)
+    {
+        await _securityPolicyService.SetMfaRequirement(_tenantContext.TenantId, body.RequireMfaForAllUsers, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress);
 
 public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale);
+
+public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);

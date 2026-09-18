@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { AccountService, UserSession } from '../../core/auth/account.service';
+import { MfaEnforcementService } from '../../core/auth/mfa-enforcement.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
 
 type MfaViewState =
@@ -35,6 +36,7 @@ export class SecuritySettingsComponent implements OnInit {
   private readonly mfaService = inject(MfaService);
   private readonly accountService = inject(AccountService);
   private readonly toast = inject(ToastService);
+  readonly mfaEnforcement = inject(MfaEnforcementService);
 
   readonly breadcrumbs = [{ label: 'Account' }];
 
@@ -65,6 +67,7 @@ export class SecuritySettingsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const [status] = await Promise.all([this.mfaService.getStatus(), this.loadSessions()]);
     this.state.set(status.enabled ? 'enabled' : 'disabled');
+    if (status.requiredByOrganisation) this.mfaEnforcement.setupRequired.set(true);
   }
 
   private async loadSessions(): Promise<void> {
@@ -122,6 +125,7 @@ export class SecuritySettingsComponent implements OnInit {
       this.enrollment.set(null);
       this.confirmCode = '';
       this.state.set('backupCodes');
+      this.mfaEnforcement.setupRequired.set(false);
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Invalid code — try again.');
     } finally {

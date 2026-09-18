@@ -4,8 +4,10 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { CandidateAuthService } from '../../modules/careers/candidate-auth.service';
 import { AuthService } from './auth.service';
+import { MfaEnforcementService } from './mfa-enforcement.service';
 
 const CANDIDATE_PORTAL_PATH = '/api/candidate-portal/';
+const SECURITY_SETTINGS_PATH = '/account/security';
 
 // 401 means the token itself is invalid/expired — clear it and send the user back
 // to sign up (there's no "log back in" flow yet; real login arrives with Entra
@@ -21,6 +23,7 @@ const CANDIDATE_PORTAL_PATH = '/api/candidate-portal/';
 export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const candidateAuth = inject(CandidateAuthService);
+  const mfaEnforcement = inject(MfaEnforcementService);
   const router = inject(Router);
 
   return next(req).pipe(
@@ -31,6 +34,15 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
         } else {
           auth.logout();
           router.navigate(['/signup']);
+        }
+      } else if (error?.status === 403 && error?.error?.code === 'mfa_setup_required') {
+        // Still authenticated, just missing a required step — send them to set it
+        // up rather than logging out (unlike the 401 branch above). The Security
+        // page's own calls (MeController/AccountController) are exempt server-side
+        // so this doesn't loop.
+        mfaEnforcement.setupRequired.set(true);
+        if (!router.url.startsWith(SECURITY_SETTINGS_PATH)) {
+          router.navigate([SECURITY_SETTINGS_PATH]);
         }
       }
       return throwError(() => error);

@@ -26,6 +26,13 @@ public class UserService : IUserService
     public Task<User?> GetById(Guid id, CancellationToken cancellationToken)
         => _db.Users.SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
+    public Task<bool> RequiresMfaSetup(Guid userId, CancellationToken cancellationToken)
+        => _db.Users
+            .Where(u => u.Id == userId)
+            .Join(_db.Organisations, u => u.OrganisationId, o => o.Id, (u, o) => new { u.MfaEnabled, o.RequireMfaForAllUsers })
+            .Select(x => x.RequireMfaForAllUsers && !x.MfaEnabled)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<UserSummary>> GetForOrganisation(Guid organisationId, CancellationToken cancellationToken)
         => await _db.Users
             .AsNoTracking()

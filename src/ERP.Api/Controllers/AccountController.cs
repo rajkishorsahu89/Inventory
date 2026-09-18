@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ERP.BuildingBlocks.Identity;
+using ERP.Platform.Authorization;
 using ERP.Platform.Sessions;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -16,6 +17,7 @@ namespace ERP.Api.Controllers;
 [ApiController]
 [Route("api/me")]
 [Authorize]
+[AllowWithoutMfa]
 public class AccountController : ControllerBase
 {
     private readonly IUserService _userService;

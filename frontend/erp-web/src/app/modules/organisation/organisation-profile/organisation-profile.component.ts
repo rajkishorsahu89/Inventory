@@ -10,6 +10,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrganisationProfileService } from './organisation-profile.service';
+import { OrganisationSecurityPolicyService } from './organisation-security-policy.service';
 
 // A representative set, not exhaustive — the same "curated dropdown beats free
 // text" reasoning as the State dropdown on the employee edit form, since a typo
@@ -44,6 +45,7 @@ const LOCALE_OPTIONS: SelectOption[] = [
 })
 export class OrganisationProfileComponent implements OnInit {
   private readonly organisationProfileService = inject(OrganisationProfileService);
+  private readonly securityPolicyService = inject(OrganisationSecurityPolicyService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
@@ -54,6 +56,10 @@ export class OrganisationProfileComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   form = { name: '', logoUrl: '', timezone: '', locale: '' };
+
+  securityPolicyLoading = signal(true);
+  requireMfaForAllUsers = signal(false);
+  savingSecurityPolicy = signal(false);
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -67,6 +73,27 @@ export class OrganisationProfileComponent implements OnInit {
       };
     } finally {
       this.loading.set(false);
+    }
+
+    try {
+      const policy = await this.securityPolicyService.get();
+      this.requireMfaForAllUsers.set(policy.requireMfaForAllUsers);
+    } finally {
+      this.securityPolicyLoading.set(false);
+    }
+  }
+
+  async toggleMfaRequirement(): Promise<void> {
+    const next = !this.requireMfaForAllUsers();
+    this.savingSecurityPolicy.set(true);
+    try {
+      await this.securityPolicyService.setMfaRequirement(next);
+      this.requireMfaForAllUsers.set(next);
+      this.toast.success(next ? 'Two-factor authentication is now required for all users.' : 'Two-factor authentication is no longer required.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not update the security policy.');
+    } finally {
+      this.savingSecurityPolicy.set(false);
     }
   }
 
