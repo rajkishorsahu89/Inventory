@@ -16,6 +16,7 @@ using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Modules.HR.Application.Recruitment.Applications;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.Interviews;
+using ERP.Modules.HR.Application.Recruitment.Offers;
 using ERP.Modules.HR.Application.BiometricDevices.PullSync;
 using ERP.Modules.HR.Application.Recruitment.JobPostings;
 using ERP.Modules.HR.Domain.Attendance;
@@ -92,6 +93,8 @@ public static class DependencyInjection
         services.AddScoped<IJobApplicationReadService, JobApplicationReadService>();
         services.AddScoped<IInterviewRepository, InterviewRepository>();
         services.AddScoped<IInterviewReadService, InterviewReadService>();
+        services.AddScoped<IOfferRepository, OfferRepository>();
+        services.AddScoped<IOfferReadService, OfferReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>

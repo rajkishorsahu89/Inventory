@@ -13,6 +13,9 @@ public class JobApplicationReadService : IJobApplicationReadService
         _db = db;
     }
 
+    public async Task<JobApplicationDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.JobApplications.AsNoTracking().Where(a => a.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<JobApplicationDto>> GetForJobPosting(Guid jobPostingId, CancellationToken cancellationToken)
         => await Project(_db.JobApplications.AsNoTracking().Where(a => a.JobPostingId == jobPostingId).OrderBy(a => a.AppliedAt))
             .ToListAsync(cancellationToken);

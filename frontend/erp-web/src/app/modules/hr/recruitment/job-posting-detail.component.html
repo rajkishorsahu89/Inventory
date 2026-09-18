@@ -62,6 +62,22 @@
                 <a [routerLink]="['/hr/employees', application.hiredEmployeeId]" class="text-sm text-primary hover:underline">View employee record →</a>
               }
 
+              @if (offerFor(application); as offer) {
+                <div class="mt-2 flex items-center gap-2 rounded-lg border border-border bg-surface-hover/40 px-3 py-2">
+                  <app-icon name="banknote" [size]="3.5" class="text-fg-muted" />
+                  <p class="text-xs text-fg">
+                    Offered <span class="font-semibold">{{ offer.offeredCtc | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                    @if (offer.proposedStartDate) {
+                      · starting {{ offer.proposedStartDate | date: 'mediumDate' }}
+                    }
+                  </p>
+                  <app-badge [tone]="offerStatusTone(offer.status)">{{ offer.status }}</app-badge>
+                  @if (offer.status === 'Declined' && offer.declineReason) {
+                    <span class="text-xs text-fg-muted">— {{ offer.declineReason }}</span>
+                  }
+                </div>
+              }
+
               <button
                 type="button"
                 (click)="toggleInterviews(application)"
@@ -155,6 +171,18 @@
                 </div>
               }
 
+              @if (!isTerminal(application.stage) && !offerFor(application) && extendingOfferApplicationId() === application.id) {
+                <div class="mt-3 grid grid-cols-3 gap-3 rounded-lg border border-border p-3">
+                  <app-input label="Offered CTC" type="number" [required]="true" [(ngModel)]="offerForm.offeredCtc" name="offeredCtc" />
+                  <app-input label="Proposed start date" type="date" [(ngModel)]="offerForm.proposedStartDate" name="proposedStartDate" />
+                  <app-input label="Notes (optional)" [(ngModel)]="offerForm.notes" name="offerNotes" />
+                  <div class="col-span-3 flex justify-end gap-2">
+                    <app-button variant="secondary" (click)="extendingOfferApplicationId.set(null)">Cancel</app-button>
+                    <app-button [loading]="savingOffer()" [disabled]="!offerForm.offeredCtc" (click)="confirmExtendOffer(application)">Extend offer</app-button>
+                  </div>
+                </div>
+              }
+
               @if (!isTerminal(application.stage)) {
                 @if (hiringApplicationId() === application.id) {
                   <div class="mt-3 grid grid-cols-3 gap-3 rounded-lg border border-border p-3">
@@ -166,12 +194,15 @@
                       <app-button [loading]="savingHire()" [disabled]="!hireForm.dateOfJoining" (click)="confirmHire(application)">Confirm hire</app-button>
                     </div>
                   </div>
-                } @else {
+                } @else if (extendingOfferApplicationId() !== application.id) {
                   <div class="mt-3 flex flex-wrap items-center gap-2">
                     @if (nextStage(application.stage); as next) {
                       <app-button variant="secondary" [loading]="advancingId() === application.id" (click)="advance(application)">
                         Move to {{ next }}
                       </app-button>
+                    }
+                    @if (!offerFor(application)) {
+                      <app-button variant="secondary" (click)="startExtendOffer(application)">Extend offer</app-button>
                     }
                     <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
                     <app-input

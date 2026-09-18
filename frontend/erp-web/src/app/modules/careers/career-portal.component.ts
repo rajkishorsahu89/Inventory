@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,7 +12,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { CandidateAuthService } from './candidate-auth.service';
-import { CandidatePortalService, CandidateProfile, MyApplication } from './candidate-portal.service';
+import { CandidatePortalService, CandidateProfile, MyApplication, MyOffer } from './candidate-portal.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Applied: 'neutral',
@@ -27,7 +27,7 @@ const STAGE_TONES: Record<string, BadgeTone> = {
   selector: 'app-career-portal',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, SkeletonComponent,
   ],
   templateUrl: './career-portal.component.html',
@@ -49,6 +49,11 @@ export class CareerPortalComponent implements OnInit {
   saving = signal(false);
   uploadingResume = signal(false);
 
+  offersByApplication = signal<Record<string, MyOffer | null>>({});
+  decliningApplicationId = signal<string | null>(null);
+  respondingId = signal<string | null>(null);
+  declineReasonDraft: Record<string, string> = {};
+
   async ngOnInit(): Promise<void> {
     const [profile, applications] = await Promise.all([
       this.candidatePortalService.getMe(),
@@ -58,6 +63,57 @@ export class CareerPortalComponent implements OnInit {
     this.form = { firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone ?? '' };
     this.applications.set(applications);
     this.loading.set(false);
+    await this.loadOffers();
+  }
+
+  // Only applications sitting at (or past) the Offer stage can have one — same
+  // narrowing as the admin pipeline view, to avoid a guaranteed-404 request per
+  // application that never had an offer.
+  private async loadOffers(): Promise<void> {
+    const candidates = this.applications().filter((a) => a.stage === 'Offer' || a.stage === 'Hired' || a.stage === 'Rejected');
+    const results = await Promise.all(candidates.map((a) => this.candidatePortalService.getOffer(a.id)));
+    this.offersByApplication.update((map) => {
+      const next = { ...map };
+      candidates.forEach((a, i) => (next[a.id] = results[i]));
+      return next;
+    });
+  }
+
+  offerFor(application: MyApplication): MyOffer | null {
+    return this.offersByApplication()[application.id] ?? null;
+  }
+
+  offerStatusTone(status: string): BadgeTone {
+    if (status === 'Accepted') return 'success';
+    if (status === 'Declined') return 'danger';
+    return 'warning';
+  }
+
+  async acceptOffer(application: MyApplication): Promise<void> {
+    this.respondingId.set(application.id);
+    try {
+      await this.candidatePortalService.acceptOffer(application.id);
+      await this.loadOffers();
+      this.toast.success('Offer accepted — congratulations!');
+    } catch {
+      this.toast.error('Could not accept this offer.');
+    } finally {
+      this.respondingId.set(null);
+    }
+  }
+
+  async declineOffer(application: MyApplication): Promise<void> {
+    this.respondingId.set(application.id);
+    try {
+      await this.candidatePortalService.declineOffer(application.id, this.declineReasonDraft[application.id]?.trim() || null);
+      await this.loadOffers();
+      this.decliningApplicationId.set(null);
+      this.toast.info('Offer declined.');
+    } catch {
+      this.toast.error('Could not decline this offer.');
+    } finally {
+      this.respondingId.set(null);
+    }
   }
 
   async saveProfile(): Promise<void> {

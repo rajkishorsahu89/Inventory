@@ -1,0 +1,41 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../../core/api/api.config';
+
+export interface Offer {
+  id: string;
+  jobApplicationId: string;
+  offeredCtc: number;
+  proposedStartDate: string | null;
+  notes: string | null;
+  status: string;
+  extendedAt: string;
+  respondedAt: string | null;
+  declineReason: string | null;
+}
+
+export interface ExtendOfferRequest {
+  jobApplicationId: string;
+  offeredCtc: number;
+  proposedStartDate: string | null;
+  notes: string | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class OfferService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = `${API_BASE_URL}/api/hr/offers`;
+
+  async getForApplication(jobApplicationId: string): Promise<Offer | null> {
+    try {
+      return await firstValueFrom(this.http.get<Offer>(`${this.baseUrl}/application/${jobApplicationId}`));
+    } catch {
+      return null;
+    }
+  }
+
+  extend(request: ExtendOfferRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+}

@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.Identity;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.CandidatePortal;
+using ERP.Modules.HR.Application.Recruitment.Offers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -65,7 +66,30 @@ public class CandidatePortalController : ControllerBase
         var download = await _mediator.Send(new DownloadCandidateResumeQuery(_currentCandidate.CandidateId), cancellationToken);
         return download is null ? NotFound() : File(download.Content, "application/octet-stream", download.FileName);
     }
+
+    [HttpGet("applications/{applicationId:guid}/offer")]
+    public async Task<ActionResult<OfferDto>> GetMyOffer(Guid applicationId, CancellationToken cancellationToken)
+    {
+        var offer = await _mediator.Send(new GetMyOfferQuery(applicationId, _currentCandidate.CandidateId), cancellationToken);
+        return offer is null ? NotFound() : Ok(offer);
+    }
+
+    [HttpPost("applications/{applicationId:guid}/offer/accept")]
+    public async Task<IActionResult> AcceptOffer(Guid applicationId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new AcceptOfferCommand(applicationId, _currentCandidate.CandidateId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("applications/{applicationId:guid}/offer/decline")]
+    public async Task<IActionResult> DeclineOffer(Guid applicationId, DeclineOfferRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeclineOfferCommand(applicationId, _currentCandidate.CandidateId, body.Reason), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record DeclineOfferRequest(string? Reason);
 
 public record UpdateMyProfileRequest(string FirstName, string LastName, string? Phone);
 

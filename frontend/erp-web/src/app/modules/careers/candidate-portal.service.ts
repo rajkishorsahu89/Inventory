@@ -26,6 +26,18 @@ export interface MyApplication {
   appliedAt: string;
 }
 
+export interface MyOffer {
+  id: string;
+  jobApplicationId: string;
+  offeredCtc: number;
+  proposedStartDate: string | null;
+  notes: string | null;
+  status: string;
+  extendedAt: string;
+  respondedAt: string | null;
+  declineReason: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CandidatePortalService {
   private readonly http = inject(HttpClient);
@@ -41,6 +53,22 @@ export class CandidatePortalService {
 
   getApplications(): Promise<MyApplication[]> {
     return firstValueFrom(this.http.get<MyApplication[]>(`${this.baseUrl}/applications`));
+  }
+
+  async getOffer(applicationId: string): Promise<MyOffer | null> {
+    try {
+      return await firstValueFrom(this.http.get<MyOffer>(`${this.baseUrl}/applications/${applicationId}/offer`));
+    } catch {
+      return null;
+    }
+  }
+
+  acceptOffer(applicationId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/applications/${applicationId}/offer/accept`, {}));
+  }
+
+  declineOffer(applicationId: string, reason: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/applications/${applicationId}/offer/decline`, { reason }));
   }
 
   uploadResume(file: File): Promise<void> {

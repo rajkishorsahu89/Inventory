@@ -938,6 +938,51 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("JobPosting", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.Offer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DeclineReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("ExtendedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("JobApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<decimal>("OfferedCtc")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly?>("ProposedStartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobApplicationId")
+                        .IsUnique();
+
+                    b.ToTable("Offer", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Attendance.AttendanceSession", b =>
                 {
                     b.HasOne("ERP.Modules.HR.Domain.Attendance.AttendanceRecord", null)

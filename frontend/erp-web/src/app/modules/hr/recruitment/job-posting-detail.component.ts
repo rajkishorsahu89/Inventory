@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../branches/branch.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { Interview, InterviewService } from './interview.service';
+import { Offer, OfferService } from './offer.service';
 import { Candidate, JobApplication, JobPosting, RecruitmentService } from './recruitment.service';
 
 const STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer'];
@@ -36,7 +37,7 @@ function todayIso(): string {
   selector: 'app-job-posting-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './job-posting-detail.component.html',
@@ -46,6 +47,7 @@ export class JobPostingDetailComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly branchService = inject(BranchService);
   private readonly interviewService = inject(InterviewService);
+  private readonly offerService = inject(OfferService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
 
@@ -79,6 +81,11 @@ export class JobPostingDetailComponent implements OnInit {
 
   submittingFeedbackId = signal<string | null>(null);
   feedbackDraft: Record<string, { rating: number; feedback: string }> = {};
+
+  offersByApplication = signal<Record<string, Offer | null>>({});
+  extendingOfferApplicationId = signal<string | null>(null);
+  savingOffer = signal(false);
+  offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
 
   candidatesNotInPipeline = computed<Candidate[]>(() => {
     const inPipeline = new Set(this.applications().map((a) => a.candidateId));
@@ -122,6 +129,7 @@ export class JobPostingDetailComponent implements OnInit {
       this.candidates.set(candidates);
       this.employees.set(employees);
       this.branches.set(branches);
+      await this.loadOffers();
     } finally {
       this.loading.set(false);
     }
@@ -129,6 +137,20 @@ export class JobPostingDetailComponent implements OnInit {
 
   private async refreshApplications(): Promise<void> {
     this.applications.set(await this.recruitmentService.getApplications(this.postingId));
+    await this.loadOffers();
+  }
+
+  // Only applications that have reached the Offer stage (or moved past it) can
+  // have an offer at all — fetching for the rest would just be a guaranteed 404
+  // per card, so this narrows the batch to the ones actually worth asking about.
+  private async loadOffers(): Promise<void> {
+    const candidates = this.applications().filter((a) => a.stage === 'Offer' || a.stage === 'Hired' || a.stage === 'Rejected');
+    const results = await Promise.all(candidates.map((a) => this.offerService.getForApplication(a.id)));
+    this.offersByApplication.update((map) => {
+      const next = { ...map };
+      candidates.forEach((a, i) => (next[a.id] = results[i]));
+      return next;
+    });
   }
 
   nextStage(stage: string): string | null {
@@ -284,5 +306,42 @@ export class JobPostingDetailComponent implements OnInit {
     } finally {
       this.submittingFeedbackId.set(null);
     }
+  }
+
+  offerFor(application: JobApplication): Offer | null {
+    return this.offersByApplication()[application.id] ?? null;
+  }
+
+  startExtendOffer(application: JobApplication): void {
+    this.offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
+    this.extendingOfferApplicationId.set(application.id);
+  }
+
+  async confirmExtendOffer(application: JobApplication): Promise<void> {
+    const ctc = Number(this.offerForm.offeredCtc);
+    if (!ctc || ctc <= 0) return;
+
+    this.savingOffer.set(true);
+    try {
+      await this.offerService.extend({
+        jobApplicationId: application.id,
+        offeredCtc: ctc,
+        proposedStartDate: this.offerForm.proposedStartDate || null,
+        notes: this.offerForm.notes.trim() || null,
+      });
+      await this.refreshApplications();
+      this.extendingOfferApplicationId.set(null);
+      this.toast.success(`Offer extended to ${application.candidateName}.`);
+    } catch {
+      this.toast.error('Could not extend that offer.');
+    } finally {
+      this.savingOffer.set(false);
+    }
+  }
+
+  offerStatusTone(status: string): BadgeTone {
+    if (status === 'Accepted') return 'success';
+    if (status === 'Declined') return 'danger';
+    return 'warning';
   }
 }
