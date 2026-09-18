@@ -8,6 +8,7 @@ import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANI
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
+import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
 import { IconComponent } from '../shared/components/icon.component';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
@@ -23,6 +24,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly theme = inject(ThemeService);
   protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly notificationService = inject(NotificationService);
+  private readonly organisationProfileService = inject(OrganisationProfileService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly routerSub: Subscription;
@@ -39,6 +41,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
   unreadCount = signal(0);
+  organisationLogoUrl = signal<string | null>(null);
 
   constructor() {
     this.routerSub = this.router.events
@@ -55,6 +58,15 @@ export class ShellComponent implements OnInit, OnDestroy {
 
     await this.refreshUnreadCount();
     this.notificationPoll = setInterval(() => this.refreshUnreadCount(), NOTIFICATION_POLL_INTERVAL_MS);
+
+    // Best-effort — a missing/unreadable profile just keeps the generic building
+    // icon in the header instead of breaking the shell.
+    try {
+      const profile = await this.organisationProfileService.get();
+      this.organisationLogoUrl.set(profile.logoUrl);
+    } catch {
+      this.organisationLogoUrl.set(null);
+    }
   }
 
   ngOnDestroy(): void {

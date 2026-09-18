@@ -25,14 +25,17 @@ public class OrganisationController : ControllerBase
     private readonly ITenantContext _tenantContext;
     private readonly IEntitlementService _entitlementService;
     private readonly IOrganisationComplianceService _complianceService;
+    private readonly IOrganisationProfileService _profileService;
 
     public OrganisationController(
-        IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService, IOrganisationComplianceService complianceService)
+        IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
+        IOrganisationComplianceService complianceService, IOrganisationProfileService profileService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _entitlementService = entitlementService;
         _complianceService = complianceService;
+        _profileService = profileService;
     }
 
     [HttpGet("subscription")]
@@ -64,6 +67,29 @@ public class OrganisationController : ControllerBase
         await _complianceService.Update(_tenantContext.TenantId, body.Pan, body.Tan, body.RegisteredAddress, cancellationToken);
         return NoContent();
     }
+
+    // Display name, logo, timezone, locale — read needs no extra gate (same
+    // self-info reasoning as subscription/modules), editing reuses
+    // Organisation.ManageComplianceProfile rather than a new permission code,
+    // same reasoning RolesController documents for reusing User.Manage: this is
+    // the same "org admin settings" surface, and a new code would need
+    // backfilling onto every existing tenant's Admin role to actually work.
+    [HttpGet("profile")]
+    public async Task<ActionResult<OrganisationProfileDto>> GetProfile(CancellationToken cancellationToken)
+    {
+        var profile = await _profileService.Get(_tenantContext.TenantId, cancellationToken);
+        return profile is null ? NotFound() : Ok(profile);
+    }
+
+    [HttpPut("profile")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateProfile(UpdateProfileRequest body, CancellationToken cancellationToken)
+    {
+        await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress);
+
+public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale);

@@ -1,0 +1,30 @@
+<div class="max-w-2xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Organisation Profile" subtitle="Display name, logo, timezone, and locale for your organisation." />
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else {
+      <form (ngSubmit)="save()" class="grid gap-4 p-5 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" />
+        </div>
+        <div class="sm:col-span-2">
+          <app-input label="Logo URL" [(ngModel)]="form.logoUrl" name="logoUrl" placeholder="https://..." />
+          @if (form.logoUrl) {
+            <div class="mt-2 flex items-center gap-2">
+              <span class="text-xs text-fg-muted">Preview:</span>
+              <img [src]="form.logoUrl" alt="Logo preview" class="h-8 w-8 rounded-lg object-cover" />
+            </div>
+          }
+        </div>
+        <app-select label="Timezone" [options]="timezoneOptions" [(ngModel)]="form.timezone" name="timezone" />
+        <app-select label="Locale" [options]="localeOptions" [(ngModel)]="form.locale" name="locale" />
+
+        <div class="sm:col-span-2">
+          <app-button type="submit" [loading]="saving()" [disabled]="!form.name.trim()">Save</app-button>
+        </div>
+      </form>
+    }
+  </app-card>
+</div>

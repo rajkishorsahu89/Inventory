@@ -93,7 +93,11 @@
   <div class="flex flex-1 flex-col overflow-hidden">
     <header class="flex h-16 shrink-0 items-center justify-end gap-3 border-b border-border bg-surface/90 px-6 shadow-[var(--shadow-xs)] backdrop-blur-sm">
       <div class="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5">
-        <app-icon name="building" [size]="3.5" class="text-fg-muted" />
+        @if (organisationLogoUrl(); as logoUrl) {
+          <img [src]="logoUrl" alt="" class="size-3.5 rounded object-cover" />
+        } @else {
+          <app-icon name="building" [size]="3.5" class="text-fg-muted" />
+        }
         <span class="max-w-[14rem] truncate text-xs font-medium text-fg">{{ auth.organisationName() }}</span>
       </div>
 

@@ -19,6 +19,16 @@ public class Organisation
     public string? Tan { get; private set; }
     public string? RegisteredAddress { get; private set; }
 
+    // Branding/display settings — all optional, set via UpdateProfile, same
+    // "not required on day one" treatment as the compliance fields above. Nothing
+    // in this codebase currently converts a date using Timezone or formats text
+    // using Locale — they're stored and shown back, not yet wired into date
+    // rendering elsewhere, which is an honest limit worth knowing about rather
+    // than something to silently claim is handled.
+    public string? LogoUrl { get; private set; }
+    public string? Timezone { get; private set; }
+    public string? Locale { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -52,5 +62,37 @@ public class Organisation
         Pan = string.IsNullOrWhiteSpace(pan) ? null : PanValidator.Normalize(pan);
         Tan = string.IsNullOrWhiteSpace(tan) ? null : TanValidator.Normalize(tan);
         RegisteredAddress = registeredAddress;
+    }
+
+    public void UpdateProfile(string name, string? logoUrl, string? timezone, string? locale)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Organisation name is required.");
+        if (!string.IsNullOrWhiteSpace(logoUrl) && !Uri.TryCreate(logoUrl, UriKind.Absolute, out _))
+            throw new DomainException("Logo URL must be a valid absolute URL.");
+        if (!string.IsNullOrWhiteSpace(timezone) && !IsKnownTimezone(timezone))
+            throw new DomainException($"'{timezone}' is not a recognised timezone.");
+
+        Name = name;
+        LogoUrl = string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl;
+        Timezone = string.IsNullOrWhiteSpace(timezone) ? null : timezone;
+        Locale = string.IsNullOrWhiteSpace(locale) ? null : locale;
+    }
+
+    private static bool IsKnownTimezone(string timezone)
+    {
+        try
+        {
+            TimeZoneInfo.FindSystemTimeZoneById(timezone);
+            return true;
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return false;
+        }
+        catch (InvalidTimeZoneException)
+        {
+            return false;
+        }
     }
 }

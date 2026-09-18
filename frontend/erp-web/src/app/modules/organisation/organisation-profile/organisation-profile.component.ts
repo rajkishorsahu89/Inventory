@@ -1,0 +1,97 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { InputComponent } from '../../../shared/components/input.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ToastService } from '../../../core/toast/toast.service';
+import { OrganisationProfileService } from './organisation-profile.service';
+
+// A representative set, not exhaustive — the same "curated dropdown beats free
+// text" reasoning as the State dropdown on the employee edit form, since a typo
+// here (e.g. "Asia/Kolkatta") would silently fail IANA lookup server-side.
+const TIMEZONE_OPTIONS: SelectOption[] = [
+  { value: '', label: 'Not set' },
+  { value: 'UTC', label: 'UTC' },
+  { value: 'Asia/Kolkata', label: 'India (Asia/Kolkata)' },
+  { value: 'Asia/Dubai', label: 'UAE (Asia/Dubai)' },
+  { value: 'Asia/Singapore', label: 'Singapore (Asia/Singapore)' },
+  { value: 'Europe/London', label: 'UK (Europe/London)' },
+  { value: 'Europe/Berlin', label: 'Central Europe (Europe/Berlin)' },
+  { value: 'America/New_York', label: 'US Eastern (America/New_York)' },
+  { value: 'America/Chicago', label: 'US Central (America/Chicago)' },
+  { value: 'America/Los_Angeles', label: 'US Pacific (America/Los_Angeles)' },
+  { value: 'Australia/Sydney', label: 'Australia Eastern (Australia/Sydney)' },
+];
+
+const LOCALE_OPTIONS: SelectOption[] = [
+  { value: '', label: 'Not set' },
+  { value: 'en-IN', label: 'English (India)' },
+  { value: 'en-US', label: 'English (United States)' },
+  { value: 'en-GB', label: 'English (United Kingdom)' },
+  { value: 'en-AU', label: 'English (Australia)' },
+];
+
+@Component({
+  selector: 'app-organisation-profile',
+  standalone: true,
+  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  templateUrl: './organisation-profile.component.html',
+})
+export class OrganisationProfileComponent implements OnInit {
+  private readonly organisationProfileService = inject(OrganisationProfileService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+
+  readonly breadcrumbs = [{ label: 'Organization' }];
+  readonly timezoneOptions = TIMEZONE_OPTIONS;
+  readonly localeOptions = LOCALE_OPTIONS;
+
+  loading = signal(true);
+  saving = signal(false);
+  form = { name: '', logoUrl: '', timezone: '', locale: '' };
+
+  async ngOnInit(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const profile = await this.organisationProfileService.get();
+      this.form = {
+        name: profile.name,
+        logoUrl: profile.logoUrl ?? '',
+        timezone: profile.timezone ?? '',
+        locale: profile.locale ?? '',
+      };
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private extractErrorMessage(err: unknown): string | null {
+    if (err instanceof HttpErrorResponse && typeof err.error?.error === 'string') return err.error.error;
+    return null;
+  }
+
+  async save(): Promise<void> {
+    if (!this.form.name.trim()) return;
+
+    this.saving.set(true);
+    try {
+      await this.organisationProfileService.update({
+        name: this.form.name.trim(),
+        logoUrl: this.form.logoUrl.trim() || null,
+        timezone: this.form.timezone || null,
+        locale: this.form.locale || null,
+      });
+      this.auth.setOrganisationName(this.form.name.trim());
+      this.toast.success('Organisation profile saved.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not save the organisation profile.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}
