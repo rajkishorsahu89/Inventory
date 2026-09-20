@@ -12,6 +12,12 @@ export interface ReimbursementClaim {
   description: string;
   status: string;
   requestedAt: string;
+  autoApproved: boolean;
+}
+
+export interface ReimbursementPolicy {
+  category: string;
+  autoApproveLimit: number;
 }
 
 export interface ReimbursementReceipt {
@@ -64,5 +70,13 @@ export class ReimbursementClaimService {
     link.download = receipt.fileName;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  getPolicies(): Promise<ReimbursementPolicy[]> {
+    return firstValueFrom(this.http.get<ReimbursementPolicy[]>(`${this.baseUrl}/policies`));
+  }
+
+  setPolicy(category: string, autoApproveLimit: number): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/policies/${category}`, { autoApproveLimit }));
   }
 }

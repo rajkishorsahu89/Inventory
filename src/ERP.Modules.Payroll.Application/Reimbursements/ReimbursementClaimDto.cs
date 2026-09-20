@@ -8,4 +8,5 @@ public record ReimbursementClaimDto(
     DateOnly ClaimDate,
     string Description,
     string Status,
-    DateTime RequestedAt);
+    DateTime RequestedAt,
+    bool AutoApproved);

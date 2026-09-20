@@ -6,10 +6,19 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { ReimbursementClaim, ReimbursementClaimService, ReimbursementReceipt } from './reimbursement-claim.service';
+import { ReimbursementClaim, ReimbursementClaimService, ReimbursementPolicy, ReimbursementReceipt } from './reimbursement-claim.service';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  Travel: 'Travel',
+  Medical: 'Medical',
+  Food: 'Food',
+  Internet: 'Internet',
+  Other: 'Other',
+};
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -23,7 +32,7 @@ type StatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Paid';
 @Component({
   selector: 'app-reimbursements',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, SkeletonComponent],
   templateUrl: './reimbursements.component.html',
 })
 export class ReimbursementsComponent implements OnInit {
@@ -42,6 +51,12 @@ export class ReimbursementsComponent implements OnInit {
   expandedClaimId = signal<string | null>(null);
   receiptsByClaim = signal<Record<string, ReimbursementReceipt[]>>({});
   downloadingReceiptId = signal<string | null>(null);
+
+  readonly categoryLabels = CATEGORY_LABELS;
+  showPolicy = signal(false);
+  policies = signal<ReimbursementPolicy[]>([]);
+  policyDraft: Record<string, number> = {};
+  savingPolicyCategory = signal<string | null>(null);
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
     { value: 'All', label: 'All' },
@@ -69,11 +84,33 @@ export class ReimbursementsComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [claims, employees] = await Promise.all([this.claimService.getAll(), this.employeeService.getAll()]);
+      const [claims, employees, policies] = await Promise.all([
+        this.claimService.getAll(),
+        this.employeeService.getAll(),
+        this.claimService.getPolicies(),
+      ]);
       this.claims.set(claims);
       this.employees.set(employees);
+      this.policies.set(policies);
+      for (const policy of policies) {
+        this.policyDraft[policy.category] = policy.autoApproveLimit;
+      }
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async savePolicy(policy: ReimbursementPolicy): Promise<void> {
+    const limit = Number(this.policyDraft[policy.category] ?? 0);
+    this.savingPolicyCategory.set(policy.category);
+    try {
+      await this.claimService.setPolicy(policy.category, limit);
+      this.policies.update((list) => list.map((p) => (p.category === policy.category ? { ...p, autoApproveLimit: limit } : p)));
+      this.toast.success(`${this.categoryLabels[policy.category] ?? policy.category} policy updated.`);
+    } catch {
+      this.toast.error('Could not update this policy.');
+    } finally {
+      this.savingPolicyCategory.set(null);
     }
   }
 

@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<IReimbursementClaimReadService, ReimbursementClaimReadService>();
         services.AddScoped<IReimbursementReceiptRepository, ReimbursementReceiptRepository>();
         services.AddScoped<IReimbursementReceiptStorage, LocalReimbursementReceiptStorage>();
+        services.AddScoped<IReimbursementPolicyRepository, ReimbursementPolicyRepository>();
+        services.AddScoped<IReimbursementPolicyReadService, ReimbursementPolicyReadService>();
         services.AddScoped<IBonusRepository, BonusRepository>();
         services.AddScoped<IBonusReadService, BonusReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

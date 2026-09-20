@@ -1,8 +1,44 @@
 <div class="max-w-5xl">
-  <div class="mb-5">
-    <h1 class="text-xl font-semibold text-fg">Reimbursement claims</h1>
-    <p class="mt-1 text-sm text-fg-muted">Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.</p>
+  <div class="mb-5 flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold text-fg">Reimbursement claims</h1>
+      <p class="mt-1 text-sm text-fg-muted">Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.</p>
+    </div>
+    <app-button variant="secondary" (click)="showPolicy.set(!showPolicy())">
+      <app-icon name="shield-check" [size]="3.5" />
+      {{ showPolicy() ? 'Hide policy' : 'Expense policy' }}
+    </app-button>
   </div>
+
+  @if (showPolicy()) {
+    <app-card class="mb-5">
+      <div class="p-5">
+        <h2 class="text-sm font-semibold text-fg">Auto-approval limits</h2>
+        <p class="mt-1 text-sm text-fg-muted">A claim at or below a category's limit is approved automatically on submission. Set to 0 to require manual review for every claim.</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          @for (policy of policies(); track policy.category) {
+            <div class="flex items-end gap-2">
+              <div class="flex-1">
+                <app-input
+                  [label]="categoryLabels[policy.category] ?? policy.category"
+                  type="number"
+                  [(ngModel)]="policyDraft[policy.category]"
+                  [name]="'policy-' + policy.category"
+                />
+              </div>
+              <app-button
+                variant="secondary"
+                [loading]="savingPolicyCategory() === policy.category"
+                (click)="savePolicy(policy)"
+              >
+                Save
+              </app-button>
+            </div>
+          }
+        </div>
+      </div>
+    </app-card>
+  }
 
   @if (claims().length > 0) {
     <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -61,7 +97,12 @@
               <td class="px-5 py-3 text-fg-muted">{{ claim.amount | currency: 'INR' }}</td>
               <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="claim.description">{{ claim.description }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ claim.claimDate | date: 'mediumDate' }}</td>
-              <td class="px-5 py-3"><app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge></td>
+              <td class="px-5 py-3">
+                <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
+                @if (claim.autoApproved) {
+                  <span class="ml-1 text-xs text-fg-subtle">(auto)</span>
+                }
+              </td>
               <td class="px-5 py-3 text-right">
                 <div class="flex items-center justify-end gap-2">
                   <button

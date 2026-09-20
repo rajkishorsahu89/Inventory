@@ -5,7 +5,9 @@ using ERP.Modules.Payroll.Application.Reimbursements.GetClaims;
 using ERP.Modules.Payroll.Application.Reimbursements.GetClaimsForEmployee;
 using ERP.Modules.Payroll.Application.Reimbursements.GetPendingClaims;
 using ERP.Modules.Payroll.Application.Reimbursements.GetReceiptsForClaim;
+using ERP.Modules.Payroll.Application.Reimbursements.GetReimbursementPolicies;
 using ERP.Modules.Payroll.Application.Reimbursements.RejectClaim;
+using ERP.Modules.Payroll.Application.Reimbursements.SetReimbursementPolicy;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -72,4 +74,21 @@ public class ReimbursementClaimsController : ControllerBase
         var download = await _mediator.Send(new DownloadReimbursementReceiptQuery(id, receiptId), cancellationToken);
         return download is null ? NotFound() : File(download.Content, download.ContentType, download.FileName);
     }
+
+    // Whoever can approve claims can set the policy that decides which claims
+    // never need approving in the first place — same audience, no new permission.
+    [HttpGet("policies")]
+    [RequirePermission("Reimbursement.View")]
+    public async Task<ActionResult<IReadOnlyList<ReimbursementPolicyDto>>> GetPolicies(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetReimbursementPoliciesQuery(), cancellationToken));
+
+    [HttpPut("policies/{category}")]
+    [RequirePermission("Reimbursement.Approve")]
+    public async Task<IActionResult> SetPolicy(string category, SetReimbursementPolicyRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SetReimbursementPolicyCommand(category, body.AutoApproveLimit), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record SetReimbursementPolicyRequest(decimal AutoApproveLimit);

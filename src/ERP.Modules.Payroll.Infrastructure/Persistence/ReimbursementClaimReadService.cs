@@ -31,5 +31,6 @@ public class ReimbursementClaimReadService : IReimbursementClaimReadService
 
     private static IQueryable<ReimbursementClaimDto> Project(IQueryable<ReimbursementClaim> query)
         => query.Select(c => new ReimbursementClaimDto(
-            c.Id, c.EmployeeId, c.Category.ToString(), c.Amount, c.ClaimDate, c.Description, c.Status.ToString(), c.RequestedAt));
+            c.Id, c.EmployeeId, c.Category.ToString(), c.Amount, c.ClaimDate, c.Description, c.Status.ToString(), c.RequestedAt,
+            c.Status == ReimbursementStatus.Approved && c.DecidedBy == null));
 }

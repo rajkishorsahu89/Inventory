@@ -50,6 +50,19 @@ public class ReimbursementClaim : Entity
         DecidedAt = DateTime.UtcNow;
     }
 
+    // Called by SubmitClaimCommandHandler when the claim's amount is within its
+    // category's configured ReimbursementPolicy.AutoApproveLimit — DecidedBy stays
+    // null (no human decided this, policy did), which is how the read side tells
+    // an auto-approval apart from one a person clicked Approve on.
+    public void AutoApprove()
+    {
+        if (Status != ReimbursementStatus.Pending)
+            throw new DomainException($"This claim has already been {Status.ToString().ToLowerInvariant()}.");
+
+        Status = ReimbursementStatus.Approved;
+        DecidedAt = DateTime.UtcNow;
+    }
+
     public void Reject(Guid approverId)
     {
         if (Status != ReimbursementStatus.Pending)

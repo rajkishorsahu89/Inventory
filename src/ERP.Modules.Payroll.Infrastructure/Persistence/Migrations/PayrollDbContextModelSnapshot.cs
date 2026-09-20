@@ -333,6 +333,32 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.ToTable("ReimbursementClaims", "payroll");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Payroll.Domain.Reimbursements.ReimbursementPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AutoApproveLimit")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Category")
+                        .IsUnique();
+
+                    b.ToTable("ReimbursementPolicies", "payroll");
+                });
+
             modelBuilder.Entity("ERP.Modules.Payroll.Domain.Reimbursements.ReimbursementReceipt", b =>
                 {
                     b.Property<Guid>("Id")

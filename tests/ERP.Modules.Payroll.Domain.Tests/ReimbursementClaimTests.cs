@@ -46,6 +46,27 @@ public class ReimbursementClaimTests
     }
 
     [Fact]
+    public void AutoApprove_MarksClaimApprovedWithNoDecider()
+    {
+        var claim = NewClaim();
+
+        claim.AutoApprove();
+
+        Assert.Equal(ReimbursementStatus.Approved, claim.Status);
+        Assert.Null(claim.DecidedBy);
+        Assert.NotNull(claim.DecidedAt);
+    }
+
+    [Fact]
+    public void AutoApprove_WhenAlreadyDecided_ThrowsDomainException()
+    {
+        var claim = NewClaim();
+        claim.Approve(Guid.NewGuid());
+
+        Assert.Throws<DomainException>(() => claim.AutoApprove());
+    }
+
+    [Fact]
     public void Reject_MarksClaimRejected()
     {
         var claim = NewClaim();
