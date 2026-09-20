@@ -12,13 +12,24 @@
 
   <div class="w-full max-w-2xl rounded-3xl bg-surface-raised p-8 shadow-[var(--shadow-raised)]">
     <div class="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-4">
-      @for (tile of tiles; track tile.routerLink) {
-        <a [routerLink]="tile.routerLink" class="flex flex-col items-center gap-2.5 text-center">
-          <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white transition-transform duration-150 hover:scale-105">
-            <app-icon [name]="tile.icon" [size]="6" />
+      @for (tile of tiles; track tile.label) {
+        @if (tile.routerLink) {
+          <a [routerLink]="tile.routerLink" class="flex flex-col items-center gap-2.5 text-center">
+            <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white transition-transform duration-150 hover:scale-105">
+              <app-icon [name]="tile.icon" [size]="6" />
+            </div>
+            <p class="text-sm font-medium text-fg">{{ tile.label }}</p>
+          </a>
+        } @else {
+          <div class="flex flex-col items-center gap-2.5 text-center opacity-50" [attr.title]="tile.label + ' — coming soon'">
+            <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white">
+              <app-icon [name]="tile.icon" [size]="6" />
+            </div>
+            <p class="inline-flex items-center gap-1 text-sm font-medium text-fg-subtle">
+              {{ tile.label }}
+            </p>
           </div>
-          <p class="text-sm font-medium text-fg">{{ tile.label }}</p>
-        </a>
+        }
       }
     </div>
   </div>

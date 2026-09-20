@@ -1,7 +1,30 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IconComponent } from '../../../shared/components/icon.component';
-import { ORGANIZATION_SECTION } from '../../../core/modules/module-registry';
+import { IconComponent, IconName } from '../../../shared/components/icon.component';
+
+interface FrameworkTile {
+  label: string;
+  icon: IconName;
+  routerLink?: string;
+}
+
+// Mirrors a generic low-code framework's settings categories (Automation,
+// Build, Data, Email, Integrations, Printing, System, Users, Website) as the
+// long-term shape of this hub — built out one category at a time rather than
+// all at once. Only categories with a routerLink are real; the rest render
+// disabled ("Soon") until they get their own admin page, same "honest about
+// what's real today" convention as the Desktop module grid's coming-soon tiles.
+const TILES: FrameworkTile[] = [
+  { label: 'Automation', icon: 'refresh' },
+  { label: 'Build', icon: 'briefcase' },
+  { label: 'Data', icon: 'file-text' },
+  { label: 'Email', icon: 'inbox', routerLink: '/organisation/email' },
+  { label: 'Integrations', icon: 'key' },
+  { label: 'Printing', icon: 'download' },
+  { label: 'System', icon: 'settings' },
+  { label: 'Users', icon: 'users' },
+  { label: 'Website', icon: 'sitemap' },
+];
 
 @Component({
   selector: 'app-framework',
@@ -12,10 +35,7 @@ import { ORGANIZATION_SECTION } from '../../../core/modules/module-registry';
 export class FrameworkComponent {
   private readonly router = inject(Router);
 
-  // Same destinations as the Organization sidebar, just presented as a tile
-  // grid — a jumping-off point for every org-administration screen, Email
-  // among them, in one place.
-  readonly tiles = ORGANIZATION_SECTION.navItems;
+  readonly tiles = TILES;
 
   close(): void {
     this.router.navigate(['/desktop']);

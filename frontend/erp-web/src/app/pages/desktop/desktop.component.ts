@@ -35,6 +35,18 @@ const COMING_SOON_MODULES: ComingSoonModule[] = [
   { icon: 'wallet', title: 'Accounting' },
 ];
 
+// A lens onto Organization settings, not an entitlement-gated module — always
+// shown alongside the real modules, same as organizationSection itself, just
+// with its own tile since it opens the tile-grid hub instead of the Users list.
+const FRAMEWORK_TILE: ModuleDef = {
+  code: 'FRAMEWORK',
+  title: 'Framework',
+  icon: 'settings',
+  tone: 'accent',
+  homeRoute: '/organisation/framework',
+  navItems: [],
+};
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const GREETING_BY_HOUR = (hour: number): string => {
@@ -83,7 +95,7 @@ export class DesktopComponent implements OnInit {
     return Math.max(0, Math.ceil((new Date(sub.trialEndsAt).getTime() - Date.now()) / MS_PER_DAY));
   });
 
-  readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection]);
+  readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection, FRAMEWORK_TILE]);
 
   employeeTrend = computed<StatTrend>(() => {
     const active = this.activeEmployeeCount();
