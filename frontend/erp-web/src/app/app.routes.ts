@@ -157,6 +157,10 @@ export const routes: Routes = [
             path: 'templates',
             loadComponent: () => import('./modules/organisation/email/templates/email-templates.component').then((m) => m.EmailTemplatesComponent),
           },
+          {
+            path: 'templates/:code',
+            loadComponent: () => import('./modules/organisation/email/templates/email-template-form.component').then((m) => m.EmailTemplateFormComponent),
+          },
         ],
       },
       {
