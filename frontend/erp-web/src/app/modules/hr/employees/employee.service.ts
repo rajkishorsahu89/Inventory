@@ -132,6 +132,24 @@ export interface CreateOffboardingTaskRequest {
   dueDate: string | null;
 }
 
+export interface ExitInterviewEntry {
+  id: string;
+  employeeId: string;
+  reason: string;
+  feedback: string;
+  rehireEligible: boolean;
+  sentiment: string;
+  conductedByUserId: string;
+  conductedAt: string;
+}
+
+export interface RecordExitInterviewRequest {
+  reason: string;
+  feedback: string;
+  rehireEligible: boolean;
+  sentiment: string;
+}
+
 export interface CreateEmployeeRequest {
   firstName: string;
   lastName: string;
@@ -291,5 +309,13 @@ export class EmployeeService {
 
   getAssets(id: string): Promise<Asset[]> {
     return firstValueFrom(this.http.get<Asset[]>(`${this.baseUrl}/${id}/assets`));
+  }
+
+  getExitInterview(id: string): Promise<ExitInterviewEntry | null> {
+    return firstValueFrom(this.http.get<ExitInterviewEntry | null>(`${this.baseUrl}/${id}/exit-interview`));
+  }
+
+  recordExitInterview(id: string, request: RecordExitInterviewRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/exit-interview`, request));
   }
 }

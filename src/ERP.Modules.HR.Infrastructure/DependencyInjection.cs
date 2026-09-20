@@ -96,6 +96,8 @@ public static class DependencyInjection
         services.AddScoped<IOffboardingTaskReadService, OffboardingTaskReadService>();
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IAssetReadService, AssetReadService>();
+        services.AddScoped<IExitInterviewRepository, ExitInterviewRepository>();
+        services.AddScoped<IExitInterviewReadService, ExitInterviewReadService>();
         services.AddScoped<IJobPostingRepository, JobPostingRepository>();
         services.AddScoped<IJobPostingReadService, JobPostingReadService>();
         services.AddScoped<ICandidateRepository, CandidateRepository>();

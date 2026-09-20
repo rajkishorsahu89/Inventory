@@ -30,10 +30,28 @@ import {
   EmployeeDocumentEntry,
   EmployeeJobHistoryEntry,
   EmployeeService,
+  ExitInterviewEntry,
   OffboardingTaskEntry,
   OnboardingTaskEntry,
   PriorEmploymentEntry,
 } from './employee.service';
+
+const EXIT_REASON_OPTIONS = [
+  { value: 'BetterOpportunity', label: 'Better opportunity' },
+  { value: 'Compensation', label: 'Compensation' },
+  { value: 'WorkLifeBalance', label: 'Work-life balance' },
+  { value: 'ManagementIssues', label: 'Management issues' },
+  { value: 'CareerGrowth', label: 'Career growth' },
+  { value: 'Relocation', label: 'Relocation' },
+  { value: 'Personal', label: 'Personal' },
+  { value: 'Other', label: 'Other' },
+];
+
+const EXIT_SENTIMENT_OPTIONS = [
+  { value: 'Positive', label: 'Positive' },
+  { value: 'Neutral', label: 'Neutral' },
+  { value: 'Negative', label: 'Negative' },
+];
 
 const DOCUMENT_CATEGORY_OPTIONS = [
   { value: 'IdProof', label: 'ID proof' },
@@ -180,6 +198,13 @@ export class EmployeeDetailComponent implements OnInit {
   returningAssetId = signal<string | null>(null);
   returnCondition = 'Good';
 
+  readonly exitReasonOptions = EXIT_REASON_OPTIONS;
+  readonly exitSentimentOptions = EXIT_SENTIMENT_OPTIONS;
+  exitInterview = signal<ExitInterviewEntry | null>(null);
+  addingExitInterview = signal(false);
+  savingExitInterview = signal(false);
+  exitInterviewForm = { reason: 'BetterOpportunity', feedback: '', rehireEligible: true, sentiment: 'Neutral' };
+
   async ngOnInit(): Promise<void> {
     const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks, assets] =
       await Promise.all([
@@ -214,6 +239,10 @@ export class EmployeeDetailComponent implements OnInit {
 
     if (employee.managerId) {
       this.manager.set(await this.employeeService.getById(employee.managerId));
+    }
+
+    if (employee.status === 'Offboarded') {
+      this.exitInterview.set(await this.employeeService.getExitInterview(this.employeeId));
     }
 
     this.loading.set(false);
@@ -492,6 +521,27 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.success(`${asset.name} returned.`);
     } catch {
       this.toast.error('Could not return this asset.');
+    }
+  }
+
+  async addExitInterview(): Promise<void> {
+    if (!this.exitInterviewForm.feedback.trim()) return;
+
+    this.savingExitInterview.set(true);
+    try {
+      await this.employeeService.recordExitInterview(this.employeeId, {
+        reason: this.exitInterviewForm.reason,
+        feedback: this.exitInterviewForm.feedback.trim(),
+        rehireEligible: this.exitInterviewForm.rehireEligible,
+        sentiment: this.exitInterviewForm.sentiment,
+      });
+      this.exitInterview.set(await this.employeeService.getExitInterview(this.employeeId));
+      this.addingExitInterview.set(false);
+      this.toast.success('Exit interview recorded.');
+    } catch {
+      this.toast.error('Could not record this exit interview.');
+    } finally {
+      this.savingExitInterview.set(false);
     }
   }
 }

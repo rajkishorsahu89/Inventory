@@ -629,6 +629,50 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("LeaveRequests", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Offboarding.ExitInterview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ConductedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ConductedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Feedback")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("RehireEligible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Sentiment")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique();
+
+                    b.ToTable("ExitInterview", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Offboarding.OffboardingTask", b =>
                 {
                     b.Property<Guid>("Id")

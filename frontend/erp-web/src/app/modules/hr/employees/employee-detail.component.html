@@ -212,6 +212,64 @@
               }
             </div>
           </app-card>
+
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">Exit interview</h2>
+
+              @if (exitInterview(); as interview) {
+                <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                  <div><dt class="text-fg-muted">Reason</dt><dd class="text-fg">{{ interview.reason | humanizeStatus }}</dd></div>
+                  <div><dt class="text-fg-muted">Sentiment</dt><dd class="text-fg">{{ interview.sentiment }}</dd></div>
+                  <div><dt class="text-fg-muted">Rehire eligible</dt><dd class="text-fg">{{ interview.rehireEligible ? 'Yes' : 'No' }}</dd></div>
+                  <div><dt class="text-fg-muted">Conducted</dt><dd class="text-fg">{{ interview.conductedAt | date: 'mediumDate' }}</dd></div>
+                  <div class="col-span-2"><dt class="text-fg-muted">Feedback</dt><dd class="text-fg">{{ interview.feedback }}</dd></div>
+                </dl>
+              } @else if (addingExitInterview()) {
+                <div class="grid grid-cols-2 gap-4">
+                  <label class="block">
+                    <span class="mb-1.5 block text-sm font-medium text-fg">Reason for leaving</span>
+                    <select
+                      [(ngModel)]="exitInterviewForm.reason"
+                      name="exitReason"
+                      class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:bg-surface"
+                    >
+                      @for (option of exitReasonOptions; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="block">
+                    <span class="mb-1.5 block text-sm font-medium text-fg">Overall sentiment</span>
+                    <select
+                      [(ngModel)]="exitInterviewForm.sentiment"
+                      name="exitSentiment"
+                      class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:bg-surface"
+                    >
+                      @for (option of exitSentimentOptions; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <div class="col-span-2">
+                    <app-input label="Feedback" [required]="true" [(ngModel)]="exitInterviewForm.feedback" name="exitFeedback" placeholder="What did they share about leaving?" />
+                  </div>
+                  <label class="col-span-2 inline-flex items-center gap-1.5 text-sm text-fg">
+                    <input type="checkbox" [(ngModel)]="exitInterviewForm.rehireEligible" name="rehireEligible" class="rounded border-border-strong text-primary" />
+                    Eligible for rehire
+                  </label>
+                  <div class="col-span-2 flex justify-end gap-2">
+                    <app-button variant="secondary" (click)="addingExitInterview.set(false)">Cancel</app-button>
+                    <app-button [loading]="savingExitInterview()" [disabled]="!exitInterviewForm.feedback.trim()" (click)="addExitInterview()">Save</app-button>
+                  </div>
+                </div>
+              } @else {
+                <app-empty-state icon="clipboard-list" title="No exit interview recorded" description="Capture why this employee left and whether they're eligible for rehire.">
+                  <app-button (click)="addingExitInterview.set(true)">Record exit interview</app-button>
+                </app-empty-state>
+              }
+            </div>
+          </app-card>
         }
 
         <app-card>

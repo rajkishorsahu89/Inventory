@@ -263,6 +263,20 @@ public class EmployeesController : ControllerBase
     [RequirePermission("Asset.View")]
     public async Task<ActionResult<IReadOnlyList<AssetDto>>> GetAssets(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetAssetsForEmployeeQuery(id), cancellationToken));
+
+    // Exit interviews reuse Employee.View/Employee.Update — same reasoning as
+    // onboarding/offboarding tasks: no distinct audience from the rest of this
+    // controller, so no new permission code.
+    [HttpGet("{id:guid}/exit-interview")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<ExitInterviewDto?>> GetExitInterview(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetExitInterviewQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/exit-interview")]
+    [RequirePermission("Employee.Update")]
+    public async Task<ActionResult<Guid>> RecordExitInterview(Guid id, RecordExitInterviewRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new RecordExitInterviewCommand(id, body.Reason, body.Feedback, body.RehireEligible, body.Sentiment), cancellationToken));
 }
 
 public class UploadDocumentForm
@@ -307,3 +321,5 @@ public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, Dat
 public record CreateOnboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
 
 public record CreateOffboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
+
+public record RecordExitInterviewRequest(string Reason, string Feedback, bool RehireEligible, string Sentiment);
