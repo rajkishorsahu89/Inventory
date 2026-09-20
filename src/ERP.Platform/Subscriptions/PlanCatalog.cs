@@ -28,6 +28,7 @@ public static class PlanCatalog
                 "Recruitment.View", "Recruitment.Manage",
                 "Asset.View", "Asset.Manage",
                 "EmployeeCase.View", "EmployeeCase.Manage",
+                "Survey.View", "Survey.Manage", "ESS.RespondToSurvey",
                 "BiometricDevice.View", "BiometricDevice.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View", "SalaryRevision.RequestTeam",
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
@@ -61,7 +62,7 @@ public static class PlanCatalog
     public static readonly string[] EmployeeRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
-        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument",
+        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument", "ESS.RespondToSurvey",
         "Goal.ManageOwn", "Review.Acknowledge"
     ];
 

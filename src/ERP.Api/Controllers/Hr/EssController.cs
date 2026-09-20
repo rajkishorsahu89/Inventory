@@ -17,6 +17,9 @@ using ERP.Modules.HR.Application.Certifications.GetCertificationsForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.EmployeeSkills;
 using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
+using ERP.Modules.HR.Application.Surveys;
+using ERP.Modules.HR.Application.Surveys.GetActiveSurveysForEmployee;
+using ERP.Modules.HR.Application.Surveys.SubmitSurveyResponse;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
@@ -506,6 +509,23 @@ public class EssController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("surveys")]
+    [RequirePermission("ESS.RespondToSurvey")]
+    public async Task<ActionResult<IReadOnlyList<SurveyDto>>> GetMyActiveSurveys(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetActiveSurveysForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("surveys/{id:guid}/respond")]
+    [RequirePermission("ESS.RespondToSurvey")]
+    public async Task<IActionResult> RespondToSurvey(Guid id, RespondToSurveyBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new SubmitSurveyResponseCommand(id, me.Id, body.Score, body.Comment), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("reviews")]
     [RequirePermission("Review.Acknowledge")]
     public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetMyReviews(CancellationToken cancellationToken)
@@ -533,6 +553,8 @@ public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 
 public record EnrolInInsuranceBody(Guid PlanId);
+
+public record RespondToSurveyBody(int Score, string? Comment);
 
 public record AddCertificationBody(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);
 

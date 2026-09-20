@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../../core/api/api.config';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { AddCertificationRequest, Certification, EmployeeSkill } from '../hr/skills/skill.service';
+import { Survey } from '../hr/surveys/survey.service';
 
 export interface AttendanceRecord {
   id: string;
@@ -429,6 +430,14 @@ export class EssService {
 
   deleteMyCertification(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/certifications/${id}`));
+  }
+
+  getMyActiveSurveys(): Promise<Survey[]> {
+    return firstValueFrom(this.http.get<Survey[]>(`${this.baseUrl}/surveys`));
+  }
+
+  respondToSurvey(surveyId: string, score: number, comment: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/surveys/${surveyId}/respond`, { score, comment }));
   }
 
   getMyGoals(): Promise<Goal[]> {

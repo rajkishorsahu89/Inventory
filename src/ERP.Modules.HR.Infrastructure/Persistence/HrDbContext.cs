@@ -19,6 +19,7 @@ using ERP.Modules.HR.Domain.Certifications;
 using ERP.Modules.HR.Domain.Recruitment;
 using ERP.Modules.HR.Domain.Shifts;
 using ERP.Modules.HR.Domain.Skills;
+using ERP.Modules.HR.Domain.Surveys;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.HR.Infrastructure.Persistence;
@@ -63,6 +64,9 @@ public class HrDbContext : DbContext
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
     public DbSet<Certification> Certifications => Set<Certification>();
+    public DbSet<Survey> Surveys => Set<Survey>();
+    public DbSet<SurveyResponse> SurveyResponses => Set<SurveyResponse>();
+    public DbSet<SurveyParticipant> SurveyParticipants => Set<SurveyParticipant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -103,6 +107,9 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Skill>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeSkill>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Certification>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Survey>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SurveyResponse>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SurveyParticipant>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobPosting>().HasQueryFilter(j => j.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Candidate>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobApplication>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);

@@ -1,0 +1,106 @@
+<div class="max-w-3xl">
+  <app-page-header
+    title="Surveys"
+    subtitle="Anonymous eNPS-style pulse surveys — responses are never linked back to an employee."
+    [badge]="surveys().length > 0 ? surveys().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    @if (!addingSurvey()) {
+      <app-button (click)="addingSurvey.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        New survey
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (addingSurvey()) {
+    <app-card class="mb-5">
+      <div class="grid gap-4 p-5">
+        <app-input label="Title" [required]="true" [(ngModel)]="surveyForm.title" name="surveyTitle" placeholder="e.g. Q3 Employee Pulse" />
+        <app-input label="Description (optional)" [(ngModel)]="surveyForm.description" name="surveyDescription" placeholder="What is this survey about?" />
+        <div class="flex justify-end gap-2">
+          <app-button variant="secondary" (click)="addingSurvey.set(false)">Cancel</app-button>
+          <app-button [loading]="savingSurvey()" [disabled]="!surveyForm.title.trim()" (click)="addSurvey()">Save</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (surveys().length === 0) {
+      <app-empty-state icon="star" title="No surveys yet" description="Create a pulse survey to gauge how employees feel.">
+        <app-button (click)="addingSurvey.set(true)">New survey</app-button>
+      </app-empty-state>
+    } @else {
+      <div class="divide-y divide-border">
+        @for (survey of surveys(); track survey.id) {
+          <div class="px-5 py-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
+                @if (survey.description) {
+                  <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
+                }
+                <p class="mt-1 text-xs text-fg-subtle">Created {{ survey.createdAt | date: 'mediumDate' }}</p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <app-badge [tone]="statusTone(survey.status)">{{ survey.status }}</app-badge>
+                @if (survey.status === 'Draft') {
+                  <app-button [loading]="actingId() === survey.id" (click)="publish(survey)">Publish</app-button>
+                } @else if (survey.status === 'Published') {
+                  <app-button variant="secondary" [loading]="actingId() === survey.id" (click)="close(survey)">Close</app-button>
+                }
+                @if (survey.status !== 'Draft') {
+                  <app-button variant="secondary" (click)="toggleResults(survey)">
+                    <app-icon name="trending-up" [size]="3.5" />
+                    Results
+                  </app-button>
+                }
+              </div>
+            </div>
+
+            @if (expandedSurveyId() === survey.id) {
+              @if (resultsBySurvey()[survey.id]; as results) {
+                <div class="mt-3 rounded-lg border border-border p-4">
+                  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div>
+                      <p class="text-lg font-semibold text-fg">{{ results.responseCount }}</p>
+                      <p class="text-xs text-fg-muted">Responses</p>
+                    </div>
+                    <div>
+                      <p class="text-lg font-semibold text-fg">{{ results.averageScore | number: '1.1-1' }}</p>
+                      <p class="text-xs text-fg-muted">Average score</p>
+                    </div>
+                    <div>
+                      <p class="text-lg font-semibold text-fg">{{ results.npsScore | number: '1.0-0' }}</p>
+                      <p class="text-xs text-fg-muted">eNPS</p>
+                    </div>
+                    <div>
+                      <p class="text-lg font-semibold text-fg">
+                        <span class="text-success">{{ results.promoterCount }}</span> /
+                        <span class="text-warning">{{ results.passiveCount }}</span> /
+                        <span class="text-danger">{{ results.detractorCount }}</span>
+                      </p>
+                      <p class="text-xs text-fg-muted">Promoters / Passives / Detractors</p>
+                    </div>
+                  </div>
+
+                  @if (results.comments.length > 0) {
+                    <div class="mt-4 space-y-2 border-t border-border pt-3">
+                      <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Comments (anonymous)</p>
+                      @for (comment of results.comments; track $index) {
+                        <p class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted">{{ comment }}</p>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

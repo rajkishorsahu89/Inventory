@@ -133,6 +133,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
       },
       {
+        path: 'hr/surveys',
+        loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent),
+      },
+      {
         path: 'hr/holidays',
         loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
       },

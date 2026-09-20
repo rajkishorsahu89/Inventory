@@ -17,6 +17,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { Certification, EmployeeSkill } from '../hr/skills/skill.service';
+import { Survey } from '../hr/surveys/survey.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 
 const LEAVE_TYPE_OPTIONS = [
@@ -100,6 +101,12 @@ export class MyWorkspaceComponent implements OnInit {
   certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
   deletingCertificationId = signal<string | null>(null);
 
+  surveys = signal<Survey[]>([]);
+  surveysAvailable = signal(true);
+  respondingSurveyId = signal<string | null>(null);
+  submittingSurveyId = signal<string | null>(null);
+  surveyResponseForm: Record<string, { score: number | null; comment: string }> = {};
+
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
@@ -117,6 +124,7 @@ export class MyWorkspaceComponent implements OnInit {
         this.refreshAssets(),
         this.refreshSkills(),
         this.refreshCertifications(),
+        this.refreshSurveys(),
       ]);
     } catch {
       this.profile.set(null);
@@ -163,6 +171,36 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshCertifications(): Promise<void> {
     this.certifications.set(await this.ess.getMyCertifications());
+  }
+
+  private async refreshSurveys(): Promise<void> {
+    this.surveys.set(await this.ess.getMyActiveSurveys());
+  }
+
+  startSurveyResponse(survey: Survey): void {
+    this.respondingSurveyId.set(survey.id);
+    this.surveyResponseForm[survey.id] = { score: null, comment: '' };
+  }
+
+  cancelSurveyResponse(): void {
+    this.respondingSurveyId.set(null);
+  }
+
+  async submitSurveyResponse(survey: Survey): Promise<void> {
+    const form = this.surveyResponseForm[survey.id];
+    if (!form || form.score === null) return;
+
+    this.submittingSurveyId.set(survey.id);
+    try {
+      await this.ess.respondToSurvey(survey.id, form.score, form.comment.trim() || null);
+      this.surveys.update((list) => list.filter((s) => s.id !== survey.id));
+      this.respondingSurveyId.set(null);
+      this.toast.success('Thanks — your response has been recorded anonymously.');
+    } catch {
+      this.toast.error('Could not submit your response.');
+    } finally {
+      this.submittingSurveyId.set(null);
+    }
   }
 
   async addCertification(): Promise<void> {
