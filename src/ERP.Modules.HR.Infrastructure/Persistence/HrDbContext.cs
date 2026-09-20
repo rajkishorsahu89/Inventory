@@ -7,6 +7,7 @@ using ERP.Modules.HR.Domain.Departments;
 using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
 using ERP.Modules.HR.Domain.Employees.Documents;
+using ERP.Modules.HR.Domain.EmployeeCases;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
@@ -56,6 +57,7 @@ public class HrDbContext : DbContext
     public DbSet<CandidateLoginToken> CandidateLoginTokens => Set<CandidateLoginToken>();
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<ExitInterview> ExitInterviews => Set<ExitInterview>();
+    public DbSet<EmployeeCase> EmployeeCases => Set<EmployeeCase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -92,6 +94,7 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<OffboardingTask>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Asset>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ExitInterview>().HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeCase>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobPosting>().HasQueryFilter(j => j.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Candidate>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobApplication>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);

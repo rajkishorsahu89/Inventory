@@ -1,0 +1,87 @@
+<div class="max-w-4xl">
+  <app-page-header
+    title="Employee Cases"
+    subtitle="Disciplinary actions and grievances — visible to HR administrators only."
+    [badge]="cases().length > 0 ? cases().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    @if (!addingCase()) {
+      <app-button (click)="addingCase.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        New case
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (addingCase()) {
+    <app-card class="mb-5">
+      <div class="grid grid-cols-2 gap-4 p-5">
+        <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="caseForm.employeeId" name="caseEmployeeId" />
+        <app-select label="Type" [options]="typeOptions" [(ngModel)]="caseForm.type" name="caseType" />
+        <div class="col-span-2">
+          <app-input label="Description" [required]="true" [(ngModel)]="caseForm.description" name="caseDescription" placeholder="What happened?" />
+        </div>
+        <div class="col-span-2">
+          <app-input label="Related party (optional)" [(ngModel)]="caseForm.relatedParty" name="caseRelatedParty" placeholder="e.g. a manager or colleague this concerns" />
+        </div>
+        <div class="col-span-2 flex justify-end gap-2">
+          <app-button variant="secondary" (click)="addingCase.set(false)">Cancel</app-button>
+          <app-button [loading]="savingCase()" [disabled]="!caseForm.employeeId || !caseForm.description.trim()" (click)="addCase()">Save</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (cases().length === 0) {
+      <app-empty-state icon="alert-circle" title="No cases recorded" description="Disciplinary actions and grievances will show up here." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (item of cases(); track item.id) {
+          <div class="px-5 py-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-fg">
+                  {{ employeeName(item.employeeId) }}
+                  <span class="font-normal text-fg-muted">· {{ item.type | humanizeStatus }}</span>
+                </p>
+                <p class="mt-1 text-sm text-fg-muted">{{ item.description }}</p>
+                @if (item.relatedParty) {
+                  <p class="mt-1 text-xs text-fg-subtle">Regarding: {{ item.relatedParty }}</p>
+                }
+                <p class="mt-1 text-xs text-fg-subtle">{{ item.createdAt | date: 'mediumDate' }}</p>
+                @if (item.status !== 'Open' && item.resolutionNotes) {
+                  <p class="mt-2 text-xs text-fg-muted"><span class="font-medium text-fg">Resolution:</span> {{ item.resolutionNotes }}</p>
+                }
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                @if (item.status === 'Open') {
+                  <app-button variant="secondary" [loading]="actingId() === item.id" (click)="startClose(item, 'dismiss')">Dismiss</app-button>
+                  <app-button [loading]="actingId() === item.id" (click)="startClose(item, 'resolve')">Resolve</app-button>
+                }
+              </div>
+            </div>
+
+            @if (closingCaseId() === item.id) {
+              <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
+                <div class="flex-1">
+                  <app-input
+                    [label]="closingAction() === 'resolve' ? 'Resolution notes' : 'Reason for dismissal'"
+                    [(ngModel)]="resolutionNotesDraft[item.id]"
+                    [name]="'resolutionNotes-' + item.id"
+                    placeholder="What was done or found?"
+                  />
+                </div>
+                <app-button variant="secondary" (click)="cancelClose()">Cancel</app-button>
+                <app-button [loading]="actingId() === item.id" [disabled]="!resolutionNotesDraft[item.id]?.trim()" (click)="confirmClose(item)">Confirm</app-button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 import { Asset } from '../assets/asset.service';
+import { EmployeeCase } from '../employee-cases/employee-case.service';
 
 export interface Employee {
   id: string;
@@ -317,5 +318,9 @@ export class EmployeeService {
 
   recordExitInterview(id: string, request: RecordExitInterviewRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/exit-interview`, request));
+  }
+
+  getCases(id: string): Promise<EmployeeCase[]> {
+    return firstValueFrom(this.http.get<EmployeeCase[]>(`${this.baseUrl}/${id}/cases`));
   }
 }

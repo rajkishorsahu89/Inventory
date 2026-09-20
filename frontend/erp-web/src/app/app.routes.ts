@@ -125,6 +125,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/assets/asset-form.component').then((m) => m.AssetFormComponent),
       },
       {
+        path: 'hr/employee-cases',
+        loadComponent: () => import('./modules/hr/employee-cases/employee-cases.component').then((m) => m.EmployeeCasesComponent),
+      },
+      {
         path: 'hr/holidays',
         loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
       },

@@ -17,6 +17,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { ASSET_CONDITION_OPTIONS } from '../assets/asset-form.component';
 import { Asset, AssetService } from '../assets/asset.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
+import { EmployeeCase } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { ComplianceExportService } from '../../payroll/compliance-exports/compliance-export.service';
@@ -205,6 +206,12 @@ export class EmployeeDetailComponent implements OnInit {
   savingExitInterview = signal(false);
   exitInterviewForm = { reason: 'BetterOpportunity', feedback: '', rehireEligible: true, sentiment: 'Neutral' };
 
+  // Hidden entirely (not just empty) for a viewer without EmployeeCase.View — the
+  // fetch failing is how we find out, the same shape as insuranceAvailable on the
+  // ESS page for a module that isn't active.
+  casesAvailable = signal(true);
+  cases = signal<EmployeeCase[]>([]);
+
   async ngOnInit(): Promise<void> {
     const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks, assets] =
       await Promise.all([
@@ -243,6 +250,12 @@ export class EmployeeDetailComponent implements OnInit {
 
     if (employee.status === 'Offboarded') {
       this.exitInterview.set(await this.employeeService.getExitInterview(this.employeeId));
+    }
+
+    try {
+      this.cases.set(await this.employeeService.getCases(this.employeeId));
+    } catch {
+      this.casesAvailable.set(false);
     }
 
     this.loading.set(false);

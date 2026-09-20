@@ -1,5 +1,7 @@
 using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
+using ERP.Modules.HR.Application.EmployeeCases;
+using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCasesForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
@@ -277,6 +279,13 @@ public class EmployeesController : ControllerBase
     public async Task<ActionResult<Guid>> RecordExitInterview(Guid id, RecordExitInterviewRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(
             new RecordExitInterviewCommand(id, body.Reason, body.Feedback, body.RehireEligible, body.Sentiment), cancellationToken));
+
+    // Own EmployeeCase.View permission, not Employee.View — see
+    // EmployeeCasesController for why this stays Admin-only by default.
+    [HttpGet("{id:guid}/cases")]
+    [RequirePermission("EmployeeCase.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeCaseDto>>> GetCases(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetEmployeeCasesForEmployeeQuery(id), cancellationToken));
 }
 
 public class UploadDocumentForm
