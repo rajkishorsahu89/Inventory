@@ -80,11 +80,28 @@
           <a
             [routerLink]="item.routerLink"
             routerLinkActive="bg-primary/8 text-primary font-semibold before:opacity-100"
+            #parentLink="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: false }"
             class="relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-fg-muted transition-colors duration-150 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:bg-surface-hover hover:text-fg"
           >
             <app-icon [name]="item.icon" />
             {{ item.label }}
           </a>
+
+          @if (item.children && parentLink.isActive) {
+            <div class="ml-4 space-y-0.5 border-l border-border pl-3">
+              @for (child of item.children; track child.routerLink) {
+                <a
+                  [routerLink]="child.routerLink"
+                  routerLinkActive="bg-primary/8 text-primary font-semibold"
+                  class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+                >
+                  <app-icon [name]="child.icon" [size]="3.5" />
+                  {{ child.label }}
+                </a>
+              }
+            </div>
+          }
         }
       </nav>
     </aside>

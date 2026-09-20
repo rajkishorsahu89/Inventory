@@ -10,6 +10,9 @@ export interface ModuleNavItem {
    *  items inside a cross-cutting section (like Organization) that link into a
    *  specific paid module's data and would 403 without it. */
   requiresModule?: string;
+  /** Rendered indented beneath this item in the sidebar — e.g. Email's own
+   *  sub-pages (Communications, Email Queue, ...), each still a real route. */
+  children?: ModuleNavItem[];
 }
 
 export interface ModuleDef {
@@ -120,7 +123,15 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile' },
     { routerLink: '/organisation/announcements', icon: 'bell', label: 'Announcements' },
-    { routerLink: '/organisation/email', icon: 'inbox', label: 'Email' },
+    {
+      routerLink: '/organisation/email', icon: 'inbox', label: 'Email',
+      children: [
+        { routerLink: '/organisation/email/communications', icon: 'inbox', label: 'Communications' },
+        { routerLink: '/organisation/email/queue', icon: 'refresh', label: 'Email Queue' },
+        { routerLink: '/organisation/email/accounts', icon: 'users', label: 'Email Accounts' },
+        { routerLink: '/organisation/email/templates', icon: 'file-text', label: 'Email Templates' },
+      ],
+    },
     { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile' },
     { routerLink: '/organisation/biometric-devices', icon: 'shield-check', label: 'Biometric Devices', requiresModule: 'HR' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
