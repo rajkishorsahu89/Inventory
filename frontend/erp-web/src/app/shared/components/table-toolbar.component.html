@@ -1,0 +1,16 @@
+<div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-surface p-2.5 shadow-[var(--shadow-xs)]">
+  <div class="relative min-w-[220px] flex-1">
+    <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+    <input
+      type="search"
+      [ngModel]="searchValue()"
+      (ngModelChange)="searchValue.set($event)"
+      [placeholder]="searchPlaceholder()"
+      class="w-full rounded-xl border border-transparent bg-surface-hover py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10"
+    />
+  </div>
+  <ng-content />
+  @if (resultCount() !== null) {
+    <span class="ml-auto shrink-0 text-xs font-medium text-fg-subtle">{{ resultCount() }} result{{ resultCount() === 1 ? '' : 's' }}</span>
+  }
+</div>

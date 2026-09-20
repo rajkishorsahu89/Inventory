@@ -1,21 +1,26 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../../shared/utils/csv-export';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService, ImportRowError } from './employee.service';
 
 type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-employees',
@@ -23,6 +28,7 @@ type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
   imports: [
     FormsModule,
     RouterLink,
+    AvatarComponent,
     CardComponent,
     ButtonComponent,
     BadgeComponent,
@@ -30,8 +36,11 @@ type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
     HumanizeStatusPipe,
     IconComponent,
     PageHeaderComponent,
+    PaginationComponent,
     SkeletonComponent,
+    SortableThComponent,
     StatCardComponent,
+    TableToolbarComponent,
   ],
   templateUrl: './employees.component.html',
 })
@@ -74,8 +83,62 @@ export class EmployeesComponent implements OnInit {
     });
   });
 
+  sort = signal<SortState | null>({ key: 'name', direction: 'asc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  sortedEmployees = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredEmployees()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedEmployees = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedEmployees().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    // A new search term or status filter can easily leave `page` pointing
+    // past the end of the now-smaller result set — snap back to page 1
+    // whenever the filtered set changes, same as export always working off
+    // the full filtered set regardless of which page you're looking at.
+    effect(() => {
+      this.filteredEmployees();
+      this.page.set(1);
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     await this.refresh();
+  }
+
+  private sortValue(employee: Employee, key: string): string {
+    switch (key) {
+      case 'name':
+        return `${employee.firstName} ${employee.lastName}`.toLowerCase();
+      case 'designation':
+        return (employee.designationName ?? '').toLowerCase();
+      case 'joined':
+        return employee.dateOfJoining;
+      case 'status':
+        return employee.status;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
   }
 
   async refresh(): Promise<void> {
@@ -130,10 +193,6 @@ export class EmployeesComponent implements OnInit {
       this.importing.set(false);
       input.value = '';
     }
-  }
-
-  initials(employee: Employee): string {
-    return `${employee.firstName[0] ?? ''}${employee.lastName[0] ?? ''}`.toUpperCase();
   }
 
   async linkToMe(employee: Employee): Promise<void> {

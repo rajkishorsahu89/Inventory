@@ -170,3 +170,45 @@ body {
 .animate-fade-in-up {
   animation: fade-in-up 0.25s ease-out;
 }
+
+/* Shared list-page table conventions (sticky header, row hover, consistent
+   cell padding) — apply class="app-table" to a <table> instead of retyping
+   this per page. Plain CSS rather than a wrapper component: the <thead>/
+   <tbody> stay real content-authored markup per page (different columns
+   everywhere), so there's nothing a component body would usefully own here. */
+.app-table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.app-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--color-surface);
+}
+.app-table thead tr {
+  border-bottom: 1px solid var(--color-border);
+}
+.app-table th {
+  padding: 0.75rem 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+}
+.app-table td {
+  padding: 0.75rem 1.25rem;
+}
+.app-table tbody tr {
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.15s ease;
+}
+.app-table tbody tr:last-child {
+  border-bottom: none;
+}
+.app-table tbody tr:hover {
+  background-color: var(--color-surface-hover);
+}

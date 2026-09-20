@@ -1,0 +1,32 @@
+<div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+  <p class="text-xs text-fg-muted">
+    @if (total() === 0) {
+      No results
+    } @else {
+      Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }}
+    }
+  </p>
+  @if (totalPages() > 1) {
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        [disabled]="page() <= 1"
+        (click)="goTo(page() - 1)"
+        class="rounded-lg p-1.5 text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+        aria-label="Previous page"
+      >
+        <app-icon name="chevron-left" [size]="4" />
+      </button>
+      <span class="px-2 text-xs font-medium text-fg">Page {{ page() }} of {{ totalPages() }}</span>
+      <button
+        type="button"
+        [disabled]="page() >= totalPages()"
+        (click)="goTo(page() + 1)"
+        class="rounded-lg p-1.5 text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40"
+        aria-label="Next page"
+      >
+        <app-icon name="chevron-right" [size]="4" />
+      </button>
+    </div>
+  }
+</div>
