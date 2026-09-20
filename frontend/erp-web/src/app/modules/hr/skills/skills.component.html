@@ -1,0 +1,99 @@
+<div class="max-w-3xl">
+  <app-page-header
+    title="Skills"
+    subtitle="The org's skill catalog — assign proficiency to employees from their profile."
+    [badge]="skills().length > 0 ? skills().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    @if (!addingSkill()) {
+      <app-button (click)="addingSkill.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        Add skill
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="2" /></app-card>
+  } @else if (expiringCertifications().length > 0) {
+    <app-card class="mb-5">
+      <div class="border-b border-border px-5 py-3">
+        <h2 class="text-sm font-semibold text-fg">Certifications expiring soon</h2>
+      </div>
+      <div class="divide-y divide-border">
+        @for (item of expiringCertifications(); track item.id) {
+          <div class="flex items-center justify-between gap-4 px-5 py-3">
+            <div>
+              <p class="text-sm font-medium text-fg">{{ item.name }} <span class="font-normal text-fg-muted">· {{ item.employeeName }}</span></p>
+              @if (item.issuingOrganization) {
+                <p class="text-xs text-fg-muted">{{ item.issuingOrganization }}</p>
+              }
+            </div>
+            <app-badge [tone]="item.expiresOn < today ? 'danger' : 'warning'">
+              {{ item.expiresOn < today ? 'Expired' : 'Expires' }} {{ item.expiresOn | date: 'mediumDate' }}
+            </app-badge>
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+
+  @if (addingSkill()) {
+    <app-card class="mb-5">
+      <div class="grid grid-cols-2 gap-4 p-5">
+        <app-input label="Name" [required]="true" [(ngModel)]="skillForm.name" name="skillName" placeholder="e.g. Angular" />
+        <app-input label="Category (optional)" [(ngModel)]="skillForm.category" name="skillCategory" placeholder="e.g. Technical" />
+        <div class="col-span-2 flex justify-end gap-2">
+          <app-button variant="secondary" (click)="addingSkill.set(false)">Cancel</app-button>
+          <app-button [loading]="savingSkill()" [disabled]="!skillForm.name.trim()" (click)="addSkill()">Save</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (skills().length === 0) {
+      <app-empty-state icon="star" title="No skills yet" description="Add skills so they can be assigned to employees from their profile.">
+        <app-button (click)="addingSkill.set(true)">Add skill</app-button>
+      </app-empty-state>
+    } @else {
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="px-5 py-3 font-medium">Name</th>
+            <th class="px-5 py-3 font-medium">Category</th>
+            <th class="px-5 py-3 font-medium"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (skill of skills(); track skill.id) {
+            <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3 font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="star" [size]="3.5" />
+                  </span>
+                  {{ skill.name }}
+                </span>
+              </td>
+              <td class="px-5 py-3 text-fg-muted">{{ skill.category ?? '—' }}</td>
+              <td class="px-5 py-3 text-right">
+                <button
+                  type="button"
+                  [disabled]="deletingId() === skill.id"
+                  (click)="remove(skill)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  aria-label="Delete"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>

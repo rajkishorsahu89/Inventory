@@ -19,6 +19,14 @@ import { Asset, AssetService } from '../assets/asset.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { EmployeeCase } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
+import { Certification, EmployeeSkill, Skill, SkillService } from '../skills/skill.service';
+
+const PROFICIENCY_OPTIONS = [
+  { value: 'Beginner', label: 'Beginner' },
+  { value: 'Intermediate', label: 'Intermediate' },
+  { value: 'Advanced', label: 'Advanced' },
+  { value: 'Expert', label: 'Expert' },
+];
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
 import { ComplianceExportService } from '../../payroll/compliance-exports/compliance-export.service';
 import { GratuityEstimate, GratuityService } from '../../payroll/gratuity/gratuity.service';
@@ -102,6 +110,7 @@ const MONTH_NAMES = [
 export class EmployeeDetailComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
   private readonly assetService = inject(AssetService);
+  private readonly skillService = inject(SkillService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly salaryStructureService = inject(SalaryStructureService);
@@ -212,6 +221,20 @@ export class EmployeeDetailComponent implements OnInit {
   casesAvailable = signal(true);
   cases = signal<EmployeeCase[]>([]);
 
+  readonly proficiencyOptions = PROFICIENCY_OPTIONS;
+  allSkills = signal<Skill[]>([]);
+  employeeSkills = signal<EmployeeSkill[]>([]);
+  addingSkill = signal(false);
+  savingSkill = signal(false);
+  skillAssignForm = { skillId: '', proficiency: 'Beginner' };
+  removingSkillId = signal<string | null>(null);
+
+  certifications = signal<Certification[]>([]);
+  addingCertification = signal(false);
+  savingCertification = signal(false);
+  certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
+  deletingCertificationId = signal<string | null>(null);
+
   async ngOnInit(): Promise<void> {
     const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks, assets] =
       await Promise.all([
@@ -257,6 +280,15 @@ export class EmployeeDetailComponent implements OnInit {
     } catch {
       this.casesAvailable.set(false);
     }
+
+    const [allSkills, employeeSkills, certifications] = await Promise.all([
+      this.skillService.getAll(),
+      this.employeeService.getSkills(this.employeeId),
+      this.employeeService.getCertifications(this.employeeId),
+    ]);
+    this.allSkills.set(allSkills);
+    this.employeeSkills.set(employeeSkills);
+    this.certifications.set(certifications);
 
     this.loading.set(false);
   }
@@ -535,6 +567,78 @@ export class EmployeeDetailComponent implements OnInit {
     } catch {
       this.toast.error('Could not return this asset.');
     }
+  }
+
+  async assignSkill(): Promise<void> {
+    if (!this.skillAssignForm.skillId) return;
+
+    this.savingSkill.set(true);
+    try {
+      await this.employeeService.assignSkill(this.employeeId, this.skillAssignForm.skillId, this.skillAssignForm.proficiency);
+      this.employeeSkills.set(await this.employeeService.getSkills(this.employeeId));
+      this.addingSkill.set(false);
+      this.skillAssignForm = { skillId: '', proficiency: 'Beginner' };
+      this.toast.success('Skill assigned.');
+    } catch {
+      this.toast.error('Could not assign this skill.');
+    } finally {
+      this.savingSkill.set(false);
+    }
+  }
+
+  async removeSkill(employeeSkill: EmployeeSkill): Promise<void> {
+    this.removingSkillId.set(employeeSkill.id);
+    try {
+      await this.employeeService.removeSkill(this.employeeId, employeeSkill.id);
+      this.employeeSkills.update((list) => list.filter((s) => s.id !== employeeSkill.id));
+      this.toast.success('Skill removed.');
+    } catch {
+      this.toast.error('Could not remove this skill.');
+    } finally {
+      this.removingSkillId.set(null);
+    }
+  }
+
+  async addCertification(): Promise<void> {
+    if (!this.certificationForm.name.trim() || !this.certificationForm.issuedOn) return;
+
+    this.savingCertification.set(true);
+    try {
+      await this.employeeService.addCertification(this.employeeId, {
+        name: this.certificationForm.name.trim(),
+        issuingOrganization: this.certificationForm.issuingOrganization.trim() || null,
+        issuedOn: this.certificationForm.issuedOn,
+        expiresOn: this.certificationForm.expiresOn || null,
+      });
+      this.certifications.set(await this.employeeService.getCertifications(this.employeeId));
+      this.addingCertification.set(false);
+      this.certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
+      this.toast.success('Certification added.');
+    } catch {
+      this.toast.error('Could not add this certification.');
+    } finally {
+      this.savingCertification.set(false);
+    }
+  }
+
+  async deleteCertification(certification: Certification): Promise<void> {
+    this.deletingCertificationId.set(certification.id);
+    try {
+      await this.employeeService.deleteCertification(this.employeeId, certification.id);
+      this.certifications.update((list) => list.filter((c) => c.id !== certification.id));
+      this.toast.success('Certification deleted.');
+    } catch {
+      this.toast.error('Could not delete this certification.');
+    } finally {
+      this.deletingCertificationId.set(null);
+    }
+  }
+
+  unassignedSkillOptions(): { value: string; label: string }[] {
+    const assignedSkillIds = new Set(this.employeeSkills().map((es) => es.skillId));
+    return this.allSkills()
+      .filter((s) => !assignedSkillIds.has(s.id))
+      .map((s) => ({ value: s.id, label: s.name }));
   }
 
   async addExitInterview(): Promise<void> {

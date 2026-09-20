@@ -89,6 +89,83 @@
       </app-card>
     }
 
+    @if (skills().length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">My skills</h2>
+          <div class="flex flex-wrap gap-2">
+            @for (item of skills(); track item.id) {
+              <span class="inline-flex items-center rounded-full bg-surface-hover px-3 py-1.5 text-xs font-medium text-fg">
+                {{ item.skillName }} · {{ item.proficiency }}
+              </span>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-fg">My certifications</h2>
+          @if (!addingCertification()) {
+            <app-button variant="secondary" (click)="addingCertification.set(true)">Add</app-button>
+          }
+        </div>
+
+        @if (addingCertification()) {
+          <div class="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-border p-4">
+            <div class="col-span-2">
+              <app-input label="Name" [required]="true" [(ngModel)]="certificationForm.name" name="myCertificationName" placeholder="e.g. AWS Certified Solutions Architect" />
+            </div>
+            <div class="col-span-2">
+              <app-input label="Issuing organization" [(ngModel)]="certificationForm.issuingOrganization" name="myCertificationIssuer" />
+            </div>
+            <app-input label="Issued on" type="date" [required]="true" [(ngModel)]="certificationForm.issuedOn" name="myCertificationIssuedOn" />
+            <app-input label="Expires on (optional)" type="date" [(ngModel)]="certificationForm.expiresOn" name="myCertificationExpiresOn" />
+            <div class="col-span-2 flex justify-end gap-2">
+              <app-button variant="secondary" (click)="addingCertification.set(false)">Cancel</app-button>
+              <app-button
+                [loading]="savingCertification()"
+                [disabled]="!certificationForm.name.trim() || !certificationForm.issuedOn"
+                (click)="addCertification()"
+              >
+                Save
+              </app-button>
+            </div>
+          </div>
+        }
+
+        @if (certifications().length === 0) {
+          <app-empty-state icon="shield-check" title="No certifications added" description="Add certifications you hold to keep your profile current." />
+        } @else {
+          <div class="space-y-2">
+            @for (item of certifications(); track item.id) {
+              <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
+                <div>
+                  <p class="text-sm font-medium text-fg">{{ item.name }}</p>
+                  <p class="text-xs text-fg-muted">
+                    @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
+                    issued {{ item.issuedOn | date: 'mediumDate' }}
+                    @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  [disabled]="deletingCertificationId() === item.id"
+                  (click)="deleteCertification(item)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  aria-label="Delete"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+
     <app-card>
       <div class="p-5">
         <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>

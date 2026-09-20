@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
+import { AddCertificationRequest, Certification, EmployeeSkill } from '../hr/skills/skill.service';
 
 export interface AttendanceRecord {
   id: string;
@@ -412,6 +413,22 @@ export class EssService {
 
   getMyAssets(): Promise<Asset[]> {
     return firstValueFrom(this.http.get<Asset[]>(`${this.baseUrl}/assets`));
+  }
+
+  getMySkills(): Promise<EmployeeSkill[]> {
+    return firstValueFrom(this.http.get<EmployeeSkill[]>(`${this.baseUrl}/skills`));
+  }
+
+  getMyCertifications(): Promise<Certification[]> {
+    return firstValueFrom(this.http.get<Certification[]>(`${this.baseUrl}/certifications`));
+  }
+
+  addMyCertification(request: AddCertificationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/certifications`, request));
+  }
+
+  deleteMyCertification(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/certifications/${id}`));
   }
 
   getMyGoals(): Promise<Goal[]> {

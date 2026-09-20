@@ -10,7 +10,13 @@ using ERP.Modules.HR.Application.Attendance.CheckOut;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
+using ERP.Modules.HR.Application.Certifications;
+using ERP.Modules.HR.Application.Certifications.AddCertification;
+using ERP.Modules.HR.Application.Certifications.DeleteCertification;
+using ERP.Modules.HR.Application.Certifications.GetCertificationsForEmployee;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.EmployeeSkills;
+using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
@@ -463,6 +469,43 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(new GetAssetsForEmployeeQuery(me.Id), cancellationToken));
     }
 
+    [HttpGet("skills")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeSkillDto>>> GetMySkills(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetEmployeeSkillsForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    // Certifications are self-reported (the employee knows what they hold),
+    // unlike skills which are assessed by a manager/HR — so unlike GetMySkills
+    // above, this is a real add/delete, not just a read.
+    [HttpGet("certifications")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<CertificationDto>>> GetMyCertifications(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetCertificationsForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("certifications")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<Guid>> AddMyCertification(AddCertificationBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(
+            new AddCertificationCommand(me.Id, body.Name, body.IssuingOrganization, body.IssuedOn, body.ExpiresOn), cancellationToken));
+    }
+
+    [HttpDelete("certifications/{id:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> DeleteMyCertification(Guid id, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new DeleteCertificationCommand(me.Id, id), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("reviews")]
     [RequirePermission("Review.Acknowledge")]
     public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetMyReviews(CancellationToken cancellationToken)
@@ -490,6 +533,8 @@ public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 
 public record EnrolInInsuranceBody(Guid PlanId);
+
+public record AddCertificationBody(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);
 
 public record SignDocumentBody(string SignatureName);
 

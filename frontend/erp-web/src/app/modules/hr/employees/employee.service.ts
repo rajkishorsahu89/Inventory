@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 import { Asset } from '../assets/asset.service';
 import { EmployeeCase } from '../employee-cases/employee-case.service';
+import { AddCertificationRequest, Certification, EmployeeSkill } from '../skills/skill.service';
 
 export interface Employee {
   id: string;
@@ -322,5 +323,29 @@ export class EmployeeService {
 
   getCases(id: string): Promise<EmployeeCase[]> {
     return firstValueFrom(this.http.get<EmployeeCase[]>(`${this.baseUrl}/${id}/cases`));
+  }
+
+  getSkills(id: string): Promise<EmployeeSkill[]> {
+    return firstValueFrom(this.http.get<EmployeeSkill[]>(`${this.baseUrl}/${id}/skills`));
+  }
+
+  assignSkill(id: string, skillId: string, proficiency: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/skills`, { skillId, proficiency }));
+  }
+
+  removeSkill(id: string, employeeSkillId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/skills/${employeeSkillId}`));
+  }
+
+  getCertifications(id: string): Promise<Certification[]> {
+    return firstValueFrom(this.http.get<Certification[]>(`${this.baseUrl}/${id}/certifications`));
+  }
+
+  addCertification(id: string, request: AddCertificationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/certifications`, request));
+  }
+
+  deleteCertification(id: string, certificationId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/certifications/${certificationId}`));
   }
 }

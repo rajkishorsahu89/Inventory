@@ -1,8 +1,16 @@
 using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
+using ERP.Modules.HR.Application.Certifications;
+using ERP.Modules.HR.Application.Certifications.AddCertification;
+using ERP.Modules.HR.Application.Certifications.DeleteCertification;
+using ERP.Modules.HR.Application.Certifications.GetCertificationsForEmployee;
 using ERP.Modules.HR.Application.EmployeeCases;
 using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCasesForEmployee;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.EmployeeSkills;
+using ERP.Modules.HR.Application.EmployeeSkills.AssignEmployeeSkill;
+using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
+using ERP.Modules.HR.Application.EmployeeSkills.RemoveEmployeeSkill;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.ImportEmployees;
@@ -274,6 +282,46 @@ public class EmployeesController : ControllerBase
     public async Task<ActionResult<ExitInterviewDto?>> GetExitInterview(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetExitInterviewQuery(id), cancellationToken));
 
+    [HttpGet("{id:guid}/skills")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeSkillDto>>> GetSkills(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetEmployeeSkillsForEmployeeQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/skills")]
+    [RequirePermission("Employee.Update")]
+    public async Task<ActionResult<Guid>> AssignSkill(Guid id, AssignSkillRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new AssignEmployeeSkillCommand(id, body.SkillId, body.Proficiency), cancellationToken));
+
+    [HttpDelete("{id:guid}/skills/{employeeSkillId:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> RemoveSkill(Guid id, Guid employeeSkillId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new RemoveEmployeeSkillCommand(employeeSkillId), cancellationToken);
+        return NoContent();
+    }
+
+    // Certifications are self-reported — an employee adds their own via ESS (see
+    // EssController), but HR can view and manage them from here too, same as
+    // Documents.
+    [HttpGet("{id:guid}/certifications")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<CertificationDto>>> GetCertifications(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetCertificationsForEmployeeQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/certifications")]
+    [RequirePermission("Employee.Update")]
+    public async Task<ActionResult<Guid>> AddCertification(Guid id, AddCertificationRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new AddCertificationCommand(id, body.Name, body.IssuingOrganization, body.IssuedOn, body.ExpiresOn), cancellationToken));
+
+    [HttpDelete("{id:guid}/certifications/{certificationId:guid}")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> DeleteCertification(Guid id, Guid certificationId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteCertificationCommand(id, certificationId), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/exit-interview")]
     [RequirePermission("Employee.Update")]
     public async Task<ActionResult<Guid>> RecordExitInterview(Guid id, RecordExitInterviewRequest body, CancellationToken cancellationToken)
@@ -332,3 +380,7 @@ public record CreateOnboardingTaskRequest(string Title, string Category, DateOnl
 public record CreateOffboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
 
 public record RecordExitInterviewRequest(string Reason, string Feedback, bool RehireEligible, string Sentiment);
+
+public record AssignSkillRequest(Guid SkillId, string Proficiency);
+
+public record AddCertificationRequest(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);

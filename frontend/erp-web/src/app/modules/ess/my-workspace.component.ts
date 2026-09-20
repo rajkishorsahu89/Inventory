@@ -16,6 +16,7 @@ import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
+import { Certification, EmployeeSkill } from '../hr/skills/skill.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 
 const LEAVE_TYPE_OPTIONS = [
@@ -92,6 +93,13 @@ export class MyWorkspaceComponent implements OnInit {
 
   assets = signal<Asset[]>([]);
 
+  skills = signal<EmployeeSkill[]>([]);
+  certifications = signal<Certification[]>([]);
+  addingCertification = signal(false);
+  savingCertification = signal(false);
+  certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
+  deletingCertificationId = signal<string | null>(null);
+
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
@@ -107,6 +115,8 @@ export class MyWorkspaceComponent implements OnInit {
         this.refreshGoals(),
         this.refreshReviews(),
         this.refreshAssets(),
+        this.refreshSkills(),
+        this.refreshCertifications(),
       ]);
     } catch {
       this.profile.set(null);
@@ -145,6 +155,49 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshAssets(): Promise<void> {
     this.assets.set(await this.ess.getMyAssets());
+  }
+
+  private async refreshSkills(): Promise<void> {
+    this.skills.set(await this.ess.getMySkills());
+  }
+
+  private async refreshCertifications(): Promise<void> {
+    this.certifications.set(await this.ess.getMyCertifications());
+  }
+
+  async addCertification(): Promise<void> {
+    if (!this.certificationForm.name.trim() || !this.certificationForm.issuedOn) return;
+
+    this.savingCertification.set(true);
+    try {
+      await this.ess.addMyCertification({
+        name: this.certificationForm.name.trim(),
+        issuingOrganization: this.certificationForm.issuingOrganization.trim() || null,
+        issuedOn: this.certificationForm.issuedOn,
+        expiresOn: this.certificationForm.expiresOn || null,
+      });
+      await this.refreshCertifications();
+      this.addingCertification.set(false);
+      this.certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
+      this.toast.success('Certification added.');
+    } catch {
+      this.toast.error('Could not add this certification.');
+    } finally {
+      this.savingCertification.set(false);
+    }
+  }
+
+  async deleteCertification(certification: Certification): Promise<void> {
+    this.deletingCertificationId.set(certification.id);
+    try {
+      await this.ess.deleteMyCertification(certification.id);
+      this.certifications.update((list) => list.filter((c) => c.id !== certification.id));
+      this.toast.success('Certification deleted.');
+    } catch {
+      this.toast.error('Could not delete this certification.');
+    } finally {
+      this.deletingCertificationId.set(null);
+    }
   }
 
   async checkIn(): Promise<void> {
