@@ -22,6 +22,9 @@ public class SavedEmailTemplateService : ISavedEmailTemplateService
 
     public async Task<Guid> Create(Guid tenantId, string name, string subject, string body, CancellationToken cancellationToken)
     {
+        LiquidTemplateRenderer.Validate(subject);
+        LiquidTemplateRenderer.Validate(body);
+
         var template = SavedEmailTemplate.Create(tenantId, name, subject, body);
         _db.SavedEmailTemplates.Add(template);
         await _db.SaveChangesAsync(cancellationToken);
@@ -30,6 +33,9 @@ public class SavedEmailTemplateService : ISavedEmailTemplateService
 
     public async Task Update(Guid tenantId, Guid id, string name, string subject, string body, CancellationToken cancellationToken)
     {
+        LiquidTemplateRenderer.Validate(subject);
+        LiquidTemplateRenderer.Validate(body);
+
         var template = await _db.SavedEmailTemplates.SingleOrDefaultAsync(t => t.Id == id && t.TenantId == tenantId, cancellationToken)
             ?? throw new DomainException("Template not found.");
 

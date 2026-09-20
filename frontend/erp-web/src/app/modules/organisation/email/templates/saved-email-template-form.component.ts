@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button.component';
 import { CardComponent } from '../../../../shared/components/card.component';
 import { InputComponent } from '../../../../shared/components/input.component';
@@ -12,7 +12,7 @@ import { EmailService } from '../email.service';
 @Component({
   selector: 'app-saved-email-template-form',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './saved-email-template-form.component.html',
 })
 export class SavedEmailTemplateFormComponent implements OnInit {
