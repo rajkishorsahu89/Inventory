@@ -70,7 +70,8 @@ public class LeaveController : ControllerBase
         if (userId is null) return;
 
         var body = $"Your {leaveRequest.LeaveType} leave request ({leaveRequest.StartDate:MMM d} – {leaveRequest.EndDate:MMM d}) was {verb}.";
-        await _notificationService.Create(_tenantContext.TenantId, userId.Value, title, body, "/hr/leave", cancellationToken);
+        await _notificationService.Create(
+            _tenantContext.TenantId, userId.Value, title, body, "/hr/leave", NotificationCategory.LeaveDecision, cancellationToken);
     }
 
     [HttpPost("{id:guid}/cancel")]

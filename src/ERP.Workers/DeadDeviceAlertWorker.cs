@@ -131,7 +131,8 @@ public class DeadDeviceAlertWorker : BackgroundService
         foreach (var recipient in recipients)
         {
             await emailSender.SendAsync(recipient.Email, subject, body, cancellationToken);
-            await notificationService.Create(tenantId, recipient.Id, subject, inAppBody, "/organisation/biometric-devices", cancellationToken);
+            await notificationService.Create(
+                tenantId, recipient.Id, subject, inAppBody, "/organisation/biometric-devices", NotificationCategory.DeviceAlert, cancellationToken);
         }
 
         device.RecordStaleAlertSent();

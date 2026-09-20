@@ -26,6 +26,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PlatformAuditLog> PlatformAuditLog => Set<PlatformAuditLog>();
     public DbSet<TenantActivityLog> TenantActivityLog => Set<TenantActivityLog>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<OrganisationSubscription> OrganisationSubscriptions => Set<OrganisationSubscription>();
     public DbSet<User> Users => Set<User>();
     public DbSet<MfaBackupCode> MfaBackupCodes => Set<MfaBackupCode>();

@@ -13,6 +13,13 @@ import { ToastService } from '../../core/toast/toast.service';
 import { AccountService, UserSession } from '../../core/auth/account.service';
 import { MfaEnforcementService } from '../../core/auth/mfa-enforcement.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
+import { NotificationPreference, NotificationService } from '../../core/notifications/notification.service';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  LeaveDecision: 'Leave request decisions',
+  Recruitment: 'Interview scheduling',
+  DeviceAlert: 'Biometric device alerts',
+};
 
 type MfaViewState =
   | 'loading'
@@ -35,6 +42,7 @@ type MfaViewState =
 export class SecuritySettingsComponent implements OnInit {
   private readonly mfaService = inject(MfaService);
   private readonly accountService = inject(AccountService);
+  private readonly notificationService = inject(NotificationService);
   private readonly toast = inject(ToastService);
   readonly mfaEnforcement = inject(MfaEnforcementService);
 
@@ -64,10 +72,35 @@ export class SecuritySettingsComponent implements OnInit {
   revokingSessionId = signal<string | null>(null);
   revokingOthers = signal(false);
 
+  notificationPreferencesLoading = signal(true);
+  notificationPreferences = signal<NotificationPreference[]>([]);
+  togglingCategory = signal<string | null>(null);
+  readonly categoryLabels = CATEGORY_LABELS;
+
   async ngOnInit(): Promise<void> {
-    const [status] = await Promise.all([this.mfaService.getStatus(), this.loadSessions()]);
+    const [status] = await Promise.all([this.mfaService.getStatus(), this.loadSessions(), this.loadNotificationPreferences()]);
     this.state.set(status.enabled ? 'enabled' : 'disabled');
     if (status.requiredByOrganisation) this.mfaEnforcement.setupRequired.set(true);
+  }
+
+  private async loadNotificationPreferences(): Promise<void> {
+    this.notificationPreferences.set(await this.notificationService.getPreferences());
+    this.notificationPreferencesLoading.set(false);
+  }
+
+  async toggleNotificationPreference(preference: NotificationPreference): Promise<void> {
+    this.togglingCategory.set(preference.category);
+    const nextEnabled = !preference.enabled;
+    try {
+      await this.notificationService.setPreference(preference.category, nextEnabled);
+      this.notificationPreferences.update((list) =>
+        list.map((p) => (p.category === preference.category ? { ...p, enabled: nextEnabled } : p)),
+      );
+    } catch {
+      this.toast.error('Could not update this preference.');
+    } finally {
+      this.togglingCategory.set(null);
+    }
   }
 
   private async loadSessions(): Promise<void> {

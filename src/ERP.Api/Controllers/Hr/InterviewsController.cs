@@ -44,7 +44,8 @@ public class InterviewsController : ControllerBase
         {
             var notificationBody = $"You've been scheduled to interview a candidate on {body.ScheduledAt:MMM d, yyyy h:mm tt}.";
             await _notificationService.Create(
-                _tenantContext.TenantId, interviewerUserId.Value, "New interview scheduled", notificationBody, "/hr/recruitment", cancellationToken);
+                _tenantContext.TenantId, interviewerUserId.Value, "New interview scheduled", notificationBody, "/hr/recruitment",
+                NotificationCategory.Recruitment, cancellationToken);
         }
 
         return Ok(id);

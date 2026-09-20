@@ -2,9 +2,14 @@ namespace ERP.Platform.Notifications;
 
 public record NotificationDto(Guid Id, string Title, string Body, string? Link, bool IsRead, DateTime CreatedAt);
 
+public record NotificationPreferenceDto(string Category, bool Enabled);
+
 public interface INotificationService
 {
-    Task Create(Guid tenantId, Guid userId, string title, string body, string? link, CancellationToken cancellationToken);
+    // A no-op if the recipient has muted this category — checked here, not at
+    // the call site, so every trigger point automatically respects preferences
+    // without having to remember to check first.
+    Task Create(Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken);
     Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken);
     Task<int> GetUnreadCount(Guid userId, CancellationToken cancellationToken);
 
@@ -13,4 +18,7 @@ public interface INotificationService
     // re-checking organisationId rather than trusting the id alone.
     Task MarkRead(Guid userId, Guid id, CancellationToken cancellationToken);
     Task MarkAllRead(Guid userId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NotificationPreferenceDto>> GetPreferences(Guid userId, CancellationToken cancellationToken);
+    Task SetPreference(Guid tenantId, Guid userId, NotificationCategory category, bool enabled, CancellationToken cancellationToken);
 }

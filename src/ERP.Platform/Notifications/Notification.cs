@@ -14,6 +14,7 @@ public class Notification
     public string Title { get; private set; } = null!;
     public string Body { get; private set; } = null!;
     public string? Link { get; private set; }
+    public NotificationCategory Category { get; private set; }
     public bool IsRead { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -22,7 +23,7 @@ public class Notification
         // EF Core
     }
 
-    public static Notification Create(Guid tenantId, Guid userId, string title, string body, string? link)
+    public static Notification Create(Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category)
         => new()
         {
             Id = Guid.NewGuid(),
@@ -31,6 +32,7 @@ public class Notification
             Title = title,
             Body = body,
             Link = link,
+            Category = category,
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };

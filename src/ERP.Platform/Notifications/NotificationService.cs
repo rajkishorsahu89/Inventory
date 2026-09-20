@@ -12,9 +12,14 @@ public class NotificationService : INotificationService
         _db = db;
     }
 
-    public async Task Create(Guid tenantId, Guid userId, string title, string body, string? link, CancellationToken cancellationToken)
+    public async Task Create(
+        Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken)
     {
-        _db.Notifications.Add(Notification.Create(tenantId, userId, title, body, link));
+        var muted = await _db.NotificationPreferences
+            .AnyAsync(p => p.UserId == userId && p.Category == category, cancellationToken);
+        if (muted) return;
+
+        _db.Notifications.Add(Notification.Create(tenantId, userId, title, body, link, category));
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -44,5 +49,36 @@ public class NotificationService : INotificationService
         await _db.Notifications
             .Where(n => n.UserId == userId && !n.IsRead)
             .ExecuteUpdateAsync(setters => setters.SetProperty(n => n.IsRead, true), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<NotificationPreferenceDto>> GetPreferences(Guid userId, CancellationToken cancellationToken)
+    {
+        var muted = await _db.NotificationPreferences
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => p.Category)
+            .ToListAsync(cancellationToken);
+
+        return Enum.GetValues<NotificationCategory>()
+            .Where(c => c != NotificationCategory.Uncategorized)
+            .Select(c => new NotificationPreferenceDto(c.ToString(), !muted.Contains(c)))
+            .ToList();
+    }
+
+    public async Task SetPreference(Guid tenantId, Guid userId, NotificationCategory category, bool enabled, CancellationToken cancellationToken)
+    {
+        var existing = await _db.NotificationPreferences
+            .SingleOrDefaultAsync(p => p.UserId == userId && p.Category == category, cancellationToken);
+
+        if (enabled && existing is not null)
+        {
+            _db.NotificationPreferences.Remove(existing);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        else if (!enabled && existing is null)
+        {
+            _db.NotificationPreferences.Add(NotificationPreference.Mute(tenantId, userId, category));
+            await _db.SaveChangesAsync(cancellationToken);
+        }
     }
 }

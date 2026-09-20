@@ -12,6 +12,11 @@ export interface AppNotification {
   createdAt: string;
 }
 
+export interface NotificationPreference {
+  category: string;
+  enabled: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly http = inject(HttpClient);
@@ -31,5 +36,13 @@ export class NotificationService {
 
   markAllRead(): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/read-all`, {}));
+  }
+
+  getPreferences(): Promise<NotificationPreference[]> {
+    return firstValueFrom(this.http.get<NotificationPreference[]>(`${this.baseUrl}/preferences`));
+  }
+
+  setPreference(category: string, enabled: boolean): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/preferences/${category}`, { enabled }));
   }
 }

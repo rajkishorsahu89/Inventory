@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +17,13 @@ public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
     private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantContext _tenantContext;
 
-    public NotificationsController(INotificationService notificationService, ICurrentUserContext currentUserContext)
+    public NotificationsController(INotificationService notificationService, ICurrentUserContext currentUserContext, ITenantContext tenantContext)
     {
         _notificationService = notificationService;
         _currentUserContext = currentUserContext;
+        _tenantContext = tenantContext;
     }
 
     [HttpGet]
@@ -44,4 +47,18 @@ public class NotificationsController : ControllerBase
         await _notificationService.MarkAllRead(_currentUserContext.UserId, cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("preferences")]
+    public async Task<ActionResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferences(CancellationToken cancellationToken)
+        => Ok(await _notificationService.GetPreferences(_currentUserContext.UserId, cancellationToken));
+
+    [HttpPut("preferences/{category}")]
+    public async Task<IActionResult> SetPreference(string category, SetNotificationPreferenceRequest body, CancellationToken cancellationToken)
+    {
+        var parsed = Enum.Parse<NotificationCategory>(category, ignoreCase: true);
+        await _notificationService.SetPreference(_tenantContext.TenantId, _currentUserContext.UserId, parsed, body.Enabled, cancellationToken);
+        return NoContent();
+    }
 }
+
+public record SetNotificationPreferenceRequest(bool Enabled);

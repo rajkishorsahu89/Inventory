@@ -13,6 +13,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.Title).HasMaxLength(200).IsRequired();
         builder.Property(n => n.Body).HasMaxLength(1000).IsRequired();
         builder.Property(n => n.Link).HasMaxLength(500);
+        builder.Property(n => n.Category).HasConversion<string>().HasMaxLength(30);
         builder.HasIndex(n => new { n.UserId, n.CreatedAt });
     }
 }

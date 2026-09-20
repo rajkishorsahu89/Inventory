@@ -178,5 +178,31 @@
         }
       </div>
     </app-card>
+
+    <app-card class="mt-5">
+      <div class="p-5">
+        <h2 class="text-sm font-semibold text-fg">Notification preferences</h2>
+        <p class="mt-1 text-sm text-fg-muted">Choose which in-app notifications you want to receive.</p>
+
+        @if (notificationPreferencesLoading()) {
+          <app-skeleton [rows]="3" class="mt-4" />
+        } @else {
+          <div class="mt-4 divide-y divide-border rounded-lg border border-border">
+            @for (preference of notificationPreferences(); track preference.category) {
+              <label class="flex cursor-pointer items-center justify-between px-4 py-3">
+                <span class="text-sm text-fg">{{ categoryLabels[preference.category] ?? preference.category }}</span>
+                <input
+                  type="checkbox"
+                  [checked]="preference.enabled"
+                  [disabled]="togglingCategory() === preference.category"
+                  (change)="toggleNotificationPreference(preference)"
+                  class="rounded border-border-strong text-primary"
+                />
+              </label>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
   }
 </div>
