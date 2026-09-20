@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 import { Goal, Review } from '../../ess/ess.service';
+import { RequestSalaryRevisionRequest, SalaryRevisionRequest } from '../../payroll/salary-structures/salary-structure.service';
 
 export interface CreateReviewRequest {
   employeeId: string;
@@ -86,5 +87,13 @@ export class MyTeamService {
 
   submitReview(id: string, request: SubmitReviewRequest): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/reviews/${id}/submit`, request));
+  }
+
+  getMySalaryRevisions(): Promise<SalaryRevisionRequest[]> {
+    return firstValueFrom(this.http.get<SalaryRevisionRequest[]>(`${this.baseUrl}/salary-revisions`));
+  }
+
+  requestSalaryRevision(request: RequestSalaryRevisionRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/salary-revisions`, request));
   }
 }

@@ -3,6 +3,7 @@ using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
+using ERP.Modules.Payroll.Domain.SalaryRevisions;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +20,7 @@ public class PayrollDbContext : DbContext
     }
 
     public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<SalaryRevisionRequest> SalaryRevisionRequests => Set<SalaryRevisionRequest>();
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<ReimbursementClaim> ReimbursementClaims => Set<ReimbursementClaim>();
@@ -31,6 +33,7 @@ public class PayrollDbContext : DbContext
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PayrollDbContext).Assembly);
 
         modelBuilder.Entity<SalaryStructure>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SalaryRevisionRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<PayrollRun>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Loan>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ReimbursementClaim>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);

@@ -10,6 +10,55 @@
     </app-button>
   </div>
 
+  @if (pendingRevisions().length > 0) {
+    <app-card class="mb-5">
+      <div class="flex items-center justify-between border-b border-border px-5 py-3">
+        <h2 class="text-sm font-semibold text-fg">Pending salary revisions</h2>
+        <app-badge tone="warning">{{ pendingRevisions().length }} awaiting review</app-badge>
+      </div>
+      <div class="divide-y divide-border">
+        @for (revision of pendingRevisions(); track revision.id) {
+          <div class="px-5 py-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-fg">{{ employeeName(revision.employeeId) }}</p>
+                <p class="text-xs text-fg-muted">
+                  {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                  · effective {{ revision.effectiveFrom | date: 'mediumDate' }}
+                </p>
+                <p class="mt-1 text-xs text-fg-muted">{{ revision.reason }}</p>
+              </div>
+              <div class="flex shrink-0 gap-2">
+                <app-button
+                  variant="secondary"
+                  [loading]="actingRevisionId() === revision.id"
+                  (click)="rejectingRevisionId.set(rejectingRevisionId() === revision.id ? null : revision.id)"
+                >
+                  Reject
+                </app-button>
+                <app-button [loading]="actingRevisionId() === revision.id" (click)="approveRevision(revision)">Approve</app-button>
+              </div>
+            </div>
+
+            @if (rejectingRevisionId() === revision.id) {
+              <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
+                <div class="flex-1">
+                  <app-input
+                    label="Rejection reason"
+                    [(ngModel)]="rejectionReasonDraft[revision.id]"
+                    [name]="'rejectionReason-' + revision.id"
+                    placeholder="Why is this being rejected?"
+                  />
+                </div>
+                <app-button [loading]="actingRevisionId() === revision.id" (click)="rejectRevision(revision)">Confirm reject</app-button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+
   @if (structures().length > 0) {
     <div class="relative mb-4 max-w-sm">
       <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />

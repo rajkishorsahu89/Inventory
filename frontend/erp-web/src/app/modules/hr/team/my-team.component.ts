@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -14,6 +14,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Goal, Review } from '../../ess/ess.service';
+import { SalaryRevisionRequest } from '../../payroll/salary-structures/salary-structure.service';
 import { DirectReport, MyTeamService, TeamAttendanceRecord, TeamLeaveRequest } from './my-team.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -31,6 +32,7 @@ function todayIsoDate(): string {
   selector: 'app-my-team',
   standalone: true,
   imports: [
+    CurrencyPipe,
     DatePipe,
     FormsModule,
     BadgeComponent,
@@ -68,6 +70,12 @@ export class MyTeamComponent implements OnInit {
   ratingDraft: Record<string, number> = {};
   commentsDraft: Record<string, string> = {};
 
+  salaryRevisionsAvailable = signal(true);
+  salaryRevisions = signal<SalaryRevisionRequest[]>([]);
+  addingSalaryRevision = signal(false);
+  savingSalaryRevision = signal(false);
+  revisionForm = { employeeId: '', proposedBasic: 0, proposedHra: 0, proposedSpecialAllowance: 0, effectiveFrom: todayIsoDate(), reason: '' };
+
   checkedInTodayCount = computed(() => this.attendance().length);
   directReportOptions = computed(() =>
     this.directReports().map((r) => ({ value: r.id, label: `${r.firstName} ${r.lastName}` }))
@@ -92,6 +100,14 @@ export class MyTeamComponent implements OnInit {
       this.toast.error('Could not load your team — you may not have any direct reports set up yet.');
     } finally {
       this.loading.set(false);
+    }
+
+    // Separate from the Promise.all above — an org without the Payroll module
+    // active would otherwise fail the whole team load, not just this one card.
+    try {
+      this.salaryRevisions.set(await this.myTeamService.getMySalaryRevisions());
+    } catch {
+      this.salaryRevisionsAvailable.set(false);
     }
   }
 
@@ -176,5 +192,33 @@ export class MyTeamComponent implements OnInit {
 
   reviewStatusTone(status: string): BadgeTone {
     return status === 'Acknowledged' ? 'success' : status === 'Submitted' ? 'warning' : 'neutral';
+  }
+
+  async addSalaryRevision(): Promise<void> {
+    if (!this.revisionForm.employeeId || !this.revisionForm.reason.trim()) return;
+
+    this.savingSalaryRevision.set(true);
+    try {
+      await this.myTeamService.requestSalaryRevision({
+        employeeId: this.revisionForm.employeeId,
+        proposedBasic: Number(this.revisionForm.proposedBasic),
+        proposedHra: Number(this.revisionForm.proposedHra),
+        proposedSpecialAllowance: Number(this.revisionForm.proposedSpecialAllowance),
+        effectiveFrom: this.revisionForm.effectiveFrom,
+        reason: this.revisionForm.reason.trim(),
+      });
+      this.revisionForm = { employeeId: '', proposedBasic: 0, proposedHra: 0, proposedSpecialAllowance: 0, effectiveFrom: todayIsoDate(), reason: '' };
+      this.addingSalaryRevision.set(false);
+      this.salaryRevisions.set(await this.myTeamService.getMySalaryRevisions());
+      this.toast.success('Salary revision requested — an admin will review it.');
+    } catch {
+      this.toast.error('Could not submit this request — make sure the employee already has a salary structure set.');
+    } finally {
+      this.savingSalaryRevision.set(false);
+    }
+  }
+
+  revisionStatusTone(status: string): BadgeTone {
+    return status === 'Approved' ? 'success' : status === 'Rejected' ? 'danger' : 'warning';
   }
 }

@@ -21,6 +21,36 @@ export interface SetSalaryStructureRequest {
   effectiveFrom: string;
 }
 
+export interface SalaryRevisionRequest {
+  id: string;
+  employeeId: string;
+  requestedByUserId: string;
+  currentBasic: number;
+  currentHra: number;
+  currentSpecialAllowance: number;
+  currentGross: number;
+  proposedBasic: number;
+  proposedHra: number;
+  proposedSpecialAllowance: number;
+  proposedGross: number;
+  effectiveFrom: string;
+  reason: string;
+  status: string;
+  requestedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  rejectionReason: string | null;
+}
+
+export interface RequestSalaryRevisionRequest {
+  employeeId: string;
+  proposedBasic: number;
+  proposedHra: number;
+  proposedSpecialAllowance: number;
+  effectiveFrom: string;
+  reason: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalaryStructureService {
   private readonly http = inject(HttpClient);
@@ -40,5 +70,21 @@ export class SalaryStructureService {
 
   set(request: SetSalaryStructureRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  getPendingRevisions(): Promise<SalaryRevisionRequest[]> {
+    return firstValueFrom(this.http.get<SalaryRevisionRequest[]>(`${this.baseUrl}/revisions/pending`));
+  }
+
+  getRevisionsForEmployee(employeeId: string): Promise<SalaryRevisionRequest[]> {
+    return firstValueFrom(this.http.get<SalaryRevisionRequest[]>(`${this.baseUrl}/${employeeId}/revisions`));
+  }
+
+  approveRevision(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/revisions/${id}/approve`, {}));
+  }
+
+  rejectRevision(id: string, rejectionReason: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/revisions/${id}/reject`, { rejectionReason }));
   }
 }

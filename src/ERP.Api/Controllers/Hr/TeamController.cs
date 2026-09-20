@@ -8,6 +8,9 @@ using ERP.Modules.HR.Application.Team.GetMyDirectReports;
 using ERP.Modules.HR.Application.Team.GetTeamAttendance;
 using ERP.Modules.HR.Application.Team.GetTeamPendingLeave;
 using ERP.Modules.HR.Application.Team.RejectTeamLeave;
+using ERP.Modules.Payroll.Application.SalaryRevisions;
+using ERP.Modules.Payroll.Application.SalaryRevisions.GetMySalaryRevisionRequests;
+using ERP.Modules.Payroll.Application.SalaryRevisions.RequestSalaryRevision;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -87,8 +90,29 @@ public class TeamController : ControllerBase
         await _mediator.Send(new SubmitReviewCommand(id, body.OverallRating, body.ManagerComments), cancellationToken);
         return NoContent();
     }
+
+    // Salary revision data belongs to the Payroll module — same [RequireModule]
+    // layering as payslips/loans on EssController. Ownership (the target employee
+    // must be one of my direct reports) is checked inside
+    // RequestSalaryRevisionCommandHandler itself, the same shape as CreateReview.
+    [HttpPost("salary-revisions")]
+    [RequirePermission("SalaryRevision.RequestTeam")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<Guid>> RequestSalaryRevision(RequestSalaryRevisionRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new RequestSalaryRevisionCommand(body.EmployeeId, body.ProposedBasic, body.ProposedHra, body.ProposedSpecialAllowance, body.EffectiveFrom, body.Reason),
+            cancellationToken));
+
+    [HttpGet("salary-revisions")]
+    [RequirePermission("SalaryRevision.RequestTeam")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<SalaryRevisionRequestDto>>> GetMySalaryRevisions(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMySalaryRevisionRequestsQuery(), cancellationToken));
 }
 
 public record CreateReviewRequest(Guid EmployeeId, DateOnly PeriodStart, DateOnly PeriodEnd);
 
 public record SubmitReviewRequest(int OverallRating, string ManagerComments);
+
+public record RequestSalaryRevisionRequest(
+    Guid EmployeeId, decimal ProposedBasic, decimal ProposedHra, decimal ProposedSpecialAllowance, DateOnly EffectiveFrom, string Reason);

@@ -247,6 +247,68 @@
           </div>
         }
       </app-card>
+
+      @if (salaryRevisionsAvailable()) {
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-3">
+            <h2 class="text-sm font-semibold text-fg">Salary revisions</h2>
+            @if (!addingSalaryRevision() && directReports().length > 0) {
+              <app-button variant="secondary" (click)="addingSalaryRevision.set(true)">
+                <app-icon name="banknote" [size]="3.5" />
+                Request revision
+              </app-button>
+            }
+          </div>
+
+          @if (addingSalaryRevision()) {
+            <div class="m-5 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-3">
+              <div class="sm:col-span-3">
+                <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="revisionForm.employeeId" name="revisionEmployeeId" />
+              </div>
+              <app-input label="Proposed basic" type="number" [(ngModel)]="revisionForm.proposedBasic" name="proposedBasic" />
+              <app-input label="Proposed HRA" type="number" [(ngModel)]="revisionForm.proposedHra" name="proposedHra" />
+              <app-input label="Proposed special allowance" type="number" [(ngModel)]="revisionForm.proposedSpecialAllowance" name="proposedSpecialAllowance" />
+              <app-input label="Effective from" type="date" [(ngModel)]="revisionForm.effectiveFrom" name="revisionEffectiveFrom" />
+              <div class="sm:col-span-2">
+                <app-input label="Reason" [(ngModel)]="revisionForm.reason" name="revisionReason" placeholder="e.g. Annual performance raise" />
+              </div>
+              <div class="flex justify-end gap-2 sm:col-span-3">
+                <app-button variant="secondary" (click)="addingSalaryRevision.set(false)">Cancel</app-button>
+                <app-button
+                  [loading]="savingSalaryRevision()"
+                  [disabled]="!revisionForm.employeeId || !revisionForm.reason.trim()"
+                  (click)="addSalaryRevision()"
+                >
+                  Submit request
+                </app-button>
+              </div>
+            </div>
+          }
+
+          @if (salaryRevisions().length === 0) {
+            <app-empty-state icon="banknote" title="No salary revisions requested" description="Requests you submit for a direct report will show up here with their approval status." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (revision of salaryRevisions(); track revision.id) {
+                <div class="flex items-center justify-between gap-4 px-5 py-3">
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-medium text-fg">
+                      {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                    </p>
+                    <p class="text-xs text-fg-muted">
+                      {{ revision.reason }} · effective {{ revision.effectiveFrom | date: 'mediumDate' }}
+                    </p>
+                    @if (revision.status === 'Rejected' && revision.rejectionReason) {
+                      <p class="text-xs text-danger">{{ revision.rejectionReason }}</p>
+                    }
+                  </div>
+                  <app-badge [tone]="revisionStatusTone(revision.status)">{{ revision.status }}</app-badge>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+      }
     </div>
   }
 </div>

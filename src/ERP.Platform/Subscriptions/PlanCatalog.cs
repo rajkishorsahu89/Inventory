@@ -27,7 +27,7 @@ public static class PlanCatalog
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
                 "BiometricDevice.View", "BiometricDevice.Manage",
-                "SalaryStructure.Set", "SalaryStructure.View",
+                "SalaryStructure.Set", "SalaryStructure.View", "SalaryRevision.RequestTeam",
                 "Payroll.Run", "Payroll.View", "Payroll.Approve",
                 "SalaryBankFile.Export",
                 "Loan.Approve", "Loan.View", "ESS.RequestLoan",
@@ -70,7 +70,7 @@ public static class PlanCatalog
     public static readonly string[] ManagerRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Team.View", "Leave.ApproveTeam",
-        "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge"
+        "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge", "SalaryRevision.RequestTeam"
     ];
 
     public static PlanDefinition Get(string planCode)

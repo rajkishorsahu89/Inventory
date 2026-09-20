@@ -5,11 +5,13 @@ using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollRun;
 using ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Reimbursements;
+using ERP.Modules.Payroll.Application.SalaryRevisions;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
+using ERP.Modules.Payroll.Domain.SalaryRevisions;
 using ERP.Modules.Payroll.Domain.SalaryStructures;
 using ERP.Modules.Payroll.Infrastructure.Persistence;
 using ERP.Modules.Payroll.Infrastructure.Persistence.Repositories;
@@ -31,6 +33,8 @@ public static class DependencyInjection
 
         services.AddScoped<ISalaryStructureRepository, SalaryStructureRepository>();
         services.AddScoped<ISalaryStructureReadService, SalaryStructureReadService>();
+        services.AddScoped<ISalaryRevisionRequestRepository, SalaryRevisionRequestRepository>();
+        services.AddScoped<ISalaryRevisionRequestReadService, SalaryRevisionRequestReadService>();
         services.AddScoped<IPayrollRunRepository, PayrollRunRepository>();
         services.AddScoped<IPayrollRunReadService, PayrollRunReadService>();
         services.AddScoped<IPayslipReadService, PayslipReadService>();
