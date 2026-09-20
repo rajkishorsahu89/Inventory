@@ -24,6 +24,22 @@
     </div>
   }
 
+  @if (announcements().length > 0) {
+    <div class="mb-8 space-y-3">
+      @for (item of announcements(); track item.id) {
+        <div class="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary-bg px-4 py-3.5">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <app-icon name="bell" [size]="4.5" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-fg">{{ item.title }}</p>
+            <p class="mt-0.5 text-sm text-fg-muted">{{ item.body }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
   <div class="mb-8">
     <h2 class="mb-4 text-sm font-semibold text-fg">Modules</h2>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">

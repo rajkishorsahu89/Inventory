@@ -1,3 +1,4 @@
+using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantActivityLogger>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<ITenantActivityReadService>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
 
         // Real transport only once a real Azure Communication Services connection

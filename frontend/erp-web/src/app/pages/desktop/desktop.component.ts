@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { EntitledModulesStore } from '../../core/modules/entitled-modules.store';
 import {
@@ -51,6 +52,7 @@ const GREETING_BY_HOUR = (hour: number): string => {
 export class DesktopComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly entitledModules = inject(EntitledModulesStore);
+  private readonly announcementService = inject(AnnouncementService);
   private readonly employeeService = inject(EmployeeService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly payrollRunService = inject(PayrollRunService);
@@ -73,6 +75,7 @@ export class DesktopComponent implements OnInit {
 
   subscription = signal<Subscription | null>(null);
   bannerDismissed = signal(false);
+  announcements = signal<Announcement[]>([]);
 
   trialDaysRemaining = computed(() => {
     const sub = this.subscription();
@@ -109,13 +112,14 @@ export class DesktopComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription] = await Promise.allSettled([
+    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.leaveAdminService.getPending(),
       this.payrollRunService.getAll(),
       this.pfProfileService.getAll(),
       this.subscriptionService.getSubscription(),
       this.entitledModules.ensureLoaded(),
+      this.announcementService.getActive(),
     ]);
 
     if (employees.status === 'fulfilled') {
@@ -131,6 +135,7 @@ export class DesktopComponent implements OnInit {
       this.latestPayrollStatus.set(latest.status);
     }
     if (subscription.status === 'fulfilled') this.subscription.set(subscription.value);
+    if (announcements.status === 'fulfilled') this.announcements.set(announcements.value);
   }
 
   dismissBanner(): void {

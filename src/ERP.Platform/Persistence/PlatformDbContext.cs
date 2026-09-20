@@ -1,3 +1,4 @@
+using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
@@ -32,6 +33,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PlatformStaffUser> PlatformStaffUsers => Set<PlatformStaffUser>();
     public DbSet<StaffPasswordResetToken> StaffPasswordResetTokens => Set<StaffPasswordResetToken>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -304,6 +304,11 @@ export const routes: Routes = [
           import('./modules/organisation/compliance-profile/compliance-profile.component').then((m) => m.ComplianceProfileComponent),
       },
       {
+        path: 'organisation/announcements',
+        loadComponent: () =>
+          import('./modules/organisation/announcements/announcements.component').then((m) => m.AnnouncementsComponent),
+      },
+      {
         path: 'organisation/profile',
         loadComponent: () =>
           import('./modules/organisation/organisation-profile/organisation-profile.component').then((m) => m.OrganisationProfileComponent),

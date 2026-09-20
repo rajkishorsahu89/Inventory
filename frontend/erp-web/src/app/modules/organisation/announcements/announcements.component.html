@@ -1,0 +1,72 @@
+<div class="max-w-3xl">
+  <app-page-header
+    title="Announcements"
+    subtitle="Org-wide broadcast posts every user sees on their desktop."
+    [badge]="announcements().length > 0 ? announcements().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    @if (!addingAnnouncement()) {
+      <app-button (click)="addingAnnouncement.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        New announcement
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (addingAnnouncement()) {
+    <app-card class="mb-5">
+      <div class="grid gap-4 p-5">
+        <app-input label="Title" [required]="true" [(ngModel)]="announcementForm.title" name="announcementTitle" placeholder="e.g. Office closed Friday" />
+        <app-input label="Body" [required]="true" [(ngModel)]="announcementForm.body" name="announcementBody" placeholder="What should everyone know?" />
+        <div class="max-w-xs">
+          <app-input label="Expires on (optional)" type="date" [(ngModel)]="announcementForm.expiresOn" name="announcementExpiresOn" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <app-button variant="secondary" (click)="addingAnnouncement.set(false)">Cancel</app-button>
+          <app-button [loading]="savingAnnouncement()" [disabled]="!announcementForm.title.trim() || !announcementForm.body.trim()" (click)="publish()">
+            Publish
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (announcements().length === 0) {
+      <app-empty-state icon="bell" title="No announcements yet" description="Publish one so everyone sees it on their desktop." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (item of announcements(); track item.id) {
+          <div class="flex items-start justify-between gap-4 px-5 py-3.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-fg">
+                {{ item.title }}
+                @if (isExpired(item)) {
+                  <app-badge tone="neutral">Expired</app-badge>
+                }
+              </p>
+              <p class="mt-0.5 text-sm text-fg-muted">{{ item.body }}</p>
+              <p class="mt-1 text-xs text-fg-subtle">
+                Published {{ item.publishedAt | date: 'mediumDate' }}
+                @if (item.expiresOn) {
+                  · expires {{ item.expiresOn | date: 'mediumDate' }}
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              [disabled]="deletingId() === item.id"
+              (click)="remove(item)"
+              class="shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+              aria-label="Withdraw"
+            >
+              <app-icon name="trash" [size]="4" />
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

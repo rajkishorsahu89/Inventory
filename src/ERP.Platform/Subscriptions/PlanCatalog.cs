@@ -46,6 +46,7 @@ public static class PlanCatalog
                 "PriorEmployerIncome.Manage", "PriorEmployerIncome.View", "ESS.SubmitPriorEmployerIncome",
                 "User.Manage",
                 "Organisation.ManageComplianceProfile",
+                "Organisation.ManageAnnouncements",
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage"
