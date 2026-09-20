@@ -1,23 +1,31 @@
 <div class="flex h-screen bg-bg">
   @if (currentModule(); as module) {
-    <aside class="flex w-64 flex-col border-r border-border bg-surface">
+    <aside
+      class="flex flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-200 ease-out"
+      [class.w-64]="!sidebarCollapsed()"
+      [class.w-20]="sidebarCollapsed()"
+    >
       <div class="relative border-b border-border px-3 py-2.5">
         <button
           type="button"
           (click)="toggleSwitcher()"
-          class="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-surface-hover"
+          [title]="sidebarCollapsed() ? module.title : ''"
+          class="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors duration-150 hover:bg-surface-hover"
+          [class.justify-center]="sidebarCollapsed()"
         >
           <div [class]="moduleIconClasses(module)">
             <app-icon [name]="module.icon" [size]="4.5" />
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-fg">{{ module.title }}</p>
-            <p class="truncate text-xs text-fg-muted">AdvancedERP</p>
-          </div>
-          <app-icon name="chevron-down" [size]="3.5" class="shrink-0 text-fg-muted transition-transform" [class.rotate-180]="switcherOpen()" />
+          @if (!sidebarCollapsed()) {
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-fg">{{ module.title }}</p>
+              <p class="truncate text-xs text-fg-muted">AdvancedERP</p>
+            </div>
+            <app-icon name="chevron-down" [size]="3.5" class="shrink-0 text-fg-muted transition-transform" [class.rotate-180]="switcherOpen()" />
+          }
         </button>
 
-        @if (switcherOpen()) {
+        @if (switcherOpen() && !sidebarCollapsed()) {
           <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
 
           <div class="absolute left-3 right-3 z-50 mt-1.5 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
@@ -75,20 +83,24 @@
         }
       </div>
 
-      <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 pt-2 pb-3">
+      <nav class="flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pt-2 pb-3">
         @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
             routerLinkActive="bg-primary/8 text-primary font-semibold before:opacity-100"
             #parentLink="routerLinkActive"
             [routerLinkActiveOptions]="{ exact: false }"
-            class="relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm text-fg-muted transition-colors duration-150 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:bg-surface-hover hover:text-fg"
+            [title]="sidebarCollapsed() ? item.label : ''"
+            class="relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-fg-muted transition-colors duration-150 before:absolute before:left-0 before:top-1/2 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:bg-surface-hover hover:text-fg"
+            [class.justify-center]="sidebarCollapsed()"
           >
             <app-icon [name]="item.icon" />
-            {{ item.label }}
+            @if (!sidebarCollapsed()) {
+              {{ item.label }}
+            }
           </a>
 
-          @if (item.children && parentLink.isActive) {
+          @if (item.children && parentLink.isActive && !sidebarCollapsed()) {
             <div class="ml-4 space-y-0.5 border-l border-border pl-3">
               @for (child of item.children; track child.routerLink) {
                 <a
@@ -104,6 +116,21 @@
           }
         }
       </nav>
+
+      <div class="border-t border-border p-3">
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          [title]="sidebarCollapsed() ? 'Expand sidebar' : ''"
+          class="flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+          [class.justify-center]="sidebarCollapsed()"
+        >
+          <app-icon [name]="sidebarCollapsed() ? 'chevron-right' : 'chevron-left'" [size]="4" />
+          @if (!sidebarCollapsed()) {
+            Collapse
+          }
+        </button>
+      </div>
     </aside>
   }
 
@@ -123,7 +150,7 @@
       <button
         type="button"
         (click)="theme.toggle()"
-        class="flex size-9 items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+        class="flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
         [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
       >
         <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
@@ -133,7 +160,7 @@
         <button
           type="button"
           (click)="toggleNotifications()"
-          class="relative flex size-9 items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+          class="relative flex size-9 items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
           aria-label="Notifications"
         >
           <app-icon name="bell" />

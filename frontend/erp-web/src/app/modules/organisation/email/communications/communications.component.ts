@@ -11,6 +11,7 @@ import { InputComponent } from '../../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { TextareaComponent } from '../../../../shared/components/textarea.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Communication, CommunicationStatus, EmailService, SavedEmailTemplate } from '../email.service';
 
@@ -24,7 +25,7 @@ const STATUS_TONES: Record<CommunicationStatus, BadgeTone> = {
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TextareaComponent,
   ],
   templateUrl: './communications.component.html',
 })

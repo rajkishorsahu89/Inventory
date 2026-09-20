@@ -13,6 +13,7 @@ import { IconComponent } from '../shared/components/icon.component';
 import { GlobalSearchComponent } from './global-search.component';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
+const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 
 @Component({
   selector: 'app-shell',
@@ -38,6 +39,10 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   profileMenuOpen = signal(false);
   switcherOpen = signal(false);
+
+  // Persisted like theme — read synchronously at construction so the sidebar
+  // doesn't render wide then immediately snap narrow on every page load.
+  sidebarCollapsed = signal(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true');
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
@@ -116,6 +121,14 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   closeSwitcher(): void {
     this.switcherOpen.set(false);
+  }
+
+  toggleSidebar(): void {
+    this.sidebarCollapsed.update((collapsed) => !collapsed);
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(this.sidebarCollapsed()));
+    // Collapsing while the switcher popover is open would leave it anchored
+    // to a header that just shrank out from under it.
+    this.closeSwitcher();
   }
 
   goToDesktop(): void {

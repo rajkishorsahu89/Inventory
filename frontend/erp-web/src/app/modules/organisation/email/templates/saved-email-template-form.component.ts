@@ -6,13 +6,14 @@ import { CardComponent } from '../../../../shared/components/card.component';
 import { InputComponent } from '../../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { TextareaComponent } from '../../../../shared/components/textarea.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { EmailService } from '../email.service';
 
 @Component({
   selector: 'app-saved-email-template-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent, TextareaComponent],
   templateUrl: './saved-email-template-form.component.html',
 })
 export class SavedEmailTemplateFormComponent implements OnInit {

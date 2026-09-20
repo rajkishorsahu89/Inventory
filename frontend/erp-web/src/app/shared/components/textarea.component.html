@@ -1,0 +1,21 @@
+<label class="block">
+  @if (label()) {
+    <span class="mb-1.5 block text-sm font-medium text-fg">
+      {{ label() }}
+      @if (required()) {
+        <span class="text-danger">*</span>
+      }
+    </span>
+  }
+  <textarea
+    [rows]="rows()"
+    [placeholder]="placeholder()"
+    [value]="value"
+    (input)="onInput($event)"
+    (blur)="onTouched()"
+    [class]="
+      'w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10' +
+      (monospace() ? ' font-mono' : '')
+    "
+  ></textarea>
+</label>

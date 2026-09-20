@@ -1,5 +1,6 @@
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Component, forwardRef, input } from '@angular/core';
+import { IconComponent } from './icon.component';
 
 export interface SelectOption {
   value: string;
@@ -9,6 +10,7 @@ export interface SelectOption {
 @Component({
   selector: 'app-select',
   standalone: true,
+  imports: [IconComponent],
   template: `
     <label class="block">
       @if (label()) {
@@ -19,15 +21,18 @@ export interface SelectOption {
           }
         </span>
       }
-      <select
-        [value]="value"
-        (change)="onChange($any($event.target).value); onTouched()"
-        class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-      >
-        @for (option of options(); track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
-        }
-      </select>
+      <div class="relative">
+        <select
+          [value]="value"
+          (change)="onChange($any($event.target).value); onTouched()"
+          class="w-full appearance-none rounded-lg border border-border bg-surface-hover py-2 pl-3 pr-9 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+        >
+          @for (option of options(); track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      </div>
     </label>
   `,
   providers: [

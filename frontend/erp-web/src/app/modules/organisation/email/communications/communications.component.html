@@ -21,14 +21,7 @@
         }
         <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
         <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
-        <div>
-          <label class="mb-1.5 block text-sm font-medium text-fg">Message</label>
-          <textarea
-            [(ngModel)]="composeForm.body"
-            rows="8"
-            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-          ></textarea>
-        </div>
+        <app-textarea label="Message" [required]="true" [(ngModel)]="composeForm.body" name="composeBody" [rows]="8" />
         <div class="flex justify-end gap-2">
           <app-button variant="secondary" (click)="cancelCompose()">Discard</app-button>
           <app-button
