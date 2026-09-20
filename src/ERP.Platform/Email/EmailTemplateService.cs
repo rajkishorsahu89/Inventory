@@ -28,6 +28,8 @@ public class EmailTemplateService : IEmailTemplateService
     public async Task Save(Guid tenantId, string code, string subject, string body, CancellationToken cancellationToken)
     {
         EmailTemplateCatalog.Get(code); // throws ArgumentException if code is unknown
+        LiquidTemplateRenderer.Validate(subject);
+        LiquidTemplateRenderer.Validate(body);
 
         var existing = await _db.EmailTemplates.SingleOrDefaultAsync(t => t.TenantId == tenantId && t.Code == code, cancellationToken);
         if (existing is null)
@@ -64,13 +66,6 @@ public class EmailTemplateService : IEmailTemplateService
 
         var allPlaceholders = new Dictionary<string, string>(placeholders) { ["SenderName"] = senderName };
 
-        foreach (var (key, value) in allPlaceholders)
-        {
-            var token = $"{{{{{key}}}}}";
-            subject = subject.Replace(token, value);
-            body = body.Replace(token, value);
-        }
-
-        return (subject, body);
+        return (LiquidTemplateRenderer.Render(subject, allPlaceholders), LiquidTemplateRenderer.Render(body, allPlaceholders));
     }
 }

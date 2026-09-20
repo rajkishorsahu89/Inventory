@@ -185,3 +185,46 @@ public class SavedEmailTemplateTests
         Assert.True(template.UpdatedAt >= originalUpdatedAt);
     }
 }
+
+public class LiquidTemplateRendererTests
+{
+    [Fact]
+    public void Render_WithPlainVariable_SubstitutesValue()
+    {
+        var result = LiquidTemplateRenderer.Render("Hi {{ FirstName }},", new Dictionary<string, string> { ["FirstName"] = "Nina" });
+
+        Assert.Equal("Hi Nina,", result);
+    }
+
+    [Fact]
+    public void Render_WithConditional_EvaluatesBranch()
+    {
+        const string source = "{% if RoleName == \"Admin\" %}Full access{% else %}Limited access{% endif %}";
+
+        var adminResult = LiquidTemplateRenderer.Render(source, new Dictionary<string, string> { ["RoleName"] = "Admin" });
+        var employeeResult = LiquidTemplateRenderer.Render(source, new Dictionary<string, string> { ["RoleName"] = "Employee" });
+
+        Assert.Equal("Full access", adminResult);
+        Assert.Equal("Limited access", employeeResult);
+    }
+
+    [Fact]
+    public void Render_WithFilter_AppliesIt()
+    {
+        var result = LiquidTemplateRenderer.Render("{{ FirstName | upcase }}", new Dictionary<string, string> { ["FirstName"] = "nina" });
+
+        Assert.Equal("NINA", result);
+    }
+
+    [Fact]
+    public void Render_WithInvalidSyntax_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => LiquidTemplateRenderer.Render("{% if %}", new Dictionary<string, string>()));
+
+    [Fact]
+    public void Validate_WithInvalidSyntax_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => LiquidTemplateRenderer.Validate("{% for x in %}"));
+
+    [Fact]
+    public void Validate_WithValidSyntax_DoesNotThrow()
+        => LiquidTemplateRenderer.Validate("Hi {{ FirstName }}, {% if RoleName == \"Admin\" %}welcome{% endif %}");
+}

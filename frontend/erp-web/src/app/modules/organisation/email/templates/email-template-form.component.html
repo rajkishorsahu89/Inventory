@@ -20,7 +20,8 @@
     <app-card>
       <div class="p-5">
         <p class="mb-4 text-xs text-fg-muted">
-          Placeholders: {{ tpl.placeholders.join(', ') }} — use them anywhere in Subject or Response, e.g. <code>{{ '{{SenderName}}' }}</code>.
+          Placeholders: {{ tpl.placeholders.join(', ') }} — use them anywhere in Subject or Response, e.g. <code>{{ '{{ SenderName }}' }}</code>.
+          Conditionals and filters work too, e.g. <code>{{ '{% if RoleName == "Admin" %}...{% endif %}' }}</code>.
         </p>
 
         <div class="space-y-4">
