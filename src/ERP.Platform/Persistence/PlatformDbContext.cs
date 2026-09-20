@@ -1,6 +1,7 @@
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
 using ERP.Platform.Organisations;
@@ -35,6 +36,9 @@ public class PlatformDbContext : DbContext
     public DbSet<StaffPasswordResetToken> StaffPasswordResetTokens => Set<StaffPasswordResetToken>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<Communication> Communications => Set<Communication>();
+    public DbSet<EmailAccount> EmailAccounts => Set<EmailAccount>();
+    public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

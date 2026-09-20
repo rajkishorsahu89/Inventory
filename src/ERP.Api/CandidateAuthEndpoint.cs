@@ -53,7 +53,7 @@ public static class CandidateAuthEndpoint
                 $"<p>Click the link below to sign in and check your application status. This link expires in 15 minutes and can only be used once.</p>" +
                 $"<p><a href=\"{signInLink}\">Sign in to {organisationName}</a></p>" +
                 "<p>If you didn't request this, you can ignore this email.</p>",
-                cancellationToken);
+                cancellationToken, context: "recruitment.candidate_magic_link");
 
             return Results.Ok(new { message = genericMessage });
         }).RequireRateLimiting("AuthEndpoints");

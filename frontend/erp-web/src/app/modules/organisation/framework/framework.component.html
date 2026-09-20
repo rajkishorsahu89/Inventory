@@ -1,0 +1,25 @@
+<div class="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-black/60 px-4 py-10 backdrop-blur-sm">
+  <button
+    type="button"
+    (click)="close()"
+    class="absolute left-4 top-4 flex size-9 items-center justify-center rounded-xl bg-white/10 text-white transition-colors duration-150 hover:bg-white/20"
+    aria-label="Close"
+  >
+    <app-icon name="x" [size]="4.5" />
+  </button>
+
+  <h1 class="mb-6 mt-2 text-lg font-semibold text-white">Framework</h1>
+
+  <div class="w-full max-w-2xl rounded-3xl bg-surface-raised p-8 shadow-[var(--shadow-raised)]">
+    <div class="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-4">
+      @for (tile of tiles; track tile.routerLink) {
+        <a [routerLink]="tile.routerLink" class="flex flex-col items-center gap-2.5 text-center">
+          <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white transition-transform duration-150 hover:scale-105">
+            <app-icon [name]="tile.icon" [size]="6" />
+          </div>
+          <p class="text-sm font-medium text-fg">{{ tile.label }}</p>
+        </a>
+      }
+    </div>
+  </div>
+</div>

@@ -130,7 +130,7 @@ public class DeadDeviceAlertWorker : BackgroundService
         var inAppBody = $"{device.Label} hasn't synced since {lastSyncedText}. Check that it's powered on and connected.";
         foreach (var recipient in recipients)
         {
-            await emailSender.SendAsync(recipient.Email, subject, body, cancellationToken);
+            await emailSender.SendAsync(recipient.Email, subject, body, cancellationToken, context: "biometric.device_alert");
             await notificationService.Create(
                 tenantId, recipient.Id, subject, inAppBody, "/organisation/biometric-devices", NotificationCategory.DeviceAlert, cancellationToken);
         }

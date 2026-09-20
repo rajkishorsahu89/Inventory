@@ -11,12 +11,14 @@ public class UserService : IUserService
 {
     private readonly PlatformDbContext _db;
     private readonly IEmailSender _emailSender;
+    private readonly IEmailTemplateService _emailTemplateService;
     private readonly string _webBaseUrl;
 
-    public UserService(PlatformDbContext db, IEmailSender emailSender, IConfiguration configuration)
+    public UserService(PlatformDbContext db, IEmailSender emailSender, IEmailTemplateService emailTemplateService, IConfiguration configuration)
     {
         _db = db;
         _emailSender = emailSender;
+        _emailTemplateService = emailTemplateService;
         _webBaseUrl = configuration["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
     }
 
@@ -90,12 +92,11 @@ public class UserService : IUserService
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        await _emailSender.SendAsync(
-            user.Email,
-            "You've been added to AdvancedERP",
-            $"<p>Hi {firstName},</p><p>You've been added to your organisation's AdvancedERP workspace as {roleName}. " +
-            $"Sign in at <a href=\"{_webBaseUrl}/login\">{_webBaseUrl}/login</a> with this email address and the password your admin gave you.</p>",
+        var (subject, body) = await _emailTemplateService.Render(
+            organisationId, EmailTemplateCatalog.UserInvited,
+            new Dictionary<string, string> { ["FirstName"] = firstName, ["RoleName"] = roleName, ["LoginUrl"] = $"{_webBaseUrl}/login" },
             cancellationToken);
+        await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "user.invited");
 
         return user.Id;
     }
@@ -124,12 +125,9 @@ public class UserService : IUserService
         user.ChangePassword(PasswordHasher.Hash(newPassword));
         await _db.SaveChangesAsync(cancellationToken);
 
-        await _emailSender.SendAsync(
-            user.Email,
-            "Your AdvancedERP password was reset",
-            "<p>An administrator in your organisation just reset your password. " +
-            "If you didn't expect this, contact them directly.</p>",
-            cancellationToken);
+        var (subject, body) = await _emailTemplateService.Render(
+            organisationId, EmailTemplateCatalog.PasswordAdminReset, new Dictionary<string, string>(), cancellationToken);
+        await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "user.password_reset_by_admin");
     }
 
     // Self-service "forgot password" - what actually closes the gap real email
@@ -147,13 +145,10 @@ public class UserService : IUserService
         await _db.SaveChangesAsync(cancellationToken);
 
         var resetLink = $"{_webBaseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawToken)}";
-        await _emailSender.SendAsync(
-            user.Email,
-            "Reset your AdvancedERP password",
-            $"<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
-            $"<p><a href=\"{resetLink}\">Reset your password</a></p>" +
-            "<p>If you didn't request this, you can ignore this email.</p>",
-            cancellationToken);
+        var (subject, body) = await _emailTemplateService.Render(
+            user.OrganisationId, EmailTemplateCatalog.PasswordResetRequested,
+            new Dictionary<string, string> { ["ResetLink"] = resetLink }, cancellationToken);
+        await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "user.password_reset_requested");
     }
 
     public async Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken)

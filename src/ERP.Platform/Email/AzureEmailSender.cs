@@ -27,7 +27,15 @@ public class AzureEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public async Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken cancellationToken, IReadOnlyList<EmailAttachment>? attachments = null)
+    // Lets RequestFailedException propagate — PersistingEmailSender (the outer
+    // decorator every caller actually gets injected, see DependencyInjection)
+    // is what catches it now, records the failure to the Communications log,
+    // and swallows it so the request that triggered this email still succeeds.
+    // That used to happen right here, which meant a real delivery failure was
+    // invisible to anyone; catching one layer up is what makes it trackable.
+    public async Task SendAsync(
+        string toEmail, string subject, string htmlBody, CancellationToken cancellationToken,
+        IReadOnlyList<EmailAttachment>? attachments = null, string? context = null)
     {
         var content = new EmailContent(subject) { Html = htmlBody };
         var message = new EmailMessage(_senderAddress, toEmail, content);
@@ -47,10 +55,8 @@ public class AzureEmailSender : IEmailSender
         }
         catch (RequestFailedException ex)
         {
-            // Email delivery failing should never take down the request that
-            // triggered it (signup, invite, password reset all still need to
-            // succeed) - log and move on rather than letting this bubble up as a 500.
             _logger.LogError(ex, "Failed to send email to {ToEmail} via Azure Communication Services.", toEmail);
+            throw;
         }
     }
 }

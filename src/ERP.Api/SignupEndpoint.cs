@@ -45,7 +45,7 @@ public static class SignupEndpoint
                 "Welcome to AdvancedERP",
                 $"<p>Hi {request.FirstName},</p><p>Your organisation \"{request.OrganisationName}\" is ready. " +
                 "Your 14-day trial has started - no card required.</p>",
-                cancellationToken);
+                cancellationToken, context: "organisation.signup_welcome");
 
             var session = await sessionService.Create(
                 organisationId, adminUserId,

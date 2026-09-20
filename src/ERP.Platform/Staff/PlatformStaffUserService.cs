@@ -49,7 +49,7 @@ public class PlatformStaffUserService : IPlatformStaffUserService
             "You've been added as AdvancedERP platform staff",
             $"<p>Hi {firstName},</p><p>You've been given platform staff access to AdvancedERP's Admin Portal. " +
             $"Sign in at <a href=\"{_adminBaseUrl}/login\">{_adminBaseUrl}/login</a> with this email address and the password you were given.</p>",
-            cancellationToken);
+            cancellationToken, context: "platform_staff.invited");
 
         return user.Id;
     }
@@ -87,7 +87,7 @@ public class PlatformStaffUserService : IPlatformStaffUserService
             $"<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
             $"<p><a href=\"{resetLink}\">Reset your password</a></p>" +
             "<p>If you didn't request this, you can ignore this email.</p>",
-            cancellationToken);
+            cancellationToken, context: "platform_staff.password_reset_requested");
     }
 
     public async Task<bool> ResetPasswordWithToken(string email, string token, string newPassword, CancellationToken cancellationToken)

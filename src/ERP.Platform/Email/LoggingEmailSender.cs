@@ -17,14 +17,16 @@ public class LoggingEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken cancellationToken, IReadOnlyList<EmailAttachment>? attachments = null)
+    public Task SendAsync(
+        string toEmail, string subject, string htmlBody, CancellationToken cancellationToken,
+        IReadOnlyList<EmailAttachment>? attachments = null, string? context = null)
     {
         var attachmentSummary = attachments is { Count: > 0 }
             ? string.Join(", ", attachments.Select(a => $"{a.FileName} ({a.Content.Length} bytes)"))
             : "(none)";
         _logger.LogInformation(
-            "[DEV EMAIL - not actually sent, no AzureCommunicationServices:ConnectionString configured]\nTo: {ToEmail}\nSubject: {Subject}\nAttachments: {Attachments}\n{Body}",
-            toEmail, subject, attachmentSummary, htmlBody);
+            "[DEV EMAIL - not actually sent, no AzureCommunicationServices:ConnectionString configured]\nTo: {ToEmail}\nSubject: {Subject}\nContext: {Context}\nAttachments: {Attachments}\n{Body}",
+            toEmail, subject, context ?? "(none)", attachmentSummary, htmlBody);
         return Task.CompletedTask;
     }
 }

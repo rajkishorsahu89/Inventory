@@ -40,7 +40,7 @@ public class ApplicationsController : ControllerBase
                 $"<p>Hi {application.CandidateName},</p>" +
                 $"<p>Your application for <strong>{application.JobPostingTitle}</strong> has moved to the <strong>{application.Stage}</strong> stage.</p>" +
                 "<p>Log in to your candidate portal for the latest status.</p>",
-                cancellationToken);
+                cancellationToken, context: "recruitment.application_stage_changed");
         }
 
         return NoContent();
@@ -62,7 +62,7 @@ public class ApplicationsController : ControllerBase
                 $"<p>Thank you for your interest in <strong>{application.JobPostingTitle}</strong>. " +
                 "We've decided not to move forward with your application at this time.</p>" +
                 "<p>We appreciate the time you invested and wish you the best in your search.</p>",
-                cancellationToken);
+                cancellationToken, context: "recruitment.application_rejected");
         }
 
         return NoContent();

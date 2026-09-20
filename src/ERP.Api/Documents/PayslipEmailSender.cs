@@ -65,6 +65,7 @@ public class PayslipEmailSender
             subject,
             body,
             cancellationToken,
-            new[] { new EmailAttachment($"Payslip-{periodLabel}.pdf", "application/pdf", pdf) });
+            new[] { new EmailAttachment($"Payslip-{periodLabel}.pdf", "application/pdf", pdf) },
+            context: "payroll.payslip_emailed");
     }
 }

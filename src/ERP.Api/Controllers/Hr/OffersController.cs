@@ -45,7 +45,7 @@ public class OffersController : ControllerBase
                 $"<p>Congratulations — you've been extended an offer for <strong>{application.JobPostingTitle}</strong>.</p>" +
                 $"<p>Offered CTC: <strong>₹{body.OfferedCtc:N0}</strong>.</p>{startText}" +
                 "<p>Log in to your candidate portal to accept or decline.</p>";
-            await _emailSender.SendAsync(application.CandidateEmail, subject, htmlBody, cancellationToken);
+            await _emailSender.SendAsync(application.CandidateEmail, subject, htmlBody, cancellationToken, context: "recruitment.offer_extended");
         }
 
         return Ok(id);

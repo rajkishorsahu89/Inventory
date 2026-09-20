@@ -114,11 +114,13 @@ export const ORGANIZATION_SECTION: ModuleDef = {
   tone: 'accent',
   homeRoute: '/team/users',
   navItems: [
+    { routerLink: '/organisation/framework', icon: 'settings', label: 'Framework' },
     { routerLink: '/team/users', icon: 'users', label: 'Users' },
     { routerLink: '/team/roles', icon: 'shield-check', label: 'Role Permissions' },
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile' },
     { routerLink: '/organisation/announcements', icon: 'bell', label: 'Announcements' },
+    { routerLink: '/organisation/email', icon: 'inbox', label: 'Email' },
     { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile' },
     { routerLink: '/organisation/biometric-devices', icon: 'shield-check', label: 'Biometric Devices', requiresModule: 'HR' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },

@@ -48,6 +48,7 @@ public static class PlanCatalog
                 "User.Manage",
                 "Organisation.ManageComplianceProfile",
                 "Organisation.ManageAnnouncements",
+                "Organisation.ManageEmail",
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage"

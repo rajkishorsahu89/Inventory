@@ -1,3 +1,4 @@
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
@@ -39,15 +40,30 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
+        services.AddScoped<ICommunicationService, CommunicationService>();
+        services.AddScoped<IEmailAccountService, EmailAccountService>();
+        services.AddScoped<IEmailTemplateService, EmailTemplateService>();
 
         // Real transport only once a real Azure Communication Services connection
         // string is configured; otherwise every email-sending code path still runs,
-        // it just logs instead of actually sending (see LoggingEmailSender).
+        // it just logs instead of actually sending (see LoggingEmailSender). Every
+        // caller of IEmailSender actually gets PersistingEmailSender, which wraps
+        // whichever of these is the real transport and records every send (and any
+        // failure) to the Communications log — see PersistingEmailSender's comment.
         var acsConnectionString = configuration["AzureCommunicationServices:ConnectionString"];
         if (!string.IsNullOrWhiteSpace(acsConnectionString))
-            services.AddScoped<IEmailSender, AzureEmailSender>();
+            services.AddScoped<AzureEmailSender>();
         else
-            services.AddScoped<IEmailSender, LoggingEmailSender>();
+            services.AddScoped<LoggingEmailSender>();
+
+        services.AddScoped(sp =>
+        {
+            IEmailSender inner = !string.IsNullOrWhiteSpace(acsConnectionString)
+                ? sp.GetRequiredService<AzureEmailSender>()
+                : sp.GetRequiredService<LoggingEmailSender>();
+            return new PersistingEmailSender(inner, sp.GetRequiredService<PlatformDbContext>(), sp.GetRequiredService<ITenantContext>());
+        });
+        services.AddScoped<IEmailSender>(sp => sp.GetRequiredService<PersistingEmailSender>());
 
         // ERP.Platform has no other MediatR usage (see UserService's plain-service
         // style, no CQRS here) — this call exists solely so IMediator.Publish (fired
