@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Domain.Assets;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Modules.HR.Domain.Branches;
@@ -53,6 +54,7 @@ public class HrDbContext : DbContext
     public DbSet<Interview> Interviews => Set<Interview>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<CandidateLoginToken> CandidateLoginTokens => Set<CandidateLoginToken>();
+    public DbSet<Asset> Assets => Set<Asset>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +89,7 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<PerformanceReview>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<OnboardingTask>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<OffboardingTask>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Asset>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobPosting>().HasQueryFilter(j => j.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Candidate>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<JobApplication>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);

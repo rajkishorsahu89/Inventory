@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
+import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 
 export interface AttendanceRecord {
@@ -407,6 +408,10 @@ export class EssService {
 
   signDocument(documentId: string, signatureName: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/documents/${documentId}/sign`, { signatureName }));
+  }
+
+  getMyAssets(): Promise<Asset[]> {
+    return firstValueFrom(this.http.get<Asset[]>(`${this.baseUrl}/assets`));
   }
 
   getMyGoals(): Promise<Goal[]> {

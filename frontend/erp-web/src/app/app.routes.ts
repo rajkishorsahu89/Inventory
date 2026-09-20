@@ -117,6 +117,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/shifts/shift-form.component').then((m) => m.ShiftFormComponent),
       },
       {
+        path: 'hr/assets',
+        loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent),
+      },
+      {
+        path: 'hr/assets/new',
+        loadComponent: () => import('./modules/hr/assets/asset-form.component').then((m) => m.AssetFormComponent),
+      },
+      {
         path: 'hr/holidays',
         loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
       },

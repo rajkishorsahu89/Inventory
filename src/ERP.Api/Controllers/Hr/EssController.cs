@@ -8,6 +8,8 @@ using ERP.Modules.Benefits.Application.InsurancePlans.GetActivePlans;
 using ERP.Modules.HR.Application.Attendance.CheckIn;
 using ERP.Modules.HR.Application.Attendance.CheckOut;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
+using ERP.Modules.HR.Application.Assets;
+using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
@@ -451,6 +453,14 @@ public class EssController : ControllerBase
 
         await _mediator.Send(new SignEmployeeDocumentCommand(me.Id, documentId, body.SignatureName), cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("assets")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<AssetDto>>> GetMyAssets(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetAssetsForEmployeeQuery(me.Id), cancellationToken));
     }
 
     [HttpGet("reviews")]

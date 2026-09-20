@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
+import { Asset } from '../assets/asset.service';
 
 export interface Employee {
   id: string;
@@ -286,5 +287,9 @@ export class EmployeeService {
 
   deleteOffboardingTask(id: string, taskId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/offboarding-tasks/${taskId}`));
+  }
+
+  getAssets(id: string): Promise<Asset[]> {
+    return firstValueFrom(this.http.get<Asset[]>(`${this.baseUrl}/${id}/assets`));
   }
 }

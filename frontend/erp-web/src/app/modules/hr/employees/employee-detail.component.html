@@ -429,6 +429,42 @@
           </div>
         </app-card>
 
+        @if (assets().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">Assets</h2>
+              <div class="space-y-2">
+                @for (asset of assets(); track asset.id) {
+                  <div class="rounded-lg border border-border px-3.5 py-2.5">
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-3">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                          <app-icon name="briefcase" [size]="4" />
+                        </span>
+                        <div>
+                          <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
+                          <p class="text-xs text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
+                        </div>
+                      </div>
+                      <app-button variant="secondary" (click)="startReturnAsset(asset)">Return</app-button>
+                    </div>
+
+                    @if (returningAssetId() === asset.id) {
+                      <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
+                        <div class="flex-1">
+                          <app-select label="Condition on return" [options]="assetConditionOptions" [(ngModel)]="returnCondition" name="returnCondition" />
+                        </div>
+                        <app-button variant="secondary" (click)="returningAssetId.set(null)">Cancel</app-button>
+                        <app-button (click)="confirmReturnAsset(asset)">Confirm</app-button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent leave</h2>

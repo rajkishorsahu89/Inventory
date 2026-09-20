@@ -68,6 +68,27 @@
       </div>
     </app-card>
 
+    @if (assets().length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">My assets</h2>
+          <div class="space-y-2">
+            @for (asset of assets(); track asset.id) {
+              <div class="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="briefcase" [size]="4" />
+                </span>
+                <div>
+                  <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
+                  <p class="text-xs text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+
     <app-card>
       <div class="p-5">
         <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>

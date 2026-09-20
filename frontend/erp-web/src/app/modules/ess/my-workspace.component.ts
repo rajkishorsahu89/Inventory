@@ -14,6 +14,7 @@ import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
+import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 
@@ -89,6 +90,8 @@ export class MyWorkspaceComponent implements OnInit {
   acknowledgingReviewId = signal<string | null>(null);
   employeeCommentsDraft: Record<string, string> = {};
 
+  assets = signal<Asset[]>([]);
+
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
@@ -97,7 +100,14 @@ export class MyWorkspaceComponent implements OnInit {
     this.loading.set(true);
     try {
       this.profile.set(await this.ess.getMyProfile());
-      await Promise.all([this.refreshAttendance(), this.refreshLeave(), this.refreshBalance(), this.refreshGoals(), this.refreshReviews()]);
+      await Promise.all([
+        this.refreshAttendance(),
+        this.refreshLeave(),
+        this.refreshBalance(),
+        this.refreshGoals(),
+        this.refreshReviews(),
+        this.refreshAssets(),
+      ]);
     } catch {
       this.profile.set(null);
     } finally {
@@ -131,6 +141,10 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshReviews(): Promise<void> {
     this.reviews.set(await this.ess.getMyReviews());
+  }
+
+  private async refreshAssets(): Promise<void> {
+    this.assets.set(await this.ess.getMyAssets());
   }
 
   async checkIn(): Promise<void> {

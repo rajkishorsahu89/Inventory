@@ -9,10 +9,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
+import { ASSET_CONDITION_OPTIONS } from '../assets/asset-form.component';
+import { Asset, AssetService } from '../assets/asset.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { PfProfile, PfProfileService } from '../../payroll/benefits/pf-profile.service';
@@ -73,12 +76,13 @@ const MONTH_NAMES = [
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
 export class EmployeeDetailComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
+  private readonly assetService = inject(AssetService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly salaryStructureService = inject(SalaryStructureService);
@@ -171,8 +175,13 @@ export class EmployeeDetailComponent implements OnInit {
 
   offboardingCompletedCount = computed(() => this.offboardingTasks().filter((t) => t.status === 'Completed').length);
 
+  readonly assetConditionOptions = ASSET_CONDITION_OPTIONS;
+  assets = signal<Asset[]>([]);
+  returningAssetId = signal<string | null>(null);
+  returnCondition = 'Good';
+
   async ngOnInit(): Promise<void> {
-    const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks] =
+    const [employee, attendance, leave, balance, salaryStructure, pfProfile, payslips, jobHistory, priorEmployment, documents, onboardingTasks, offboardingTasks, assets] =
       await Promise.all([
         this.employeeService.getById(this.employeeId),
         this.attendanceAdminService.getForEmployee(this.employeeId),
@@ -186,6 +195,7 @@ export class EmployeeDetailComponent implements OnInit {
         this.employeeService.getDocuments(this.employeeId),
         this.employeeService.getOnboardingTasks(this.employeeId),
         this.employeeService.getOffboardingTasks(this.employeeId),
+        this.employeeService.getAssets(this.employeeId),
       ]);
 
     this.employee.set(employee);
@@ -200,6 +210,7 @@ export class EmployeeDetailComponent implements OnInit {
     this.documents.set(documents);
     this.onboardingTasks.set(onboardingTasks);
     this.offboardingTasks.set(offboardingTasks);
+    this.assets.set(assets);
 
     if (employee.managerId) {
       this.manager.set(await this.employeeService.getById(employee.managerId));
@@ -465,6 +476,22 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not generate Form 16 — this employee may have no completed payroll for that financial year.');
     } finally {
       this.downloadingForm16.set(false);
+    }
+  }
+
+  startReturnAsset(asset: Asset): void {
+    this.returningAssetId.set(asset.id);
+    this.returnCondition = 'Good';
+  }
+
+  async confirmReturnAsset(asset: Asset): Promise<void> {
+    try {
+      await this.assetService.return(asset.id, this.returnCondition);
+      this.returningAssetId.set(null);
+      this.assets.set(await this.employeeService.getAssets(this.employeeId));
+      this.toast.success(`${asset.name} returned.`);
+    } catch {
+      this.toast.error('Could not return this asset.');
     }
   }
 }

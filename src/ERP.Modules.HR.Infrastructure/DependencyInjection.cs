@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application;
+using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Branches;
 using ERP.Modules.HR.Application.Departments;
@@ -21,6 +22,7 @@ using ERP.Modules.HR.Application.Recruitment.Offers;
 using ERP.Modules.HR.Application.BiometricDevices.PullSync;
 using ERP.Modules.HR.Application.Recruitment.JobPostings;
 using ERP.Modules.HR.Application.Shifts;
+using ERP.Modules.HR.Domain.Assets;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.BiometricDevices;
 using ERP.Modules.HR.Domain.Branches;
@@ -92,6 +94,8 @@ public static class DependencyInjection
         services.AddScoped<IOnboardingTaskReadService, OnboardingTaskReadService>();
         services.AddScoped<IOffboardingTaskRepository, OffboardingTaskRepository>();
         services.AddScoped<IOffboardingTaskReadService, OffboardingTaskReadService>();
+        services.AddScoped<IAssetRepository, AssetRepository>();
+        services.AddScoped<IAssetReadService, AssetReadService>();
         services.AddScoped<IJobPostingRepository, JobPostingRepository>();
         services.AddScoped<IJobPostingReadService, JobPostingReadService>();
         services.AddScoped<ICandidateRepository, CandidateRepository>();

@@ -1,0 +1,22 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="New Asset" badge="Not saved">
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!form.assetTag.trim() || !form.name.trim()" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <form (ngSubmit)="save()" class="grid gap-4 p-6 sm:grid-cols-2">
+      <app-input label="Asset tag" [required]="true" [(ngModel)]="form.assetTag" name="assetTag" placeholder="e.g. LAP-0042" />
+      <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" placeholder="e.g. Dell Latitude 5420" />
+      <app-select label="Category" [options]="categoryOptions" [(ngModel)]="form.category" name="category" />
+      <app-select label="Condition" [options]="conditionOptions" [(ngModel)]="form.condition" name="condition" />
+      <div class="sm:col-span-2">
+        <app-input label="Serial number" [(ngModel)]="form.serialNumber" name="serialNumber" placeholder="Optional" />
+      </div>
+
+      @if (error()) {
+        <p class="sm:col-span-2 text-sm text-danger">{{ error() }}</p>
+      }
+    </form>
+  </app-card>
+</div>

@@ -1,3 +1,5 @@
+using ERP.Modules.HR.Application.Assets;
+using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
@@ -252,6 +254,15 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new DeleteOffboardingTaskCommand(id, taskId), cancellationToken);
         return NoContent();
     }
+
+    // Assets have their own Asset.View/Asset.Manage permissions (see
+    // AssetsController) rather than reusing Employee.View — surfaced here too so
+    // the employee detail page can show what a departing employee still holds,
+    // the same "reconcile against offboarding" reasoning AssetsController documents.
+    [HttpGet("{id:guid}/assets")]
+    [RequirePermission("Asset.View")]
+    public async Task<ActionResult<IReadOnlyList<AssetDto>>> GetAssets(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAssetsForEmployeeQuery(id), cancellationToken));
 }
 
 public class UploadDocumentForm
