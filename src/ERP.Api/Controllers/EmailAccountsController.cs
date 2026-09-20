@@ -27,7 +27,9 @@ public class EmailAccountsController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<Guid>> Create(CreateEmailAccountRequest body, CancellationToken cancellationToken)
-        => Ok(await _emailAccountService.Create(_tenantContext.TenantId, body.Name, body.FromDisplayName, cancellationToken));
+        => Ok(await _emailAccountService.Create(
+            _tenantContext.TenantId, body.Name, body.FromDisplayName, body.Service, body.Domain,
+            body.EnableIncoming, body.EnableOutgoing, cancellationToken));
 
     [HttpPost("{id:guid}/set-default")]
     public async Task<IActionResult> SetDefault(Guid id, CancellationToken cancellationToken)
@@ -44,4 +46,4 @@ public class EmailAccountsController : ControllerBase
     }
 }
 
-public record CreateEmailAccountRequest(string Name, string FromDisplayName);
+public record CreateEmailAccountRequest(string Name, string FromDisplayName, string? Service, string? Domain, bool EnableIncoming, bool EnableOutgoing);

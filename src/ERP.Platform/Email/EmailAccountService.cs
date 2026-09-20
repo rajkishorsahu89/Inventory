@@ -17,16 +17,19 @@ public class EmailAccountService : IEmailAccountService
         => await _db.EmailAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId)
             .OrderByDescending(a => a.IsDefaultOutgoing).ThenBy(a => a.CreatedAt)
-            .Select(a => new EmailAccountDto(a.Id, a.Name, a.FromDisplayName, a.IsDefaultOutgoing, a.CreatedAt))
+            .Select(a => new EmailAccountDto(
+                a.Id, a.Name, a.FromDisplayName, a.IsDefaultOutgoing, a.Service, a.Domain, a.EnableIncoming, a.EnableOutgoing, a.CreatedAt))
             .ToListAsync(cancellationToken);
 
     // The first account created for a tenant becomes the default automatically
     // — there's otherwise no way to have a default at all until an admin
     // explicitly visits this page a second time.
-    public async Task<Guid> Create(Guid tenantId, string name, string fromDisplayName, CancellationToken cancellationToken)
+    public async Task<Guid> Create(
+        Guid tenantId, string name, string fromDisplayName, string? service, string? domain,
+        bool enableIncoming, bool enableOutgoing, CancellationToken cancellationToken)
     {
         var isFirst = !await _db.EmailAccounts.AnyAsync(a => a.TenantId == tenantId, cancellationToken);
-        var account = EmailAccount.Create(tenantId, name, fromDisplayName, isFirst);
+        var account = EmailAccount.Create(tenantId, name, fromDisplayName, isFirst, service, domain, enableIncoming, enableOutgoing);
         _db.EmailAccounts.Add(account);
         await _db.SaveChangesAsync(cancellationToken);
         return account.Id;

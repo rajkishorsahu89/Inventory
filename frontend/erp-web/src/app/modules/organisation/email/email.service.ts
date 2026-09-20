@@ -23,7 +23,20 @@ export interface EmailAccount {
   name: string;
   fromDisplayName: string;
   isDefaultOutgoing: boolean;
+  service: string | null;
+  domain: string | null;
+  enableIncoming: boolean;
+  enableOutgoing: boolean;
   createdAt: string;
+}
+
+export interface CreateEmailAccountRequest {
+  name: string;
+  fromDisplayName: string;
+  service: string | null;
+  domain: string | null;
+  enableIncoming: boolean;
+  enableOutgoing: boolean;
 }
 
 export interface EmailTemplate {
@@ -50,12 +63,16 @@ export class EmailService {
     return firstValueFrom(this.http.post<void>(`${API_BASE_URL}/api/communications/${id}/resend`, {}));
   }
 
+  compose(toEmail: string, subject: string, body: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${API_BASE_URL}/api/communications/compose`, { toEmail, subject, body }));
+  }
+
   getAccounts(): Promise<EmailAccount[]> {
     return firstValueFrom(this.http.get<EmailAccount[]>(`${API_BASE_URL}/api/email-accounts`));
   }
 
-  createAccount(name: string, fromDisplayName: string): Promise<string> {
-    return firstValueFrom(this.http.post<string>(`${API_BASE_URL}/api/email-accounts`, { name, fromDisplayName }));
+  createAccount(request: CreateEmailAccountRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${API_BASE_URL}/api/email-accounts`, request));
   }
 
   setDefaultAccount(id: string): Promise<void> {

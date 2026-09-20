@@ -12,6 +12,12 @@ namespace ERP.Platform.Email;
 // place to set the name system emails sign off as, not a full mail-server
 // account — same "placeholder for the real thing" honesty as PlanCatalog's
 // own comment about itself.
+//
+// Service/Domain/EnableIncoming/EnableOutgoing are captured but currently
+// inert — data-model groundwork for real per-account sending/receiving later,
+// same shape a full mail-account record will need. Deliberately no password
+// or credential field: capturing a secret this repo can't yet protect or use
+// would be worse than not asking for it.
 public class EmailAccount
 {
     public Guid Id { get; private set; }
@@ -19,6 +25,10 @@ public class EmailAccount
     public string Name { get; private set; } = null!;
     public string FromDisplayName { get; private set; } = null!;
     public bool IsDefaultOutgoing { get; private set; }
+    public string? Service { get; private set; }
+    public string? Domain { get; private set; }
+    public bool EnableIncoming { get; private set; }
+    public bool EnableOutgoing { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     private EmailAccount()
@@ -26,7 +36,9 @@ public class EmailAccount
         // EF Core
     }
 
-    public static EmailAccount Create(Guid tenantId, string name, string fromDisplayName, bool isDefaultOutgoing)
+    public static EmailAccount Create(
+        Guid tenantId, string name, string fromDisplayName, bool isDefaultOutgoing,
+        string? service, string? domain, bool enableIncoming, bool enableOutgoing)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Name is required.");
@@ -40,6 +52,10 @@ public class EmailAccount
             Name = name.Trim(),
             FromDisplayName = fromDisplayName.Trim(),
             IsDefaultOutgoing = isDefaultOutgoing,
+            Service = string.IsNullOrWhiteSpace(service) ? null : service.Trim(),
+            Domain = string.IsNullOrWhiteSpace(domain) ? null : domain.Trim(),
+            EnableIncoming = enableIncoming,
+            EnableOutgoing = enableOutgoing,
             CreatedAt = DateTimeOffset.UtcNow
         };
     }

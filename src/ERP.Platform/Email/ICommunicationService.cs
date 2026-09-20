@@ -14,4 +14,9 @@ public interface ICommunicationService
     // message that originally had attachments can't be resent this way — the
     // UI disables Resend for those rows rather than silently dropping them.
     Task Resend(Guid tenantId, Guid id, CancellationToken cancellationToken);
+
+    // Sends a brand-new, admin-authored email (not triggered by any business
+    // event) — goes through the same PersistingEmailSender every other send
+    // does, so it's logged here automatically like anything else.
+    Task Compose(string toEmail, string subject, string body, CancellationToken cancellationToken);
 }

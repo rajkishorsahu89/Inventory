@@ -40,4 +40,18 @@ public class CommunicationService : ICommunicationService
         communication.RecordResendAttempt(error is null, error);
         await _db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task Compose(string toEmail, string subject, string body, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(toEmail))
+            throw new DomainException("Recipient email is required.");
+        if (string.IsNullOrWhiteSpace(subject))
+            throw new DomainException("Subject is required.");
+        if (string.IsNullOrWhiteSpace(body))
+            throw new DomainException("Message is required.");
+
+        // Goes through the public SendAsync (not SendRaw) so this creates its
+        // own new Communication row, same as any other email the platform sends.
+        await _emailSender.SendAsync(toEmail.Trim(), subject.Trim(), body, cancellationToken, context: "user.composed");
+    }
 }

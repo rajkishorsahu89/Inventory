@@ -60,26 +60,30 @@ public class EmailAccountTests
     {
         var tenantId = Guid.NewGuid();
 
-        var account = EmailAccount.Create(tenantId, "Primary", "Acme HR", isDefaultOutgoing: true);
+        var account = EmailAccount.Create(tenantId, "Primary", "Acme HR", true, "GMail", "acme.com", false, true);
 
         Assert.Equal(tenantId, account.TenantId);
         Assert.Equal("Primary", account.Name);
         Assert.Equal("Acme HR", account.FromDisplayName);
         Assert.True(account.IsDefaultOutgoing);
+        Assert.Equal("GMail", account.Service);
+        Assert.Equal("acme.com", account.Domain);
+        Assert.False(account.EnableIncoming);
+        Assert.True(account.EnableOutgoing);
     }
 
     [Fact]
     public void Create_WithBlankName_ThrowsDomainException()
-        => Assert.Throws<DomainException>(() => EmailAccount.Create(Guid.NewGuid(), " ", "Acme HR", false));
+        => Assert.Throws<DomainException>(() => EmailAccount.Create(Guid.NewGuid(), " ", "Acme HR", false, null, null, false, true));
 
     [Fact]
     public void Create_WithBlankFromDisplayName_ThrowsDomainException()
-        => Assert.Throws<DomainException>(() => EmailAccount.Create(Guid.NewGuid(), "Primary", " ", false));
+        => Assert.Throws<DomainException>(() => EmailAccount.Create(Guid.NewGuid(), "Primary", " ", false, null, null, false, true));
 
     [Fact]
     public void SetAsDefault_ThenClearDefault_TogglesFlag()
     {
-        var account = EmailAccount.Create(Guid.NewGuid(), "Primary", "Acme HR", false);
+        var account = EmailAccount.Create(Guid.NewGuid(), "Primary", "Acme HR", false, null, null, false, true);
 
         account.SetAsDefault();
         Assert.True(account.IsDefaultOutgoing);

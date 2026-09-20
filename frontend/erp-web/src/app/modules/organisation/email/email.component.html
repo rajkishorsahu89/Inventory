@@ -52,6 +52,42 @@
   </div>
 
   @if (activeTab() === 'communications') {
+    <div class="mb-4 flex justify-end">
+      @if (!composing()) {
+        <app-button (click)="startCompose()">
+          <app-icon name="plus" [size]="3.5" />
+          New Email
+        </app-button>
+      }
+    </div>
+
+    @if (composing()) {
+      <app-card class="mb-5">
+        <div class="grid gap-4 p-5">
+          <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
+          <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-fg">Message</label>
+            <textarea
+              [(ngModel)]="composeForm.body"
+              rows="8"
+              class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+            ></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <app-button variant="secondary" (click)="cancelCompose()">Discard</app-button>
+            <app-button
+              [loading]="sendingCompose()"
+              [disabled]="!composeForm.toEmail.trim() || !composeForm.subject.trim() || !composeForm.body.trim()"
+              (click)="sendCompose()"
+            >
+              Send
+            </app-button>
+          </div>
+        </div>
+      </app-card>
+    }
+
     <app-card>
       @if (loadingCommunications()) {
         <app-skeleton [rows]="5" />
@@ -127,12 +163,30 @@
         </div>
 
         @if (addingAccount()) {
-          <div class="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-border p-4">
-            <app-input label="Name" [required]="true" [(ngModel)]="accountForm.name" name="accountName" placeholder="e.g. HR Team" />
-            <app-input label="From display name" [required]="true" [(ngModel)]="accountForm.fromDisplayName" name="accountFromDisplayName" placeholder="e.g. Acme HR" />
-            <div class="col-span-2 flex justify-end gap-2">
-              <app-button variant="secondary" (click)="addingAccount.set(false)">Cancel</app-button>
-              <app-button [loading]="savingAccount()" [disabled]="!accountForm.name.trim() || !accountForm.fromDisplayName.trim()" (click)="addAccount()">Save</app-button>
+          <div class="mb-4 rounded-xl border border-border p-4">
+            <p class="mb-4 text-xs text-fg-muted">
+              Service, domain, and incoming/outgoing are captured for later — every account currently sends through this
+              organisation's one shared system sender regardless of what's set here.
+            </p>
+            <div class="grid grid-cols-2 gap-3">
+              <app-input label="Email account name" [required]="true" [(ngModel)]="accountForm.name" name="accountName" placeholder="e.g. HR Team" />
+              <app-select label="Service" [options]="serviceOptions" [(ngModel)]="accountForm.service" name="accountService" />
+              <app-input label="From display name" [required]="true" [(ngModel)]="accountForm.fromDisplayName" name="accountFromDisplayName" placeholder="e.g. Acme HR" />
+              <app-input label="Domain" [(ngModel)]="accountForm.domain" name="accountDomain" placeholder="e.g. acme.com" />
+              <div class="col-span-2 flex gap-6">
+                <label class="flex items-center gap-2 text-sm text-fg">
+                  <input type="checkbox" [(ngModel)]="accountForm.enableIncoming" name="accountEnableIncoming" class="size-4 rounded border-border" />
+                  Enable Incoming
+                </label>
+                <label class="flex items-center gap-2 text-sm text-fg">
+                  <input type="checkbox" [(ngModel)]="accountForm.enableOutgoing" name="accountEnableOutgoing" class="size-4 rounded border-border" />
+                  Enable Outgoing
+                </label>
+              </div>
+              <div class="col-span-2 flex justify-end gap-2">
+                <app-button variant="secondary" (click)="addingAccount.set(false)">Cancel</app-button>
+                <app-button [loading]="savingAccount()" [disabled]="!accountForm.name.trim() || !accountForm.fromDisplayName.trim()" (click)="addAccount()">Save</app-button>
+              </div>
             </div>
           </div>
         }
@@ -150,7 +204,11 @@
                     {{ account.name }}
                     @if (account.isDefaultOutgoing) { <app-badge tone="success" class="ml-1.5">Default</app-badge> }
                   </p>
-                  <p class="text-xs text-fg-muted">From: {{ account.fromDisplayName }}</p>
+                  <p class="text-xs text-fg-muted">
+                    From: {{ account.fromDisplayName }}
+                    @if (account.service) { · {{ account.service }} }
+                    @if (account.domain) { · {{ account.domain }} }
+                  </p>
                 </div>
                 <div class="flex items-center gap-2">
                   @if (!account.isDefaultOutgoing) {

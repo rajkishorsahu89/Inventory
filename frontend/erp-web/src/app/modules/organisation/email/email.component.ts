@@ -9,6 +9,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Communication, CommunicationStatus, EmailAccount, EmailService, EmailTemplate } from './email.service';
@@ -20,12 +21,22 @@ const STATUS_TONES: Record<CommunicationStatus, BadgeTone> = {
   Failed: 'danger',
 };
 
+// Decorative today — see EmailAccount's own comment on why Service/Domain/
+// Enable Incoming aren't wired to a real transport yet.
+const SERVICE_OPTIONS: SelectOption[] = [
+  { value: '', label: 'Custom' },
+  { value: 'GMail', label: 'GMail' },
+  { value: 'Outlook', label: 'Outlook' },
+  { value: 'Yahoo Mail', label: 'Yahoo Mail' },
+  { value: 'SendGrid', label: 'SendGrid' },
+];
+
 @Component({
   selector: 'app-email',
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './email.component.html',
 })
@@ -40,11 +51,17 @@ export class EmailComponent implements OnInit {
   loadingCommunications = signal(true);
   resendingId = signal<string | null>(null);
 
+  readonly serviceOptions = SERVICE_OPTIONS;
+
+  composing = signal(false);
+  sendingCompose = signal(false);
+  composeForm = { toEmail: '', subject: '', body: '' };
+
   accounts = signal<EmailAccount[]>([]);
   loadingAccounts = signal(true);
   addingAccount = signal(false);
   savingAccount = signal(false);
-  accountForm = { name: '', fromDisplayName: '' };
+  accountForm = { name: '', fromDisplayName: '', service: '', domain: '', enableIncoming: false, enableOutgoing: true };
   accountBusyId = signal<string | null>(null);
 
   templates = signal<EmailTemplate[]>([]);
@@ -91,6 +108,31 @@ export class EmailComponent implements OnInit {
     return STATUS_TONES[status];
   }
 
+  startCompose(): void {
+    this.composing.set(true);
+    this.composeForm = { toEmail: '', subject: '', body: '' };
+  }
+
+  cancelCompose(): void {
+    this.composing.set(false);
+  }
+
+  async sendCompose(): Promise<void> {
+    if (!this.composeForm.toEmail.trim() || !this.composeForm.subject.trim() || !this.composeForm.body.trim()) return;
+
+    this.sendingCompose.set(true);
+    try {
+      await this.emailService.compose(this.composeForm.toEmail.trim(), this.composeForm.subject.trim(), this.composeForm.body);
+      this.composing.set(false);
+      await this.refreshCommunications();
+      this.toast.success(`Sent to ${this.composeForm.toEmail.trim()}.`);
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not send this email.');
+    } finally {
+      this.sendingCompose.set(false);
+    }
+  }
+
   private async refreshAccounts(): Promise<void> {
     this.loadingAccounts.set(true);
     try {
@@ -105,8 +147,15 @@ export class EmailComponent implements OnInit {
 
     this.savingAccount.set(true);
     try {
-      await this.emailService.createAccount(this.accountForm.name.trim(), this.accountForm.fromDisplayName.trim());
-      this.accountForm = { name: '', fromDisplayName: '' };
+      await this.emailService.createAccount({
+        name: this.accountForm.name.trim(),
+        fromDisplayName: this.accountForm.fromDisplayName.trim(),
+        service: this.accountForm.service || null,
+        domain: this.accountForm.domain.trim() || null,
+        enableIncoming: this.accountForm.enableIncoming,
+        enableOutgoing: this.accountForm.enableOutgoing,
+      });
+      this.accountForm = { name: '', fromDisplayName: '', service: '', domain: '', enableIncoming: false, enableOutgoing: true };
       this.addingAccount.set(false);
       await this.refreshAccounts();
       this.toast.success('Email account added.');
