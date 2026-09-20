@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<ICommunicationService, CommunicationService>();
         services.AddScoped<IEmailAccountService, EmailAccountService>();
         services.AddScoped<IEmailTemplateService, EmailTemplateService>();
+        services.AddScoped<ISavedEmailTemplateService, SavedEmailTemplateService>();
 
         // Real transport only once a real Azure Communication Services connection
         // string is configured; otherwise every email-sending code path still runs,

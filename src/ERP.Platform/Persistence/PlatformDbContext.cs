@@ -39,6 +39,7 @@ public class PlatformDbContext : DbContext
     public DbSet<Communication> Communications => Set<Communication>();
     public DbSet<EmailAccount> EmailAccounts => Set<EmailAccount>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
+    public DbSet<SavedEmailTemplate> SavedEmailTemplates => Set<SavedEmailTemplate>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

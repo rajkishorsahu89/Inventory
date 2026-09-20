@@ -3,15 +3,19 @@ import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../../shared/components/button.component';
 import { CardComponent } from '../../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
 import { ToastService } from '../../../../core/toast/toast.service';
-import { EmailService, EmailTemplate } from '../email.service';
+import { EmailService, EmailTemplate, SavedEmailTemplate } from '../email.service';
 
 @Component({
   selector: 'app-email-templates',
   standalone: true,
-  imports: [RouterLink, BadgeComponent, ButtonComponent, CardComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent,
+  ],
   templateUrl: './email-templates.component.html',
 })
 export class EmailTemplatesComponent implements OnInit {
@@ -21,8 +25,12 @@ export class EmailTemplatesComponent implements OnInit {
   templates = signal<EmailTemplate[]>([]);
   loading = signal(true);
 
+  savedTemplates = signal<SavedEmailTemplate[]>([]);
+  loadingSaved = signal(true);
+  deletingId = signal<string | null>(null);
+
   async ngOnInit(): Promise<void> {
-    await this.refresh();
+    await Promise.all([this.refresh(), this.refreshSaved()]);
   }
 
   private async refresh(): Promise<void> {
@@ -38,5 +46,25 @@ export class EmailTemplatesComponent implements OnInit {
     await this.emailService.resetTemplate(template.code);
     await this.refresh();
     this.toast.info(`${template.label} reset to default.`);
+  }
+
+  private async refreshSaved(): Promise<void> {
+    this.loadingSaved.set(true);
+    try {
+      this.savedTemplates.set(await this.emailService.getSavedTemplates());
+    } finally {
+      this.loadingSaved.set(false);
+    }
+  }
+
+  async deleteSaved(template: SavedEmailTemplate): Promise<void> {
+    this.deletingId.set(template.id);
+    try {
+      await this.emailService.deleteSavedTemplate(template.id);
+      await this.refreshSaved();
+      this.toast.success('Template deleted.');
+    } finally {
+      this.deletingId.set(null);
+    }
   }
 }

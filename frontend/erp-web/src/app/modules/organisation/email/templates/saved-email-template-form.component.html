@@ -1,0 +1,32 @@
+<div class="max-w-3xl">
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else {
+    <app-page-header
+      [breadcrumbs]="[
+        { label: 'Email', routerLink: '/organisation/email' },
+        { label: 'Custom Templates', routerLink: '/organisation/email/templates' }
+      ]"
+      [title]="isNew ? 'New Template' : form.name"
+      [badge]="isDirty() ? 'Not Saved' : ''"
+    >
+      <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+      <app-button [loading]="saving()" [disabled]="!isValid" (click)="save()">Save</app-button>
+    </app-page-header>
+
+    <app-card>
+      <div class="space-y-4 p-5">
+        <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="templateName" placeholder="e.g. Interview follow-up" />
+        <app-input label="Subject" [required]="true" [(ngModel)]="form.subject" name="templateSubject" />
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-fg">Response</label>
+          <textarea
+            [(ngModel)]="form.body"
+            rows="10"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 font-mono text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </div>
+      </div>
+    </app-card>
+  }
+</div>

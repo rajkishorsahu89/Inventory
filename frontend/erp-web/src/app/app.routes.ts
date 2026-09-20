@@ -158,6 +158,14 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/organisation/email/templates/email-templates.component').then((m) => m.EmailTemplatesComponent),
           },
           {
+            path: 'templates/custom/new',
+            loadComponent: () => import('./modules/organisation/email/templates/saved-email-template-form.component').then((m) => m.SavedEmailTemplateFormComponent),
+          },
+          {
+            path: 'templates/custom/:id',
+            loadComponent: () => import('./modules/organisation/email/templates/saved-email-template-form.component').then((m) => m.SavedEmailTemplateFormComponent),
+          },
+          {
             path: 'templates/:code',
             loadComponent: () => import('./modules/organisation/email/templates/email-template-form.component').then((m) => m.EmailTemplateFormComponent),
           },

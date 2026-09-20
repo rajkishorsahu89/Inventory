@@ -9,9 +9,10 @@ import { EmptyStateComponent } from '../../../../shared/components/empty-state.c
 import { IconComponent } from '../../../../shared/components/icon.component';
 import { InputComponent } from '../../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
 import { ToastService } from '../../../../core/toast/toast.service';
-import { Communication, CommunicationStatus, EmailService } from '../email.service';
+import { Communication, CommunicationStatus, EmailService, SavedEmailTemplate } from '../email.service';
 
 const STATUS_TONES: Record<CommunicationStatus, BadgeTone> = {
   Sent: 'success',
@@ -23,7 +24,7 @@ const STATUS_TONES: Record<CommunicationStatus, BadgeTone> = {
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './communications.component.html',
 })
@@ -38,8 +39,27 @@ export class CommunicationsComponent implements OnInit {
   sendingCompose = signal(false);
   composeForm = { toEmail: '', subject: '', body: '' };
 
+  savedTemplates = signal<SavedEmailTemplate[]>([]);
+  selectedTemplateId = '';
+
   async ngOnInit(): Promise<void> {
-    await this.refresh();
+    await Promise.all([this.refresh(), this.refreshSavedTemplates()]);
+  }
+
+  private async refreshSavedTemplates(): Promise<void> {
+    this.savedTemplates.set(await this.emailService.getSavedTemplates());
+  }
+
+  templateOptions(): SelectOption[] {
+    return [{ value: '', label: 'None' }, ...this.savedTemplates().map((t): SelectOption => ({ value: t.id, label: t.name }))];
+  }
+
+  applyTemplate(): void {
+    const template = this.savedTemplates().find((t) => t.id === this.selectedTemplateId);
+    if (!template) return;
+
+    this.composeForm.subject = template.subject;
+    this.composeForm.body = template.body;
   }
 
   private async refresh(): Promise<void> {
@@ -58,6 +78,7 @@ export class CommunicationsComponent implements OnInit {
   startCompose(): void {
     this.composing.set(true);
     this.composeForm = { toEmail: '', subject: '', body: '' };
+    this.selectedTemplateId = '';
   }
 
   cancelCompose(): void {

@@ -48,6 +48,14 @@ export interface EmailTemplate {
   isCustomised: boolean;
 }
 
+export interface SavedEmailTemplate {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  updatedAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EmailService {
   private readonly http = inject(HttpClient);
@@ -93,5 +101,21 @@ export class EmailService {
 
   resetTemplate(code: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${API_BASE_URL}/api/email-templates/${code}/reset`, {}));
+  }
+
+  getSavedTemplates(): Promise<SavedEmailTemplate[]> {
+    return firstValueFrom(this.http.get<SavedEmailTemplate[]>(`${API_BASE_URL}/api/saved-email-templates`));
+  }
+
+  createSavedTemplate(name: string, subject: string, body: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${API_BASE_URL}/api/saved-email-templates`, { name, subject, body }));
+  }
+
+  updateSavedTemplate(id: string, name: string, subject: string, body: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API_BASE_URL}/api/saved-email-templates/${id}`, { name, subject, body }));
+  }
+
+  deleteSavedTemplate(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${API_BASE_URL}/api/saved-email-templates/${id}`));
   }
 }

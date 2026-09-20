@@ -16,6 +16,9 @@
   @if (composing()) {
     <app-card class="mb-5">
       <div class="grid gap-4 p-5">
+        @if (savedTemplates().length > 0) {
+          <app-select label="Use template" [options]="templateOptions()" [(ngModel)]="selectedTemplateId" name="composeTemplate" (ngModelChange)="applyTemplate()" />
+        }
         <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
         <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
         <div>

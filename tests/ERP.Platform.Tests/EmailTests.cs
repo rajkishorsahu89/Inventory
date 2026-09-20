@@ -144,3 +144,44 @@ public class EmailTemplateCatalogTests
     public void Get_WithUnknownCode_ThrowsArgumentException()
         => Assert.Throws<ArgumentException>(() => EmailTemplateCatalog.Get("not-a-real-code"));
 }
+
+public class SavedEmailTemplateTests
+{
+    [Fact]
+    public void Create_WithValidData_SetsFields()
+    {
+        var tenantId = Guid.NewGuid();
+
+        var template = SavedEmailTemplate.Create(tenantId, "Interview follow-up", "Following up", "<p>Thanks for your time.</p>");
+
+        Assert.Equal(tenantId, template.TenantId);
+        Assert.Equal("Interview follow-up", template.Name);
+        Assert.Equal("Following up", template.Subject);
+    }
+
+    [Fact]
+    public void Create_WithBlankName_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => SavedEmailTemplate.Create(Guid.NewGuid(), " ", "Subject", "Body"));
+
+    [Fact]
+    public void Create_WithBlankSubject_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => SavedEmailTemplate.Create(Guid.NewGuid(), "Name", " ", "Body"));
+
+    [Fact]
+    public void Create_WithBlankBody_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => SavedEmailTemplate.Create(Guid.NewGuid(), "Name", "Subject", " "));
+
+    [Fact]
+    public void Update_WithValidData_UpdatesFieldsAndTimestamp()
+    {
+        var template = SavedEmailTemplate.Create(Guid.NewGuid(), "Old name", "Old subject", "Old body");
+        var originalUpdatedAt = template.UpdatedAt;
+
+        template.Update("New name", "New subject", "New body");
+
+        Assert.Equal("New name", template.Name);
+        Assert.Equal("New subject", template.Subject);
+        Assert.Equal("New body", template.Body);
+        Assert.True(template.UpdatedAt >= originalUpdatedAt);
+    }
+}
