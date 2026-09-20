@@ -1,0 +1,19 @@
+<div class="flex gap-8">
+  <nav class="w-48 shrink-0 space-y-1">
+    <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Email</p>
+    @for (item of subNav; track item.routerLink) {
+      <a
+        [routerLink]="item.routerLink"
+        routerLinkActive="bg-primary/8 text-primary font-semibold"
+        class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+      >
+        <app-icon [name]="item.icon" [size]="4" />
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
+  <div class="min-w-0 flex-1">
+    <router-outlet />
+  </div>
+</div>

@@ -134,7 +134,30 @@ export const routes: Routes = [
       },
       {
         path: 'organisation/email',
-        loadComponent: () => import('./modules/organisation/email/email.component').then((m) => m.EmailComponent),
+        loadComponent: () => import('./modules/organisation/email/email-shell.component').then((m) => m.EmailShellComponent),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'communications' },
+          {
+            path: 'communications',
+            loadComponent: () => import('./modules/organisation/email/communications/communications.component').then((m) => m.CommunicationsComponent),
+          },
+          {
+            path: 'queue',
+            loadComponent: () => import('./modules/organisation/email/queue/email-queue.component').then((m) => m.EmailQueueComponent),
+          },
+          {
+            path: 'accounts',
+            loadComponent: () => import('./modules/organisation/email/accounts/email-accounts.component').then((m) => m.EmailAccountsComponent),
+          },
+          {
+            path: 'accounts/new',
+            loadComponent: () => import('./modules/organisation/email/accounts/email-account-form.component').then((m) => m.EmailAccountFormComponent),
+          },
+          {
+            path: 'templates',
+            loadComponent: () => import('./modules/organisation/email/templates/email-templates.component').then((m) => m.EmailTemplatesComponent),
+          },
+        ],
       },
       {
         path: 'organisation/framework',

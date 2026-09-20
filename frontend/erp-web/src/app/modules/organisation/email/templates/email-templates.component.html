@@ -1,0 +1,58 @@
+<div class="max-w-3xl">
+  <app-page-header
+    [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
+    title="Email Template"
+    subtitle="Wording for the system emails a tenant can customise."
+    badgeTone="neutral"
+  />
+
+  <app-card>
+    @if (loading()) {
+      <div class="p-5"><app-skeleton [rows]="3" /></div>
+    } @else {
+      <div class="divide-y divide-border">
+        @for (template of templates(); track template.code) {
+          <div class="p-5">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="text-sm font-medium text-fg">
+                  {{ template.label }}
+                  @if (template.isCustomised) { <app-badge tone="neutral" class="ml-1.5">Customised</app-badge> }
+                </p>
+                <p class="mt-0.5 text-xs text-fg-muted">Placeholders: {{ template.placeholders.join(', ') }}</p>
+              </div>
+              @if (editingCode() !== template.code) {
+                <div class="flex shrink-0 gap-2">
+                  @if (template.isCustomised) {
+                    <app-button variant="secondary" (click)="resetToDefault(template)">Reset to default</app-button>
+                  }
+                  <app-button variant="secondary" (click)="startEdit(template)">Edit</app-button>
+                </div>
+              }
+            </div>
+
+            @if (editingCode() === template.code) {
+              <div class="mt-3 space-y-3">
+                <app-input label="Subject" [required]="true" [(ngModel)]="editForm.subject" name="templateSubject" />
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-fg-muted">Body (HTML)</label>
+                  <textarea
+                    [(ngModel)]="editForm.body"
+                    rows="6"
+                    class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg"
+                  ></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+                  <app-button [loading]="saving()" (click)="save(template)">Save</app-button>
+                </div>
+              </div>
+            } @else {
+              <p class="mt-3 rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg-muted" [innerHTML]="template.body"></p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

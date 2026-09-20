@@ -1,0 +1,43 @@
+<div class="max-w-3xl">
+  <app-page-header
+    [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
+    title="Email Queue"
+    subtitle="Emails the system failed to deliver. Resend retries the same subject and body — attachments aren't kept for resend."
+    badgeTone="neutral"
+  />
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (failed().length === 0) {
+      <app-empty-state icon="inbox" title="Nothing stuck" description="No failed deliveries right now." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (item of failed(); track item.id) {
+          <div class="flex items-start justify-between gap-4 px-5 py-3.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-fg">{{ item.subject }}</p>
+              <p class="mt-0.5 text-xs text-fg-muted">
+                To {{ item.toEmail }}
+                @if (item.context) { · {{ item.context }} }
+              </p>
+              <p class="mt-1 text-xs text-danger">{{ item.errorMessage }}</p>
+              <p class="mt-1 text-xs text-fg-subtle">
+                Last attempt {{ item.lastAttemptAt | date: 'medium' }}
+                @if (item.retryCount > 0) { · retried {{ item.retryCount }}× }
+              </p>
+            </div>
+            <app-button
+              variant="secondary"
+              [loading]="resendingId() === item.id"
+              [disabled]="!!item.attachmentNames"
+              (click)="resend(item)"
+            >
+              Resend
+            </app-button>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

@@ -1,0 +1,54 @@
+<div class="max-w-3xl">
+  <app-page-header
+    [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
+    title="Email Account"
+    subtitle="The name system emails sign off as. The first account you add becomes the default automatically."
+    badgeTone="neutral"
+  >
+    <app-button routerLink="/organisation/email/accounts/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add Email Account
+    </app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="3" />
+    } @else if (accounts().length === 0) {
+      <app-empty-state icon="inbox" title="No email accounts yet" description="Add one to control the name system emails sign off as." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (account of accounts(); track account.id) {
+          <div class="flex items-center justify-between px-5 py-3.5">
+            <div>
+              <p class="text-sm font-medium text-fg">
+                {{ account.name }}
+                @if (account.isDefaultOutgoing) { <app-badge tone="success" class="ml-1.5">Default</app-badge> }
+              </p>
+              <p class="text-xs text-fg-muted">
+                From: {{ account.fromDisplayName }}
+                @if (account.service) { · {{ account.service }} }
+                @if (account.domain) { · {{ account.domain }} }
+                @if (account.enableIncoming) { · Incoming enabled }
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              @if (!account.isDefaultOutgoing) {
+                <app-button variant="secondary" [loading]="busyId() === account.id" (click)="setDefault(account)">Make default</app-button>
+              }
+              <button
+                type="button"
+                [disabled]="busyId() === account.id"
+                (click)="delete(account)"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                aria-label="Delete"
+              >
+                <app-icon name="trash" [size]="4" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

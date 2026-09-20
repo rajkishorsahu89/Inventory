@@ -1,0 +1,67 @@
+<div class="max-w-3xl">
+  <app-page-header
+    [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
+    title="Communications"
+    subtitle="Every email the system has sent."
+    badgeTone="neutral"
+  >
+    @if (!composing()) {
+      <app-button (click)="startCompose()">
+        <app-icon name="plus" [size]="3.5" />
+        New Email
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (composing()) {
+    <app-card class="mb-5">
+      <div class="grid gap-4 p-5">
+        <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
+        <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-fg">Message</label>
+          <textarea
+            [(ngModel)]="composeForm.body"
+            rows="8"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <app-button variant="secondary" (click)="cancelCompose()">Discard</app-button>
+          <app-button
+            [loading]="sendingCompose()"
+            [disabled]="!composeForm.toEmail.trim() || !composeForm.subject.trim() || !composeForm.body.trim()"
+            (click)="sendCompose()"
+          >
+            Send
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (communications().length === 0) {
+      <app-empty-state icon="inbox" title="No emails sent yet" description="Every email the system sends will show up here." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (item of communications(); track item.id) {
+          <div class="flex items-start justify-between gap-4 px-5 py-3.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-fg">{{ item.subject }}</p>
+              <p class="mt-0.5 text-xs text-fg-muted">
+                To {{ item.toEmail }}
+                @if (item.context) { · {{ item.context }} }
+                @if (item.attachmentNames) { · 📎 {{ item.attachmentNames }} }
+              </p>
+              <p class="mt-1 text-xs text-fg-subtle">{{ item.createdAt | date: 'medium' }}</p>
+            </div>
+            <app-badge [tone]="statusTone(item.status)" class="shrink-0">{{ item.status }}</app-badge>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

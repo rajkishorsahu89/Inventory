@@ -1,0 +1,41 @@
+<div class="max-w-3xl">
+  <app-page-header
+    [breadcrumbs]="[
+      { label: 'Email', routerLink: '/organisation/email' },
+      { label: 'Email Account', routerLink: '/organisation/email/accounts' }
+    ]"
+    title="New Email Account"
+    badge="Not Saved"
+  >
+    <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
+    <app-button [loading]="saving()" [disabled]="!isValid" (click)="save()">Save</app-button>
+  </app-page-header>
+
+  <app-card>
+    <div class="p-5">
+      <p class="mb-4 text-xs text-fg-muted">
+        Service, domain, and incoming/outgoing are captured for later — every account currently sends through this
+        organisation's one shared system sender regardless of what's set here.
+      </p>
+
+      <p class="mb-3 text-sm font-semibold text-fg">Account</p>
+      <div class="mb-6 grid grid-cols-2 gap-4">
+        <app-input label="Email account name" [required]="true" [(ngModel)]="form.name" name="accountName" placeholder="e.g. HR Team" />
+        <app-select label="Service" [options]="serviceOptions" [(ngModel)]="form.service" name="accountService" />
+        <app-input label="From display name" [required]="true" [(ngModel)]="form.fromDisplayName" name="accountFromDisplayName" placeholder="e.g. Acme HR" />
+        <app-input label="Domain" [(ngModel)]="form.domain" name="accountDomain" placeholder="e.g. acme.com" />
+      </div>
+
+      <div class="flex gap-6 border-t border-border pt-5">
+        <label class="flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" [(ngModel)]="form.enableIncoming" name="accountEnableIncoming" class="size-4 rounded border-border" />
+          Enable Incoming
+        </label>
+        <label class="flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" [(ngModel)]="form.enableOutgoing" name="accountEnableOutgoing" class="size-4 rounded border-border" />
+          Enable Outgoing
+        </label>
+      </div>
+    </div>
+  </app-card>
+</div>
