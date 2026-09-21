@@ -40,33 +40,87 @@
           <dt class="text-fg-muted">Plan</dt>
           <dd class="text-fg">{{ sub.planCode }}</dd>
           <dt class="text-fg-muted">Status</dt>
-          <dd class="text-fg">{{ sub.status }}</dd>
+          <dd>
+            <span
+              class="rounded-full px-2 py-0.5 text-xs font-medium"
+              [class]="
+                sub.status === 'Active'
+                  ? 'bg-success-bg text-success'
+                  : sub.status === 'Trial'
+                    ? 'bg-primary/10 text-primary'
+                    : sub.status === 'PastDue'
+                      ? 'bg-warning-bg text-warning'
+                      : 'bg-danger-bg text-danger'
+              "
+            >
+              {{ sub.status }}
+            </span>
+          </dd>
           @if (sub.trialEndsAt) {
             <dt class="text-fg-muted">Trial ends</dt>
             <dd class="text-fg">{{ sub.trialEndsAt }}</dd>
           }
+          @if (sub.convertedAt) {
+            <dt class="text-fg-muted">Converted to paid</dt>
+            <dd class="text-fg">{{ sub.convertedAt }}</dd>
+          }
         </dl>
 
-        @if (sub.status === 'Trial' && auth.isSuperAdmin()) {
-          <div class="mt-4 flex items-end gap-3 border-t border-border pt-4">
-            <div class="w-28">
-              <label class="mb-1 block text-xs font-medium text-fg-muted" for="days">Extend by (days)</label>
-              <input
-                id="days"
-                type="number"
-                min="1"
-                [(ngModel)]="additionalDays"
-                class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-              />
+        @if (auth.isSuperAdmin()) {
+          @if (sub.status === 'Trial') {
+            <div class="mt-4 flex items-end gap-3 border-t border-border pt-4">
+              <div class="w-28">
+                <label class="mb-1 block text-xs font-medium text-fg-muted" for="days">Extend by (days)</label>
+                <input
+                  id="days"
+                  type="number"
+                  min="1"
+                  [(ngModel)]="additionalDays"
+                  class="w-full rounded-xl border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+                />
+              </div>
+              <button
+                type="button"
+                [disabled]="extendingTrial()"
+                (click)="extendTrial()"
+                class="rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover disabled:opacity-50"
+              >
+                Extend trial
+              </button>
             </div>
-            <button
-              type="button"
-              [disabled]="extendingTrial()"
-              (click)="extendTrial()"
-              class="rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
-            >
-              Extend trial
-            </button>
+          }
+
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            @if (sub.status === 'Trial' || sub.status === 'Expired' || sub.status === 'PastDue') {
+              <button
+                type="button"
+                [disabled]="updatingSubscription()"
+                (click)="activateSubscription()"
+                class="rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                Activate (convert to paid)
+              </button>
+            }
+            @if (sub.status === 'Active') {
+              <button
+                type="button"
+                [disabled]="updatingSubscription()"
+                (click)="suspendSubscription()"
+                class="rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-warning-bg hover:text-warning disabled:opacity-50"
+              >
+                Suspend (past due)
+              </button>
+            }
+            @if (sub.status !== 'Cancelled') {
+              <button
+                type="button"
+                [disabled]="updatingSubscription()"
+                (click)="cancelSubscription()"
+                class="rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+              >
+                Cancel subscription
+              </button>
+            }
           </div>
         }
       } @else {

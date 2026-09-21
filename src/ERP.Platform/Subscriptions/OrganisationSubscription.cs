@@ -2,10 +2,11 @@ using ERP.BuildingBlocks.Domain;
 
 namespace ERP.Platform.Subscriptions;
 
-// §3.7 of the architecture plan. Only the states this increment actually drives are
-// implemented: StartTrial (signup) and Expire (TrialExpiryWorker). Convert/Cancel/
-// PastDue transitions belong to the deferred Billing piece (§3.8) — adding them now,
-// with nothing to call them, would be speculative code with no caller.
+// §3.7 of the architecture plan. StartTrial (signup) and Expire (TrialExpiryWorker)
+// drive the automatic transitions; Activate/Suspend/Cancel are the manual ones a
+// platform staff member drives from the Admin Portal (there's no payment gateway
+// yet, so "the tenant paid" is asserted by staff rather than a webhook — still a
+// real state machine, just a human in the loop instead of Stripe).
 public class OrganisationSubscription
 {
     public Guid Id { get; private set; }
@@ -46,5 +47,37 @@ public class OrganisationSubscription
             throw new DomainException($"Cannot extend a trial that is in '{Status}' status.");
 
         TrialEndsAt = (TrialEndsAt ?? DateTime.UtcNow).AddDays(additionalDays);
+    }
+
+    // Converts a trial (or recovers an expired/past-due one) into a paid
+    // subscription. Not offered from Cancelled — a cancelled tenant needs a
+    // deliberate win-back, not a one-click undo.
+    public void Activate()
+    {
+        if (Status == SubscriptionStatus.Active)
+            throw new DomainException("Subscription is already active.");
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new DomainException("Cannot activate a cancelled subscription.");
+
+        Status = SubscriptionStatus.Active;
+        ConvertedAt = DateTime.UtcNow;
+    }
+
+    // Billing issue on an otherwise-active subscription — a grace-period state, not
+    // an immediate cutoff (module access is left alone; see SubscriptionService).
+    public void Suspend()
+    {
+        if (Status != SubscriptionStatus.Active)
+            throw new DomainException($"Cannot suspend a subscription in '{Status}' status.");
+
+        Status = SubscriptionStatus.PastDue;
+    }
+
+    public void Cancel()
+    {
+        if (Status == SubscriptionStatus.Cancelled)
+            throw new DomainException("Subscription is already cancelled.");
+
+        Status = SubscriptionStatus.Cancelled;
     }
 }

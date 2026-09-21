@@ -103,4 +103,56 @@ public class SubscriptionService
 
     public Task<OrganisationSubscription?> GetSubscription(Guid organisationId, CancellationToken cancellationToken)
         => _db.OrganisationSubscriptions.AsNoTracking().SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken);
+
+    // Converts to paid. Also restores any of the plan's modules a prior Expire/Cancel
+    // had switched off, so "Activate" actually hands the tenant working access back
+    // rather than just flipping a status label.
+    public async Task Activate(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        subscription.Activate();
+
+        var plan = PlanCatalog.Get(subscription.PlanCode);
+        var modules = await _db.OrganisationModules
+            .Where(m => m.OrganisationId == organisationId && !m.IsActive)
+            .ToListAsync(cancellationToken);
+
+        foreach (var module in modules.Where(m => plan.ModuleCodes.Contains(m.ModuleCode)))
+            module.Reactivate();
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task Suspend(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        subscription.Suspend();
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    // Unlike Suspend (a grace period), Cancel actually cuts access — same module
+    // teardown ExpireDueTrials does for a lapsed trial.
+    public async Task Cancel(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        subscription.Cancel();
+
+        var modules = await _db.OrganisationModules
+            .Where(m => m.OrganisationId == organisationId && m.IsActive)
+            .ToListAsync(cancellationToken);
+
+        foreach (var module in modules)
+            module.Deactivate();
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
 }

@@ -31,6 +31,8 @@ export class OrganisationDetailComponent implements OnInit {
   extendingTrial = signal(false);
   additionalDays = 14;
 
+  updatingSubscription = signal(false);
+
   async ngOnInit(): Promise<void> {
     this.organisationId = this.route.snapshot.paramMap.get('id')!;
     await this.refresh();
@@ -75,6 +77,36 @@ export class OrganisationDetailComponent implements OnInit {
       await this.refresh();
     } finally {
       this.extendingTrial.set(false);
+    }
+  }
+
+  async activateSubscription(): Promise<void> {
+    this.updatingSubscription.set(true);
+    try {
+      await this.adminService.activateSubscription(this.organisationId);
+      await this.refresh();
+    } finally {
+      this.updatingSubscription.set(false);
+    }
+  }
+
+  async suspendSubscription(): Promise<void> {
+    this.updatingSubscription.set(true);
+    try {
+      await this.adminService.suspendSubscription(this.organisationId);
+      await this.refresh();
+    } finally {
+      this.updatingSubscription.set(false);
+    }
+  }
+
+  async cancelSubscription(): Promise<void> {
+    this.updatingSubscription.set(true);
+    try {
+      await this.adminService.cancelSubscription(this.organisationId);
+      await this.refresh();
+    } finally {
+      this.updatingSubscription.set(false);
     }
   }
 }

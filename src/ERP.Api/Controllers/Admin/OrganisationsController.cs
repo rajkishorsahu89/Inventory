@@ -1,10 +1,13 @@
 using ERP.Modules.PlatformAdmin.Application.Organisations;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ActivateModule;
+using ERP.Modules.PlatformAdmin.Application.Organisations.ActivateSubscription;
+using ERP.Modules.PlatformAdmin.Application.Organisations.CancelSubscription;
 using ERP.Modules.PlatformAdmin.Application.Organisations.DeactivateModule;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ExtendTrial;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationEntitlements;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationSubscription;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ListOrganisations;
+using ERP.Modules.PlatformAdmin.Application.Organisations.SuspendSubscription;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -67,6 +70,30 @@ public class OrganisationsController : ControllerBase
     public async Task<IActionResult> ExtendTrial(Guid id, ExtendTrialRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ExtendTrialCommand(id, body.AdditionalDays), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/subscription/activate")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> ActivateSubscription(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ActivateSubscriptionCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/subscription/suspend")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> SuspendSubscription(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SuspendSubscriptionCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/subscription/cancel")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> CancelSubscription(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CancelSubscriptionCommand(id), cancellationToken);
         return NoContent();
     }
 }

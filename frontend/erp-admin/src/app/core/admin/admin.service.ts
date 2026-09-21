@@ -88,6 +88,18 @@ export class AdminService {
     );
   }
 
+  activateSubscription(organisationId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/activate`, {}));
+  }
+
+  suspendSubscription(organisationId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/suspend`, {}));
+  }
+
+  cancelSubscription(organisationId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/cancel`, {}));
+  }
+
   getAuditLog(take = 100): Promise<AuditLogEntry[]> {
     return firstValueFrom(this.http.get<AuditLogEntry[]>(`${this.baseUrl}/audit-log?take=${take}`));
   }
