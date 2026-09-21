@@ -510,6 +510,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("BranchId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("date");
 
@@ -575,6 +578,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<string>("PersonalPhone")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateOnly?>("ProbationEndDate")
+                        .HasColumnType("date");
 
                     b.Property<Guid?>("ShiftId")
                         .HasColumnType("uniqueidentifier");
@@ -668,6 +674,39 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId", "EffectiveDate");
 
                     b.ToTable("EmployeeJobHistory", "hr");
+                });
+
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Leave.LeavePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AnnualDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("LeavePolicies", "hr");
                 });
 
             modelBuilder.Entity("ERP.Modules.HR.Domain.Leave.LeaveRequest", b =>

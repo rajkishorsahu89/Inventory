@@ -30,7 +30,6 @@ using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Api.Documents;
 using ERP.Modules.HR.Domain.Attendance;
-using ERP.Modules.HR.Domain.Leave;
 using ERP.Modules.Payroll.Application.Loans;
 using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
@@ -548,7 +547,7 @@ public record AcknowledgeReviewRequest(string? EmployeeComments);
 
 public record CheckInRequest(AttendanceSource Source);
 
-public record RequestLeaveBody(LeaveType LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
+public record RequestLeaveBody(string LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
 
 public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, string Purpose);
 

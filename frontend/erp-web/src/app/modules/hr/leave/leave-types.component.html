@@ -1,0 +1,101 @@
+<div class="max-w-4xl">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Leave Types">
+    @if (!addingPolicy()) {
+      <app-button variant="secondary" (click)="addingPolicy.set(true)">
+        <app-icon name="plus" [size]="3.5" />
+        Add leave type
+      </app-button>
+    }
+  </app-page-header>
+
+  <p class="-mt-4 mb-5 text-sm text-fg-muted">
+    Leave types and their annual entitlement, used when employees request leave. Casual, Sick, and Earned come built
+    in — add more (e.g. Maternity, Paternity) or change their day counts here.
+  </p>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <div class="space-y-4">
+      @if (addingPolicy()) {
+        <app-card>
+          <div class="flex flex-wrap items-end gap-3 p-4">
+            <div class="w-32">
+              <app-input label="Code" [required]="true" [(ngModel)]="newForm.code" name="newCode" placeholder="e.g. Maternity" />
+            </div>
+            <div class="w-48">
+              <app-input label="Display name" [required]="true" [(ngModel)]="newForm.name" name="newName" placeholder="e.g. Maternity leave" />
+            </div>
+            <div class="w-28">
+              <app-input label="Annual days" type="number" [(ngModel)]="newForm.annualDays" name="newAnnualDays" />
+            </div>
+            <app-button variant="secondary" (click)="addingPolicy.set(false)">Cancel</app-button>
+            <app-button [loading]="savingNew()" [disabled]="!newForm.code.trim() || !newForm.name.trim()" (click)="addPolicy()">Save</app-button>
+          </div>
+        </app-card>
+      }
+
+      <app-card>
+        @if (policies().length === 0) {
+          <app-empty-state icon="calendar" title="No leave types configured" description="Add a leave type to get started." />
+        } @else {
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Annual days</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (policy of policies(); track policy.code) {
+                <tr>
+                  @if (editingCode() === policy.code) {
+                    <td colspan="5">
+                      <div class="flex flex-wrap items-end gap-3">
+                        <div class="w-24">
+                          <span class="mb-1.5 block text-sm font-medium text-fg-muted">{{ policy.code }}</span>
+                        </div>
+                        <div class="w-48">
+                          <app-input label="Display name" [(ngModel)]="editForm.name" name="editName" />
+                        </div>
+                        <div class="w-28">
+                          <app-input label="Annual days" type="number" [(ngModel)]="editForm.annualDays" name="editAnnualDays" />
+                        </div>
+                        <label class="mb-2.5 inline-flex items-center gap-1.5 text-sm text-fg">
+                          <input type="checkbox" [(ngModel)]="editForm.isActive" name="editIsActive" class="rounded border-border-strong text-primary" />
+                          Active
+                        </label>
+                        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+                        <app-button [loading]="saving()" [disabled]="!editForm.name.trim()" (click)="saveEdit(policy)">Save</app-button>
+                      </div>
+                    </td>
+                  } @else {
+                    <td class="font-medium text-fg">{{ policy.code }}</td>
+                    <td class="text-fg-muted">{{ policy.name }}</td>
+                    <td class="text-fg-muted">{{ policy.annualDays }}</td>
+                    <td>
+                      <app-badge [tone]="policy.isActive ? 'success' : 'neutral'">{{ policy.isActive ? 'Active' : 'Inactive' }}</app-badge>
+                    </td>
+                    <td class="text-right">
+                      <button
+                        type="button"
+                        (click)="startEdit(policy)"
+                        class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                        aria-label="Edit"
+                      >
+                        <app-icon name="pencil" [size]="4" />
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </app-card>
+    </div>
+  }
+</div>

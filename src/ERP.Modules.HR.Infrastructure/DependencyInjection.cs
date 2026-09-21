@@ -15,6 +15,7 @@ using ERP.Modules.HR.Application.Employees.GetEmployees;
 using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Holidays;
+using ERP.Modules.HR.Application.Leave;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Offboarding;
 using ERP.Modules.HR.Application.Onboarding;
@@ -78,6 +79,8 @@ public static class DependencyInjection
         services.AddScoped<IPullSyncService, PullSyncService>();
         services.AddScoped<ILeaveRequestRepository, LeaveRequestRepository>();
         services.AddScoped<ILeaveRequestReadService, LeaveRequestReadService>();
+        services.AddScoped<ILeavePolicyRepository, LeavePolicyRepository>();
+        services.AddScoped<ILeavePolicyReadService, LeavePolicyReadService>();
         services.AddScoped<IHolidayRepository, HolidayRepository>();
         services.AddScoped<IHolidayReadService, HolidayReadService>();
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();

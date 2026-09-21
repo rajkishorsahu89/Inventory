@@ -40,6 +40,7 @@ public class HrDbContext : DbContext
     public DbSet<BiometricPunchEvent> BiometricPunchEvents => Set<BiometricPunchEvent>();
     public DbSet<EmployeeDeviceMapping> EmployeeDeviceMappings => Set<EmployeeDeviceMapping>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<LeavePolicy> LeavePolicies => Set<LeavePolicy>();
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Designation> Designations => Set<Designation>();

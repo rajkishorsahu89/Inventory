@@ -12,7 +12,7 @@ public class LeaveRequestTests
     [Fact]
     public void Request_WithValidDates_IsPending()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Casual, Start, End, "Family event");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Casual", Start, End, "Family event");
 
         Assert.Equal(LeaveStatus.Pending, request.Status);
     }
@@ -21,13 +21,20 @@ public class LeaveRequestTests
     public void Request_WithEndDateBeforeStartDate_ThrowsDomainException()
     {
         Assert.Throws<DomainException>(() =>
-            LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Casual, End, Start, "Invalid"));
+            LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Casual", End, Start, "Invalid"));
+    }
+
+    [Fact]
+    public void Request_WithNoLeaveType_ThrowsDomainException()
+    {
+        Assert.Throws<DomainException>(() =>
+            LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "", Start, End, "Invalid"));
     }
 
     [Fact]
     public void Approve_WhenPending_SetsApprovedAndDecidedBy()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Sick, Start, End, "Flu");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Sick", Start, End, "Flu");
         var approverId = Guid.NewGuid();
 
         request.Approve(approverId);
@@ -40,7 +47,7 @@ public class LeaveRequestTests
     [Fact]
     public void Approve_WhenAlreadyDecided_ThrowsDomainException()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Sick, Start, End, "Flu");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Sick", Start, End, "Flu");
         request.Approve(Guid.NewGuid());
 
         Assert.Throws<DomainException>(() => request.Approve(Guid.NewGuid()));
@@ -49,7 +56,7 @@ public class LeaveRequestTests
     [Fact]
     public void Reject_WhenPending_SetsRejected()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Earned, Start, End, "Vacation");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Earned", Start, End, "Vacation");
 
         request.Reject(Guid.NewGuid());
 
@@ -59,7 +66,7 @@ public class LeaveRequestTests
     [Fact]
     public void Cancel_WhenPending_SetsCancelled()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Casual, Start, End, "Plans changed");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Casual", Start, End, "Plans changed");
 
         request.Cancel();
 
@@ -69,7 +76,7 @@ public class LeaveRequestTests
     [Fact]
     public void Cancel_WhenAlreadyApproved_ThrowsDomainException()
     {
-        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), LeaveType.Casual, Start, End, "Plans changed");
+        var request = LeaveRequest.Request(Guid.NewGuid(), Guid.NewGuid(), "Casual", Start, End, "Plans changed");
         request.Approve(Guid.NewGuid());
 
         Assert.Throws<DomainException>(() => request.Cancel());

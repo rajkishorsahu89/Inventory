@@ -3,6 +3,10 @@
     @if (pendingCount() > 0 && filter() === 'pending') {
       <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
     }
+    <app-button variant="secondary" routerLink="/hr/leave/types">
+      <app-icon name="calendar" [size]="3.5" />
+      Leave types
+    </app-button>
   </app-page-header>
 
   <div class="mb-4 flex items-center justify-between">

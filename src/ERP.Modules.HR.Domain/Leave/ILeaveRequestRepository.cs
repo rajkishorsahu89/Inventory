@@ -9,5 +9,5 @@ public interface ILeaveRequestRepository
     // one over the same dates.
     Task<bool> HasOverlapping(Guid employeeId, DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<LeaveRequest>> GetApprovedForEmployeeInYear(Guid employeeId, LeaveType leaveType, int year, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LeaveRequest>> GetApprovedForEmployeeInYear(Guid employeeId, string leaveType, int year, CancellationToken cancellationToken);
 }

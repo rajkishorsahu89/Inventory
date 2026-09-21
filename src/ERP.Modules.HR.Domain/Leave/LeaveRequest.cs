@@ -5,7 +5,7 @@ namespace ERP.Modules.HR.Domain.Leave;
 public class LeaveRequest : Entity
 {
     public Guid EmployeeId { get; private set; }
-    public LeaveType LeaveType { get; private set; }
+    public string LeaveType { get; private set; } = null!;
     public DateOnly StartDate { get; private set; }
     public DateOnly EndDate { get; private set; }
     public string Reason { get; private set; } = null!;
@@ -22,11 +22,13 @@ public class LeaveRequest : Entity
     public static LeaveRequest Request(
         Guid tenantId,
         Guid employeeId,
-        LeaveType leaveType,
+        string leaveType,
         DateOnly startDate,
         DateOnly endDate,
         string reason)
     {
+        if (string.IsNullOrWhiteSpace(leaveType))
+            throw new DomainException("Leave type is required.");
         if (endDate < startDate)
             throw new DomainException("Leave end date cannot be before the start date.");
 

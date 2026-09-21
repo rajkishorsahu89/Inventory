@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Leave;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.Leave;
 using MediatR;
@@ -10,17 +11,20 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
 {
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly IHolidayRepository _holidayRepository;
+    private readonly ILeavePolicyReadService _leavePolicyReadService;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
     public RequestLeaveCommandHandler(
         ILeaveRequestRepository leaveRequestRepository,
         IHolidayRepository holidayRepository,
+        ILeavePolicyReadService leavePolicyReadService,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
         _leaveRequestRepository = leaveRequestRepository;
         _holidayRepository = holidayRepository;
+        _leavePolicyReadService = leavePolicyReadService;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -44,7 +48,11 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
             request.EmployeeId, request.LeaveType, year, cancellationToken);
         var usedDays = approvedThisYear.Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays));
 
-        var entitlement = LeaveEntitlements.AnnualDays[request.LeaveType];
+        var policies = await _leavePolicyReadService.GetAll(cancellationToken);
+        var policy = policies.SingleOrDefault(p => p.Code == request.LeaveType && p.IsActive)
+            ?? throw new DomainException($"\"{request.LeaveType}\" is not a configured leave type.");
+
+        var entitlement = policy.AnnualDays;
         if (usedDays + requestedDays > entitlement)
         {
             throw new DomainException(

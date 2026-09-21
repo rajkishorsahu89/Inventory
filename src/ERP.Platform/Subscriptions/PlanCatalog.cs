@@ -20,7 +20,7 @@ public static class PlanCatalog
             [
                 "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Offboard",
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
-                "Leave.Request", "Leave.Approve", "Leave.View",
+                "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.SignDocument",
                 "Team.View", "Leave.ApproveTeam",

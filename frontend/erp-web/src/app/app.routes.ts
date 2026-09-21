@@ -211,6 +211,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
       },
       {
+        path: 'hr/leave/types',
+        loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent),
+      },
+      {
         path: 'hr/my-team',
         loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
       },

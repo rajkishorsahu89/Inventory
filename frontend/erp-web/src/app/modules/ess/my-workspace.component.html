@@ -232,7 +232,7 @@
       <div class="p-5">
         <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>
         <form (ngSubmit)="submitLeave()" class="grid gap-4 sm:grid-cols-2">
-          <app-select label="Leave type" [options]="leaveTypeOptions" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
+          <app-select label="Leave type" [options]="leaveTypeOptions()" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
           <div></div>
           <app-input label="Start date" type="date" [(ngModel)]="leaveForm.startDate" name="startDate" />
           <app-input label="End date" type="date" [(ngModel)]="leaveForm.endDate" name="endDate" />

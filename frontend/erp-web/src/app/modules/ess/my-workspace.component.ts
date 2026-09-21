@@ -10,22 +10,17 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
-import { SelectComponent } from '../../shared/components/select.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
+import { LeavePolicyService } from '../hr/leave/leave-policy.service';
 import { Certification, EmployeeSkill } from '../hr/skills/skill.service';
 import { Survey } from '../hr/surveys/survey.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
-
-const LEAVE_TYPE_OPTIONS = [
-  { value: 'Sick', label: 'Sick' },
-  { value: 'Casual', label: 'Casual' },
-  { value: 'Earned', label: 'Earned' },
-];
 
 const LEAVE_STATUS_TONE: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -62,8 +57,9 @@ function todayIso(): string {
 })
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
+  private readonly leavePolicyService = inject(LeavePolicyService);
   private readonly toast = inject(ToastService);
-  readonly leaveTypeOptions = LEAVE_TYPE_OPTIONS;
+  leaveTypeOptions = signal<SelectOption[]>([]);
 
   activeTab = signal('leave');
 
@@ -145,6 +141,7 @@ export class MyWorkspaceComponent implements OnInit {
         this.refreshSkills(),
         this.refreshCertifications(),
         this.refreshSurveys(),
+        this.refreshLeaveTypes(),
       ]);
     } catch {
       this.profile.set(null);
@@ -171,6 +168,15 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshBalance(): Promise<void> {
     this.balance.set(await this.ess.getMyLeaveBalance());
+  }
+
+  private async refreshLeaveTypes(): Promise<void> {
+    const policies = await this.leavePolicyService.getAll();
+    const active = policies.filter((p) => p.isActive);
+    this.leaveTypeOptions.set(active.map((p) => ({ value: p.code, label: p.name })));
+    if (active.length > 0 && !active.some((p) => p.code === this.leaveForm.leaveType)) {
+      this.leaveForm.leaveType = active[0].code;
+    }
   }
 
   private async refreshGoals(): Promise<void> {

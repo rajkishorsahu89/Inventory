@@ -7,7 +7,7 @@ public class RequestLeaveCommandValidator : AbstractValidator<RequestLeaveComman
     public RequestLeaveCommandValidator()
     {
         RuleFor(x => x.EmployeeId).NotEmpty();
-        RuleFor(x => x.LeaveType).IsInEnum();
+        RuleFor(x => x.LeaveType).NotEmpty();
         RuleFor(x => x.StartDate).NotEmpty();
         RuleFor(x => x.EndDate).NotEmpty();
         RuleFor(x => x.Reason).NotEmpty().MaximumLength(500);

@@ -29,7 +29,7 @@ public class LeaveRequestRepository : ILeaveRequestRepository
             .AnyAsync(l => l.StartDate <= endDate && l.EndDate >= startDate, cancellationToken);
 
     public async Task<IReadOnlyList<LeaveRequest>> GetApprovedForEmployeeInYear(
-        Guid employeeId, LeaveType leaveType, int year, CancellationToken cancellationToken)
+        Guid employeeId, string leaveType, int year, CancellationToken cancellationToken)
     {
         var yearStart = new DateOnly(year, 1, 1);
         var yearEnd = new DateOnly(year, 12, 31);
