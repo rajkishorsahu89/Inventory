@@ -24,6 +24,7 @@
     <Project Path="src/ERP.Workers/ERP.Workers.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ERP.Api.IntegrationTests/ERP.Api.IntegrationTests.csproj" />
     <Project Path="tests/ERP.Architecture.Tests/ERP.Architecture.Tests.csproj" />
     <Project Path="tests/ERP.Modules.Benefits.Tests/ERP.Modules.Benefits.Tests.csproj" />
     <Project Path="tests/ERP.Modules.Crm.Domain.Tests/ERP.Modules.Crm.Domain.Tests.csproj" />

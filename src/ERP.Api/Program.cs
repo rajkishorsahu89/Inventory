@@ -221,3 +221,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Top-level statements generate an internal Program class — this partial exposes
+// it so WebApplicationFactory<Program> (ERP.Api.IntegrationTests) can host it.
+public partial class Program;
