@@ -9,6 +9,9 @@
       [title]="employee.firstName + ' ' + employee.lastName"
     >
       @if (employee.status !== 'Offboarded') {
+        @if (probationStatus() === 'active' || probationStatus() === 'overdue') {
+          <app-button [loading]="confirmingEmployee()" (click)="confirmEmployeeAction()">Confirm employee</app-button>
+        }
         <app-button variant="secondary" [loading]="offboarding()" (click)="offboard()">Offboard</app-button>
         <app-button variant="secondary" [routerLink]="['/hr/employees', employee.id, 'edit']">Edit</app-button>
       }
@@ -25,6 +28,13 @@
               <div class="flex items-center gap-2">
                 <p class="text-base font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
                 <app-badge [tone]="employee.status === 'Active' ? 'success' : 'neutral'">{{ employee.status }}</app-badge>
+                @if (probationStatus() === 'active') {
+                  <app-badge tone="warning">On probation until {{ employee.probationEndDate | date: 'mediumDate' }}</app-badge>
+                } @else if (probationStatus() === 'overdue') {
+                  <app-badge tone="danger">Probation overdue</app-badge>
+                } @else if (probationStatus() === 'confirmed') {
+                  <app-badge tone="success">Confirmed</app-badge>
+                }
               </div>
               <p class="text-sm text-fg-muted">{{ employee.email }}</p>
               <p class="mt-1 text-xs text-fg-subtle">
@@ -124,6 +134,43 @@
                   </div>
                 }
               </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Probation</h2>
+              @if (!editingProbation()) {
+                <app-button variant="secondary" (click)="startEditProbation()">
+                  {{ employee.probationEndDate ? 'Change end date' : 'Set probation' }}
+                </app-button>
+              }
+            </div>
+
+            @if (editingProbation()) {
+              <div class="flex items-end gap-2">
+                <div class="flex-1">
+                  <app-input label="Probation end date" type="date" [(ngModel)]="probationDateDraft" name="probationEndDate" />
+                </div>
+                <app-button variant="secondary" (click)="cancelEditProbation()">Cancel</app-button>
+                <app-button [loading]="savingProbation()" (click)="saveProbation()">Save</app-button>
+              </div>
+            } @else if (probationStatus() === 'confirmed') {
+              <p class="text-sm text-fg-muted">
+                Confirmed {{ employee.confirmedAt | date: 'mediumDate' }}
+                @if (employee.probationEndDate) { · probation ended {{ employee.probationEndDate | date: 'mediumDate' }} }
+              </p>
+            } @else if (employee.probationEndDate) {
+              <p class="text-sm text-fg-muted">
+                On probation until {{ employee.probationEndDate | date: 'mediumDate' }}
+                @if (probationStatus() === 'overdue') {
+                  <span class="text-danger"> — past due, confirm or extend</span>
+                }
+              </p>
+            } @else {
+              <app-empty-state icon="calendar" title="No probation period set" description="Set an end date to track this hire through probation." />
             }
           </div>
         </app-card>

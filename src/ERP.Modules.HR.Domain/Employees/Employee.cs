@@ -75,6 +75,14 @@ public class Employee : Entity
     public string? BankIfscCode { get; private set; }
     public string? BankAccountHolderName { get; private set; }
 
+    // Null ProbationEndDate means no probation period was set (e.g. senior hires
+    // who skip it) — distinct from "on probation but no end date decided yet",
+    // which isn't a state this models; set one via SetProbation when relevant.
+    // ConfirmedAt null + ProbationEndDate set means still on probation; once
+    // confirmed, ProbationEndDate is kept for history rather than cleared.
+    public DateOnly? ProbationEndDate { get; private set; }
+    public DateTimeOffset? ConfirmedAt { get; private set; }
+
     private Employee()
     {
         // EF Core
@@ -188,5 +196,21 @@ public class Employee : Entity
             throw new DomainException("This employee is already linked to a different user account.");
 
         UserId = userId;
+    }
+
+    public void SetProbation(DateOnly? probationEndDate)
+    {
+        if (ConfirmedAt is not null)
+            throw new DomainException("This employee has already been confirmed and is no longer on probation.");
+
+        ProbationEndDate = probationEndDate;
+    }
+
+    public void Confirm()
+    {
+        if (ConfirmedAt is not null)
+            throw new DomainException("This employee has already been confirmed.");
+
+        ConfirmedAt = DateTimeOffset.UtcNow;
     }
 }

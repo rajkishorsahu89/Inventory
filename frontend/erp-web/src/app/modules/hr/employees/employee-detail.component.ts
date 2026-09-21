@@ -213,6 +213,19 @@ export class EmployeeDetailComponent implements OnInit {
 
   onboardingCompletedCount = computed(() => this.onboardingTasks().filter((t) => t.status === 'Completed').length);
 
+  editingProbation = signal(false);
+  probationDateDraft = '';
+  savingProbation = signal(false);
+  confirmingEmployee = signal(false);
+
+  probationStatus = computed<'none' | 'confirmed' | 'overdue' | 'active'>(() => {
+    const employee = this.employee();
+    if (!employee) return 'none';
+    if (employee.confirmedAt) return 'confirmed';
+    if (!employee.probationEndDate) return 'none';
+    return employee.probationEndDate < new Date().toISOString().slice(0, 10) ? 'overdue' : 'active';
+  });
+
   readonly offboardingCategoryOptions = OFFBOARDING_CATEGORY_OPTIONS;
   offboardingTasks = signal<OffboardingTaskEntry[]>([]);
   addingOffboardingTask = signal(false);
@@ -347,6 +360,49 @@ export class EmployeeDetailComponent implements OnInit {
       this.toast.error('Could not offboard this employee.');
     } finally {
       this.offboarding.set(false);
+    }
+  }
+
+  startEditProbation(): void {
+    this.probationDateDraft = this.employee()?.probationEndDate ?? '';
+    this.editingProbation.set(true);
+  }
+
+  cancelEditProbation(): void {
+    this.editingProbation.set(false);
+  }
+
+  async saveProbation(): Promise<void> {
+    const employee = this.employee();
+    if (!employee) return;
+
+    this.savingProbation.set(true);
+    try {
+      const probationEndDate = this.probationDateDraft || null;
+      await this.employeeService.setProbation(employee.id, probationEndDate);
+      this.employee.set({ ...employee, probationEndDate });
+      this.editingProbation.set(false);
+      this.toast.success('Probation end date updated.');
+    } catch {
+      this.toast.error('Could not update the probation end date.');
+    } finally {
+      this.savingProbation.set(false);
+    }
+  }
+
+  async confirmEmployeeAction(): Promise<void> {
+    const employee = this.employee();
+    if (!employee) return;
+
+    this.confirmingEmployee.set(true);
+    try {
+      await this.employeeService.confirmEmployee(employee.id);
+      this.employee.set({ ...employee, confirmedAt: new Date().toISOString() });
+      this.toast.success(`${employee.firstName} ${employee.lastName} has been confirmed.`);
+    } catch {
+      this.toast.error('Could not confirm this employee.');
+    } finally {
+      this.confirmingEmployee.set(false);
     }
   }
 

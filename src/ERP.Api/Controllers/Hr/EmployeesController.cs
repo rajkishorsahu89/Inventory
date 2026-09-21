@@ -12,6 +12,7 @@ using ERP.Modules.HR.Application.EmployeeSkills.AssignEmployeeSkill;
 using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.EmployeeSkills.RemoveEmployeeSkill;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
+using ERP.Modules.HR.Application.Employees.ConfirmEmployee;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.ImportEmployees;
 using ERP.Modules.HR.Application.Employees.Documents;
@@ -21,6 +22,7 @@ using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.LinkEmployeeUser;
 using ERP.Modules.HR.Application.Employees.OffboardEmployee;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
+using ERP.Modules.HR.Application.Employees.SetEmployeeProbation;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
 using ERP.Modules.HR.Application.Employees.UpdatePersonalDetails;
 using ERP.Modules.HR.Application.Offboarding;
@@ -110,6 +112,24 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new OffboardEmployeeCommand(id), cancellationToken);
         await _activityLogger.Record(
             _tenantContext.TenantId, _currentUserContext.UserId, "employee.offboarded", $"Offboarded employee {id}.", cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/probation")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> SetProbation(Guid id, SetProbationRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SetEmployeeProbationCommand(id, body.ProbationEndDate), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/confirm")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> Confirm(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ConfirmEmployeeCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "employee.confirmed", $"Confirmed employee {id} after probation.", cancellationToken);
         return NoContent();
     }
 
@@ -374,6 +394,8 @@ public record UpdatePersonalDetailsRequest(
     string? BankAccountHolderName);
 
 public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);
+
+public record SetProbationRequest(DateOnly? ProbationEndDate);
 
 public record CreateOnboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
 
