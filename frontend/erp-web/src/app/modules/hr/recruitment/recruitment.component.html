@@ -141,37 +141,65 @@
         } @else {
           <div class="space-y-2 p-5">
             @for (candidate of candidates(); track candidate.id) {
-              <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
-                <div>
-                  <p class="text-sm font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
-                  <p class="text-xs text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  @if (candidate.resumeFileName) {
-                    <app-button
-                      variant="secondary"
-                      [loading]="downloadingResumeId() === candidate.id"
-                      (click)="downloadResume(candidate)"
-                    >
-                      <app-icon name="download" [size]="3.5" />
-                      Resume
-                    </app-button>
-                  } @else {
-                    <label
-                      class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
-                    >
-                      <app-icon name="paperclip" [size]="3.5" />
-                      {{ uploadingResumeId() === candidate.id ? 'Uploading…' : 'Upload resume' }}
-                      <input
-                        type="file"
-                        class="hidden"
-                        [disabled]="uploadingResumeId() === candidate.id"
-                        (change)="onResumeSelected($event, candidate)"
-                        accept=".pdf,.doc,.docx"
-                      />
-                    </label>
-                  }
-                </div>
+              <div class="rounded-lg border border-border px-3.5 py-2.5">
+                @if (editingCandidateId() === candidate.id) {
+                  <div class="grid grid-cols-2 gap-3">
+                    <app-input label="First name" [required]="true" [(ngModel)]="candidateEditForm.firstName" name="editFirstName" />
+                    <app-input label="Last name" [required]="true" [(ngModel)]="candidateEditForm.lastName" name="editLastName" />
+                    <app-input label="Phone" [(ngModel)]="candidateEditForm.phone" name="editPhone" class="col-span-2" />
+                    <div class="col-span-2 flex justify-end gap-2">
+                      <app-button variant="secondary" (click)="cancelEditCandidate()">Cancel</app-button>
+                      <app-button
+                        [loading]="savingCandidateEdit()"
+                        [disabled]="!candidateEditForm.firstName.trim() || !candidateEditForm.lastName.trim()"
+                        (click)="saveEditCandidate(candidate)"
+                      >
+                        Save
+                      </app-button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <p class="text-sm font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
+                      <p class="text-xs text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      @if (candidate.resumeFileName) {
+                        <app-button
+                          variant="secondary"
+                          [loading]="downloadingResumeId() === candidate.id"
+                          (click)="downloadResume(candidate)"
+                        >
+                          <app-icon name="download" [size]="3.5" />
+                          Resume
+                        </app-button>
+                      } @else {
+                        <label
+                          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+                        >
+                          <app-icon name="paperclip" [size]="3.5" />
+                          {{ uploadingResumeId() === candidate.id ? 'Uploading…' : 'Upload resume' }}
+                          <input
+                            type="file"
+                            class="hidden"
+                            [disabled]="uploadingResumeId() === candidate.id"
+                            (change)="onResumeSelected($event, candidate)"
+                            accept=".pdf,.doc,.docx"
+                          />
+                        </label>
+                      }
+                      <button
+                        type="button"
+                        (click)="startEditCandidate(candidate)"
+                        class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                        aria-label="Edit"
+                      >
+                        <app-icon name="pencil" [size]="4" />
+                      </button>
+                    </div>
+                  </div>
+                }
               </div>
             }
           </div>

@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application.Recruitment.Candidates;
+using ERP.Modules.HR.Application.Recruitment.Candidates.UpdateCandidate;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,14 @@ public class CandidatesController : ControllerBase
     public async Task<ActionResult<Guid>> Create(CreateCandidateCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
 
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Recruitment.Manage")]
+    public async Task<IActionResult> Update(Guid id, UpdateCandidateRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateCandidateCommand(id, body.FirstName, body.LastName, body.Phone), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/resume")]
     [RequirePermission("Recruitment.Manage")]
     [RequestSizeLimit(11 * 1024 * 1024)]
@@ -55,3 +64,5 @@ public class UploadResumeForm
 {
     public IFormFile? File { get; set; }
 }
+
+public record UpdateCandidateRequest(string FirstName, string LastName, string? Phone);

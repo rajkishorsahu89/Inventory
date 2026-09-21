@@ -64,6 +64,9 @@ export class RecruitmentComponent implements OnInit {
   addingCandidate = signal(false);
   savingCandidate = signal(false);
   candidateForm = { firstName: '', lastName: '', email: '', phone: '' };
+  editingCandidateId = signal<string | null>(null);
+  savingCandidateEdit = signal(false);
+  candidateEditForm = { firstName: '', lastName: '', phone: '' };
   uploadingResumeId = signal<string | null>(null);
   downloadingResumeId = signal<string | null>(null);
   togglingPostingId = signal<string | null>(null);
@@ -162,6 +165,35 @@ export class RecruitmentComponent implements OnInit {
       this.toast.error('Could not add that candidate.');
     } finally {
       this.savingCandidate.set(false);
+    }
+  }
+
+  startEditCandidate(candidate: Candidate): void {
+    this.editingCandidateId.set(candidate.id);
+    this.candidateEditForm = { firstName: candidate.firstName, lastName: candidate.lastName, phone: candidate.phone ?? '' };
+  }
+
+  cancelEditCandidate(): void {
+    this.editingCandidateId.set(null);
+  }
+
+  async saveEditCandidate(candidate: Candidate): Promise<void> {
+    if (!this.candidateEditForm.firstName.trim() || !this.candidateEditForm.lastName.trim()) return;
+
+    this.savingCandidateEdit.set(true);
+    try {
+      await this.recruitmentService.updateCandidate(candidate.id, {
+        firstName: this.candidateEditForm.firstName.trim(),
+        lastName: this.candidateEditForm.lastName.trim(),
+        phone: this.candidateEditForm.phone.trim() || null,
+      });
+      this.candidates.set(await this.recruitmentService.getCandidates());
+      this.editingCandidateId.set(null);
+      this.toast.success('Candidate updated.');
+    } catch {
+      this.toast.error('Could not update this candidate.');
+    } finally {
+      this.savingCandidateEdit.set(false);
     }
   }
 

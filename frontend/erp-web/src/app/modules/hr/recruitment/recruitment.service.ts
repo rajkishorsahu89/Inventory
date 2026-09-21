@@ -45,6 +45,12 @@ export interface CreateCandidateRequest {
   phone: string | null;
 }
 
+export interface UpdateCandidateRequest {
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+}
+
 export interface JobApplication {
   id: string;
   jobPostingId: string;
@@ -121,6 +127,10 @@ export class RecruitmentService {
 
   createCandidate(request: CreateCandidateRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.candidatesUrl, request));
+  }
+
+  updateCandidate(id: string, request: UpdateCandidateRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.candidatesUrl}/${id}`, request));
   }
 
   uploadResume(candidateId: string, file: File): Promise<void> {
