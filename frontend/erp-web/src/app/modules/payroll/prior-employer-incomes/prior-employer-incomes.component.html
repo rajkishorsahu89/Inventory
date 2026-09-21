@@ -42,8 +42,15 @@
       <app-empty-state icon="shield-check" title="Nothing to review" description="Employee-submitted prior-employer income entries awaiting verification will appear here." />
     </app-card>
   } @else {
+    <app-table-toolbar searchPlaceholder="Search by employee, prior employer…" [(searchValue)]="search" [resultCount]="filteredEntries().length" />
+
+    @if (filteredEntries().length === 0) {
+      <app-card>
+        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      </app-card>
+    } @else {
     <div class="space-y-4">
-      @for (entry of entries(); track entry.id) {
+      @for (entry of filteredEntries(); track entry.id) {
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-start justify-between">
@@ -81,5 +88,6 @@
         </app-card>
       }
     </div>
+    }
   }
 </div>

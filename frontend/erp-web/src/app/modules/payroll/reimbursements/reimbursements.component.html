@@ -41,17 +41,8 @@
   }
 
   @if (claims().length > 0) {
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="Search by employee, description…"
-          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+    <app-table-toolbar searchPlaceholder="Search by employee, description…" [(searchValue)]="search" [resultCount]="filteredClaims().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
@@ -66,7 +57,7 @@
           </button>
         }
       </div>
-    </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -77,33 +68,33 @@
     } @else if (filteredClaims().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Category</th>
-            <th class="px-5 py-3 font-medium">Amount</th>
-            <th class="px-5 py-3 font-medium">Description</th>
-            <th class="px-5 py-3 font-medium">Claim date</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="category" [currentSort]="sort()" (sortChange)="onSort($event)">Category</th>
+            <th appSortableTh="amount" [currentSort]="sort()" (sortChange)="onSort($event)">Amount</th>
+            <th>Description</th>
+            <th appSortableTh="claimDate" [currentSort]="sort()" (sortChange)="onSort($event)">Claim date</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (claim of filteredClaims(); track claim.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(claim.employeeId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ claim.category }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ claim.amount | currency: 'INR' }}</td>
-              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="claim.description">{{ claim.description }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ claim.claimDate | date: 'mediumDate' }}</td>
-              <td class="px-5 py-3">
+          @for (claim of pagedClaims(); track claim.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(claim.employeeId) }}</td>
+              <td class="text-fg-muted">{{ claim.category }}</td>
+              <td class="text-fg-muted">{{ claim.amount | currency: 'INR' }}</td>
+              <td class="max-w-xs truncate text-fg-muted" [title]="claim.description">{{ claim.description }}</td>
+              <td class="text-fg-muted">{{ claim.claimDate | date: 'mediumDate' }}</td>
+              <td>
                 <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
                 @if (claim.autoApproved) {
                   <span class="ml-1 text-xs text-fg-subtle">(auto)</span>
                 }
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -126,8 +117,8 @@
               </td>
             </tr>
             @if (expandedClaimId() === claim.id) {
-              <tr class="border-b border-border last:border-0">
-                <td colspan="7" class="bg-surface-hover/40 px-5 py-3">
+              <tr>
+                <td colspan="7" class="bg-surface-hover/40">
                   @if (receiptsFor(claim).length === 0) {
                     <p class="text-xs text-fg-muted">No receipts attached.</p>
                   } @else {
@@ -155,6 +146,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredClaims().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

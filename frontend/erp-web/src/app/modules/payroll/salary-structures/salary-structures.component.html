@@ -60,15 +60,7 @@
   }
 
   @if (structures().length > 0) {
-    <div class="relative mb-4 max-w-sm">
-      <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-      <input
-        type="search"
-        [(ngModel)]="search"
-        placeholder="Search by employee…"
-        class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-      />
-    </div>
+    <app-table-toolbar searchPlaceholder="Search by employee…" [(searchValue)]="search" [resultCount]="filteredStructures().length" />
   }
 
   <app-card>
@@ -81,30 +73,31 @@
     } @else if (filteredStructures().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Basic</th>
-            <th class="px-5 py-3 font-medium">HRA</th>
-            <th class="px-5 py-3 font-medium">Special allowance</th>
-            <th class="px-5 py-3 font-medium">Gross</th>
-            <th class="px-5 py-3 font-medium">Effective from</th>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="basic" [currentSort]="sort()" (sortChange)="onSort($event)">Basic</th>
+            <th appSortableTh="hra" [currentSort]="sort()" (sortChange)="onSort($event)">HRA</th>
+            <th appSortableTh="allowance" [currentSort]="sort()" (sortChange)="onSort($event)">Special allowance</th>
+            <th appSortableTh="gross" [currentSort]="sort()" (sortChange)="onSort($event)">Gross</th>
+            <th appSortableTh="effectiveFrom" [currentSort]="sort()" (sortChange)="onSort($event)">Effective from</th>
           </tr>
         </thead>
         <tbody>
-          @for (structure of filteredStructures(); track structure.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(structure.employeeId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ structure.basic | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ structure.hra | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
-              <td class="px-5 py-3 font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ structure.effectiveFrom | date }}</td>
+          @for (structure of pagedStructures(); track structure.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(structure.employeeId) }}</td>
+              <td class="text-fg-muted">{{ structure.basic | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ structure.hra | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
+              <td class="font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ structure.effectiveFrom | date }}</td>
             </tr>
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredStructures().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

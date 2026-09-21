@@ -10,6 +10,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../tax-slabs/tax-slab.service';
@@ -28,7 +29,10 @@ function emptyAddForm() {
 @Component({
   selector: 'app-prior-employer-incomes',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TableToolbarComponent,
+  ],
   templateUrl: './prior-employer-incomes.component.html',
 })
 export class PriorEmployerIncomesComponent implements OnInit {
@@ -43,6 +47,13 @@ export class PriorEmployerIncomesComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  search = signal('');
+
+  filteredEntries = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.entries();
+    return this.entries().filter((e) => `${this.employeeName(e.employeeId)} ${e.employerName}`.toLowerCase().includes(term));
+  });
 
   showAddForm = signal(false);
   adding = signal(false);

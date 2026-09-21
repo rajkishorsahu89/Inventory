@@ -19,22 +19,22 @@
         <app-button routerLink="/payroll/insurance-plans/new">Add plan</app-button>
       </app-empty-state>
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium">Type</th>
-            <th class="px-5 py-3 font-medium">Coverage</th>
-            <th class="px-5 py-3 font-medium">Premium/mo</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Coverage</th>
+            <th>Premium/mo</th>
+            <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (plan of plans(); track plan.id) {
-            <tr class="border-b border-border last:border-0">
+            <tr>
               @if (editingId() === plan.id) {
-                <td class="px-5 py-2.5" colspan="6">
+                <td colspan="6">
                   <div class="flex flex-wrap items-end gap-2">
                     <div class="min-w-[10rem] flex-1">
                       <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
@@ -62,7 +62,7 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">
+                <td class="font-medium text-fg">
                   <span class="flex items-center gap-2.5">
                     <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="shield-check" [size]="3.5" />
@@ -73,15 +73,15 @@
                     </span>
                   </span>
                 </td>
-                <td class="px-5 py-3">
+                <td>
                   <app-badge [tone]="typeTone(plan.type)">{{ plan.type }}</app-badge>
                 </td>
-                <td class="px-5 py-3 text-fg-muted">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ plan.monthlyPremium | currency: 'INR' }}</td>
-                <td class="px-5 py-3">
+                <td class="text-fg-muted">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                <td class="text-fg-muted">{{ plan.monthlyPremium | currency: 'INR' }}</td>
+                <td>
                   <app-badge [tone]="plan.isActive ? 'success' : 'neutral'">{{ plan.isActive ? 'Active' : 'Inactive' }}</app-badge>
                 </td>
-                <td class="px-5 py-3 text-right">
+                <td class="text-right">
                   <div class="flex items-center justify-end gap-2">
                     <button
                       type="button"

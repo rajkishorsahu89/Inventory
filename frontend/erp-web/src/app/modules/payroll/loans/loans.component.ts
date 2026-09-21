@@ -1,12 +1,15 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { Loan, LoanService } from './loan.service';
@@ -20,10 +23,15 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 
 type StatusFilter = 'All' | 'Pending' | 'Active' | 'Closed' | 'Rejected';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-loans',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+  ],
   templateUrl: './loans.component.html',
 })
 export class LoansComponent implements OnInit {
@@ -57,6 +65,60 @@ export class LoansComponent implements OnInit {
       return haystack.includes(term);
     });
   });
+
+  sort = signal<SortState | null>({ key: 'requested', direction: 'desc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  sortedLoans = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredLoans()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedLoans = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedLoans().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.filteredLoans();
+      this.page.set(1);
+    });
+  }
+
+  private sortValue(loan: Loan, key: string): string | number {
+    switch (key) {
+      case 'employee':
+        return this.employeeName(loan.employeeId).toLowerCase();
+      case 'principal':
+        return loan.principalAmount;
+      case 'emi':
+        return loan.monthlyEmi;
+      case 'outstanding':
+        return loan.outstandingBalance;
+      case 'requested':
+        return loan.requestedAt;
+      case 'status':
+        return loan.status;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

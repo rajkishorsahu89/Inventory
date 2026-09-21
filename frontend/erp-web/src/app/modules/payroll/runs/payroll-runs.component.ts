@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -7,7 +7,10 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { exportToCsv } from '../../../shared/utils/csv-export';
 import { PayrollRunService, PayrollRunSummary } from './payroll-run.service';
 
@@ -25,10 +28,15 @@ const MONTH_NAMES = [
 
 type StatusFilter = 'All' | 'Draft' | 'Completed' | 'Reversed' | 'Discarded';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-payroll-runs',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+  ],
   templateUrl: './payroll-runs.component.html',
 })
 export class PayrollRunsComponent implements OnInit {
@@ -58,6 +66,58 @@ export class PayrollRunsComponent implements OnInit {
       return haystack.includes(term);
     });
   });
+
+  sort = signal<SortState | null>({ key: 'period', direction: 'desc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  sortedRuns = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredRuns()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedRuns = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedRuns().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.filteredRuns();
+      this.page.set(1);
+    });
+  }
+
+  private sortValue(run: PayrollRunSummary, key: string): string | number {
+    switch (key) {
+      case 'period':
+        return run.payPeriodYear * 100 + run.payPeriodMonth;
+      case 'employees':
+        return run.employeeCount;
+      case 'netPay':
+        return run.totalNetPay;
+      case 'runDate':
+        return run.runDate;
+      case 'status':
+        return run.status;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

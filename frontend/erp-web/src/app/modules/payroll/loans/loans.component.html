@@ -5,17 +5,8 @@
   </div>
 
   @if (loans().length > 0) {
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="Search by employee, purpose…"
-          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+    <app-table-toolbar searchPlaceholder="Search by employee, purpose…" [(searchValue)]="search" [resultCount]="filteredLoans().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
@@ -30,7 +21,7 @@
           </button>
         }
       </div>
-    </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -41,32 +32,32 @@
     } @else if (filteredLoans().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Principal</th>
-            <th class="px-5 py-3 font-medium">Monthly EMI</th>
-            <th class="px-5 py-3 font-medium">Outstanding</th>
-            <th class="px-5 py-3 font-medium">Purpose</th>
-            <th class="px-5 py-3 font-medium">Requested</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="principal" [currentSort]="sort()" (sortChange)="onSort($event)">Principal</th>
+            <th appSortableTh="emi" [currentSort]="sort()" (sortChange)="onSort($event)">Monthly EMI</th>
+            <th appSortableTh="outstanding" [currentSort]="sort()" (sortChange)="onSort($event)">Outstanding</th>
+            <th>Purpose</th>
+            <th appSortableTh="requested" [currentSort]="sort()" (sortChange)="onSort($event)">Requested</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (loan of filteredLoans(); track loan.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(loan.employeeId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ loan.principalAmount | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ loan.monthlyEmi | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">
+          @for (loan of pagedLoans(); track loan.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(loan.employeeId) }}</td>
+              <td class="text-fg-muted">{{ loan.principalAmount | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ loan.monthlyEmi | currency: 'INR' }}</td>
+              <td class="text-fg-muted">
                 {{ loan.status === 'Pending' || loan.status === 'Rejected' ? '—' : (loan.outstandingBalance | currency: 'INR') }}
               </td>
-              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="loan.purpose">{{ loan.purpose }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ loan.requestedAt | date: 'mediumDate' }}</td>
-              <td class="px-5 py-3"><app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge></td>
-              <td class="px-5 py-3 text-right">
+              <td class="max-w-xs truncate text-fg-muted" [title]="loan.purpose">{{ loan.purpose }}</td>
+              <td class="text-fg-muted">{{ loan.requestedAt | date: 'mediumDate' }}</td>
+              <td><app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge></td>
+              <td class="text-right">
                 @if (loan.status === 'Pending') {
                   <div class="flex justify-end gap-2">
                     <app-button variant="secondary" [loading]="actingId() === loan.id" (click)="reject(loan)">
@@ -82,6 +73,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredLoans().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -7,7 +7,10 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { ReimbursementClaim, ReimbursementClaimService, ReimbursementPolicy, ReimbursementReceipt } from './reimbursement-claim.service';
@@ -29,10 +32,15 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 
 type StatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Paid';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-reimbursements',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    InputComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+  ],
   templateUrl: './reimbursements.component.html',
 })
 export class ReimbursementsComponent implements OnInit {
@@ -76,6 +84,58 @@ export class ReimbursementsComponent implements OnInit {
       return haystack.includes(term);
     });
   });
+
+  sort = signal<SortState | null>({ key: 'claimDate', direction: 'desc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  sortedClaims = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredClaims()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedClaims = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedClaims().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.filteredClaims();
+      this.page.set(1);
+    });
+  }
+
+  private sortValue(claim: ReimbursementClaim, key: string): string | number {
+    switch (key) {
+      case 'employee':
+        return this.employeeName(claim.employeeId).toLowerCase();
+      case 'category':
+        return claim.category;
+      case 'amount':
+        return claim.amount;
+      case 'claimDate':
+        return claim.claimDate;
+      case 'status':
+        return claim.status;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

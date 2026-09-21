@@ -37,17 +37,8 @@
   }
 
   @if (bonuses().length > 0) {
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="Search by employee, reason…"
-          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+    <app-table-toolbar searchPlaceholder="Search by employee, reason…" [(searchValue)]="search" [resultCount]="filteredBonuses().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
@@ -62,7 +53,7 @@
           </button>
         }
       </div>
-    </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -75,28 +66,29 @@
     } @else if (filteredBonuses().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Amount</th>
-            <th class="px-5 py-3 font-medium">Reason</th>
-            <th class="px-5 py-3 font-medium">Granted</th>
-            <th class="px-5 py-3 font-medium">Status</th>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="amount" [currentSort]="sort()" (sortChange)="onSort($event)">Amount</th>
+            <th>Reason</th>
+            <th appSortableTh="granted" [currentSort]="sort()" (sortChange)="onSort($event)">Granted</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
           </tr>
         </thead>
         <tbody>
-          @for (bonus of filteredBonuses(); track bonus.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(bonus.employeeId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ bonus.amount | currency: 'INR' }}</td>
-              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="bonus.reason">{{ bonus.reason }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ bonus.grantedAt | date: 'mediumDate' }}</td>
-              <td class="px-5 py-3"><app-badge [tone]="statusTone(bonus.status)">{{ bonus.status }}</app-badge></td>
+          @for (bonus of pagedBonuses(); track bonus.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(bonus.employeeId) }}</td>
+              <td class="text-fg-muted">{{ bonus.amount | currency: 'INR' }}</td>
+              <td class="max-w-xs truncate text-fg-muted" [title]="bonus.reason">{{ bonus.reason }}</td>
+              <td class="text-fg-muted">{{ bonus.grantedAt | date: 'mediumDate' }}</td>
+              <td><app-badge [tone]="statusTone(bonus.status)">{{ bonus.status }}</app-badge></td>
             </tr>
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredBonuses().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

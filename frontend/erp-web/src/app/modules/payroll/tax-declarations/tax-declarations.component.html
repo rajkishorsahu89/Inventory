@@ -13,8 +13,15 @@
       <app-empty-state icon="shield-check" title="Nothing to review" description="Employee tax declarations awaiting verification will appear here." />
     </app-card>
   } @else {
+    <app-table-toolbar searchPlaceholder="Search by employee…" [(searchValue)]="search" [resultCount]="filteredDeclarations().length" />
+
+    @if (filteredDeclarations().length === 0) {
+      <app-card>
+        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      </app-card>
+    } @else {
     <div class="space-y-4">
-      @for (declaration of declarations(); track declaration.id) {
+      @for (declaration of filteredDeclarations(); track declaration.id) {
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-start justify-between">
@@ -82,5 +89,6 @@
         </app-card>
       }
     </div>
+    }
   }
 </div>

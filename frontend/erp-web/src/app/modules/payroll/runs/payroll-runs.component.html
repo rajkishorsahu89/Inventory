@@ -17,17 +17,8 @@
   </div>
 
   @if (runs().length > 0) {
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="Search by period…"
-          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+    <app-table-toolbar searchPlaceholder="Search by period…" [(searchValue)]="search" [resultCount]="filteredRuns().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
@@ -42,7 +33,7 @@
           </button>
         }
       </div>
-    </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -55,42 +46,43 @@
     } @else if (filteredRuns().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Period</th>
-            <th class="px-5 py-3 font-medium">Type</th>
-            <th class="px-5 py-3 font-medium">Employees paid</th>
-            <th class="px-5 py-3 font-medium">Total net pay</th>
-            <th class="px-5 py-3 font-medium">Run date</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="period" [currentSort]="sort()" (sortChange)="onSort($event)">Period</th>
+            <th>Type</th>
+            <th appSortableTh="employees" [currentSort]="sort()" (sortChange)="onSort($event)">Employees paid</th>
+            <th appSortableTh="netPay" [currentSort]="sort()" (sortChange)="onSort($event)">Total net pay</th>
+            <th appSortableTh="runDate" [currentSort]="sort()" (sortChange)="onSort($event)">Run date</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (run of filteredRuns(); track run.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</td>
-              <td class="px-5 py-3 text-fg-muted">
+          @for (run of pagedRuns(); track run.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</td>
+              <td class="text-fg-muted">
                 @if (run.runType === 'OffCycle') {
                   <app-badge tone="primary">Off-cycle</app-badge>
                 } @else {
                   Regular
                 }
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ run.employeeCount }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ run.totalNetPay | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ run.runDate | date }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ run.employeeCount }}</td>
+              <td class="text-fg-muted">{{ run.totalNetPay | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ run.runDate | date }}</td>
+              <td>
                 <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 <a [routerLink]="['/payroll/runs', run.id]" class="text-xs font-medium text-primary hover:underline">View details</a>
               </td>
             </tr>
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredRuns().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

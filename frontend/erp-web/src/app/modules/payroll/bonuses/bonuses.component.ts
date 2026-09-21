@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -8,8 +8,11 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { Bonus, BonusService } from './bonus.service';
@@ -21,10 +24,15 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 
 type StatusFilter = 'All' | 'Pending' | 'Paid';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-bonuses',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, SelectComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    InputComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+  ],
   templateUrl: './bonuses.component.html',
 })
 export class BonusesComponent implements OnInit {
@@ -64,6 +72,56 @@ export class BonusesComponent implements OnInit {
       return haystack.includes(term);
     });
   });
+
+  sort = signal<SortState | null>({ key: 'granted', direction: 'desc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  sortedBonuses = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredBonuses()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedBonuses = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedBonuses().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.filteredBonuses();
+      this.page.set(1);
+    });
+  }
+
+  private sortValue(bonus: Bonus, key: string): string | number {
+    switch (key) {
+      case 'employee':
+        return this.employeeName(bonus.employeeId).toLowerCase();
+      case 'amount':
+        return bonus.amount;
+      case 'granted':
+        return bonus.grantedAt;
+      case 'status':
+        return bonus.status;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

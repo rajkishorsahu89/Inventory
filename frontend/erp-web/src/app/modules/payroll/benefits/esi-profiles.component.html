@@ -11,17 +11,8 @@
   </div>
 
   @if (profiles().length > 0) {
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          type="search"
-          [(ngModel)]="search"
-          placeholder="Search by employee, ESI number…"
-          class="w-full rounded-xl border border-border-strong bg-surface py-2 pl-9 pr-3 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+    <app-table-toolbar searchPlaceholder="Search by employee, ESI number…" [(searchValue)]="search" [resultCount]="filteredProfiles().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
@@ -36,7 +27,7 @@
           </button>
         }
       </div>
-    </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -49,26 +40,26 @@
     } @else if (filteredProfiles().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">ESI number</th>
-            <th class="px-5 py-3 font-medium">Effective from</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="esiNumber" [currentSort]="sort()" (sortChange)="onSort($event)">ESI number</th>
+            <th appSortableTh="effectiveFrom" [currentSort]="sort()" (sortChange)="onSort($event)">Effective from</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (profile of filteredProfiles(); track profile.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ employeeName(profile.employeeId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ profile.esiNumber }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ profile.effectiveFrom | date }}</td>
-              <td class="px-5 py-3">
+          @for (profile of pagedProfiles(); track profile.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(profile.employeeId) }}</td>
+              <td class="text-fg-muted">{{ profile.esiNumber }}</td>
+              <td class="text-fg-muted">{{ profile.effectiveFrom | date }}</td>
+              <td>
                 <app-badge [tone]="profile.esiApplicable ? 'success' : 'neutral'">{{ profile.esiApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 @if (profile.esiApplicable) {
                   <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
                 }
@@ -77,6 +68,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredProfiles().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

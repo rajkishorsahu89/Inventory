@@ -48,21 +48,21 @@
             <app-button (click)="startAdd()">Add slab</app-button>
           </app-empty-state>
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="app-table">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-                <th class="px-5 py-3 font-medium">State</th>
-                <th class="px-5 py-3 font-medium">From</th>
-                <th class="px-5 py-3 font-medium">Up to</th>
-                <th class="px-5 py-3 font-medium">Amount (INR/month)</th>
-                <th class="px-5 py-3 font-medium"></th>
+              <tr>
+                <th>State</th>
+                <th>From</th>
+                <th>Up to</th>
+                <th>Amount (INR/month)</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               @for (slab of slabs(); track slab.id) {
-                <tr class="border-b border-border last:border-0">
+                <tr>
                   @if (editingId() === slab.id) {
-                    <td class="px-5 py-2.5" colspan="5">
+                    <td colspan="5">
                       <div class="flex items-end gap-3">
                         <div class="w-32">
                           <app-input label="From" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
@@ -78,11 +78,11 @@
                       </div>
                     </td>
                   } @else {
-                    <td class="px-5 py-3 font-medium text-fg">{{ slab.state }}</td>
-                    <td class="px-5 py-3 text-fg-muted">{{ slab.minIncome }}</td>
-                    <td class="px-5 py-3 text-fg-muted">{{ slab.maxIncome === null ? 'and above' : slab.maxIncome }}</td>
-                    <td class="px-5 py-3 text-fg-muted">{{ slab.amount }}</td>
-                    <td class="px-5 py-3 text-right">
+                    <td class="font-medium text-fg">{{ slab.state }}</td>
+                    <td class="text-fg-muted">{{ slab.minIncome }}</td>
+                    <td class="text-fg-muted">{{ slab.maxIncome === null ? 'and above' : slab.maxIncome }}</td>
+                    <td class="text-fg-muted">{{ slab.amount }}</td>
+                    <td class="text-right">
                       <button
                         type="button"
                         (click)="startEdit(slab)"

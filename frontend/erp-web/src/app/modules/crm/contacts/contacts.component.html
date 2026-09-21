@@ -1,14 +1,16 @@
 <div class="max-w-4xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Contacts</h1>
-      <p class="mt-1 text-sm text-fg-muted">Real people at real companies — created directly or converted from a lead.</p>
-    </div>
+  <app-page-header title="Contacts" subtitle="Real people at real companies — created directly or converted from a lead.">
     <app-button routerLink="/crm/contacts/new">
       <app-icon name="plus" [size]="3.5" />
       Add contact
     </app-button>
-  </div>
+  </app-page-header>
+
+  <app-table-toolbar
+    searchPlaceholder="Search by name, company, email…"
+    [(searchValue)]="search"
+    [resultCount]="loading() ? null : filteredContacts().length"
+  />
 
   <app-card>
     @if (loading()) {
@@ -17,22 +19,24 @@
       <app-empty-state icon="users" title="No contacts yet" description="Add a contact directly, or convert a qualified lead.">
         <app-button routerLink="/crm/contacts/new">Add contact</app-button>
       </app-empty-state>
+    } @else if (filteredContacts().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium">Company</th>
-            <th class="px-5 py-3 font-medium">Email</th>
-            <th class="px-5 py-3 font-medium">Phone</th>
-            <th class="px-5 py-3 font-medium">Added</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
+            <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
+            <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
+            <th>Phone</th>
+            <th appSortableTh="added" [currentSort]="sort()" (sortChange)="onSort($event)">Added</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (contact of contacts(); track contact.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3">
+          @for (contact of pagedContacts(); track contact.id) {
+            <tr>
+              <td>
                 <div class="flex items-center gap-2.5">
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
                     {{ contact.firstName[0] }}{{ contact.lastName[0] }}
@@ -40,11 +44,11 @@
                   <span class="font-medium text-fg">{{ contact.firstName }} {{ contact.lastName }}</span>
                 </div>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ contact.companyName }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ contact.email }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ contact.phone ?? '—' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ contact.createdAt | date }}</td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-fg-muted">{{ contact.companyName }}</td>
+              <td class="text-fg-muted">{{ contact.email }}</td>
+              <td class="text-fg-muted">{{ contact.phone ?? '—' }}</td>
+              <td class="text-fg-muted">{{ contact.createdAt | date }}</td>
+              <td class="text-right">
                 <a
                   [routerLink]="['/crm/contacts', contact.id, 'edit']"
                   class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
@@ -57,6 +61,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredContacts().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

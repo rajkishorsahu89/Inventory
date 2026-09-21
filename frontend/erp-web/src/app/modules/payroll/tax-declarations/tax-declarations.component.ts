@@ -1,11 +1,13 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { financialYearDisplay } from '../tax-slabs/tax-slab.service';
@@ -20,7 +22,10 @@ const STATUS_TONES: Record<string, BadgeTone> = {
 @Component({
   selector: 'app-tax-declarations',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    PageHeaderComponent, SkeletonComponent, TableToolbarComponent,
+  ],
   templateUrl: './tax-declarations.component.html',
 })
 export class TaxDeclarationsComponent implements OnInit {
@@ -34,6 +39,13 @@ export class TaxDeclarationsComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  search = signal('');
+
+  filteredDeclarations = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.declarations();
+    return this.declarations().filter((d) => this.employeeName(d.employeeId).toLowerCase().includes(term));
+  });
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

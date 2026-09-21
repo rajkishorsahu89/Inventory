@@ -1,14 +1,16 @@
 <div class="max-w-5xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Leads</h1>
-      <p class="mt-1 text-sm text-fg-muted">Prospects working their way toward becoming a customer.</p>
-    </div>
+  <app-page-header title="Leads" subtitle="Prospects working their way toward becoming a customer.">
     <app-button routerLink="/crm/leads/new">
       <app-icon name="plus" [size]="3.5" />
       Add lead
     </app-button>
-  </div>
+  </app-page-header>
+
+  <app-table-toolbar
+    searchPlaceholder="Search by name, company, email, source…"
+    [(searchValue)]="search"
+    [resultCount]="loading() ? null : filteredLeads().length"
+  />
 
   <app-card>
     @if (loading()) {
@@ -17,31 +19,33 @@
       <app-empty-state icon="user-circle" title="No leads yet" description="Add your first lead to start the pipeline.">
         <app-button routerLink="/crm/leads/new">Add lead</app-button>
       </app-empty-state>
+    } @else if (filteredLeads().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium">Company</th>
-            <th class="px-5 py-3 font-medium">Email</th>
-            <th class="px-5 py-3 font-medium">Source</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
+            <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
+            <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
+            <th appSortableTh="source" [currentSort]="sort()" (sortChange)="onSort($event)">Source</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (lead of leads(); track lead.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">
+          @for (lead of pagedLeads(); track lead.id) {
+            <tr>
+              <td class="font-medium text-fg">
                 <a [routerLink]="['/crm/leads', lead.id]" class="hover:underline">{{ lead.firstName }} {{ lead.lastName }}</a>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ lead.company }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ lead.email }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ lead.source }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ lead.company }}</td>
+              <td class="text-fg-muted">{{ lead.email }}</td>
+              <td class="text-fg-muted">{{ lead.source }}</td>
+              <td>
                 <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
                   @if (lead.status !== 'Converted') {
                     <a
@@ -66,6 +70,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredLeads().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>
