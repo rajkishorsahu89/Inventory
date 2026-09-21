@@ -228,6 +228,11 @@ export const routes: Routes = [
           import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
       },
       {
+        path: 'payroll/dashboard',
+        loadComponent: () =>
+          import('./modules/payroll/dashboard/payroll-dashboard.component').then((m) => m.PayrollDashboardComponent),
+      },
+      {
         path: 'payroll/salary-structures',
         loadComponent: () =>
           import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),

@@ -65,8 +65,9 @@ export const MODULES: ModuleDef[] = [
     title: 'Payroll',
     icon: 'wallet',
     tone: 'success',
-    homeRoute: '/payroll/runs',
+    homeRoute: '/payroll/dashboard',
     navItems: [
+      { routerLink: '/payroll/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
       { routerLink: '/payroll/tax-slabs', icon: 'shield-check', label: 'Tax Slabs' },
       { routerLink: '/payroll/professional-tax-slabs', icon: 'shield-check', label: 'Professional Tax Slabs' },

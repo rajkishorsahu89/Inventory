@@ -1,0 +1,192 @@
+<div class="max-w-6xl">
+  <app-page-header title="Payroll Dashboard" subtitle="This period's run, at a glance.">
+    <app-button routerLink="/payroll/runs">
+      <app-icon name="wallet" [size]="3.5" />
+      Payroll runs
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    </div>
+  } @else {
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a routerLink="/payroll/runs">
+        <app-stat-card
+          label="Latest run"
+          [value]="latestRun() ? monthName(latestRun()!.payPeriodMonth) + ' ' + latestRun()!.payPeriodYear : 'None yet'"
+          [hint]="latestRun()?.status ?? ''"
+          icon="wallet"
+          tone="primary"
+        />
+      </a>
+      <a routerLink="/payroll/runs">
+        <app-stat-card
+          label="Net pay (latest completed)"
+          [value]="latestRunDetail() ? ((latestCompletedNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          hint="total across employees"
+          icon="banknote"
+          tone="success"
+        />
+      </a>
+      <a routerLink="/payroll/benefits">
+        <app-stat-card label="PF + ESI liability" [value]="(pfLiability() + esiLiability() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" hint="latest completed run" icon="shield" tone="accent" />
+      </a>
+      <a routerLink="/payroll/loans">
+        <app-stat-card label="Pending approvals" [value]="pendingApprovalCount()" hint="loans, claims, revisions" icon="clock" tone="warning" />
+      </a>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <div class="space-y-5 lg:col-span-2">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
+
+            @if (draftRuns().length === 0 && pendingLoans().length === 0 && pendingReimbursements().length === 0 && pendingRevisions().length === 0) {
+              <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
+            } @else {
+              <div class="space-y-2">
+                @if (draftRuns().length > 0) {
+                  <a routerLink="/payroll/runs" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                        <app-icon name="wallet" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ draftRuns().length }} draft run{{ draftRuns().length === 1 ? '' : 's' }}</p>
+                        <p class="text-xs text-fg-muted">Waiting on approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (pendingLoans().length > 0) {
+                  <a routerLink="/payroll/loans" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                        <app-icon name="banknote" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ pendingLoans().length }} loan{{ pendingLoans().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (pendingReimbursements().length > 0) {
+                  <a routerLink="/payroll/reimbursements" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                        <app-icon name="banknote" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ pendingReimbursements().length }} reimbursement claim{{ pendingReimbursements().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (pendingRevisions().length > 0) {
+                  <a routerLink="/payroll/salary-structures" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+                        <app-icon name="trending-up" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ pendingRevisions().length }} salary revision{{ pendingRevisions().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Quick links</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <a routerLink="/payroll/salary-structures" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="banknote" [size]="4" class="text-fg-muted" />
+                Salary structures
+              </a>
+              <a routerLink="/payroll/loans" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="banknote" [size]="4" class="text-fg-muted" />
+                Loans
+              </a>
+              <a routerLink="/payroll/reimbursements" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="banknote" [size]="4" class="text-fg-muted" />
+                Reimbursements
+              </a>
+              <a routerLink="/payroll/bonuses" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="banknote" [size]="4" class="text-fg-muted" />
+                Bonuses
+              </a>
+              <a routerLink="/payroll/compliance-exports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="shield-check" [size]="4" class="text-fg-muted" />
+                Compliance exports
+              </a>
+              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="trending-up" [size]="4" class="text-fg-muted" />
+                Reports
+              </a>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <div class="space-y-5">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Latest run</h2>
+            @if (latestRun(); as run) {
+              <a [routerLink]="['/payroll/runs', run.id]" class="block rounded-lg border border-border px-3.5 py-3 hover:bg-surface-hover">
+                <div class="flex items-center justify-between">
+                  <p class="text-sm font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</p>
+                  <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
+                </div>
+                <p class="mt-1.5 text-xs text-fg-muted">{{ run.employeeCount }} employee{{ run.employeeCount === 1 ? '' : 's' }}</p>
+                <p class="mt-2 text-lg font-semibold text-fg">{{ run.totalNetPay | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                <p class="text-xs text-fg-muted">net pay</p>
+              </a>
+            } @else {
+              <app-empty-state icon="wallet" title="No runs yet" description="Run payroll for a period to see it here." />
+            }
+
+            @if (latestRunDetail(); as detail) {
+              <div class="mt-4 space-y-2 border-t border-border pt-4 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-fg-muted">Tax + professional tax</span>
+                  <span class="font-medium text-fg">{{ taxLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-fg-muted">PF (employee + employer)</span>
+                  <span class="font-medium text-fg">{{ pfLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-fg-muted">ESI (employee + employer)</span>
+                  <span class="font-medium text-fg">{{ esiLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+    </div>
+  }
+</div>
