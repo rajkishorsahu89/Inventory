@@ -1,0 +1,172 @@
+<div class="max-w-6xl">
+  <app-page-header title="HR Dashboard" subtitle="Your team at a glance.">
+    <app-button routerLink="/hr/employees/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add employee
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    </div>
+  } @else {
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a routerLink="/hr/employees">
+        <app-stat-card label="Total employees" [value]="totalEmployees()" hint="{{ activeEmployees() }} active" icon="users" tone="primary" />
+      </a>
+      <a routerLink="/hr/attendance">
+        <app-stat-card label="Checked in today" [value]="checkedInToday()" hint="of {{ activeEmployees() }} active" icon="clock" tone="success" />
+      </a>
+      <a routerLink="/hr/employees">
+        <app-stat-card label="On leave" [value]="onLeaveToday()" hint="employees" icon="calendar" tone="warning" />
+      </a>
+      @if (casesAvailable()) {
+        <a routerLink="/hr/employee-cases">
+          <app-stat-card label="Open cases" [value]="openCasesCount()" hint="disciplinary & grievance" icon="alert-circle" tone="accent" />
+        </a>
+      } @else {
+        <a routerLink="/hr/recruitment">
+          <app-stat-card label="Open positions" [value]="openPostings().length" hint="{{ openApplicantCount() }} applicants" icon="clipboard-list" tone="accent" />
+        </a>
+      }
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <div class="space-y-5 lg:col-span-2">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
+
+            @if (pendingLeave().length === 0 && openCasesCount() === 0 && openPostings().length === 0 && activeSurveys().length === 0) {
+              <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
+            } @else {
+              <div class="space-y-2">
+                @if (pendingLeave().length > 0) {
+                  <a routerLink="/hr/leave" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                        <app-icon name="calendar" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ pendingLeave().length }} leave request{{ pendingLeave().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (casesAvailable() && openCasesCount() > 0) {
+                  <a routerLink="/hr/employee-cases" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+                        <app-icon name="alert-circle" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ openCasesCount() }} open case{{ openCasesCount() === 1 ? '' : 's' }}</p>
+                        <p class="text-xs text-fg-muted">Disciplinary actions and grievances awaiting resolution</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (openPostings().length > 0) {
+                  <a routerLink="/hr/recruitment" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                        <app-icon name="clipboard-list" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ openPostings().length }} open position{{ openPostings().length === 1 ? '' : 's' }}</p>
+                        <p class="text-xs text-fg-muted">{{ openApplicantCount() }} applicant{{ openApplicantCount() === 1 ? '' : 's' }} in the pipeline</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (activeSurveys().length > 0) {
+                  <a routerLink="/hr/surveys" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                        <app-icon name="trending-up" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ activeSurveys().length }} survey{{ activeSurveys().length === 1 ? '' : 's' }} running</p>
+                        <p class="text-xs text-fg-muted">Collecting responses now</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Quick links</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <a routerLink="/hr/org-chart" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="sitemap" [size]="4" class="text-fg-muted" />
+                Org chart
+              </a>
+              <a routerLink="/hr/skills" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="star" [size]="4" class="text-fg-muted" />
+                Skills
+              </a>
+              <a routerLink="/hr/assets" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="briefcase" [size]="4" class="text-fg-muted" />
+                Assets
+              </a>
+              <a routerLink="/hr/my-team" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="users" [size]="4" class="text-fg-muted" />
+                My team
+              </a>
+              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="trending-up" [size]="4" class="text-fg-muted" />
+                Reports
+              </a>
+              <a routerLink="/hr/employees/new" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="plus" [size]="4" class="text-fg-muted" />
+                Add employee
+              </a>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <div class="space-y-5">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Recent joiners</h2>
+            @if (recentJoiners().length === 0) {
+              <app-empty-state icon="users" title="No employees yet" />
+            } @else {
+              <div class="space-y-3">
+                @for (employee of recentJoiners(); track employee.id) {
+                  <a [routerLink]="['/hr/employees', employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
+                    <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="sm" />
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                      <p class="truncate text-xs text-fg-muted">{{ employee.designationName ?? 'No designation set' }}</p>
+                    </div>
+                    <span class="shrink-0 text-xs text-fg-subtle">{{ employee.dateOfJoining | date: 'MMM d' }}</span>
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+    </div>
+  }
+</div>

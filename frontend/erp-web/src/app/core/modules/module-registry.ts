@@ -37,8 +37,9 @@ export const MODULES: ModuleDef[] = [
     title: 'HR',
     icon: 'users',
     tone: 'primary',
-    homeRoute: '/hr/employees',
+    homeRoute: '/hr/dashboard',
     navItems: [
+      { routerLink: '/hr/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
       { routerLink: '/hr/assets', icon: 'briefcase', label: 'Assets' },
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases' },
