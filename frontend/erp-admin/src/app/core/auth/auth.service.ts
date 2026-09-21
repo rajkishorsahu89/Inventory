@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
-import { decodeJwt, emailFromToken } from './jwt.util';
+import { decodeJwt, emailFromToken, staffIdFromToken } from './jwt.util';
 
 // Deliberately its own storage key, separate origin/port from erp-web in dev, and
 // backed by a different JWT scheme (AdminAuth) server-side — a staff session and a
@@ -32,6 +32,7 @@ export class AuthService {
     return token ? decodeJwt(token) : null;
   });
   readonly staffEmail = computed(() => emailFromToken(this.claims()));
+  readonly staffId = computed(() => staffIdFromToken(this.claims()));
   readonly staffRole = computed(() => this.claims()?.['staff_role'] ?? null);
   readonly isSuperAdmin = computed(() => this.staffRole() === 'SuperAdmin');
 

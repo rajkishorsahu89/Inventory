@@ -107,6 +107,7 @@
           <th class="px-5 py-3 font-medium">Role</th>
           <th class="px-5 py-3 font-medium">Joined</th>
           <th class="px-5 py-3 font-medium">Status</th>
+          <th class="px-5 py-3 font-medium"></th>
         </tr>
       </thead>
       <tbody>
@@ -130,6 +131,18 @@
               >
                 {{ member.isActive ? 'Active' : 'Inactive' }}
               </span>
+            </td>
+            <td class="px-5 py-3 text-right">
+              @if (auth.isSuperAdmin() && member.id !== auth.staffId()) {
+                <button
+                  type="button"
+                  [disabled]="togglingId() === member.id"
+                  (click)="toggleActive(member)"
+                  class="rounded-lg border border-border-strong px-2.5 py-1 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover disabled:opacity-50"
+                >
+                  {{ member.isActive ? 'Deactivate' : 'Reactivate' }}
+                </button>
+              }
             </td>
           </tr>
         }

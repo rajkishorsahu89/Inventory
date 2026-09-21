@@ -8,6 +8,9 @@ public interface IPlatformStaffUserService
     Task<Guid> Create(string email, string firstName, string lastName, string password, StaffRole role, CancellationToken cancellationToken);
     bool VerifyPassword(PlatformStaffUser user, string password);
 
+    Task Deactivate(Guid staffUserId, CancellationToken cancellationToken);
+    Task Reactivate(Guid staffUserId, CancellationToken cancellationToken);
+
     // Self-service, mirroring ERP.Platform.Users.IUserService.ChangePassword.
     Task<bool> ChangePassword(Guid staffUserId, string currentPassword, string newPassword, CancellationToken cancellationToken);
 

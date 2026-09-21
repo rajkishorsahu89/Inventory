@@ -39,4 +39,12 @@ export class StaffService {
   changePassword(currentPassword: string, newPassword: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/change-password`, { currentPassword, newPassword }));
   }
+
+  deactivate(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/deactivate`, {}));
+  }
+
+  reactivate(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reactivate`, {}));
+  }
 }

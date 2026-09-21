@@ -51,6 +51,29 @@ public class StaffController : ControllerBase
 
         return changed ? NoContent() : Unauthorized(new { error = "Incorrect current password." });
     }
+
+    // Self-deactivation is blocked here, not in the domain/service layer — "can I
+    // act on myself" depends on who's calling, which only the controller knows.
+    // Without this, a SuperAdmin locking out their own account would need a direct
+    // DB edit to get back in (the two-tier role split has no "super-SuperAdmin").
+    [HttpPost("{id:guid}/deactivate")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
+    {
+        if (id == _currentUserContext.UserId)
+            return BadRequest(new { error = "You cannot deactivate your own account." });
+
+        await _staffUserService.Deactivate(id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/reactivate")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
+    {
+        await _staffUserService.Reactivate(id, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record InviteStaffRequest(string Email, string FirstName, string LastName, string Password, StaffRole Role);

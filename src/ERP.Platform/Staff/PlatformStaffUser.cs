@@ -45,6 +45,8 @@ public class PlatformStaffUser
 
     public void Deactivate() => IsActive = false;
 
+    public void Reactivate() => IsActive = true;
+
     public void ChangePassword(string newPasswordHash) => PasswordHash = newPasswordHash;
 
     public bool IsLockedOut() => LockedUntil is { } lockedUntil && lockedUntil > DateTime.UtcNow;

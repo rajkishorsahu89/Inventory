@@ -57,6 +57,24 @@ public class PlatformStaffUserService : IPlatformStaffUserService
     public bool VerifyPassword(PlatformStaffUser user, string password)
         => PasswordHasher.Verify(password, user.PasswordHash);
 
+    public async Task Deactivate(Guid staffUserId, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        user.Deactivate();
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task Reactivate(Guid staffUserId, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        user.Reactivate();
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<bool> ChangePassword(Guid staffUserId, string currentPassword, string newPassword, CancellationToken cancellationToken)
     {
         var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)

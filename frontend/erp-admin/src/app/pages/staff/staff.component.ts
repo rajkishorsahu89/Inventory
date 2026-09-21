@@ -28,6 +28,7 @@ export class StaffComponent implements OnInit {
 
   loading = signal(true);
   staff = signal<StaffUser[]>([]);
+  togglingId = signal<string | null>(null);
 
   inviting = signal(false);
   saving = signal(false);
@@ -69,6 +70,20 @@ export class StaffComponent implements OnInit {
       this.error.set('Could not invite this staff member — check the details and try again.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async toggleActive(member: StaffUser): Promise<void> {
+    this.togglingId.set(member.id);
+    try {
+      if (member.isActive) {
+        await this.staffService.deactivate(member.id);
+      } else {
+        await this.staffService.reactivate(member.id);
+      }
+      await this.refresh();
+    } finally {
+      this.togglingId.set(null);
     }
   }
 }
