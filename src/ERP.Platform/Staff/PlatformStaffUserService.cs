@@ -57,6 +57,103 @@ public class PlatformStaffUserService : IPlatformStaffUserService
     public bool VerifyPassword(PlatformStaffUser user, string password)
         => PasswordHasher.Verify(password, user.PasswordHash);
 
+    public async Task<(string Secret, string OtpAuthUri)> EnrollMfa(Guid staffUserId, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        var secret = TotpService.GenerateSecret();
+        user.BeginMfaEnrollment(secret);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return (secret, TotpService.GenerateOtpAuthUri(user.Email, secret, "AdvancedERP Admin"));
+    }
+
+    public async Task<IReadOnlyList<string>?> ConfirmMfa(Guid staffUserId, string code, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        if (user.MfaSecret is null || !TotpService.ValidateCode(user.MfaSecret, code))
+            return null;
+
+        user.ConfirmMfaEnrollment();
+        var codes = IssueBackupCodes(staffUserId);
+        await _db.SaveChangesAsync(cancellationToken);
+        return codes;
+    }
+
+    public async Task<bool> DisableMfa(Guid staffUserId, string password, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        if (!VerifyPassword(user, password))
+            return false;
+
+        user.DisableMfa();
+        await RemoveBackupCodes(staffUserId, cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<string>> RegenerateBackupCodes(Guid staffUserId, string password, CancellationToken cancellationToken)
+    {
+        var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)
+            ?? throw new DomainException("Staff user not found.");
+
+        if (!user.MfaEnabled)
+            throw new DomainException("MFA is not enabled on this account.");
+
+        if (!VerifyPassword(user, password))
+            throw new DomainException("Incorrect password.");
+
+        await RemoveBackupCodes(staffUserId, cancellationToken);
+        var codes = IssueBackupCodes(staffUserId);
+        await _db.SaveChangesAsync(cancellationToken);
+        return codes;
+    }
+
+    public async Task<bool> VerifyMfaCode(PlatformStaffUser user, string code, CancellationToken cancellationToken)
+    {
+        if (user.MfaSecret is not null && TotpService.ValidateCode(user.MfaSecret, code))
+            return true;
+
+        var unusedCodes = await _db.PlatformStaffMfaBackupCodes
+            .Where(c => c.StaffUserId == user.Id && !c.Used)
+            .ToListAsync(cancellationToken);
+
+        var normalizedCode = TotpService.NormalizeBackupCode(code);
+        var match = unusedCodes.FirstOrDefault(c => PasswordHasher.Verify(normalizedCode, c.CodeHash));
+        if (match is null)
+            return false;
+
+        match.MarkUsed();
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private const int BackupCodeCount = 10;
+
+    private List<string> IssueBackupCodes(Guid staffUserId)
+    {
+        var codes = new List<string>(BackupCodeCount);
+        for (var i = 0; i < BackupCodeCount; i++)
+        {
+            var code = TotpService.GenerateBackupCode();
+            codes.Add(code);
+            _db.PlatformStaffMfaBackupCodes.Add(PlatformStaffMfaBackupCode.Create(staffUserId, PasswordHasher.Hash(TotpService.NormalizeBackupCode(code))));
+        }
+
+        return codes;
+    }
+
+    private async Task RemoveBackupCodes(Guid staffUserId, CancellationToken cancellationToken)
+    {
+        var existing = await _db.PlatformStaffMfaBackupCodes.Where(c => c.StaffUserId == staffUserId).ToListAsync(cancellationToken);
+        _db.PlatformStaffMfaBackupCodes.RemoveRange(existing);
+    }
+
     public async Task Deactivate(Guid staffUserId, CancellationToken cancellationToken)
     {
         var user = await _db.PlatformStaffUsers.SingleOrDefaultAsync(u => u.Id == staffUserId, cancellationToken)

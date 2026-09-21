@@ -19,20 +19,37 @@ export class LoginComponent {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  // Set once the server confirms the password was right but MFA is enabled on the
+  // account — the form then shows a code input instead of resubmitting.
+  mfaStep = signal(false);
+  mfaCode = '';
+
   async submit(): Promise<void> {
+    if (this.mfaStep() && !this.mfaCode.trim()) return;
+
     this.loading.set(true);
     this.error.set(null);
     try {
-      await this.auth.logIn({ email: this.email, password: this.password });
+      const result = await this.auth.logIn({ email: this.email, password: this.password, code: this.mfaCode || undefined });
+      if (result.mfaRequired) {
+        this.mfaStep.set(true);
+        return;
+      }
       await this.router.navigateByUrl('/organisations');
     } catch (err) {
       const message =
         err instanceof HttpErrorResponse && typeof err.error?.error === 'string'
           ? err.error.error
-          : 'Could not sign in.';
+          : this.mfaStep() ? 'Invalid authentication code.' : 'Could not sign in.';
       this.error.set(message);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  cancelMfaStep(): void {
+    this.mfaStep.set(false);
+    this.mfaCode = '';
+    this.error.set(null);
   }
 }

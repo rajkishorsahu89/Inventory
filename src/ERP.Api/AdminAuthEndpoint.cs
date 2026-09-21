@@ -17,6 +17,11 @@ namespace ERP.Api;
 // Rate-limited by IP (Program.cs's "AuthEndpoints" policy) and, per account, by
 // PlatformStaffUser.RecordFailedLogin/IsLockedOut — same reasoning as
 // LoginEndpoint's customer-org version.
+//
+// Local TOTP MFA — same challenge shape as LoginEndpoint: a correct password with
+// MFA enabled but no Code returns 200 { mfaRequired: true } rather than a failure;
+// the client resubmits email+password+code, and a live TOTP code or an unused
+// backup code both satisfy IPlatformStaffUserService.VerifyMfaCode.
 public static class AdminAuthEndpoint
 {
     public static void MapAdminAuthEndpoint(this WebApplication app)
@@ -44,6 +49,19 @@ public static class AdminAuthEndpoint
                 return Results.Json(new { error = "Invalid email or password." }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
+            if (user.MfaEnabled)
+            {
+                if (string.IsNullOrWhiteSpace(request.Code))
+                    return Results.Ok(new { mfaRequired = true });
+
+                if (!await staffUserService.VerifyMfaCode(user, request.Code, cancellationToken))
+                {
+                    user.RecordFailedLogin();
+                    await db.SaveChangesAsync(cancellationToken);
+                    return Results.Json(new { error = "Invalid authentication code." }, statusCode: StatusCodes.Status401Unauthorized);
+                }
+            }
+
             user.RecordSuccessfulLogin();
             await db.SaveChangesAsync(cancellationToken);
 
@@ -68,4 +86,4 @@ public static class AdminAuthEndpoint
     }
 }
 
-public record AdminLoginRequest(string Email, string Password);
+public record AdminLoginRequest(string Email, string Password, string? Code = null);

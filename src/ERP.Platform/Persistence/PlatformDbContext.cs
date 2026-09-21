@@ -36,6 +36,7 @@ public class PlatformDbContext : DbContext
     public DbSet<StaffPasswordResetToken> StaffPasswordResetTokens => Set<StaffPasswordResetToken>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<PlatformStaffSession> PlatformStaffSessions => Set<PlatformStaffSession>();
+    public DbSet<PlatformStaffMfaBackupCode> PlatformStaffMfaBackupCodes => Set<PlatformStaffMfaBackupCode>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Communication> Communications => Set<Communication>();
     public DbSet<EmailAccount> EmailAccounts => Set<EmailAccount>();

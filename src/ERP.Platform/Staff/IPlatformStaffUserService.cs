@@ -11,6 +11,12 @@ public interface IPlatformStaffUserService
     Task Deactivate(Guid staffUserId, CancellationToken cancellationToken);
     Task Reactivate(Guid staffUserId, CancellationToken cancellationToken);
 
+    Task<(string Secret, string OtpAuthUri)> EnrollMfa(Guid staffUserId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>?> ConfirmMfa(Guid staffUserId, string code, CancellationToken cancellationToken);
+    Task<bool> DisableMfa(Guid staffUserId, string password, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> RegenerateBackupCodes(Guid staffUserId, string password, CancellationToken cancellationToken);
+    Task<bool> VerifyMfaCode(PlatformStaffUser user, string code, CancellationToken cancellationToken);
+
     // Self-service, mirroring ERP.Platform.Users.IUserService.ChangePassword.
     Task<bool> ChangePassword(Guid staffUserId, string currentPassword, string newPassword, CancellationToken cancellationToken);
 

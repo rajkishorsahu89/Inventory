@@ -4,43 +4,69 @@
     <p class="mb-6 text-sm text-fg-muted">Platform staff sign-in.</p>
 
     <form (ngSubmit)="submit()" class="space-y-4">
-      <div>
-        <label class="mb-1 block text-sm font-medium text-fg-muted" for="email">Email</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          [(ngModel)]="email"
-          class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-      </div>
-      <div>
-        <label class="mb-1 block text-sm font-medium text-fg-muted" for="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          [(ngModel)]="password"
-          class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-        />
-        <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
-          Forgot password?
-        </a>
-      </div>
+      @if (!mfaStep()) {
+        <div>
+          <label class="mb-1 block text-sm font-medium text-fg-muted" for="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            [(ngModel)]="email"
+            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-fg-muted" for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            [(ngModel)]="password"
+            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+          />
+          <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
+            Forgot password?
+          </a>
+        </div>
+      } @else {
+        <div>
+          <label class="mb-1 block text-sm font-medium text-fg-muted" for="mfaCode">Authentication code</label>
+          <p class="mb-2 text-xs text-fg-muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
+          <input
+            id="mfaCode"
+            name="mfaCode"
+            [(ngModel)]="mfaCode"
+            placeholder="123456"
+            autocomplete="one-time-code"
+            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
+          />
+        </div>
+      }
 
       @if (error()) {
         <p class="rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger">{{ error() }}</p>
       }
 
-      <button
-        type="submit"
-        [disabled]="loading()"
-        class="w-full rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
-      >
-        {{ loading() ? 'Signing in…' : 'Sign in' }}
-      </button>
+      <div class="flex gap-2">
+        @if (mfaStep()) {
+          <button
+            type="button"
+            (click)="cancelMfaStep()"
+            class="rounded-xl border border-border-strong px-3 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+          >
+            Back
+          </button>
+        }
+        <button
+          type="submit"
+          [disabled]="loading()"
+          class="flex-1 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
+        >
+          {{ loading() ? 'Signing in…' : (mfaStep() ? 'Verify' : 'Sign in') }}
+        </button>
+      </div>
     </form>
   </div>
 </div>

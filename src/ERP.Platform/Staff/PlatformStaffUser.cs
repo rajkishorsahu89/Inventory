@@ -1,3 +1,5 @@
+using ERP.BuildingBlocks.Domain;
+
 namespace ERP.Platform.Staff;
 
 // A real, credentialed platform-staff account — deliberately a separate table from
@@ -21,6 +23,12 @@ public class PlatformStaffUser
     // more so given the cross-tenant access.
     public int FailedLoginAttempts { get; private set; }
     public DateTime? LockedUntil { get; private set; }
+
+    // Local TOTP second factor, mirroring ERP.Platform.Users.User — see that
+    // type's comment on the MfaSecret/MfaEnabled split (secret set on enrollment
+    // start, Enabled only flips true once a real code is confirmed).
+    public string? MfaSecret { get; private set; }
+    public bool MfaEnabled { get; private set; }
 
     private const int MaxFailedLoginAttempts = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
@@ -62,5 +70,25 @@ public class PlatformStaffUser
     {
         FailedLoginAttempts = 0;
         LockedUntil = null;
+    }
+
+    public void BeginMfaEnrollment(string secret)
+    {
+        MfaSecret = secret;
+        MfaEnabled = false;
+    }
+
+    public void ConfirmMfaEnrollment()
+    {
+        if (MfaSecret is null)
+            throw new DomainException("MFA enrollment has not been started.");
+
+        MfaEnabled = true;
+    }
+
+    public void DisableMfa()
+    {
+        MfaSecret = null;
+        MfaEnabled = false;
     }
 }

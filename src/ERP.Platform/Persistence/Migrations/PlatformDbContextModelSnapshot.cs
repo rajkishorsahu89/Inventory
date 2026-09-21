@@ -573,6 +573,36 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("UserSessions", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Staff.PlatformStaffMfaBackupCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StaffUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffUserId", "Used");
+
+                    b.ToTable("PlatformStaffMfaBackupCodes", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Staff.PlatformStaffUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -605,6 +635,12 @@ namespace ERP.Platform.Persistence.Migrations
 
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("MfaEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MfaSecret")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

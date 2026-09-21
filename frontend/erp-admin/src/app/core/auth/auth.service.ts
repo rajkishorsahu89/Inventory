@@ -12,12 +12,22 @@ const TOKEN_STORAGE_KEY = 'erp_admin_access_token';
 export interface AdminLoginRequest {
   email: string;
   password: string;
+  code?: string;
+}
+
+// Correct password, one more step — not a failure, so the server returns 200 with
+// no access_token rather than an error the unauthorizedInterceptor would catch and
+// redirect away from the login form for. Mirrors erp-web's AuthService.
+interface MfaRequiredResponse {
+  mfaRequired: true;
 }
 
 interface AdminAuthResponse {
   access_token: string;
   staffUserId: string;
 }
+
+export type AdminLoginResult = { mfaRequired: true } | { mfaRequired: false };
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -36,11 +46,17 @@ export class AuthService {
   readonly staffRole = computed(() => this.claims()?.['staff_role'] ?? null);
   readonly isSuperAdmin = computed(() => this.staffRole() === 'SuperAdmin');
 
-  async logIn(request: AdminLoginRequest): Promise<void> {
+  async logIn(request: AdminLoginRequest): Promise<AdminLoginResult> {
     const response = await firstValueFrom(
-      this.http.post<AdminAuthResponse>(`${API_BASE_URL}/api/admin/auth/login`, request)
+      this.http.post<AdminAuthResponse | MfaRequiredResponse>(`${API_BASE_URL}/api/admin/auth/login`, request)
     );
+
+    if ('mfaRequired' in response) {
+      return { mfaRequired: true };
+    }
+
     this.setToken(response.access_token);
+    return { mfaRequired: false };
   }
 
   setToken(token: string): void {
