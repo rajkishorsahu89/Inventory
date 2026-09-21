@@ -85,4 +85,16 @@ export class PayrollRunService {
   discard(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/discard`, {}));
   }
+
+  async downloadRegisterCsv(id: string, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${API_BASE_URL}/api/payroll/reports/register/run/${id}`, { responseType: 'blob' })
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 }

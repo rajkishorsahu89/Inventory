@@ -30,6 +30,11 @@
       </div>
       <div class="flex items-center gap-3">
         <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
+        @if (run.items.length > 0) {
+          <app-button variant="secondary" [loading]="downloadingRegister()" (click)="downloadRegister()">
+            Export register (CSV)
+          </app-button>
+        }
         @if (run.status === 'Draft') {
           <app-button [loading]="approving()" [disabled]="isOwnRun(run)" (click)="approve()">Approve</app-button>
         }

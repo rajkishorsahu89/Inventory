@@ -1,10 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
 import { ApplicationSourceSummary, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
 import { OpportunityService, PipelineStageSummary } from '../../modules/crm/opportunities/opportunity.service';
@@ -33,7 +35,7 @@ const PIPELINE_STAGE_ORDER = ['Qualification', 'Proposal', 'Negotiation'];
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CurrencyPipe, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [CurrencyPipe, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './reports.component.html',
 })
 export class ReportsComponent implements OnInit {
@@ -42,6 +44,10 @@ export class ReportsComponent implements OnInit {
   private readonly reportsService = inject(ReportsService);
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly toast = inject(ToastService);
+
+  readonly currentYear = new Date().getFullYear();
+  downloadingLeaveLiability = signal(false);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
@@ -114,6 +120,17 @@ export class ReportsComponent implements OnInit {
     if (sourceSummary.status === 'fulfilled') this.sourceSummary.set(sourceSummary.value);
     if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
     this.loading.set(false);
+  }
+
+  async exportLeaveLiability(): Promise<void> {
+    this.downloadingLeaveLiability.set(true);
+    try {
+      await this.reportsService.downloadLeaveLiabilityCsv(this.currentYear, `Leave-Liability-${this.currentYear}.csv`);
+    } catch {
+      this.toast.error('Could not download the leave liability report.');
+    } finally {
+      this.downloadingLeaveLiability.set(false);
+    }
   }
 
   sourceLabel(source: string): string {

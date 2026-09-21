@@ -30,6 +30,21 @@
     </div>
 
     <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Leave</h2>
+      <app-card>
+        <div class="flex items-center justify-between p-5">
+          <div>
+            <p class="text-sm font-medium text-fg">Leave liability report ({{ currentYear }})</p>
+            <p class="mt-1 text-sm text-fg-muted">Outstanding leave balance per active employee, by leave type — for finance and audit.</p>
+          </div>
+          <app-button variant="secondary" [loading]="downloadingLeaveLiability()" (click)="exportLeaveLiability()">
+            Export CSV
+          </app-button>
+        </div>
+      </app-card>
+    </div>
+
+    <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Payroll cost trend</h2>
       <app-card>
         @if (payrollCostByPeriod().length === 0) {

@@ -56,6 +56,7 @@ export class PayrollRunDetailComponent implements OnInit {
   showDiscardConfirm = signal(false);
   reverseReason = '';
   downloadingItemId = signal<string | null>(null);
+  downloadingRegister = signal(false);
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -176,6 +177,20 @@ export class PayrollRunDetailComponent implements OnInit {
       this.toast.error('Could not discard this payroll run.');
     } finally {
       this.discarding.set(false);
+    }
+  }
+
+  async downloadRegister(): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.downloadingRegister.set(true);
+    try {
+      const fileName = `Payroll-Register-${this.monthName(run.payPeriodMonth)}-${run.payPeriodYear}.csv`;
+      await this.payrollRunService.downloadRegisterCsv(run.id, fileName);
+    } catch {
+      this.toast.error('Could not download the payroll register.');
+    } finally {
+      this.downloadingRegister.set(false);
     }
   }
 
