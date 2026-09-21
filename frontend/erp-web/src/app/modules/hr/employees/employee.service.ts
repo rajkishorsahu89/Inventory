@@ -20,6 +20,9 @@ export interface Employee {
   branchId: string | null;
   branchName: string | null;
   managerId: string | null;
+  userId: string | null;
+  probationEndDate: string | null;
+  confirmedAt: string | null;
   shiftId: string | null;
   shiftName: string | null;
   dateOfBirth: string | null;
@@ -219,6 +222,14 @@ export class EmployeeService {
 
   linkUser(employeeId: string, userId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${employeeId}/link-user`, { userId }));
+  }
+
+  setProbation(employeeId: string, probationEndDate: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${employeeId}/probation`, { probationEndDate }));
+  }
+
+  confirmEmployee(employeeId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${employeeId}/confirm`, {}));
   }
 
   assignShift(employeeId: string, shiftId: string | null): Promise<void> {

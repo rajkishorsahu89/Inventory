@@ -10,6 +10,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -17,6 +18,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../../shared/utils/csv-export';
 import { ToastService } from '../../../core/toast/toast.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Employee, EmployeeService, ImportRowError } from './employee.service';
 
 type StatusFilter = 'All' | 'Active' | 'OnLeave' | 'Offboarded';
@@ -37,6 +39,7 @@ const PAGE_SIZE = 20;
     IconComponent,
     PageHeaderComponent,
     PaginationComponent,
+    SelectComponent,
     SkeletonComponent,
     SortableThComponent,
     StatCardComponent,
@@ -46,13 +49,19 @@ const PAGE_SIZE = 20;
 })
 export class EmployeesComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
+  private readonly usersService = inject(UsersService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
   employees = signal<Employee[]>([]);
   loading = signal(true);
-  linkingId = signal<string | null>(null);
-  linkMessage = signal('');
+
+  linkingEmployee = signal<Employee | null>(null);
+  linkingSaving = signal(false);
+  orgUsers = signal<OrgUser[]>([]);
+  orgUsersAvailable = signal(true);
+  orgUsersLoaded = false;
+  selectedUserId = signal('');
 
   importing = signal(false);
   importErrors = signal<ImportRowError[]>([]);
@@ -195,17 +204,58 @@ export class EmployeesComponent implements OnInit {
     }
   }
 
+  userOptions = computed<SelectOption[]>(() =>
+    this.orgUsers().map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName} (${u.email})` })),
+  );
+
+  linkedUserLabel(employee: Employee): string | null {
+    if (!employee.userId) return null;
+    const user = this.orgUsers().find((u) => u.id === employee.userId);
+    return user ? `${user.firstName} ${user.lastName}` : 'Linked';
+  }
+
+  async openLinkModal(employee: Employee): Promise<void> {
+    this.linkingEmployee.set(employee);
+    this.selectedUserId.set(employee.userId ?? this.auth.userId() ?? '');
+
+    if (this.orgUsersLoaded) return;
+    try {
+      this.orgUsers.set(await this.usersService.getAll());
+      this.orgUsersLoaded = true;
+    } catch {
+      // Requires User.Manage — a caller without it still gets the "link to me"
+      // fallback below rather than a broken, empty picker.
+      this.orgUsersAvailable.set(false);
+    }
+  }
+
+  closeLinkModal(): void {
+    this.linkingEmployee.set(null);
+  }
+
   async linkToMe(employee: Employee): Promise<void> {
     const userId = this.auth.userId();
     if (!userId) return;
+    await this.linkUser(employee, userId);
+  }
 
-    this.linkingId.set(employee.id);
-    this.linkMessage.set('');
+  async confirmLink(): Promise<void> {
+    const employee = this.linkingEmployee();
+    if (!employee || !this.selectedUserId()) return;
+    await this.linkUser(employee, this.selectedUserId());
+  }
+
+  private async linkUser(employee: Employee, userId: string): Promise<void> {
+    this.linkingSaving.set(true);
     try {
       await this.employeeService.linkUser(employee.id, userId);
-      this.linkMessage.set(`Linked ${employee.firstName} ${employee.lastName} to your account — see My Workspace.`);
+      this.employees.update((list) => list.map((e) => (e.id === employee.id ? { ...e, userId } : e)));
+      this.toast.success(`Linked ${employee.firstName} ${employee.lastName} to a login account.`);
+      this.closeLinkModal();
+    } catch {
+      this.toast.error('Could not link this employee — that account may already be linked to someone else.');
     } finally {
-      this.linkingId.set(null);
+      this.linkingSaving.set(false);
     }
   }
 }

@@ -44,7 +44,7 @@ public class EmployeeReadService : IEmployeeReadService
                e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
                e.DepartmentId, d != null ? d.Name : null,
                e.DesignationId, ds != null ? ds.Name : null,
-               e.BranchId, b != null ? b.Name : null, e.ManagerId,
+               e.BranchId, b != null ? b.Name : null, e.ManagerId, e.UserId, e.ProbationEndDate, e.ConfirmedAt,
                e.ShiftId, sh != null ? sh.Name : null,
                e.DateOfBirth, e.Gender != null ? e.Gender.ToString() : null,
                e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
