@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -11,34 +12,48 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { ToastService } from '../../../core/toast/toast.service';
 import { Contact, ContactService } from './contact.service';
 
+type StatusFilter = 'All' | 'Active' | 'Inactive';
 const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-contacts',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
   ],
   templateUrl: './contacts.component.html',
 })
 export class ContactsComponent implements OnInit {
   private readonly contactService = inject(ContactService);
+  private readonly toast = inject(ToastService);
 
   contacts = signal<Contact[]>([]);
   loading = signal(true);
+  togglingId = signal<string | null>(null);
 
   search = signal('');
+  statusFilter = signal<StatusFilter>('Active');
   sort = signal<SortState | null>({ key: 'name', direction: 'asc' });
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
 
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Active', label: 'Active' },
+    { value: 'Inactive', label: 'Inactive' },
+  ];
+
   filteredContacts = computed(() => {
     const term = this.search().trim().toLowerCase();
-    if (!term) return this.contacts();
+    const status = this.statusFilter();
     return this.contacts().filter((c) => {
+      if (status === 'Active' && !c.isActive) return false;
+      if (status === 'Inactive' && c.isActive) return false;
+      if (!term) return true;
       const haystack = `${c.firstName} ${c.lastName} ${c.companyName} ${c.email} ${c.phone ?? ''}`.toLowerCase();
       return haystack.includes(term);
     });
@@ -90,12 +105,34 @@ export class ContactsComponent implements OnInit {
     this.sort.set(state);
   }
 
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
+  }
+
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
       this.contacts.set(await this.contactService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  async toggleActive(contact: Contact): Promise<void> {
+    this.togglingId.set(contact.id);
+    try {
+      if (contact.isActive) {
+        await this.contactService.deactivate(contact.id);
+        this.toast.info(`${contact.firstName} ${contact.lastName} deactivated.`);
+      } else {
+        await this.contactService.activate(contact.id);
+        this.toast.success(`${contact.firstName} ${contact.lastName} reactivated.`);
+      }
+      this.contacts.update((list) => list.map((c) => (c.id === contact.id ? { ...c, isActive: !c.isActive } : c)));
+    } catch {
+      this.toast.error('Could not update this contact.');
+    } finally {
+      this.togglingId.set(null);
     }
   }
 }

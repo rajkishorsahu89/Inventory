@@ -10,7 +10,23 @@
     searchPlaceholder="Search by name, company, email…"
     [(searchValue)]="search"
     [resultCount]="loading() ? null : filteredContacts().length"
-  />
+  >
+    <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      @for (option of statusOptions; track option.value) {
+        <button
+          type="button"
+          (click)="setStatusFilter(option.value)"
+          [class]="
+            statusFilter() === option.value
+              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+          "
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </app-table-toolbar>
 
   <app-card>
     @if (loading()) {
@@ -30,6 +46,7 @@
             <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
             <th>Phone</th>
             <th appSortableTh="added" [currentSort]="sort()" (sortChange)="onSort($event)">Added</th>
+            <th>Status</th>
             <th></th>
           </tr>
         </thead>
@@ -48,14 +65,22 @@
               <td class="text-fg-muted">{{ contact.email }}</td>
               <td class="text-fg-muted">{{ contact.phone ?? '—' }}</td>
               <td class="text-fg-muted">{{ contact.createdAt | date }}</td>
+              <td>
+                <app-badge [tone]="contact.isActive ? 'success' : 'neutral'">{{ contact.isActive ? 'Active' : 'Inactive' }}</app-badge>
+              </td>
               <td class="text-right">
-                <a
-                  [routerLink]="['/crm/contacts', contact.id, 'edit']"
-                  class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                  aria-label="Edit"
-                >
-                  <app-icon name="pencil" [size]="4" />
-                </a>
+                <div class="flex items-center justify-end gap-2">
+                  <a
+                    [routerLink]="['/crm/contacts', contact.id, 'edit']"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </a>
+                  <app-button variant="secondary" [loading]="togglingId() === contact.id" (click)="toggleActive(contact)">
+                    {{ contact.isActive ? 'Deactivate' : 'Activate' }}
+                  </app-button>
+                </div>
               </td>
             </tr>
           }

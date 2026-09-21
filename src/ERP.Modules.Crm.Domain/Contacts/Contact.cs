@@ -15,6 +15,12 @@ public class Contact : Entity
     public Guid? LeadId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Soft state, not a hard delete — an Opportunity can reference a Contact
+    // (Opportunity.ContactId), so removing the row outright would orphan any deal
+    // tied to this person. Same "Deactivate/Activate, never delete" shape as
+    // InsurancePlan and JobPosting's Close/Reopen.
+    public bool IsActive { get; private set; }
+
     private Contact()
     {
         // EF Core
@@ -38,7 +44,8 @@ public class Contact : Entity
             Phone = phone,
             CompanyName = companyName,
             LeadId = leadId,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            IsActive = true
         };
     }
 
@@ -54,5 +61,21 @@ public class Contact : Entity
         Email = email;
         Phone = phone;
         CompanyName = companyName;
+    }
+
+    public void Deactivate()
+    {
+        if (!IsActive)
+            throw new DomainException("This contact is already inactive.");
+
+        IsActive = false;
+    }
+
+    public void Activate()
+    {
+        if (IsActive)
+            throw new DomainException("This contact is already active.");
+
+        IsActive = true;
     }
 }

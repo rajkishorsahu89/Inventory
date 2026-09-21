@@ -12,6 +12,7 @@ export interface Contact {
   companyName: string;
   leadId: string | null;
   createdAt: string;
+  isActive: boolean;
 }
 
 export interface CreateContactRequest {
@@ -37,5 +38,13 @@ export class ContactService {
 
   update(id: string, request: CreateContactRequest): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
+  }
+
+  deactivate(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/deactivate`, {}));
+  }
+
+  activate(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/activate`, {}));
   }
 }

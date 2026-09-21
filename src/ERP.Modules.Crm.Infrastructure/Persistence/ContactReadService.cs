@@ -17,6 +17,6 @@ public class ContactReadService : IContactReadService
             .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new ContactDto(
-                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt))
+                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive))
             .ToListAsync(cancellationToken);
 }

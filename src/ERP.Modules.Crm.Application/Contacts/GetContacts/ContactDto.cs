@@ -8,4 +8,5 @@ public record ContactDto(
     string? Phone,
     string CompanyName,
     Guid? LeadId,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    bool IsActive);

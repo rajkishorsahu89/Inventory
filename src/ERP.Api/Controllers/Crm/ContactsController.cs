@@ -1,4 +1,6 @@
+using ERP.Modules.Crm.Application.Contacts.ActivateContact;
 using ERP.Modules.Crm.Application.Contacts.CreateContact;
+using ERP.Modules.Crm.Application.Contacts.DeactivateContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Contacts.UpdateContact;
 using ERP.Platform.Authorization;
@@ -39,6 +41,24 @@ public class ContactsController : ControllerBase
     public async Task<IActionResult> Update(Guid id, UpdateContactRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new UpdateContactCommand(id, body.FirstName, body.LastName, body.Email, body.Phone, body.CompanyName), cancellationToken);
+        return NoContent();
+    }
+
+    // Soft state, not a delete — see Contact.IsActive. Same reused-permission
+    // reasoning as Update above (no separate Contact.Manage code).
+    [HttpPost("{id:guid}/deactivate")]
+    [RequirePermission("Contact.Create")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeactivateContactCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/activate")]
+    [RequirePermission("Contact.Create")]
+    public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ActivateContactCommand(id), cancellationToken);
         return NoContent();
     }
 }
