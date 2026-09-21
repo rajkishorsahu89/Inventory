@@ -12,6 +12,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { Asset } from '../hr/assets/asset.service';
@@ -55,6 +56,7 @@ function todayIso(): string {
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
+    TabsComponent,
   ],
   templateUrl: './my-workspace.component.html',
 })
@@ -62,6 +64,24 @@ export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly toast = inject(ToastService);
   readonly leaveTypeOptions = LEAVE_TYPE_OPTIONS;
+
+  activeTab = signal('leave');
+
+  tabs = computed<TabItem[]>(() => {
+    const items: TabItem[] = [{ id: 'leave', label: 'Leave', icon: 'calendar' }];
+    if (this.payslipsAvailable()) {
+      items.push({ id: 'payslips', label: 'Payslips', icon: 'banknote' });
+    }
+    items.push({ id: 'goals', label: 'Goals & reviews', icon: 'target' });
+    items.push({ id: 'skills', label: 'Skills & certs', icon: 'star', count: this.skills().length + this.certifications().length });
+    if (this.assets().length > 0) {
+      items.push({ id: 'assets', label: 'Assets', icon: 'briefcase', count: this.assets().length });
+    }
+    if (this.surveys().length > 0) {
+      items.push({ id: 'surveys', label: 'Surveys', icon: 'alert-circle', count: this.surveys().length });
+    }
+    return items;
+  });
 
   loading = signal(true);
   profile = signal<Employee | null>(null);

@@ -38,6 +38,9 @@
           </div>
         </app-card>
 
+        <app-tabs [tabs]="tabs()" [(active)]="activeTab" />
+
+        @if (activeTab() === 'onboarding') {
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
@@ -271,7 +274,9 @@
             </div>
           </app-card>
         }
+        }
 
+        @if (activeTab() === 'attendance') {
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent attendance</h2>
@@ -301,7 +306,9 @@
             }
           </div>
         </app-card>
+        }
 
+        @if (activeTab() === 'personal') {
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Personal details</h2>
@@ -332,7 +339,9 @@
             }
           </div>
         </app-card>
+        }
 
+        @if (activeTab() === 'job-history') {
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Job history</h2>
@@ -403,7 +412,9 @@
             }
           </div>
         </app-card>
+        }
 
+        @if (activeTab() === 'documents') {
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
@@ -486,11 +497,15 @@
             }
           </div>
         </app-card>
+        }
 
-        @if (assets().length > 0) {
+        @if (activeTab() === 'assets') {
           <app-card>
             <div class="p-5">
               <h2 class="mb-4 text-sm font-semibold text-fg">Assets</h2>
+              @if (assets().length === 0) {
+                <app-empty-state icon="briefcase" title="No assets issued" description="Equipment issued to this employee will show up here." />
+              } @else {
               <div class="space-y-2">
                 @for (asset of assets(); track asset.id) {
                   <div class="rounded-lg border border-border px-3.5 py-2.5">
@@ -519,10 +534,12 @@
                   </div>
                 }
               </div>
+              }
             </div>
           </app-card>
         }
 
+        @if (activeTab() === 'skills') {
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
@@ -627,11 +644,15 @@
             }
           </div>
         </app-card>
+        }
 
-        @if (casesAvailable() && cases().length > 0) {
+        @if (activeTab() === 'cases' && casesAvailable()) {
           <app-card>
             <div class="p-5">
               <h2 class="mb-4 text-sm font-semibold text-fg">Cases</h2>
+              @if (cases().length === 0) {
+                <app-empty-state icon="alert-circle" title="No cases recorded" description="Disciplinary actions and grievances will show up here." />
+              } @else {
               <div class="space-y-2">
                 @for (item of cases(); track item.id) {
                   <div class="rounded-lg border border-border px-3.5 py-2.5">
@@ -651,10 +672,12 @@
                 }
               </div>
               <p class="mt-3 text-xs text-fg-subtle">Manage and close cases from Employee Cases in the sidebar.</p>
+              }
             </div>
           </app-card>
         }
 
+        @if (activeTab() === 'attendance') {
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Recent leave</h2>
@@ -675,6 +698,7 @@
             }
           </div>
         </app-card>
+        }
       </div>
 
       <div class="space-y-5">

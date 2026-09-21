@@ -12,6 +12,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TabItem, TabsComponent } from '../../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ASSET_CONDITION_OPTIONS } from '../assets/asset-form.component';
@@ -104,6 +105,7 @@ const MONTH_NAMES = [
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
+    TabsComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
@@ -127,6 +129,24 @@ export class EmployeeDetailComponent implements OnInit {
 
   loading = signal(true);
   offboarding = signal(false);
+
+  activeTab = signal('onboarding');
+
+  tabs = computed<TabItem[]>(() => {
+    const items: TabItem[] = [
+      { id: 'onboarding', label: this.employee()?.status === 'Offboarded' ? 'Onboarding & exit' : 'Onboarding', icon: 'check-circle', count: this.onboardingTasks().length },
+      { id: 'attendance', label: 'Attendance & leave', icon: 'clock' },
+      { id: 'personal', label: 'Personal', icon: 'user-circle' },
+      { id: 'job-history', label: 'Job history', icon: 'clipboard-list' },
+      { id: 'documents', label: 'Documents', icon: 'file-text', count: this.documents().length },
+      { id: 'assets', label: 'Assets', icon: 'briefcase', count: this.assets().length },
+      { id: 'skills', label: 'Skills & certs', icon: 'star', count: this.employeeSkills().length + this.certifications().length },
+    ];
+    if (this.casesAvailable()) {
+      items.push({ id: 'cases', label: 'Cases', icon: 'alert-circle', count: this.cases().length });
+    }
+    return items;
+  });
 
   employee = signal<Employee | null>(null);
   manager = signal<Employee | null>(null);

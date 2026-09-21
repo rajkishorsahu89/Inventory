@@ -68,7 +68,9 @@
       </div>
     </app-card>
 
-    @if (assets().length > 0) {
+    <app-tabs [tabs]="tabs()" [(active)]="activeTab" />
+
+    @if (activeTab() === 'assets' && assets().length > 0) {
       <app-card>
         <div class="p-5">
           <h2 class="mb-4 text-sm font-semibold text-fg">My assets</h2>
@@ -89,7 +91,7 @@
       </app-card>
     }
 
-    @if (surveys().length > 0) {
+    @if (activeTab() === 'surveys' && surveys().length > 0) {
       <app-card>
         <div class="p-5">
           <h2 class="mb-1 text-sm font-semibold text-fg">Surveys</h2>
@@ -146,6 +148,7 @@
       </app-card>
     }
 
+    @if (activeTab() === 'skills') {
     @if (skills().length > 0) {
       <app-card>
         <div class="p-5">
@@ -222,7 +225,9 @@
         }
       </div>
     </app-card>
+    }
 
+    @if (activeTab() === 'leave') {
     <app-card>
       <div class="p-5">
         <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>
@@ -245,8 +250,9 @@
         </form>
       </div>
     </app-card>
+    }
 
-    @if (payslipsAvailable()) {
+    @if (activeTab() === 'payslips' && payslipsAvailable()) {
       <app-card>
         <div class="p-5">
           <div class="mb-4 flex items-center justify-between">
@@ -331,6 +337,7 @@
       </app-card>
     }
 
+    @if (activeTab() === 'leave') {
     <app-card>
       <div class="p-5">
         <h2 class="mb-4 text-sm font-semibold text-fg">My leave requests</h2>
@@ -362,7 +369,9 @@
         }
       </div>
     </app-card>
+    }
 
+    @if (activeTab() === 'goals') {
     <app-card>
       <div class="p-5">
         <div class="mb-4 flex items-center justify-between">
@@ -488,5 +497,6 @@
         }
       </div>
     </app-card>
+    }
   }
 </div>
