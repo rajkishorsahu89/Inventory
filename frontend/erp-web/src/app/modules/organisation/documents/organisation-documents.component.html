@@ -1,0 +1,75 @@
+<div class="max-w-3xl">
+  <app-page-header
+    title="Company Documents"
+    subtitle="Policies, templates, and contracts shared with everyone in the org."
+    [badge]="documents().length > 0 ? documents().length + ' total' : ''"
+    badgeTone="neutral"
+  >
+    <div class="flex items-center gap-2">
+      <select
+        [(ngModel)]="uploadCategory"
+        name="uploadCategory"
+        class="rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-primary"
+      >
+        @for (option of categoryOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover">
+        <app-icon name="paperclip" [size]="3.5" />
+        {{ uploading() ? 'Uploading…' : 'Upload' }}
+        <input type="file" class="hidden" [disabled]="uploading()" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
+      </label>
+    </div>
+  </app-page-header>
+
+  @if (uploadError()) {
+    <p class="mb-3 text-sm text-danger">{{ uploadError() }}</p>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (documents().length === 0) {
+      <app-empty-state icon="paperclip" title="No documents yet" description="Upload policies, templates, and contracts for everyone in the org to find here." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (document of documents(); track document.id) {
+          <div class="flex items-center justify-between px-5 py-3.5">
+            <div class="flex items-center gap-3">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon name="file-text" [size]="4" />
+              </span>
+              <div>
+                <p class="text-sm font-medium text-fg">{{ document.fileName }}</p>
+                <p class="text-xs text-fg-muted">
+                  {{ document.category }} · {{ formatFileSize(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                [disabled]="downloadingId() === document.id"
+                (click)="download(document)"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+                aria-label="Download"
+              >
+                <app-icon name="download" [size]="4" />
+              </button>
+              <button
+                type="button"
+                [disabled]="deletingId() === document.id"
+                (click)="remove(document)"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                aria-label="Delete"
+              >
+                <app-icon name="trash" [size]="4" />
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

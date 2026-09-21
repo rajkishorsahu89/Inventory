@@ -378,6 +378,11 @@ export const routes: Routes = [
           import('./modules/organisation/announcements/announcements.component').then((m) => m.AnnouncementsComponent),
       },
       {
+        path: 'organisation/documents',
+        loadComponent: () =>
+          import('./modules/organisation/documents/organisation-documents.component').then((m) => m.OrganisationDocumentsComponent),
+      },
+      {
         path: 'organisation/profile',
         loadComponent: () =>
           import('./modules/organisation/organisation-profile/organisation-profile.component').then((m) => m.OrganisationProfileComponent),

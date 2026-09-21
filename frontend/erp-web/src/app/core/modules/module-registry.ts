@@ -126,6 +126,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile' },
     { routerLink: '/organisation/announcements', icon: 'bell', label: 'Announcements' },
+    { routerLink: '/organisation/documents', icon: 'paperclip', label: 'Company Documents' },
     {
       routerLink: '/organisation/email', icon: 'inbox', label: 'Email',
       children: [

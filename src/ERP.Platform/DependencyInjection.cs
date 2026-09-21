@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Documents;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<ITenantActivityReadService>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
+        services.AddScoped<IOrganisationDocumentService, OrganisationDocumentService>();
+        services.AddScoped<IOrganisationDocumentStorage, LocalOrganisationDocumentStorage>();
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<IPlatformStaffSessionService, PlatformStaffSessionService>();
         services.AddScoped<ICommunicationService, CommunicationService>();

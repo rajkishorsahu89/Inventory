@@ -1,6 +1,7 @@
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Documents;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
@@ -38,6 +39,7 @@ public class PlatformDbContext : DbContext
     public DbSet<PlatformStaffSession> PlatformStaffSessions => Set<PlatformStaffSession>();
     public DbSet<PlatformStaffMfaBackupCode> PlatformStaffMfaBackupCodes => Set<PlatformStaffMfaBackupCode>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<OrganisationDocument> OrganisationDocuments => Set<OrganisationDocument>();
     public DbSet<Communication> Communications => Set<Communication>();
     public DbSet<EmailAccount> EmailAccounts => Set<EmailAccount>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
