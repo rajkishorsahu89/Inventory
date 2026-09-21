@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { ASSET_CONDITION_OPTIONS } from './asset-form.component';
@@ -34,6 +35,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
+    TableToolbarComponent,
   ],
   templateUrl: './assets.component.html',
 })
@@ -48,6 +50,16 @@ export class AssetsComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  search = signal('');
+
+  filteredAssets = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.assets();
+    return this.assets().filter((a) => {
+      const haystack = `${a.name} ${a.assetTag} ${a.category} ${a.serialNumber ?? ''} ${a.currentEmployeeName ?? ''}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
 
   issuingAssetId = signal<string | null>(null);
   issueEmployeeId = '';

@@ -32,7 +32,7 @@
           <button
             type="button"
             (click)="addProvider(provider.value)"
-            class="flex flex-col items-center gap-2 rounded-xl border border-border p-4 text-center transition-colors hover:border-border-strong hover:bg-surface-hover"
+            class="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center transition-colors hover:border-border-strong hover:bg-surface-hover"
           >
             <app-icon name="shield-check" [size]="6" />
             <span class="text-xs font-medium text-fg">{{ provider.label }}</span>
@@ -42,39 +42,45 @@
     </div>
   </app-card>
 
+  @if (!loading() && devices().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by device, provider, or branch…" [(searchValue)]="search" [resultCount]="filteredDevices().length" />
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
     } @else if (devices().length === 0) {
       <app-empty-state icon="shield-check" title="No devices configured" description="Pick a provider above to connect your first device." />
+    } @else if (filteredDevices().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Device</th>
-            <th class="px-5 py-3 font-medium">Branch</th>
-            <th class="px-5 py-3 font-medium">Sync mode</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium">Last synced</th>
-            <th class="px-5 py-3 font-medium">Punches today</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th appSortableTh="label" [currentSort]="sort()" (sortChange)="onSort($event)">Device</th>
+            <th appSortableTh="branch" [currentSort]="sort()" (sortChange)="onSort($event)">Branch</th>
+            <th appSortableTh="syncMode" [currentSort]="sort()" (sortChange)="onSort($event)">Sync mode</th>
+            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th appSortableTh="lastSynced" [currentSort]="sort()" (sortChange)="onSort($event)">Last synced</th>
+            <th appSortableTh="punches" [currentSort]="sort()" (sortChange)="onSort($event)">Punches today</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (device of devices(); track device.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3">
+          @for (device of pagedDevices(); track device.id) {
+            <tr>
+              <td>
                 <a [routerLink]="['/organisation/biometric-devices', device.id]" class="font-medium text-fg hover:underline">{{ device.label }}</a>
                 <p class="text-xs text-fg-muted">{{ providerLabel(device.provider) }}</p>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ branchName(device.branchId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ device.syncMode === 'Push' ? 'Push' : 'Scheduled pull' }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ branchName(device.branchId) }}</td>
+              <td class="text-fg-muted">{{ device.syncMode === 'Push' ? 'Push' : 'Scheduled pull' }}</td>
+              <td>
                 <app-badge [tone]="statusTone(device)">{{ statusLabel(device) }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ device.lastSyncedAt ? (device.lastSyncedAt | date: 'medium') : 'Never' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ device.punchCountToday }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ device.lastSyncedAt ? (device.lastSyncedAt | date: 'medium') : 'Never' }}</td>
+              <td class="text-fg-muted">{{ device.punchCountToday }}</td>
+              <td>
                 <div class="flex items-center justify-end gap-1">
                   @if (device.syncMode === 'ScheduledPull') {
                     <button
@@ -118,6 +124,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredDevices().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

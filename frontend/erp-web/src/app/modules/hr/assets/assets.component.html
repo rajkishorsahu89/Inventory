@@ -11,6 +11,10 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && assets().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by name, tag, category, serial…" [(searchValue)]="search" [resultCount]="filteredAssets().length" />
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
@@ -18,9 +22,11 @@
       <app-empty-state icon="briefcase" title="No assets yet" description="Add company equipment so it can be issued to employees.">
         <app-button routerLink="/hr/assets/new">Add asset</app-button>
       </app-empty-state>
+    } @else if (filteredAssets().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
       <div class="divide-y divide-border">
-        @for (asset of assets(); track asset.id) {
+        @for (asset of filteredAssets(); track asset.id) {
           <div class="px-5 py-3.5">
             <div class="flex items-center justify-between gap-4">
               <div class="flex items-center gap-3 min-w-0">

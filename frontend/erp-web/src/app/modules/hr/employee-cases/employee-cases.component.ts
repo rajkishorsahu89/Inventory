@@ -10,6 +10,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
@@ -46,6 +47,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
+    TableToolbarComponent,
   ],
   templateUrl: './employee-cases.component.html',
 })
@@ -59,6 +61,16 @@ export class EmployeeCasesComponent implements OnInit {
   cases = signal<EmployeeCase[]>([]);
   employees = signal<Employee[]>([]);
   loading = signal(true);
+  search = signal('');
+
+  filteredCases = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.cases();
+    return this.cases().filter((c) => {
+      const haystack = `${this.employeeName(c.employeeId)} ${c.type} ${c.description} ${c.relatedParty ?? ''}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
 
   addingCase = signal(false);
   savingCase = signal(false);

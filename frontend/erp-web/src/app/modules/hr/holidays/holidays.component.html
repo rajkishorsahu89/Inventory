@@ -32,19 +32,19 @@
         <app-button routerLink="/hr/holidays/new">Add holiday</app-button>
       </app-empty-state>
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Date</th>
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Date</th>
+            <th>Name</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (holiday of sortedHolidays(); track holiday.id) {
-            <tr class="border-b border-border last:border-0" [class.opacity-60]="isPast(holiday.date)">
+            <tr [class.opacity-60]="isPast(holiday.date)">
               @if (editingId() === holiday.id) {
-                <td class="px-5 py-2.5" colspan="3">
+                <td colspan="3">
                   <div class="flex items-center gap-2">
                     <div class="w-40">
                       <app-input type="date" [(ngModel)]="editingDate" name="editingDate" />
@@ -57,7 +57,7 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">
+                <td class="font-medium text-fg">
                   <span class="flex items-center gap-2.5">
                     <span
                       class="flex size-7 shrink-0 items-center justify-center rounded-lg"
@@ -71,8 +71,8 @@
                     {{ holiday.date | date: 'fullDate' }}
                   </span>
                 </td>
-                <td class="px-5 py-3 text-fg-muted">{{ holiday.name }}</td>
-                <td class="px-5 py-3 text-right">
+                <td class="text-fg-muted">{{ holiday.name }}</td>
+                <td class="text-right">
                   <button
                     type="button"
                     (click)="startEdit(holiday)"

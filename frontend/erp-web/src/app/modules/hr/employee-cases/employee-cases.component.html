@@ -32,14 +32,20 @@
     </app-card>
   }
 
+  @if (!loading() && cases().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by employee, type, description…" [(searchValue)]="search" [resultCount]="filteredCases().length" />
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
     } @else if (cases().length === 0) {
       <app-empty-state icon="alert-circle" title="No cases recorded" description="Disciplinary actions and grievances will show up here." />
+    } @else if (filteredCases().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
       <div class="divide-y divide-border">
-        @for (item of cases(); track item.id) {
+        @for (item of filteredCases(); track item.id) {
           <div class="px-5 py-3.5">
             <div class="flex items-start justify-between gap-4">
               <div class="min-w-0">

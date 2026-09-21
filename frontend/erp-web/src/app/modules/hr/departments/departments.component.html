@@ -19,18 +19,18 @@
         <app-button routerLink="/hr/departments/new">Add department</app-button>
       </app-empty-state>
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Name</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (department of departments(); track department.id) {
-            <tr class="border-b border-border last:border-0">
+            <tr>
               @if (editingId() === department.id) {
-                <td class="px-5 py-2.5" colspan="2">
+                <td colspan="2">
                   <div class="flex items-center gap-2">
                     <div class="flex-1">
                       <app-input [(ngModel)]="editingName" name="editingName" />
@@ -40,7 +40,7 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">
+                <td class="font-medium text-fg">
                   <span class="flex items-center gap-2.5">
                     <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="sitemap" [size]="3.5" />
@@ -48,7 +48,7 @@
                     {{ department.name }}
                   </span>
                 </td>
-                <td class="px-5 py-3 text-right">
+                <td class="text-right">
                   <button
                     type="button"
                     (click)="startEdit(department)"

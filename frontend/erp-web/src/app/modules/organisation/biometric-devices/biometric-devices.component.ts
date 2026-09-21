@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -7,11 +8,16 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../../hr/branches/branch.service';
 import { BiometricDevice, BiometricDeviceProvider, BiometricDeviceService } from './biometric-device.service';
+
+const PAGE_SIZE = 20;
 
 export const PROVIDERS: { value: BiometricDeviceProvider; label: string }[] = [
   { value: 'ZkTeco', label: 'ZKTeco' },
@@ -30,8 +36,8 @@ export const PROVIDERS: { value: BiometricDeviceProvider; label: string }[] = [
   selector: 'app-biometric-devices',
   standalone: true,
   imports: [
-    DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './biometric-devices.component.html',
 })
@@ -55,6 +61,70 @@ export class BiometricDevicesComponent implements OnInit {
   totalCount = computed(() => this.devices().length);
   enabledCount = computed(() => this.devices().filter((d) => d.isEnabled).length);
   staleCount = computed(() => this.devices().filter((d) => d.isEnabled && d.isStale).length);
+
+  search = signal('');
+  sort = signal<SortState | null>({ key: 'label', direction: 'asc' });
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+
+  filteredDevices = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.devices();
+    return this.devices().filter((d) => {
+      const haystack = `${d.label} ${this.providerLabel(d.provider)} ${this.branchName(d.branchId)}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  });
+
+  sortedDevices = computed(() => {
+    const state = this.sort();
+    const list = [...this.filteredDevices()];
+    if (!state) return list;
+
+    const direction = state.direction === 'asc' ? 1 : -1;
+    return list.sort((a, b) => {
+      const left = this.sortValue(a, state.key);
+      const right = this.sortValue(b, state.key);
+      if (left < right) return -1 * direction;
+      if (left > right) return 1 * direction;
+      return 0;
+    });
+  });
+
+  pagedDevices = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedDevices().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    effect(() => {
+      this.filteredDevices();
+      this.page.set(1);
+    });
+  }
+
+  private sortValue(device: BiometricDevice, key: string): string | number {
+    switch (key) {
+      case 'label':
+        return device.label.toLowerCase();
+      case 'branch':
+        return this.branchName(device.branchId).toLowerCase();
+      case 'syncMode':
+        return device.syncMode;
+      case 'status':
+        return this.statusLabel(device);
+      case 'lastSynced':
+        return device.lastSyncedAt ?? '';
+      case 'punches':
+        return device.punchCountToday;
+      default:
+        return '';
+    }
+  }
+
+  onSort(state: SortState): void {
+    this.sort.set(state);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

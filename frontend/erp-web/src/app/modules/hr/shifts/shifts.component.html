@@ -19,21 +19,21 @@
         <app-button routerLink="/hr/shifts/new">Add shift</app-button>
       </app-empty-state>
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium">Start</th>
-            <th class="px-5 py-3 font-medium">End</th>
-            <th class="px-5 py-3 font-medium">Grace (min)</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Name</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Grace (min)</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (shift of shifts(); track shift.id) {
-            <tr class="border-b border-border last:border-0">
+            <tr>
               @if (editingId() === shift.id) {
-                <td class="px-5 py-2.5" colspan="5">
+                <td colspan="5">
                   <div class="flex flex-wrap items-end gap-2">
                     <div class="min-w-[10rem] flex-1">
                       <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
@@ -58,7 +58,7 @@
                   </div>
                 </td>
               } @else {
-                <td class="px-5 py-3 font-medium text-fg">
+                <td class="font-medium text-fg">
                   <span class="flex items-center gap-2.5">
                     <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="clock" [size]="3.5" />
@@ -66,10 +66,10 @@
                     {{ shift.name }}
                   </span>
                 </td>
-                <td class="px-5 py-3 text-fg-muted">{{ shift.startTime.slice(0, 5) }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ shift.endTime.slice(0, 5) }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ shift.graceMinutes }}</td>
-                <td class="px-5 py-3 text-right">
+                <td class="text-fg-muted">{{ shift.startTime.slice(0, 5) }}</td>
+                <td class="text-fg-muted">{{ shift.endTime.slice(0, 5) }}</td>
+                <td class="text-fg-muted">{{ shift.graceMinutes }}</td>
+                <td class="text-right">
                   <button
                     type="button"
                     (click)="startEdit(shift)"
