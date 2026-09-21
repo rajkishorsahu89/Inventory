@@ -5,6 +5,10 @@
     [badge]="plans().length > 0 ? plans().length + ' total' : ''"
     badgeTone="neutral"
   >
+    <app-button variant="secondary" routerLink="/payroll/insurance-plans/enrollments">
+      <app-icon name="users" [size]="3.5" />
+      View enrollments
+    </app-button>
     <app-button routerLink="/payroll/insurance-plans/new">
       <app-icon name="plus" [size]="3.5" />
       Add plan

@@ -295,6 +295,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/payroll/benefits/esi-profile-form.component').then((m) => m.EsiProfileFormComponent),
       },
       {
+        path: 'payroll/insurance-plans/enrollments',
+        loadComponent: () =>
+          import('./modules/payroll/benefits/insurance-enrollments.component').then((m) => m.InsuranceEnrollmentsComponent),
+      },
+      {
         path: 'payroll/insurance-plans',
         loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
       },
