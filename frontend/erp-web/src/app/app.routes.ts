@@ -402,6 +402,10 @@ export const routes: Routes = [
           import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
       },
       {
+        path: 'crm/dashboard',
+        loadComponent: () => import('./modules/crm/dashboard/crm-dashboard.component').then((m) => m.CrmDashboardComponent),
+      },
+      {
         path: 'crm/leads',
         loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
       },

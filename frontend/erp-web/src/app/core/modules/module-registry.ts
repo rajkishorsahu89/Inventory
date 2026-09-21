@@ -97,8 +97,9 @@ export const MODULES: ModuleDef[] = [
     title: 'CRM',
     icon: 'trending-up',
     tone: 'warning',
-    homeRoute: '/crm/leads',
+    homeRoute: '/crm/dashboard',
     navItems: [
+      { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads' },
       { routerLink: '/crm/contacts', icon: 'users', label: 'Contacts' },
       { routerLink: '/crm/opportunities', icon: 'banknote', label: 'Opportunities' },

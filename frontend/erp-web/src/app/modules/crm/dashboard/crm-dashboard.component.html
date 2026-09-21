@@ -1,0 +1,134 @@
+<div class="max-w-6xl">
+  <app-page-header title="CRM Dashboard" subtitle="Your pipeline at a glance.">
+    <app-button routerLink="/crm/leads/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add lead
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    </div>
+  } @else {
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a routerLink="/crm/opportunities">
+        <app-stat-card
+          label="Open pipeline value"
+          [value]="(totalPipelineValue() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          hint="{{ totalOpenDeals() }} open deal{{ totalOpenDeals() === 1 ? '' : 's' }}"
+          icon="banknote"
+          tone="primary"
+        />
+      </a>
+      <a routerLink="/crm/leads">
+        <app-stat-card label="New leads" [value]="newLeads().length" hint="not yet contacted" icon="clipboard-list" tone="warning" />
+      </a>
+      <a routerLink="/crm/contacts">
+        <app-stat-card label="Active contacts" [value]="activeContacts().length" hint="of {{ contacts().length }} total" icon="users" tone="success" />
+      </a>
+      <a routerLink="/crm/opportunities">
+        <app-stat-card label="Closing soon" [value]="closingSoon().length" hint="within 7 days" icon="clock" tone="accent" />
+      </a>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      <div class="space-y-5 lg:col-span-2">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
+
+            @if (newLeads().length === 0 && closingSoon().length === 0) {
+              <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
+            } @else {
+              <div class="space-y-2">
+                @if (newLeads().length > 0) {
+                  <a routerLink="/crm/leads" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                        <app-icon name="clipboard-list" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ newLeads().length }} new lead{{ newLeads().length === 1 ? '' : 's' }}</p>
+                        <p class="text-xs text-fg-muted">Waiting on first contact</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (closingSoon().length > 0) {
+                  <a routerLink="/crm/opportunities" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                        <app-icon name="clock" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ closingSoon().length }} deal{{ closingSoon().length === 1 ? '' : 's' }} closing within 7 days</p>
+                        <p class="text-xs text-fg-muted">Expected close date approaching</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Quick links</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <a routerLink="/crm/leads" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="clipboard-list" [size]="4" class="text-fg-muted" />
+                Leads
+              </a>
+              <a routerLink="/crm/contacts" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="users" [size]="4" class="text-fg-muted" />
+                Contacts
+              </a>
+              <a routerLink="/crm/opportunities" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="banknote" [size]="4" class="text-fg-muted" />
+                Opportunities
+              </a>
+              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+                <app-icon name="trending-up" [size]="4" class="text-fg-muted" />
+                Reports
+              </a>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <div class="space-y-5">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Top open deals</h2>
+            @if (topOpenDeals().length === 0) {
+              <app-empty-state icon="banknote" title="No open deals" description="Open opportunities will show up here." />
+            } @else {
+              <div class="space-y-3">
+                @for (opportunity of topOpenDeals(); track opportunity.id) {
+                  <a [routerLink]="['/crm/opportunities', opportunity.id]" class="block hover:opacity-80">
+                    <div class="flex items-center justify-between">
+                      <p class="truncate text-sm font-medium text-fg">{{ opportunity.title }}</p>
+                      <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
+                    </div>
+                    <p class="mt-0.5 truncate text-xs text-fg-muted">{{ contactName(opportunity.contactId) }}</p>
+                    <p class="mt-1 text-sm font-semibold text-fg">{{ opportunity.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+    </div>
+  }
+</div>
