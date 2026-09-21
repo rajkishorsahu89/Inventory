@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ERP.Platform.Persistence;
+using ERP.Platform.Sessions;
 using ERP.Platform.Staff;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -23,7 +24,9 @@ public static class AdminAuthEndpoint
         app.MapPost("/api/admin/auth/login", async (
             IConfiguration configuration,
             IPlatformStaffUserService staffUserService,
+            IPlatformStaffSessionService sessionService,
             PlatformDbContext db,
+            HttpContext httpContext,
             AdminLoginRequest request,
             CancellationToken cancellationToken) =>
         {
@@ -44,12 +47,19 @@ public static class AdminAuthEndpoint
             user.RecordSuccessfulLogin();
             await db.SaveChangesAsync(cancellationToken);
 
+            var session = await sessionService.Create(
+                user.Id,
+                httpContext.Request.Headers.UserAgent.ToString(),
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken);
+
             var claims = new[]
             {
                 new Claim("platform_staff", "true"),
                 new Claim("staff_role", user.Role.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Email, user.Email)
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim("sid", session.Id.ToString())
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");

@@ -40,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
+        services.AddScoped<IPlatformStaffSessionService, PlatformStaffSessionService>();
         services.AddScoped<ICommunicationService, CommunicationService>();
         services.AddScoped<IEmailAccountService, EmailAccountService>();
         services.AddScoped<IEmailTemplateService, EmailTemplateService>();

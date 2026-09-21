@@ -498,6 +498,42 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("Organisations", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Sessions.PlatformStaffSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeviceLabel")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StaffUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StaffUserId", "LastSeenAt");
+
+                    b.ToTable("PlatformStaffSessions", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Sessions.UserSession", b =>
                 {
                     b.Property<Guid>("Id")

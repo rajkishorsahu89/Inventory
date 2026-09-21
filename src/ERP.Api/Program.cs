@@ -103,6 +103,27 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(adminJwt["SigningKey"]!)),
             ValidateLifetime = true
         };
+
+        // Same live-session check as the default scheme above (see its Events
+        // comment) — staff act cross-tenant, so instant revocation matters at
+        // least as much here as it does for a customer-org user.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sessionId = context.Principal?.FindFirst("sid")?.Value;
+                if (!Guid.TryParse(sessionId, out var sid))
+                {
+                    context.Fail("Missing session.");
+                    return;
+                }
+
+                var sessionService = context.HttpContext.RequestServices.GetRequiredService<ERP.Platform.Sessions.IPlatformStaffSessionService>();
+                var active = await sessionService.TouchIfActive(sid, context.HttpContext.RequestAborted);
+                if (!active)
+                    context.Fail("Session has been revoked.");
+            }
+        };
     })
     // Third scheme, same reasoning as AdminAuth: a candidate's magic-link token
     // (§ careers portal) is issued under its own signing key/audience, so it

@@ -58,6 +58,8 @@ public static class DevTokenEndpoint
         app.MapPost("/api/dev/platform-staff", async (
             IConfiguration configuration,
             IPlatformStaffUserService staffUserService,
+            IPlatformStaffSessionService sessionService,
+            HttpContext httpContext,
             DevPlatformStaffRequest request,
             CancellationToken cancellationToken) =>
         {
@@ -77,12 +79,19 @@ public static class DevTokenEndpoint
                 return Results.Json(new { error = "A staff user with this email already exists with a different password." }, statusCode: StatusCodes.Status409Conflict);
             }
 
+            var session = await sessionService.Create(
+                existing!.Id,
+                httpContext.Request.Headers.UserAgent.ToString(),
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                cancellationToken);
+
             var claims = new[]
             {
                 new Claim("platform_staff", "true"),
-                new Claim("staff_role", existing!.Role.ToString()),
+                new Claim("staff_role", existing.Role.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, existing.Id.ToString()),
-                new Claim(ClaimTypes.Email, existing.Email)
+                new Claim(ClaimTypes.Email, existing.Email),
+                new Claim("sid", session.Id.ToString())
             };
 
             var token = JwtTokenIssuer.Issue(configuration, claims, "AdminJwt");

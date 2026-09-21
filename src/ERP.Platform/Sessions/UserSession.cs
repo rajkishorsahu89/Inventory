@@ -1,12 +1,13 @@
 namespace ERP.Platform.Sessions;
 
-// A row per issued access token for the default (customer-org) JWT scheme —
-// AdminAuth and CandidateAuth deliberately stay out of scope (see Program.cs's
-// three-scheme comment; those are separate, smaller-blast-radius audiences and
-// "view/revoke my sessions" is an end-user self-service concept). The token
-// carries this row's Id as a "sid" claim (see JwtTokenIssuer callers), and the
-// default scheme's OnTokenValidated event checks it on every request — the same
-// "instant revocation needs a live DB check" tradeoff DeviceTokenAuthenticationHandler
+// A row per issued access token for the default (customer-org) JWT scheme.
+// AdminAuth now has its own equivalent, PlatformStaffSession (see that type's
+// comment for why "AdminAuth doesn't need this" turned out to be backwards);
+// CandidateAuth remains untracked — a candidate can only ever see their own
+// application, a genuinely smaller blast radius. The token carries this row's Id
+// as a "sid" claim (see JwtTokenIssuer callers), and the default scheme's
+// OnTokenValidated event checks it on every request — the same "instant
+// revocation needs a live DB check" tradeoff DeviceTokenAuthenticationHandler
 // already makes for biometric devices, just applied here instead of a JWT's usual
 // fully-stateless validation.
 public class UserSession
