@@ -29,6 +29,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ContactId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -57,6 +60,8 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("ContactId", "OccurredAt");
 
                     b.HasIndex("LeadId", "OccurredAt");
 

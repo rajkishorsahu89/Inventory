@@ -19,4 +19,12 @@ public class ContactReadService : IContactReadService
             .Select(c => new ContactDto(
                 c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive))
             .ToListAsync(cancellationToken);
+
+    public Task<ContactDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.Contacts
+            .AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => new ContactDto(
+                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive))
+            .SingleOrDefaultAsync(cancellationToken);
 }

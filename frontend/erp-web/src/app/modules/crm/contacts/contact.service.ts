@@ -23,6 +23,23 @@ export interface CreateContactRequest {
   companyName: string;
 }
 
+export interface ContactActivity {
+  id: string;
+  opportunityId: string | null;
+  leadId: string | null;
+  contactId: string | null;
+  type: string;
+  notes: string;
+  occurredAt: string;
+  createdAt: string;
+}
+
+export interface LogContactActivityRequest {
+  type: string;
+  notes: string;
+  occurredAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContactService {
   private readonly http = inject(HttpClient);
@@ -30,6 +47,18 @@ export class ContactService {
 
   getAll(): Promise<Contact[]> {
     return firstValueFrom(this.http.get<Contact[]>(this.baseUrl));
+  }
+
+  getById(id: string): Promise<Contact> {
+    return firstValueFrom(this.http.get<Contact>(`${this.baseUrl}/${id}`));
+  }
+
+  getActivities(id: string): Promise<ContactActivity[]> {
+    return firstValueFrom(this.http.get<ContactActivity[]>(`${this.baseUrl}/${id}/activities`));
+  }
+
+  logActivity(id: string, request: LogContactActivityRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
   }
 
   create(request: CreateContactRequest): Promise<string> {

@@ -54,12 +54,12 @@
           @for (contact of pagedContacts(); track contact.id) {
             <tr>
               <td>
-                <div class="flex items-center gap-2.5">
+                <a [routerLink]="['/crm/contacts', contact.id]" class="flex items-center gap-2.5 hover:underline">
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
                     {{ contact.firstName[0] }}{{ contact.lastName[0] }}
                   </span>
                   <span class="font-medium text-fg">{{ contact.firstName }} {{ contact.lastName }}</span>
-                </div>
+                </a>
               </td>
               <td class="text-fg-muted">{{ contact.companyName }}</td>
               <td class="text-fg-muted">{{ contact.email }}</td>

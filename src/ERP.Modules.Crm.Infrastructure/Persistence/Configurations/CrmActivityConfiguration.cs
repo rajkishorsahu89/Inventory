@@ -16,5 +16,6 @@ public class CrmActivityConfiguration : IEntityTypeConfiguration<CrmActivity>
         builder.HasIndex(a => a.TenantId);
         builder.HasIndex(a => new { a.OpportunityId, a.OccurredAt });
         builder.HasIndex(a => new { a.LeadId, a.OccurredAt });
+        builder.HasIndex(a => new { a.ContactId, a.OccurredAt });
     }
 }

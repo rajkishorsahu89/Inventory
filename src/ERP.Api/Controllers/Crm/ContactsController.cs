@@ -1,8 +1,13 @@
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForContact;
+using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.Activities.LogActivityForContact;
 using ERP.Modules.Crm.Application.Contacts.ActivateContact;
 using ERP.Modules.Crm.Application.Contacts.CreateContact;
 using ERP.Modules.Crm.Application.Contacts.DeactivateContact;
+using ERP.Modules.Crm.Application.Contacts.GetContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Contacts.UpdateContact;
+using ERP.Modules.Crm.Domain.Activities;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +32,26 @@ public class ContactsController : ControllerBase
     [RequirePermission("Contact.View")]
     public async Task<ActionResult<IReadOnlyList<ContactDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetContactsQuery(), cancellationToken));
+
+    [HttpGet("{id:guid}")]
+    [RequirePermission("Contact.View")]
+    public async Task<ActionResult<ContactDto>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var contact = await _mediator.Send(new GetContactQuery(id), cancellationToken);
+        return contact is null ? NotFound() : Ok(contact);
+    }
+
+    [HttpGet("{id:guid}/activities")]
+    [RequirePermission("Contact.View")]
+    public async Task<ActionResult<IReadOnlyList<ActivityDto>>> GetActivities(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetActivitiesForContactQuery(id), cancellationToken));
+
+    // Same reused-permission reasoning as Update/Deactivate below (no separate
+    // Contact.Manage code).
+    [HttpPost("{id:guid}/activities")]
+    [RequirePermission("Contact.Create")]
+    public async Task<ActionResult<Guid>> LogActivity(Guid id, LogContactActivityRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new LogActivityForContactCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
 
     [HttpPost]
     [RequirePermission("Contact.Create")]
@@ -64,3 +89,5 @@ public class ContactsController : ControllerBase
 }
 
 public record UpdateContactRequest(string FirstName, string LastName, string Email, string? Phone, string CompanyName);
+
+public record LogContactActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);

@@ -435,6 +435,11 @@ export const routes: Routes = [
           import('./modules/crm/contacts/contact-edit-form.component').then((m) => m.ContactEditFormComponent),
       },
       {
+        path: 'crm/contacts/:id',
+        loadComponent: () =>
+          import('./modules/crm/contacts/contact-detail.component').then((m) => m.ContactDetailComponent),
+      },
+      {
         path: 'crm/opportunities',
         loadComponent: () => import('./modules/crm/opportunities/opportunities.component').then((m) => m.OpportunitiesComponent),
       },
