@@ -10,6 +10,9 @@ using ERP.Modules.Crm.Application.Leads.QualifyLead;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Leads;
+using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -24,10 +27,17 @@ namespace ERP.Api.Controllers.Crm;
 public class LeadsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public LeadsController(IMediator mediator)
+    public LeadsController(
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpGet]
@@ -73,6 +83,8 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> Qualify(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new QualifyLeadCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "lead.qualified", $"Qualified lead {id}.", cancellationToken);
         return NoContent();
     }
 
@@ -81,14 +93,22 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> Disqualify(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DisqualifyLeadCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "lead.disqualified", $"Disqualified lead {id}.", cancellationToken);
         return NoContent();
     }
 
     [HttpPost("{id:guid}/convert")]
     [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ConvertLeadResult>> Convert(Guid id, ConvertLeadRequest request, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(
-            new ConvertLeadCommand(id, request.OpportunityTitle, request.EstimatedValue, request.ExpectedCloseDate), cancellationToken));
+    {
+        var result = await _mediator.Send(
+            new ConvertLeadCommand(id, request.OpportunityTitle, request.EstimatedValue, request.ExpectedCloseDate), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "lead.converted",
+            $"Converted lead {id} into contact {result.ContactId} and opportunity {result.OpportunityId}.", cancellationToken);
+        return Ok(result);
+    }
 }
 
 public record ConvertLeadRequest(string OpportunityTitle, decimal EstimatedValue, DateOnly? ExpectedCloseDate);

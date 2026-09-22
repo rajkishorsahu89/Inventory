@@ -9,6 +9,9 @@ using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityLost;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityWon;
 using ERP.Modules.Crm.Application.Opportunities.UpdateOpportunity;
 using ERP.Modules.Crm.Domain.Activities;
+using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -23,10 +26,17 @@ namespace ERP.Api.Controllers.Crm;
 public class OpportunitiesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public OpportunitiesController(IMediator mediator)
+    public OpportunitiesController(
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpGet]
@@ -83,6 +93,8 @@ public class OpportunitiesController : ControllerBase
     public async Task<IActionResult> MarkWon(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new MarkOpportunityWonCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "opportunity.won", $"Marked opportunity {id} as won.", cancellationToken);
         return NoContent();
     }
 
@@ -91,6 +103,8 @@ public class OpportunitiesController : ControllerBase
     public async Task<IActionResult> MarkLost(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new MarkOpportunityLostCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "opportunity.lost", $"Marked opportunity {id} as lost.", cancellationToken);
         return NoContent();
     }
 }

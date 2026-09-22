@@ -8,6 +8,9 @@ using ERP.Modules.Crm.Application.Contacts.GetContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Contacts.UpdateContact;
 using ERP.Modules.Crm.Domain.Activities;
+using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -22,10 +25,17 @@ namespace ERP.Api.Controllers.Crm;
 public class ContactsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantActivityLogger _activityLogger;
 
-    public ContactsController(IMediator mediator)
+    public ContactsController(
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
+        _activityLogger = activityLogger;
     }
 
     [HttpGet]
@@ -76,6 +86,8 @@ public class ContactsController : ControllerBase
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeactivateContactCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "contact.deactivated", $"Deactivated contact {id}.", cancellationToken);
         return NoContent();
     }
 
@@ -84,6 +96,8 @@ public class ContactsController : ControllerBase
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ActivateContactCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "contact.activated", $"Activated contact {id}.", cancellationToken);
         return NoContent();
     }
 }
