@@ -109,4 +109,43 @@ public class OpportunityTests
 
         Assert.Throws<DomainException>(() => opportunity.Update("Deal", -1m, null));
     }
+
+    [Fact]
+    public void Create_WithNoOwner_LeavesOwnerIdNull()
+    {
+        var opportunity = CreateOpportunity();
+
+        Assert.Null(opportunity.OwnerId);
+    }
+
+    [Fact]
+    public void Create_WithOwner_SetsOwnerId()
+    {
+        var ownerId = Guid.NewGuid();
+
+        var opportunity = Opportunity.Create(Guid.NewGuid(), Guid.NewGuid(), "Deal", 1000m, null, ownerId);
+
+        Assert.Equal(ownerId, opportunity.OwnerId);
+    }
+
+    [Fact]
+    public void Reassign_ChangesOwnerId()
+    {
+        var opportunity = CreateOpportunity();
+        var newOwnerId = Guid.NewGuid();
+
+        opportunity.Reassign(newOwnerId);
+
+        Assert.Equal(newOwnerId, opportunity.OwnerId);
+    }
+
+    [Fact]
+    public void Reassign_WithNull_UnassignsTheOpportunity()
+    {
+        var opportunity = Opportunity.Create(Guid.NewGuid(), Guid.NewGuid(), "Deal", 1000m, null, Guid.NewGuid());
+
+        opportunity.Reassign(null);
+
+        Assert.Null(opportunity.OwnerId);
+    }
 }

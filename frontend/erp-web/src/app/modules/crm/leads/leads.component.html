@@ -10,7 +10,12 @@
     searchPlaceholder="Search by name, company, email, source…"
     [(searchValue)]="search"
     [resultCount]="loading() ? null : filteredLeads().length"
-  />
+  >
+    <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+      <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
+      My leads only
+    </label>
+  </app-table-toolbar>
 
   <app-card>
     @if (loading()) {
@@ -30,6 +35,7 @@
             <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
             <th appSortableTh="source" [currentSort]="sort()" (sortChange)="onSort($event)">Source</th>
             <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th>Owner</th>
             <th></th>
           </tr>
         </thead>
@@ -44,6 +50,19 @@
               <td class="text-fg-muted">{{ lead.source }}</td>
               <td>
                 <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
+              </td>
+              <td class="text-fg-muted">
+                <select
+                  [ngModel]="lead.ownerId ?? ''"
+                  (ngModelChange)="reassign(lead, $event)"
+                  [disabled]="reassigningId() === lead.id"
+                  [attr.aria-label]="'Owner for ' + lead.firstName + ' ' + lead.lastName"
+                  class="rounded-lg border border-transparent bg-transparent py-1 text-xs text-fg-muted outline-none hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
+                >
+                  @for (option of ownerOptions(); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
               </td>
               <td class="text-right">
                 <div class="flex items-center justify-end gap-2">

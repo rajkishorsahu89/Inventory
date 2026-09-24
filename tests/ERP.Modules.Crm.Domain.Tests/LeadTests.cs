@@ -99,4 +99,56 @@ public class LeadTests
 
         Assert.Throws<DomainException>(() => lead.Update("Grace", "Hopper", "Co", "grace@example.com", null, LeadSource.Referral));
     }
+
+    [Fact]
+    public void Create_WithNoOwner_LeavesOwnerIdNull()
+    {
+        var lead = CreateLead();
+
+        Assert.Null(lead.OwnerId);
+    }
+
+    [Fact]
+    public void Create_WithOwner_SetsOwnerId()
+    {
+        var ownerId = Guid.NewGuid();
+
+        var lead = Lead.Create(Guid.NewGuid(), "Ada", "Lovelace", "Co", "ada@example.com", null, LeadSource.Website, ownerId);
+
+        Assert.Equal(ownerId, lead.OwnerId);
+    }
+
+    [Fact]
+    public void Reassign_ChangesOwnerId()
+    {
+        var lead = CreateLead();
+        var newOwnerId = Guid.NewGuid();
+
+        lead.Reassign(newOwnerId);
+
+        Assert.Equal(newOwnerId, lead.OwnerId);
+    }
+
+    [Fact]
+    public void Reassign_WithNull_UnassignsTheLead()
+    {
+        var lead = Lead.Create(Guid.NewGuid(), "Ada", "Lovelace", "Co", "ada@example.com", null, LeadSource.Website, Guid.NewGuid());
+
+        lead.Reassign(null);
+
+        Assert.Null(lead.OwnerId);
+    }
+
+    [Fact]
+    public void Reassign_AfterConverted_StillAllowed()
+    {
+        var lead = CreateLead();
+        lead.Qualify();
+        lead.MarkConverted();
+        var newOwnerId = Guid.NewGuid();
+
+        lead.Reassign(newOwnerId);
+
+        Assert.Equal(newOwnerId, lead.OwnerId);
+    }
 }

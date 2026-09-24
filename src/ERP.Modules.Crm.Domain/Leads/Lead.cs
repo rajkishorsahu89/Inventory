@@ -17,13 +17,23 @@ public class Lead : Entity
     public LeadStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Null means unassigned — a real, useful state for a lead nobody has claimed
+    // yet (e.g. one that came in before this field existed, or one deliberately
+    // left in a shared pool), not an error condition. Set to the creator by
+    // default (see CreateLeadCommandHandler) but reassignable at any time via
+    // Reassign, independent of Status — who owns a lead and how far along it is
+    // are orthogonal, unlike Update which the class comment already blocks once
+    // Converted.
+    public Guid? OwnerId { get; private set; }
+
     private Lead()
     {
         // EF Core
     }
 
     public static Lead Create(
-        Guid tenantId, string firstName, string lastName, string company, string email, string? phone, LeadSource source)
+        Guid tenantId, string firstName, string lastName, string company, string email, string? phone, LeadSource source,
+        Guid? ownerId = null)
     {
         if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
             throw new DomainException("First and last name are required.");
@@ -41,9 +51,12 @@ public class Lead : Entity
             Phone = phone,
             Source = source,
             Status = LeadStatus.New,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            OwnerId = ownerId
         };
     }
+
+    public void Reassign(Guid? newOwnerId) => OwnerId = newOwnerId;
 
     // Core contact details only — Status stays under MarkContacted/Qualify/
     // Disqualify/MarkConverted, not editable directly here. Blocked once

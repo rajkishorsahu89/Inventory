@@ -11,7 +11,9 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Lead, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -35,21 +37,34 @@ const PAGE_SIZE = 20;
 })
 export class LeadsComponent implements OnInit {
   private readonly leadService = inject(LeadService);
+  private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   leads = signal<Lead[]>([]);
+  users = signal<OrgUser[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  reassigningId = signal<string | null>(null);
 
   search = signal('');
+  mineOnly = signal(false);
   sort = signal<SortState | null>({ key: 'name', direction: 'asc' });
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
 
+  readonly ownerOptions = computed(() => [
+    { value: '', label: 'Unassigned' },
+    ...this.users().map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
+  ]);
+
   filteredLeads = computed(() => {
     const term = this.search().trim().toLowerCase();
-    if (!term) return this.leads();
+    const mine = this.mineOnly();
+    const myUserId = this.auth.userId();
     return this.leads().filter((l) => {
+      if (mine && l.ownerId !== myUserId) return false;
+      if (!term) return true;
       const haystack = `${l.firstName} ${l.lastName} ${l.company} ${l.email} ${l.source}`.toLowerCase();
       return haystack.includes(term);
     });
@@ -110,9 +125,30 @@ export class LeadsComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      this.leads.set(await this.leadService.getAll());
+      const [leads, users] = await Promise.all([this.leadService.getAll(), this.usersService.getAll().catch(() => [] as OrgUser[])]);
+      this.leads.set(leads);
+      this.users.set(users);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  ownerName(lead: Lead): string {
+    if (!lead.ownerId) return 'Unassigned';
+    const user = this.users().find((u) => u.id === lead.ownerId);
+    return user ? `${user.firstName} ${user.lastName}` : 'Unassigned';
+  }
+
+  async reassign(lead: Lead, newOwnerId: string): Promise<void> {
+    this.reassigningId.set(lead.id);
+    try {
+      await this.leadService.reassign(lead.id, newOwnerId || null);
+      this.leads.update((list) => list.map((l) => (l.id === lead.id ? { ...l, ownerId: newOwnerId || null } : l)));
+      this.toast.success(`Reassigned ${lead.firstName} ${lead.lastName}.`);
+    } catch {
+      this.toast.error('Could not reassign this lead.');
+    } finally {
+      this.reassigningId.set(null);
     }
   }
 

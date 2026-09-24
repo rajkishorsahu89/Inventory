@@ -10,6 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { Activity, Opportunity, OpportunityService } from './opportunity.service';
 
@@ -46,6 +47,7 @@ export class OpportunityDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly opportunityService = inject(OpportunityService);
   private readonly contactService = inject(ContactService);
+  private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
@@ -55,6 +57,10 @@ export class OpportunityDetailComponent implements OnInit {
   opportunity = signal<Opportunity | null>(null);
   contacts = signal<Contact[]>([]);
   activities = signal<Activity[]>([]);
+  users = signal<OrgUser[]>([]);
+  reassigning = signal(false);
+
+  readonly ownerOptions = signal<SelectOption[]>([{ value: '', label: 'Unassigned' }]);
 
   form = { type: 'Call', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
@@ -66,14 +72,20 @@ export class OpportunityDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [opportunity, contacts, activities] = await Promise.all([
+      const [opportunity, contacts, activities, users] = await Promise.all([
         this.opportunityService.getById(this.id),
         this.contactService.getAll(),
         this.opportunityService.getActivities(this.id),
+        this.usersService.getAll().catch(() => [] as OrgUser[]),
       ]);
       this.opportunity.set(opportunity);
       this.contacts.set(contacts);
       this.activities.set(activities);
+      this.users.set(users);
+      this.ownerOptions.set([
+        { value: '', label: 'Unassigned' },
+        ...users.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
+      ]);
     } finally {
       this.loading.set(false);
     }
@@ -86,6 +98,22 @@ export class OpportunityDetailComponent implements OnInit {
 
   stageTone(stage: string): BadgeTone {
     return STAGE_TONES[stage] ?? 'neutral';
+  }
+
+  async reassign(newOwnerId: string): Promise<void> {
+    const opportunity = this.opportunity();
+    if (!opportunity) return;
+
+    this.reassigning.set(true);
+    try {
+      await this.opportunityService.reassign(opportunity.id, newOwnerId || null);
+      this.opportunity.set({ ...opportunity, ownerId: newOwnerId || null });
+      this.toast.success('Owner updated.');
+    } catch {
+      this.toast.error('Could not reassign this opportunity.');
+    } finally {
+      this.reassigning.set(false);
+    }
   }
 
   async logActivity(): Promise<void> {

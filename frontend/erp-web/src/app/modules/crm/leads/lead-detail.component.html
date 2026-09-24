@@ -40,6 +40,16 @@
           <p class="text-xs text-fg-muted">Created</p>
           <p class="mt-0.5 text-sm text-fg">{{ lead.createdAt | date }}</p>
         </div>
+        <div>
+          <p class="text-xs text-fg-muted">Owner</p>
+          <app-select
+            class="mt-0.5 block max-w-[12rem]"
+            [options]="ownerOptions()"
+            [ngModel]="lead.ownerId ?? ''"
+            (ngModelChange)="reassign($event)"
+            name="owner"
+          />
+        </div>
       </div>
     </app-card>
 

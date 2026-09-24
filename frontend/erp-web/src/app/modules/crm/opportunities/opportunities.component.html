@@ -5,6 +5,10 @@
       <p class="mt-1 text-sm text-fg-muted">Deals in progress against a contact.</p>
     </div>
     <div class="flex items-center gap-3">
+      <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+        <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
+        My opportunities only
+      </label>
       <div class="inline-flex rounded-lg border border-border p-0.5">
         <button
           type="button"
@@ -42,6 +46,10 @@
         <app-button routerLink="/crm/opportunities/new">Add opportunity</app-button>
       </app-empty-state>
     </app-card>
+  } @else if (visibleOpportunities().length === 0) {
+    <app-card>
+      <app-empty-state icon="banknote" title="No opportunities assigned to you" description="Turn off &quot;My opportunities only&quot; to see the full pipeline." />
+    </app-card>
   } @else if (viewMode() === 'board') {
     <div class="flex gap-4 overflow-x-auto pb-2">
       @for (column of columns(); track column.stage) {
@@ -74,6 +82,7 @@
                     <span class="text-fg-subtle">{{ opportunity.expectedCloseDate | date: 'MMM d' }}</span>
                   }
                 </div>
+                <p class="mt-1.5 text-xs text-fg-subtle">{{ ownerName(opportunity) }}</p>
               </div>
             }
             @if (column.items.length === 0) {
@@ -93,11 +102,12 @@
             <th class="px-5 py-3 font-medium">Value</th>
             <th class="px-5 py-3 font-medium">Expected close</th>
             <th class="px-5 py-3 font-medium">Stage</th>
+            <th class="px-5 py-3 font-medium">Owner</th>
             <th class="px-5 py-3 font-medium"></th>
           </tr>
         </thead>
         <tbody>
-          @for (opportunity of opportunities(); track opportunity.id) {
+          @for (opportunity of visibleOpportunities(); track opportunity.id) {
             <tr class="border-b border-border last:border-0">
               <td class="px-5 py-3 font-medium text-fg">
                 <a [routerLink]="['/crm/opportunities', opportunity.id]" class="hover:underline">{{ opportunity.title }}</a>
@@ -107,6 +117,19 @@
               <td class="px-5 py-3 text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>
               <td class="px-5 py-3">
                 <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
+              </td>
+              <td class="px-5 py-3 text-fg-muted">
+                <select
+                  [ngModel]="opportunity.ownerId ?? ''"
+                  (ngModelChange)="reassign(opportunity, $event)"
+                  [disabled]="reassigningId() === opportunity.id"
+                  [attr.aria-label]="'Owner for ' + opportunity.title"
+                  class="rounded-lg border border-transparent bg-transparent py-1 text-xs text-fg-muted outline-none hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
+                >
+                  @for (option of ownerOptions(); track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
               </td>
               <td class="px-5 py-3 text-right">
                 <div class="flex items-center justify-end gap-2">

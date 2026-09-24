@@ -24,7 +24,7 @@ public class OpportunityReadService : IOpportunityReadService
             .AsNoTracking()
             .OrderByDescending(o => o.CreatedAt)
             .Select(o => new OpportunityDto(
-                o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt))
+                o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt, o.OwnerId))
             .ToListAsync(cancellationToken);
 
     public Task<OpportunityDto?> GetById(Guid id, CancellationToken cancellationToken)
@@ -32,7 +32,7 @@ public class OpportunityReadService : IOpportunityReadService
             .AsNoTracking()
             .Where(o => o.Id == id)
             .Select(o => new OpportunityDto(
-                o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt))
+                o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt, o.OwnerId))
             .SingleOrDefaultAsync(cancellationToken);
 
     // Grouped into an anonymous type first, then mapped to the DTO — EF Core can't

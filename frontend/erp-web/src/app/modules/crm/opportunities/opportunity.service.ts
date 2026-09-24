@@ -11,6 +11,7 @@ export interface Opportunity {
   stage: string;
   expectedCloseDate: string | null;
   createdAt: string;
+  ownerId: string | null;
 }
 
 export interface CreateOpportunityRequest {
@@ -90,5 +91,9 @@ export class OpportunityService {
 
   markLost(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/mark-lost`, {}));
+  }
+
+  reassign(id: string, newOwnerId: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/owner`, { newOwnerId }));
   }
 }

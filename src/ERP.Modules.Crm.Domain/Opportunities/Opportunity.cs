@@ -20,13 +20,17 @@ public class Opportunity : Entity
     public DateOnly? ExpectedCloseDate { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Same "null means unassigned, reassignable independent of Stage" shape as
+    // Lead.OwnerId — see that property's comment.
+    public Guid? OwnerId { get; private set; }
+
     private Opportunity()
     {
         // EF Core
     }
 
     public static Opportunity Create(
-        Guid tenantId, Guid contactId, string title, decimal estimatedValue, DateOnly? expectedCloseDate)
+        Guid tenantId, Guid contactId, string title, decimal estimatedValue, DateOnly? expectedCloseDate, Guid? ownerId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Title is required.");
@@ -42,9 +46,12 @@ public class Opportunity : Entity
             EstimatedValue = estimatedValue,
             Stage = OpportunityStage.Qualification,
             ExpectedCloseDate = expectedCloseDate,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            OwnerId = ownerId
         };
     }
+
+    public void Reassign(Guid? newOwnerId) => OwnerId = newOwnerId;
 
     // Informational fields only — Stage stays under AdvanceStage/MarkWon/MarkLost,
     // not editable directly here, and there's no restriction on editing a closed

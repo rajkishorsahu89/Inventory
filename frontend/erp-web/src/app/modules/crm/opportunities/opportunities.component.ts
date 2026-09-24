@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -7,7 +8,9 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { Opportunity, OpportunityService } from './opportunity.service';
 
@@ -30,26 +33,46 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
 @Component({
   selector: 'app-opportunities',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    SkeletonComponent,
+  ],
   templateUrl: './opportunities.component.html',
 })
 export class OpportunitiesComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   private readonly contactService = inject(ContactService);
+  private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   opportunities = signal<Opportunity[]>([]);
   contacts = signal<Contact[]>([]);
+  users = signal<OrgUser[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  reassigningId = signal<string | null>(null);
+
+  mineOnly = signal(false);
 
   readonly boardStages = BOARD_STAGES;
   viewMode = signal<'board' | 'list'>('board');
   draggingId = signal<string | null>(null);
   dragOverStage = signal<string | null>(null);
 
+  readonly ownerOptions = computed(() => [
+    { value: '', label: 'Unassigned' },
+    ...this.users().map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
+  ]);
+
+  visibleOpportunities = computed(() => {
+    const mine = this.mineOnly();
+    const myUserId = this.auth.userId();
+    return this.opportunities().filter((o) => !mine || o.ownerId === myUserId);
+  });
+
   columns = computed(() => {
-    const opportunities = this.opportunities();
+    const opportunities = this.visibleOpportunities();
     return this.boardStages.map((stage) => ({
       stage,
       items: opportunities.filter((o) => o.stage === stage),
@@ -63,9 +86,14 @@ export class OpportunitiesComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [opportunities, contacts] = await Promise.all([this.opportunityService.getAll(), this.contactService.getAll()]);
+      const [opportunities, contacts, users] = await Promise.all([
+        this.opportunityService.getAll(),
+        this.contactService.getAll(),
+        this.usersService.getAll().catch(() => [] as OrgUser[]),
+      ]);
       this.opportunities.set(opportunities);
       this.contacts.set(contacts);
+      this.users.set(users);
     } finally {
       this.loading.set(false);
     }
@@ -74,6 +102,27 @@ export class OpportunitiesComponent implements OnInit {
   contactName(contactId: string): string {
     const contact = this.contacts().find((c) => c.id === contactId);
     return contact ? `${contact.firstName} ${contact.lastName}` : 'Unknown contact';
+  }
+
+  ownerName(opportunity: Opportunity): string {
+    if (!opportunity.ownerId) return 'Unassigned';
+    const user = this.users().find((u) => u.id === opportunity.ownerId);
+    return user ? `${user.firstName} ${user.lastName}` : 'Unassigned';
+  }
+
+  async reassign(opportunity: Opportunity, newOwnerId: string): Promise<void> {
+    this.reassigningId.set(opportunity.id);
+    try {
+      await this.opportunityService.reassign(opportunity.id, newOwnerId || null);
+      this.opportunities.update((list) =>
+        list.map((o) => (o.id === opportunity.id ? { ...o, ownerId: newOwnerId || null } : o)),
+      );
+      this.toast.success(`Reassigned ${opportunity.title}.`);
+    } catch {
+      this.toast.error('Could not reassign this opportunity.');
+    } finally {
+      this.reassigningId.set(null);
+    }
   }
 
   isOpen(opportunity: Opportunity): boolean {

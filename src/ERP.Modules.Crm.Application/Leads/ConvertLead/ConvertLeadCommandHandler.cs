@@ -46,8 +46,12 @@ public class ConvertLeadCommandHandler : IRequestHandler<ConvertLeadCommand, Con
             _tenantContext.TenantId, lead.FirstName, lead.LastName, lead.Email, lead.Phone, lead.Company, lead.Id);
         await _contactRepository.Add(contact, cancellationToken);
 
+        // Inherits the lead's owner — the salesperson who worked the lead keeps
+        // the deal by default, even though the "Convert" click itself might be
+        // done by someone else (e.g. a manager tidying up the pipeline).
         var opportunity = Opportunity.Create(
-            _tenantContext.TenantId, contact.Id, request.OpportunityTitle, request.EstimatedValue, request.ExpectedCloseDate);
+            _tenantContext.TenantId, contact.Id, request.OpportunityTitle, request.EstimatedValue, request.ExpectedCloseDate,
+            lead.OwnerId);
         await _opportunityRepository.Add(opportunity, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

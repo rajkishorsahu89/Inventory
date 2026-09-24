@@ -10,6 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Lead, LeadActivity, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -44,6 +45,7 @@ function toLocalDateTimeInputValue(date: Date): string {
 export class LeadDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly leadService = inject(LeadService);
+  private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
@@ -52,6 +54,10 @@ export class LeadDetailComponent implements OnInit {
   loading = signal(true);
   lead = signal<Lead | null>(null);
   activities = signal<LeadActivity[]>([]);
+  users = signal<OrgUser[]>([]);
+  reassigning = signal(false);
+
+  readonly ownerOptions = signal<SelectOption[]>([{ value: '', label: 'Unassigned' }]);
 
   form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
@@ -71,12 +77,18 @@ export class LeadDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [lead, activities] = await Promise.all([
+      const [lead, activities, users] = await Promise.all([
         this.leadService.getById(this.id),
         this.leadService.getActivities(this.id),
+        this.usersService.getAll().catch(() => [] as OrgUser[]),
       ]);
       this.lead.set(lead);
       this.activities.set(activities);
+      this.users.set(users);
+      this.ownerOptions.set([
+        { value: '', label: 'Unassigned' },
+        ...users.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
+      ]);
     } finally {
       this.loading.set(false);
     }
@@ -84,6 +96,22 @@ export class LeadDetailComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  async reassign(newOwnerId: string): Promise<void> {
+    const lead = this.lead();
+    if (!lead) return;
+
+    this.reassigning.set(true);
+    try {
+      await this.leadService.reassign(lead.id, newOwnerId || null);
+      this.lead.set({ ...lead, ownerId: newOwnerId || null });
+      this.toast.success('Owner updated.');
+    } catch {
+      this.toast.error('Could not reassign this lead.');
+    } finally {
+      this.reassigning.set(false);
+    }
   }
 
   async logActivity(): Promise<void> {

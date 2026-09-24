@@ -7,6 +7,7 @@ using ERP.Modules.Crm.Application.Opportunities.GetOpportunity;
 using ERP.Modules.Crm.Application.Opportunities.GetPipelineByStage;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityLost;
 using ERP.Modules.Crm.Application.Opportunities.MarkOpportunityWon;
+using ERP.Modules.Crm.Application.Opportunities.ReassignOpportunity;
 using ERP.Modules.Crm.Application.Opportunities.UpdateOpportunity;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.BuildingBlocks.Identity;
@@ -80,6 +81,14 @@ public class OpportunitiesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/owner")]
+    [RequirePermission("Opportunity.Manage")]
+    public async Task<IActionResult> Reassign(Guid id, ReassignOpportunityRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ReassignOpportunityCommand(id, body.NewOwnerId), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/advance-stage")]
     [RequirePermission("Opportunity.Manage")]
     public async Task<IActionResult> AdvanceStage(Guid id, CancellationToken cancellationToken)
@@ -110,5 +119,7 @@ public class OpportunitiesController : ControllerBase
 }
 
 public record UpdateOpportunityRequest(string Title, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
+
+public record ReassignOpportunityRequest(Guid? NewOwnerId);
 
 public record LogActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);

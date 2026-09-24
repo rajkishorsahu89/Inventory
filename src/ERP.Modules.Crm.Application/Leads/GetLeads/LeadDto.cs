@@ -9,4 +9,5 @@ public record LeadDto(
     string? Phone,
     string Source,
     string Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    Guid? OwnerId);

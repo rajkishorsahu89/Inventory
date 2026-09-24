@@ -7,6 +7,7 @@ using ERP.Modules.Crm.Application.Leads.DisqualifyLead;
 using ERP.Modules.Crm.Application.Leads.GetLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Leads.QualifyLead;
+using ERP.Modules.Crm.Application.Leads.ReassignLead;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Leads;
@@ -129,6 +130,14 @@ public class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/owner")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> Reassign(Guid id, ReassignLeadRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ReassignLeadCommand(id, body.NewOwnerId), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/convert")]
     [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ConvertLeadResult>> Convert(Guid id, ConvertLeadRequest request, CancellationToken cancellationToken)
@@ -149,3 +158,5 @@ public record UpdateLeadRequest(string FirstName, string LastName, string Compan
 public record LogLeadActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
 
 public record SendLeadEmailRequest(string Subject, string Body);
+
+public record ReassignLeadRequest(Guid? NewOwnerId);

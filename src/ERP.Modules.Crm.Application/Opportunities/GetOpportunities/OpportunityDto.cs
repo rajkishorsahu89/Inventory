@@ -7,4 +7,5 @@ public record OpportunityDto(
     decimal EstimatedValue,
     string Stage,
     DateOnly? ExpectedCloseDate,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    Guid? OwnerId);

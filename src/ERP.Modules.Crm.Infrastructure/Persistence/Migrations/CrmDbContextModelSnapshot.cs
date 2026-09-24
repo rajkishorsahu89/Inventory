@@ -152,6 +152,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -194,6 +197,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("ExpectedCloseDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Stage")
                         .IsRequired()

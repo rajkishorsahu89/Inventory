@@ -15,6 +15,7 @@ export interface Lead {
   source: LeadSource;
   status: string;
   createdAt: string;
+  ownerId: string | null;
 }
 
 export interface CreateLeadRequest {
@@ -104,5 +105,9 @@ export class LeadService {
 
   convert(id: string, request: ConvertLeadRequest): Promise<ConvertLeadResult> {
     return firstValueFrom(this.http.post<ConvertLeadResult>(`${this.baseUrl}/${id}/convert`, request));
+  }
+
+  reassign(id: string, newOwnerId: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/owner`, { newOwnerId }));
   }
 }
