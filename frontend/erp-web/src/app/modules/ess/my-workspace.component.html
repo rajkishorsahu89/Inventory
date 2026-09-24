@@ -52,6 +52,62 @@
           <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
         }
       </div>
+
+      <div class="border-t border-border p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <p class="text-sm text-fg-muted">{{ presentDaysThisView() }} day{{ presentDaysThisView() === 1 ? '' : 's' }} present</p>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="changeAttendanceMonth(-1)"
+              class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+              aria-label="Previous month"
+            >
+              <app-icon name="chevron-left" [size]="3.5" />
+            </button>
+            <button type="button" (click)="goToCurrentAttendanceMonth()" class="min-w-[8rem] text-center text-sm font-semibold text-fg hover:text-primary">
+              {{ attendanceMonthLabel() }}
+            </button>
+            <button
+              type="button"
+              (click)="changeAttendanceMonth(1)"
+              class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+              aria-label="Next month"
+            >
+              <app-icon name="chevron-right" [size]="3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 border-b border-border">
+          @for (label of weekdayLabels; track label) {
+            <div class="px-1 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
+          }
+        </div>
+        <div class="grid grid-cols-7">
+          @for (week of attendanceCalendarWeeks(); track $index) {
+            @for (day of week; track day.date.getTime()) {
+              <div class="flex min-h-[3.25rem] flex-col items-center justify-start border-b border-r border-border py-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
+                <span
+                  class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                  [class.text-fg-subtle]="!day.inMonth"
+                  [class.text-fg-muted]="day.inMonth && !day.isToday"
+                  [class.bg-primary]="day.isToday"
+                  [class.text-primary-fg]="day.isToday"
+                  [class.font-semibold]="day.isToday"
+                >
+                  {{ day.date.getDate() }}
+                </span>
+                @if (day.record) {
+                  <span class="mt-1 size-1.5 rounded-full bg-success" [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime')"></span>
+                } @else if (day.inMonth && !day.isFuture) {
+                  <span class="mt-1 size-1.5 rounded-full bg-fg-subtle/40"></span>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
     </app-card>
 
     <app-card>

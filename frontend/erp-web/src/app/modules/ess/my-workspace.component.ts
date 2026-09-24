@@ -33,6 +33,32 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+interface AttendanceCalendarDay {
+  date: Date;
+  inMonth: boolean;
+  isToday: boolean;
+  isFuture: boolean;
+  record: AttendanceRecord | null;
+}
+
+function toDateOnly(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isSameDate(a: Date, b: Date): boolean {
+  return a.getTime() === b.getTime();
+}
+
+// Same reasoning as leave-admin.component.ts's parseDateOnly / holidays.component.ts's
+// parseDateOnly — an attendance date is a pure calendar date, never round-tripped
+// through Date's UTC-based string parsing.
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 @Component({
   selector: 'app-my-workspace',
   standalone: true,
@@ -124,6 +150,55 @@ export class MyWorkspaceComponent implements OnInit {
   surveyResponseForm: Record<string, { score: number | null; comment: string }> = {};
 
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
+
+  readonly weekdayLabels = WEEKDAY_LABELS;
+  attendanceMonth = signal(toDateOnly(new Date()));
+
+  attendanceMonthLabel = computed(() => this.attendanceMonth().toLocaleString('default', { month: 'long', year: 'numeric' }));
+
+  attendanceCalendarWeeks = computed<AttendanceCalendarDay[][]>(() => {
+    const month = this.attendanceMonth();
+    const today = toDateOnly(new Date());
+    const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+    const gridStart = new Date(firstOfMonth);
+    gridStart.setDate(gridStart.getDate() - firstOfMonth.getDay());
+
+    const records = this.attendance();
+
+    const days: AttendanceCalendarDay[] = [];
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(gridStart);
+      date.setDate(gridStart.getDate() + i);
+      const record = records.find((r) => isSameDate(parseDateOnly(r.date), date)) ?? null;
+      days.push({
+        date,
+        inMonth: date.getMonth() === month.getMonth(),
+        isToday: isSameDate(date, today),
+        isFuture: date > today,
+        record,
+      });
+    }
+
+    const weeks: AttendanceCalendarDay[][] = [];
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    return weeks;
+  });
+
+  // Present-day count for the visible month only, not the whole fetched history —
+  // matches what the calendar grid actually shows.
+  presentDaysThisView = computed(
+    () => this.attendance().filter((r) => parseDateOnly(r.date).getMonth() === this.attendanceMonth().getMonth()
+      && parseDateOnly(r.date).getFullYear() === this.attendanceMonth().getFullYear()).length,
+  );
+
+  changeAttendanceMonth(delta: number): void {
+    const month = this.attendanceMonth();
+    this.attendanceMonth.set(toDateOnly(new Date(month.getFullYear(), month.getMonth() + delta, 1)));
+  }
+
+  goToCurrentAttendanceMonth(): void {
+    this.attendanceMonth.set(toDateOnly(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  }
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
 
