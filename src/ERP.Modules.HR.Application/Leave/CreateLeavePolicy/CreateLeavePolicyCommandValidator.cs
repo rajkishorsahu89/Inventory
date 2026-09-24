@@ -10,5 +10,6 @@ public class CreateLeavePolicyCommandValidator : AbstractValidator<CreateLeavePo
             .WithMessage("Code must be a single word of letters and numbers only (no spaces).");
         RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
         RuleFor(x => x.AnnualDays).GreaterThanOrEqualTo(0).LessThanOrEqualTo(365);
+        RuleFor(x => x.CarryForwardLimit).GreaterThanOrEqualTo(0).LessThanOrEqualTo(365);
     }
 }

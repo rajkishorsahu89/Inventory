@@ -8,6 +8,7 @@ export interface LeavePolicy {
   code: string;
   name: string;
   annualDays: number;
+  carryForwardLimit: number;
   isActive: boolean;
 }
 
@@ -15,11 +16,13 @@ export interface CreateLeavePolicyRequest {
   code: string;
   name: string;
   annualDays: number;
+  carryForwardLimit: number;
 }
 
 export interface UpdateLeavePolicyRequest {
   name: string;
   annualDays: number;
+  carryForwardLimit: number;
   isActive: boolean;
 }
 

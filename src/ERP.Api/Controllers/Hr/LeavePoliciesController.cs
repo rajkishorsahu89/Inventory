@@ -43,9 +43,9 @@ public class LeavePoliciesController : ControllerBase
     [RequirePermission("Leave.ManagePolicy")]
     public async Task<IActionResult> Update(Guid id, UpdateLeavePolicyRequest body, CancellationToken cancellationToken)
     {
-        await _mediator.Send(new UpdateLeavePolicyCommand(id, body.Name, body.AnnualDays, body.IsActive), cancellationToken);
+        await _mediator.Send(new UpdateLeavePolicyCommand(id, body.Name, body.AnnualDays, body.CarryForwardLimit, body.IsActive), cancellationToken);
         return NoContent();
     }
 }
 
-public record UpdateLeavePolicyRequest(string Name, int AnnualDays, bool IsActive);
+public record UpdateLeavePolicyRequest(string Name, int AnnualDays, int CarryForwardLimit, bool IsActive);

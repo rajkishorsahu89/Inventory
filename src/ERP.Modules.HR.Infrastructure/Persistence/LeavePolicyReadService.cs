@@ -23,13 +23,13 @@ public class LeavePolicyReadService : ILeavePolicyReadService
     {
         var configured = await _db.LeavePolicies.AsNoTracking()
             .OrderBy(p => p.Name)
-            .Select(p => new LeavePolicyDto(p.Id, p.Code, p.Name, p.AnnualDays, p.IsActive))
+            .Select(p => new LeavePolicyDto(p.Id, p.Code, p.Name, p.AnnualDays, p.CarryForwardLimit, p.IsActive))
             .ToListAsync(cancellationToken);
 
         if (configured.Count > 0) return configured;
 
         return DefaultLeavePolicies.Seed
-            .Select(d => new LeavePolicyDto(Guid.Empty, d.Code, d.Name, d.AnnualDays, true))
+            .Select(d => new LeavePolicyDto(Guid.Empty, d.Code, d.Name, d.AnnualDays, 0, true))
             .ToList();
     }
 }

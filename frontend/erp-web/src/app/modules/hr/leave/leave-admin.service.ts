@@ -18,6 +18,7 @@ export interface LeaveRequestAdmin {
 export interface LeaveBalance {
   leaveType: string;
   entitlement: number;
+  carriedForward: number;
   used: number;
   remaining: number;
 }

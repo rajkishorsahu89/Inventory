@@ -38,7 +38,7 @@ public class CreateLeavePolicyCommandHandler : IRequestHandler<CreateLeavePolicy
             }
         }
 
-        var policy = LeavePolicy.Create(_tenantContext.TenantId, request.Code, request.Name, request.AnnualDays);
+        var policy = LeavePolicy.Create(_tenantContext.TenantId, request.Code, request.Name, request.AnnualDays, request.CarryForwardLimit);
         await _leavePolicyRepository.Add(policy, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -90,6 +90,7 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<BiometricPunchEvent>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeDeviceMapping>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<LeaveRequest>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<LeavePolicy>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Designation>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);

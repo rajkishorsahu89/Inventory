@@ -38,6 +38,7 @@ export interface RequestLeaveRequest {
 export interface LeaveBalance {
   leaveType: string;
   entitlement: number;
+  carriedForward: number;
   used: number;
   remaining: number;
 }

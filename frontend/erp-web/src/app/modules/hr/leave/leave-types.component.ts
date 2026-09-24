@@ -14,7 +14,7 @@ import { LeavePolicy, LeavePolicyService } from './leave-policy.service';
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 
 function emptyAddForm() {
-  return { code: '', name: '', annualDays: 12 };
+  return { code: '', name: '', annualDays: 12, carryForwardLimit: 0 };
 }
 
 @Component({
@@ -41,7 +41,7 @@ export class LeaveTypesComponent implements OnInit {
 
   editingCode = signal<string | null>(null);
   saving = signal(false);
-  editForm = { name: '', annualDays: 0, isActive: true };
+  editForm = { name: '', annualDays: 0, carryForwardLimit: 0, isActive: true };
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -65,6 +65,7 @@ export class LeaveTypesComponent implements OnInit {
         code: this.newForm.code.trim(),
         name: this.newForm.name.trim(),
         annualDays: Number(this.newForm.annualDays) || 0,
+        carryForwardLimit: Number(this.newForm.carryForwardLimit) || 0,
       });
       this.newForm = emptyAddForm();
       this.addingPolicy.set(false);
@@ -79,7 +80,7 @@ export class LeaveTypesComponent implements OnInit {
 
   startEdit(policy: LeavePolicy): void {
     this.editingCode.set(policy.code);
-    this.editForm = { name: policy.name, annualDays: policy.annualDays, isActive: policy.isActive };
+    this.editForm = { name: policy.name, annualDays: policy.annualDays, carryForwardLimit: policy.carryForwardLimit, isActive: policy.isActive };
   }
 
   cancelEdit(): void {
@@ -91,13 +92,20 @@ export class LeaveTypesComponent implements OnInit {
 
     this.saving.set(true);
     try {
-      const request = { name: this.editForm.name.trim(), annualDays: Number(this.editForm.annualDays) || 0, isActive: this.editForm.isActive };
+      const request = {
+        name: this.editForm.name.trim(),
+        annualDays: Number(this.editForm.annualDays) || 0,
+        carryForwardLimit: Number(this.editForm.carryForwardLimit) || 0,
+        isActive: this.editForm.isActive,
+      };
       if (policy.id === EMPTY_ID) {
         // Still a virtual built-in default (never persisted) — creating it
         // materializes it (and its sibling defaults) as real rows, see
         // CreateLeavePolicyCommandHandler. A new row always starts Active, so a
         // follow-up update is needed if the admin deactivated it in the same edit.
-        const newId = await this.leavePolicyService.create({ code: policy.code, name: request.name, annualDays: request.annualDays });
+        const newId = await this.leavePolicyService.create({
+          code: policy.code, name: request.name, annualDays: request.annualDays, carryForwardLimit: request.carryForwardLimit,
+        });
         if (!request.isActive) {
           await this.leavePolicyService.update(newId, request);
         }

@@ -116,8 +116,11 @@
         <div class="grid grid-cols-3 gap-3">
           @for (b of balance(); track b.leaveType) {
             <div class="rounded-xl bg-surface-hover px-3.5 py-3 text-center">
-              <p class="text-lg font-semibold text-fg">{{ b.remaining }}<span class="text-sm font-normal text-fg-muted">/{{ b.entitlement }}</span></p>
+              <p class="text-lg font-semibold text-fg">{{ b.remaining }}<span class="text-sm font-normal text-fg-muted">/{{ b.entitlement + b.carriedForward }}</span></p>
               <p class="text-xs text-fg-muted">{{ b.leaveType }}</p>
+              @if (b.carriedForward > 0) {
+                <p class="mt-0.5 text-xs text-fg-subtle">incl. {{ b.carriedForward }} carried over</p>
+              }
             </div>
           }
         </div>

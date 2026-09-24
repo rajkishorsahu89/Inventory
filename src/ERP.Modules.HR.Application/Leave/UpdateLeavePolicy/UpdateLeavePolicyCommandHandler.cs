@@ -20,7 +20,7 @@ public class UpdateLeavePolicyCommandHandler : IRequestHandler<UpdateLeavePolicy
         var policy = await _leavePolicyRepository.GetById(request.Id, cancellationToken)
             ?? throw new DomainException("Leave type not found.");
 
-        policy.Update(request.Name, request.AnnualDays);
+        policy.Update(request.Name, request.AnnualDays, request.CarryForwardLimit);
         if (request.IsActive) policy.Activate();
         else policy.Deactivate();
 

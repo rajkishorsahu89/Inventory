@@ -10,7 +10,9 @@
 
   <p class="-mt-4 mb-5 text-sm text-fg-muted">
     Leave types and their annual entitlement, used when employees request leave. Casual, Sick, and Earned come built
-    in — add more (e.g. Maternity, Paternity) or change their day counts here.
+    in — add more (e.g. Maternity, Paternity) or change their day counts here. Carry-forward caps how many unused
+    days from last year get added to this year's balance — leave it at 0 for a type where unused days should just
+    expire at year end.
   </p>
 
   @if (loading()) {
@@ -29,6 +31,9 @@
             <div class="w-28">
               <app-input label="Annual days" type="number" [(ngModel)]="newForm.annualDays" name="newAnnualDays" />
             </div>
+            <div class="w-28">
+              <app-input label="Carry-forward" type="number" [(ngModel)]="newForm.carryForwardLimit" name="newCarryForwardLimit" />
+            </div>
             <app-button variant="secondary" (click)="addingPolicy.set(false)">Cancel</app-button>
             <app-button [loading]="savingNew()" [disabled]="!newForm.code.trim() || !newForm.name.trim()" (click)="addPolicy()">Save</app-button>
           </div>
@@ -45,6 +50,7 @@
                 <th>Code</th>
                 <th>Name</th>
                 <th>Annual days</th>
+                <th>Carry-forward</th>
                 <th>Status</th>
                 <th></th>
               </tr>
@@ -53,7 +59,7 @@
               @for (policy of policies(); track policy.code) {
                 <tr>
                   @if (editingCode() === policy.code) {
-                    <td colspan="5">
+                    <td colspan="6">
                       <div class="flex flex-wrap items-end gap-3">
                         <div class="w-24">
                           <span class="mb-1.5 block text-sm font-medium text-fg-muted">{{ policy.code }}</span>
@@ -63,6 +69,9 @@
                         </div>
                         <div class="w-28">
                           <app-input label="Annual days" type="number" [(ngModel)]="editForm.annualDays" name="editAnnualDays" />
+                        </div>
+                        <div class="w-28">
+                          <app-input label="Carry-forward" type="number" [(ngModel)]="editForm.carryForwardLimit" name="editCarryForwardLimit" />
                         </div>
                         <label class="mb-2.5 inline-flex items-center gap-1.5 text-sm text-fg">
                           <input type="checkbox" [(ngModel)]="editForm.isActive" name="editIsActive" class="rounded border-border-strong text-primary" />
@@ -76,6 +85,7 @@
                     <td class="font-medium text-fg">{{ policy.code }}</td>
                     <td class="text-fg-muted">{{ policy.name }}</td>
                     <td class="text-fg-muted">{{ policy.annualDays }}</td>
+                    <td class="text-fg-muted">{{ policy.carryForwardLimit > 0 ? ('Up to ' + policy.carryForwardLimit) : '—' }}</td>
                     <td>
                       <app-badge [tone]="policy.isActive ? 'success' : 'neutral'">{{ policy.isActive ? 'Active' : 'Inactive' }}</app-badge>
                     </td>

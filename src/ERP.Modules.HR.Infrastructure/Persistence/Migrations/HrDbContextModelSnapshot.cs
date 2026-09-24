@@ -685,6 +685,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<int>("AnnualDays")
                         .HasColumnType("int");
 
+                    b.Property<int>("CarryForwardLimit")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(20)
