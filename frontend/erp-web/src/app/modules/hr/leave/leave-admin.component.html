@@ -130,9 +130,36 @@
         description="Requests submitted from My Workspace will show up here."
       />
     } @else {
+      @if (selectedCount() > 0) {
+        <div class="flex items-center justify-between border-b border-border bg-primary-bg px-5 py-2.5">
+          <p class="text-sm font-medium text-fg">{{ selectedCount() }} selected</p>
+          <div class="flex items-center gap-2">
+            <app-button variant="secondary" (click)="clearSelection()">Clear</app-button>
+            <app-button variant="secondary" [loading]="bulkRejecting()" (click)="bulkReject()">
+              <app-icon name="x" [size]="3.5" />
+              Reject selected
+            </app-button>
+            <app-button [loading]="bulkApproving()" (click)="bulkApprove()">
+              <app-icon name="check" [size]="3.5" />
+              Approve selected
+            </app-button>
+          </div>
+        </div>
+      }
       <table class="w-full text-left text-sm">
         <thead>
           <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+            <th class="w-10 px-5 py-3">
+              @if (pendingRequests().length > 0) {
+                <input
+                  type="checkbox"
+                  [checked]="allPendingSelected()"
+                  (change)="toggleSelectAllPending()"
+                  class="rounded border-border-strong text-primary"
+                  aria-label="Select all pending"
+                />
+              }
+            </th>
             <th class="px-5 py-3 font-medium">Employee</th>
             <th class="px-5 py-3 font-medium">Type</th>
             <th class="px-5 py-3 font-medium">Dates</th>
@@ -144,6 +171,17 @@
         <tbody>
           @for (request of requests(); track request.id) {
             <tr class="border-b border-border last:border-0">
+              <td class="px-5 py-3">
+                @if (request.status === 'Pending') {
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(request)"
+                    (change)="toggleSelected(request)"
+                    class="rounded border-border-strong text-primary"
+                    [attr.aria-label]="'Select ' + request.employeeName + '\'s request'"
+                  />
+                }
+              </td>
               <td class="px-5 py-3 font-medium text-fg">{{ request.employeeName }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ request.leaveType }}</td>
               <td class="px-5 py-3 text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>

@@ -63,6 +63,17 @@ export class LeaveAdminComponent implements OnInit {
 
   pendingCount = computed(() => this.requests().filter((r) => r.status === 'Pending').length);
 
+  pendingRequests = computed(() => this.requests().filter((r) => r.status === 'Pending'));
+
+  selectedIds = signal<ReadonlySet<string>>(new Set());
+  selectedCount = computed(() => this.selectedIds().size);
+  allPendingSelected = computed(() => {
+    const pending = this.pendingRequests();
+    return pending.length > 0 && pending.every((r) => this.selectedIds().has(r.id));
+  });
+  bulkApproving = signal(false);
+  bulkRejecting = signal(false);
+
   // Independent of the list view's pending/all filter — the calendar always shows
   // the full picture (it needs Approved leave regardless of what the list is
   // currently filtered to), fetched once, lazily, the first time Calendar is opened.
@@ -138,6 +149,58 @@ export class LeaveAdminComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+    this.selectedIds.set(new Set());
+  }
+
+  toggleSelected(request: LeaveRequestAdmin): void {
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (next.has(request.id)) next.delete(request.id);
+      else next.add(request.id);
+      return next;
+    });
+  }
+
+  toggleSelectAllPending(): void {
+    this.selectedIds.set(this.allPendingSelected() ? new Set() : new Set(this.pendingRequests().map((r) => r.id)));
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  async bulkApprove(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    if (ids.length === 0) return;
+
+    this.bulkApproving.set(true);
+    try {
+      const results = await Promise.allSettled(ids.map((id) => this.leaveAdminService.approve(id)));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed === 0) this.toast.success(`Approved ${ids.length} leave request${ids.length === 1 ? '' : 's'}.`);
+      else this.toast.error(`Approved ${ids.length - failed} of ${ids.length} — ${failed} failed.`);
+      this.calendarRequests.set(null);
+      await this.refresh();
+    } finally {
+      this.bulkApproving.set(false);
+    }
+  }
+
+  async bulkReject(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    if (ids.length === 0) return;
+
+    this.bulkRejecting.set(true);
+    try {
+      const results = await Promise.allSettled(ids.map((id) => this.leaveAdminService.reject(id)));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      if (failed === 0) this.toast.info(`Rejected ${ids.length} leave request${ids.length === 1 ? '' : 's'}.`);
+      else this.toast.error(`Rejected ${ids.length - failed} of ${ids.length} — ${failed} failed.`);
+      this.calendarRequests.set(null);
+      await this.refresh();
+    } finally {
+      this.bulkRejecting.set(false);
+    }
   }
 
   async approve(request: LeaveRequestAdmin): Promise<void> {
@@ -170,5 +233,9 @@ export class LeaveAdminComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  isSelected(request: LeaveRequestAdmin): boolean {
+    return this.selectedIds().has(request.id);
   }
 }
