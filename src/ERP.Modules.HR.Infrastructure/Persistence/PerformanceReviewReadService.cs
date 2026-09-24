@@ -13,6 +13,9 @@ public class PerformanceReviewReadService : IPerformanceReviewReadService
         _db = db;
     }
 
+    public async Task<ReviewDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.PerformanceReviews.Where(r => r.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ReviewDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => await Project(_db.PerformanceReviews.Where(r => r.EmployeeId == employeeId).OrderByDescending(r => r.CreatedAt))
             .ToListAsync(cancellationToken);

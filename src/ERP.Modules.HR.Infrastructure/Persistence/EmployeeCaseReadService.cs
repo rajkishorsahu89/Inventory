@@ -13,6 +13,9 @@ public class EmployeeCaseReadService : IEmployeeCaseReadService
         _db = db;
     }
 
+    public async Task<EmployeeCaseDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.EmployeeCases.Where(c => c.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<EmployeeCaseDto>> GetAll(CancellationToken cancellationToken)
         => await Project(_db.EmployeeCases.OrderByDescending(c => c.CreatedAt)).ToListAsync(cancellationToken);
 

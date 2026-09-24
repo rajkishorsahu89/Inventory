@@ -11,5 +11,8 @@ public enum NotificationCategory
     Uncategorized,
     LeaveDecision,
     Recruitment,
-    DeviceAlert
+    DeviceAlert,
+    ReviewReady,
+    GrievanceDecision,
+    SalaryRevisionDecision
 }

@@ -13,6 +13,9 @@ public class SalaryRevisionRequestReadService : ISalaryRevisionRequestReadServic
         _db = db;
     }
 
+    public async Task<SalaryRevisionRequestDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.SalaryRevisionRequests.Where(r => r.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<SalaryRevisionRequestDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => await Project(_db.SalaryRevisionRequests.Where(r => r.EmployeeId == employeeId).OrderByDescending(r => r.RequestedAt))
             .ToListAsync(cancellationToken);

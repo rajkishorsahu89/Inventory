@@ -1,8 +1,11 @@
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.Employees.GetEmployeeUserId;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
+using ERP.Modules.HR.Application.Performance.Reviews.GetReview;
 using ERP.Modules.HR.Application.Team.ApproveTeamLeave;
 using ERP.Modules.HR.Application.Team.GetMyDirectReports;
 using ERP.Modules.HR.Application.Team.GetTeamAttendance;
@@ -12,6 +15,7 @@ using ERP.Modules.Payroll.Application.SalaryRevisions;
 using ERP.Modules.Payroll.Application.SalaryRevisions.GetMySalaryRevisionRequests;
 using ERP.Modules.Payroll.Application.SalaryRevisions.RequestSalaryRevision;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,10 +34,14 @@ namespace ERP.Api.Controllers.Hr;
 public class TeamController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly INotificationService _notificationService;
 
-    public TeamController(IMediator mediator)
+    public TeamController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _notificationService = notificationService;
     }
 
     [HttpGet("direct-reports")]
@@ -88,7 +96,25 @@ public class TeamController : ControllerBase
     public async Task<IActionResult> SubmitReview(Guid id, SubmitReviewRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new SubmitReviewCommand(id, body.OverallRating, body.ManagerComments), cancellationToken);
+        await NotifyEmployeeReviewReady(id, cancellationToken);
         return NoContent();
+    }
+
+    // The employee doesn't otherwise know their review is ready to acknowledge
+    // until they happen to check My Workspace — mirrors LeaveController.NotifyEmployee's
+    // "no linked login, no notification" fallback.
+    private async Task NotifyEmployeeReviewReady(Guid reviewId, CancellationToken cancellationToken)
+    {
+        var review = await _mediator.Send(new GetReviewQuery(reviewId), cancellationToken);
+        if (review is null) return;
+
+        var userId = await _mediator.Send(new GetEmployeeUserIdQuery(review.EmployeeId), cancellationToken);
+        if (userId is null) return;
+
+        var body = $"Your manager submitted your performance review for {review.PeriodStart:MMM d} – {review.PeriodEnd:MMM d}. Take a look and acknowledge it.";
+        await _notificationService.Create(
+            _tenantContext.TenantId, userId.Value, "Your performance review is ready", body, "/my-workspace",
+            NotificationCategory.ReviewReady, cancellationToken);
     }
 
     // Salary revision data belongs to the Payroll module — same [RequireModule]

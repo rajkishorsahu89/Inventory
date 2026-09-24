@@ -1,9 +1,12 @@
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Application.EmployeeCases;
 using ERP.Modules.HR.Application.EmployeeCases.CreateEmployeeCase;
 using ERP.Modules.HR.Application.EmployeeCases.DismissEmployeeCase;
+using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCase;
 using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCases;
 using ERP.Modules.HR.Application.EmployeeCases.ResolveEmployeeCase;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,10 +26,14 @@ namespace ERP.Api.Controllers.Hr;
 public class EmployeeCasesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly INotificationService _notificationService;
 
-    public EmployeeCasesController(IMediator mediator)
+    public EmployeeCasesController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _notificationService = notificationService;
     }
 
     [HttpGet]
@@ -45,6 +52,7 @@ public class EmployeeCasesController : ControllerBase
     public async Task<IActionResult> Resolve(Guid id, CloseEmployeeCaseRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ResolveEmployeeCaseCommand(id, body.ResolutionNotes), cancellationToken);
+        await NotifyIfGrievance(id, cancellationToken);
         return NoContent();
     }
 
@@ -53,7 +61,24 @@ public class EmployeeCasesController : ControllerBase
     public async Task<IActionResult> Dismiss(Guid id, CloseEmployeeCaseRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DismissEmployeeCaseCommand(id, body.ResolutionNotes), cancellationToken);
+        await NotifyIfGrievance(id, cancellationToken);
         return NoContent();
+    }
+
+    // Only a Grievance's RaisedByUserId is the subject employee themselves (see
+    // EssController.RaiseCase, which hardcodes Type to Grievance) — a disciplinary
+    // case's RaisedByUserId is whichever HR staff member opened it, not the
+    // employee it's about, so notifying them "your concern was resolved" wouldn't
+    // make sense.
+    private async Task NotifyIfGrievance(Guid caseId, CancellationToken cancellationToken)
+    {
+        var employeeCase = await _mediator.Send(new GetEmployeeCaseQuery(caseId), cancellationToken);
+        if (employeeCase is null || employeeCase.Type != "Grievance") return;
+
+        await _notificationService.Create(
+            _tenantContext.TenantId, employeeCase.RaisedByUserId, "Your concern has an update",
+            "HR has responded to the concern you raised — take a look.", "/my-cases",
+            NotificationCategory.GrievanceDecision, cancellationToken);
     }
 }
 

@@ -19,6 +19,9 @@ const CATEGORY_LABELS: Record<string, string> = {
   LeaveDecision: 'Leave request decisions',
   Recruitment: 'Interview scheduling',
   DeviceAlert: 'Biometric device alerts',
+  ReviewReady: 'Performance review submitted',
+  GrievanceDecision: 'Concern resolved',
+  SalaryRevisionDecision: 'Salary revision decisions',
 };
 
 type MfaViewState =

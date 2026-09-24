@@ -1,12 +1,15 @@
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Payroll.Application.SalaryRevisions;
 using ERP.Modules.Payroll.Application.SalaryRevisions.ApproveSalaryRevision;
 using ERP.Modules.Payroll.Application.SalaryRevisions.GetPendingSalaryRevisions;
+using ERP.Modules.Payroll.Application.SalaryRevisions.GetSalaryRevision;
 using ERP.Modules.Payroll.Application.SalaryRevisions.GetSalaryRevisionsForEmployee;
 using ERP.Modules.Payroll.Application.SalaryRevisions.RejectSalaryRevision;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetAllSalaryStructures;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Application.SalaryStructures.SetSalaryStructure;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,10 +23,14 @@ namespace ERP.Api.Controllers.Payroll;
 public class SalaryStructuresController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ITenantContext _tenantContext;
+    private readonly INotificationService _notificationService;
 
-    public SalaryStructuresController(IMediator mediator)
+    public SalaryStructuresController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService)
     {
         _mediator = mediator;
+        _tenantContext = tenantContext;
+        _notificationService = notificationService;
     }
 
     [HttpPost]
@@ -63,6 +70,7 @@ public class SalaryStructuresController : ControllerBase
     public async Task<IActionResult> ApproveRevision(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ApproveSalaryRevisionCommand(id), cancellationToken);
+        await NotifyRequester(id, "approved", cancellationToken);
         return NoContent();
     }
 
@@ -71,7 +79,24 @@ public class SalaryStructuresController : ControllerBase
     public async Task<IActionResult> RejectRevision(Guid id, RejectSalaryRevisionRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RejectSalaryRevisionCommand(id, body.RejectionReason), cancellationToken);
+        await NotifyRequester(id, "rejected", cancellationToken);
         return NoContent();
+    }
+
+    // Notifies the requesting manager (RequestedByUserId), not the employee whose
+    // pay is changing — mirrors "did my request get approved" the way
+    // LeaveController notifies whoever submitted a request, not a third party.
+    // RequestedByUserId is already on the DTO, so unlike the leave/review call
+    // sites this needs no separate employee-to-user lookup.
+    private async Task NotifyRequester(Guid revisionId, string verb, CancellationToken cancellationToken)
+    {
+        var revision = await _mediator.Send(new GetSalaryRevisionQuery(revisionId), cancellationToken);
+        if (revision is null) return;
+
+        var body = $"The salary revision you requested (effective {revision.EffectiveFrom:MMM d, yyyy}) was {verb}.";
+        await _notificationService.Create(
+            _tenantContext.TenantId, revision.RequestedByUserId, $"Salary revision {verb}", body, "/hr/my-team",
+            NotificationCategory.SalaryRevisionDecision, cancellationToken);
     }
 }
 
