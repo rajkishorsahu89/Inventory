@@ -64,6 +64,33 @@ public class UsersController : ControllerBase
             _tenantContext.TenantId, _currentUserContext.UserId, "user.password_reset", $"Reset the password for user {id}.", cancellationToken);
         return NoContent();
     }
+
+    // Manual suspension — distinct from what happens automatically when HR offboards
+    // an employee who has ESS access linked (see EmployeeOffboardedEventHandler):
+    // this is the direct path, for any user, not just ones with an Employee record.
+    // Same "can't deactivate yourself" guard as the Admin Portal's StaffController.
+    [HttpPost("{id:guid}/deactivate")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
+    {
+        if (id == _currentUserContext.UserId)
+            return BadRequest(new { error = "You cannot deactivate your own account." });
+
+        await _userService.Deactivate(_tenantContext.TenantId, id, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.deactivated", $"Deactivated user {id}.", cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/reactivate")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
+    {
+        await _userService.Reactivate(_tenantContext.TenantId, id, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.reactivated", $"Reactivated user {id}.", cancellationToken);
+        return NoContent();
+    }
 }
 
 public record InviteUserRequest(string Email, string FirstName, string LastName, string Password, string Role);

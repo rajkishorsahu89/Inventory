@@ -10,6 +10,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from './users.service';
 
@@ -33,6 +34,7 @@ import { OrgUser, UsersService } from './users.service';
 export class UsersComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   users = signal<OrgUser[]>([]);
   loading = signal(true);
@@ -40,6 +42,7 @@ export class UsersComponent implements OnInit {
   resettingId = signal<string | null>(null);
   newPassword = '';
   saving = signal(false);
+  togglingId = signal<string | null>(null);
 
   initials(user: OrgUser): string {
     return `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase();
@@ -75,6 +78,24 @@ export class UsersComponent implements OnInit {
       this.toast.error(this.extractErrorMessage(err) ?? 'Could not reset this password.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async toggleActive(user: OrgUser): Promise<void> {
+    this.togglingId.set(user.id);
+    try {
+      if (user.isActive) {
+        await this.usersService.deactivate(user.id);
+        this.toast.success(`Deactivated ${user.email}. They've been signed out everywhere.`);
+      } else {
+        await this.usersService.reactivate(user.id);
+        this.toast.success(`Reactivated ${user.email}.`);
+      }
+      this.users.update((list) => list.map((u) => (u.id === user.id ? { ...u, isActive: !u.isActive } : u)));
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? `Could not ${user.isActive ? 'deactivate' : 'reactivate'} this user.`);
+    } finally {
+      this.togglingId.set(null);
     }
   }
 

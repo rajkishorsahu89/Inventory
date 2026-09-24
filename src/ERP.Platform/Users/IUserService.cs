@@ -25,6 +25,17 @@ public interface IUserService
     // use now that email exists.
     Task ResetPassword(Guid organisationId, Guid userId, string newPassword, CancellationToken cancellationToken);
 
+    // Manual suspension by an org Admin — distinct from EmployeeOffboardedEventHandler,
+    // which deactivates a login automatically as a side effect of HR offboarding but
+    // only for users linked to an Employee record. This is the direct path, for
+    // suspending anyone (including an account never linked to HR at all), and also
+    // revokes every active session so a deactivated user's already-issued JWT stops
+    // working on its very next request instead of sitting valid until it naturally
+    // expires. Reactivate is the deliberate undo — flipping IsActive by hand in the
+    // database is not an acceptable substitute for a real action either way.
+    Task Deactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken);
+    Task Reactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken);
+
     // Self-service "forgot password" via a one-time emailed link. RequestPasswordReset
     // is silent on an unknown/inactive email (no enumeration oracle) — the caller
     // always shows the same "check your email" message either way.

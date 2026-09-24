@@ -65,13 +65,28 @@
                   <app-badge [tone]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Active' : 'Inactive' }}</app-badge>
                 </td>
                 <td class="px-5 py-3 text-right">
-                  <button
-                    type="button"
-                    (click)="startReset(user)"
-                    class="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
-                  >
-                    Reset password
-                  </button>
+                  <div class="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      (click)="startReset(user)"
+                      class="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    >
+                      Reset password
+                    </button>
+                    @if (user.id === auth.userId()) {
+                      <span class="px-2.5 py-1 text-xs text-fg-subtle" title="You can't deactivate your own account.">You</span>
+                    } @else {
+                      <button
+                        type="button"
+                        [disabled]="togglingId() === user.id"
+                        (click)="toggleActive(user)"
+                        class="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-surface-hover disabled:opacity-50"
+                        [class]="user.isActive ? 'text-danger hover:text-danger' : 'text-fg-muted hover:text-fg'"
+                      >
+                        {{ user.isActive ? 'Deactivate' : 'Reactivate' }}
+                      </button>
+                    }
+                  </div>
                 </td>
               }
             </tr>

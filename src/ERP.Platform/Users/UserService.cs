@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.Domain;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using ERP.Platform.Persistence;
+using ERP.Platform.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
@@ -12,13 +13,17 @@ public class UserService : IUserService
     private readonly PlatformDbContext _db;
     private readonly IEmailSender _emailSender;
     private readonly IEmailTemplateService _emailTemplateService;
+    private readonly IUserSessionService _sessionService;
     private readonly string _webBaseUrl;
 
-    public UserService(PlatformDbContext db, IEmailSender emailSender, IEmailTemplateService emailTemplateService, IConfiguration configuration)
+    public UserService(
+        PlatformDbContext db, IEmailSender emailSender, IEmailTemplateService emailTemplateService,
+        IUserSessionService sessionService, IConfiguration configuration)
     {
         _db = db;
         _emailSender = emailSender;
         _emailTemplateService = emailTemplateService;
+        _sessionService = sessionService;
         _webBaseUrl = configuration["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
     }
 
@@ -128,6 +133,29 @@ public class UserService : IUserService
         var (subject, body) = await _emailTemplateService.Render(
             organisationId, EmailTemplateCatalog.PasswordAdminReset, new Dictionary<string, string>(), cancellationToken);
         await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "user.password_reset_by_admin");
+    }
+
+    public async Task Deactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        user.Deactivate();
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // currentSessionId: null excludes nothing, so every active session for this
+        // user is revoked — they're being locked out entirely, not just signed out
+        // of other devices the way a self-service "sign out everywhere" would be.
+        await _sessionService.RevokeAllOthers(userId, currentSessionId: null, cancellationToken);
+    }
+
+    public async Task Reactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        user.Reactivate();
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     // Self-service "forgot password" - what actually closes the gap real email

@@ -37,4 +37,12 @@ export class UsersService {
   resetPassword(userId: string, newPassword: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${userId}/reset-password`, { newPassword }));
   }
+
+  deactivate(userId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${userId}/deactivate`, {}));
+  }
+
+  reactivate(userId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${userId}/reactivate`, {}));
+  }
 }
