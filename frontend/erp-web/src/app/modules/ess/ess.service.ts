@@ -275,6 +275,15 @@ export interface Review {
   acknowledgedAt: string | null;
 }
 
+export interface UpdateMyPersonalDetailsRequest {
+  personalPhone: string | null;
+  personalEmail: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactRelationship: string | null;
+  emergencyContactPhone: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EssService {
   private readonly http = inject(HttpClient);
@@ -282,6 +291,10 @@ export class EssService {
 
   getMyProfile(): Promise<Employee> {
     return firstValueFrom(this.http.get<Employee>(this.baseUrl));
+  }
+
+  updateMyPersonalDetails(request: UpdateMyPersonalDetailsRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/personal-details`, request));
   }
 
   getMyAttendance(): Promise<AttendanceRecord[]> {

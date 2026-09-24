@@ -22,7 +22,7 @@ public static class PlanCatalog
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
-                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.SignDocument",
+                "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.SignDocument", "ESS.UpdateOwnProfile",
                 "Team.View", "Leave.ApproveTeam",
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.ManageCycle", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
@@ -65,7 +65,7 @@ public static class PlanCatalog
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
         "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument", "ESS.RespondToSurvey", "ESS.RaiseCase",
-        "Goal.ManageOwn", "Review.Acknowledge"
+        "ESS.UpdateOwnProfile", "Goal.ManageOwn", "Review.Acknowledge"
     ];
 
     // A real middle tier between Admin (everything) and Employee (self only): can
@@ -75,7 +75,7 @@ public static class PlanCatalog
     // to assign a manager to, the same reasoning as EmployeeRolePermissionCodes.
     public static readonly string[] ManagerRolePermissionCodes =
     [
-        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RaiseCase", "Team.View", "Leave.ApproveTeam",
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RaiseCase", "ESS.UpdateOwnProfile", "Team.View", "Leave.ApproveTeam",
         "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge", "SalaryRevision.RequestTeam"
     ];
 

@@ -20,7 +20,46 @@
           <p class="text-sm text-fg-muted">{{ profile()!.email }}</p>
         </div>
         <app-badge [tone]="profile()!.status === 'Active' ? 'success' : 'neutral'">{{ profile()!.status }}</app-badge>
+        @if (!editingContactDetails()) {
+          <button
+            type="button"
+            (click)="startEditContactDetails()"
+            class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Edit contact details"
+            title="Edit contact details"
+          >
+            <app-icon name="pencil" [size]="4" />
+          </button>
+        }
       </div>
+
+      @if (editingContactDetails()) {
+        <div class="border-t border-border p-5">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Contact details</h2>
+          <p class="mb-4 text-xs text-fg-muted">
+            You can update how to reach you. Other details on your profile (date of birth, PAN, bank details, etc.)
+            are managed by HR.
+          </p>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <app-input label="Phone" [(ngModel)]="contactDetailsForm.personalPhone" name="personalPhone" />
+            <app-input label="Personal email" type="email" [(ngModel)]="contactDetailsForm.personalEmail" name="personalEmail" />
+            <div class="sm:col-span-2">
+              <app-input label="Address" [(ngModel)]="contactDetailsForm.address" name="address" />
+            </div>
+            <app-input label="Emergency contact name" [(ngModel)]="contactDetailsForm.emergencyContactName" name="emergencyContactName" />
+            <app-input
+              label="Relationship"
+              [(ngModel)]="contactDetailsForm.emergencyContactRelationship"
+              name="emergencyContactRelationship"
+            />
+            <app-input label="Emergency contact phone" [(ngModel)]="contactDetailsForm.emergencyContactPhone" name="emergencyContactPhone" />
+          </div>
+          <div class="mt-4 flex gap-2">
+            <app-button [loading]="savingContactDetails()" (click)="saveContactDetails()">Save</app-button>
+            <app-button type="button" variant="secondary" (click)="cancelEditContactDetails()">Cancel</app-button>
+          </div>
+        </div>
+      }
     </app-card>
 
     <app-card>

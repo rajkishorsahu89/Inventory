@@ -25,6 +25,7 @@ using ERP.Modules.HR.Application.Surveys.GetActiveSurveysForEmployee;
 using ERP.Modules.HR.Application.Surveys.SubmitSurveyResponse;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
+using ERP.Modules.HR.Application.Employees.UpdateMyPersonalDetails;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
@@ -91,6 +92,22 @@ public class EssController : ControllerBase
     [RequirePermission("ESS.View")]
     public async Task<ActionResult<EmployeeDto>> GetMyProfile(CancellationToken cancellationToken)
         => Ok(await ResolveMe(cancellationToken));
+
+    // Deliberately narrower than EmployeesController.UpdatePersonalDetails
+    // (admin-only) — an employee can update how to reach them, not the HR-verified
+    // fields (DOB, gender, marital status, blood group, national ID, PAN, state,
+    // bank details), which stay admin-only. See UpdateMyPersonalDetailsCommandHandler.
+    [HttpPut("personal-details")]
+    [RequirePermission("ESS.UpdateOwnProfile")]
+    public async Task<IActionResult> UpdateMyPersonalDetails(UpdateMyPersonalDetailsRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(
+            new UpdateMyPersonalDetailsCommand(
+                body.PersonalPhone, body.PersonalEmail, body.Address,
+                body.EmergencyContactName, body.EmergencyContactRelationship, body.EmergencyContactPhone),
+            cancellationToken);
+        return NoContent();
+    }
 
     [HttpGet("attendance")]
     [RequirePermission("ESS.View")]
@@ -613,3 +630,11 @@ public record SubmitTaxDeclarationBody(
 public record SubmitPriorEmployerIncomeBody(int FinancialYearStartYear, string EmployerName, decimal IncomeEarned, decimal TaxDeducted);
 
 public record AmendPriorEmployerIncomeBody(string EmployerName, decimal IncomeEarned, decimal TaxDeducted);
+
+public record UpdateMyPersonalDetailsRequest(
+    string? PersonalPhone,
+    string? PersonalEmail,
+    string? Address,
+    string? EmergencyContactName,
+    string? EmergencyContactRelationship,
+    string? EmergencyContactPhone);

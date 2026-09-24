@@ -107,6 +107,16 @@ export class MyWorkspaceComponent implements OnInit {
 
   loading = signal(true);
   profile = signal<Employee | null>(null);
+  editingContactDetails = signal(false);
+  savingContactDetails = signal(false);
+  contactDetailsForm = {
+    personalPhone: '',
+    personalEmail: '',
+    address: '',
+    emergencyContactName: '',
+    emergencyContactRelationship: '',
+    emergencyContactPhone: '',
+  };
   attendance = signal<AttendanceRecord[]>([]);
   leave = signal<LeaveRequest[]>([]);
   balance = signal<LeaveBalance[]>([]);
@@ -476,6 +486,46 @@ export class MyWorkspaceComponent implements OnInit {
 
   reviewStatusTone(status: string): BadgeTone {
     return status === 'Acknowledged' ? 'success' : 'warning';
+  }
+
+  startEditContactDetails(): void {
+    const profile = this.profile();
+    if (!profile) return;
+
+    this.contactDetailsForm = {
+      personalPhone: profile.personalPhone ?? '',
+      personalEmail: profile.personalEmail ?? '',
+      address: profile.address ?? '',
+      emergencyContactName: profile.emergencyContactName ?? '',
+      emergencyContactRelationship: profile.emergencyContactRelationship ?? '',
+      emergencyContactPhone: profile.emergencyContactPhone ?? '',
+    };
+    this.editingContactDetails.set(true);
+  }
+
+  cancelEditContactDetails(): void {
+    this.editingContactDetails.set(false);
+  }
+
+  async saveContactDetails(): Promise<void> {
+    this.savingContactDetails.set(true);
+    try {
+      await this.ess.updateMyPersonalDetails({
+        personalPhone: this.contactDetailsForm.personalPhone.trim() || null,
+        personalEmail: this.contactDetailsForm.personalEmail.trim() || null,
+        address: this.contactDetailsForm.address.trim() || null,
+        emergencyContactName: this.contactDetailsForm.emergencyContactName.trim() || null,
+        emergencyContactRelationship: this.contactDetailsForm.emergencyContactRelationship.trim() || null,
+        emergencyContactPhone: this.contactDetailsForm.emergencyContactPhone.trim() || null,
+      });
+      this.profile.set(await this.ess.getMyProfile());
+      this.editingContactDetails.set(false);
+      this.toast.success('Contact details updated.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not update your contact details.');
+    } finally {
+      this.savingContactDetails.set(false);
+    }
   }
 
   private extractErrorMessage(err: unknown): string | null {
