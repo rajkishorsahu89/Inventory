@@ -13,6 +13,34 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ToastService } from '../../../core/toast/toast.service';
 import { Holiday, HolidayService } from './holiday.service';
 
+type ViewMode = 'list' | 'calendar';
+
+interface CalendarDay {
+  date: Date;
+  inMonth: boolean;
+  isToday: boolean;
+  entries: Holiday[];
+}
+
+function toDateOnly(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isSameDate(a: Date, b: Date): boolean {
+  return a.getTime() === b.getTime();
+}
+
+// "2026-09-18" parsed as local-calendar y/m/d, not through Date's UTC-based string
+// parsing — same reasoning as leave-admin.component.ts's parseDateOnly. A holiday
+// date is a pure calendar date with no time-of-day meaning, so it should never
+// round-trip through UTC.
+function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 @Component({
   selector: 'app-holidays',
   standalone: true,
@@ -40,6 +68,47 @@ export class HolidaysComponent implements OnInit {
   sortedHolidays = computed(() => [...this.holidays()].sort((a, b) => a.date.localeCompare(b.date)));
 
   nextHoliday = computed(() => this.sortedHolidays().find((h) => h.date >= this.todayIso) ?? null);
+
+  viewMode = signal<ViewMode>('list');
+  readonly weekdayLabels = WEEKDAY_LABELS;
+  currentMonth = signal(toDateOnly(new Date()));
+
+  monthLabel = computed(() => this.currentMonth().toLocaleString('default', { month: 'long', year: 'numeric' }));
+
+  calendarWeeks = computed<CalendarDay[][]>(() => {
+    const month = this.currentMonth();
+    const today = toDateOnly(new Date());
+    const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
+    const gridStart = new Date(firstOfMonth);
+    gridStart.setDate(gridStart.getDate() - firstOfMonth.getDay());
+
+    const holidays = this.holidays();
+
+    const days: CalendarDay[] = [];
+    for (let i = 0; i < 42; i++) {
+      const date = new Date(gridStart);
+      date.setDate(gridStart.getDate() + i);
+      const entries = holidays.filter((h) => isSameDate(parseDateOnly(h.date), date));
+      days.push({ date, inMonth: date.getMonth() === month.getMonth(), isToday: isSameDate(date, today), entries });
+    }
+
+    const weeks: CalendarDay[][] = [];
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+    return weeks;
+  });
+
+  setViewMode(mode: ViewMode): void {
+    this.viewMode.set(mode);
+  }
+
+  changeMonth(delta: number): void {
+    const month = this.currentMonth();
+    this.currentMonth.set(toDateOnly(new Date(month.getFullYear(), month.getMonth() + delta, 1)));
+  }
+
+  goToCurrentMonth(): void {
+    this.currentMonth.set(toDateOnly(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  }
 
   daysUntil(dateIso: string): number {
     const oneDayMs = 24 * 60 * 60 * 1000;

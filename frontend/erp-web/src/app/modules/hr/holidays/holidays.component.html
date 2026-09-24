@@ -24,6 +24,87 @@
     </div>
   }
 
+  @if (!loading() && holidays().length > 0) {
+    <div class="mb-4 flex items-center justify-between">
+      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+        <button
+          type="button"
+          (click)="setViewMode('list')"
+          [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+        >
+          List
+        </button>
+        <button
+          type="button"
+          (click)="setViewMode('calendar')"
+          [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+        >
+          Calendar
+        </button>
+      </div>
+
+      @if (viewMode() === 'calendar') {
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="changeMonth(-1)"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Previous month"
+          >
+            <app-icon name="chevron-left" [size]="4" />
+          </button>
+          <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-sm font-semibold text-fg hover:text-primary">
+            {{ monthLabel() }}
+          </button>
+          <button
+            type="button"
+            (click)="changeMonth(1)"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Next month"
+          >
+            <app-icon name="chevron-right" [size]="4" />
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (!loading() && holidays().length > 0 && viewMode() === 'calendar') {
+    <app-card>
+      <div class="grid grid-cols-7 border-b border-border">
+        @for (label of weekdayLabels; track label) {
+          <div class="px-2 py-2 text-center text-xs font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
+        }
+      </div>
+      <div class="grid grid-cols-7">
+        @for (week of calendarWeeks(); track $index) {
+          @for (day of week; track day.date.getTime()) {
+            <div class="min-h-[5.5rem] border-b border-r border-border p-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
+              <span
+                class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                [class.text-fg-subtle]="!day.inMonth"
+                [class.text-fg-muted]="day.inMonth && !day.isToday"
+                [class.bg-primary]="day.isToday"
+                [class.text-primary-fg]="day.isToday"
+                [class.font-semibold]="day.isToday"
+              >
+                {{ day.date.getDate() }}
+              </span>
+              <div class="mt-1 space-y-0.5">
+                @for (entry of day.entries; track entry.id) {
+                  <p class="truncate rounded bg-primary-bg px-1 py-0.5 text-[11px] leading-tight text-primary" [title]="entry.name">
+                    {{ entry.name }}
+                  </p>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </app-card>
+  }
+
+  @if (loading() || holidays().length === 0 || viewMode() === 'list') {
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
@@ -98,4 +179,5 @@
       </table>
     }
   </app-card>
+  }
 </div>
