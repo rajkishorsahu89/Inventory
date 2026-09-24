@@ -38,6 +38,11 @@ export class OrganisationDocumentsComponent implements OnInit {
 
   downloadingId = signal<string | null>(null);
   deletingId = signal<string | null>(null);
+  replacingRootId = signal<string | null>(null);
+
+  expandedRootId = signal<string | null>(null);
+  versionsByRoot = signal<Record<string, OrganisationDocument[]>>({});
+  loadingVersionsRootId = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -68,6 +73,53 @@ export class OrganisationDocumentsComponent implements OnInit {
     } finally {
       this.uploading.set(false);
       input.value = '';
+    }
+  }
+
+  async onReplaceFileSelected(event: Event, document: OrganisationDocument): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.uploadError.set('');
+    this.replacingRootId.set(document.rootDocumentId);
+    try {
+      await this.documentService.upload(file, document.category, document.id);
+      await this.refresh();
+      this.versionsByRoot.update((byRoot) => {
+        const { [document.rootDocumentId]: _removed, ...rest } = byRoot;
+        return rest;
+      });
+      this.toast.success('New version uploaded.');
+    } catch {
+      this.toast.error('Could not upload the new version — check it is a PDF, image, or Word document under 10 MB.');
+    } finally {
+      this.replacingRootId.set(null);
+      input.value = '';
+    }
+  }
+
+  versionsFor(document: OrganisationDocument): OrganisationDocument[] {
+    return this.versionsByRoot()[document.rootDocumentId] ?? [];
+  }
+
+  async toggleHistory(document: OrganisationDocument): Promise<void> {
+    if (this.expandedRootId() === document.rootDocumentId) {
+      this.expandedRootId.set(null);
+      return;
+    }
+
+    this.expandedRootId.set(document.rootDocumentId);
+    if (!this.versionsByRoot()[document.rootDocumentId]) {
+      this.loadingVersionsRootId.set(document.rootDocumentId);
+      try {
+        const versions = await this.documentService.getVersions(document.rootDocumentId);
+        this.versionsByRoot.update((byRoot) => ({ ...byRoot, [document.rootDocumentId]: versions }));
+      } catch {
+        this.toast.error('Could not load version history for this document.');
+      } finally {
+        this.loadingVersionsRootId.set(null);
+      }
     }
   }
 

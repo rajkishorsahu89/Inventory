@@ -21,12 +21,33 @@ public class OrganisationDocumentService : IOrganisationDocumentService
         _storage = storage;
     }
 
-    public Task<IReadOnlyList<OrganisationDocumentDto>> GetAll(Guid tenantId, CancellationToken cancellationToken)
-        => Project(_db.OrganisationDocuments.Where(d => d.TenantId == tenantId), cancellationToken);
+    // "Highest VersionNumber per RootDocumentId" doesn't translate to SQL as an
+    // IQueryable GroupBy+Select(g => g.First()) (EF Core throws at query-compile
+    // time, not just returns wrong results) — this table is org-wide documents,
+    // not per-employee-record scale, so grouping the already-tenant-filtered rows
+    // in memory is the same "fetch simple, compute in C#" shape the CSV builders
+    // already use for their fan-outs, not a step down in correctness or a real
+    // performance concern at this size.
+    public async Task<IReadOnlyList<OrganisationDocumentDto>> GetAll(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var all = await _db.OrganisationDocuments.AsNoTracking().Where(d => d.TenantId == tenantId).ToListAsync(cancellationToken);
+
+        return all
+            .GroupBy(d => d.RootDocumentId)
+            .Select(g => g.OrderByDescending(d => d.VersionNumber).First())
+            .OrderByDescending(d => d.UploadedAt)
+            .Select(ToDto)
+            .ToList();
+    }
+
+    public Task<IReadOnlyList<OrganisationDocumentDto>> GetVersions(Guid tenantId, Guid rootDocumentId, CancellationToken cancellationToken)
+        => Project(
+            _db.OrganisationDocuments.Where(d => d.TenantId == tenantId && d.RootDocumentId == rootDocumentId),
+            cancellationToken);
 
     public async Task<Guid> Upload(
         Guid tenantId, string fileName, string contentType, long sizeBytes, string category, Stream content,
-        Guid uploadedByUserId, CancellationToken cancellationToken)
+        Guid uploadedByUserId, Guid? previousVersionId, CancellationToken cancellationToken)
     {
         var extension = Path.GetExtension(fileName);
         if (!AllowedExtensions.Contains(extension))
@@ -34,10 +55,19 @@ public class OrganisationDocumentService : IOrganisationDocumentService
         if (sizeBytes <= 0 || sizeBytes > OrganisationDocument.MaxSizeBytes)
             throw new DomainException("Files larger than 10 MB are not allowed.");
 
+        OrganisationDocument? previousVersion = null;
+        if (previousVersionId is not null)
+        {
+            previousVersion = await _db.OrganisationDocuments.SingleOrDefaultAsync(
+                d => d.Id == previousVersionId && d.TenantId == tenantId, cancellationToken)
+                ?? throw new DomainException("The document you're replacing was not found.");
+        }
+
         var categoryValue = Enum.Parse<OrganisationDocumentCategory>(category, ignoreCase: true);
         var storageKey = await _storage.Save(tenantId, extension, content, cancellationToken);
 
-        var document = OrganisationDocument.Upload(tenantId, fileName, contentType, sizeBytes, categoryValue, storageKey, uploadedByUserId);
+        var document = OrganisationDocument.Upload(
+            tenantId, fileName, contentType, sizeBytes, categoryValue, storageKey, uploadedByUserId, previousVersion);
         _db.OrganisationDocuments.Add(document);
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -66,9 +96,11 @@ public class OrganisationDocumentService : IOrganisationDocumentService
     }
 
     private static async Task<IReadOnlyList<OrganisationDocumentDto>> Project(IQueryable<OrganisationDocument> query, CancellationToken cancellationToken)
-        => await query
-            .AsNoTracking()
-            .OrderByDescending(d => d.UploadedAt)
-            .Select(d => new OrganisationDocumentDto(d.Id, d.FileName, d.ContentType, d.SizeBytes, d.Category.ToString(), d.UploadedByUserId, d.UploadedAt))
-            .ToListAsync(cancellationToken);
+        => (await query.AsNoTracking().OrderByDescending(d => d.UploadedAt).ToListAsync(cancellationToken))
+            .Select(ToDto)
+            .ToList();
+
+    private static OrganisationDocumentDto ToDto(OrganisationDocument d)
+        => new(d.Id, d.FileName, d.ContentType, d.SizeBytes, d.Category.ToString(), d.UploadedByUserId, d.UploadedAt,
+            d.RootDocumentId, d.VersionNumber);
 }

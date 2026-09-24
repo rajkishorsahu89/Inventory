@@ -20,6 +20,15 @@ public class OrganisationDocument
     public Guid UploadedByUserId { get; private set; }
     public DateTimeOffset UploadedAt { get; private set; }
 
+    // Every version in a document's history shares the same RootDocumentId — the
+    // very first upload's own Id. VersionNumber starts at 1 and increments by one
+    // per replace; "the current version" is simply whichever row for a given
+    // RootDocumentId has the highest VersionNumber (see
+    // OrganisationDocumentService.GetAll's grouping). A plain, never-replaced
+    // upload is its own one-row history: RootDocumentId == Id, VersionNumber == 1.
+    public Guid RootDocumentId { get; private set; }
+    public int VersionNumber { get; private set; }
+
     private OrganisationDocument()
     {
         // EF Core
@@ -32,7 +41,8 @@ public class OrganisationDocument
         long sizeBytes,
         OrganisationDocumentCategory category,
         string storageKey,
-        Guid uploadedByUserId)
+        Guid uploadedByUserId,
+        OrganisationDocument? previousVersion = null)
     {
         if (string.IsNullOrWhiteSpace(fileName))
             throw new DomainException("File name is required.");
@@ -43,9 +53,10 @@ public class OrganisationDocument
         if (string.IsNullOrWhiteSpace(storageKey))
             throw new DomainException("Storage key is required.");
 
+        var id = Guid.NewGuid();
         return new OrganisationDocument
         {
-            Id = Guid.NewGuid(),
+            Id = id,
             TenantId = tenantId,
             FileName = fileName.Length > 255 ? fileName[..255] : fileName,
             ContentType = contentType,
@@ -53,7 +64,9 @@ public class OrganisationDocument
             Category = category,
             StorageKey = storageKey,
             UploadedByUserId = uploadedByUserId,
-            UploadedAt = DateTimeOffset.UtcNow
+            UploadedAt = DateTimeOffset.UtcNow,
+            RootDocumentId = previousVersion?.RootDocumentId ?? id,
+            VersionNumber = (previousVersion?.VersionNumber ?? 0) + 1
         };
     }
 }

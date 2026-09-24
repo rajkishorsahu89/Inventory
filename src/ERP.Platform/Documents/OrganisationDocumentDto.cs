@@ -7,6 +7,8 @@ public record OrganisationDocumentDto(
     long SizeBytes,
     string Category,
     Guid UploadedByUserId,
-    DateTimeOffset UploadedAt);
+    DateTimeOffset UploadedAt,
+    Guid RootDocumentId,
+    int VersionNumber);
 
 public record OrganisationDocumentDownload(Stream Content, string FileName, string ContentType);

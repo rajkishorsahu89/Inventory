@@ -34,6 +34,10 @@ public class OrganisationDocumentsController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<OrganisationDocumentDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _documentService.GetAll(_tenantContext.TenantId, cancellationToken));
 
+    [HttpGet("{rootDocumentId:guid}/versions")]
+    public async Task<ActionResult<IReadOnlyList<OrganisationDocumentDto>>> GetVersions(Guid rootDocumentId, CancellationToken cancellationToken)
+        => Ok(await _documentService.GetVersions(_tenantContext.TenantId, rootDocumentId, cancellationToken));
+
     [HttpPost]
     [RequirePermission("Organisation.ManageDocuments")]
     [RequestSizeLimit(11 * 1024 * 1024)]
@@ -45,7 +49,7 @@ public class OrganisationDocumentsController : ControllerBase
         await using var stream = form.File.OpenReadStream();
         var documentId = await _documentService.Upload(
             _tenantContext.TenantId, form.File.FileName, form.File.ContentType, form.File.Length, form.Category, stream,
-            _currentUserContext.UserId, cancellationToken);
+            _currentUserContext.UserId, form.PreviousVersionId, cancellationToken);
         return Ok(documentId);
     }
 
@@ -69,4 +73,8 @@ public class UploadOrganisationDocumentForm
 {
     public IFormFile? File { get; set; }
     public string Category { get; set; } = "Other";
+
+    // Set when this upload replaces an existing document — see
+    // IOrganisationDocumentService.Upload.
+    public Guid? PreviousVersionId { get; set; }
 }

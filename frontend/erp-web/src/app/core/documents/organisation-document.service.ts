@@ -11,6 +11,8 @@ export interface OrganisationDocument {
   category: string;
   uploadedByUserId: string;
   uploadedAt: string;
+  rootDocumentId: string;
+  versionNumber: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,10 +24,17 @@ export class OrganisationDocumentService {
     return firstValueFrom(this.http.get<OrganisationDocument[]>(this.baseUrl));
   }
 
-  upload(file: File, category: string): Promise<string> {
+  getVersions(rootDocumentId: string): Promise<OrganisationDocument[]> {
+    return firstValueFrom(this.http.get<OrganisationDocument[]>(`${this.baseUrl}/${rootDocumentId}/versions`));
+  }
+
+  // previousVersionId: pass the document being replaced so this upload becomes
+  // its next version instead of a brand-new, unrelated document.
+  upload(file: File, category: string, previousVersionId?: string): Promise<string> {
     const form = new FormData();
     form.append('file', file);
     form.append('category', category);
+    if (previousVersionId) form.append('previousVersionId', previousVersionId);
     return firstValueFrom(this.http.post<string>(this.baseUrl, form));
   }
 

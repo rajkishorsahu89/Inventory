@@ -16,5 +16,6 @@ public class OrganisationDocumentConfiguration : IEntityTypeConfiguration<Organi
         builder.Property(d => d.StorageKey).HasMaxLength(500).IsRequired();
 
         builder.HasIndex(d => new { d.TenantId, d.UploadedAt });
+        builder.HasIndex(d => new { d.TenantId, d.RootDocumentId });
     }
 }

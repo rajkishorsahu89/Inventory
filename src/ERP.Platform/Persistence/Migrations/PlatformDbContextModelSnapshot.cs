@@ -206,6 +206,9 @@ namespace ERP.Platform.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<Guid>("RootDocumentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
@@ -223,7 +226,12 @@ namespace ERP.Platform.Persistence.Migrations
                     b.Property<Guid>("UploadedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "RootDocumentId");
 
                     b.HasIndex("TenantId", "UploadedAt");
 
