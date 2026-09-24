@@ -29,8 +29,9 @@ public class ReimbursementClaimReadService : IReimbursementClaimReadService
         => await Project(_db.ReimbursementClaims.AsNoTracking().OrderByDescending(c => c.RequestedAt))
             .ToListAsync(cancellationToken);
 
-    private static IQueryable<ReimbursementClaimDto> Project(IQueryable<ReimbursementClaim> query)
+    private IQueryable<ReimbursementClaimDto> Project(IQueryable<ReimbursementClaim> query)
         => query.Select(c => new ReimbursementClaimDto(
             c.Id, c.EmployeeId, c.Category.ToString(), c.Amount, c.ClaimDate, c.Description, c.Status.ToString(), c.RequestedAt,
-            c.Status == ReimbursementStatus.Approved && c.DecidedBy == null));
+            c.Status == ReimbursementStatus.Approved && c.DecidedBy == null,
+            _db.ReimbursementReceipts.Count(r => r.ClaimId == c.Id)));
 }

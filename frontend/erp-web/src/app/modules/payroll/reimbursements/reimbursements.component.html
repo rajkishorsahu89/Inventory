@@ -13,26 +13,37 @@
   @if (showPolicy()) {
     <app-card class="mb-5">
       <div class="p-5">
-        <h2 class="text-sm font-semibold text-fg">Auto-approval limits</h2>
-        <p class="mt-1 text-sm text-fg-muted">A claim at or below a category's limit is approved automatically on submission. Set to 0 to require manual review for every claim.</p>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <h2 class="text-sm font-semibold text-fg">Expense policy</h2>
+        <p class="mt-1 text-sm text-fg-muted">A claim at or below a category's auto-approve limit is approved automatically on submission. Set to 0 to require manual review for every claim. A claim above the receipt threshold cannot be approved until at least one receipt is attached — set to 0 to never require one.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
           @for (policy of policies(); track policy.category) {
-            <div class="flex items-end gap-2">
-              <div class="flex-1">
-                <app-input
-                  [label]="categoryLabels[policy.category] ?? policy.category"
-                  type="number"
-                  [(ngModel)]="policyDraft[policy.category]"
-                  [name]="'policy-' + policy.category"
-                />
+            <div class="rounded-xl border border-border p-3">
+              <p class="mb-2 text-sm font-medium text-fg">{{ categoryLabels[policy.category] ?? policy.category }}</p>
+              <div class="flex items-end gap-2">
+                <div class="flex-1">
+                  <app-input
+                    label="Auto-approve at or below"
+                    type="number"
+                    [(ngModel)]="policyDraft[policy.category].autoApproveLimit"
+                    [attr.name]="'auto-approve-' + policy.category"
+                  />
+                </div>
+                <div class="flex-1">
+                  <app-input
+                    label="Require receipt above"
+                    type="number"
+                    [(ngModel)]="policyDraft[policy.category].receiptRequiredAbove"
+                    [attr.name]="'receipt-required-' + policy.category"
+                  />
+                </div>
+                <app-button
+                  variant="secondary"
+                  [loading]="savingPolicyCategory() === policy.category"
+                  (click)="savePolicy(policy)"
+                >
+                  Save
+                </app-button>
               </div>
-              <app-button
-                variant="secondary"
-                [loading]="savingPolicyCategory() === policy.category"
-                (click)="savePolicy(policy)"
-              >
-                Save
-              </app-button>
             </div>
           }
         </div>
@@ -93,6 +104,9 @@
                 @if (claim.autoApproved) {
                   <span class="ml-1 text-xs text-fg-subtle">(auto)</span>
                 }
+                @if (claim.status === 'Pending' && missingRequiredReceipt(claim)) {
+                  <span class="ml-1 text-xs font-medium text-danger" title="This claim's amount requires a receipt before it can be approved.">Receipt needed</span>
+                }
               </td>
               <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
@@ -109,7 +123,12 @@
                     <app-button variant="secondary" [loading]="actingId() === claim.id" (click)="reject(claim)">
                       <app-icon name="x" [size]="3.5" /> Reject
                     </app-button>
-                    <app-button [loading]="actingId() === claim.id" (click)="approve(claim)">
+                    <app-button
+                      [loading]="actingId() === claim.id"
+                      [disabled]="missingRequiredReceipt(claim)"
+                      [title]="missingRequiredReceipt(claim) ? 'Attach a receipt before approving this claim.' : ''"
+                      (click)="approve(claim)"
+                    >
                       <app-icon name="check" [size]="3.5" /> Approve
                     </app-button>
                   }

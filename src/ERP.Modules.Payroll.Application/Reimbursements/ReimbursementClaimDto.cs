@@ -9,4 +9,5 @@ public record ReimbursementClaimDto(
     string Description,
     string Status,
     DateTime RequestedAt,
-    bool AutoApproved);
+    bool AutoApproved,
+    int ReceiptCount);

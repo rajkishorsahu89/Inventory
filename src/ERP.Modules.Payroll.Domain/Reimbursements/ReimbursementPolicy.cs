@@ -8,38 +8,52 @@ namespace ERP.Modules.Payroll.Domain.Reimbursements;
 // existing manual Pending → Approve/Reject flow unchanged. AutoApproveLimit of
 // zero means "never auto-approve," the same as no row existing — a tenant can
 // set every category to 0 rather than needing a separate delete action.
+//
+// ReceiptRequiredAbove works the same way but gates the approval step instead:
+// a claim whose amount exceeds it cannot be approved (manually or automatically)
+// until at least one receipt is attached — see ApproveClaimCommandHandler and
+// SubmitClaimCommandHandler. Zero means "never require a receipt."
 public class ReimbursementPolicy : Entity
 {
     public ReimbursementCategory Category { get; private set; }
     public decimal AutoApproveLimit { get; private set; }
+    public decimal ReceiptRequiredAbove { get; private set; }
 
     private ReimbursementPolicy()
     {
         // EF Core
     }
 
-    public static ReimbursementPolicy Create(Guid tenantId, ReimbursementCategory category, decimal autoApproveLimit)
+    public static ReimbursementPolicy Create(
+        Guid tenantId, ReimbursementCategory category, decimal autoApproveLimit, decimal receiptRequiredAbove)
     {
-        Validate(autoApproveLimit);
+        Validate(autoApproveLimit, receiptRequiredAbove);
 
         return new ReimbursementPolicy
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             Category = category,
-            AutoApproveLimit = autoApproveLimit
+            AutoApproveLimit = autoApproveLimit,
+            ReceiptRequiredAbove = receiptRequiredAbove
         };
     }
 
-    public void UpdateLimit(decimal autoApproveLimit)
+    public void Update(decimal autoApproveLimit, decimal receiptRequiredAbove)
     {
-        Validate(autoApproveLimit);
+        Validate(autoApproveLimit, receiptRequiredAbove);
         AutoApproveLimit = autoApproveLimit;
+        ReceiptRequiredAbove = receiptRequiredAbove;
     }
 
-    private static void Validate(decimal autoApproveLimit)
+    public bool RequiresReceiptFor(decimal amount)
+        => ReceiptRequiredAbove > 0 && amount > ReceiptRequiredAbove;
+
+    private static void Validate(decimal autoApproveLimit, decimal receiptRequiredAbove)
     {
         if (autoApproveLimit < 0)
             throw new DomainException("Auto-approve limit cannot be negative.");
+        if (receiptRequiredAbove < 0)
+            throw new DomainException("Receipt-required threshold cannot be negative.");
     }
 }

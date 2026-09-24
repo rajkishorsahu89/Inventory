@@ -86,9 +86,9 @@ public class ReimbursementClaimsController : ControllerBase
     [RequirePermission("Reimbursement.Approve")]
     public async Task<IActionResult> SetPolicy(string category, SetReimbursementPolicyRequest body, CancellationToken cancellationToken)
     {
-        await _mediator.Send(new SetReimbursementPolicyCommand(category, body.AutoApproveLimit), cancellationToken);
+        await _mediator.Send(new SetReimbursementPolicyCommand(category, body.AutoApproveLimit, body.ReceiptRequiredAbove), cancellationToken);
         return NoContent();
     }
 }
 
-public record SetReimbursementPolicyRequest(decimal AutoApproveLimit);
+public record SetReimbursementPolicyRequest(decimal AutoApproveLimit, decimal ReceiptRequiredAbove);

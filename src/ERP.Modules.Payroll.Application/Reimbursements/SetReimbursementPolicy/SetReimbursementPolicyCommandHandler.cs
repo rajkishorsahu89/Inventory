@@ -26,11 +26,13 @@ public class SetReimbursementPolicyCommandHandler : IRequestHandler<SetReimburse
         var existing = await _policyRepository.GetByCategory(_tenantContext.TenantId, category, cancellationToken);
         if (existing is not null)
         {
-            existing.UpdateLimit(request.AutoApproveLimit);
+            existing.Update(request.AutoApproveLimit, request.ReceiptRequiredAbove);
         }
         else
         {
-            await _policyRepository.Add(ReimbursementPolicy.Create(_tenantContext.TenantId, category, request.AutoApproveLimit), cancellationToken);
+            await _policyRepository.Add(
+                ReimbursementPolicy.Create(_tenantContext.TenantId, category, request.AutoApproveLimit, request.ReceiptRequiredAbove),
+                cancellationToken);
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

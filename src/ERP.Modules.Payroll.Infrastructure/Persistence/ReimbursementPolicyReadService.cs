@@ -18,10 +18,14 @@ public class ReimbursementPolicyReadService : IReimbursementPolicyReadService
         var stored = await _db.ReimbursementPolicies
             .AsNoTracking()
             .Where(p => p.TenantId == tenantId)
-            .ToDictionaryAsync(p => p.Category, p => p.AutoApproveLimit, cancellationToken);
+            .ToDictionaryAsync(p => p.Category, p => (p.AutoApproveLimit, p.ReceiptRequiredAbove), cancellationToken);
 
         return Enum.GetValues<ReimbursementCategory>()
-            .Select(c => new ReimbursementPolicyDto(c.ToString(), stored.GetValueOrDefault(c, 0m)))
+            .Select(c =>
+            {
+                var (autoApproveLimit, receiptRequiredAbove) = stored.GetValueOrDefault(c, (0m, 0m));
+                return new ReimbursementPolicyDto(c.ToString(), autoApproveLimit, receiptRequiredAbove);
+            })
             .ToList();
     }
 }

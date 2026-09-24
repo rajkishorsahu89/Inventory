@@ -63,7 +63,7 @@ export class ReimbursementsComponent implements OnInit {
   readonly categoryLabels = CATEGORY_LABELS;
   showPolicy = signal(false);
   policies = signal<ReimbursementPolicy[]>([]);
-  policyDraft: Record<string, number> = {};
+  policyDraft: Record<string, { autoApproveLimit: number; receiptRequiredAbove: number }> = {};
   savingPolicyCategory = signal<string | null>(null);
 
   readonly statusOptions: { value: StatusFilter; label: string }[] = [
@@ -153,7 +153,10 @@ export class ReimbursementsComponent implements OnInit {
       this.employees.set(employees);
       this.policies.set(policies);
       for (const policy of policies) {
-        this.policyDraft[policy.category] = policy.autoApproveLimit;
+        this.policyDraft[policy.category] = {
+          autoApproveLimit: policy.autoApproveLimit,
+          receiptRequiredAbove: policy.receiptRequiredAbove,
+        };
       }
     } finally {
       this.loading.set(false);
@@ -161,17 +164,34 @@ export class ReimbursementsComponent implements OnInit {
   }
 
   async savePolicy(policy: ReimbursementPolicy): Promise<void> {
-    const limit = Number(this.policyDraft[policy.category] ?? 0);
+    const draft = this.policyDraft[policy.category] ?? { autoApproveLimit: 0, receiptRequiredAbove: 0 };
+    const autoApproveLimit = Number(draft.autoApproveLimit ?? 0);
+    const receiptRequiredAbove = Number(draft.receiptRequiredAbove ?? 0);
     this.savingPolicyCategory.set(policy.category);
     try {
-      await this.claimService.setPolicy(policy.category, limit);
-      this.policies.update((list) => list.map((p) => (p.category === policy.category ? { ...p, autoApproveLimit: limit } : p)));
+      await this.claimService.setPolicy(policy.category, autoApproveLimit, receiptRequiredAbove);
+      this.policies.update((list) =>
+        list.map((p) => (p.category === policy.category ? { ...p, autoApproveLimit, receiptRequiredAbove } : p)),
+      );
       this.toast.success(`${this.categoryLabels[policy.category] ?? policy.category} policy updated.`);
     } catch {
       this.toast.error('Could not update this policy.');
     } finally {
       this.savingPolicyCategory.set(null);
     }
+  }
+
+  // A claim needs a receipt before it can be approved once its amount exceeds
+  // the category's ReceiptRequiredAbove threshold — mirrors
+  // ReimbursementPolicy.RequiresReceiptFor on the backend, which is the actual
+  // enforcement; this just lets the UI warn/disable before the call fails.
+  receiptRequired(claim: ReimbursementClaim): boolean {
+    const policy = this.policies().find((p) => p.category === claim.category);
+    return !!policy && policy.receiptRequiredAbove > 0 && claim.amount > policy.receiptRequiredAbove;
+  }
+
+  missingRequiredReceipt(claim: ReimbursementClaim): boolean {
+    return this.receiptRequired(claim) && claim.receiptCount === 0;
   }
 
   setStatusFilter(status: StatusFilter): void {

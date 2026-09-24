@@ -12,6 +12,7 @@ public class ReimbursementPolicyConfiguration : IEntityTypeConfiguration<Reimbur
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Category).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.AutoApproveLimit).HasPrecision(12, 2);
+        builder.Property(p => p.ReceiptRequiredAbove).HasPrecision(12, 2);
 
         builder.HasIndex(p => new { p.TenantId, p.Category }).IsUnique();
     }
