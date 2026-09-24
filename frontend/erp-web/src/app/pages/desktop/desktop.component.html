@@ -11,7 +11,10 @@
       </div>
       <div class="min-w-0 flex-1">
         <p class="text-sm font-semibold text-fg">Your trial ends in {{ trialDaysRemaining() }} day{{ trialDaysRemaining() === 1 ? '' : 's' }}</p>
-        <p class="mt-0.5 text-xs text-fg-muted">Upgrade to keep {{ modules().length }} modules running without interruption.</p>
+        <p class="mt-0.5 text-xs text-fg-muted">
+          Upgrade to keep {{ modules().length }} modules running without interruption.
+          <a routerLink="/organisation/plan" class="font-medium text-primary hover:underline">View your plan</a>
+        </p>
       </div>
       <button
         type="button"

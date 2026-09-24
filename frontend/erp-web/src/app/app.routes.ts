@@ -393,6 +393,10 @@ export const routes: Routes = [
           import('./modules/organisation/organisation-profile/organisation-profile.component').then((m) => m.OrganisationProfileComponent),
       },
       {
+        path: 'organisation/plan',
+        loadComponent: () => import('./modules/organisation/plan/plan.component').then((m) => m.PlanComponent),
+      },
+      {
         path: 'organisation/activity-log',
         loadComponent: () => import('./modules/organisation/activity-log/activity-log.component').then((m) => m.ActivityLogComponent),
       },
