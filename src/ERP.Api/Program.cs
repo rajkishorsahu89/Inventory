@@ -215,6 +215,7 @@ builder.Services.AddScoped<ERP.Api.ComplianceExports.EsiReturnFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.SalaryBankFileBuilder>();
 builder.Services.AddScoped<ERP.Api.Reports.PayrollRegisterCsvBuilder>();
 builder.Services.AddScoped<ERP.Api.Reports.LeaveLiabilityCsvBuilder>();
+builder.Services.AddScoped<ERP.Api.Reports.ActivityLogCsvBuilder>();
 
 var app = builder.Build();
 

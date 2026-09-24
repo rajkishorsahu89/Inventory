@@ -1,3 +1,4 @@
+using ERP.Api.Reports;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
@@ -17,16 +18,34 @@ namespace ERP.Api.Controllers;
 public class ActivityLogController : ControllerBase
 {
     private readonly ITenantActivityReadService _activityReadService;
+    private readonly ActivityLogCsvBuilder _csvBuilder;
     private readonly ITenantContext _tenantContext;
 
-    public ActivityLogController(ITenantActivityReadService activityReadService, ITenantContext tenantContext)
+    public ActivityLogController(ITenantActivityReadService activityReadService, ActivityLogCsvBuilder csvBuilder, ITenantContext tenantContext)
     {
         _activityReadService = activityReadService;
+        _csvBuilder = csvBuilder;
         _tenantContext = tenantContext;
     }
 
     [HttpGet]
     [RequirePermission("User.Manage")]
-    public async Task<ActionResult<IReadOnlyList<TenantActivityLogEntryDto>>> GetRecent(int take, CancellationToken cancellationToken)
-        => Ok(await _activityReadService.GetRecent(_tenantContext.TenantId, take == 0 ? 100 : take, cancellationToken));
+    public async Task<ActionResult<IReadOnlyList<TenantActivityLogEntryDto>>> GetRecent(
+        int take, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+        => Ok(await _activityReadService.GetRecent(
+            _tenantContext.TenantId, take == 0 ? 100 : take, from, to, action, actorUserId, cancellationToken));
+
+    // Powers the action-type filter dropdown — see ITenantActivityReadService.GetDistinctActions.
+    [HttpGet("actions")]
+    [RequirePermission("User.Manage")]
+    public async Task<ActionResult<IReadOnlyList<string>>> GetDistinctActions(CancellationToken cancellationToken)
+        => Ok(await _activityReadService.GetDistinctActions(_tenantContext.TenantId, cancellationToken));
+
+    [HttpGet("export.csv")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> Export(DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+    {
+        var file = await _csvBuilder.Build(_tenantContext.TenantId, from, to, action, actorUserId, cancellationToken);
+        return File(file, "text/csv", "Activity-Log.csv");
+    }
 }
