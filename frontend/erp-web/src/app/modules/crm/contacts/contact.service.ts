@@ -30,6 +30,7 @@ export interface ContactActivity {
   contactId: string | null;
   type: string;
   notes: string;
+  subject: string | null;
   occurredAt: string;
   createdAt: string;
 }
@@ -38,6 +39,11 @@ export interface LogContactActivityRequest {
   type: string;
   notes: string;
   occurredAt: string;
+}
+
+export interface SendContactEmailRequest {
+  subject: string;
+  body: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -59,6 +65,12 @@ export class ContactService {
 
   logActivity(id: string, request: LogContactActivityRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
+  }
+
+  // Actually sends the email through the org's outbound mail infrastructure
+  // (see IEmailSender), unlike logActivity above which only ever records a note.
+  sendEmail(id: string, request: SendContactEmailRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/send-email`, request));
   }
 
   create(request: CreateContactRequest): Promise<string> {

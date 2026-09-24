@@ -43,6 +43,7 @@ export interface LeadActivity {
   leadId: string | null;
   type: string;
   notes: string;
+  subject: string | null;
   occurredAt: string;
   createdAt: string;
 }
@@ -51,6 +52,11 @@ export interface LogLeadActivityRequest {
   type: string;
   notes: string;
   occurredAt: string;
+}
+
+export interface SendLeadEmailRequest {
+  subject: string;
+  body: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -72,6 +78,12 @@ export class LeadService {
 
   logActivity(id: string, request: LogLeadActivityRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
+  }
+
+  // Actually sends the email through the org's outbound mail infrastructure
+  // (see IEmailSender), unlike logActivity above which only ever records a note.
+  sendEmail(id: string, request: SendLeadEmailRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/send-email`, request));
   }
 
   create(request: CreateLeadRequest): Promise<string> {

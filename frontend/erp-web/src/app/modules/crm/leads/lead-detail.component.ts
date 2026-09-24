@@ -53,11 +53,19 @@ export class LeadDetailComponent implements OnInit {
   lead = signal<Lead | null>(null);
   activities = signal<LeadActivity[]>([]);
 
-  form = { type: 'Call', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
+  form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
+  }
+
+  isEmailType(): boolean {
+    return this.form.type === 'Email';
+  }
+
+  canSubmit(): boolean {
+    return this.form.notes.trim().length > 0 && (!this.isEmailType() || this.form.subject.trim().length > 0);
   }
 
   async refresh(): Promise<void> {
@@ -79,20 +87,25 @@ export class LeadDetailComponent implements OnInit {
   }
 
   async logActivity(): Promise<void> {
-    if (!this.form.notes.trim()) return;
+    if (!this.canSubmit()) return;
 
     this.logging.set(true);
     try {
-      await this.leadService.logActivity(this.id, {
-        type: this.form.type,
-        notes: this.form.notes.trim(),
-        occurredAt: new Date(this.form.occurredAt).toISOString(),
-      });
-      this.form = { type: 'Call', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
+      if (this.isEmailType()) {
+        await this.leadService.sendEmail(this.id, { subject: this.form.subject.trim(), body: this.form.notes.trim() });
+        this.toast.success('Email sent.');
+      } else {
+        await this.leadService.logActivity(this.id, {
+          type: this.form.type,
+          notes: this.form.notes.trim(),
+          occurredAt: new Date(this.form.occurredAt).toISOString(),
+        });
+        this.toast.success('Activity logged.');
+      }
+      this.form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
       await this.refresh();
-      this.toast.success('Activity logged.');
     } catch {
-      this.toast.error('Could not log this activity.');
+      this.toast.error(this.isEmailType() ? 'Could not send this email.' : 'Could not log this activity.');
     } finally {
       this.logging.set(false);
     }

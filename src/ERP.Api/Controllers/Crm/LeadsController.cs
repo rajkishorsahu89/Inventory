@@ -10,10 +10,12 @@ using ERP.Modules.Crm.Application.Leads.QualifyLead;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Leads;
+using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Email;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,14 +32,17 @@ public class LeadsController : ControllerBase
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserContext _currentUserContext;
     private readonly ITenantActivityLogger _activityLogger;
+    private readonly IEmailSender _emailSender;
 
     public LeadsController(
-        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger,
+        IEmailSender emailSender)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _currentUserContext = currentUserContext;
         _activityLogger = activityLogger;
+        _emailSender = emailSender;
     }
 
     [HttpGet]
@@ -62,6 +67,32 @@ public class LeadsController : ControllerBase
     [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<Guid>> LogActivity(Guid id, LogLeadActivityRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new LogActivityForLeadCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
+
+    // Actually sends an email (through the same org email infrastructure as
+    // every other outbound message — see IEmailSender) to the lead's address,
+    // then logs it as an Email activity with the Subject set — distinct from
+    // LogActivity above, which only ever records a manual note and never sends
+    // anything. IEmailSender itself never throws for a transport failure (see
+    // PersistingEmailSender): it records the failure in the Communications log
+    // and this still logs the activity, same as a real email client would still
+    // show the message in Sent even if it later bounced.
+    [HttpPost("{id:guid}/send-email")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<ActionResult<Guid>> SendEmail(Guid id, SendLeadEmailRequest body, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(body.Subject))
+            throw new DomainException("Subject is required.");
+
+        var lead = await _mediator.Send(new GetLeadQuery(id), cancellationToken);
+        if (lead is null)
+            return NotFound();
+
+        await _emailSender.SendAsync(lead.Email, body.Subject, body.Body, cancellationToken, context: "crm.lead_emailed");
+
+        var activityId = await _mediator.Send(
+            new LogActivityForLeadCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject), cancellationToken);
+        return Ok(activityId);
+    }
 
     [HttpPost]
     [RequirePermission("Lead.Create")]
@@ -116,3 +147,5 @@ public record ConvertLeadRequest(string OpportunityTitle, decimal EstimatedValue
 public record UpdateLeadRequest(string FirstName, string LastName, string Company, string Email, string? Phone, LeadSource Source);
 
 public record LogLeadActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
+
+public record SendLeadEmailRequest(string Subject, string Body);

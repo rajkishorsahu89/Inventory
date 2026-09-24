@@ -18,6 +18,15 @@ public class CrmActivity : Entity
     public Guid? ContactId { get; private set; }
     public ActivityType Type { get; private set; }
     public string Notes { get; private set; } = null!;
+
+    // Set only when this activity was created by the "send an actual email"
+    // flow (see SendEmailToLeadCommand/SendEmailToContactCommand) — a manually
+    // logged Email-type note (someone recording that they emailed the contact
+    // outside the system) has no Subject. The read side uses its presence to
+    // tell a real send apart from a manual log entry, rather than a separate
+    // bool that could drift out of sync with it.
+    public string? Subject { get; private set; }
+
     public DateTime OccurredAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -27,16 +36,19 @@ public class CrmActivity : Entity
     }
 
     public static CrmActivity Create(Guid tenantId, Guid opportunityId, ActivityType type, string notes, DateTime occurredAt)
-        => Build(tenantId, opportunityId, null, null, type, notes, occurredAt);
+        => Build(tenantId, opportunityId, null, null, type, notes, occurredAt, null);
 
-    public static CrmActivity CreateForLead(Guid tenantId, Guid leadId, ActivityType type, string notes, DateTime occurredAt)
-        => Build(tenantId, null, leadId, null, type, notes, occurredAt);
+    public static CrmActivity CreateForLead(
+        Guid tenantId, Guid leadId, ActivityType type, string notes, DateTime occurredAt, string? subject = null)
+        => Build(tenantId, null, leadId, null, type, notes, occurredAt, subject);
 
-    public static CrmActivity CreateForContact(Guid tenantId, Guid contactId, ActivityType type, string notes, DateTime occurredAt)
-        => Build(tenantId, null, null, contactId, type, notes, occurredAt);
+    public static CrmActivity CreateForContact(
+        Guid tenantId, Guid contactId, ActivityType type, string notes, DateTime occurredAt, string? subject = null)
+        => Build(tenantId, null, null, contactId, type, notes, occurredAt, subject);
 
     private static CrmActivity Build(
-        Guid tenantId, Guid? opportunityId, Guid? leadId, Guid? contactId, ActivityType type, string notes, DateTime occurredAt)
+        Guid tenantId, Guid? opportunityId, Guid? leadId, Guid? contactId, ActivityType type, string notes, DateTime occurredAt,
+        string? subject)
     {
         if (string.IsNullOrWhiteSpace(notes))
             throw new DomainException("Notes are required.");
@@ -50,6 +62,7 @@ public class CrmActivity : Entity
             ContactId = contactId,
             Type = type,
             Notes = notes,
+            Subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim(),
             OccurredAt = occurredAt,
             CreatedAt = DateTime.UtcNow
         };

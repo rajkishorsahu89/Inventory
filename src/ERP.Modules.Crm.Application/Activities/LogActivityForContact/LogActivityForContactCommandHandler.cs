@@ -27,7 +27,8 @@ public class LogActivityForContactCommandHandler : IRequestHandler<LogActivityFo
         _ = await _contactRepository.GetById(request.ContactId, cancellationToken)
             ?? throw new DomainException("Contact not found.");
 
-        var activity = CrmActivity.CreateForContact(_tenantContext.TenantId, request.ContactId, request.Type, request.Notes, request.OccurredAt);
+        var activity = CrmActivity.CreateForContact(
+            _tenantContext.TenantId, request.ContactId, request.Type, request.Notes, request.OccurredAt, request.Subject);
 
         await _activityRepository.Add(activity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

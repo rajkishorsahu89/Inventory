@@ -12,6 +12,7 @@ public class CrmActivityConfiguration : IEntityTypeConfiguration<CrmActivity>
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Notes).HasMaxLength(2000).IsRequired();
+        builder.Property(a => a.Subject).HasMaxLength(200);
 
         builder.HasIndex(a => a.TenantId);
         builder.HasIndex(a => new { a.OpportunityId, a.OccurredAt });

@@ -9,5 +9,6 @@ public class LogActivityForContactCommandValidator : AbstractValidator<LogActivi
         RuleFor(x => x.ContactId).NotEmpty();
         RuleFor(x => x.Type).IsInEnum();
         RuleFor(x => x.Notes).NotEmpty().MaximumLength(2000);
+        RuleFor(x => x.Subject).MaximumLength(200);
     }
 }

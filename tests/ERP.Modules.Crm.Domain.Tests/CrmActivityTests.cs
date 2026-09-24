@@ -42,4 +42,39 @@ public class CrmActivityTests
     [Fact]
     public void CreateForLead_WithBlankNotes_ThrowsDomainException()
         => Assert.Throws<DomainException>(() => CrmActivity.CreateForLead(Guid.NewGuid(), Guid.NewGuid(), ActivityType.Note, "  ", DateTime.UtcNow));
+
+    [Fact]
+    public void CreateForLead_WithNoSubject_LeavesSubjectNull()
+    {
+        var activity = CrmActivity.CreateForLead(Guid.NewGuid(), Guid.NewGuid(), ActivityType.Call, "Left a voicemail.", DateTime.UtcNow);
+
+        Assert.Null(activity.Subject);
+    }
+
+    [Fact]
+    public void CreateForLead_WithSubject_SetsSubject()
+    {
+        var activity = CrmActivity.CreateForLead(
+            Guid.NewGuid(), Guid.NewGuid(), ActivityType.Email, "Here is the pricing you asked for.", DateTime.UtcNow, "Pricing information");
+
+        Assert.Equal("Pricing information", activity.Subject);
+    }
+
+    [Fact]
+    public void CreateForContact_WithSubject_SetsSubject()
+    {
+        var activity = CrmActivity.CreateForContact(
+            Guid.NewGuid(), Guid.NewGuid(), ActivityType.Email, "Following up on our call.", DateTime.UtcNow, "Following up");
+
+        Assert.Equal("Following up", activity.Subject);
+    }
+
+    [Fact]
+    public void CreateForContact_WithBlankSubject_LeavesSubjectNull()
+    {
+        var activity = CrmActivity.CreateForContact(
+            Guid.NewGuid(), Guid.NewGuid(), ActivityType.Note, "Called, no answer.", DateTime.UtcNow, "   ");
+
+        Assert.Null(activity.Subject);
+    }
 }

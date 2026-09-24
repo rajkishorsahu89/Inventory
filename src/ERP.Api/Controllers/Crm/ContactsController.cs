@@ -8,10 +8,12 @@ using ERP.Modules.Crm.Application.Contacts.GetContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Contacts.UpdateContact;
 using ERP.Modules.Crm.Domain.Activities;
+using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Email;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,14 +30,17 @@ public class ContactsController : ControllerBase
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserContext _currentUserContext;
     private readonly ITenantActivityLogger _activityLogger;
+    private readonly IEmailSender _emailSender;
 
     public ContactsController(
-        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger,
+        IEmailSender emailSender)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _currentUserContext = currentUserContext;
         _activityLogger = activityLogger;
+        _emailSender = emailSender;
     }
 
     [HttpGet]
@@ -62,6 +67,26 @@ public class ContactsController : ControllerBase
     [RequirePermission("Contact.Create")]
     public async Task<ActionResult<Guid>> LogActivity(Guid id, LogContactActivityRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new LogActivityForContactCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
+
+    // See LeadsController.SendEmail — same "actually send, then log with Subject
+    // set" shape, just for a Contact instead of a Lead.
+    [HttpPost("{id:guid}/send-email")]
+    [RequirePermission("Contact.Create")]
+    public async Task<ActionResult<Guid>> SendEmail(Guid id, SendContactEmailRequest body, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(body.Subject))
+            throw new DomainException("Subject is required.");
+
+        var contact = await _mediator.Send(new GetContactQuery(id), cancellationToken);
+        if (contact is null)
+            return NotFound();
+
+        await _emailSender.SendAsync(contact.Email, body.Subject, body.Body, cancellationToken, context: "crm.contact_emailed");
+
+        var activityId = await _mediator.Send(
+            new LogActivityForContactCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject), cancellationToken);
+        return Ok(activityId);
+    }
 
     [HttpPost]
     [RequirePermission("Contact.Create")]
@@ -105,3 +130,5 @@ public class ContactsController : ControllerBase
 public record UpdateContactRequest(string FirstName, string LastName, string Email, string? Phone, string CompanyName);
 
 public record LogContactActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
+
+public record SendContactEmailRequest(string Subject, string Body);

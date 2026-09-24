@@ -3,4 +3,4 @@ using MediatR;
 
 namespace ERP.Modules.Crm.Application.Activities.LogActivityForContact;
 
-public record LogActivityForContactCommand(Guid ContactId, ActivityType Type, string Notes, DateTime OccurredAt) : IRequest<Guid>;
+public record LogActivityForContactCommand(Guid ContactId, ActivityType Type, string Notes, DateTime OccurredAt, string? Subject = null) : IRequest<Guid>;
