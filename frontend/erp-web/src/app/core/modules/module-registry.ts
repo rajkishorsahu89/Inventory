@@ -58,6 +58,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/my-insurance', icon: 'shield-check', label: 'My Insurance', requiresModule: 'BENEFITS' },
       { routerLink: '/my-reimbursements', icon: 'banknote', label: 'My Reimbursements', requiresModule: 'PAYROLL' },
       { routerLink: '/my-tax-declaration', icon: 'shield-check', label: 'My Tax Declaration', requiresModule: 'PAYROLL' },
+      { routerLink: '/my-cases', icon: 'alert-circle', label: 'Raise a Concern' },
     ],
   },
   {

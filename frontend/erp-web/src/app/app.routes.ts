@@ -355,6 +355,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-documents.component').then((m) => m.MyDocumentsComponent),
       },
       {
+        path: 'my-cases',
+        loadComponent: () => import('./modules/ess/my-cases.component').then((m) => m.MyCasesComponent),
+      },
+      {
         path: 'account/security',
         loadComponent: () =>
           import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),

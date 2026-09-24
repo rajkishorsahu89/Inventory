@@ -15,6 +15,9 @@ using ERP.Modules.HR.Application.Certifications.AddCertification;
 using ERP.Modules.HR.Application.Certifications.DeleteCertification;
 using ERP.Modules.HR.Application.Certifications.GetCertificationsForEmployee;
 using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.HR.Application.EmployeeCases;
+using ERP.Modules.HR.Application.EmployeeCases.CreateEmployeeCase;
+using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCasesForEmployee;
 using ERP.Modules.HR.Application.EmployeeSkills;
 using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.Surveys;
@@ -30,6 +33,7 @@ using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
 using ERP.Api.Documents;
 using ERP.Modules.HR.Domain.Attendance;
+using ERP.Modules.HR.Domain.EmployeeCases;
 using ERP.Modules.Payroll.Application.Loans;
 using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
@@ -508,6 +512,30 @@ public class EssController : ControllerBase
         return NoContent();
     }
 
+    // Grievances only, never the disciplinary case types (VerbalWarning,
+    // WrittenWarning, PerformanceImprovementPlan, Suspension, Other) — this route
+    // hardcodes Type to Grievance rather than accepting one from the request body,
+    // so an employee can raise a concern about themselves but can never self-issue
+    // (or see) a disciplinary case, which stays EmployeeCase.Manage/View-gated on
+    // EmployeeCasesController. EmployeeId is always me.Id, same ownership pattern
+    // as everything else on this controller — never client-supplied.
+    [HttpGet("cases")]
+    [RequirePermission("ESS.RaiseCase")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeCaseDto>>> GetMyCases(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetEmployeeCasesForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("cases")]
+    [RequirePermission("ESS.RaiseCase")]
+    public async Task<ActionResult<Guid>> RaiseCase(RaiseCaseRequest body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(
+            new CreateEmployeeCaseCommand(me.Id, nameof(EmployeeCaseType.Grievance), body.Description, body.RelatedParty), cancellationToken));
+    }
+
     [HttpGet("surveys")]
     [RequirePermission("ESS.RespondToSurvey")]
     public async Task<ActionResult<IReadOnlyList<SurveyDto>>> GetMyActiveSurveys(CancellationToken cancellationToken)
@@ -538,6 +566,8 @@ public class EssController : ControllerBase
         return NoContent();
     }
 }
+
+public record RaiseCaseRequest(string Description, string? RelatedParty);
 
 public record CreateGoalRequest(string Title, string? Description, DateOnly? DueDate);
 

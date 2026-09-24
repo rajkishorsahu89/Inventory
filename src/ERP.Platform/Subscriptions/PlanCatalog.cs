@@ -27,7 +27,7 @@ public static class PlanCatalog
                 "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
                 "Asset.View", "Asset.Manage",
-                "EmployeeCase.View", "EmployeeCase.Manage",
+                "EmployeeCase.View", "EmployeeCase.Manage", "ESS.RaiseCase",
                 "Survey.View", "Survey.Manage", "ESS.RespondToSurvey",
                 "BiometricDevice.View", "BiometricDevice.Manage",
                 "SalaryStructure.Set", "SalaryStructure.View", "SalaryRevision.RequestTeam",
@@ -64,7 +64,7 @@ public static class PlanCatalog
     public static readonly string[] EmployeeRolePermissionCodes =
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
-        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument", "ESS.RespondToSurvey",
+        "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument", "ESS.RespondToSurvey", "ESS.RaiseCase",
         "Goal.ManageOwn", "Review.Acknowledge"
     ];
 
@@ -75,7 +75,7 @@ public static class PlanCatalog
     // to assign a manager to, the same reasoning as EmployeeRolePermissionCodes.
     public static readonly string[] ManagerRolePermissionCodes =
     [
-        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "Team.View", "Leave.ApproveTeam",
+        "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RaiseCase", "Team.View", "Leave.ApproveTeam",
         "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge", "SalaryRevision.RequestTeam"
     ];
 

@@ -219,6 +219,25 @@ export interface SubmitTaxDeclarationRequest {
   regime: TaxRegime;
 }
 
+// Always Type "Grievance" on this side — see EssController.RaiseCase, which
+// hardcodes it server-side too. Disciplinary case types never appear here.
+export interface EmployeeCase {
+  id: string;
+  employeeId: string;
+  type: string;
+  description: string;
+  relatedParty: string | null;
+  status: string;
+  resolutionNotes: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
+export interface RaiseCaseRequest {
+  description: string;
+  relatedParty: string | null;
+}
+
 export interface Goal {
   id: string;
   employeeId: string;
@@ -438,6 +457,14 @@ export class EssService {
 
   respondToSurvey(surveyId: string, score: number, comment: string | null): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/surveys/${surveyId}/respond`, { score, comment }));
+  }
+
+  getMyCases(): Promise<EmployeeCase[]> {
+    return firstValueFrom(this.http.get<EmployeeCase[]>(`${this.baseUrl}/cases`));
+  }
+
+  raiseCase(request: RaiseCaseRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/cases`, request));
   }
 
   getMyGoals(): Promise<Goal[]> {
