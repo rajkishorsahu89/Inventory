@@ -313,6 +313,11 @@ export const routes: Routes = [
           import('./modules/payroll/benefits/insurance-enrollments.component').then((m) => m.InsuranceEnrollmentsComponent),
       },
       {
+        path: 'payroll/gratuity',
+        loadComponent: () =>
+          import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
+      },
+      {
         path: 'payroll/insurance-plans',
         loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
       },

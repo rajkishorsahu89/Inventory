@@ -1,0 +1,77 @@
+<div class="max-w-5xl">
+  <app-page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Gratuity liability"
+    subtitle="Payment of Gratuity Act, 1972 — accrued liability across every active employee, as of a given date."
+  />
+
+  <div class="mb-5 flex items-end gap-3">
+    <div class="w-48">
+      <label class="mb-1 block text-xs font-medium text-fg-muted" for="asOfDate">As of</label>
+      <input
+        id="asOfDate"
+        type="date"
+        [(ngModel)]="asOfDate"
+        name="asOfDate"
+        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+      />
+    </div>
+    <button
+      type="button"
+      (click)="refresh()"
+      class="rounded-lg border border-border-strong px-3.5 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+    >
+      Recalculate
+    </button>
+  </div>
+
+  @if (!loading()) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total accrued liability" [value]="(totalLiability() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+      <app-stat-card label="Eligible employees" [value]="eligibleCount()" hint="of {{ estimates().length }} tracked" icon="users" tone="success" />
+      <app-stat-card label="Not yet eligible" [value]="estimates().length - eligibleCount()" hint="under 5 years of service" icon="clock" tone="warning" />
+    </div>
+  }
+
+  @if (!loading() && estimates().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by employee…" [(searchValue)]="search" [resultCount]="filteredEstimates().length" />
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (estimates().length === 0) {
+      <app-empty-state icon="banknote" title="No employees to estimate" description="Employees need an active salary structure before a gratuity liability can be estimated." />
+    } @else if (filteredEstimates().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
+            <th appSortableTh="joined" [currentSort]="sort()" (sortChange)="onSort($event)">Joined</th>
+            <th appSortableTh="years" [currentSort]="sort()" (sortChange)="onSort($event)">Completed years</th>
+            <th appSortableTh="basic" [currentSort]="sort()" (sortChange)="onSort($event)">Last drawn basic</th>
+            <th>Eligible</th>
+            <th appSortableTh="amount" [currentSort]="sort()" (sortChange)="onSort($event)">Estimated gratuity</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (estimate of pagedEstimates(); track estimate.employeeId) {
+            <tr>
+              <td class="font-medium text-fg">{{ estimate.employeeName }}</td>
+              <td class="text-fg-muted">{{ estimate.dateOfJoining | date: 'mediumDate' }}</td>
+              <td class="text-fg-muted">{{ estimate.completedYears }}</td>
+              <td class="text-fg-muted">{{ estimate.lastDrawnBasic | currency: 'INR' }}</td>
+              <td>
+                <app-badge [tone]="estimate.eligible ? 'success' : 'neutral'">{{ estimate.eligible ? 'Eligible' : 'Not yet' }}</app-badge>
+              </td>
+              <td class="font-medium text-fg">{{ estimate.eligible ? (estimate.amount | currency: 'INR') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredEstimates().length" (pageChange)="page.set($event)" />
+    }
+  </app-card>
+</div>

@@ -1,4 +1,5 @@
 using ERP.Modules.Payroll.Application.Gratuity.GetGratuityEstimate;
+using ERP.Modules.Payroll.Application.Gratuity.GetGratuityEstimates;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -18,6 +19,16 @@ public class GratuityController : ControllerBase
     {
         _mediator = mediator;
     }
+
+    // Org-wide liability overview — every active employee's estimate as of one
+    // date, for finance/HR to see accrued gratuity liability at a glance. Distinct
+    // from the per-employee estimate below, which is the ad-hoc "what if" lookup
+    // already on the employee detail page.
+    [HttpGet]
+    [RequirePermission("SalaryStructure.View")]
+    public async Task<ActionResult<IReadOnlyList<GratuityEstimateSummaryDto>>> GetAll(
+        [FromQuery] DateOnly asOfDate, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetGratuityEstimatesQuery(asOfDate), cancellationToken));
 
     [HttpGet("{employeeId:guid}")]
     [RequirePermission("SalaryStructure.View")]
