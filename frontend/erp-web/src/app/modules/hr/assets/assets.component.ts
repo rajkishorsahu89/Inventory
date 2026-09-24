@@ -18,6 +18,7 @@ import { Asset, AssetService } from './asset.service';
 const STATUS_TONES: Record<string, BadgeTone> = {
   Available: 'success',
   Issued: 'warning',
+  Damaged: 'danger',
   Retired: 'neutral',
 };
 
@@ -136,6 +137,19 @@ export class AssetsComponent implements OnInit {
       this.toast.info(`${asset.name} retired.`);
     } catch {
       this.toast.error('Could not retire this asset — return it first if it is currently issued.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+
+  async markRepaired(asset: Asset): Promise<void> {
+    this.actingId.set(asset.id);
+    try {
+      await this.assetService.markRepaired(asset.id);
+      await this.refresh();
+      this.toast.success(`${asset.name} marked as repaired and available again.`);
+    } catch {
+      this.toast.error('Could not mark this asset as repaired.');
     } finally {
       this.actingId.set(null);
     }

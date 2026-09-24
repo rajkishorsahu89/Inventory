@@ -64,8 +64,19 @@ public class Asset : Entity
 
         CurrentEmployeeId = null;
         IssuedAt = null;
-        Status = AssetStatus.Available;
+        // A damaged return must not go straight back into the available pool — it needs to be
+        // consciously resolved (repaired or retired) before it can be issued to anyone else.
+        Status = conditionOnReturn == AssetCondition.Damaged ? AssetStatus.Damaged : AssetStatus.Available;
         Condition = conditionOnReturn;
+    }
+
+    public void MarkRepaired()
+    {
+        if (Status != AssetStatus.Damaged)
+            throw new DomainException("Only a damaged asset can be marked as repaired.");
+
+        Status = AssetStatus.Available;
+        Condition = AssetCondition.Good;
     }
 
     public void Retire()

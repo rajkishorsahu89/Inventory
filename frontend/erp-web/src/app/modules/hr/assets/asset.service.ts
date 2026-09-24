@@ -49,4 +49,8 @@ export class AssetService {
   retire(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/retire`, {}));
   }
+
+  markRepaired(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/mark-repaired`, {}));
+  }
 }

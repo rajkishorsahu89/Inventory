@@ -4,5 +4,6 @@ public enum AssetStatus
 {
     Available,
     Issued,
+    Damaged,
     Retired
 }

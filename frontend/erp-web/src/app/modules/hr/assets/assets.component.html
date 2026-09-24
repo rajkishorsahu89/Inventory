@@ -53,6 +53,9 @@
                   <app-button variant="secondary" [loading]="actingId() === asset.id" (click)="retire(asset)">Retire</app-button>
                 } @else if (asset.status === 'Issued') {
                   <app-button variant="secondary" [loading]="actingId() === asset.id" (click)="startReturn(asset)">Return</app-button>
+                } @else if (asset.status === 'Damaged') {
+                  <app-button variant="secondary" [loading]="actingId() === asset.id" (click)="markRepaired(asset)">Mark repaired</app-button>
+                  <app-button variant="secondary" [loading]="actingId() === asset.id" (click)="retire(asset)">Retire</app-button>
                 }
               </div>
             </div>

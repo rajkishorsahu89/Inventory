@@ -2,6 +2,7 @@ using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Assets.CreateAsset;
 using ERP.Modules.HR.Application.Assets.GetAssets;
 using ERP.Modules.HR.Application.Assets.IssueAsset;
+using ERP.Modules.HR.Application.Assets.MarkAssetRepaired;
 using ERP.Modules.HR.Application.Assets.RetireAsset;
 using ERP.Modules.HR.Application.Assets.ReturnAsset;
 using ERP.Platform.Authorization;
@@ -60,6 +61,14 @@ public class AssetsController : ControllerBase
     public async Task<IActionResult> Retire(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RetireAssetCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/mark-repaired")]
+    [RequirePermission("Asset.Manage")]
+    public async Task<IActionResult> MarkRepaired(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new MarkAssetRepairedCommand(id), cancellationToken);
         return NoContent();
     }
 }

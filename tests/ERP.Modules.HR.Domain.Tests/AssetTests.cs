@@ -64,6 +64,57 @@ public class AssetTests
         => Assert.Throws<DomainException>(() => CreateAsset().Return(AssetCondition.Good));
 
     [Fact]
+    public void Return_WhenDamaged_SetsDamagedStatusNotAvailable()
+    {
+        var asset = CreateAsset();
+        asset.Issue(Guid.NewGuid());
+
+        asset.Return(AssetCondition.Damaged);
+
+        Assert.Equal(AssetStatus.Damaged, asset.Status);
+        Assert.Equal(AssetCondition.Damaged, asset.Condition);
+    }
+
+    [Fact]
+    public void Issue_WhenDamaged_ThrowsDomainException()
+    {
+        var asset = CreateAsset();
+        asset.Issue(Guid.NewGuid());
+        asset.Return(AssetCondition.Damaged);
+
+        Assert.Throws<DomainException>(() => asset.Issue(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void MarkRepaired_WhenDamaged_SetsAvailableAndGoodCondition()
+    {
+        var asset = CreateAsset();
+        asset.Issue(Guid.NewGuid());
+        asset.Return(AssetCondition.Damaged);
+
+        asset.MarkRepaired();
+
+        Assert.Equal(AssetStatus.Available, asset.Status);
+        Assert.Equal(AssetCondition.Good, asset.Condition);
+    }
+
+    [Fact]
+    public void MarkRepaired_WhenNotDamaged_ThrowsDomainException()
+        => Assert.Throws<DomainException>(() => CreateAsset().MarkRepaired());
+
+    [Fact]
+    public void Retire_WhenDamaged_SetsRetiredStatus()
+    {
+        var asset = CreateAsset();
+        asset.Issue(Guid.NewGuid());
+        asset.Return(AssetCondition.Damaged);
+
+        asset.Retire();
+
+        Assert.Equal(AssetStatus.Retired, asset.Status);
+    }
+
+    [Fact]
     public void Retire_WhenIssued_ThrowsDomainException()
     {
         var asset = CreateAsset();
