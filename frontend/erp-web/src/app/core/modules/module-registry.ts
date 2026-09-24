@@ -45,6 +45,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases' },
       { routerLink: '/hr/skills', icon: 'star', label: 'Skills' },
       { routerLink: '/hr/surveys', icon: 'trending-up', label: 'Surveys' },
+      { routerLink: '/hr/review-cycles', icon: 'clipboard-list', label: 'Review Cycles' },
       { routerLink: '/hr/recruitment', icon: 'clipboard-list', label: 'Recruitment' },
       { routerLink: '/hr/org-chart', icon: 'sitemap', label: 'Org Chart' },
       { routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance' },

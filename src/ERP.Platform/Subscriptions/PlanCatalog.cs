@@ -24,7 +24,7 @@ public static class PlanCatalog
                 "Holiday.View", "Holiday.Manage",
                 "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.SignDocument",
                 "Team.View", "Leave.ApproveTeam",
-                "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.Acknowledge",
+                "Goal.ManageOwn", "Goal.ViewTeam", "Review.ManageTeam", "Review.ManageCycle", "Review.Acknowledge",
                 "Recruitment.View", "Recruitment.Manage",
                 "Asset.View", "Asset.Manage",
                 "EmployeeCase.View", "EmployeeCase.Manage", "ESS.RaiseCase",

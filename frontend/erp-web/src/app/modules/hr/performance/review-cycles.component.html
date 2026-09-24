@@ -1,0 +1,41 @@
+<div class="max-w-2xl">
+  <app-page-header
+    title="Review cycles"
+    subtitle="Launch a performance review cycle for every active employee at once, instead of each manager creating one report at a time."
+  />
+
+  <app-card>
+    <form (ngSubmit)="launch()" class="grid gap-4 p-5 sm:grid-cols-2">
+      <app-input label="Period start" type="date" [(ngModel)]="form.periodStart" name="periodStart" />
+      <app-input label="Period end" type="date" [(ngModel)]="form.periodEnd" name="periodEnd" />
+
+      <p class="text-sm text-fg-muted sm:col-span-2">
+        Creates a draft review for every active employee who has a manager and doesn't already have one for this
+        exact period. Each manager still fills in the rating and comments and submits it from My Team, same as
+        creating a review individually — this just saves them from having to start each one.
+      </p>
+
+      <div class="sm:col-span-2">
+        <app-button type="submit" [loading]="launching()" [disabled]="!form.periodStart || !form.periodEnd">
+          Launch cycle
+        </app-button>
+      </div>
+    </form>
+  </app-card>
+
+  @if (lastResult(); as result) {
+    <app-card class="mt-5">
+      <div class="p-5">
+        <h2 class="text-sm font-semibold text-fg">Result</h2>
+        <dl class="mt-3 grid grid-cols-2 gap-y-2 text-sm sm:grid-cols-3">
+          <dt class="text-fg-muted">Reviews created</dt>
+          <dd class="text-fg sm:col-span-2">{{ result.created }}</dd>
+          <dt class="text-fg-muted">Skipped — no manager</dt>
+          <dd class="text-fg sm:col-span-2">{{ result.skippedNoManager }}</dd>
+          <dt class="text-fg-muted">Skipped — already exists</dt>
+          <dd class="text-fg sm:col-span-2">{{ result.skippedAlreadyExists }}</dd>
+        </dl>
+      </div>
+    </app-card>
+  }
+</div>

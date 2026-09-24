@@ -184,6 +184,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent),
       },
       {
+        path: 'hr/review-cycles',
+        loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent),
+      },
+      {
         path: 'hr/holidays',
         loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
       },
