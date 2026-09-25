@@ -21,7 +21,7 @@
     <app-card>
       <div class="flex items-center justify-between border-b border-border px-5 py-3">
         <h2 class="text-sm font-semibold text-fg">Pipeline</h2>
-        @if (!addingToPipeline() && candidatesNotInPipeline().length > 0) {
+        @if (posting.status === 'Open' && !addingToPipeline() && candidatesNotInPipeline().length > 0) {
           <app-button variant="secondary" (click)="addingToPipeline.set(true)">
             <app-icon name="plus" [size]="3.5" />
             Add candidate

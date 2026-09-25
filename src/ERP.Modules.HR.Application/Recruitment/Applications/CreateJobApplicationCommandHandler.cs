@@ -29,8 +29,12 @@ public class CreateJobApplicationCommandHandler : IRequestHandler<CreateJobAppli
 
     public async Task<Guid> Handle(CreateJobApplicationCommand request, CancellationToken cancellationToken)
     {
-        if (await _jobPostingRepository.GetById(request.JobPostingId, cancellationToken) is null)
-            throw new DomainException("Job posting not found.");
+        var jobPosting = await _jobPostingRepository.GetById(request.JobPostingId, cancellationToken)
+            ?? throw new DomainException("Job posting not found.");
+        // Same rule the public careers apply endpoint already enforces — a closed
+        // posting shouldn't grow its pipeline through either door.
+        if (jobPosting.Status != JobPostingStatus.Open)
+            throw new DomainException("This job posting is closed and can no longer accept applications.");
         if (await _candidateRepository.GetById(request.CandidateId, cancellationToken) is null)
             throw new DomainException("Candidate not found.");
         if (await _applicationRepository.ExistsForCandidateAndPosting(request.CandidateId, request.JobPostingId, cancellationToken))
