@@ -77,12 +77,22 @@ public class AttendanceReadService : IAttendanceReadService
                a.Source.ToString(), a.Sessions.Count,
                sh != null ? sh.StartTime : (TimeOnly?)null, sh != null ? sh.GraceMinutes : (int?)null);
 
+    // Shift.StartTime is entered and stored as plain India wall-clock time (there's
+    // no per-shift or per-org timezone field actually wired into date arithmetic
+    // anywhere in this codebase — see Organisation.Timezone's own comment), while
+    // CheckInAt is a genuine UTC instant (DateTime.UtcNow at self-check-in). Comparing
+    // those two directly, as this used to, silently compared the wrong digits for
+    // every self-check-in outside IST business hours' narrow UTC-digit overlap —
+    // converting to IST here is what makes both sides the same wall-clock time.
+    private static readonly TimeZoneInfo IndiaStandardTime = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+
     private static AttendanceRecordDto ToDto(RawAttendanceRow row)
     {
         int? lateByMinutes = null;
         if (row.ShiftStartTime is not null)
         {
-            var actualStart = TimeOnly.FromDateTime(row.CheckInAt);
+            var checkInLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.CheckInAt, DateTimeKind.Utc), IndiaStandardTime);
+            var actualStart = TimeOnly.FromDateTime(checkInLocal);
             var threshold = row.ShiftStartTime.Value.AddMinutes(row.ShiftGraceMinutes ?? 0);
             if (actualStart > threshold)
                 lateByMinutes = (int)(actualStart - threshold).TotalMinutes;

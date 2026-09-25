@@ -53,8 +53,12 @@ export class AttendanceRegularizeFormComponent implements OnInit {
     this.error.set('');
     try {
       await this.attendanceAdminService.regularize(this.recordId, {
-        checkInAt: `${this.form.date}T${this.form.checkInTime}:00`,
-        checkOutAt: this.form.checkOutTime ? `${this.form.date}T${this.form.checkOutTime}:00` : null,
+        // .toISOString() converts these browser-local wall-clock digits to a real
+        // UTC instant before sending — CheckInAt must be true UTC everywhere,
+        // same as self-check-in's DateTime.UtcNow, or lateness comparisons
+        // against the shift's start time come out wrong.
+        checkInAt: new Date(`${this.form.date}T${this.form.checkInTime}:00`).toISOString(),
+        checkOutAt: this.form.checkOutTime ? new Date(`${this.form.date}T${this.form.checkOutTime}:00`).toISOString() : null,
       });
       this.toast.success('Attendance record updated.');
       await this.router.navigate(['/hr/attendance']);

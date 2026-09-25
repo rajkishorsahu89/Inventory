@@ -59,8 +59,12 @@ export class AttendanceManualFormComponent implements OnInit {
       await this.attendanceAdminService.createManual({
         employeeId: this.form.employeeId,
         date: this.form.date,
-        checkInAt: `${this.form.date}T${this.form.checkInTime}:00`,
-        checkOutAt: this.form.checkOutTime ? `${this.form.date}T${this.form.checkOutTime}:00` : null,
+        // .toISOString() converts these browser-local wall-clock digits to a real
+        // UTC instant before sending — CheckInAt must be true UTC everywhere,
+        // same as self-check-in's DateTime.UtcNow, or lateness comparisons
+        // against the shift's start time come out wrong.
+        checkInAt: new Date(`${this.form.date}T${this.form.checkInTime}:00`).toISOString(),
+        checkOutAt: this.form.checkOutTime ? new Date(`${this.form.date}T${this.form.checkOutTime}:00`).toISOString() : null,
         source: this.form.source as AttendanceSource,
       });
       this.toast.success('Attendance entry added.');
