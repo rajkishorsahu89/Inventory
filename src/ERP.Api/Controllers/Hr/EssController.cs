@@ -17,7 +17,7 @@ using ERP.Modules.HR.Application.Certifications.GetCertificationsForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.EmployeeCases;
 using ERP.Modules.HR.Application.EmployeeCases.CreateEmployeeCase;
-using ERP.Modules.HR.Application.EmployeeCases.GetEmployeeCasesForEmployee;
+using ERP.Modules.HR.Application.EmployeeCases.GetMyGrievances;
 using ERP.Modules.HR.Application.EmployeeSkills;
 using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.Surveys;
@@ -530,18 +530,20 @@ public class EssController : ControllerBase
     }
 
     // Grievances only, never the disciplinary case types (VerbalWarning,
-    // WrittenWarning, PerformanceImprovementPlan, Suspension, Other) — this route
-    // hardcodes Type to Grievance rather than accepting one from the request body,
-    // so an employee can raise a concern about themselves but can never self-issue
-    // (or see) a disciplinary case, which stays EmployeeCase.Manage/View-gated on
-    // EmployeeCasesController. EmployeeId is always me.Id, same ownership pattern
-    // as everything else on this controller — never client-supplied.
+    // WrittenWarning, PerformanceImprovementPlan, Suspension, Other) — GetMyGrievancesQuery
+    // (unlike the shared GetEmployeeCasesForEmployeeQuery EmployeesController's
+    // admin view uses) filters to Type == Grievance AND RaisedByUserId == the
+    // caller, so an employee can raise a concern about themselves but can never
+    // self-issue (or see) a disciplinary case someone else filed against them,
+    // which stays EmployeeCase.Manage/View-gated on EmployeeCasesController.
+    // EmployeeId is always me.Id, same ownership pattern as everything else on
+    // this controller — never client-supplied.
     [HttpGet("cases")]
     [RequirePermission("ESS.RaiseCase")]
     public async Task<ActionResult<IReadOnlyList<EmployeeCaseDto>>> GetMyCases(CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
-        return Ok(await _mediator.Send(new GetEmployeeCasesForEmployeeQuery(me.Id), cancellationToken));
+        return Ok(await _mediator.Send(new GetMyGrievancesQuery(me.Id), cancellationToken));
     }
 
     [HttpPost("cases")]

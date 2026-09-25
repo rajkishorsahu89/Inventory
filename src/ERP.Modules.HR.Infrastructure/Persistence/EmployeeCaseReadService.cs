@@ -22,6 +22,12 @@ public class EmployeeCaseReadService : IEmployeeCaseReadService
     public async Task<IReadOnlyList<EmployeeCaseDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => await Project(_db.EmployeeCases.Where(c => c.EmployeeId == employeeId).OrderByDescending(c => c.CreatedAt)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<EmployeeCaseDto>> GetGrievancesRaisedBy(Guid employeeId, Guid raisedByUserId, CancellationToken cancellationToken)
+        => await Project(_db.EmployeeCases
+                .Where(c => c.EmployeeId == employeeId && c.RaisedByUserId == raisedByUserId && c.Type == EmployeeCaseType.Grievance)
+                .OrderByDescending(c => c.CreatedAt))
+            .ToListAsync(cancellationToken);
+
     // Ordering is applied to the raw entity queryable before this Select projects
     // into the DTO — EF can't translate an OrderBy applied after a projection.
     private static IQueryable<EmployeeCaseDto> Project(IQueryable<EmployeeCase> query)
