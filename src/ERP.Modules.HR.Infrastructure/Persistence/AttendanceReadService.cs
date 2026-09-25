@@ -1,3 +1,4 @@
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceSessionsForRecord;
 using ERP.Modules.HR.Domain.Attendance;
@@ -8,38 +9,53 @@ namespace ERP.Modules.HR.Infrastructure.Persistence;
 public class AttendanceReadService : IAttendanceReadService
 {
     private readonly HrDbContext _db;
+    private readonly IOrganisationTimeZoneProvider _timeZoneProvider;
 
-    public AttendanceReadService(HrDbContext db)
+    public AttendanceReadService(HrDbContext db, IOrganisationTimeZoneProvider timeZoneProvider)
     {
         _db = db;
+        _timeZoneProvider = timeZoneProvider;
     }
 
     public async Task<IReadOnlyList<AttendanceRecordDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
-        => (await ProjectRaw(_db.AttendanceRecords
+    {
+        var rows = await ProjectRaw(_db.AttendanceRecords
                 .Where(a => a.EmployeeId == employeeId)
                 .OrderByDescending(a => a.Date))
-            .ToListAsync(cancellationToken))
-            .Select(ToDto).ToList();
+            .ToListAsync(cancellationToken);
+        var timeZone = await _timeZoneProvider.GetTimeZoneAsync(cancellationToken);
+        return rows.Select(row => ToDto(row, timeZone)).ToList();
+    }
 
     public async Task<IReadOnlyList<AttendanceRecordDto>> GetForDate(DateOnly date, CancellationToken cancellationToken)
-        => (await ProjectRaw(_db.AttendanceRecords
+    {
+        var rows = await ProjectRaw(_db.AttendanceRecords
                 .Where(a => a.Date == date)
                 .OrderBy(a => a.CheckInAt))
-            .ToListAsync(cancellationToken))
-            .Select(ToDto).ToList();
+            .ToListAsync(cancellationToken);
+        var timeZone = await _timeZoneProvider.GetTimeZoneAsync(cancellationToken);
+        return rows.Select(row => ToDto(row, timeZone)).ToList();
+    }
 
     public async Task<AttendanceRecordDto?> GetById(Guid id, CancellationToken cancellationToken)
     {
         var row = await ProjectRaw(_db.AttendanceRecords.Where(a => a.Id == id)).SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : ToDto(row);
+        if (row is null)
+            return null;
+
+        var timeZone = await _timeZoneProvider.GetTimeZoneAsync(cancellationToken);
+        return ToDto(row, timeZone);
     }
 
     public async Task<IReadOnlyList<AttendanceRecordDto>> GetForEmployeesAndDate(IReadOnlyList<Guid> employeeIds, DateOnly date, CancellationToken cancellationToken)
-        => (await ProjectRaw(_db.AttendanceRecords
+    {
+        var rows = await ProjectRaw(_db.AttendanceRecords
                 .Where(a => a.Date == date && employeeIds.Contains(a.EmployeeId))
                 .OrderBy(a => a.CheckInAt))
-            .ToListAsync(cancellationToken))
-            .Select(ToDto).ToList();
+            .ToListAsync(cancellationToken);
+        var timeZone = await _timeZoneProvider.GetTimeZoneAsync(cancellationToken);
+        return rows.Select(row => ToDto(row, timeZone)).ToList();
+    }
 
     // Starts from the tenant-filtered AttendanceRecords set (rather than querying
     // AttendanceSession directly) so tenant scoping is inherited, not re-implemented.
@@ -77,21 +93,19 @@ public class AttendanceReadService : IAttendanceReadService
                a.Source.ToString(), a.Sessions.Count,
                sh != null ? sh.StartTime : (TimeOnly?)null, sh != null ? sh.GraceMinutes : (int?)null);
 
-    // Shift.StartTime is entered and stored as plain India wall-clock time (there's
-    // no per-shift or per-org timezone field actually wired into date arithmetic
-    // anywhere in this codebase — see Organisation.Timezone's own comment), while
-    // CheckInAt is a genuine UTC instant (DateTime.UtcNow at self-check-in). Comparing
-    // those two directly, as this used to, silently compared the wrong digits for
-    // every self-check-in outside IST business hours' narrow UTC-digit overlap —
-    // converting to IST here is what makes both sides the same wall-clock time.
-    private static readonly TimeZoneInfo IndiaStandardTime = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
-
-    private static AttendanceRecordDto ToDto(RawAttendanceRow row)
+    // Shift.StartTime is entered and stored as plain wall-clock time in the
+    // tenant's own timezone (Organisation.Timezone — see
+    // IOrganisationTimeZoneProvider), while CheckInAt is a genuine UTC instant
+    // (DateTime.UtcNow at self-check-in). Comparing those two directly, as this
+    // used to, silently compared the wrong digits for every self-check-in outside
+    // a narrow UTC-digit overlap — converting to the org's timezone here is what
+    // makes both sides the same wall-clock time.
+    private static AttendanceRecordDto ToDto(RawAttendanceRow row, TimeZoneInfo timeZone)
     {
         int? lateByMinutes = null;
         if (row.ShiftStartTime is not null)
         {
-            var checkInLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.CheckInAt, DateTimeKind.Utc), IndiaStandardTime);
+            var checkInLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.CheckInAt, DateTimeKind.Utc), timeZone);
             var actualStart = TimeOnly.FromDateTime(checkInLocal);
             var threshold = row.ShiftStartTime.Value.AddMinutes(row.ShiftGraceMinutes ?? 0);
             if (actualStart > threshold)
