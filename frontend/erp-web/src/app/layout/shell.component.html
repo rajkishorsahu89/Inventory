@@ -1,7 +1,7 @@
-<div class="flex h-screen bg-bg">
+<div class="flex h-screen bg-bg print:block print:h-auto">
   @if (currentModule(); as module) {
     <aside
-      class="flex flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-200 ease-out"
+      class="flex flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-200 ease-out print:hidden"
       [class.w-64]="!sidebarCollapsed()"
       [class.w-20]="sidebarCollapsed()"
     >
@@ -134,8 +134,8 @@
     </aside>
   }
 
-  <div class="flex flex-1 flex-col overflow-hidden">
-    <header class="flex h-16 shrink-0 items-center justify-end gap-3 border-b border-border bg-surface/90 px-6 shadow-[var(--shadow-xs)] backdrop-blur-sm">
+  <div class="flex flex-1 flex-col overflow-hidden print:overflow-visible">
+    <header class="flex h-16 shrink-0 items-center justify-end gap-3 border-b border-border bg-surface/90 px-6 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden">
       <app-global-search class="mr-auto" />
 
       <div class="flex items-center gap-2 rounded-full border border-border bg-bg px-3 py-1.5">
@@ -258,7 +258,7 @@
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto p-6">
+    <main class="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
       <router-outlet />
     </main>
   </div>

@@ -1,5 +1,18 @@
 <div class="max-w-4xl">
-  <app-page-header title="Org Chart" subtitle="Reporting lines built from each employee's manager." />
+  <app-page-header title="Org Chart" subtitle="Reporting lines built from each employee's manager.">
+    @if (!loading() && employees().length > 0) {
+      <div class="flex items-center gap-2 print:hidden">
+        <app-button variant="secondary" (click)="exportCsv()">
+          <app-icon name="download" [size]="3.5" />
+          Export CSV
+        </app-button>
+        <app-button variant="secondary" (click)="print()">
+          <app-icon name="printer" [size]="3.5" />
+          Print
+        </app-button>
+      </div>
+    }
+  </app-page-header>
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
@@ -12,8 +25,8 @@
       />
     </app-card>
   } @else {
-    <app-card>
-      <div class="overflow-x-auto p-5">
+    <app-card class="print:border-none print:shadow-none">
+      <div class="overflow-x-auto p-5 print:overflow-visible">
         <ul class="space-y-0.5">
           @for (root of roots(); track root.employee.id) {
             <ng-container [ngTemplateOutlet]="node" [ngTemplateOutletContext]="{ $implicit: root }" />
