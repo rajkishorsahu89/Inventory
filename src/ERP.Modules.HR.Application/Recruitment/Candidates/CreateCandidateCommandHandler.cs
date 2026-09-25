@@ -20,7 +20,11 @@ public class CreateCandidateCommandHandler : IRequestHandler<CreateCandidateComm
 
     public async Task<Guid> Handle(CreateCandidateCommand request, CancellationToken cancellationToken)
     {
-        if (await _candidateRepository.GetByEmail(request.Email, cancellationToken) is not null)
+        // Candidate.Email is stored normalized (Candidate.Create) — the dedup check has
+        // to compare against that same normalization, or "Jane@x.com" would slip past
+        // an existing "jane@x.com" record and create the exact duplicate this guards against.
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        if (await _candidateRepository.GetByEmail(normalizedEmail, cancellationToken) is not null)
             throw new DomainException("A candidate with this email already exists.");
 
         var candidate = Candidate.Create(_tenantContext.TenantId, request.FirstName, request.LastName, request.Email, request.Phone);

@@ -37,7 +37,10 @@ public class Candidate : Entity
             TenantId = tenantId,
             FirstName = firstName,
             LastName = lastName,
-            Email = email,
+            // Same normalization as User.Create — email is this candidate's login
+            // identity for the portal's magic-link flow, not just a contact field,
+            // so "Jane@x.com" and "jane@x.com" must resolve to one record, not two.
+            Email = email.Trim().ToLowerInvariant(),
             Phone = phone,
             CreatedAt = DateTimeOffset.UtcNow
         };

@@ -111,8 +111,12 @@ public static class PublicCareersEndpoint
             if (resume.Length > Candidate.MaxResumeSizeBytes)
                 return Results.BadRequest(new { error = "Files larger than 10 MB are not allowed." });
 
+            // Candidate.Create normalizes email on write; the lookup here has to match
+            // that same normalization, or "Jane@x.com" on a second visit would miss the
+            // "jane@x.com" record created on the first and silently create a duplicate.
+            var normalizedEmail = email.Trim().ToLowerInvariant();
             var candidate = await hrDb.Candidates.IgnoreQueryFilters()
-                .SingleOrDefaultAsync(c => c.TenantId == organisationId && c.Email == email, cancellationToken);
+                .SingleOrDefaultAsync(c => c.TenantId == organisationId && c.Email == normalizedEmail, cancellationToken);
             if (candidate is null)
             {
                 candidate = Candidate.Create(organisationId, firstName, lastName, email, phone);

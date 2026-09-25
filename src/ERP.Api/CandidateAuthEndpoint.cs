@@ -36,8 +36,12 @@ public static class CandidateAuthEndpoint
             if (organisationName is null)
                 return Results.Ok(new { message = genericMessage });
 
+            // Candidate.Email is stored normalized (Candidate.Create) — match that here
+            // too, or a candidate who types their email with different casing than they
+            // applied with gets the generic "sent" response with no link actually sent.
+            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var candidate = await hrDb.Candidates.IgnoreQueryFilters()
-                .SingleOrDefaultAsync(c => c.TenantId == organisationId && c.Email == request.Email, cancellationToken);
+                .SingleOrDefaultAsync(c => c.TenantId == organisationId && c.Email == normalizedEmail, cancellationToken);
             if (candidate is null)
                 return Results.Ok(new { message = genericMessage });
 
