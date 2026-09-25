@@ -62,7 +62,7 @@ public static class SignupEndpoint
 
             var token = JwtTokenIssuer.Issue(configuration, claims);
             return Results.Ok(new { access_token = token, organisationId });
-        });
+        }).RequireRateLimiting("AuthEndpoints");
     }
 }
 
