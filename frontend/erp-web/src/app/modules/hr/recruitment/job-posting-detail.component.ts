@@ -341,6 +341,10 @@ export class JobPostingDetailComponent implements OnInit {
     return this.offersByApplication()[application.id] ?? null;
   }
 
+  canHire(application: JobApplication): boolean {
+    return application.stage === 'Offer' && this.offerFor(application)?.status === 'Accepted';
+  }
+
   startExtendOffer(application: JobApplication): void {
     this.offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
     this.extendingOfferApplicationId.set(application.id);

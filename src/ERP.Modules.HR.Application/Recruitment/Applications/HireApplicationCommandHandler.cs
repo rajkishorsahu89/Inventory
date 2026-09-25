@@ -13,6 +13,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
     private readonly IJobApplicationRepository _applicationRepository;
     private readonly IJobPostingRepository _jobPostingRepository;
     private readonly ICandidateRepository _candidateRepository;
+    private readonly IOfferRepository _offerRepository;
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
     private readonly IOnboardingTaskRepository _onboardingTaskRepository;
@@ -23,6 +24,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         IJobApplicationRepository applicationRepository,
         IJobPostingRepository jobPostingRepository,
         ICandidateRepository candidateRepository,
+        IOfferRepository offerRepository,
         IEmployeeRepository employeeRepository,
         IEmployeeJobHistoryRepository jobHistoryRepository,
         IOnboardingTaskRepository onboardingTaskRepository,
@@ -32,6 +34,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         _applicationRepository = applicationRepository;
         _jobPostingRepository = jobPostingRepository;
         _candidateRepository = candidateRepository;
+        _offerRepository = offerRepository;
         _employeeRepository = employeeRepository;
         _jobHistoryRepository = jobHistoryRepository;
         _onboardingTaskRepository = onboardingTaskRepository;
@@ -43,6 +46,14 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
     {
         var application = await _applicationRepository.GetById(request.Id, cancellationToken)
             ?? throw new DomainException("Application not found.");
+
+        // JobApplication.Hire() will also reject a non-Offer-stage application, but
+        // that alone can't tell whether the offer was actually accepted (Offer is a
+        // separate aggregate) — checked here, before any Employee/onboarding rows
+        // are created, so a pending or declined offer fails fast with no side effects.
+        var offer = await _offerRepository.GetByJobApplicationId(application.Id, cancellationToken);
+        if (offer is null || offer.Status != OfferStatus.Accepted)
+            throw new DomainException("This candidate's offer must be accepted before they can be hired.");
 
         var jobPosting = await _jobPostingRepository.GetById(application.JobPostingId, cancellationToken)
             ?? throw new DomainException("Job posting not found.");

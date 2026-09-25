@@ -220,7 +220,15 @@
                     @if (!offerFor(application)) {
                       <app-button variant="secondary" (click)="startExtendOffer(application)">Extend offer</app-button>
                     }
-                    <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
+                    @if (canHire(application)) {
+                      <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
+                    } @else if (offerFor(application); as offer) {
+                      @if (offer.status === 'Pending') {
+                        <span class="text-xs text-fg-muted">Waiting on the candidate to accept the offer before this can be hired.</span>
+                      } @else if (offer.status === 'Declined') {
+                        <span class="text-xs text-fg-muted">Offer declined — this candidate can't be hired.</span>
+                      }
+                    }
                     <app-input
                       [ngModel]="rejectReasonDraft[application.id]"
                       (ngModelChange)="rejectReasonDraft[application.id] = $event"

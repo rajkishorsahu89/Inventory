@@ -82,8 +82,13 @@ public class JobApplication : Entity
 
     public void Hire(Guid employeeId)
     {
-        if (Stage is JobApplicationStage.Hired or JobApplicationStage.Rejected)
-            throw new DomainException($"This application is already {Stage.ToString().ToLowerInvariant()}.");
+        // Hiring is the one terminal transition that isn't reached via AdvanceStage,
+        // so it needs its own forward-progress rule: a candidate can only be hired
+        // once they've reached the Offer stage (the application-layer handler is
+        // additionally responsible for checking that the Offer itself was Accepted —
+        // this entity doesn't know about the separate Offer aggregate).
+        if (Stage != JobApplicationStage.Offer)
+            throw new DomainException("This application must be at the Offer stage, with an accepted offer, before it can be hired.");
 
         Stage = JobApplicationStage.Hired;
         HiredEmployeeId = employeeId;
