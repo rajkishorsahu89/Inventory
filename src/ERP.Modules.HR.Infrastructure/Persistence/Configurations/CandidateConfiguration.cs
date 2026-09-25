@@ -16,5 +16,7 @@ public class CandidateConfiguration : IEntityTypeConfiguration<Candidate>
         builder.Property(c => c.Phone).HasMaxLength(30);
         builder.Property(c => c.ResumeStorageKey).HasMaxLength(500);
         builder.Property(c => c.ResumeFileName).HasMaxLength(255);
+
+        builder.HasIndex(c => new { c.TenantId, c.Email }).IsUnique();
     }
 }

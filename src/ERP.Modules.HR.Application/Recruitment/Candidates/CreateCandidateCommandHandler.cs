@@ -20,6 +20,9 @@ public class CreateCandidateCommandHandler : IRequestHandler<CreateCandidateComm
 
     public async Task<Guid> Handle(CreateCandidateCommand request, CancellationToken cancellationToken)
     {
+        if (await _candidateRepository.GetByEmail(request.Email, cancellationToken) is not null)
+            throw new DomainException("A candidate with this email already exists.");
+
         var candidate = Candidate.Create(_tenantContext.TenantId, request.FirstName, request.LastName, request.Email, request.Phone);
 
         await _candidateRepository.Add(candidate, cancellationToken);

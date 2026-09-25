@@ -1071,6 +1071,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantId", "Email")
+                        .IsUnique();
+
                     b.ToTable("Candidate", "hr");
                 });
 
