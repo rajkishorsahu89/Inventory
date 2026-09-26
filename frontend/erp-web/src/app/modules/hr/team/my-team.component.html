@@ -22,24 +22,24 @@
             description="Employees whose manager is set to you will show up here."
           />
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="app-table">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-                <th class="px-5 py-3 font-medium">Name</th>
-                <th class="px-5 py-3 font-medium">Email</th>
-                <th class="px-5 py-3 font-medium">Department</th>
-                <th class="px-5 py-3 font-medium">Designation</th>
-                <th class="px-5 py-3 font-medium">Status</th>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Designation</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
               @for (report of directReports(); track report.id) {
-                <tr class="border-b border-border last:border-0">
-                  <td class="px-5 py-3 font-medium text-fg">{{ report.firstName }} {{ report.lastName }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ report.email }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ report.departmentName ?? '—' }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ report.designationName ?? '—' }}</td>
-                  <td class="px-5 py-3">
+                <tr>
+                  <td class="font-medium text-fg">{{ report.firstName }} {{ report.lastName }}</td>
+                  <td class="text-fg-muted">{{ report.email }}</td>
+                  <td class="text-fg-muted">{{ report.departmentName ?? '—' }}</td>
+                  <td class="text-fg-muted">{{ report.designationName ?? '—' }}</td>
+                  <td>
                     <app-badge [tone]="report.status === 'Active' ? 'success' : 'neutral'">{{ report.status }}</app-badge>
                   </td>
                 </tr>
@@ -59,24 +59,24 @@
         @if (pendingLeave().length === 0) {
           <app-empty-state icon="calendar" title="No pending leave" description="Your team's leave requests will show up here." />
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="app-table">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-                <th class="px-5 py-3 font-medium">Employee</th>
-                <th class="px-5 py-3 font-medium">Type</th>
-                <th class="px-5 py-3 font-medium">Dates</th>
-                <th class="px-5 py-3 font-medium">Reason</th>
-                <th class="px-5 py-3 font-medium"></th>
+              <tr>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Reason</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               @for (request of pendingLeave(); track request.id) {
-                <tr class="border-b border-border last:border-0">
-                  <td class="px-5 py-3 font-medium text-fg">{{ request.employeeName }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ request.leaveType }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
-                  <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
-                  <td class="px-5 py-3 text-right">
+                <tr>
+                  <td class="font-medium text-fg">{{ request.employeeName }}</td>
+                  <td class="text-fg-muted">{{ request.leaveType }}</td>
+                  <td class="text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
+                  <td class="max-w-xs truncate text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
+                  <td class="text-right">
                     <div class="flex justify-end gap-2">
                       <app-button variant="secondary" [loading]="actingId() === request.id" (click)="reject(request)">
                         <app-icon name="x" [size]="3.5" />
@@ -102,20 +102,20 @@
         @if (attendance().length === 0) {
           <app-empty-state icon="clock" title="No check-ins yet today" description="Your team's check-ins will show up here as they happen." />
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="app-table">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-                <th class="px-5 py-3 font-medium">Employee</th>
-                <th class="px-5 py-3 font-medium">Check-in</th>
-                <th class="px-5 py-3 font-medium">Check-out</th>
+              <tr>
+                <th>Employee</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
               </tr>
             </thead>
             <tbody>
               @for (record of attendance(); track record.id) {
-                <tr class="border-b border-border last:border-0">
-                  <td class="px-5 py-3 font-medium text-fg">{{ record.employeeName }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ record.checkInAt | date: 'shortTime' }}</td>
-                  <td class="px-5 py-3 text-fg-muted">
+                <tr>
+                  <td class="font-medium text-fg">{{ record.employeeName }}</td>
+                  <td class="text-fg-muted">{{ record.checkInAt | date: 'shortTime' }}</td>
+                  <td class="text-fg-muted">
                     @if (hasCheckedOut(record)) {
                       {{ record.checkOutAt | date: 'shortTime' }}
                     } @else {

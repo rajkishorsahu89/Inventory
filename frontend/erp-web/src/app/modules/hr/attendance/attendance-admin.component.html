@@ -39,22 +39,22 @@
     } @else if (records().length === 0) {
       <app-empty-state icon="clock" title="No attendance recorded" description="No one has checked in on this date yet." />
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Check in</th>
-            <th class="px-5 py-3 font-medium">Check out</th>
-            <th class="px-5 py-3 font-medium">Source</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Employee</th>
+            <th>Check in</th>
+            <th>Check out</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (record of records(); track record.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">{{ record.employeeName }}</td>
-              <td class="px-5 py-3 text-fg-muted">
+            <tr>
+              <td class="font-medium text-fg">{{ record.employeeName }}</td>
+              <td class="text-fg-muted">
                 {{ record.checkInAt | date: 'shortTime' }}
                 @if (record.lateByMinutes !== null) {
                   <span class="ml-1.5"><app-badge tone="warning">{{ record.lateByMinutes }}m late</app-badge></span>
@@ -69,22 +69,22 @@
                   </button>
                 }
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ record.source }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
+              <td class="text-fg-muted">{{ record.source }}</td>
+              <td>
                 <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
                   {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
                 </app-badge>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 <a [routerLink]="['/hr/attendance', record.id, 'regularize']" class="text-xs font-medium text-primary hover:underline">
                   Regularize
                 </a>
               </td>
             </tr>
             @if (expandedRecordId() === record.id) {
-              <tr class="border-b border-border bg-surface-hover last:border-0">
-                <td colspan="6" class="px-5 py-3">
+              <tr class="bg-surface-hover">
+                <td colspan="6">
                   @if (sessionsLoading()) {
                     <span class="text-xs text-fg-muted">Loading sessions…</span>
                   } @else {

@@ -73,7 +73,7 @@
             [(ngModel)]="reverseReason"
             rows="2"
             placeholder="Reason (optional)"
-            class="mt-3 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="mt-3 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/40"
           ></textarea>
           <div class="mt-3 flex justify-end gap-2">
             <app-button variant="secondary" (click)="showReverseForm.set(false)">Cancel</app-button>
@@ -87,41 +87,41 @@
       @if (run.items.length === 0) {
         <p class="p-6 text-sm text-fg-muted">No employees were included in this run.</p>
       } @else {
-        <table class="w-full text-left text-sm">
+        <table class="app-table">
           <thead>
-            <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-              <th class="px-5 py-3 font-medium">Employee</th>
-              <th class="px-5 py-3 font-medium">Gross pay</th>
-              <th class="px-5 py-3 font-medium">Bonus</th>
-              <th class="px-5 py-3 font-medium">PF (employee)</th>
-              <th class="px-5 py-3 font-medium">PF (employer)</th>
-              <th class="px-5 py-3 font-medium">Pension</th>
-              <th class="px-5 py-3 font-medium">ESI (employee)</th>
-              <th class="px-5 py-3 font-medium">Tax</th>
-              <th class="px-5 py-3 font-medium">Professional tax</th>
-              <th class="px-5 py-3 font-medium">Loan EMI</th>
-              <th class="px-5 py-3 font-medium">Reimbursement</th>
-              <th class="px-5 py-3 font-medium">Gratuity</th>
-              <th class="px-5 py-3 font-medium">Leave encashment</th>
-              <th class="px-5 py-3 font-medium">Net pay</th>
-              <th class="px-5 py-3 font-medium"></th>
+            <tr>
+              <th>Employee</th>
+              <th>Gross pay</th>
+              <th>Bonus</th>
+              <th>PF (employee)</th>
+              <th>PF (employer)</th>
+              <th>Pension</th>
+              <th>ESI (employee)</th>
+              <th>Tax</th>
+              <th>Professional tax</th>
+              <th>Loan EMI</th>
+              <th>Reimbursement</th>
+              <th>Gratuity</th>
+              <th>Leave encashment</th>
+              <th>Net pay</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             @for (item of run.items; track item.id) {
-              <tr class="border-b border-border last:border-0">
-                <td class="px-5 py-3 font-medium text-fg">{{ employeeName(item.employeeId) }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.grossPay | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">
+              <tr>
+                <td class="font-medium text-fg">{{ employeeName(item.employeeId) }}</td>
+                <td class="text-fg-muted">{{ item.grossPay | currency: 'INR' }}</td>
+                <td class="text-fg-muted">
                   {{ item.bonusAmount > 0 ? (item.bonusAmount | currency: 'INR') : '—' }}
                 </td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.esiEmployeeDeduction | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">{{ item.professionalTaxDeducted | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-fg-muted">
+                <td class="text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.esiEmployeeDeduction | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.professionalTaxDeducted | currency: 'INR' }}</td>
+                <td class="text-fg-muted">
                   @if (item.loanDeduction > 0) {
                     <span class="flex items-center gap-1.5">
                       {{ item.loanDeduction | currency: 'INR' }}
@@ -133,17 +133,17 @@
                     —
                   }
                 </td>
-                <td class="px-5 py-3 text-fg-muted">
+                <td class="text-fg-muted">
                   {{ item.reimbursementAmount > 0 ? (item.reimbursementAmount | currency: 'INR') : '—' }}
                 </td>
-                <td class="px-5 py-3 text-fg-muted">
+                <td class="text-fg-muted">
                   {{ item.gratuityAmount > 0 ? (item.gratuityAmount | currency: 'INR') : '—' }}
                 </td>
-                <td class="px-5 py-3 text-fg-muted">
+                <td class="text-fg-muted">
                   {{ item.leaveEncashmentAmount > 0 ? (item.leaveEncashmentAmount | currency: 'INR') : '—' }}
                 </td>
-                <td class="px-5 py-3 font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
-                <td class="px-5 py-3 text-right">
+                <td class="font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
+                <td class="text-right">
                   @if (run.status === 'Completed' || run.status === 'Reversed') {
                     <button
                       type="button"

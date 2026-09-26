@@ -94,31 +94,31 @@
     </div>
   } @else {
     <app-card>
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Title</th>
-            <th class="px-5 py-3 font-medium">Contact</th>
-            <th class="px-5 py-3 font-medium">Value</th>
-            <th class="px-5 py-3 font-medium">Expected close</th>
-            <th class="px-5 py-3 font-medium">Stage</th>
-            <th class="px-5 py-3 font-medium">Owner</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Title</th>
+            <th>Contact</th>
+            <th>Value</th>
+            <th>Expected close</th>
+            <th>Stage</th>
+            <th>Owner</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (opportunity of visibleOpportunities(); track opportunity.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">
+            <tr>
+              <td class="font-medium text-fg">
                 <a [routerLink]="['/crm/opportunities', opportunity.id]" class="hover:underline">{{ opportunity.title }}</a>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ contactName(opportunity.contactId) }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ opportunity.estimatedValue | currency: 'INR' }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>
-              <td class="px-5 py-3">
+              <td class="text-fg-muted">{{ contactName(opportunity.contactId) }}</td>
+              <td class="text-fg-muted">{{ opportunity.estimatedValue | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>
+              <td>
                 <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-fg-muted">
+              <td class="text-fg-muted">
                 <select
                   [ngModel]="opportunity.ownerId ?? ''"
                   (ngModelChange)="reassign(opportunity, $event)"
@@ -131,7 +131,7 @@
                   }
                 </select>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
                   <a
                     [routerLink]="['/crm/opportunities', opportunity.id, 'edit']"

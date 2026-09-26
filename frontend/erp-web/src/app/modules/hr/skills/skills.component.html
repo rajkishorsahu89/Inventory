@@ -59,18 +59,18 @@
         <app-button (click)="addingSkill.set(true)">Add skill</app-button>
       </app-empty-state>
     } @else {
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="px-5 py-3 font-medium">Name</th>
-            <th class="px-5 py-3 font-medium">Category</th>
-            <th class="px-5 py-3 font-medium"></th>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (skill of skills(); track skill.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3 font-medium text-fg">
+            <tr>
+              <td class="font-medium text-fg">
                 <span class="flex items-center gap-2.5">
                   <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                     <app-icon name="star" [size]="3.5" />
@@ -78,8 +78,8 @@
                   {{ skill.name }}
                 </span>
               </td>
-              <td class="px-5 py-3 text-fg-muted">{{ skill.category ?? '—' }}</td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-fg-muted">{{ skill.category ?? '—' }}</td>
+              <td class="text-right">
                 <button
                   type="button"
                   [disabled]="deletingId() === skill.id"

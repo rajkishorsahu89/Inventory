@@ -79,32 +79,32 @@
         @if (postings().length === 0) {
           <app-empty-state icon="briefcase" title="No job postings yet" description="Open a posting to start building a hiring pipeline." />
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="app-table">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-                <th class="px-5 py-3 font-medium">Title</th>
-                <th class="px-5 py-3 font-medium">Department</th>
-                <th class="px-5 py-3 font-medium">Type</th>
-                <th class="px-5 py-3 font-medium">Positions</th>
-                <th class="px-5 py-3 font-medium">Pipeline</th>
-                <th class="px-5 py-3 font-medium">Status</th>
-                <th class="px-5 py-3 font-medium"></th>
+              <tr>
+                <th>Title</th>
+                <th>Department</th>
+                <th>Type</th>
+                <th>Positions</th>
+                <th>Pipeline</th>
+                <th>Status</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               @for (posting of postings(); track posting.id) {
-                <tr class="border-b border-border last:border-0">
-                  <td class="px-5 py-3">
+                <tr>
+                  <td>
                     <a [routerLink]="['/hr/recruitment', posting.id]" class="font-medium text-fg hover:text-primary hover:underline">{{ posting.title }}</a>
                   </td>
-                  <td class="px-5 py-3 text-fg-muted">{{ posting.departmentName ?? '—' }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ posting.employmentType | humanizeStatus }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ posting.positionsCount }}</td>
-                  <td class="px-5 py-3 text-fg-muted">{{ posting.applicationCount }}</td>
-                  <td class="px-5 py-3">
+                  <td class="text-fg-muted">{{ posting.departmentName ?? '—' }}</td>
+                  <td class="text-fg-muted">{{ posting.employmentType | humanizeStatus }}</td>
+                  <td class="text-fg-muted">{{ posting.positionsCount }}</td>
+                  <td class="text-fg-muted">{{ posting.applicationCount }}</td>
+                  <td>
                     <app-badge [tone]="postingStatusTone(posting.status)">{{ posting.status }}</app-badge>
                   </td>
-                  <td class="px-5 py-3 text-right">
+                  <td class="text-right">
                     <app-button variant="secondary" [loading]="togglingPostingId() === posting.id" (click)="togglePosting(posting)">
                       {{ posting.status === 'Open' ? 'Close' : 'Reopen' }}
                     </app-button>

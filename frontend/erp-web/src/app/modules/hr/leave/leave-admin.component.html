@@ -146,10 +146,10 @@
           </div>
         </div>
       }
-      <table class="w-full text-left text-sm">
+      <table class="app-table">
         <thead>
-          <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
-            <th class="w-10 px-5 py-3">
+          <tr>
+            <th class="w-10">
               @if (pendingRequests().length > 0) {
                 <input
                   type="checkbox"
@@ -160,18 +160,18 @@
                 />
               }
             </th>
-            <th class="px-5 py-3 font-medium">Employee</th>
-            <th class="px-5 py-3 font-medium">Type</th>
-            <th class="px-5 py-3 font-medium">Dates</th>
-            <th class="px-5 py-3 font-medium">Reason</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium"></th>
+            <th>Employee</th>
+            <th>Type</th>
+            <th>Dates</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (request of requests(); track request.id) {
-            <tr class="border-b border-border last:border-0">
-              <td class="px-5 py-3">
+            <tr>
+              <td>
                 @if (request.status === 'Pending') {
                   <input
                     type="checkbox"
@@ -182,14 +182,14 @@
                   />
                 }
               </td>
-              <td class="px-5 py-3 font-medium text-fg">{{ request.employeeName }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ request.leaveType }}</td>
-              <td class="px-5 py-3 text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
-              <td class="max-w-xs truncate px-5 py-3 text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
-              <td class="px-5 py-3">
+              <td class="font-medium text-fg">{{ request.employeeName }}</td>
+              <td class="text-fg-muted">{{ request.leaveType }}</td>
+              <td class="text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
+              <td class="max-w-xs truncate text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
+              <td>
                 <app-badge [tone]="statusTone(request.status)">{{ request.status }}</app-badge>
               </td>
-              <td class="px-5 py-3 text-right">
+              <td class="text-right">
                 @if (request.status === 'Pending') {
                   <div class="flex justify-end gap-2">
                     <app-button variant="secondary" [loading]="actingId() === request.id" (click)="reject(request)">

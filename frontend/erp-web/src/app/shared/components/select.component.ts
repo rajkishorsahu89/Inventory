@@ -25,7 +25,7 @@ export interface SelectOption {
         <select
           [value]="value"
           (change)="onChange($any($event.target).value); onTouched()"
-          class="w-full appearance-none rounded-lg border border-border bg-surface-hover py-2 pl-3 pr-9 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+          class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-2 pl-3 pr-9 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
         >
           @for (option of options(); track option.value) {
             <option [value]="option.value">{{ option.label }}</option>
