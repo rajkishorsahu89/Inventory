@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { EntitledModulesStore } from '../../core/modules/entitled-modules.store';
@@ -12,10 +14,19 @@ import {
 import { Subscription, SubscriptionService } from '../../core/organisation/subscription.service';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
 import { StatCardComponent, StatTrend } from '../../shared/components/stat-card.component';
-import { EmployeeService } from '../../modules/hr/employees/employee.service';
+import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
 import { LeaveAdminService } from '../../modules/hr/leave/leave-admin.service';
-import { PayrollRunService } from '../../modules/payroll/runs/payroll-run.service';
+import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { PfProfileService } from '../../modules/payroll/benefits/pf-profile.service';
+
+// Same five tones as the stat cards / module tiles, reused as flat hex values —
+// Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
+// properties (`var(--color-primary)`) the way the rest of the template does.
+const CHART_PALETTE = ['#4f46e5', '#16a34a', '#7c3aed', '#d97706', '#0ea5e9', '#db2777'];
+
+function monthLabel(month: number, year: number): string {
+  return `${new Date(2000, month - 1, 1).toLocaleString('default', { month: 'short' })} ${year}`;
+}
 
 interface ComingSoonModule {
   icon: IconName;
@@ -58,7 +69,7 @@ const GREETING_BY_HOUR = (hour: number): string => {
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [RouterLink, IconComponent, StatCardComponent],
+  imports: [RouterLink, IconComponent, StatCardComponent, BaseChartDirective],
   templateUrl: './desktop.component.html',
 })
 export class DesktopComponent implements OnInit {
@@ -89,6 +100,12 @@ export class DesktopComponent implements OnInit {
   bannerDismissed = signal(false);
   announcements = signal<Announcement[]>([]);
 
+  // Raw lists, kept alongside the derived counts above — the counts feed the stat
+  // cards, these feed the two charts below, which need the full breakdown rather
+  // than a single aggregate number.
+  private readonly employees = signal<Employee[]>([]);
+  private readonly payrollRuns = signal<PayrollRunSummary[]>([]);
+
   trialDaysRemaining = computed(() => {
     const sub = this.subscription();
     if (!sub?.trialEndsAt) return 0;
@@ -96,6 +113,73 @@ export class DesktopComponent implements OnInit {
   });
 
   readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection, FRAMEWORK_TILE]);
+
+  readonly hasPayrollHistory = computed(() => this.payrollRuns().length > 0);
+  readonly hasDepartmentData = computed(() => this.employees().length > 0);
+
+  // Last 6 runs, oldest first, so the bar chart reads left-to-right chronologically
+  // like the reference dashboards' income/expense trend — the API already returns
+  // newest-first (see latestPayrollLabel above), so this reverses after slicing.
+  readonly payrollChartData = computed<ChartData<'bar'>>(() => {
+    const runs = [...this.payrollRuns()].slice(0, 6).reverse();
+    return {
+      labels: runs.map((r) => monthLabel(r.payPeriodMonth, r.payPeriodYear)),
+      datasets: [
+        {
+          label: 'Net pay',
+          data: runs.map((r) => r.totalNetPay),
+          backgroundColor: CHART_PALETTE[0],
+          borderRadius: 6,
+          maxBarThickness: 36,
+        },
+      ],
+    };
+  });
+
+  readonly payrollChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (ctx) => `₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+    },
+    scales: {
+      y: { ticks: { callback: (v) => `₹${(Number(v) / 1000).toLocaleString('en-IN')}k` }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
+  // Every employee (Active or not) attributed to a department, or "Unassigned" if
+  // they have none set yet — an org mid-way through setting up its department
+  // structure shouldn't make its own headcount chart silently drop people.
+  readonly departmentChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const employee of this.employees()) {
+      const key = employee.departmentName ?? 'Unassigned';
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: entries.map(([name]) => name),
+      datasets: [
+        {
+          data: entries.map(([, count]) => count),
+          backgroundColor: entries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]),
+          borderWidth: 0,
+          hoverOffset: 6,
+        },
+      ],
+    };
+  });
+
+  readonly doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
+    },
+  };
 
   employeeTrend = computed<StatTrend>(() => {
     const active = this.activeEmployeeCount();
@@ -135,15 +219,16 @@ export class DesktopComponent implements OnInit {
     ]);
 
     if (employees.status === 'fulfilled') {
+      this.employees.set(employees.value);
       this.employeeCount.set(employees.value.length);
       this.activeEmployeeCount.set(employees.value.filter((e) => e.status === 'Active').length);
     }
     if (pendingLeave.status === 'fulfilled') this.pendingLeaveCount.set(pendingLeave.value.length);
     if (pfProfiles.status === 'fulfilled') this.pfEnrolledCount.set(pfProfiles.value.length);
     if (payrollRuns.status === 'fulfilled' && payrollRuns.value.length > 0) {
+      this.payrollRuns.set(payrollRuns.value);
       const latest = payrollRuns.value[0];
-      const monthName = new Date(2000, latest.payPeriodMonth - 1, 1).toLocaleString('default', { month: 'short' });
-      this.latestPayrollLabel.set(`${monthName} ${latest.payPeriodYear}`);
+      this.latestPayrollLabel.set(monthLabel(latest.payPeriodMonth, latest.payPeriodYear));
       this.latestPayrollStatus.set(latest.status);
     }
     if (subscription.status === 'fulfilled') this.subscription.set(subscription.value);

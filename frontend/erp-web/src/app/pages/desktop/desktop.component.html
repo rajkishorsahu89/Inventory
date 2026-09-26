@@ -71,7 +71,7 @@
     </div>
   </div>
 
-  <div>
+  <div class="mb-8">
     <h2 class="mb-4 text-sm font-semibold text-fg">Overview</h2>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <app-stat-card
@@ -104,4 +104,28 @@
       />
     </div>
   </div>
+
+  @if (hasPayrollHistory() || hasDepartmentData()) {
+    <div class="grid gap-4 lg:grid-cols-3">
+      @if (hasPayrollHistory()) {
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Payroll trend</h2>
+          <p class="mb-4 text-xs text-fg-muted">Net pay across the last {{ payrollChartData().labels?.length }} runs.</p>
+          <div class="h-64">
+            <canvas baseChart [data]="payrollChartData()" [options]="payrollChartOptions" type="bar"></canvas>
+          </div>
+        </div>
+      }
+
+      @if (hasDepartmentData()) {
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasPayrollHistory()">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Headcount by department</h2>
+          <p class="mb-4 text-xs text-fg-muted">{{ employeeCount() }} employee{{ employeeCount() === 1 ? '' : 's' }} total.</p>
+          <div class="h-64">
+            <canvas baseChart [data]="departmentChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+          </div>
+        </div>
+      }
+    </div>
+  }
 </div>

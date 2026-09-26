@@ -19,6 +19,8 @@
     "@angular/router": "^22.1.0",
     "@richhtmleditor/angular": "^1.2.10",
     "@richhtmleditor/themes": "^1.2.10",
+    "chart.js": "^4.5.1",
+    "ng2-charts": "^10.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

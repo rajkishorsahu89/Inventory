@@ -52,6 +52,21 @@
   --shadow-card-hover: 0 2px 4px 0 rgb(20 21 31 / 0.05), 0 8px 20px -4px rgb(20 21 31 / 0.10);
   --shadow-raised: 0 4px 8px -2px rgb(20 21 31 / 0.08), 0 16px 32px -8px rgb(20 21 31 / 0.14);
   --shadow-button: 0 1px 2px 0 rgb(20 21 31 / 0.32), 0 4px 10px -2px rgb(20 21 31 / 0.20);
+
+  /* The nav rail's own palette — deliberately NOT overridden inside .dark below.
+     Enterprise dashboards (the reference this redesign follows) use a rail that
+     stays a fixed deep navy regardless of whether the content area is in light
+     or dark mode, the same way a product's logo doesn't get relit by a theme
+     toggle. Keeping it constant also means the rail never goes low-contrast
+     against itself the way inverting light-mode tokens would. */
+  --color-sidebar-bg: #12142b;
+  --color-sidebar-surface: #181a35;
+  --color-sidebar-hover: #1f2142;
+  --color-sidebar-border: #262850;
+  --color-sidebar-fg: #eef0fb;
+  --color-sidebar-fg-muted: #8b8fb8;
+  --color-sidebar-active-bg: #4f46e5;
+  --color-sidebar-active-fg: #ffffff;
 }
 
 .dark {
@@ -119,6 +134,15 @@
   --shadow-card-hover: var(--shadow-card-hover);
   --shadow-raised: var(--shadow-raised);
   --shadow-button: var(--shadow-button);
+
+  --color-sidebar-bg: var(--color-sidebar-bg);
+  --color-sidebar-surface: var(--color-sidebar-surface);
+  --color-sidebar-hover: var(--color-sidebar-hover);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-fg: var(--color-sidebar-fg);
+  --color-sidebar-fg-muted: var(--color-sidebar-fg-muted);
+  --color-sidebar-active-bg: var(--color-sidebar-active-bg);
+  --color-sidebar-active-fg: var(--color-sidebar-active-fg);
 }
 
 html, body {
@@ -152,6 +176,26 @@ body {
   border: 2px solid var(--color-bg);
 }
 ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* The nav rail's own scrollbar — thinner than the app-wide one above (a 10px
+   thumb reads fine against a wide content area but crowds a 256px-wide rail),
+   and colored against --color-sidebar-* rather than the light-mode-tuned
+   default, which would be a pale sliver invisible against the dark rail. */
+.sidebar-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-sidebar-hover) transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-sidebar-hover);
+  border-radius: 999px;
+  border: none;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 

@@ -43,11 +43,15 @@ export class StatCardComponent {
   tone = input<StatTone>('primary');
   trend = input<StatTrend | null>(null);
 
+  // Solid, saturated badges (white icon on a fully-colored square) rather than a
+  // soft tint — the enterprise-dashboard look this stat card is following uses a
+  // vivid color per card as the primary visual anchor of the row, not a subtle
+  // accent, so a light tint here would read as flat next to a chart in the same tone.
   private readonly tones: Record<StatTone, string> = {
-    primary: 'bg-primary-bg text-primary',
-    accent: 'bg-accent-bg text-accent',
-    success: 'bg-success-bg text-success',
-    warning: 'bg-warning-bg text-warning',
+    primary: 'bg-primary text-white',
+    accent: 'bg-accent text-white',
+    success: 'bg-success text-white',
+    warning: 'bg-warning text-white',
   };
 
   private readonly trendTones: Record<TrendTone, string> = {
@@ -57,7 +61,7 @@ export class StatCardComponent {
   };
 
   iconWrapClasses(): string {
-    return `flex size-8 shrink-0 items-center justify-center rounded-lg ${this.tones[this.tone()]}`;
+    return `flex size-10 shrink-0 items-center justify-center rounded-xl shadow-[var(--shadow-xs)] ${this.tones[this.tone()]}`;
   }
 
   trendPillClasses(tone: TrendTone): string {

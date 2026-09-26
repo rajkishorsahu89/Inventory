@@ -35,6 +35,30 @@
       }
     </div>
 
+    @if (hasWorkforceData() || hasPipelineData()) {
+      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+        @if (hasPipelineData()) {
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Applicants by open position</h2>
+            <p class="mb-4 text-xs text-fg-muted">Top {{ pipelineChartData().labels?.length }} open postings by pipeline size.</p>
+            <div class="h-56">
+              <canvas baseChart [data]="pipelineChartData()" [options]="barChartOptions" type="bar"></canvas>
+            </div>
+          </div>
+        }
+
+        @if (hasWorkforceData()) {
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasPipelineData()">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Workforce status</h2>
+            <p class="mb-4 text-xs text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
+            <div class="h-56">
+              <canvas baseChart [data]="workforceStatusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
     <div class="grid gap-5 lg:grid-cols-3">
       <div class="space-y-5 lg:col-span-2">
         <app-card>

@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -17,6 +19,10 @@ import { LeaveAdminService, LeaveRequestAdmin } from '../leave/leave-admin.servi
 import { JobPosting, RecruitmentService } from '../recruitment/recruitment.service';
 import { Survey, SurveyService } from '../surveys/survey.service';
 
+// Same tone order as the stat cards above (primary, success, warning, accent) so
+// a status name always lands on the same color whichever chart it shows up in.
+const CHART_PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#7c3aed', '#0ea5e9', '#db2777'];
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -26,7 +32,7 @@ function todayIso(): string {
   standalone: true,
   imports: [
     DatePipe, RouterLink, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './hr-dashboard.component.html',
 })
@@ -65,6 +71,63 @@ export class HrDashboardComponent implements OnInit {
       .sort((a, b) => (a.dateOfJoining < b.dateOfJoining ? 1 : -1))
       .slice(0, 5),
   );
+
+  readonly hasWorkforceData = computed(() => this.employees().length > 0);
+  readonly hasPipelineData = computed(() => this.openPostings().some((p) => p.applicationCount > 0));
+
+  // Every real Employee.status value, not just the three surfaced as stat cards —
+  // a status this dashboard doesn't have its own tile for (e.g. Terminated) still
+  // shows up here rather than silently vanishing from the total.
+  readonly workforceStatusChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const employee of this.employees()) {
+      counts.set(employee.status, (counts.get(employee.status) ?? 0) + 1);
+    }
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: entries.map(([status]) => status),
+      datasets: [{
+        data: entries.map(([, count]) => count),
+        backgroundColor: entries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]),
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  };
+
+  // Top 6 open postings by applicant count — a growing recruitment pipeline can
+  // have far more open postings than fit on a bar chart's x-axis legibly.
+  readonly pipelineChartData = computed<ChartData<'bar'>>(() => {
+    const postings = [...this.openPostings()].sort((a, b) => b.applicationCount - a.applicationCount).slice(0, 6);
+    return {
+      labels: postings.map((p) => p.title),
+      datasets: [{
+        label: 'Applicants',
+        data: postings.map((p) => p.applicationCount),
+        backgroundColor: CHART_PALETTE[0],
+        borderRadius: 6,
+        maxBarThickness: 36,
+      }],
+    };
+  });
+
+  readonly barChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { precision: 0 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+      y: { grid: { display: false } },
+    },
+  };
 
   async ngOnInit(): Promise<void> {
     const [employees, attendanceToday, pendingLeave, jobPostings, surveys] = await Promise.allSettled([
