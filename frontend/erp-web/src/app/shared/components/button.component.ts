@@ -22,7 +22,7 @@ export class ButtonComponent {
   fullWidth = input(false);
 
   private readonly base =
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium ' +
+    'inline-flex items-center justify-center gap-2 rounded-xl font-medium ' +
     'transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
 

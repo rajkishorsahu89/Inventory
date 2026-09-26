@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -16,6 +18,11 @@ import { AttendanceAdminService, AttendanceRecordAdmin, AttendanceSession } from
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+// Matches the "Still working"/"Checked out" stat-card tones (accent/success)
+// above — a <canvas> chart can't resolve the app's CSS custom properties, so
+// the same two colors are spelled out again here as hex.
+const STATUS_CHART_COLORS = ['#7c3aed', '#16a34a'];
 
 @Component({
   selector: 'app-attendance-admin',
@@ -32,6 +39,7 @@ function today(): string {
     PageHeaderComponent,
     SkeletonComponent,
     StatCardComponent,
+    BaseChartDirective,
   ],
   templateUrl: './attendance-admin.component.html',
 })
@@ -46,6 +54,24 @@ export class AttendanceAdminComponent implements OnInit {
   checkedOutCount = computed(() => this.records().filter((r) => r.checkOutAt).length);
   stillInCount = computed(() => this.records().filter((r) => !r.checkOutAt).length);
   lateCount = computed(() => this.records().filter((r) => r.lateByMinutes !== null).length);
+
+  hasStatusChartData = computed(() => this.checkedInCount() > 0);
+
+  statusChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: ['Still working', 'Checked out'],
+    datasets: [{
+      data: [this.stillInCount(), this.checkedOutCount()],
+      backgroundColor: STATUS_CHART_COLORS,
+      borderWidth: 0,
+    }],
+  }));
+
+  doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12 } } },
+  };
 
   expandedRecordId = signal<string | null>(null);
   sessions = signal<AttendanceSession[]>([]);

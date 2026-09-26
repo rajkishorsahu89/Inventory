@@ -1,4 +1,4 @@
-<div class="relative w-72">
+<div class="relative w-80">
   <div class="relative">
     <app-icon name="search" [size]="3.5" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
     <input
@@ -7,7 +7,7 @@
       (ngModelChange)="onQueryChange()"
       (focus)="query.trim().length >= 2 && open.set(true)"
       placeholder="Search employees, leads, contacts…"
-      class="w-full rounded-xl border border-transparent bg-bg py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+      class="w-full rounded-full border border-border/70 bg-bg py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
     />
   </div>
 

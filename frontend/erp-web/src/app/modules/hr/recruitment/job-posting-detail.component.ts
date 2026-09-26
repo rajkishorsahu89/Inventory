@@ -2,6 +2,8 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -27,6 +29,23 @@ const STAGE_TONES: Record<string, BadgeTone> = {
   Offer: 'primary',
   Hired: 'success',
   Rejected: 'danger',
+};
+
+// Full funnel including the two terminal stages — unlike STAGE_ORDER (which
+// only covers the "still moving forward" states an application can be
+// advanced through), the chart should show where candidates ended up too.
+const ALL_STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired', 'Rejected'];
+
+// Same color language as STAGE_TONES's badge colors, as hex — a <canvas> bar
+// chart can't resolve the app's CSS custom properties, so each stage's chart
+// color is spelled out again here rather than shared with the badge tones.
+const STAGE_CHART_COLORS: Record<string, string> = {
+  Applied: '#9498b0',
+  Screening: '#d97706',
+  Interview: '#d97706',
+  Offer: '#4f46e5',
+  Hired: '#16a34a',
+  Rejected: '#dc2626',
 };
 
 const SOURCE_OPTIONS: SelectOption[] = [
@@ -56,7 +75,7 @@ function todayIso(): string {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, BaseChartDirective,
   ],
   templateUrl: './job-posting-detail.component.html',
 })
@@ -107,6 +126,35 @@ export class JobPostingDetailComponent implements OnInit {
   extendingOfferApplicationId = signal<string | null>(null);
   savingOffer = signal(false);
   offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
+
+  hasPipelineChartData = computed(() => this.applications().length > 0);
+
+  pipelineStageChartData = computed<ChartData<'bar'>>(() => {
+    const counts = new Map<string, number>(ALL_STAGES.map((s) => [s, 0]));
+    for (const application of this.applications()) {
+      counts.set(application.stage, (counts.get(application.stage) ?? 0) + 1);
+    }
+    return {
+      labels: ALL_STAGES,
+      datasets: [{
+        data: ALL_STAGES.map((s) => counts.get(s) ?? 0),
+        backgroundColor: ALL_STAGES.map((s) => STAGE_CHART_COLORS[s]),
+        borderRadius: 4,
+        barThickness: 18,
+      }],
+    };
+  });
+
+  barChartOptions: ChartConfiguration<'bar'>['options'] = {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, ticks: { precision: 0 }, grid: { display: false } },
+      y: { grid: { display: false } },
+    },
+  };
 
   candidatesNotInPipeline = computed<Candidate[]>(() => {
     const inPipeline = new Set(this.applications().map((a) => a.candidateId));

@@ -18,6 +18,16 @@
       </app-card>
     }
 
+    @if (hasPipelineChartData()) {
+      <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Hiring funnel</h2>
+        <p class="mb-4 text-xs text-fg-muted">Candidates by stage, including where they dropped off.</p>
+        <div class="h-48">
+          <canvas baseChart [data]="pipelineStageChartData()" [options]="barChartOptions" type="bar"></canvas>
+        </div>
+      </div>
+    }
+
     <app-card>
       <div class="flex items-center justify-between border-b border-border px-5 py-3">
         <h2 class="text-sm font-semibold text-fg">Pipeline</h2>

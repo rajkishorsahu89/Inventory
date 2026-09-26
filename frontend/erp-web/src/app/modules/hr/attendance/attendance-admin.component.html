@@ -23,6 +23,16 @@
     <app-stat-card label="Late" [value]="lateCount()" icon="alert-circle" tone="warning" />
   </div>
 
+  @if (hasStatusChartData()) {
+    <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <h2 class="mb-1 text-sm font-semibold text-fg">Today's status</h2>
+      <p class="mb-4 text-xs text-fg-muted">Who's still in vs. already checked out.</p>
+      <div class="h-40">
+        <canvas baseChart [data]="statusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+      </div>
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />

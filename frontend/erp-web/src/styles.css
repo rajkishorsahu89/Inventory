@@ -229,22 +229,22 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--color-surface);
+  background-color: var(--color-surface-hover);
 }
 .app-table thead tr {
   border-bottom: 1px solid var(--color-border);
 }
 .app-table th {
-  padding: 0.75rem 1.25rem;
+  padding: 0.875rem 1.25rem;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.05em;
   color: var(--color-fg-muted);
   white-space: nowrap;
 }
 .app-table td {
-  padding: 0.75rem 1.25rem;
+  padding: 0.875rem 1.25rem;
 }
 .app-table tbody tr {
   border-bottom: 1px solid var(--color-border);
@@ -252,6 +252,12 @@ body {
 }
 .app-table tbody tr:last-child {
   border-bottom: none;
+}
+/* A hair of zebra striping (barely-there — this is a tint, not a stripe you'd
+   consciously notice) rather than none at all, which is what separates a
+   dense enterprise datatable from a plain content list at a glance. */
+.app-table tbody tr:nth-child(even) {
+  background-color: color-mix(in srgb, var(--color-surface-hover) 40%, transparent);
 }
 .app-table tbody tr:hover {
   background-color: var(--color-surface-hover);
