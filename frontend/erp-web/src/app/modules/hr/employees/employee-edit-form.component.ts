@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
@@ -17,7 +18,7 @@ import { Employee, EmployeeService } from './employee.service';
 @Component({
   selector: 'app-employee-edit-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   templateUrl: './employee-edit-form.component.html',
 })
 export class EmployeeEditFormComponent implements OnInit {
