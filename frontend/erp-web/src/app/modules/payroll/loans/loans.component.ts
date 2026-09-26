@@ -6,6 +6,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
@@ -30,7 +31,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
   ],
   templateUrl: './loans.component.html',
 })

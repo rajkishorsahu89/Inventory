@@ -1,14 +1,10 @@
 <div class="max-w-5xl">
-  <div class="mb-5 flex items-start justify-between gap-4">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Reimbursement claims</h1>
-      <p class="mt-1 text-sm text-fg-muted">Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.</p>
-    </div>
+  <app-page-header title="Reimbursement claims" subtitle="Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.">
     <app-button variant="secondary" (click)="showPolicy.set(!showPolicy())">
       <app-icon name="shield-check" [size]="3.5" />
       {{ showPolicy() ? 'Hide policy' : 'Expense policy' }}
     </app-button>
-  </div>
+  </app-page-header>
 
   @if (showPolicy()) {
     <app-card class="mb-5">
