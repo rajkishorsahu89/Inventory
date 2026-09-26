@@ -75,6 +75,11 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             request.BranchId,
             request.ManagerId);
 
+        if (request.RoleName is not null)
+        {
+            employee.RequestInvite(request.RoleName);
+        }
+
         await _employeeRepository.Add(employee, cancellationToken);
 
         var jobHistoryEntry = EmployeeJobHistory.Record(

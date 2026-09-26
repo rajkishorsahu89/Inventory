@@ -17,6 +17,7 @@ public record EmailTemplateDefinition(string Code, string Label, string DefaultS
 public static class EmailTemplateCatalog
 {
     public const string UserInvited = "user-invited";
+    public const string EmployeeInvited = "employee-invited";
     public const string PasswordAdminReset = "password-admin-reset";
     public const string PasswordResetRequested = "password-reset-requested";
 
@@ -31,6 +32,17 @@ public static class EmailTemplateCatalog
             "{% if RoleName == \"Admin\" %}<p>As an admin, you'll have full access to every module and can invite more teammates.</p>{% endif %}" +
             "<p>— {{ SenderName }}</p>",
             ["FirstName", "RoleName", "LoginUrl", "SenderName"]),
+
+        new EmailTemplateDefinition(
+            EmployeeInvited,
+            "Employee invited",
+            "Welcome to AdvancedERP",
+            "<p>Hi {{ FirstName }},</p><p>An account was created for you in your organisation's AdvancedERP workspace as {{ RoleName }}. " +
+            "Sign in at <a href=\"{{ LoginUrl }}\">{{ LoginUrl }}</a> with this email address and the temporary password below:</p>" +
+            "<p><strong>{{ TemporaryPassword }}</strong></p>" +
+            "<p>You'll be asked to change it as soon as you sign in.</p>" +
+            "<p>— {{ SenderName }}</p>",
+            ["FirstName", "RoleName", "LoginUrl", "TemporaryPassword", "SenderName"]),
 
         new EmailTemplateDefinition(
             PasswordAdminReset,

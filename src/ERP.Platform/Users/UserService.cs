@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using ERP.BuildingBlocks.Domain;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
@@ -39,6 +40,9 @@ public class UserService : IUserService
             .Join(_db.Organisations, u => u.OrganisationId, o => o.Id, (u, o) => new { u.MfaEnabled, o.RequireMfaForAllUsers })
             .Select(x => x.RequireMfaForAllUsers && !x.MfaEnabled)
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<bool> RequiresPasswordChange(Guid userId, CancellationToken cancellationToken)
+        => _db.Users.Where(u => u.Id == userId).Select(u => u.MustChangePassword).SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<UserSummary>> GetForOrganisation(Guid organisationId, CancellationToken cancellationToken)
         => await _db.Users
@@ -104,6 +108,63 @@ public class UserService : IUserService
         await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "user.invited");
 
         return user.Id;
+    }
+
+    // HR's "invite on create employee" path (EmployeeInvitedEventHandler) —
+    // unlike Invite above, there's no admin sitting at a form to type a password
+    // in, so one is generated here and mailed to the new hire along with
+    // MustChangePassword, forcing it to be replaced before the account can do
+    // anything else. Returns null (rather than throwing) for an email that
+    // already has a login, or a role name that doesn't exist — the employee
+    // record this is reacting to was already saved before this ran, so silently
+    // skipping the invite is preferable to surfacing an error for a step the
+    // caller didn't directly ask for.
+    public async Task<Guid?> InviteEmployee(
+        Guid organisationId, string email, string firstName, string lastName, string roleName, CancellationToken cancellationToken)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+
+        if (await _db.Users.AnyAsync(u => u.Email == normalizedEmail, cancellationToken))
+            return null;
+
+        var role = await _db.Roles.SingleOrDefaultAsync(r => r.OrganisationId == organisationId && r.Name == roleName, cancellationToken);
+        if (role is null)
+            return null;
+
+        var temporaryPassword = GenerateTemporaryPassword();
+        var user = User.Create(
+            Guid.NewGuid(), organisationId, normalizedEmail, firstName, lastName, PasswordHasher.Hash(temporaryPassword), mustChangePassword: true);
+        _db.Users.Add(user);
+        _db.UserRoles.Add(UserRole.Assign(user.Id, role.Id, organisationId));
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var (subject, body) = await _emailTemplateService.Render(
+            organisationId, EmailTemplateCatalog.EmployeeInvited,
+            new Dictionary<string, string>
+            {
+                ["FirstName"] = firstName, ["RoleName"] = roleName, ["LoginUrl"] = $"{_webBaseUrl}/login", ["TemporaryPassword"] = temporaryPassword,
+            },
+            cancellationToken);
+        await _emailSender.SendAsync(user.Email, subject, body, cancellationToken, context: "employee.invited");
+
+        return user.Id;
+    }
+
+    // Excludes visually-ambiguous characters (0/O, 1/I/l) — same reasoning as
+    // TotpService's backup-code alphabet, since this one also gets read off an
+    // email and typed back in by hand.
+    private const string TemporaryPasswordAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    private const int TemporaryPasswordLength = 12;
+
+    private static string GenerateTemporaryPassword()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(TemporaryPasswordLength);
+        var chars = new char[TemporaryPasswordLength];
+        for (var i = 0; i < TemporaryPasswordLength; i++)
+            chars[i] = TemporaryPasswordAlphabet[bytes[i] % TemporaryPasswordAlphabet.Length];
+
+        return new string(chars);
     }
 
     public bool VerifyPassword(User user, string password)

@@ -7,6 +7,12 @@
     </p>
   }
 
+  @if (passwordChangeEnforcement.changeRequired()) {
+    <p class="mb-5 rounded-lg bg-warning-bg px-3.5 py-2.5 text-sm text-warning">
+      You're signed in with a temporary password. Change it below to continue using the app.
+    </p>
+  }
+
   @if (state() === 'loading') {
     <app-card><app-skeleton [rows]="3" /></app-card>
   } @else {

@@ -18,6 +18,13 @@ public class User
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    // Set only for a login created with a system-generated password (HR's
+    // "invite on create employee" flow — see EmployeeInvitedEventHandler); Team's
+    // own Invite flow has an admin type the password in and never sets this.
+    // Cleared the moment the password actually changes, by whatever path.
+    // PasswordChangeEnforcementFilter blocks everything else until then.
+    public bool MustChangePassword { get; private set; }
+
     // Local TOTP (RFC 6238) second factor — MfaSecret is set as soon as enrollment
     // starts (BeginMfaEnrollment) but MfaEnabled only flips true once the user
     // proves they actually captured it by submitting one valid code
@@ -40,7 +47,8 @@ public class User
         // EF Core
     }
 
-    public static User Create(Guid id, Guid organisationId, string email, string firstName, string lastName, string passwordHash)
+    public static User Create(
+        Guid id, Guid organisationId, string email, string firstName, string lastName, string passwordHash, bool mustChangePassword = false)
         => new()
         {
             Id = id,
@@ -50,14 +58,19 @@ public class User
             LastName = lastName,
             PasswordHash = passwordHash,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            MustChangePassword = mustChangePassword
         };
 
     public void Deactivate() => IsActive = false;
 
     public void Reactivate() => IsActive = true;
 
-    public void ChangePassword(string newPasswordHash) => PasswordHash = newPasswordHash;
+    public void ChangePassword(string newPasswordHash)
+    {
+        PasswordHash = newPasswordHash;
+        MustChangePassword = false;
+    }
 
     public void BeginMfaEnrollment(string secret)
     {

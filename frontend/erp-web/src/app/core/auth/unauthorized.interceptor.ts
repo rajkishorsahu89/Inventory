@@ -5,6 +5,7 @@ import { catchError, throwError } from 'rxjs';
 import { CandidateAuthService } from '../../modules/careers/candidate-auth.service';
 import { AuthService } from './auth.service';
 import { MfaEnforcementService } from './mfa-enforcement.service';
+import { PasswordChangeEnforcementService } from './password-change-enforcement.service';
 
 const CANDIDATE_PORTAL_PATH = '/api/candidate-portal/';
 const SECURITY_SETTINGS_PATH = '/account/security';
@@ -24,6 +25,7 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const candidateAuth = inject(CandidateAuthService);
   const mfaEnforcement = inject(MfaEnforcementService);
+  const passwordChangeEnforcement = inject(PasswordChangeEnforcementService);
   const router = inject(Router);
 
   return next(req).pipe(
@@ -41,6 +43,14 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
         // page's own calls (MeController/AccountController) are exempt server-side
         // so this doesn't loop.
         mfaEnforcement.setupRequired.set(true);
+        if (!router.url.startsWith(SECURITY_SETTINGS_PATH)) {
+          router.navigate([SECURITY_SETTINGS_PATH]);
+        }
+      } else if (error?.status === 403 && error?.error?.code === 'password_change_required') {
+        // Same shape as the mfa_setup_required branch above — a temporary
+        // password (HR's employee-invite flow) has to be replaced before
+        // anything else works.
+        passwordChangeEnforcement.changeRequired.set(true);
         if (!router.url.startsWith(SECURITY_SETTINGS_PATH)) {
           router.navigate([SECURITY_SETTINGS_PATH]);
         }

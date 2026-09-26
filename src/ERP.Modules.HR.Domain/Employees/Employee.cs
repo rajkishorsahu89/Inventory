@@ -222,6 +222,17 @@ public class Employee : Entity
         UserId = userId;
     }
 
+    // Called once, right after Create, when whoever's creating the employee also
+    // picked a role for them — not part of Create itself since most creation paths
+    // (bulk CSV import) don't grant a login at all. Doesn't set UserId itself: the
+    // resulting login is created asynchronously by ERP.Platform.Users, and this
+    // employee's record only gets linked to it later via the existing LinkUser
+    // action, the same manual step used for any pre-existing account.
+    public void RequestInvite(string roleName)
+    {
+        Raise(new EmployeeInvitedEvent(TenantId, Id, Email, FirstName, LastName, roleName));
+    }
+
     public void SetProbation(DateOnly? probationEndDate)
     {
         if (ConfirmedAt is not null)

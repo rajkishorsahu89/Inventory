@@ -13,6 +13,12 @@ public interface IUserService
     // DeadDeviceAlertWorker (ERP.Workers), resolving BiometricDevice.Manage holders.
     Task<IReadOnlyList<UserSummary>> GetUsersWithPermission(Guid organisationId, string permissionCode, CancellationToken cancellationToken);
     Task<Guid> Invite(Guid organisationId, string email, string firstName, string lastName, string password, string roleName, CancellationToken cancellationToken);
+
+    // HR's "invite on create employee" path — generates the password itself
+    // rather than taking one from the caller. Returns null (instead of throwing)
+    // if the email already has a login or roleName doesn't exist for this org.
+    Task<Guid?> InviteEmployee(Guid organisationId, string email, string firstName, string lastName, string roleName, CancellationToken cancellationToken);
+
     bool VerifyPassword(User user, string password);
 
     // Self-service: requires proving the current password.
@@ -67,4 +73,9 @@ public interface IUserService
     // status endpoint and MfaEnforcementFilter need, done as one joined query
     // rather than two round trips (fetch org policy, fetch user) per request.
     Task<bool> RequiresMfaSetup(Guid userId, CancellationToken cancellationToken);
+
+    // True when this user's password was system-generated (HR's employee-invite
+    // flow) and hasn't been changed yet — the counterpart PasswordChangeEnforcementFilter
+    // checks alongside RequiresMfaSetup.
+    Task<bool> RequiresPasswordChange(Guid userId, CancellationToken cancellationToken);
 }

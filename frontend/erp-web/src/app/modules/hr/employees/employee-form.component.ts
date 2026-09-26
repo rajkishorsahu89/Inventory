@@ -12,6 +12,15 @@ import { Department, DepartmentService } from '../departments/department.service
 import { Designation, DesignationService } from '../designations/designation.service';
 import { Employee, EmployeeService } from './employee.service';
 
+// Same two options Team's own Invite User form offers — a new employee's login
+// (if they get one at all) starts as self-service only; an admin can promote
+// them from Team afterward.
+const ROLE_OPTIONS: SelectOption[] = [
+  { value: '', label: "Don't create a login yet" },
+  { value: 'Employee', label: 'Employee — self service only' },
+  { value: 'Admin', label: 'Admin — full access' },
+];
+
 @Component({
   selector: 'app-employee-form',
   standalone: true,
@@ -27,6 +36,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly breadcrumbs = [{ label: 'Employees', routerLink: '/hr/employees' }, { label: 'New Employee' }];
+  readonly roleOptions = ROLE_OPTIONS;
 
   employees = signal<Employee[]>([]);
   departments = signal<Department[]>([]);
@@ -35,7 +45,10 @@ export class EmployeeFormComponent implements OnInit {
   saving = signal(false);
   error = signal('');
 
-  form = { firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '' };
+  form = {
+    firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '',
+    roleName: 'Employee',
+  };
 
   managerOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No manager' },
@@ -85,8 +98,13 @@ export class EmployeeFormComponent implements OnInit {
         designationId: this.form.designationId || null,
         branchId: this.form.branchId || null,
         managerId: this.form.managerId || null,
+        roleName: this.form.roleName || null,
       });
-      this.toast.success(`${this.form.firstName} ${this.form.lastName} added.`);
+      this.toast.success(
+        this.form.roleName
+          ? `${this.form.firstName} ${this.form.lastName} added and invited to sign in.`
+          : `${this.form.firstName} ${this.form.lastName} added.`,
+      );
       await this.router.navigate(['/hr/employees']);
     } catch {
       this.error.set('Could not create employee — check the details and try again.');

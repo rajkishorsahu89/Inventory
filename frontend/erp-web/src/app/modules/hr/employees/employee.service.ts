@@ -171,6 +171,7 @@ export interface CreateEmployeeRequest {
   designationId: string | null;
   branchId: string | null;
   managerId: string | null;
+  roleName: string | null;
 }
 
 export interface ImportRowError {

@@ -11,6 +11,14 @@
         <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
         <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
         <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="form.dateOfJoining" name="dateOfJoining" />
+        <div class="col-span-2">
+          <app-select label="System access" [options]="roleOptions" [(ngModel)]="form.roleName" name="roleName" />
+          @if (form.roleName) {
+            <p class="mt-1.5 text-xs text-fg-muted">
+              A login will be created and an invite emailed to {{ form.email || 'this address' }} with a temporary password.
+            </p>
+          }
+        </div>
 
         <p class="col-span-2 -mb-1 text-sm font-semibold text-fg">Organisation</p>
         <div class="col-span-2 border-t border-border"></div>

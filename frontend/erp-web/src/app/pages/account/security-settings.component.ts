@@ -13,6 +13,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { AccountService, UserSession } from '../../core/auth/account.service';
 import { MfaEnforcementService } from '../../core/auth/mfa-enforcement.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
+import { PasswordChangeEnforcementService } from '../../core/auth/password-change-enforcement.service';
 import { NotificationPreference, NotificationService } from '../../core/notifications/notification.service';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -48,6 +49,7 @@ export class SecuritySettingsComponent implements OnInit {
   private readonly notificationService = inject(NotificationService);
   private readonly toast = inject(ToastService);
   readonly mfaEnforcement = inject(MfaEnforcementService);
+  readonly passwordChangeEnforcement = inject(PasswordChangeEnforcementService);
 
   readonly breadcrumbs = [{ label: 'Account' }];
 
@@ -81,9 +83,15 @@ export class SecuritySettingsComponent implements OnInit {
   readonly categoryLabels = CATEGORY_LABELS;
 
   async ngOnInit(): Promise<void> {
-    const [status] = await Promise.all([this.mfaService.getStatus(), this.loadSessions(), this.loadNotificationPreferences()]);
+    // mfaService.getStatus() resolved first and on its own: this page is the one
+    // place that can clear an MFA-setup or temporary-password block, so a 403 from
+    // some unrelated, non-exempt endpoint (sessions, notification preferences)
+    // must never stop the password/MFA controls above from rendering.
+    const status = await this.mfaService.getStatus();
     this.state.set(status.enabled ? 'enabled' : 'disabled');
     if (status.requiredByOrganisation) this.mfaEnforcement.setupRequired.set(true);
+
+    await Promise.allSettled([this.loadSessions(), this.loadNotificationPreferences()]);
   }
 
   private async loadNotificationPreferences(): Promise<void> {
@@ -232,6 +240,7 @@ export class SecuritySettingsComponent implements OnInit {
       await this.accountService.changePassword(this.currentPassword, this.newPassword);
       this.currentPassword = '';
       this.newPassword = '';
+      this.passwordChangeEnforcement.changeRequired.set(false);
       this.toast.success('Password changed.');
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Incorrect current password.');

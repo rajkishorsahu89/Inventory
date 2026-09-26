@@ -26,7 +26,11 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers(options => options.Filters.Add<ERP.Platform.Authorization.MfaEnforcementFilter>())
+builder.Services.AddControllers(options =>
+    {
+        options.Filters.Add<ERP.Platform.Authorization.MfaEnforcementFilter>();
+        options.Filters.Add<ERP.Platform.Authorization.PasswordChangeEnforcementFilter>();
+    })
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 

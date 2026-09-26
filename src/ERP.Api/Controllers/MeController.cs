@@ -18,6 +18,7 @@ namespace ERP.Api.Controllers;
 [Route("api/me/mfa")]
 [Authorize]
 [AllowWithoutMfa]
+[AllowWithoutPasswordChange]
 public class MeController : ControllerBase
 {
     private readonly IUserService _userService;
