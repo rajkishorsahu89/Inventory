@@ -6,7 +6,7 @@ import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.comp
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon.component';
+import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent } from '../../../shared/components/select.component';
@@ -561,6 +561,17 @@ export class EmployeeDetailComponent implements OnInit {
 
   documentCategoryLabel(category: string): string {
     return this.documentCategoryOptions.find((o) => o.value === category)?.label ?? category;
+  }
+
+  // Colored by file type so the list is scannable at a glance, matching the
+  // upload accept list (.pdf,.jpg,.jpeg,.png,.doc,.docx) — anything else
+  // falls back to a neutral generic file icon.
+  documentIcon(fileName: string): { icon: IconName; badgeClass: string } {
+    const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+    if (ext === 'pdf') return { icon: 'file-text', badgeClass: 'bg-danger-bg text-danger' };
+    if (ext === 'doc' || ext === 'docx') return { icon: 'file-text', badgeClass: 'bg-primary-bg text-primary' };
+    if (ext === 'jpg' || ext === 'jpeg' || ext === 'png') return { icon: 'photo', badgeClass: 'bg-success-bg text-success' };
+    return { icon: 'file-text', badgeClass: 'bg-surface-hover text-fg-muted' };
   }
 
   initials(employee: Employee): string {
