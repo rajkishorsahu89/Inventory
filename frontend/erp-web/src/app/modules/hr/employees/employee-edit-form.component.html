@@ -7,15 +7,15 @@
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else {
-    <form (ngSubmit)="save()" class="space-y-5">
+    <form (ngSubmit)="save()" class="space-y-6">
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="user-circle" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Basic information</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
           <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
           <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
@@ -24,13 +24,13 @@
       </app-card>
 
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
             <app-icon name="sitemap" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Organisation</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
           <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="form.designationId" name="designationId" />
           <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="form.branchId" name="branchId" />
@@ -64,13 +64,13 @@
       </app-card>
 
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
             <app-icon name="clipboard-list" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Personal details</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-input label="Date of birth" type="date" [(ngModel)]="form.dateOfBirth" name="dateOfBirth" />
           <app-select label="Gender" [options]="genderOptions" [(ngModel)]="form.gender" name="gender" />
           <app-select label="Marital status" [options]="maritalStatusOptions" [(ngModel)]="form.maritalStatus" name="maritalStatus" />
@@ -88,13 +88,13 @@
       </app-card>
 
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
             <app-icon name="alert-circle" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Emergency contact</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-input label="Contact name" [(ngModel)]="form.emergencyContactName" name="emergencyContactName" />
           <app-input label="Relationship" [(ngModel)]="form.emergencyContactRelationship" name="emergencyContactRelationship" />
           <app-input label="Contact phone" [(ngModel)]="form.emergencyContactPhone" name="emergencyContactPhone" />
@@ -102,26 +102,26 @@
       </app-card>
 
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
             <app-icon name="shield-check" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Statutory IDs</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
           <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
         </div>
       </app-card>
 
       <app-card>
-        <div class="flex items-center gap-2.5 border-b border-border px-5 py-3.5">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="banknote" [size]="4" />
           </span>
           <h2 class="text-sm font-semibold text-fg">Bank details</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-4 p-5">
+        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
           <app-input label="Account number" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber" />
           <app-input label="IFSC code" [(ngModel)]="form.bankIfscCode" name="bankIfscCode" placeholder="AAAA0999999" />
           <div class="col-span-2">
