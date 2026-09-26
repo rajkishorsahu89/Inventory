@@ -15,8 +15,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { TabItem, TabsComponent } from '../../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../../core/toast/toast.service';
-import { ASSET_CONDITION_OPTIONS } from '../assets/asset-form.component';
-import { Asset, AssetService } from '../assets/asset.service';
+import { ASSET_CONDITION_OPTIONS, Asset, AssetService } from '../assets/asset.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { EmployeeCase } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';

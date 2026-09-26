@@ -25,6 +25,22 @@ export interface CreateAssetRequest {
   condition: string;
 }
 
+export const ASSET_CATEGORY_OPTIONS = [
+  { value: 'Laptop', label: 'Laptop' },
+  { value: 'Mobile', label: 'Mobile' },
+  { value: 'SimCard', label: 'SIM card' },
+  { value: 'IdCard', label: 'ID card' },
+  { value: 'Monitor', label: 'Monitor' },
+  { value: 'Other', label: 'Other' },
+];
+
+export const ASSET_CONDITION_OPTIONS = [
+  { value: 'New', label: 'New' },
+  { value: 'Good', label: 'Good' },
+  { value: 'Fair', label: 'Fair' },
+  { value: 'Damaged', label: 'Damaged' },
+];
+
 @Injectable({ providedIn: 'root' })
 export class AssetService {
   private readonly http = inject(HttpClient);

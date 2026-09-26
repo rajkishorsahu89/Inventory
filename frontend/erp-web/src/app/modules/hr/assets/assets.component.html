@@ -1,18 +1,36 @@
 <div class="max-w-5xl">
-  <app-page-header
-    title="Assets"
-    subtitle="Laptops, ID cards, SIMs, and other equipment issued to employees."
-    [badge]="assets().length > 0 ? assets().length + ' total' : ''"
-    badgeTone="neutral"
-  >
-    <app-button routerLink="/hr/assets/new">
+  <app-page-header title="Assets" subtitle="Laptops, ID cards, SIMs, and other equipment issued to employees.">
+    <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
       Add asset
     </app-button>
   </app-page-header>
 
+  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <app-stat-card label="Total" [value]="totalCount()" icon="briefcase" tone="primary" />
+    <app-stat-card label="Available" [value]="availableCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Issued" [value]="issuedCount()" icon="user-circle" tone="accent" />
+    <app-stat-card label="Damaged" [value]="damagedCount()" icon="alert-circle" tone="warning" />
+  </div>
+
   @if (!loading() && assets().length > 0) {
-    <app-table-toolbar searchPlaceholder="Search by name, tag, category, serial…" [(searchValue)]="search" [resultCount]="filteredAssets().length" />
+    <app-table-toolbar searchPlaceholder="Search by name, tag, category, serial…" [(searchValue)]="search" [resultCount]="filteredAssets().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+        @for (option of statusFilterOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -20,23 +38,23 @@
       <app-skeleton [rows]="4" />
     } @else if (assets().length === 0) {
       <app-empty-state icon="briefcase" title="No assets yet" description="Add company equipment so it can be issued to employees.">
-        <app-button routerLink="/hr/assets/new">Add asset</app-button>
+        <app-button (click)="openAddModal()">Add asset</app-button>
       </app-empty-state>
     } @else if (filteredAssets().length === 0) {
-      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
       <div class="divide-y divide-border">
         @for (asset of filteredAssets(); track asset.id) {
           <div class="px-5 py-3.5">
             <div class="flex items-center justify-between gap-4">
               <div class="flex items-center gap-3 min-w-0">
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                  <app-icon name="briefcase" [size]="4" />
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg" [class]="categoryVisual(asset.category).badgeClass">
+                  <app-icon [name]="categoryVisual(asset.category).icon" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
                   <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
                   <p class="text-xs text-fg-muted">
-                    {{ asset.category }} · {{ asset.condition }}
+                    {{ categoryLabel(asset.category) }} · {{ asset.condition }}
                     @if (asset.serialNumber) {
                       · SN {{ asset.serialNumber }}
                     }
@@ -84,4 +102,45 @@
       </div>
     }
   </app-card>
+
+  @if (showAddModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="briefcase" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Add asset</h2>
+            <p class="text-xs text-fg-muted">Register a new piece of equipment so it can be issued to an employee.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="submitAdd()" class="grid gap-4 p-6 sm:grid-cols-2">
+          <app-input label="Asset tag" [required]="true" [(ngModel)]="addForm.assetTag" name="assetTag" placeholder="e.g. LAP-0042" />
+          <app-input label="Name" [required]="true" [(ngModel)]="addForm.name" name="name" placeholder="e.g. Dell Latitude 5420" />
+          <app-select label="Category" [options]="categoryOptions" [(ngModel)]="addForm.category" name="category" />
+          <app-select label="Condition" [options]="conditionOptions" [(ngModel)]="addForm.condition" name="condition" />
+          <div class="sm:col-span-2">
+            <app-input label="Serial number" [(ngModel)]="addForm.serialNumber" name="serialNumber" placeholder="Optional" />
+          </div>
+
+          @if (addError()) {
+            <p class="sm:col-span-2 text-sm text-danger">{{ addError() }}</p>
+          }
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
+          <app-button
+            [loading]="addSaving()"
+            [disabled]="!addForm.assetTag.trim() || !addForm.name.trim()"
+            (click)="submitAdd()"
+          >
+            Add asset
+          </app-button>
+        </div>
+      </div>
+    </div>
+  }
 </div>
