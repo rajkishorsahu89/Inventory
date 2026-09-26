@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -11,7 +12,7 @@ import { ContactService } from './contact.service';
 @Component({
   selector: 'app-contact-form',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent],
   templateUrl: './contact-form.component.html',
 })
 export class ContactFormComponent {

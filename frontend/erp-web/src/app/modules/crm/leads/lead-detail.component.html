@@ -1,49 +1,38 @@
-<div class="max-w-3xl">
+<div class="max-w-4xl">
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else if (lead(); as lead) {
-    <div class="mb-5 flex items-start justify-between">
-      <div>
-        <a routerLink="/crm/leads" class="text-xs text-fg-muted hover:text-fg">&larr; Leads</a>
-        <h1 class="mt-1 text-xl font-semibold text-fg">{{ lead.firstName }} {{ lead.lastName }}</h1>
-        <p class="mt-1 text-sm text-fg-muted">{{ lead.company }}</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
-        @if (lead.status !== 'Converted') {
-          <a
-            [routerLink]="['/crm/leads', lead.id, 'edit']"
-            class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-            aria-label="Edit"
-          >
-            <app-icon name="pencil" [size]="4" />
-          </a>
-        }
-      </div>
-    </div>
+    <app-page-header
+      [breadcrumbs]="[{ label: 'Leads', routerLink: '/crm/leads' }, { label: lead.firstName + ' ' + lead.lastName }]"
+      [title]="lead.firstName + ' ' + lead.lastName"
+    >
+      @if (lead.status !== 'Converted') {
+        <app-button variant="secondary" [routerLink]="['/crm/leads', lead.id, 'edit']">
+          <app-icon name="pencil" [size]="3.5" />
+          Edit
+        </app-button>
+      }
+    </app-page-header>
 
     <app-card class="mb-5">
-      <div class="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3">
-        <div>
-          <p class="text-xs text-fg-muted">Email</p>
-          <p class="mt-0.5 text-sm font-semibold text-fg">{{ lead.email }}</p>
+      <div class="flex items-center gap-4 p-5">
+        <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-bg text-lg font-semibold text-primary">
+          {{ lead.firstName[0] }}{{ lead.lastName[0] }}
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <p class="text-base font-semibold text-fg">{{ lead.firstName }} {{ lead.lastName }}</p>
+            <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
+          </div>
+          <p class="text-sm text-fg-muted">{{ lead.company }}</p>
+          <p class="mt-1 text-xs text-fg-subtle">
+            {{ lead.email }} · {{ lead.phone ?? 'No phone' }} · {{ lead.source }} · Added {{ lead.createdAt | date }}
+          </p>
         </div>
-        <div>
-          <p class="text-xs text-fg-muted">Phone</p>
-          <p class="mt-0.5 text-sm text-fg">{{ lead.phone ?? 'Not set' }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-fg-muted">Source</p>
-          <p class="mt-0.5 text-sm text-fg">{{ lead.source }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-fg-muted">Created</p>
-          <p class="mt-0.5 text-sm text-fg">{{ lead.createdAt | date }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-fg-muted">Owner</p>
+        <div class="shrink-0">
+          <p class="mb-1 text-xs text-fg-muted">Owner</p>
           <app-select
-            class="mt-0.5 block max-w-[12rem]"
+            class="block w-[12rem]"
             [options]="ownerOptions()"
             [ngModel]="lead.ownerId ?? ''"
             (ngModelChange)="reassign($event)"
@@ -54,9 +43,14 @@
     </app-card>
 
     <app-card>
-      <div class="border-b border-border p-5">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+          <app-icon name="clipboard-list" [size]="4" />
+        </span>
         <h2 class="text-sm font-semibold text-fg">{{ isEmailType() ? 'Send an email' : 'Log an activity' }}</h2>
-        <div class="mt-3 grid gap-3 sm:grid-cols-[8rem_1fr_10rem]">
+      </div>
+      <div class="p-6">
+        <div class="grid gap-3 sm:grid-cols-[8rem_1fr_10rem]">
           <app-select [options]="activityTypeOptions" [(ngModel)]="form.type" name="activityType" />
           @if (isEmailType()) {
             <input

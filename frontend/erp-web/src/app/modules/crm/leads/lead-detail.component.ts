@@ -7,6 +7,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -38,7 +39,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent,
-    EmptyStateComponent, IconComponent, SelectComponent, SkeletonComponent,
+    EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './lead-detail.component.html',
 })

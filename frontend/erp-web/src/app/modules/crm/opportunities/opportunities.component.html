@@ -1,40 +1,34 @@
 <div [class.max-w-5xl]="viewMode() === 'list'">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Opportunities</h1>
-      <p class="mt-1 text-sm text-fg-muted">Deals in progress against a contact.</p>
+  <app-page-header title="Opportunities" subtitle="Deals in progress against a contact.">
+    <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+      <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
+      My opportunities only
+    </label>
+    <div class="inline-flex rounded-lg border border-border p-0.5">
+      <button
+        type="button"
+        (click)="viewMode.set('board')"
+        [class.bg-surface-hover]="viewMode() === 'board'"
+        [class.text-fg]="viewMode() === 'board'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
+      >
+        Board
+      </button>
+      <button
+        type="button"
+        (click)="viewMode.set('list')"
+        [class.bg-surface-hover]="viewMode() === 'list'"
+        [class.text-fg]="viewMode() === 'list'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
+      >
+        List
+      </button>
     </div>
-    <div class="flex items-center gap-3">
-      <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
-        <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
-        My opportunities only
-      </label>
-      <div class="inline-flex rounded-lg border border-border p-0.5">
-        <button
-          type="button"
-          (click)="viewMode.set('board')"
-          [class.bg-surface-hover]="viewMode() === 'board'"
-          [class.text-fg]="viewMode() === 'board'"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
-        >
-          Board
-        </button>
-        <button
-          type="button"
-          (click)="viewMode.set('list')"
-          [class.bg-surface-hover]="viewMode() === 'list'"
-          [class.text-fg]="viewMode() === 'list'"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors"
-        >
-          List
-        </button>
-      </div>
-      <app-button routerLink="/crm/opportunities/new">
-        <app-icon name="plus" [size]="3.5" />
-        Add opportunity
-      </app-button>
-    </div>
-  </div>
+    <app-button routerLink="/crm/opportunities/new">
+      <app-icon name="plus" [size]="3.5" />
+      Add opportunity
+    </app-button>
+  </app-page-header>
 
   @if (loading()) {
     <app-card>
