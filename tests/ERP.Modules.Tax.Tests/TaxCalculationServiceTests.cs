@@ -112,17 +112,18 @@ public class TaxCalculationServiceTests
         var service = BuildService(new FakeTaxSlabRepository());
 
         // April (month 1 of FY): flat 60000/month, no YTD yet. Projected annual =
-        // 60000 x 12 = 720000, minus the 50000 standard deduction = 670000 taxable.
-        // Default Old-regime FY2025-26 slabs: 0 to 2.5L @0%, 2.5-5L @5% (=12500),
-        // 5-10L @20% on the remaining 1.7L (=34000) -> 46500 before cess, x1.04 cess
-        // = 48360 annual tax. 1/12th of that, with nothing withheld yet, is this
-        // month's TDS.
+        // 60000 x 12 = 720000, minus the New regime's 75000 standard deduction (the
+        // statutory default with no Verified declaration — Finance Act 2023/CBDT
+        // Circular 04/2023) = 645000 taxable. Default New-regime FY2025-26 slabs: 0
+        // to 3L @0%, 3-7L @5% on the remaining 345000 (=17250) -> 17250 before cess,
+        // x1.04 cess = 17940 annual tax. 1/12th of that, with nothing withheld yet,
+        // is this month's TDS.
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
-        Assert.Equal(4030.00m, result.TaxAmount);
+        Assert.Equal(1495.00m, result.TaxAmount);
     }
 
     [Fact]
@@ -130,8 +131,9 @@ public class TaxCalculationServiceTests
     {
         var service = BuildService(new FakeTaxSlabRepository());
 
-        // 15000/month annualizes to 180000, entirely absorbed by the 50000 standard
-        // deduction plus the 0% bracket.
+        // 15000/month annualizes to 180000, entirely absorbed by the New regime's
+        // 75000 standard deduction (the default with no Verified declaration) plus
+        // the 0% bracket up to 3L.
         var result = await service.Calculate(
             Guid.NewGuid(), taxableMonthlyIncome: 15000m, recurringMonthlyTaxableIncome: 15000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
@@ -140,14 +142,31 @@ public class TaxCalculationServiceTests
         Assert.Equal(0m, result.TaxAmount);
     }
 
+    // A Verified declaration with every deduction field zeroed out — used throughout
+    // this file to pin a test's regime to Old (preserving the pre-existing default
+    // regime's slab tables/standard-deduction figures the surrounding math was
+    // written against) without introducing any HRA/80C/80D side effect, now that an
+    // employee with no declaration at all defaults to New, not Old.
+    private static EmployeeTaxDeclaration VerifiedOldRegimeNoDeductions(Guid employeeId)
+    {
+        var declaration = EmployeeTaxDeclaration.Submit(
+            TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 0m, isMetroCity: false,
+            ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m,
+            tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m,
+            regime: TaxRegime.Old);
+        declaration.Verify(Guid.NewGuid());
+        return declaration;
+    }
+
     [Fact]
     public async Task Calculate_IgnoresSlabsFromAnotherTenant()
     {
         var otherTenantSlab = TaxSlab.Create(Guid.NewGuid(), FinancialYearStartYear, TaxRegime.Old, 0m, null, 0.50m);
-        var service = BuildService(new FakeTaxSlabRepository(otherTenantSlab));
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(otherTenantSlab), VerifiedOldRegimeNoDeductions(employeeId));
 
         var result = await service.Calculate(
-            Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
+            employeeId, taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
@@ -158,10 +177,11 @@ public class TaxCalculationServiceTests
     public async Task Calculate_IgnoresSlabsFromAnotherFinancialYear()
     {
         var lastYearSlab = TaxSlab.Create(TenantId, FinancialYearStartYear - 1, TaxRegime.Old, 0m, null, 0.50m);
-        var service = BuildService(new FakeTaxSlabRepository(lastYearSlab));
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(lastYearSlab), VerifiedOldRegimeNoDeductions(employeeId));
 
         var result = await service.Calculate(
-            Guid.NewGuid(), taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
+            employeeId, taxableMonthlyIncome: 60000m, recurringMonthlyTaxableIncome: 60000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
@@ -177,14 +197,15 @@ public class TaxCalculationServiceTests
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
         };
-        var service = BuildService(new FakeTaxSlabRepository(slabs));
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(slabs), VerifiedOldRegimeNoDeductions(employeeId));
 
         // April, flat 50000/month -> projected annual 600000, minus 50000 standard
         // deduction = 550000 taxable. 0 on first 240000, 10% of 240000 (=24000) on
         // the middle slab, 20% of 70000 (=14000) above 480000 -> 38000 before cess,
         // x1.04 = 39520 annual. 1/12th, nothing withheld yet.
         var result = await service.Calculate(
-            Guid.NewGuid(), taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
+            employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 0m, annualHraReceived: 0m,
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
@@ -205,8 +226,8 @@ public class TaxCalculationServiceTests
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
             TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
         };
-        var service = BuildService(new FakeTaxSlabRepository(slabs));
         var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(slabs), VerifiedOldRegimeNoDeductions(employeeId));
         const decimal recurring = 50000m;
 
         // April: first month of the FY, nothing withheld yet.
@@ -280,26 +301,24 @@ public class TaxCalculationServiceTests
     {
         var employeeId = Guid.NewGuid();
 
-        // Submitted but never verified — must not affect tax, same as no
-        // declaration at all (matches the Calculate_WithConfiguredSlabs test's
-        // 3293.33 result exactly, since the exemption isn't applied).
+        // Submitted but never verified — must not affect tax, including regime
+        // selection: an unverified declaration is exactly the same as no
+        // declaration at all, which now defaults to New (matches the
+        // Calculate_WithNewRegimeDeclaration test's 975.00 result exactly — same
+        // 600000 projected annual, New regime's own 75000 standard deduction, no
+        // HRA/80C/80D since neither an unverified nor a missing declaration
+        // provides any).
         var declaration = EmployeeTaxDeclaration.Submit(
             TenantId, employeeId, FinancialYearStartYear, rentPaidAnnual: 180000m, isMetroCity: true,
             ppfAmount: 0m, elssAmount: 0m, lifeInsurancePremiumAmount: 0m, homeLoanPrincipalAmount: 0m, tuitionFeesAmount: 0m, otherSection80CAmount: 0m, section80DSelfAndFamily: 0m, section80DParents: 0m, regime: TaxRegime.Old);
-        var slabs = new[]
-        {
-            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 0m, 240000m, 0m),
-            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 240000m, 480000m, 0.10m),
-            TaxSlab.Create(TenantId, FinancialYearStartYear, TaxRegime.Old, 480000m, null, 0.20m),
-        };
-        var service = BuildService(new FakeTaxSlabRepository(slabs), declaration);
+        var service = BuildService(new FakeTaxSlabRepository(), declaration);
 
         var result = await service.Calculate(
             employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
             ytdTaxableIncome: 0m, ytdTaxDeducted: 0m, annualBasic: 300000m, annualHraReceived: 150000m,
             payPeriodMonth: 4, payPeriodYear: 2025, CancellationToken.None);
 
-        Assert.Equal(3293.33m, result.TaxAmount);
+        Assert.Equal(975.00m, result.TaxAmount);
     }
 
     [Fact]
@@ -404,22 +423,24 @@ public class TaxCalculationServiceTests
         var employeeId = Guid.NewGuid();
 
         // 12 months of Basic 30000 + HRA 12000 = 42000/month gross -> 504000 annual.
-        // No declaration -> HRA exemption 0. Standard deduction 50000 (FY2025 Old).
-        // Taxable = 504000 - 50000 = 454000. Default Old-regime slabs: 0 on first
-        // 250000, 5% of the remaining 204000 (=10200) -> 10200 before cess, x1.04 =
-        // 10608.00.
+        // No declaration -> HRA exemption 0, and regime defaults to New (the
+        // statutory default with no Verified declaration — Finance Act 2023/CBDT
+        // Circular 04/2023), whose own standard deduction is 75000 (FY2025 New).
+        // Taxable = 504000 - 75000 = 429000. Default New-regime slabs: 0 on first
+        // 300000, 5% of the remaining 129000 (=6450) -> 6450 before cess, x1.04 =
+        // 6708.00.
         var result = await service.GetAnnualBreakup(
             employeeId, FinancialYearStartYear, annualGrossIncome: 504000m, annualBasic: 360000m, annualHraReceived: 144000m,
             CancellationToken.None);
 
         Assert.Equal(504000m, result.GrossSalary);
-        Assert.Equal(50000m, result.StandardDeduction);
+        Assert.Equal(75000m, result.StandardDeduction);
         Assert.Equal(0m, result.HraExemption);
         Assert.Equal(0m, result.Section80CAmount);
         Assert.Equal(0m, result.Section80DAmount);
-        Assert.Equal(454000m, result.TaxableIncome);
-        Assert.Equal(10608.00m, result.TotalTaxLiability);
-        Assert.Equal("Old", result.Regime);
+        Assert.Equal(429000m, result.TaxableIncome);
+        Assert.Equal(6708.00m, result.TotalTaxLiability);
+        Assert.Equal("New", result.Regime);
     }
 
     [Fact]
@@ -470,7 +491,8 @@ public class TaxCalculationServiceTests
         // already withheld by the prior employer.
         var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 200000m, 2000m);
         priorEmployerIncome.Verify(Guid.NewGuid());
-        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+        var service = BuildServiceWithPriorEmployerIncomes(
+            new FakeTaxSlabRepository(slabs), [priorEmployerIncome], VerifiedOldRegimeNoDeductions(employeeId));
 
         var result = await service.Calculate(
             employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
@@ -495,7 +517,8 @@ public class TaxCalculationServiceTests
         // all (matches Calculate_WithConfiguredSlabs_ComputesProgressivelyAfterStandardDeduction's
         // 3293.33 result exactly).
         var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 200000m, 2000m);
-        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+        var service = BuildServiceWithPriorEmployerIncomes(
+            new FakeTaxSlabRepository(slabs), [priorEmployerIncome], VerifiedOldRegimeNoDeductions(employeeId));
 
         var result = await service.Calculate(
             employeeId, taxableMonthlyIncome: 50000m, recurringMonthlyTaxableIncome: 50000m,
@@ -522,7 +545,8 @@ public class TaxCalculationServiceTests
         // -> 38000 before cess, x1.04 = 39520.
         var priorEmployerIncome = PriorEmployerIncome.Submit(TenantId, employeeId, FinancialYearStartYear, "Acme Corp", 300000m, 10000m);
         priorEmployerIncome.Verify(Guid.NewGuid());
-        var service = BuildServiceWithPriorEmployerIncomes(new FakeTaxSlabRepository(slabs), [priorEmployerIncome]);
+        var service = BuildServiceWithPriorEmployerIncomes(
+            new FakeTaxSlabRepository(slabs), [priorEmployerIncome], VerifiedOldRegimeNoDeductions(employeeId));
 
         var result = await service.GetAnnualBreakup(
             employeeId, FinancialYearStartYear, annualGrossIncome: 300000m, annualBasic: 0m, annualHraReceived: 0m, CancellationToken.None);
@@ -537,7 +561,8 @@ public class TaxCalculationServiceTests
     [Fact]
     public async Task GetAnnualBreakup_BelowSurchargeThreshold_NoSurcharge()
     {
-        var service = BuildService(new FakeTaxSlabRepository());
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(), VerifiedOldRegimeNoDeductions(employeeId));
 
         // Taxable income lands exactly at 50,00,000 (the threshold itself) — surcharge
         // applies only to income STRICTLY ABOVE 50L, so this must be zero.
@@ -545,7 +570,7 @@ public class TaxCalculationServiceTests
         // 500000 (=100000), 30% of the remaining 4000000 (=1200000) -> 1312500 before
         // cess, x1.04 = 1365000.
         var result = await service.GetAnnualBreakup(
-            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 5050000m, annualBasic: 0m, annualHraReceived: 0m,
+            employeeId, FinancialYearStartYear, annualGrossIncome: 5050000m, annualBasic: 0m, annualHraReceived: 0m,
             CancellationToken.None);
 
         Assert.Equal(5000000m, result.TaxableIncome);
@@ -556,7 +581,8 @@ public class TaxCalculationServiceTests
     [Fact]
     public async Task GetAnnualBreakup_JustAboveSurchargeThreshold_AppliesMarginalRelief()
     {
-        var service = BuildService(new FakeTaxSlabRepository());
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(), VerifiedOldRegimeNoDeductions(employeeId));
 
         // Taxable income 51,00,000 — just above the 50L/10% surcharge threshold.
         // Slab tax: 0 on first 250000, 5% of 250000 (=12500), 20% of 500000
@@ -569,7 +595,7 @@ public class TaxCalculationServiceTests
         // income, so relief = 164250-100000 = 64250, final surcharge = 134250-64250
         // = 70000. Total with cess: (1342500+70000) x 1.04 = 1469000.
         var result = await service.GetAnnualBreakup(
-            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 5150000m, annualBasic: 0m, annualHraReceived: 0m,
+            employeeId, FinancialYearStartYear, annualGrossIncome: 5150000m, annualBasic: 0m, annualHraReceived: 0m,
             CancellationToken.None);
 
         Assert.Equal(5100000m, result.TaxableIncome);
@@ -580,7 +606,8 @@ public class TaxCalculationServiceTests
     [Fact]
     public async Task GetAnnualBreakup_WellAboveSurchargeThreshold_NoReliefNeeded()
     {
-        var service = BuildService(new FakeTaxSlabRepository());
+        var employeeId = Guid.NewGuid();
+        var service = BuildService(new FakeTaxSlabRepository(), VerifiedOldRegimeNoDeductions(employeeId));
 
         // Taxable income 2.5 Cr — deep in the 2Cr/25% bracket, far enough above the
         // threshold that marginal relief doesn't reduce anything (plain tax x rate).
@@ -591,7 +618,7 @@ public class TaxCalculationServiceTests
         // under the 5000000 cap -> relief = 0, surcharge stays 1828125. Total with
         // cess: (7312500+1828125) x 1.04 = 9506250.
         var result = await service.GetAnnualBreakup(
-            Guid.NewGuid(), FinancialYearStartYear, annualGrossIncome: 25050000m, annualBasic: 0m, annualHraReceived: 0m,
+            employeeId, FinancialYearStartYear, annualGrossIncome: 25050000m, annualBasic: 0m, annualHraReceived: 0m,
             CancellationToken.None);
 
         Assert.Equal(25000000m, result.TaxableIncome);

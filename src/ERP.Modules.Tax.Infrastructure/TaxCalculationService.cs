@@ -19,7 +19,11 @@ namespace ERP.Modules.Tax.Infrastructure;
 //      for the months still to come using the RECURRING baseline (no one-off
 //      amounts) — so a bonus this month doesn't get assumed to repeat.
 //   2. Determine the regime from the employee's Verified EmployeeTaxDeclaration for
-//      this FY (Old if none exists — today's pre-declaration behavior, unaffected).
+//      this FY — New if none exists yet, per Finance Act 2023 / CBDT Circular
+//      04/2023: the New Regime is the statutory default for salaried employees
+//      from FY2023-24 onward unless they explicitly opt for the Old Regime via a
+//      declaration, so an employee who hasn't (yet, or ever) submitted one must be
+//      taxed under New, not Old.
 //      Under Old regime only: subtract the HRA exemption (least of actual HRA
 //      received, rent paid minus 10% of basic, and 50%/40% of basic for a metro/
 //      non-metro city) and Section 80C/80D amounts. New regime never applies these
@@ -84,7 +88,7 @@ public class TaxCalculationService : ITaxCalculationService
         var financialYearStartYear = FinancialYear.StartYearFor(payPeriodMonth, payPeriodYear);
 
         var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
-        var regime = declaration?.Regime ?? TaxRegime.Old;
+        var regime = declaration?.Regime ?? TaxRegime.New;
 
         var (priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal) =
             await GetPriorEmployerTotals(employeeId, financialYearStartYear, cancellationToken);
@@ -117,7 +121,7 @@ public class TaxCalculationService : ITaxCalculationService
         CancellationToken cancellationToken)
     {
         var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
-        var regime = declaration?.Regime ?? TaxRegime.Old;
+        var regime = declaration?.Regime ?? TaxRegime.New;
 
         var (priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal) =
             await GetPriorEmployerTotals(employeeId, financialYearStartYear, cancellationToken);
