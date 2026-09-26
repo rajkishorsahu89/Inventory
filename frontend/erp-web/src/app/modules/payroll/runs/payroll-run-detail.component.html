@@ -4,47 +4,41 @@
   </div>
 } @else if (run(); as run) {
   <div class="max-w-5xl">
-    <a routerLink="/payroll/runs" class="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg">
-      <app-icon name="chevron-left" [size]="3.5" />
-      Back to payroll runs
-    </a>
+    <app-page-header
+      [breadcrumbs]="[{ label: 'Payroll runs', routerLink: '/payroll/runs' }, { label: monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear }]"
+      [title]="monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear + ' payroll'"
+    >
+      <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
+      @if (run.items.length > 0) {
+        <app-button variant="secondary" [loading]="downloadingRegister()" (click)="downloadRegister()">
+          Export register (CSV)
+        </app-button>
+      }
+      @if (run.status === 'Draft') {
+        <app-button [loading]="approving()" [disabled]="isOwnRun(run)" (click)="approve()">Approve</app-button>
+      }
+      @if (run.status === 'Draft' && !showDiscardConfirm()) {
+        <app-button variant="secondary" (click)="showDiscardConfirm.set(true)">Discard</app-button>
+      }
+      @if (run.status === 'Completed' && !showReverseForm()) {
+        <app-button variant="secondary" (click)="showReverseForm.set(true)">Reverse</app-button>
+      }
+    </app-page-header>
 
-    <div class="mb-5 flex items-center justify-between">
-      <div>
-        <h1 class="flex items-center gap-2 text-xl font-semibold text-fg">
-          {{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }} payroll
-          @if (run.runType === 'OffCycle') {
-            <app-badge tone="primary">Off-cycle</app-badge>
-          }
-        </h1>
-        <p class="mt-1 text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
-        @if (run.approvedByUserId) {
-          <p class="mt-1 text-sm text-fg-muted">Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
-        }
-        @if (run.reason) {
-          <p class="mt-1 text-sm text-fg-muted">Reason: {{ run.reason }}</p>
-        }
-        @if (run.status === 'Draft' && isOwnRun(run)) {
-          <p class="mt-1 text-xs text-warning">Payroll must be approved by someone other than whoever ran it.</p>
-        }
-      </div>
-      <div class="flex items-center gap-3">
-        <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
-        @if (run.items.length > 0) {
-          <app-button variant="secondary" [loading]="downloadingRegister()" (click)="downloadRegister()">
-            Export register (CSV)
-          </app-button>
-        }
-        @if (run.status === 'Draft') {
-          <app-button [loading]="approving()" [disabled]="isOwnRun(run)" (click)="approve()">Approve</app-button>
-        }
-        @if (run.status === 'Draft' && !showDiscardConfirm()) {
-          <app-button variant="secondary" (click)="showDiscardConfirm.set(true)">Discard</app-button>
-        }
-        @if (run.status === 'Completed' && !showReverseForm()) {
-          <app-button variant="secondary" (click)="showReverseForm.set(true)">Reverse</app-button>
-        }
-      </div>
+    <div class="mb-5 -mt-3 flex flex-wrap items-center gap-2">
+      @if (run.runType === 'OffCycle') {
+        <app-badge tone="primary">Off-cycle</app-badge>
+      }
+      <p class="text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
+      @if (run.approvedByUserId) {
+        <p class="text-sm text-fg-muted">· Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
+      }
+      @if (run.reason) {
+        <p class="text-sm text-fg-muted">· Reason: {{ run.reason }}</p>
+      }
+      @if (run.status === 'Draft' && isOwnRun(run)) {
+        <p class="text-xs text-warning">· Payroll must be approved by someone other than whoever ran it.</p>
+      }
     </div>
 
     @if (showDiscardConfirm()) {

@@ -1,14 +1,10 @@
 <div class="max-w-4xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Salary structures</h1>
-      <p class="mt-1 text-sm text-fg-muted">Basic, HRA and special allowance per employee, used when payroll runs.</p>
-    </div>
+  <app-page-header title="Salary structures" subtitle="Basic, HRA and special allowance per employee, used when payroll runs.">
     <app-button routerLink="/payroll/salary-structures/new">
       <app-icon name="plus" [size]="3.5" />
       Set salary structure
     </app-button>
-  </div>
+  </app-page-header>
 
   @if (pendingRevisions().length > 0) {
     <app-card class="mb-5">

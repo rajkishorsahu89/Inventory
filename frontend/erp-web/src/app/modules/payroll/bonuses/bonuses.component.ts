@@ -8,6 +8,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
   ],
   templateUrl: './bonuses.component.html',
 })

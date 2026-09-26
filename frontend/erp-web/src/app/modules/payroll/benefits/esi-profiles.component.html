@@ -1,14 +1,10 @@
 <div class="max-w-4xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Benefits — Employee State Insurance</h1>
-      <p class="mt-1 text-sm text-fg-muted">Employees enrolled in ESI, used to compute contributions during payroll runs.</p>
-    </div>
+  <app-page-header title="Benefits — Employee State Insurance" subtitle="Employees enrolled in ESI, used to compute contributions during payroll runs.">
     <app-button routerLink="/payroll/esi/new">
       <app-icon name="plus" [size]="3.5" />
       Enrol employee
     </app-button>
-  </div>
+  </app-page-header>
 
   @if (profiles().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, ESI number…" [(searchValue)]="search" [resultCount]="filteredProfiles().length">

@@ -1,16 +1,12 @@
 <div class="max-w-5xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Bonuses</h1>
-      <p class="mt-1 text-sm text-fg-muted">Grant a one-off bonus. It's paid out — and taxed — in the employee's next payroll run.</p>
-    </div>
+  <app-page-header title="Bonuses" subtitle="Grant a one-off bonus. It's paid out — and taxed — in the employee's next payroll run.">
     @if (!showForm()) {
       <app-button (click)="showForm.set(true)">
         <app-icon name="plus" [size]="3.5" />
         Grant bonus
       </app-button>
     }
-  </div>
+  </app-page-header>
 
   @if (showForm()) {
     <app-card class="mb-5">

@@ -1,14 +1,10 @@
 <div class="max-w-4xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div>
-      <h1 class="text-xl font-semibold text-fg">Team</h1>
-      <p class="mt-1 text-sm text-fg-muted">Everyone with a login to this organisation.</p>
-    </div>
+  <app-page-header title="Team" subtitle="Everyone with a login to this organisation.">
     <app-button routerLink="/team/users/new">
       <app-icon name="plus" [size]="3.5" />
       Invite user
     </app-button>
-  </div>
+  </app-page-header>
 
   <app-card>
     @if (loading()) {
