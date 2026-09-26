@@ -9,6 +9,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { ProficiencyMeterComponent } from '../../../shared/components/proficiency-meter.component';
 import { SelectComponent } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -107,8 +108,8 @@ const MONTH_NAMES = [
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
-    TabsComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, ProficiencyMeterComponent, SelectComponent,
+    SkeletonComponent, StatCardComponent, TabsComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
@@ -665,6 +666,17 @@ export class EmployeeDetailComponent implements OnInit {
     }
   }
 
+  // Seeds skillId with the first unassigned option rather than leaving it ''
+  // — a native <select> always renders *some* option as selected (the
+  // browser defaults to the first one), so if the model starts empty and the
+  // user never touches the dropdown (e.g. only one skill is left to assign),
+  // no (change) event ever fires and skillId stays '' forever, leaving Save
+  // permanently disabled despite the UI showing a skill picked.
+  startAssignSkill(): void {
+    this.skillAssignForm = { skillId: this.unassignedSkillOptions()[0]?.value ?? '', proficiency: 'Beginner' };
+    this.addingSkill.set(true);
+  }
+
   async assignSkill(): Promise<void> {
     if (!this.skillAssignForm.skillId) return;
 
@@ -736,6 +748,7 @@ export class EmployeeDetailComponent implements OnInit {
       .filter((s) => !assignedSkillIds.has(s.id))
       .map((s) => ({ value: s.id, label: s.name }));
   }
+
 
   async addExitInterview(): Promise<void> {
     if (!this.exitInterviewForm.feedback.trim()) return;

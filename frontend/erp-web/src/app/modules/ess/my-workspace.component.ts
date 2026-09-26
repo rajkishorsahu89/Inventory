@@ -10,6 +10,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { ProficiencyMeterComponent } from '../../shared/components/proficiency-meter.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
@@ -75,6 +76,7 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     HumanizeStatusPipe,
     IconComponent,
     PageHeaderComponent,
+    ProficiencyMeterComponent,
     SelectComponent,
     SkeletonComponent,
     TabsComponent,
