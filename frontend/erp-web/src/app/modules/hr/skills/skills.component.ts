@@ -11,6 +11,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ExpiringCertification, Skill, SkillService } from './skill.service';
 
@@ -21,7 +22,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './skills.component.html',
 })
@@ -32,6 +33,9 @@ export class SkillsComponent implements OnInit {
   skills = signal<Skill[]>([]);
   loading = signal(true);
 
+  totalCount = computed(() => this.skills().length);
+  categoryCount = computed(() => new Set(this.skills().map((s) => s.category).filter((c): c is string => !!c)).size);
+
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedSkills = computed(() => {
@@ -39,7 +43,7 @@ export class SkillsComponent implements OnInit {
     return this.skills().slice(start, start + this.pageSize);
   });
 
-  addingSkill = signal(false);
+  showAddModal = signal(false);
   savingSkill = signal(false);
   skillForm = { name: '', category: '' };
   deletingId = signal<string | null>(null);
@@ -62,14 +66,22 @@ export class SkillsComponent implements OnInit {
     }
   }
 
+  openAddModal(): void {
+    this.skillForm = { name: '', category: '' };
+    this.showAddModal.set(true);
+  }
+
+  closeAddModal(): void {
+    this.showAddModal.set(false);
+  }
+
   async addSkill(): Promise<void> {
     if (!this.skillForm.name.trim()) return;
 
     this.savingSkill.set(true);
     try {
       await this.skillService.create({ name: this.skillForm.name.trim(), category: this.skillForm.category.trim() || null });
-      this.skillForm = { name: '', category: '' };
-      this.addingSkill.set(false);
+      this.showAddModal.set(false);
       this.skills.set(await this.skillService.getAll());
       this.toast.success('Skill added.');
     } catch {
