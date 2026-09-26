@@ -2,6 +2,7 @@ namespace ERP.Modules.HR.Application.Employees;
 
 public record EmployeeDto(
     Guid Id,
+    string EmployeeCode,
     string FirstName,
     string LastName,
     string Email,
@@ -31,6 +32,9 @@ public record EmployeeDto(
     string? EmergencyContactPhone,
     string? NationalId,
     string? Pan,
+    string? AadharNumber,
+    string? PassportNumber,
+    string? DrivingLicenseNumber,
     string? State,
     string? BankAccountNumber,
     string? BankIfscCode,

@@ -158,7 +158,7 @@ public class EmployeesController : ControllerBase
                 id, body.DateOfBirth, body.Gender, body.MaritalStatus, body.BloodGroup,
                 body.PersonalPhone, body.PersonalEmail, body.Address,
                 body.EmergencyContactName, body.EmergencyContactRelationship, body.EmergencyContactPhone,
-                body.NationalId, body.Pan, body.State,
+                body.NationalId, body.Pan, body.AadharNumber, body.PassportNumber, body.DrivingLicenseNumber, body.State,
                 body.BankAccountNumber, body.BankIfscCode, body.BankAccountHolderName),
             cancellationToken);
         return NoContent();
@@ -388,6 +388,9 @@ public record UpdatePersonalDetailsRequest(
     string? EmergencyContactPhone,
     string? NationalId,
     string? Pan,
+    string? AadharNumber,
+    string? PassportNumber,
+    string? DrivingLicenseNumber,
     string? State,
     string? BankAccountNumber,
     string? BankIfscCode,

@@ -8,6 +8,7 @@ import { AddCertificationRequest, Certification, EmployeeSkill } from '../skills
 
 export interface Employee {
   id: string;
+  employeeCode: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -37,6 +38,9 @@ export interface Employee {
   emergencyContactPhone: string | null;
   nationalId: string | null;
   pan: string | null;
+  aadharNumber: string | null;
+  passportNumber: string | null;
+  drivingLicenseNumber: string | null;
   state: string | null;
   bankAccountNumber: string | null;
   bankIfscCode: string | null;
@@ -56,6 +60,9 @@ export interface UpdatePersonalDetailsRequest {
   emergencyContactPhone: string | null;
   nationalId: string | null;
   pan: string | null;
+  aadharNumber: string | null;
+  passportNumber: string | null;
+  drivingLicenseNumber: string | null;
   state: string | null;
   bankAccountNumber: string | null;
   bankIfscCode: string | null;

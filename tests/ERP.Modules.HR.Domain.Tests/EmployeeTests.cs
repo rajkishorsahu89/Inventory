@@ -9,7 +9,7 @@ public class EmployeeTests
     [Fact]
     public void Create_WithValidData_SetsActiveStatus()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Equal(EmployeeStatus.Active, employee.Status);
         Assert.Equal("asha.rao@example.com", employee.Email);
@@ -19,13 +19,20 @@ public class EmployeeTests
     public void Create_WithEmptyEmail_ThrowsDomainException()
     {
         Assert.Throws<DomainException>(() =>
-            Employee.Create(Guid.NewGuid(), "Asha", "Rao", "", new DateOnly(2026, 1, 15)));
+            Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "", new DateOnly(2026, 1, 15)));
+    }
+
+    [Fact]
+    public void Create_WithEmptyEmployeeCode_ThrowsDomainException()
+    {
+        Assert.Throws<DomainException>(() =>
+            Employee.Create(Guid.NewGuid(), "", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15)));
     }
 
     [Fact]
     public void Offboard_WhenActive_SetsOffboardedStatus()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         employee.Offboard();
 
@@ -35,7 +42,7 @@ public class EmployeeTests
     [Fact]
     public void Offboard_WhenAlreadyOffboarded_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         employee.Offboard();
 
         Assert.Throws<DomainException>(() => employee.Offboard());
@@ -44,7 +51,7 @@ public class EmployeeTests
     [Fact]
     public void Offboard_WhenActive_RaisesEmployeeOffboardedEvent()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         employee.Offboard();
 
@@ -58,7 +65,7 @@ public class EmployeeTests
     [Fact]
     public void Offboard_WhenLinkedToAUser_RaisesEventCarryingThatUserId()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         var userId = Guid.NewGuid();
         employee.LinkUser(userId);
 
@@ -71,7 +78,7 @@ public class EmployeeTests
     [Fact]
     public void LinkUser_WhenUnlinked_SetsUserId()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         var userId = Guid.NewGuid();
 
         employee.LinkUser(userId);
@@ -82,7 +89,7 @@ public class EmployeeTests
     [Fact]
     public void LinkUser_CalledAgainWithSameUserId_IsIdempotent()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         var userId = Guid.NewGuid();
         employee.LinkUser(userId);
 
@@ -94,7 +101,7 @@ public class EmployeeTests
     [Fact]
     public void LinkUser_WhenAlreadyLinkedToDifferentUser_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         employee.LinkUser(Guid.NewGuid());
 
         Assert.Throws<DomainException>(() => employee.LinkUser(Guid.NewGuid()));
@@ -103,7 +110,7 @@ public class EmployeeTests
     [Fact]
     public void Update_WithValidData_UpdatesFields()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         var departmentId = Guid.NewGuid();
         var designationId = Guid.NewGuid();
 
@@ -118,7 +125,7 @@ public class EmployeeTests
     [Fact]
     public void Update_WithEmptyEmail_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
             employee.Update("Asha", "Rao", "", new DateOnly(2026, 1, 15), null, null, null, null));
@@ -127,7 +134,7 @@ public class EmployeeTests
     [Fact]
     public void Update_WithSelfAsManager_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
             employee.Update("Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15), null, null, null, employee.Id));
@@ -136,7 +143,7 @@ public class EmployeeTests
     [Fact]
     public void UpdatePersonalDetails_WithValidData_UpdatesFields()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
@@ -160,7 +167,7 @@ public class EmployeeTests
     [Fact]
     public void UpdatePersonalDetails_WithLowercasePan_NormalizesToUppercase()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "abcde1234f", null, null, null, null);
 
@@ -170,7 +177,7 @@ public class EmployeeTests
     [Fact]
     public void UpdatePersonalDetails_WithMalformedPan_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
             employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, "not-a-pan", null, null, null, null));
@@ -179,7 +186,7 @@ public class EmployeeTests
     [Fact]
     public void UpdatePersonalDetails_WithMalformedIfsc_ThrowsDomainException()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
 
         Assert.Throws<DomainException>(() =>
             employee.UpdatePersonalDetails(null, null, null, null, null, null, null, null, null, null, null, null, null, null, "not-an-ifsc", null));
@@ -188,7 +195,7 @@ public class EmployeeTests
     [Fact]
     public void UpdatePersonalDetails_WithAllNulls_ClearsFields()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         employee.UpdatePersonalDetails(
             new DateOnly(1995, 4, 12), Gender.Female, MaritalStatus.Single, "O+",
             "+91-9000000000", "asha.personal@example.com", "221B Baker Street",
@@ -209,7 +216,7 @@ public class EmployeeTests
     [Fact]
     public void AssignShift_SetsShiftId()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         var shiftId = Guid.NewGuid();
 
         employee.AssignShift(shiftId);
@@ -220,7 +227,7 @@ public class EmployeeTests
     [Fact]
     public void AssignShift_WithNull_ClearsShiftId()
     {
-        var employee = Employee.Create(Guid.NewGuid(), "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
+        var employee = Employee.Create(Guid.NewGuid(), "EMP-0001", "Asha", "Rao", "asha.rao@example.com", new DateOnly(2026, 1, 15));
         employee.AssignShift(Guid.NewGuid());
 
         employee.AssignShift(null);

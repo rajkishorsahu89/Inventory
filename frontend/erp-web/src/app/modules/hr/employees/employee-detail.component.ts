@@ -64,7 +64,11 @@ const EXIT_SENTIMENT_OPTIONS = [
 ];
 
 const DOCUMENT_CATEGORY_OPTIONS = [
-  { value: 'IdProof', label: 'ID proof' },
+  { value: 'Pan', label: 'PAN card' },
+  { value: 'Aadhar', label: 'Aadhar card' },
+  { value: 'Passport', label: 'Passport' },
+  { value: 'DrivingLicense', label: 'Driving license' },
+  { value: 'IdProof', label: 'Other ID proof' },
   { value: 'Contract', label: 'Contract' },
   { value: 'Resume', label: 'Resume' },
   { value: 'Certificate', label: 'Certificate' },
@@ -130,7 +134,9 @@ export class EmployeeDetailComponent implements OnInit {
   loading = signal(true);
   offboarding = signal(false);
 
-  activeTab = signal('onboarding');
+  // Defaults to Onboarding, but a link can deep-link to any tab via ?tab=... —
+  // used by the edit form's "attach a scan" pointer to the Documents tab.
+  activeTab = signal(this.route.snapshot.queryParamMap.get('tab') ?? 'onboarding');
 
   tabs = computed<TabItem[]>(() => {
     const items: TabItem[] = [
@@ -551,6 +557,10 @@ export class EmployeeDetailComponent implements OnInit {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  documentCategoryLabel(category: string): string {
+    return this.documentCategoryOptions.find((o) => o.value === category)?.label ?? category;
   }
 
   initials(employee: Employee): string {

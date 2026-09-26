@@ -28,7 +28,8 @@ public class UpdateEmployeePersonalDetailsCommandHandler : IRequestHandler<Updat
             request.PersonalPhone, request.PersonalEmail, request.Address,
             request.EmergencyContactName, request.EmergencyContactRelationship, request.EmergencyContactPhone,
             request.NationalId, request.Pan, request.State,
-            request.BankAccountNumber, request.BankIfscCode, request.BankAccountHolderName);
+            request.BankAccountNumber, request.BankIfscCode, request.BankAccountHolderName,
+            request.AadharNumber, request.PassportNumber, request.DrivingLicenseNumber);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

@@ -61,8 +61,11 @@ public class CreateEmployeeCommandHandler : IRequestHandler<CreateEmployeeComman
             throw new DomainException("Branch not found.");
         }
 
+        var employeeCode = $"EMP-{await _employeeRepository.Count(cancellationToken) + 1:D4}";
+
         var employee = Employee.Create(
             _tenantContext.TenantId,
+            employeeCode,
             request.FirstName,
             request.LastName,
             request.Email,

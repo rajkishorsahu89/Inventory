@@ -31,7 +31,7 @@ export class EmployeeEditFormComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  private readonly employeeId = this.route.snapshot.paramMap.get('id')!;
+  protected readonly employeeId = this.route.snapshot.paramMap.get('id')!;
 
   readonly breadcrumbs = [{ label: 'Employees', routerLink: '/hr/employees' }, { label: 'Edit Employee' }];
 
@@ -43,11 +43,15 @@ export class EmployeeEditFormComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   error = signal('');
+  // Server-generated and immutable (CreateEmployeeCommandHandler) — shown for
+  // reference only, never part of the editable `form` below.
+  employeeCode = signal('');
 
   form = {
     firstName: '', lastName: '', email: '', dateOfJoining: '', departmentId: '', designationId: '', branchId: '', managerId: '', shiftId: '',
     dateOfBirth: '', gender: '', maritalStatus: '', bloodGroup: '', personalPhone: '', personalEmail: '', address: '', state: '',
     emergencyContactName: '', emergencyContactRelationship: '', emergencyContactPhone: '', nationalId: '', pan: '',
+    aadharNumber: '', passportNumber: '', drivingLicenseNumber: '',
     bankAccountNumber: '', bankIfscCode: '', bankAccountHolderName: '',
   };
 
@@ -123,6 +127,7 @@ export class EmployeeEditFormComponent implements OnInit {
     this.designations.set(designations);
     this.branches.set(branches);
     this.shifts.set(shifts);
+    this.employeeCode.set(employee.employeeCode);
     this.form = {
       firstName: employee.firstName,
       lastName: employee.lastName,
@@ -146,6 +151,9 @@ export class EmployeeEditFormComponent implements OnInit {
       emergencyContactPhone: employee.emergencyContactPhone ?? '',
       nationalId: employee.nationalId ?? '',
       pan: employee.pan ?? '',
+      aadharNumber: employee.aadharNumber ?? '',
+      passportNumber: employee.passportNumber ?? '',
+      drivingLicenseNumber: employee.drivingLicenseNumber ?? '',
       bankAccountNumber: employee.bankAccountNumber ?? '',
       bankIfscCode: employee.bankIfscCode ?? '',
       bankAccountHolderName: employee.bankAccountHolderName ?? '',
@@ -181,6 +189,9 @@ export class EmployeeEditFormComponent implements OnInit {
         emergencyContactPhone: this.form.emergencyContactPhone || null,
         nationalId: this.form.nationalId || null,
         pan: this.form.pan || null,
+        aadharNumber: this.form.aadharNumber || null,
+        passportNumber: this.form.passportNumber || null,
+        drivingLicenseNumber: this.form.drivingLicenseNumber || null,
         state: this.form.state || null,
         bankAccountNumber: this.form.bankAccountNumber || null,
         bankIfscCode: this.form.bankIfscCode || null,

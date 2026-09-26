@@ -11,6 +11,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.ToTable("Employees");
         builder.HasKey(e => e.Id);
 
+        builder.Property(e => e.EmployeeCode).HasMaxLength(20).IsRequired();
         builder.Property(e => e.FirstName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.LastName).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Email).HasMaxLength(256).IsRequired();
@@ -27,12 +28,16 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.EmergencyContactPhone).HasMaxLength(30);
         builder.Property(e => e.NationalId).HasMaxLength(100);
         builder.Property(e => e.Pan).HasMaxLength(10);
+        builder.Property(e => e.AadharNumber).HasMaxLength(20);
+        builder.Property(e => e.PassportNumber).HasMaxLength(20);
+        builder.Property(e => e.DrivingLicenseNumber).HasMaxLength(20);
         builder.Property(e => e.State).HasMaxLength(100);
         builder.Property(e => e.BankAccountNumber).HasMaxLength(30);
         builder.Property(e => e.BankIfscCode).HasMaxLength(11);
         builder.Property(e => e.BankAccountHolderName).HasMaxLength(200);
 
         builder.HasIndex(e => new { e.TenantId, e.Email }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.EmployeeCode }).IsUnique();
 
         // One user account maps to at most one employee record per tenant; filtered
         // so multiple employees can still have a null (unlinked) UserId.

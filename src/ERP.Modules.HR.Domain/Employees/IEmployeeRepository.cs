@@ -6,6 +6,11 @@ public interface IEmployeeRepository
     Task<Employee?> GetById(Guid id, CancellationToken cancellationToken);
     Task Add(Employee employee, CancellationToken cancellationToken);
 
+    // Drives the next EmployeeCode (CreateEmployeeCommandHandler) — tenant-scoped
+    // via HrDbContext's query filter, same as every other query here. Employees are
+    // never hard-deleted (only Offboarded), so this can't skip or reuse a number.
+    Task<int> Count(CancellationToken cancellationToken);
+
     // Referenced by Delete handlers for Department/Designation/Branch — a master
     // record currently assigned to an employee can't be deleted out from under
     // them (it would just leave the assignment pointing at nothing).

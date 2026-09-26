@@ -41,7 +41,7 @@ public class EmployeeReadService : IEmployeeReadService
            join sh in _db.Shifts.AsNoTracking() on e.ShiftId equals sh.Id into shifts
            from sh in shifts.DefaultIfEmpty()
            select new EmployeeDto(
-               e.Id, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
+               e.Id, e.EmployeeCode, e.FirstName, e.LastName, e.Email, e.DateOfJoining, e.Status.ToString(),
                e.DepartmentId, d != null ? d.Name : null,
                e.DesignationId, ds != null ? ds.Name : null,
                e.BranchId, b != null ? b.Name : null, e.ManagerId, e.UserId, e.ProbationEndDate, e.ConfirmedAt,
@@ -50,6 +50,6 @@ public class EmployeeReadService : IEmployeeReadService
                e.MaritalStatus != null ? e.MaritalStatus.ToString() : null, e.BloodGroup,
                e.PersonalPhone, e.PersonalEmail, e.Address,
                e.EmergencyContactName, e.EmergencyContactRelationship, e.EmergencyContactPhone,
-               e.NationalId, e.Pan, e.State,
+               e.NationalId, e.Pan, e.AadharNumber, e.PassportNumber, e.DrivingLicenseNumber, e.State,
                e.BankAccountNumber, e.BankIfscCode, e.BankAccountHolderName);
 }

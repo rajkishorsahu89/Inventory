@@ -27,6 +27,7 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <p class="text-base font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                <app-badge tone="neutral">{{ employee.employeeCode }}</app-badge>
                 <app-badge [tone]="employee.status === 'Active' ? 'success' : 'neutral'">{{ employee.status }}</app-badge>
                 @if (probationStatus() === 'active') {
                   <app-badge tone="warning">On probation until {{ employee.probationEndDate | date: 'mediumDate' }}</app-badge>
@@ -507,7 +508,7 @@
                       <div>
                         <p class="text-sm font-medium text-fg">{{ document.fileName }}</p>
                         <p class="text-xs text-fg-muted">
-                          {{ document.category }} · {{ formatFileSize(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}
+                          {{ documentCategoryLabel(document.category) }} · {{ formatFileSize(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}
                         </p>
                       </div>
                     </div>

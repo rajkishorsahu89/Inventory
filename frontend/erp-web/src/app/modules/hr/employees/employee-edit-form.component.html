@@ -16,6 +16,13 @@
           <h2 class="text-sm font-semibold text-fg">Basic information</h2>
         </div>
         <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+          <div>
+            <span class="mb-1 block text-xs font-medium text-fg">Employee ID</span>
+            <p class="flex items-center rounded-xl border border-transparent bg-surface-hover px-3 py-1.5 text-[13px] text-fg-muted">
+              {{ employeeCode() }}
+            </p>
+          </div>
+          <div></div>
           <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
           <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
           <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
@@ -108,9 +115,19 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Statutory IDs</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
-          <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
-          <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
+        <div class="p-6">
+          <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+            <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
+            <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
+            <app-input label="Aadhar number" [(ngModel)]="form.aadharNumber" name="aadharNumber" placeholder="1234 5678 9012" />
+            <app-input label="Passport number" [(ngModel)]="form.passportNumber" name="passportNumber" placeholder="A1234567" />
+            <app-input label="Driving license number" [(ngModel)]="form.drivingLicenseNumber" name="drivingLicenseNumber" />
+          </div>
+          <p class="mt-4 text-xs text-fg-muted">
+            To attach a scanned copy of any of these, use
+            <a [routerLink]="['/hr/employees', employeeId]" [queryParams]="{ tab: 'documents' }" class="text-primary hover:underline">the Documents tab</a>
+            on this employee's profile — PAN, Aadhar, Passport, and Driving License are all upload categories there.
+          </p>
         </div>
       </app-card>
 

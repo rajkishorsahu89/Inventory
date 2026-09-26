@@ -60,8 +60,10 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         var candidate = await _candidateRepository.GetById(application.CandidateId, cancellationToken)
             ?? throw new DomainException("Candidate not found.");
 
+        var employeeCode = $"EMP-{await _employeeRepository.Count(cancellationToken) + 1:D4}";
+
         var employee = Employee.Create(
-            _tenantContext.TenantId, candidate.FirstName, candidate.LastName, candidate.Email,
+            _tenantContext.TenantId, employeeCode, candidate.FirstName, candidate.LastName, candidate.Email,
             request.DateOfJoining, jobPosting.DepartmentId, jobPosting.DesignationId, request.BranchId, request.ManagerId);
         await _employeeRepository.Add(employee, cancellationToken);
 

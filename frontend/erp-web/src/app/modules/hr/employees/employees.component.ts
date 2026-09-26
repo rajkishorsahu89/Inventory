@@ -87,7 +87,7 @@ export class EmployeesComponent implements OnInit {
     return this.employees().filter((e) => {
       if (status !== 'All' && e.status !== status) return false;
       if (!term) return true;
-      const haystack = `${e.firstName} ${e.lastName} ${e.email} ${e.designationName ?? ''} ${e.departmentName ?? ''}`.toLowerCase();
+      const haystack = `${e.employeeCode} ${e.firstName} ${e.lastName} ${e.email} ${e.designationName ?? ''} ${e.departmentName ?? ''}`.toLowerCase();
       return haystack.includes(term);
     });
   });
@@ -165,6 +165,7 @@ export class EmployeesComponent implements OnInit {
 
   exportCsv(): void {
     const rows = this.filteredEmployees().map((e) => ({
+      'Employee ID': e.employeeCode,
       'First name': e.firstName,
       'Last name': e.lastName,
       Email: e.email,

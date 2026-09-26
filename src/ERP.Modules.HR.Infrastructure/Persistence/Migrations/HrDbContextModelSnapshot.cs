@@ -487,6 +487,10 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AadharNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Address")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -525,6 +529,10 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("DesignationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DrivingLicenseNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -541,6 +549,11 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<string>("EmergencyContactRelationship")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmployeeCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -570,6 +583,10 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<string>("Pan")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("PassportNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("PersonalEmail")
                         .HasMaxLength(256)
@@ -603,6 +620,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "Email")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "EmployeeCode")
                         .IsUnique();
 
                     b.HasIndex("TenantId", "UserId")

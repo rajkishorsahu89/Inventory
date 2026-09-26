@@ -32,4 +32,7 @@ public class EmployeeRepository : IEmployeeRepository
 
     public Task<bool> AnyWithShiftId(Guid shiftId, CancellationToken cancellationToken)
         => _db.Employees.AnyAsync(e => e.ShiftId == shiftId, cancellationToken);
+
+    public Task<int> Count(CancellationToken cancellationToken)
+        => _db.Employees.CountAsync(cancellationToken);
 }

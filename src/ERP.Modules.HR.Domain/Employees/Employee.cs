@@ -6,6 +6,10 @@ namespace ERP.Modules.HR.Domain.Employees;
 
 public class Employee : Entity
 {
+    // A short, human-readable identifier ("EMP-0001") for payslips, ID cards, and
+    // conversations with HR, where the internal Guid Id is unusable — assigned once
+    // at creation (see CreateEmployeeCommandHandler) and never changed afterward.
+    public string EmployeeCode { get; private set; } = null!;
     public string FirstName { get; private set; } = null!;
     public string LastName { get; private set; } = null!;
     public string Email { get; private set; } = null!;
@@ -58,6 +62,16 @@ public class Employee : Entity
     // be called before compliance exports needed to rely on it.
     public string? Pan { get; private set; }
 
+    // Plain free-text numbers, same treatment as Pan/NationalId above minus the
+    // format validation (formats vary enough across issuers/states that a strict
+    // regex would reject more real values than it catches). The scanned document
+    // itself is a separate EmployeeDocument (Category = Aadhar/Passport/
+    // DrivingLicense) uploaded from the employee's Documents tab — this is just
+    // the number for quick reference without opening the attachment.
+    public string? AadharNumber { get; private set; }
+    public string? PassportNumber { get; private set; }
+    public string? DrivingLicenseNumber { get; private set; }
+
     // The state Professional Tax is computed against — plain free text (not an
     // enum), same treatment as BloodGroup; the frontend offers a dropdown of Indian
     // state names to cut down on typos, since a typo here silently means "no PT
@@ -90,6 +104,7 @@ public class Employee : Entity
 
     public static Employee Create(
         Guid tenantId,
+        string employeeCode,
         string firstName,
         string lastName,
         string email,
@@ -101,11 +116,14 @@ public class Employee : Entity
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new DomainException("Employee email is required.");
+        if (string.IsNullOrWhiteSpace(employeeCode))
+            throw new DomainException("Employee code is required.");
 
         return new Employee
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            EmployeeCode = employeeCode,
             FirstName = firstName,
             LastName = lastName,
             Email = email,
@@ -151,7 +169,10 @@ public class Employee : Entity
         string? state,
         string? bankAccountNumber,
         string? bankIfscCode,
-        string? bankAccountHolderName)
+        string? bankAccountHolderName,
+        string? aadharNumber = null,
+        string? passportNumber = null,
+        string? drivingLicenseNumber = null)
     {
         if (!PanValidator.IsValid(pan))
             throw new DomainException("PAN must be in the format AAAAA9999A.");
@@ -174,6 +195,9 @@ public class Employee : Entity
         BankAccountNumber = bankAccountNumber;
         BankIfscCode = string.IsNullOrWhiteSpace(bankIfscCode) ? null : IfscValidator.Normalize(bankIfscCode);
         BankAccountHolderName = bankAccountHolderName;
+        AadharNumber = aadharNumber;
+        PassportNumber = passportNumber;
+        DrivingLicenseNumber = drivingLicenseNumber;
     }
 
     public void Offboard()
