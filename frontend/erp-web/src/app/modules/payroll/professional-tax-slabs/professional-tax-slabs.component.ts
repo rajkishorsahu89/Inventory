@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -7,10 +7,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ProfessionalTaxSlab, ProfessionalTaxSlabService } from './professional-tax-slab.service';
+
+const PAGE_SIZE = 20;
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana',
@@ -42,6 +45,7 @@ function emptyForm(): SlabForm {
     IconComponent,
     InputComponent,
     PageHeaderComponent,
+    PaginationComponent,
     SelectComponent,
     SkeletonComponent,
   ],
@@ -52,6 +56,13 @@ export class ProfessionalTaxSlabsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedSlabs = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.slabs().slice(start, start + this.pageSize);
+  });
 
   readonly stateOptions: SelectOption[] = [
     { value: '', label: 'All states' },
@@ -88,6 +99,7 @@ export class ProfessionalTaxSlabsComponent implements OnInit {
   async onFilterChange(): Promise<void> {
     this.addingSlab.set(false);
     this.editingId.set(null);
+    this.page.set(1);
     this.loading.set(true);
     try {
       await this.refresh();

@@ -68,7 +68,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (skill of skills(); track skill.id) {
+          @for (skill of pagedSkills(); track skill.id) {
             <tr>
               <td class="font-medium text-fg">
                 <span class="flex items-center gap-2.5">
@@ -94,6 +94,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="skills().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

@@ -10,6 +10,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { exportToCsv } from '../../../shared/utils/csv-export';
@@ -18,6 +19,8 @@ import { AttendanceAdminService, AttendanceRecordAdmin, AttendanceSession } from
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+const PAGE_SIZE = 20;
 
 // Matches the "Still working"/"Checked out" stat-card tones (accent/success)
 // above — a <canvas> chart can't resolve the app's CSS custom properties, so
@@ -37,6 +40,7 @@ const STATUS_CHART_COLORS = ['#7c3aed', '#16a34a'];
     EmptyStateComponent,
     IconComponent,
     PageHeaderComponent,
+    PaginationComponent,
     SkeletonComponent,
     StatCardComponent,
     BaseChartDirective,
@@ -49,6 +53,13 @@ export class AttendanceAdminComponent implements OnInit {
   date = today();
   records = signal<AttendanceRecordAdmin[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedRecords = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.records().slice(start, start + this.pageSize);
+  });
 
   checkedInCount = computed(() => this.records().length);
   checkedOutCount = computed(() => this.records().filter((r) => r.checkOutAt).length);
@@ -82,6 +93,7 @@ export class AttendanceAdminComponent implements OnInit {
   }
 
   async onDateChange(): Promise<void> {
+    this.page.set(1);
     await this.refresh();
   }
 

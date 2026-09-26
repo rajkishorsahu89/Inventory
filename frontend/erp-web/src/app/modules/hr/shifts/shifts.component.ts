@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -8,9 +8,12 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Shift, ShiftService } from './shift.service';
+
+const PAGE_SIZE = 20;
 
 // The API's TimeOnly fields come back as "HH:mm:ss" — <input type="time"> only
 // understands "HH:mm", so every read trims to 5 chars and every write pads a
@@ -26,7 +29,10 @@ function toApiTime(value: string): string {
 @Component({
   selector: 'app-shifts',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+  ],
   templateUrl: './shifts.component.html',
 })
 export class ShiftsComponent implements OnInit {
@@ -35,6 +41,13 @@ export class ShiftsComponent implements OnInit {
 
   shifts = signal<Shift[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedShifts = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.shifts().slice(start, start + this.pageSize);
+  });
 
   editingId = signal<string | null>(null);
   editingForm = { name: '', startTime: '', endTime: '', graceMinutes: 0 };

@@ -27,7 +27,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (branch of branches(); track branch.id) {
+          @for (branch of pagedBranches(); track branch.id) {
             <tr>
               @if (editingId() === branch.id) {
                 <td colspan="2">
@@ -72,6 +72,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="branches().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

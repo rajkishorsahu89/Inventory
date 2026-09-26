@@ -169,7 +169,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (request of requests(); track request.id) {
+          @for (request of pagedRequests(); track request.id) {
             <tr>
               <td>
                 @if (request.status === 'Pending') {
@@ -207,6 +207,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="requests().length" (pageChange)="page.set($event)" />
     }
   </app-card>
   }

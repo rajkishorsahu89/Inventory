@@ -27,7 +27,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (designation of designations(); track designation.id) {
+          @for (designation of pagedDesignations(); track designation.id) {
             <tr>
               @if (editingId() === designation.id) {
                 <td colspan="2">
@@ -72,6 +72,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="designations().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -7,12 +7,15 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { Opportunity, OpportunityService } from './opportunity.service';
+
+const PAGE_SIZE = 20;
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -35,7 +38,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    SkeletonComponent,
+    PaginationComponent, SkeletonComponent,
   ],
   templateUrl: './opportunities.component.html',
 })
@@ -78,6 +81,22 @@ export class OpportunitiesComponent implements OnInit {
       items: opportunities.filter((o) => o.stage === stage),
     }));
   });
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedOpportunities = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.visibleOpportunities().slice(start, start + this.pageSize);
+  });
+
+  constructor() {
+    // A new "mine only" toggle can easily leave `page` pointing past the end
+    // of the now-smaller list — snap back to page 1 whenever it changes.
+    effect(() => {
+      this.visibleOpportunities();
+      this.page.set(1);
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

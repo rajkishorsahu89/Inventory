@@ -31,11 +31,13 @@ export class ButtonComponent {
     lg: 'px-6 py-3 text-base',
   };
 
-  // Primary/danger get a matching colored shadow that deepens on hover — the
-  // "glow" that reads as depth without a heavy border; secondary/ghost stay flat
-  // until interacted with, so the one primary action per view still stands out.
+  // Primary is a soft/outlined button — a light brand-color tint with a
+  // matching border, not a solid fill — so a form's Save/Add action reads as
+  // the intentional one without the heavier "solid black button" look; danger
+  // stays a solid fill since a destructive action (Discard/Reject) benefits
+  // from standing out more, not less.
   private readonly variants: Record<ButtonVariant, string> = {
-    primary: 'bg-ink text-ink-fg shadow-[var(--shadow-button)] hover:bg-ink-hover hover:-translate-y-px',
+    primary: 'bg-primary-bg text-primary border border-primary/25 shadow-[var(--shadow-xs)] hover:bg-primary/15 hover:border-primary/45',
     secondary: 'bg-surface border border-border text-fg shadow-[var(--shadow-xs)] hover:bg-surface-hover hover:border-border-strong',
     danger: 'bg-danger text-white shadow-[var(--shadow-button)] hover:opacity-90 hover:-translate-y-px',
     ghost: 'text-fg-muted hover:bg-surface-hover hover:text-fg',

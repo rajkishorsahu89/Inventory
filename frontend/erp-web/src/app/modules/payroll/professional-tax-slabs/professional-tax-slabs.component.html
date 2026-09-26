@@ -59,7 +59,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (slab of slabs(); track slab.id) {
+              @for (slab of pagedSlabs(); track slab.id) {
                 <tr>
                   @if (editingId() === slab.id) {
                     <td colspan="5">
@@ -106,6 +106,7 @@
               }
             </tbody>
           </table>
+          <app-pagination [page]="page()" [pageSize]="pageSize" [total]="slabs().length" (pageChange)="page.set($event)" />
         }
       </app-card>
     </div>

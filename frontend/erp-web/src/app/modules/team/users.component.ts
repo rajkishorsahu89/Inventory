@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../shared/components/badge.component';
@@ -9,10 +9,13 @@ import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { PaginationComponent } from '../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from './users.service';
+
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-users',
@@ -27,6 +30,7 @@ import { OrgUser, UsersService } from './users.service';
     EmptyStateComponent,
     IconComponent,
     InputComponent,
+    PaginationComponent,
     SkeletonComponent,
   ],
   templateUrl: './users.component.html',
@@ -38,6 +42,13 @@ export class UsersComponent implements OnInit {
 
   users = signal<OrgUser[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedUsers = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.users().slice(start, start + this.pageSize);
+  });
 
   resettingId = signal<string | null>(null);
   newPassword = '';

@@ -6,12 +6,14 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
 
 type LeaveFilter = 'pending' | 'all';
 type ViewMode = 'list' | 'calendar';
+const PAGE_SIZE = 20;
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -49,7 +51,10 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 @Component({
   selector: 'app-leave-admin',
   standalone: true,
-  imports: [RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent,
+    PaginationComponent, SkeletonComponent,
+  ],
   templateUrl: './leave-admin.component.html',
 })
 export class LeaveAdminComponent implements OnInit {
@@ -60,6 +65,13 @@ export class LeaveAdminComponent implements OnInit {
   loading = signal(true);
   filter = signal<LeaveFilter>('pending');
   actingId = signal<string | null>(null);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedRequests = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.requests().slice(start, start + this.pageSize);
+  });
 
   pendingCount = computed(() => this.requests().filter((r) => r.status === 'Pending').length);
 
@@ -150,6 +162,7 @@ export class LeaveAdminComponent implements OnInit {
       this.loading.set(false);
     }
     this.selectedIds.set(new Set());
+    this.page.set(1);
   }
 
   toggleSelected(request: LeaveRequestAdmin): void {

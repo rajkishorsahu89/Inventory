@@ -30,7 +30,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (shift of shifts(); track shift.id) {
+          @for (shift of pagedShifts(); track shift.id) {
             <tr>
               @if (editingId() === shift.id) {
                 <td colspan="5">
@@ -93,6 +93,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="shifts().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

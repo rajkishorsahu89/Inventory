@@ -32,12 +32,6 @@
   --color-danger-bg: #fef2f2;
   --color-warning: #d97706;
   --color-warning-bg: #fffbeb;
-  /* Solid dark "ink" action button (ERPNext-style primary Save/Submit), kept
-     distinct from --color-primary so the indigo brand accent still drives nav
-     highlights, links and focus rings. */
-  --color-ink: #14151f;
-  --color-ink-hover: #262837;
-  --color-ink-fg: #ffffff;
 
   /* A real elevation scale — the old --shadow-card was ~4% opacity, close to
      invisible, so every card read as flat. These are layered (a tight, dark
@@ -91,11 +85,6 @@
   --color-danger-bg: #2b1616;
   --color-warning: #fbbf24;
   --color-warning-bg: #2b2211;
-  /* Inverted in dark mode — a literally black button would have no contrast
-     against a near-black page, so "ink" becomes a light solid instead. */
-  --color-ink: #f2f3f7;
-  --color-ink-hover: #ffffff;
-  --color-ink-fg: #14151f;
 
   --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 10px -2px rgb(0 0 0 / 0.35);
@@ -126,9 +115,6 @@
   --color-danger-bg: var(--color-danger-bg);
   --color-warning: var(--color-warning);
   --color-warning-bg: var(--color-warning-bg);
-  --color-ink: var(--color-ink);
-  --color-ink-hover: var(--color-ink-hover);
-  --color-ink-fg: var(--color-ink-fg);
   --shadow-xs: var(--shadow-xs);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);

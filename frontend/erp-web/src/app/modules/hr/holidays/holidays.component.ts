@@ -9,9 +9,12 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Holiday, HolidayService } from './holiday.service';
+
+const PAGE_SIZE = 20;
 
 type ViewMode = 'list' | 'calendar';
 
@@ -44,7 +47,10 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 @Component({
   selector: 'app-holidays',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+  ],
   templateUrl: './holidays.component.html',
 })
 export class HolidaysComponent implements OnInit {
@@ -68,6 +74,13 @@ export class HolidaysComponent implements OnInit {
   sortedHolidays = computed(() => [...this.holidays()].sort((a, b) => a.date.localeCompare(b.date)));
 
   nextHoliday = computed(() => this.sortedHolidays().find((h) => h.date >= this.todayIso) ?? null);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedHolidays = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.sortedHolidays().slice(start, start + this.pageSize);
+  });
 
   viewMode = signal<ViewMode>('list');
   readonly weekdayLabels = WEEKDAY_LABELS;

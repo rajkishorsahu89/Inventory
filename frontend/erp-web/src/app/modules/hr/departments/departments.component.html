@@ -27,7 +27,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (department of departments(); track department.id) {
+          @for (department of pagedDepartments(); track department.id) {
             <tr>
               @if (editingId() === department.id) {
                 <td colspan="2">
@@ -72,6 +72,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="departments().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

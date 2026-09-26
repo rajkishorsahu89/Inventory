@@ -1,6 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -10,10 +10,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { InsurancePlan, InsurancePlanService, InsurancePlanType } from './insurance-plan.service';
+
+const PAGE_SIZE = 20;
 
 const TYPE_OPTIONS: SelectOption[] = [
   { value: 'Health', label: 'Health' },
@@ -32,7 +35,7 @@ const TYPE_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './insurance-plans.component.html',
 })
@@ -44,6 +47,13 @@ export class InsurancePlansComponent implements OnInit {
 
   plans = signal<InsurancePlan[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedPlans = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.plans().slice(start, start + this.pageSize);
+  });
 
   editingId = signal<string | null>(null);
   editingForm = { name: '', provider: '', type: 'Health', coverageAmount: 0, monthlyPremium: 0 };

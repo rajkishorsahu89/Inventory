@@ -122,7 +122,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (holiday of sortedHolidays(); track holiday.id) {
+          @for (holiday of pagedHolidays(); track holiday.id) {
             <tr [class.opacity-60]="isPast(holiday.date)">
               @if (editingId() === holiday.id) {
                 <td colspan="3">
@@ -177,6 +177,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="holidays().length" (pageChange)="page.set($event)" />
     }
   </app-card>
   }

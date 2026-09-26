@@ -28,7 +28,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (user of users(); track user.id) {
+          @for (user of pagedUsers(); track user.id) {
             <tr>
               @if (resettingId() === user.id) {
                 <td class="py-2.5" colspan="6">
@@ -93,6 +93,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="users().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>

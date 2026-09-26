@@ -9,6 +9,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -21,6 +22,7 @@ import { Designation, DesignationService } from '../designations/designation.ser
 import { Candidate, JobPosting, RecruitmentService } from './recruitment.service';
 
 type RecruitmentTab = 'postings' | 'candidates';
+const PAGE_SIZE = 20;
 
 const EMPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
   { value: 'FullTime', label: 'Full-time' },
@@ -34,7 +36,7 @@ const EMPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
   standalone: true,
   imports: [
     FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, RichHtmlEditorComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, RichHtmlEditorComponent,
     SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './recruitment.component.html',
@@ -73,6 +75,18 @@ export class RecruitmentComponent implements OnInit {
 
   openPostingsCount = computed(() => this.postings().filter((p) => p.status === 'Open').length);
   inPipelineCount = computed(() => this.postings().reduce((sum, p) => sum + p.applicationCount, 0));
+
+  postingsPage = signal(1);
+  candidatesPage = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedPostings = computed(() => {
+    const start = (this.postingsPage() - 1) * this.pageSize;
+    return this.postings().slice(start, start + this.pageSize);
+  });
+  pagedCandidates = computed(() => {
+    const start = (this.candidatesPage() - 1) * this.pageSize;
+    return this.candidates().slice(start, start + this.pageSize);
+  });
 
   departmentOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No department' },

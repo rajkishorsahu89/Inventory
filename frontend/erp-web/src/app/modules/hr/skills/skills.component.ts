@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -9,14 +9,20 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ExpiringCertification, Skill, SkillService } from './skill.service';
 
+const PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-skills',
   standalone: true,
-  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent,
+  ],
   templateUrl: './skills.component.html',
 })
 export class SkillsComponent implements OnInit {
@@ -25,6 +31,13 @@ export class SkillsComponent implements OnInit {
 
   skills = signal<Skill[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedSkills = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.skills().slice(start, start + this.pageSize);
+  });
 
   addingSkill = signal(false);
   savingSkill = signal(false);

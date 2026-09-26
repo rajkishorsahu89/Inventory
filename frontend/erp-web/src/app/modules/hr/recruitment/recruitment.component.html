@@ -92,7 +92,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (posting of postings(); track posting.id) {
+              @for (posting of pagedPostings(); track posting.id) {
                 <tr>
                   <td>
                     <a [routerLink]="['/hr/recruitment', posting.id]" class="font-medium text-fg hover:text-primary hover:underline">{{ posting.title }}</a>
@@ -113,6 +113,7 @@
               }
             </tbody>
           </table>
+          <app-pagination [page]="postingsPage()" [pageSize]="pageSize" [total]="postings().length" (pageChange)="postingsPage.set($event)" />
         }
       </app-card>
     } @else {
@@ -140,7 +141,7 @@
           <app-empty-state icon="user-circle" title="No candidates yet" description="Add a candidate to start tracking them through your pipeline." />
         } @else {
           <div class="space-y-2 p-5">
-            @for (candidate of candidates(); track candidate.id) {
+            @for (candidate of pagedCandidates(); track candidate.id) {
               <div class="rounded-lg border border-border px-3.5 py-2.5">
                 @if (editingCandidateId() === candidate.id) {
                   <div class="grid grid-cols-2 gap-3">
@@ -203,6 +204,7 @@
               </div>
             }
           </div>
+          <app-pagination [page]="candidatesPage()" [pageSize]="pageSize" [total]="candidates().length" (pageChange)="candidatesPage.set($event)" />
         }
       </app-card>
     }

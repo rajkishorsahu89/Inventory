@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -7,11 +7,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeavePolicy, LeavePolicyService } from './leave-policy.service';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
+const PAGE_SIZE = 20;
 
 function emptyAddForm() {
   return { code: '', name: '', annualDays: 12, carryForwardLimit: 0 };
@@ -22,7 +24,7 @@ function emptyAddForm() {
   standalone: true,
   imports: [
     FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, SkeletonComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent,
   ],
   templateUrl: './leave-types.component.html',
 })
@@ -34,6 +36,13 @@ export class LeaveTypesComponent implements OnInit {
 
   policies = signal<LeavePolicy[]>([]);
   loading = signal(true);
+
+  page = signal(1);
+  readonly pageSize = PAGE_SIZE;
+  pagedPolicies = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.policies().slice(start, start + this.pageSize);
+  });
 
   addingPolicy = signal(false);
   savingNew = signal(false);

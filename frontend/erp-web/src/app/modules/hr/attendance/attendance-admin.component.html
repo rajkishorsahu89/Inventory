@@ -51,7 +51,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (record of records(); track record.id) {
+          @for (record of pagedRecords(); track record.id) {
             <tr>
               <td class="font-medium text-fg">{{ record.employeeName }}</td>
               <td class="text-fg-muted">
@@ -102,6 +102,7 @@
           }
         </tbody>
       </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="records().length" (pageChange)="page.set($event)" />
     }
   </app-card>
 </div>
