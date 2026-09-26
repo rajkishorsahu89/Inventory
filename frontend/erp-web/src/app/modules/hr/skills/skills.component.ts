@@ -47,6 +47,7 @@ export class SkillsComponent implements OnInit {
   savingSkill = signal(false);
   skillForm = { name: '', category: '' };
   deletingId = signal<string | null>(null);
+  confirmingDelete = signal<Skill | null>(null);
 
   expiringCertifications = signal<ExpiringCertification[]>([]);
   readonly today = new Date().toISOString().slice(0, 10);
@@ -91,11 +92,23 @@ export class SkillsComponent implements OnInit {
     }
   }
 
-  async remove(skill: Skill): Promise<void> {
+  askRemove(skill: Skill): void {
+    this.confirmingDelete.set(skill);
+  }
+
+  cancelRemove(): void {
+    this.confirmingDelete.set(null);
+  }
+
+  async confirmRemove(): Promise<void> {
+    const skill = this.confirmingDelete();
+    if (!skill) return;
+
     this.deletingId.set(skill.id);
     try {
       await this.skillService.delete(skill.id);
       this.skills.update((list) => list.filter((s) => s.id !== skill.id));
+      this.confirmingDelete.set(null);
       this.toast.success('Skill deleted.');
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Could not delete this skill.');
