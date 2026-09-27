@@ -18,4 +18,11 @@ public interface IEmployeeRepository
     Task<bool> AnyWithDesignationId(Guid designationId, CancellationToken cancellationToken);
     Task<bool> AnyWithBranchId(Guid branchId, CancellationToken cancellationToken);
     Task<bool> AnyWithShiftId(Guid shiftId, CancellationToken cancellationToken);
+
+    // For PublishSurveyCommandHandler — resolves who should be notified a
+    // survey was published, using the same "null on either side means no
+    // restriction on that dimension" semantics as
+    // SurveyReadService.GetActiveForEmployee. Only employees with a linked
+    // login are returned since there's nothing to notify otherwise.
+    Task<IReadOnlyList<Guid>> GetLinkedUserIdsForAudience(Guid? departmentId, Guid? branchId, CancellationToken cancellationToken);
 }

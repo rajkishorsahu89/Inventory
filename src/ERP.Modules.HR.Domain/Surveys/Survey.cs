@@ -62,13 +62,18 @@ public class Survey : Entity
         };
     }
 
-    public void Publish()
+    // recipientUserIds is optional (defaults to none) purely so existing
+    // callers/tests that don't care about notifications can keep calling
+    // Publish() bare — PublishSurveyCommandHandler, the only real caller,
+    // always resolves and passes the actual audience.
+    public void Publish(IReadOnlyList<Guid>? recipientUserIds = null)
     {
         if (Status != SurveyStatus.Draft)
             throw new DomainException("Only a draft survey can be published.");
 
         Status = SurveyStatus.Published;
         PublishedAt = DateTimeOffset.UtcNow;
+        Raise(new SurveyPublishedEvent(TenantId, Id, Title, recipientUserIds ?? []));
     }
 
     public void Close()

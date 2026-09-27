@@ -14,5 +14,6 @@ public enum NotificationCategory
     DeviceAlert,
     ReviewReady,
     GrievanceDecision,
-    SalaryRevisionDecision
+    SalaryRevisionDecision,
+    SurveyPublished
 }

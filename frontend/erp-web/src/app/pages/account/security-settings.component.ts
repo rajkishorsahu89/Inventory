@@ -23,6 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   ReviewReady: 'Performance review submitted',
   GrievanceDecision: 'Concern resolved',
   SalaryRevisionDecision: 'Salary revision decisions',
+  SurveyPublished: 'New surveys to complete',
 };
 
 type MfaViewState =

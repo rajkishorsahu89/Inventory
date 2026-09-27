@@ -2,7 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -87,9 +87,12 @@ export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly leavePolicyService = inject(LeavePolicyService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
   leaveTypeOptions = signal<SelectOption[]>([]);
 
-  activeTab = signal('leave');
+  // Defaults to Leave, but a link can deep-link to any tab via ?tab=... —
+  // used by the "New survey to complete" notification's link.
+  activeTab = signal(this.route.snapshot.queryParamMap.get('tab') ?? 'leave');
 
   tabs = computed<TabItem[]>(() => {
     const items: TabItem[] = [{ id: 'leave', label: 'Leave', icon: 'calendar' }];

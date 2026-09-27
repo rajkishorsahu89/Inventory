@@ -35,4 +35,11 @@ public class EmployeeRepository : IEmployeeRepository
 
     public Task<int> Count(CancellationToken cancellationToken)
         => _db.Employees.CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> GetLinkedUserIdsForAudience(Guid? departmentId, Guid? branchId, CancellationToken cancellationToken)
+        => await _db.Employees
+            .Where(e => e.UserId != null)
+            .Where(e => (departmentId == null || e.DepartmentId == departmentId) && (branchId == null || e.BranchId == branchId))
+            .Select(e => e.UserId!.Value)
+            .ToListAsync(cancellationToken);
 }
