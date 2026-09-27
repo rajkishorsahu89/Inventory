@@ -172,45 +172,6 @@
             </span>
           }
         </button>
-
-        @if (notificationsOpen()) {
-          <div class="fixed inset-0 z-40" (click)="closeNotifications()"></div>
-
-          <div class="absolute right-0 z-50 mt-2 w-80 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
-            <div class="flex items-center justify-between px-4 py-2.5">
-              <p class="text-sm font-semibold text-fg">Notifications</p>
-              @if (unreadCount() > 0) {
-                <button type="button" (click)="markAllNotificationsRead()" class="text-xs font-medium text-primary hover:underline">
-                  Mark all read
-                </button>
-              }
-            </div>
-
-            <div class="my-1 h-px bg-border"></div>
-
-            <div class="max-h-96 overflow-y-auto">
-              @if (notifications().length === 0) {
-                <p class="px-4 py-6 text-center text-sm text-fg-muted">No notifications yet.</p>
-              } @else {
-                @for (notification of notifications(); track notification.id) {
-                  <button
-                    type="button"
-                    (click)="openNotification(notification)"
-                    class="flex w-full items-start gap-2 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover"
-                    [class.bg-primary-bg]="!notification.isRead"
-                  >
-                    <span class="mt-1.5 size-1.5 shrink-0 rounded-full" [class.bg-primary]="!notification.isRead" [class.bg-transparent]="notification.isRead"></span>
-                    <span class="min-w-0 flex-1">
-                      <span class="block text-sm font-medium text-fg">{{ notification.title }}</span>
-                      <span class="mt-0.5 block text-xs text-fg-muted">{{ notification.body }}</span>
-                      <span class="mt-1 block text-[11px] text-fg-subtle">{{ notification.createdAt | date: 'MMM d, h:mm a' }}</span>
-                    </span>
-                  </button>
-                }
-              }
-            </div>
-          </div>
-        }
       </div>
 
       <div class="relative">
@@ -264,4 +225,64 @@
       <router-outlet />
     </main>
   </div>
+
+  @if (notificationsOpen()) {
+    <!-- Rendered as a sibling of the whole shell layout, not nested inside
+         <header> — that element has backdrop-blur-sm, and backdrop-filter
+         (like filter/transform) creates a new containing block for
+         position:fixed descendants, which would trap this panel inside the
+         header's own 64px-tall box instead of the full viewport. -->
+    <div class="fixed inset-0 z-40 animate-overlay-fade-in bg-black/30 backdrop-blur-[1px]" (click)="closeNotifications()"></div>
+
+    <div class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm animate-slide-in-right flex-col bg-surface-raised shadow-[var(--shadow-raised)]">
+      <div class="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
+        <p class="text-base font-semibold text-fg">Notifications</p>
+        <div class="flex items-center gap-1">
+          @if (unreadCount() > 0) {
+            <button type="button" (click)="markAllNotificationsRead()" class="mr-1 text-xs font-medium text-primary hover:underline">
+              Mark all read
+            </button>
+          }
+          <button
+            type="button"
+            (click)="closeNotifications()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Close"
+          >
+            <app-icon name="x" [size]="4.5" />
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        @if (notifications().length === 0) {
+          <div class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+            <span class="flex size-14 items-center justify-center rounded-2xl bg-surface-hover text-fg-subtle">
+              <app-icon name="bell" [size]="6" />
+            </span>
+            <div>
+              <p class="text-sm font-medium text-fg">Nothing new</p>
+              <p class="mt-1 text-sm text-fg-muted">There's nothing new to show you right now.</p>
+            </div>
+          </div>
+        } @else {
+          @for (notification of notifications(); track notification.id) {
+            <button
+              type="button"
+              (click)="openNotification(notification)"
+              class="flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left transition-colors duration-150 hover:bg-surface-hover"
+              [class.bg-primary-bg]="!notification.isRead"
+            >
+              <span class="mt-1.5 size-2 shrink-0 rounded-full" [class.bg-primary]="!notification.isRead" [class.bg-transparent]="notification.isRead"></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-medium text-fg">{{ notification.title }}</span>
+                <span class="mt-0.5 block text-sm text-fg-muted">{{ notification.body }}</span>
+                <span class="mt-1.5 block text-xs text-fg-subtle">{{ notification.createdAt | date: 'MMM d, h:mm a' }}</span>
+              </span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  }
 </div>
