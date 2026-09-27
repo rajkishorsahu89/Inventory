@@ -211,4 +211,8 @@ export class SurveysComponent implements OnInit {
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
   }
+
+  resultShare(count: number, total: number): number {
+    return total === 0 ? 0 : (count / total) * 100;
+  }
 }
