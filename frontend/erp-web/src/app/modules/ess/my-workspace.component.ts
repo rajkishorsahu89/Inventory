@@ -160,6 +160,7 @@ export class MyWorkspaceComponent implements OnInit {
   respondingSurveyId = signal<string | null>(null);
   submittingSurveyId = signal<string | null>(null);
   surveyResponseForm: Record<string, { score: number | null; comment: string }> = {};
+  readonly defaultSurveyQuestion = 'How likely are you to recommend this workplace to a friend? (0 = not likely, 10 = extremely likely)';
 
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
 

@@ -45,7 +45,9 @@ public class SurveysController : ControllerBase
     [HttpPost]
     [RequirePermission("Survey.Manage")]
     public async Task<ActionResult<Guid>> Create(CreateSurveyRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new CreateSurveyCommand(body.Title, body.Description), cancellationToken));
+        => Ok(await _mediator.Send(
+            new CreateSurveyCommand(body.Title, body.Description, body.Question, body.DepartmentId, body.BranchId, body.ScheduledCloseDate),
+            cancellationToken));
 
     [HttpPost("{id:guid}/publish")]
     [RequirePermission("Survey.Manage")]
@@ -64,4 +66,5 @@ public class SurveysController : ControllerBase
     }
 }
 
-public record CreateSurveyRequest(string Title, string? Description);
+public record CreateSurveyRequest(
+    string Title, string? Description, string? Question, Guid? DepartmentId, Guid? BranchId, DateOnly? ScheduledCloseDate);

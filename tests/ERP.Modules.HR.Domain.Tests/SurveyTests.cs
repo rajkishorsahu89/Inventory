@@ -57,6 +57,31 @@ public class SurveyTests
 
         Assert.Throws<DomainException>(() => survey.Close());
     }
+
+    [Fact]
+    public void Create_WithTargetingAndScheduling_SetsFields()
+    {
+        var departmentId = Guid.NewGuid();
+        var branchId = Guid.NewGuid();
+        var closeDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7));
+
+        var survey = Survey.Create(
+            Guid.NewGuid(), "Q3 eNPS", null, Guid.NewGuid(),
+            question: "How supported do you feel?", departmentId: departmentId, branchId: branchId, scheduledCloseDate: closeDate);
+
+        Assert.Equal("How supported do you feel?", survey.Question);
+        Assert.Equal(departmentId, survey.DepartmentId);
+        Assert.Equal(branchId, survey.BranchId);
+        Assert.Equal(closeDate, survey.ScheduledCloseDate);
+    }
+
+    [Fact]
+    public void Create_WithBlankQuestion_LeavesQuestionNull()
+    {
+        var survey = Survey.Create(Guid.NewGuid(), "Q3 eNPS", null, Guid.NewGuid(), question: "  ");
+
+        Assert.Null(survey.Question);
+    }
 }
 
 public class SurveyResponseTests

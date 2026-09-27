@@ -18,12 +18,30 @@ public class Survey : Entity
     public DateTimeOffset? PublishedAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    // The 0-10 eNPS prompt shown to respondents — null falls back to the
+    // frontend's default wording rather than duplicating it here.
+    public string? Question { get; private set; }
+
+    // Plain references (another aggregate's Id, same tenant), same pattern as
+    // Employee.DepartmentId/BranchId — no EF navigation/FK, just a scalar
+    // column. Both null means the whole org; either can be set independently
+    // to scope who sees this survey in ESS.
+    public Guid? DepartmentId { get; private set; }
+    public Guid? BranchId { get; private set; }
+
+    // Date-only (not a timestamp) to match DateOfJoining/ProbationEndDate's
+    // convention elsewhere — SurveyAutoCloseWorker closes it once this date
+    // has passed, in addition to the existing manual Close() action.
+    public DateOnly? ScheduledCloseDate { get; private set; }
+
     private Survey()
     {
         // EF Core
     }
 
-    public static Survey Create(Guid tenantId, string title, string? description, Guid createdByUserId)
+    public static Survey Create(
+        Guid tenantId, string title, string? description, Guid createdByUserId,
+        string? question = null, Guid? departmentId = null, Guid? branchId = null, DateOnly? scheduledCloseDate = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Title is required.");
@@ -36,7 +54,11 @@ public class Survey : Entity
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
             Status = SurveyStatus.Draft,
             CreatedByUserId = createdByUserId,
-            CreatedAt = DateTimeOffset.UtcNow
+            CreatedAt = DateTimeOffset.UtcNow,
+            Question = string.IsNullOrWhiteSpace(question) ? null : question.Trim(),
+            DepartmentId = departmentId,
+            BranchId = branchId,
+            ScheduledCloseDate = scheduledCloseDate
         };
     }
 

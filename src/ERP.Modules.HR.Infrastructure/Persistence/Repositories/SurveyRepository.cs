@@ -20,4 +20,9 @@ public class SurveyRepository : ISurveyRepository
         _db.Surveys.Add(survey);
         return Task.CompletedTask;
     }
+
+    public async Task<IReadOnlyList<Survey>> GetAllPublishedPastScheduledCloseAcrossTenants(DateOnly asOfDate, CancellationToken cancellationToken)
+        => await _db.Surveys.IgnoreQueryFilters()
+            .Where(s => s.Status == SurveyStatus.Published && s.ScheduledCloseDate != null && s.ScheduledCloseDate <= asOfDate)
+            .ToListAsync(cancellationToken);
 }

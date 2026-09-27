@@ -205,7 +205,7 @@
                 @if (respondingSurveyId() === survey.id) {
                   <div class="mt-3 space-y-3">
                     <div>
-                      <p class="mb-2 text-xs font-medium text-fg-muted">How likely are you to recommend this workplace to a friend? (0 = not likely, 10 = extremely likely)</p>
+                      <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
                       <div class="flex flex-wrap gap-1.5">
                         @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
                           <button

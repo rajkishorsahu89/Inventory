@@ -8,10 +8,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { Branch, BranchService } from '../branches/branch.service';
+import { Department, DepartmentService } from '../departments/department.service';
 import { Survey, SurveyResults, SurveyService } from './survey.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -42,21 +45,36 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   standalone: true,
   imports: [
     DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
+    TableToolbarComponent,
   ],
   templateUrl: './surveys.component.html',
 })
 export class SurveysComponent implements OnInit {
   private readonly surveyService = inject(SurveyService);
+  private readonly departmentService = inject(DepartmentService);
+  private readonly branchService = inject(BranchService);
   private readonly toast = inject(ToastService);
 
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
 
   surveys = signal<Survey[]>([]);
+  departments = signal<Department[]>([]);
+  branches = signal<Branch[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
   statusFilter = signal<StatusFilter>('All');
+
+  departmentOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Whole org' },
+    ...this.departments().map((d) => ({ value: d.id, label: d.name })),
+  ]);
+
+  branchOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Every branch' },
+    ...this.branches().map((b) => ({ value: b.id, label: b.name })),
+  ]);
 
   totalCount = computed(() => this.surveys().length);
   draftCount = computed(() => this.surveys().filter((s) => s.status === 'Draft').length);
@@ -75,7 +93,7 @@ export class SurveysComponent implements OnInit {
 
   showAddModal = signal(false);
   savingSurvey = signal(false);
-  surveyForm = { title: '', description: '' };
+  surveyForm = { title: '', description: '', question: '', departmentId: '', branchId: '', scheduledCloseDate: '' };
 
   expandedSurveyId = signal<string | null>(null);
   resultsBySurvey = signal<Record<string, SurveyResults>>({});
@@ -87,7 +105,14 @@ export class SurveysComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      this.surveys.set(await this.surveyService.getAll());
+      const [surveys, departments, branches] = await Promise.all([
+        this.surveyService.getAll(),
+        this.departmentService.getAll(),
+        this.branchService.getAll(),
+      ]);
+      this.surveys.set(surveys);
+      this.departments.set(departments);
+      this.branches.set(branches);
     } finally {
       this.loading.set(false);
     }
@@ -101,8 +126,15 @@ export class SurveysComponent implements OnInit {
     return STATUS_VISUALS[status] ?? DEFAULT_STATUS_VISUAL;
   }
 
+  // Null when the survey has no targeting at all — the row simply omits the
+  // audience line rather than showing "Whole org" for every single survey.
+  targetingLabel(survey: Survey): string | null {
+    if (!survey.departmentName && !survey.branchName) return null;
+    return [survey.departmentName, survey.branchName].filter(Boolean).join(' · ');
+  }
+
   openAddModal(): void {
-    this.surveyForm = { title: '', description: '' };
+    this.surveyForm = { title: '', description: '', question: '', departmentId: '', branchId: '', scheduledCloseDate: '' };
     this.showAddModal.set(true);
   }
 
@@ -115,7 +147,14 @@ export class SurveysComponent implements OnInit {
 
     this.savingSurvey.set(true);
     try {
-      await this.surveyService.create({ title: this.surveyForm.title.trim(), description: this.surveyForm.description.trim() || null });
+      await this.surveyService.create({
+        title: this.surveyForm.title.trim(),
+        description: this.surveyForm.description.trim() || null,
+        question: this.surveyForm.question.trim() || null,
+        departmentId: this.surveyForm.departmentId || null,
+        branchId: this.surveyForm.branchId || null,
+        scheduledCloseDate: this.surveyForm.scheduledCloseDate || null,
+      });
       this.showAddModal.set(false);
       await this.refresh();
       this.toast.success('Survey created as a draft.');

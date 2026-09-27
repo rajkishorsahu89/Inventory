@@ -11,6 +11,12 @@ export interface Survey {
   createdAt: string;
   publishedAt: string | null;
   closedAt: string | null;
+  question: string | null;
+  departmentId: string | null;
+  departmentName: string | null;
+  branchId: string | null;
+  branchName: string | null;
+  scheduledCloseDate: string | null;
 }
 
 export interface SurveyResults {
@@ -28,6 +34,10 @@ export interface SurveyResults {
 export interface CreateSurveyRequest {
   title: string;
   description: string | null;
+  question: string | null;
+  departmentId: string | null;
+  branchId: string | null;
+  scheduledCloseDate: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

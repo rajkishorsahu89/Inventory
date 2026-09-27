@@ -2,4 +2,14 @@ using MediatR;
 
 namespace ERP.Modules.HR.Application.Surveys.CreateSurvey;
 
-public record CreateSurveyCommand(string Title, string? Description) : IRequest<Guid>;
+public record CreateSurveyCommand(
+    string Title,
+    string? Description,
+    // All optional: Question falls back to the frontend's default eNPS wording
+    // when null; DepartmentId/BranchId being both null means the whole org;
+    // ScheduledCloseDate being null means only the manual Close action ever
+    // closes it.
+    string? Question = null,
+    Guid? DepartmentId = null,
+    Guid? BranchId = null,
+    DateOnly? ScheduledCloseDate = null) : IRequest<Guid>;

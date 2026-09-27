@@ -13,5 +13,6 @@ public class SurveyConfiguration : IEntityTypeConfiguration<Survey>
         builder.Property(s => s.Title).HasMaxLength(200).IsRequired();
         builder.Property(s => s.Description).HasMaxLength(1000);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.Question).HasMaxLength(500);
     }
 }

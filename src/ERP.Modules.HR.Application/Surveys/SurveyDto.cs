@@ -2,7 +2,8 @@ namespace ERP.Modules.HR.Application.Surveys;
 
 public record SurveyDto(
     Guid Id, string Title, string? Description, string Status, DateTimeOffset CreatedAt,
-    DateTimeOffset? PublishedAt, DateTimeOffset? ClosedAt);
+    DateTimeOffset? PublishedAt, DateTimeOffset? ClosedAt, string? Question,
+    Guid? DepartmentId, string? DepartmentName, Guid? BranchId, string? BranchName, DateOnly? ScheduledCloseDate);
 
 public record SurveyResultsDto(
     Guid SurveyId,
