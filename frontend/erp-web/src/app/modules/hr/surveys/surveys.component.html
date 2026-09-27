@@ -1,29 +1,36 @@
-<div class="max-w-3xl">
-  <app-page-header
-    title="Surveys"
-    subtitle="Anonymous eNPS-style pulse surveys — responses are never linked back to an employee."
-    [badge]="surveys().length > 0 ? surveys().length + ' total' : ''"
-    badgeTone="neutral"
-  >
-    @if (!addingSurvey()) {
-      <app-button (click)="addingSurvey.set(true)">
-        <app-icon name="plus" [size]="3.5" />
-        New survey
-      </app-button>
-    }
+<div class="max-w-4xl">
+  <app-page-header title="Surveys" subtitle="Anonymous eNPS-style pulse surveys — responses are never linked back to an employee.">
+    <app-button (click)="openAddModal()">
+      <app-icon name="plus" [size]="3.5" />
+      New survey
+    </app-button>
   </app-page-header>
 
-  @if (addingSurvey()) {
-    <app-card class="mb-5">
-      <div class="grid gap-4 p-5">
-        <app-input label="Title" [required]="true" [(ngModel)]="surveyForm.title" name="surveyTitle" placeholder="e.g. Q3 Employee Pulse" />
-        <app-input label="Description (optional)" [(ngModel)]="surveyForm.description" name="surveyDescription" placeholder="What is this survey about?" />
-        <div class="flex justify-end gap-2">
-          <app-button variant="secondary" (click)="addingSurvey.set(false)">Cancel</app-button>
-          <app-button [loading]="savingSurvey()" [disabled]="!surveyForm.title.trim()" (click)="addSurvey()">Save</app-button>
-        </div>
+  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <app-stat-card label="Total" [value]="totalCount()" icon="clipboard-list" tone="primary" />
+    <app-stat-card label="Draft" [value]="draftCount()" icon="pencil" tone="accent" />
+    <app-stat-card label="Published" [value]="publishedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Closed" [value]="closedCount()" icon="x-circle" tone="warning" />
+  </div>
+
+  @if (!loading() && surveys().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by title, description…" [(searchValue)]="search" [resultCount]="filteredSurveys().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+        @for (option of statusFilterOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
       </div>
-    </app-card>
+    </app-table-toolbar>
   }
 
   <app-card>
@@ -31,26 +38,39 @@
       <app-skeleton [rows]="4" />
     } @else if (surveys().length === 0) {
       <app-empty-state icon="star" title="No surveys yet" description="Create a pulse survey to gauge how employees feel.">
-        <app-button (click)="addingSurvey.set(true)">New survey</app-button>
+        <app-button (click)="openAddModal()">New survey</app-button>
       </app-empty-state>
+    } @else if (filteredSurveys().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
       <div class="divide-y divide-border">
-        @for (survey of surveys(); track survey.id) {
+        @for (survey of filteredSurveys(); track survey.id) {
           <div class="px-5 py-3.5">
             <div class="flex items-start justify-between gap-4">
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
-                @if (survey.description) {
-                  <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
-                }
-                <p class="mt-1 text-xs text-fg-subtle">Created {{ survey.createdAt | date: 'mediumDate' }}</p>
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg" [class]="statusVisual(survey.status).badgeClass">
+                  <app-icon [name]="statusVisual(survey.status).icon" [size]="4.5" />
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
+                  @if (survey.description) {
+                    <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
+                  }
+                  <p class="mt-1 text-xs text-fg-subtle">Created {{ survey.createdAt | date: 'mediumDate' }}</p>
+                </div>
               </div>
               <div class="flex shrink-0 items-center gap-2">
                 <app-badge [tone]="statusTone(survey.status)">{{ survey.status }}</app-badge>
                 @if (survey.status === 'Draft') {
-                  <app-button [loading]="actingId() === survey.id" (click)="publish(survey)">Publish</app-button>
+                  <app-button [loading]="actingId() === survey.id" (click)="publish(survey)">
+                    <app-icon name="check-circle" [size]="3.5" />
+                    Publish
+                  </app-button>
                 } @else if (survey.status === 'Published') {
-                  <app-button variant="secondary" [loading]="actingId() === survey.id" (click)="close(survey)">Close</app-button>
+                  <app-button variant="secondary" [loading]="actingId() === survey.id" (click)="close(survey)">
+                    <app-icon name="x-circle" [size]="3.5" />
+                    Close
+                  </app-button>
                 }
                 @if (survey.status !== 'Draft') {
                   <app-button variant="secondary" (click)="toggleResults(survey)">
@@ -103,4 +123,30 @@
       </div>
     }
   </app-card>
+
+  @if (showAddModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="clipboard-list" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">New survey</h2>
+            <p class="text-xs text-fg-muted">Created as a draft — publish it when you're ready for employees to respond.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addSurvey()" class="grid gap-4 p-6">
+          <app-input label="Title" [required]="true" [(ngModel)]="surveyForm.title" name="surveyTitle" placeholder="e.g. Q3 Employee Pulse" />
+          <app-input label="Description (optional)" [(ngModel)]="surveyForm.description" name="surveyDescription" placeholder="What is this survey about?" />
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
+          <app-button [loading]="savingSurvey()" [disabled]="!surveyForm.title.trim()" (click)="addSurvey()">Save</app-button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

@@ -1,14 +1,16 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon.component';
+import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Survey, SurveyResults, SurveyService } from './survey.service';
 
@@ -18,21 +20,60 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Closed: 'warning',
 };
 
+// One icon + tone per status, same treatment as Assets' category icons.
+const STATUS_VISUALS: Record<string, { icon: IconName; badgeClass: string }> = {
+  Draft: { icon: 'pencil', badgeClass: 'bg-surface-hover text-fg-muted' },
+  Published: { icon: 'check-circle', badgeClass: 'bg-success-bg text-success' },
+  Closed: { icon: 'x-circle', badgeClass: 'bg-warning-bg text-warning' },
+};
+const DEFAULT_STATUS_VISUAL = STATUS_VISUALS['Draft'];
+
+type StatusFilter = 'All' | 'Draft' | 'Published' | 'Closed';
+
+const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: 'All', label: 'All' },
+  { value: 'Draft', label: 'Draft' },
+  { value: 'Published', label: 'Published' },
+  { value: 'Closed', label: 'Closed' },
+];
+
 @Component({
   selector: 'app-surveys',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+  ],
   templateUrl: './surveys.component.html',
 })
 export class SurveysComponent implements OnInit {
   private readonly surveyService = inject(SurveyService);
   private readonly toast = inject(ToastService);
 
+  readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+
   surveys = signal<Survey[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  search = signal('');
+  statusFilter = signal<StatusFilter>('All');
 
-  addingSurvey = signal(false);
+  totalCount = computed(() => this.surveys().length);
+  draftCount = computed(() => this.surveys().filter((s) => s.status === 'Draft').length);
+  publishedCount = computed(() => this.surveys().filter((s) => s.status === 'Published').length);
+  closedCount = computed(() => this.surveys().filter((s) => s.status === 'Closed').length);
+
+  filteredSurveys = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const status = this.statusFilter();
+    return this.surveys().filter((s) => {
+      if (status !== 'All' && s.status !== status) return false;
+      if (!term) return true;
+      return `${s.title} ${s.description ?? ''}`.toLowerCase().includes(term);
+    });
+  });
+
+  showAddModal = signal(false);
   savingSurvey = signal(false);
   surveyForm = { title: '', description: '' };
 
@@ -52,14 +93,30 @@ export class SurveysComponent implements OnInit {
     }
   }
 
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
+  }
+
+  statusVisual(status: string): { icon: IconName; badgeClass: string } {
+    return STATUS_VISUALS[status] ?? DEFAULT_STATUS_VISUAL;
+  }
+
+  openAddModal(): void {
+    this.surveyForm = { title: '', description: '' };
+    this.showAddModal.set(true);
+  }
+
+  closeAddModal(): void {
+    this.showAddModal.set(false);
+  }
+
   async addSurvey(): Promise<void> {
     if (!this.surveyForm.title.trim()) return;
 
     this.savingSurvey.set(true);
     try {
       await this.surveyService.create({ title: this.surveyForm.title.trim(), description: this.surveyForm.description.trim() || null });
-      this.surveyForm = { title: '', description: '' };
-      this.addingSurvey.set(false);
+      this.showAddModal.set(false);
       await this.refresh();
       this.toast.success('Survey created as a draft.');
     } catch {
