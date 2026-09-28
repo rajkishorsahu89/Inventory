@@ -15,37 +15,59 @@
         <div class="border-b border-border px-5 py-3">
           <h2 class="text-sm font-semibold text-fg">Direct reports</h2>
         </div>
+
+        @if (directReports().length > 0) {
+          <div class="px-5 pt-4">
+            <app-table-toolbar
+              searchPlaceholder="Search by name, email, designation…"
+              [searchValue]="reportSearch()"
+              (searchValueChange)="setReportSearch($event)"
+              [resultCount]="filteredDirectReports().length"
+            >
+              @if (departmentFilterOptions().length > 2) {
+                <div class="w-48">
+                  <app-select [options]="departmentFilterOptions()" [ngModel]="reportDeptFilter()" (ngModelChange)="reportDeptFilter.set($event)" />
+                </div>
+              }
+            </app-table-toolbar>
+          </div>
+        }
+
         @if (directReports().length === 0) {
           <app-empty-state
             icon="users"
             title="No direct reports"
             description="Employees whose manager is set to you will show up here."
           />
+        } @else if (filteredDirectReports().length === 0) {
+          <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
         } @else {
-          <table class="app-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Department</th>
-                <th>Designation</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (report of directReports(); track report.id) {
-                <tr>
-                  <td class="font-medium text-fg">{{ report.firstName }} {{ report.lastName }}</td>
-                  <td class="text-fg-muted">{{ report.email }}</td>
-                  <td class="text-fg-muted">{{ report.departmentName ?? '—' }}</td>
-                  <td class="text-fg-muted">{{ report.designationName ?? '—' }}</td>
-                  <td>
-                    <app-badge [tone]="report.status === 'Active' ? 'success' : 'neutral'">{{ report.status }}</app-badge>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+            @for (report of filteredDirectReports(); track report.id) {
+              <div class="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
+                <div class="flex items-start gap-3">
+                  <app-avatar [name]="report.firstName + ' ' + report.lastName" size="lg" />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold text-fg">{{ report.firstName }} {{ report.lastName }}</p>
+                    <p class="truncate text-xs text-fg-muted">{{ report.email }}</p>
+                  </div>
+                </div>
+                <div class="mt-3 space-y-1.5 border-t border-border pt-3">
+                  <p class="flex items-center gap-1.5 text-xs text-fg-muted">
+                    <app-icon name="briefcase" [size]="3.5" class="shrink-0 text-fg-subtle" />
+                    <span class="truncate">{{ report.designationName ?? 'No designation' }}</span>
+                  </p>
+                  <p class="flex items-center gap-1.5 text-xs text-fg-muted">
+                    <app-icon name="building" [size]="3.5" class="shrink-0 text-fg-subtle" />
+                    <span class="truncate">{{ report.departmentName ?? 'No department' }}</span>
+                  </p>
+                </div>
+                <div class="mt-3">
+                  <app-badge [tone]="report.status === 'Active' ? 'success' : 'neutral'">{{ report.status }}</app-badge>
+                </div>
+              </div>
+            }
+          </div>
         }
       </app-card>
 
@@ -158,91 +180,39 @@
       <app-card>
         <div class="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 class="text-sm font-semibold text-fg">Performance reviews</h2>
-          @if (!addingReview() && directReports().length > 0) {
-            <app-button variant="secondary" (click)="addingReview.set(true)">
+          @if (directReports().length > 0) {
+            <app-button variant="secondary" (click)="openAddReviewModal()">
               <app-icon name="star" [size]="3.5" />
               New review
             </app-button>
           }
         </div>
 
-        @if (addingReview()) {
-          <div class="m-5 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-3">
-            <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="reviewForm.employeeId" name="reviewEmployeeId" />
-            <app-input label="Period start" type="date" [(ngModel)]="reviewForm.periodStart" name="periodStart" />
-            <app-input label="Period end" type="date" [(ngModel)]="reviewForm.periodEnd" name="periodEnd" />
-            <div class="flex justify-end gap-2 sm:col-span-3">
-              <app-button variant="secondary" (click)="addingReview.set(false)">Cancel</app-button>
-              <app-button
-                [loading]="savingReview()"
-                [disabled]="!reviewForm.employeeId || !reviewForm.periodStart || !reviewForm.periodEnd"
-                (click)="addReview()"
-              >
-                Create draft
-              </app-button>
-            </div>
-          </div>
-        }
-
         @if (reviews().length === 0) {
           <app-empty-state icon="star" title="No reviews yet" description="Start a review for a direct report to track their performance this cycle." />
         } @else {
-          <div class="space-y-4 p-5">
+          <div class="divide-y divide-border">
             @for (review of reviews(); track review.id) {
-              <div class="rounded-xl border border-border p-4">
-                <div class="mb-2 flex items-center justify-between">
-                  <div>
-                    <p class="text-sm font-medium text-fg">{{ review.employeeName }}</p>
+              <button type="button" (click)="openReview(review)" class="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-surface-hover">
+                <div class="flex min-w-0 items-center gap-3">
+                  <app-avatar [name]="review.employeeName" size="md" />
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-medium text-fg">{{ review.employeeName }}</p>
                     <p class="text-xs text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
                   </div>
-                  <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
                 </div>
-
-                @if (review.status === 'Draft') {
-                  <div class="space-y-2">
-                    <label class="block">
-                      <span class="mb-1.5 block text-sm font-medium text-fg">Overall rating</span>
-                      <select
-                        [ngModel]="ratingDraft[review.id]"
-                        (ngModelChange)="ratingDraft[review.id] = $event"
-                        [name]="'rating-' + review.id"
-                        class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      >
-                        <option [ngValue]="undefined">Select a rating</option>
-                        <option [ngValue]="1">1 — Needs improvement</option>
-                        <option [ngValue]="2">2 — Below expectations</option>
-                        <option [ngValue]="3">3 — Meets expectations</option>
-                        <option [ngValue]="4">4 — Exceeds expectations</option>
-                        <option [ngValue]="5">5 — Outstanding</option>
-                      </select>
-                    </label>
-                    <app-input
-                      label="Manager comments"
-                      [ngModel]="commentsDraft[review.id]"
-                      (ngModelChange)="commentsDraft[review.id] = $event"
-                      [name]="'comments-' + review.id"
-                      placeholder="Summarize performance this period"
-                    />
-                    <div class="flex justify-end">
-                      <app-button [loading]="submittingReviewId() === review.id" (click)="submitReview(review)">Submit review</app-button>
-                    </div>
-                  </div>
-                } @else {
+                <div class="flex shrink-0 items-center gap-3">
                   @if (review.overallRating) {
-                    <div class="mb-2 flex items-center gap-1">
-                      @for (star of [1, 2, 3, 4, 5]; track star) {
-                        <app-icon name="star" [size]="4" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
+                    <span class="flex items-center gap-0.5">
+                      @for (star of ratingValues; track star) {
+                        <app-icon name="star" [size]="3.5" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
                       }
-                    </div>
+                    </span>
                   }
-                  @if (review.managerComments) {
-                    <p class="text-sm text-fg-muted">{{ review.managerComments }}</p>
-                  }
-                  @if (review.employeeComments) {
-                    <p class="mt-2 text-sm text-fg-muted"><span class="font-medium text-fg">Employee comments:</span> {{ review.employeeComments }}</p>
-                  }
-                }
-              </div>
+                  <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
+                  <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                </div>
+              </button>
             }
           </div>
         }
@@ -252,38 +222,13 @@
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-3">
             <h2 class="text-sm font-semibold text-fg">Salary revisions</h2>
-            @if (!addingSalaryRevision() && directReports().length > 0) {
-              <app-button variant="secondary" (click)="addingSalaryRevision.set(true)">
+            @if (directReports().length > 0) {
+              <app-button variant="secondary" (click)="openAddSalaryRevisionModal()">
                 <app-icon name="banknote" [size]="3.5" />
                 Request revision
               </app-button>
             }
           </div>
-
-          @if (addingSalaryRevision()) {
-            <div class="m-5 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-3">
-              <div class="sm:col-span-3">
-                <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="revisionForm.employeeId" name="revisionEmployeeId" />
-              </div>
-              <app-input label="Proposed basic" type="number" [(ngModel)]="revisionForm.proposedBasic" name="proposedBasic" />
-              <app-input label="Proposed HRA" type="number" [(ngModel)]="revisionForm.proposedHra" name="proposedHra" />
-              <app-input label="Proposed special allowance" type="number" [(ngModel)]="revisionForm.proposedSpecialAllowance" name="proposedSpecialAllowance" />
-              <app-input label="Effective from" type="date" [(ngModel)]="revisionForm.effectiveFrom" name="revisionEffectiveFrom" />
-              <div class="sm:col-span-2">
-                <app-input label="Reason" [(ngModel)]="revisionForm.reason" name="revisionReason" placeholder="e.g. Annual performance raise" />
-              </div>
-              <div class="flex justify-end gap-2 sm:col-span-3">
-                <app-button variant="secondary" (click)="addingSalaryRevision.set(false)">Cancel</app-button>
-                <app-button
-                  [loading]="savingSalaryRevision()"
-                  [disabled]="!revisionForm.employeeId || !revisionForm.reason.trim()"
-                  (click)="addSalaryRevision()"
-                >
-                  Submit request
-                </app-button>
-              </div>
-            </div>
-          }
 
           @if (salaryRevisions().length === 0) {
             <app-empty-state icon="banknote" title="No salary revisions requested" description="Requests you submit for a direct report will show up here with their approval status." />
@@ -309,6 +254,169 @@
           }
         </app-card>
       }
+    </div>
+  }
+
+  @if (addingReview()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingReview.set(false)">
+      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="star" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">New review</h2>
+            <p class="text-xs text-fg-muted">Created as a draft — rate and comment once the period ends.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addReview()" class="grid gap-4 p-6">
+          <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="reviewForm.employeeId" name="reviewEmployeeId" />
+          <div class="grid grid-cols-2 gap-4">
+            <app-input label="Period start" type="date" [(ngModel)]="reviewForm.periodStart" name="periodStart" />
+            <app-input label="Period end" type="date" [(ngModel)]="reviewForm.periodEnd" name="periodEnd" />
+          </div>
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="addingReview.set(false)">Cancel</app-button>
+          <app-button
+            [loading]="savingReview()"
+            [disabled]="!reviewForm.employeeId || !reviewForm.periodStart || !reviewForm.periodEnd"
+            (click)="addReview()"
+          >
+            Create draft
+          </app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (selectedReview(); as review) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeReviewModal()">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <app-avatar [name]="review.employeeName" size="md" />
+          <div class="min-w-0 flex-1">
+            <h2 class="truncate text-sm font-semibold text-fg">{{ review.employeeName }}</h2>
+            <p class="text-xs text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+          </div>
+          <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
+        </div>
+
+        <div class="p-6">
+          @if (review.status === 'Draft') {
+            <div class="space-y-4">
+              <div>
+                <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
+                <div class="flex items-center gap-1.5">
+                  @for (star of ratingValues; track star) {
+                    <button
+                      type="button"
+                      (click)="setRating(review.id, star)"
+                      class="rounded p-0.5 transition-transform duration-100 hover:scale-110"
+                      [attr.aria-label]="'Rate ' + star + ' out of 5'"
+                    >
+                      <app-icon name="star" [size]="7" [class]="star <= (ratingDraft[review.id] ?? 0) ? 'text-warning' : 'text-fg-subtle'" />
+                    </button>
+                  }
+                </div>
+                @if (ratingDraft[review.id]) {
+                  <p class="mt-1.5 text-xs text-fg-muted">{{ ratingLabels[ratingDraft[review.id]] }}</p>
+                }
+              </div>
+
+              <label class="block">
+                <span class="mb-1.5 block text-sm font-medium text-fg">Manager comments</span>
+                <textarea
+                  [ngModel]="commentsDraft[review.id]"
+                  (ngModelChange)="commentsDraft[review.id] = $event"
+                  [name]="'comments-' + review.id"
+                  rows="4"
+                  placeholder="Summarize performance this period"
+                  class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                ></textarea>
+              </label>
+            </div>
+          } @else {
+            <div class="space-y-4">
+              @if (review.overallRating) {
+                <div>
+                  <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
+                  <div class="flex items-center gap-1.5">
+                    @for (star of ratingValues; track star) {
+                      <app-icon name="star" [size]="6" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
+                    }
+                  </div>
+                  <p class="mt-1.5 text-xs text-fg-muted">{{ ratingLabels[review.overallRating] }}</p>
+                </div>
+              }
+              @if (review.managerComments) {
+                <div>
+                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Manager comments</span>
+                  <p class="text-sm text-fg-muted">{{ review.managerComments }}</p>
+                </div>
+              }
+              @if (review.employeeComments) {
+                <div>
+                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Employee comments</span>
+                  <p class="text-sm text-fg-muted">{{ review.employeeComments }}</p>
+                </div>
+              }
+              @if (!review.managerComments && !review.employeeComments) {
+                <p class="text-sm text-fg-muted">No comments recorded.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeReviewModal()">Close</app-button>
+          @if (review.status === 'Draft') {
+            <app-button [loading]="submittingReviewId() === review.id" (click)="submitReview(review)">Submit review</app-button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (addingSalaryRevision()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingSalaryRevision.set(false)">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="banknote" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Request salary revision</h2>
+            <p class="text-xs text-fg-muted">An admin will review and approve or reject this request.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addSalaryRevision()" class="grid gap-4 p-6 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <app-select label="Employee" [options]="directReportOptions()" [(ngModel)]="revisionForm.employeeId" name="revisionEmployeeId" />
+          </div>
+          <app-input label="Proposed basic" type="number" [(ngModel)]="revisionForm.proposedBasic" name="proposedBasic" />
+          <app-input label="Proposed HRA" type="number" [(ngModel)]="revisionForm.proposedHra" name="proposedHra" />
+          <app-input label="Proposed special allowance" type="number" [(ngModel)]="revisionForm.proposedSpecialAllowance" name="proposedSpecialAllowance" />
+          <app-input label="Effective from" type="date" [(ngModel)]="revisionForm.effectiveFrom" name="revisionEffectiveFrom" />
+          <div class="sm:col-span-2">
+            <app-input label="Reason" [(ngModel)]="revisionForm.reason" name="revisionReason" placeholder="e.g. Annual performance raise" />
+          </div>
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="addingSalaryRevision.set(false)">Cancel</app-button>
+          <app-button
+            [loading]="savingSalaryRevision()"
+            [disabled]="!revisionForm.employeeId || !revisionForm.reason.trim()"
+            (click)="addSalaryRevision()"
+          >
+            Submit request
+          </app-button>
+        </div>
+      </div>
     </div>
   }
 </div>
