@@ -1,202 +1,445 @@
 <div class="max-w-5xl">
   <app-page-header title="Attendance" subtitle="Who's checked in across your organisation.">
-    <input
-      type="date"
-      [ngModel]="date"
-      (ngModelChange)="goToDate($event)"
-      class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-    />
-    <app-button variant="secondary" (click)="exportCsv()" [disabled]="records().length === 0">
-      <app-icon name="download" [size]="3.5" />
-      Export CSV
-    </app-button>
-    <app-button routerLink="/hr/attendance/new">
-      <app-icon name="plus" [size]="3.5" />
-      Add manual entry
-    </app-button>
+    @if (view() === 'daily') {
+      <input
+        type="date"
+        [ngModel]="date"
+        (ngModelChange)="goToDate($event)"
+        class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+      />
+      <app-button variant="secondary" (click)="exportCsv()" [disabled]="records().length === 0">
+        <app-icon name="download" [size]="3.5" />
+        Export CSV
+      </app-button>
+      <app-button routerLink="/hr/attendance/new">
+        <app-icon name="plus" [size]="3.5" />
+        Add manual entry
+      </app-button>
+    } @else if (view() === 'monthly') {
+      <app-button variant="secondary" (click)="exportMonthlyCsv()" [disabled]="monthlyRows().length === 0">
+        <app-icon name="download" [size]="3.5" />
+        Export CSV
+      </app-button>
+    } @else {
+      <app-button variant="secondary" (click)="exportLeaveCsv()" [disabled]="filteredLeaveRequests().length === 0">
+        <app-icon name="download" [size]="3.5" />
+        Export CSV
+      </app-button>
+    }
   </app-page-header>
 
-  @if (showDeviceStatus()) {
-    <div class="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-border/70 bg-surface px-5 py-3.5 shadow-[var(--shadow-card)]">
-      <span
-        class="flex size-10 shrink-0 items-center justify-center rounded-xl"
-        [class]="staleDeviceCount() > 0 ? 'bg-warning-bg text-warning' : 'bg-primary-bg text-primary'"
-      >
-        <app-icon name="device-mobile" [size]="5" />
-      </span>
-      <div class="min-w-0 flex-1">
-        <p class="text-sm font-medium text-fg">
-          {{ enabledDeviceCount() }} of {{ devices().length }} biometric device{{ devices().length === 1 ? '' : 's' }} active
-        </p>
-        <p class="text-xs text-fg-muted">
-          @if (lastSyncedAt()) {
-            Last sync {{ lastSyncedAt() | date: 'MMM d, h:mm a' }}
-          } @else {
-            No successful sync yet
-          }
-          @if (staleDeviceCount() > 0) {
-            · <span class="font-medium text-warning">{{ staleDeviceCount() }} stale</span>
-          }
-        </p>
-      </div>
-      <a routerLink="/organisation/biometric-devices" class="shrink-0 text-sm font-medium text-primary hover:underline">Manage devices</a>
-    </div>
-  }
+  <div class="mb-5 inline-flex rounded-xl bg-surface-hover p-1">
+    <button
+      type="button"
+      (click)="setView('daily')"
+      class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
+      [class.bg-surface]="view() === 'daily'"
+      [class.text-fg]="view() === 'daily'"
+      [class.shadow-sm]="view() === 'daily'"
+      [class.text-fg-muted]="view() !== 'daily'"
+    >
+      Daily
+    </button>
+    <button
+      type="button"
+      (click)="setView('monthly')"
+      class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
+      [class.bg-surface]="view() === 'monthly'"
+      [class.text-fg]="view() === 'monthly'"
+      [class.shadow-sm]="view() === 'monthly'"
+      [class.text-fg-muted]="view() !== 'monthly'"
+    >
+      Monthly report
+    </button>
+    <button
+      type="button"
+      (click)="setView('leave')"
+      class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
+      [class.bg-surface]="view() === 'leave'"
+      [class.text-fg]="view() === 'leave'"
+      [class.shadow-sm]="view() === 'leave'"
+      [class.text-fg-muted]="view() !== 'leave'"
+    >
+      Leave report
+    </button>
+  </div>
 
-  <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-sm font-semibold text-fg">Week overview</h2>
-        <p class="text-xs text-fg-muted">{{ weekRangeLabel() }}</p>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          (click)="goToPreviousWeek()"
-          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-          aria-label="Previous week"
+  @if (view() === 'daily') {
+    @if (showDeviceStatus()) {
+      <div class="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-border/70 bg-surface px-5 py-3.5 shadow-[var(--shadow-card)]">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-xl"
+          [class]="staleDeviceCount() > 0 ? 'bg-warning-bg text-warning' : 'bg-primary-bg text-primary'"
         >
-          <app-icon name="chevron-left" [size]="4" />
-        </button>
-        <app-button variant="secondary" (click)="goToToday()">Today</app-button>
-        <button
-          type="button"
-          (click)="goToNextWeek()"
-          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-          aria-label="Next week"
-        >
-          <app-icon name="chevron-right" [size]="4" />
-        </button>
-      </div>
-    </div>
-
-    @if (weekLoading()) {
-      <app-skeleton [rows]="1" />
-    } @else {
-      <div class="grid grid-cols-7 gap-2">
-        @for (day of weekDays(); track day.iso) {
-          <button
-            type="button"
-            (click)="goToDate(day.iso)"
-            class="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-all duration-150"
-            [class]="
-              day.iso === date
-                ? 'border-primary bg-primary-bg shadow-[var(--shadow-xs)]'
-                : day.isHoliday
-                  ? 'border-accent/30 bg-accent-bg/50 hover:border-accent/50'
-                  : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
-            "
-          >
-            <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{{ day.label }}</span>
-            <span class="flex size-7 items-center justify-center rounded-full text-sm font-bold" [class.bg-primary]="day.isToday" [class.text-white]="day.isToday" [class.text-fg]="!day.isToday">
-              {{ day.dayNumber }}
-            </span>
-            @if (day.isHoliday) {
-              <app-badge tone="primary">Holiday</app-badge>
+          <app-icon name="device-mobile" [size]="5" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-fg">
+            {{ enabledDeviceCount() }} of {{ devices().length }} biometric device{{ devices().length === 1 ? '' : 's' }} active
+          </p>
+          <p class="text-xs text-fg-muted">
+            @if (lastSyncedAt()) {
+              Last sync {{ lastSyncedAt() | date: 'MMM d, h:mm a' }}
             } @else {
-              <span class="text-[11px] font-medium text-fg">{{ day.presentCount }} present</span>
-              @if (day.leaveCount > 0) {
-                <span class="text-[11px] text-warning">{{ day.leaveCount }} on leave</span>
-              }
+              No successful sync yet
             }
-          </button>
-        }
-      </div>
-      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary"></span>Selected day</span>
-        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>On leave</span>
-        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-accent"></span>Holiday</span>
+            @if (staleDeviceCount() > 0) {
+              · <span class="font-medium text-warning">{{ staleDeviceCount() }} stale</span>
+            }
+          </p>
+        </div>
+        <a routerLink="/organisation/biometric-devices" class="shrink-0 text-sm font-medium text-primary hover:underline">Manage devices</a>
       </div>
     }
-  </div>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-4">
-    <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
-    <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
-    <app-stat-card label="Checked out" [value]="checkedOutCount()" icon="check-circle" tone="success" />
-    <app-stat-card label="Late" [value]="lateCount()" icon="alert-circle" tone="warning" />
-  </div>
-
-  @if (hasStatusChartData()) {
     <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-      <h2 class="mb-1 text-sm font-semibold text-fg">{{ date | date: 'fullDate' }}</h2>
-      <p class="mb-4 text-xs text-fg-muted">Who's still in vs. already checked out.</p>
-      <div class="h-40">
-        <canvas baseChart [data]="statusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Week overview</h2>
+          <p class="text-xs text-fg-muted">{{ weekRangeLabel() }}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="goToPreviousWeek()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Previous week"
+          >
+            <app-icon name="chevron-left" [size]="4" />
+          </button>
+          <app-button variant="secondary" (click)="goToToday()">Today</app-button>
+          <button
+            type="button"
+            (click)="goToNextWeek()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Next week"
+          >
+            <app-icon name="chevron-right" [size]="4" />
+          </button>
+        </div>
       </div>
-    </div>
-  }
 
-  <app-card>
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (records().length === 0) {
-      <app-empty-state icon="clock" title="No attendance recorded" description="No one has checked in on this date yet." />
-    } @else {
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th>Employee</th>
-            <th>Check in</th>
-            <th>Check out</th>
-            <th>Source</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (record of pagedRecords(); track record.id) {
+      @if (weekLoading()) {
+        <app-skeleton [rows]="1" />
+      } @else {
+        <div class="grid grid-cols-7 gap-2">
+          @for (day of weekDays(); track day.iso) {
+            <button
+              type="button"
+              (click)="goToDate(day.iso)"
+              class="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-all duration-150"
+              [class]="
+                day.iso === date
+                  ? 'border-primary bg-primary-bg shadow-[var(--shadow-xs)]'
+                  : day.isHoliday
+                    ? 'border-accent/30 bg-accent-bg/50 hover:border-accent/50'
+                    : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
+              "
+            >
+              <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{{ day.label }}</span>
+              <span class="flex size-7 items-center justify-center rounded-full text-sm font-bold" [class.bg-primary]="day.isToday" [class.text-white]="day.isToday" [class.text-fg]="!day.isToday">
+                {{ day.dayNumber }}
+              </span>
+              @if (day.isHoliday) {
+                <app-badge tone="primary">Holiday</app-badge>
+              } @else {
+                <span class="text-[11px] font-medium text-fg">{{ day.presentCount }} present</span>
+                @if (day.leaveCount > 0) {
+                  <span class="text-[11px] text-warning">{{ day.leaveCount }} on leave</span>
+                }
+              }
+            </button>
+          }
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary"></span>Selected day</span>
+          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>On leave</span>
+          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-accent"></span>Holiday</span>
+        </div>
+      }
+    </div>
+
+    <div class="mb-5 grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
+      <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
+      <app-stat-card label="Checked out" [value]="checkedOutCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Late" [value]="lateCount()" icon="alert-circle" tone="warning" />
+    </div>
+
+    @if (hasStatusChartData()) {
+      <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">{{ date | date: 'fullDate' }}</h2>
+        <p class="mb-4 text-xs text-fg-muted">Who's still in vs. already checked out.</p>
+        <div class="h-40">
+          <canvas baseChart [data]="statusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+        </div>
+      </div>
+    }
+
+    <app-card>
+      @if (loading()) {
+        <app-skeleton [rows]="4" />
+      } @else if (records().length === 0) {
+        <app-empty-state icon="clock" title="No attendance recorded" description="No one has checked in on this date yet." />
+      } @else {
+        <table class="app-table">
+          <thead>
             <tr>
-              <td class="font-medium text-fg">{{ record.employeeName }}</td>
-              <td class="text-fg-muted">
-                {{ record.checkInAt | date: 'shortTime' }}
-                @if (record.lateByMinutes !== null) {
-                  <span class="ml-1.5"><app-badge tone="warning">{{ record.lateByMinutes }}m late</app-badge></span>
-                }
-                @if (record.sessionCount > 1) {
-                  <button
-                    type="button"
-                    class="ml-1.5 text-xs font-medium text-primary hover:underline"
-                    (click)="toggleSessions(record)"
-                  >
-                    {{ record.sessionCount }} sessions
-                  </button>
-                }
-              </td>
-              <td class="text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
-              <td class="text-fg-muted">{{ record.source }}</td>
-              <td>
-                <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
-                  {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
-                </app-badge>
-              </td>
-              <td class="text-right">
-                <a [routerLink]="['/hr/attendance', record.id, 'regularize']" class="text-xs font-medium text-primary hover:underline">
-                  Regularize
-                </a>
-              </td>
+              <th>Employee</th>
+              <th>Check in</th>
+              <th>Check out</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th></th>
             </tr>
-            @if (expandedRecordId() === record.id) {
-              <tr class="bg-surface-hover">
-                <td colspan="6">
-                  @if (sessionsLoading()) {
-                    <span class="text-xs text-fg-muted">Loading sessions…</span>
-                  } @else {
-                    <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-muted">
-                      @for (session of sessions(); track session.checkInAt) {
-                        <li>
-                          {{ session.checkInAt | date: 'shortTime' }} – {{ session.checkOutAt ? (session.checkOutAt | date: 'shortTime') : 'still in' }}
-                        </li>
-                      }
-                    </ul>
+          </thead>
+          <tbody>
+            @for (record of pagedRecords(); track record.id) {
+              <tr>
+                <td class="font-medium text-fg">{{ record.employeeName }}</td>
+                <td class="text-fg-muted">
+                  {{ record.checkInAt | date: 'shortTime' }}
+                  @if (record.lateByMinutes !== null) {
+                    <span class="ml-1.5"><app-badge tone="warning">{{ record.lateByMinutes }}m late</app-badge></span>
                   }
+                  @if (record.sessionCount > 1) {
+                    <button
+                      type="button"
+                      class="ml-1.5 text-xs font-medium text-primary hover:underline"
+                      (click)="toggleSessions(record)"
+                    >
+                      {{ record.sessionCount }} sessions
+                    </button>
+                  }
+                </td>
+                <td class="text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
+                <td class="text-fg-muted">{{ record.source }}</td>
+                <td>
+                  <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
+                    {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
+                  </app-badge>
+                </td>
+                <td class="text-right">
+                  <a [routerLink]="['/hr/attendance', record.id, 'regularize']" class="text-xs font-medium text-primary hover:underline">
+                    Regularize
+                  </a>
+                </td>
+              </tr>
+              @if (expandedRecordId() === record.id) {
+                <tr class="bg-surface-hover">
+                  <td colspan="6">
+                    @if (sessionsLoading()) {
+                      <span class="text-xs text-fg-muted">Loading sessions…</span>
+                    } @else {
+                      <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-fg-muted">
+                        @for (session of sessions(); track session.checkInAt) {
+                          <li>
+                            {{ session.checkInAt | date: 'shortTime' }} – {{ session.checkOutAt ? (session.checkOutAt | date: 'shortTime') : 'still in' }}
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="records().length" (pageChange)="page.set($event)" />
+      }
+    </app-card>
+  } @else if (view() === 'monthly') {
+    <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">{{ monthlyLabel() }}</h2>
+          <p class="text-xs text-fg-muted">Per-employee attendance for active employees, worst attendance first.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="goToPreviousMonth()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Previous month"
+          >
+            <app-icon name="chevron-left" [size]="4" />
+          </button>
+          <app-button variant="secondary" (click)="goToThisMonth()">This month</app-button>
+          <button
+            type="button"
+            (click)="goToNextMonth()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Next month"
+          >
+            <app-icon name="chevron-right" [size]="4" />
+          </button>
+        </div>
+      </div>
+
+      @if (monthlyLoading()) {
+        <app-skeleton [rows]="1" />
+      } @else {
+        <div class="grid gap-4 sm:grid-cols-3">
+          <app-stat-card label="Working days" [value]="monthlySummary()?.workingDaysElapsed ?? 0" icon="calendar" tone="primary" hint="Elapsed, excl. weekends & holidays" />
+          <app-stat-card label="Active employees" [value]="monthlySummary()?.activeEmployeeCount ?? 0" icon="users" tone="accent" />
+          <app-stat-card label="Attendance rate" [value]="(monthlySummary()?.attendanceRatePercent ?? 0) + '%'" icon="trending-up" tone="success" />
+        </div>
+      }
+    </div>
+
+    <app-card>
+      @if (monthlyLoading()) {
+        <app-skeleton [rows]="4" />
+      } @else if (monthlyRows().length === 0) {
+        <app-empty-state icon="clock" title="No data for this month" description="No active employees, or the month hasn't started yet." />
+      } @else {
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Present days</th>
+              <th>Late days</th>
+              <th>Attendance rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pagedMonthlyRows(); track row.employeeId) {
+              <tr>
+                <td class="font-medium text-fg">{{ row.employeeName }}</td>
+                <td class="text-fg-muted">{{ row.presentDays }}</td>
+                <td class="text-fg-muted">{{ row.lateDays }}</td>
+                <td>
+                  <div class="flex items-center gap-2">
+                    <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-hover">
+                      <div
+                        class="h-full rounded-full"
+                        [class.bg-danger]="row.attendanceRate < 75"
+                        [class.bg-warning]="row.attendanceRate >= 75 && row.attendanceRate < 90"
+                        [class.bg-success]="row.attendanceRate >= 90"
+                        [style.width.%]="row.attendanceRate"
+                      ></div>
+                    </div>
+                    <span class="text-xs font-medium text-fg-muted">{{ row.attendanceRate }}%</span>
+                  </div>
                 </td>
               </tr>
             }
+          </tbody>
+        </table>
+        <app-pagination [page]="monthlyPage()" [pageSize]="pageSize" [total]="monthlyRows().length" (pageChange)="monthlyPage.set($event)" />
+      }
+    </app-card>
+  } @else {
+    <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">{{ leaveMonthLabel() }}</h2>
+          <p class="text-xs text-fg-muted">Leave requests overlapping this month.</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="goToPreviousLeaveMonth()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Previous month"
+          >
+            <app-icon name="chevron-left" [size]="4" />
+          </button>
+          <app-button variant="secondary" (click)="goToThisLeaveMonth()">This month</app-button>
+          <button
+            type="button"
+            (click)="goToNextLeaveMonth()"
+            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+            aria-label="Next month"
+          >
+            <app-icon name="chevron-right" [size]="4" />
+          </button>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Requests" [value]="filteredLeaveRequests().length" icon="calendar" tone="primary" />
+        <app-stat-card label="Leave days" [value]="totalLeaveDays()" icon="clock" tone="accent" />
+        <app-stat-card label="Employees on leave" [value]="employeesOnLeaveCount()" icon="users" tone="warning" />
+      </div>
+    </div>
+
+    @if (leaveTypeBars().length > 0) {
+      <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Leave days by type</h2>
+        <div class="space-y-3">
+          @for (bar of leaveTypeBars(); track bar.label) {
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <span class="font-medium text-fg">{{ bar.label }}</span>
+                <span class="text-fg-muted">{{ bar.value }} day{{ bar.value === 1 ? '' : 's' }}</span>
+              </div>
+              <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
-      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="records().length" (pageChange)="page.set($event)" />
+        </div>
+      </div>
     }
-  </app-card>
+
+    @if (!leaveLoading() && allLeaveRequests().length > 0) {
+      <app-table-toolbar
+        searchPlaceholder="Search by employee or leave type…"
+        [searchValue]="leaveSearch()"
+        (searchValueChange)="setLeaveSearch($event)"
+        [resultCount]="filteredLeaveRequests().length"
+      >
+        <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+          @for (option of leaveStatusFilterOptions; track option.value) {
+            <button
+              type="button"
+              (click)="setLeaveStatusFilter(option.value)"
+              [class]="
+                leaveStatusFilter() === option.value
+                  ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                  : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+              "
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </app-table-toolbar>
+    }
+
+    <app-card>
+      @if (leaveLoading()) {
+        <app-skeleton [rows]="4" />
+      } @else if (allLeaveRequests().length === 0) {
+        <app-empty-state icon="calendar" title="No leave requests" description="Approved and pending leave will show up here." />
+      } @else if (filteredLeaveRequests().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different month, status, or search term." />
+      } @else {
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Type</th>
+              <th>Dates</th>
+              <th>Days</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of pagedLeaveRequests(); track request.id) {
+              <tr>
+                <td class="font-medium text-fg">{{ request.employeeName }}</td>
+                <td class="text-fg-muted">{{ request.leaveType }}</td>
+                <td class="text-fg-muted">{{ request.startDate | date: 'mediumDate' }} – {{ request.endDate | date: 'mediumDate' }}</td>
+                <td class="text-fg-muted">{{ leaveDaysCount(request) }}</td>
+                <td><app-badge [tone]="leaveStatusTone(request.status)">{{ request.status }}</app-badge></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="leavePage()" [pageSize]="pageSize" [total]="filteredLeaveRequests().length" (pageChange)="leavePage.set($event)" />
+      }
+    </app-card>
+  }
 </div>

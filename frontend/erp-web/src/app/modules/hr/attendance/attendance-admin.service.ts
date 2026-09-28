@@ -35,6 +35,15 @@ export interface RegularizeAttendanceRequest {
   checkOutAt: string | null;
 }
 
+export interface AttendanceSummary {
+  year: number;
+  month: number;
+  workingDaysElapsed: number;
+  activeEmployeeCount: number;
+  presentEmployeeDays: number;
+  attendanceRatePercent: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AttendanceAdminService {
   private readonly http = inject(HttpClient);
@@ -42,6 +51,10 @@ export class AttendanceAdminService {
 
   getForDate(date: string): Promise<AttendanceRecordAdmin[]> {
     return firstValueFrom(this.http.get<AttendanceRecordAdmin[]>(this.baseUrl, { params: { date } }));
+  }
+
+  getSummary(year: number, month: number): Promise<AttendanceSummary> {
+    return firstValueFrom(this.http.get<AttendanceSummary>(`${this.baseUrl}/summary`, { params: { year, month } }));
   }
 
   getForEmployee(employeeId: string): Promise<AttendanceRecordAdmin[]> {
