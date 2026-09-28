@@ -429,21 +429,44 @@ public class EssController : ControllerBase
     [HttpGet("tax-computation")]
     [RequirePermission("ESS.SubmitTaxDeclaration")]
     [RequireModule("TAX")]
-    public async Task<ActionResult<TaxAnnualBreakupResult?>> GetMyTaxComputation(
+    public async Task<ActionResult<TaxComputationResponse?>> GetMyTaxComputation(
         [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
         var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
 
         var items = await _mediator.Send(new GetPayrollItemsForFinancialYearQuery(me.Id, fy), cancellationToken);
-        if (items.Count == 0)
-            return Ok(null);
 
-        var annualBasic = items.Sum(i => i.Basic);
-        var annualHra = items.Sum(i => i.Hra);
-        var annualGross = items.Sum(i => i.GrossPay);
+        decimal annualBasic, annualHra, annualGross;
+        bool isProjected;
 
-        return Ok(await _taxCalculationService.GetAnnualBreakup(me.Id, fy, annualGross, annualBasic, annualHra, cancellationToken));
+        if (items.Count > 0)
+        {
+            annualBasic = items.Sum(i => i.Basic);
+            annualHra = items.Sum(i => i.Hra);
+            annualGross = items.Sum(i => i.GrossPay);
+            isProjected = false;
+        }
+        else
+        {
+            // No payroll has actually run for this employee yet this year — fall
+            // back to a projection off their current salary structure (x12) so
+            // "IT computation" has something useful to show as soon as a
+            // declaration is verified, not just once the first payroll run
+            // completes. Same tax engine either way; only the input income figures
+            // differ, and the response says which one this is.
+            var structure = await _mediator.Send(new GetSalaryStructureQuery(me.Id), cancellationToken);
+            if (structure is null)
+                return Ok(null);
+
+            annualBasic = structure.Basic * 12;
+            annualHra = structure.Hra * 12;
+            annualGross = structure.Gross * 12;
+            isProjected = true;
+        }
+
+        var breakup = await _taxCalculationService.GetAnnualBreakup(me.Id, fy, annualGross, annualBasic, annualHra, cancellationToken);
+        return Ok(new TaxComputationResponse(breakup, isProjected));
     }
 
     // Prior-employer income/TDS for a mid-year joiner — same module-crossing
@@ -688,6 +711,12 @@ public record SubmitTaxDeclarationBody(
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
     TaxRegime Regime);
+
+// IsProjected tells the caller whether Breakup was computed from actual
+// Completed payroll items this year (false) or projected off the employee's
+// current salary structure because none have completed yet (true) — see
+// GetMyTaxComputation above.
+public record TaxComputationResponse(TaxAnnualBreakupResult Breakup, bool IsProjected);
 
 public record SubmitPriorEmployerIncomeBody(int FinancialYearStartYear, string EmployerName, decimal IncomeEarned, decimal TaxDeducted);
 

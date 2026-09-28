@@ -14,7 +14,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../payroll/tax-slabs/tax-slab.service';
-import { EmployeeTaxDeclaration, EssService, PayrollItemPeriod, PriorEmployerIncome, SalaryStructure, TaxAnnualBreakup, TaxRegime } from './ess.service';
+import { EmployeeTaxDeclaration, EssService, PayrollItemPeriod, PriorEmployerIncome, SalaryStructure, TaxComputationResult, TaxRegime } from './ess.service';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -72,7 +72,7 @@ export class MyTaxDeclarationComponent implements OnInit {
   payrollSummaryAvailable = signal(true);
   salaryStructure = signal<SalaryStructure | null>(null);
   earnings = signal<PayrollItemPeriod[]>([]);
-  taxComputation = signal<TaxAnnualBreakup | null>(null);
+  taxComputation = signal<TaxComputationResult | null>(null);
 
   annualCtc = computed(() => (this.salaryStructure()?.gross ?? 0) * 12);
   ytdGross = computed(() => this.earnings().reduce((sum, e) => sum + e.grossPay, 0));

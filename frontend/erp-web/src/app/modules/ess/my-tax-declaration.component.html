@@ -132,40 +132,44 @@
         <div class="p-5">
           <div class="mb-1 flex items-center justify-between">
             <h2 class="text-sm font-semibold text-fg">IT computation</h2>
-            @if (taxComputation(); as t) {
-              <app-badge tone="primary">{{ t.regime }} regime</app-badge>
+            @if (taxComputation(); as tc) {
+              <app-badge tone="primary">{{ tc.breakup.regime }} regime</app-badge>
             }
           </div>
           <p class="mb-4 text-xs text-fg-muted">
-            Based on your completed payroll runs for {{ financialYearLabel }} — this fills in as more runs complete through the year.
+            @if (taxComputation()?.isProjected) {
+              Projected from your current CTC — this switches to your actual completed payroll runs for {{ financialYearLabel }} as they happen.
+            } @else {
+              Based on your completed payroll runs for {{ financialYearLabel }} — this fills in as more runs complete through the year.
+            }
           </p>
 
           @if (!taxComputation()) {
-            <app-empty-state icon="shield-check" title="Nothing computed yet" description="This appears once your first payroll run for the year is completed." />
-          } @else {
+            <app-empty-state icon="shield-check" title="Nothing computed yet" description="Ask HR or Payroll to set up your salary structure — this needs at least that to estimate your tax." />
+          } @else if (taxComputation(); as tc) {
             <div class="space-y-1.5 text-sm">
-              <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ taxComputation()!.grossSalary | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Standard deduction</span><span class="text-danger">− {{ taxComputation()!.standardDeduction | currency: 'INR' }}</span></div>
-              @if (taxComputation()!.hraExemption > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ taxComputation()!.hraExemption | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ tc.breakup.grossSalary | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Standard deduction</span><span class="text-danger">− {{ tc.breakup.standardDeduction | currency: 'INR' }}</span></div>
+              @if (tc.breakup.hraExemption > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ tc.breakup.hraExemption | currency: 'INR' }}</span></div>
               }
-              @if (taxComputation()!.section80CAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ taxComputation()!.section80CAmount | currency: 'INR' }}</span></div>
+              @if (tc.breakup.section80CAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ tc.breakup.section80CAmount | currency: 'INR' }}</span></div>
               }
-              @if (taxComputation()!.section80DAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ taxComputation()!.section80DAmount | currency: 'INR' }}</span></div>
+              @if (tc.breakup.section80DAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | currency: 'INR' }}</span></div>
               }
-              @if (taxComputation()!.priorEmployerIncome > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ taxComputation()!.priorEmployerIncome | currency: 'INR' }}</span></div>
+              @if (tc.breakup.priorEmployerIncome > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ tc.breakup.priorEmployerIncome | currency: 'INR' }}</span></div>
               }
-              <div class="flex justify-between border-t border-border pt-1.5 font-medium"><span class="text-fg">Taxable income</span><span class="text-fg">{{ taxComputation()!.taxableIncome | currency: 'INR' }}</span></div>
-              @if (taxComputation()!.surcharge > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ taxComputation()!.surcharge | currency: 'INR' }}</span></div>
+              <div class="flex justify-between border-t border-border pt-1.5 font-medium"><span class="text-fg">Taxable income</span><span class="text-fg">{{ tc.breakup.taxableIncome | currency: 'INR' }}</span></div>
+              @if (tc.breakup.surcharge > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ tc.breakup.surcharge | currency: 'INR' }}</span></div>
               }
-              @if (taxComputation()!.priorEmployerTaxDeducted > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Tax deducted by prior employer</span><span class="text-fg">{{ taxComputation()!.priorEmployerTaxDeducted | currency: 'INR' }}</span></div>
+              @if (tc.breakup.priorEmployerTaxDeducted > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Tax deducted by prior employer</span><span class="text-fg">{{ tc.breakup.priorEmployerTaxDeducted | currency: 'INR' }}</span></div>
               }
-              <div class="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span class="text-fg">Total tax liability</span><span class="text-primary">{{ taxComputation()!.totalTaxLiability | currency: 'INR' }}</span></div>
+              <div class="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span class="text-fg">Total tax liability</span><span class="text-primary">{{ tc.breakup.totalTaxLiability | currency: 'INR' }}</span></div>
             </div>
           }
         </div>

@@ -221,6 +221,11 @@ export interface TaxAnnualBreakup {
   surcharge: number;
 }
 
+export interface TaxComputationResult {
+  breakup: TaxAnnualBreakup;
+  isProjected: boolean;
+}
+
 export interface PriorEmployerIncome {
   id: string;
   employeeId: string;
@@ -450,9 +455,9 @@ export class EssService {
     return firstValueFrom(this.http.get<PayrollItemPeriod[]>(`${this.baseUrl}/earnings`, { params: { financialYearStartYear } }));
   }
 
-  getMyTaxComputation(financialYearStartYear: number): Promise<TaxAnnualBreakup | null> {
+  getMyTaxComputation(financialYearStartYear: number): Promise<TaxComputationResult | null> {
     return firstValueFrom(
-      this.http.get<TaxAnnualBreakup | null>(`${this.baseUrl}/tax-computation`, { params: { financialYearStartYear } }),
+      this.http.get<TaxComputationResult | null>(`${this.baseUrl}/tax-computation`, { params: { financialYearStartYear } }),
     );
   }
 
