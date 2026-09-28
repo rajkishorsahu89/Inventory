@@ -1,6 +1,6 @@
 <div class="max-w-5xl">
   <app-page-header title="Leave requests" subtitle="Review and action leave requests across your organisation.">
-    @if (pendingCount() > 0 && filter() === 'pending') {
+    @if (pendingCount() > 0) {
       <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
     }
     <app-button variant="secondary" routerLink="/hr/leave/types">
@@ -9,7 +9,38 @@
     </app-button>
   </app-page-header>
 
-  <div class="mb-4 flex items-center justify-between">
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <div class="mb-5 grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" tone="warning" />
+      <app-stat-card label="On leave today" [value]="onLeaveTodayCount()" icon="user-circle" tone="accent" />
+      <app-stat-card label="Approved this month" [value]="approvedRequestsInMonth().length" icon="check-circle" tone="success" hint="{{ monthLabel() }}" />
+      <app-stat-card label="Leave days this month" [value]="leaveDaysThisMonth()" icon="calendar" tone="primary" hint="{{ monthLabel() }}" />
+    </div>
+
+    @if (leaveTypeBars().length > 0) {
+      <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Leave days by type</h2>
+        <p class="mb-4 text-xs text-fg-muted">Approved leave taken in {{ monthLabel() }}.</p>
+        <div class="space-y-3">
+          @for (bar of leaveTypeBars(); track bar.label) {
+            <div>
+              <div class="mb-1 flex items-center justify-between text-xs">
+                <span class="font-medium text-fg">{{ bar.label }}</span>
+                <span class="text-fg-muted">{{ bar.value }} day{{ bar.value === 1 ? '' : 's' }}</span>
+              </div>
+              <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div class="inline-flex rounded-xl border border-border bg-surface p-1">
       <button
         type="button"
@@ -27,51 +58,32 @@
       </button>
     </div>
 
-    @if (viewMode() === 'list') {
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
-        <button
-          type="button"
-          (click)="setFilter('pending')"
-          [class]="filter() === 'pending' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
-        >
-          Pending
-        </button>
-        <button
-          type="button"
-          (click)="setFilter('all')"
-          [class]="filter() === 'all' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
-        >
-          All requests
-        </button>
-      </div>
-    } @else {
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          (click)="changeMonth(-1)"
-          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-          aria-label="Previous month"
-        >
-          <app-icon name="chevron-left" [size]="4" />
-        </button>
-        <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-sm font-semibold text-fg hover:text-primary">
-          {{ monthLabel() }}
-        </button>
-        <button
-          type="button"
-          (click)="changeMonth(1)"
-          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-          aria-label="Next month"
-        >
-          <app-icon name="chevron-right" [size]="4" />
-        </button>
-      </div>
-    }
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="changeMonth(-1)"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+        aria-label="Previous month"
+      >
+        <app-icon name="chevron-left" [size]="4" />
+      </button>
+      <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-sm font-semibold text-fg hover:text-primary">
+        {{ monthLabel() }}
+      </button>
+      <button
+        type="button"
+        (click)="changeMonth(1)"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+        aria-label="Next month"
+      >
+        <app-icon name="chevron-right" [size]="4" />
+      </button>
+    </div>
   </div>
 
   @if (viewMode() === 'calendar') {
     <app-card>
-      @if (calendarLoading()) {
+      @if (loading()) {
         <app-skeleton [rows]="6" />
       } @else {
         <div class="grid grid-cols-7 border-b border-border">
@@ -120,95 +132,120 @@
       }
     </app-card>
   } @else {
-  <app-card>
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (requests().length === 0) {
-      <app-empty-state
-        icon="calendar"
-        [title]="filter() === 'pending' ? 'No pending leave requests' : 'No leave requests yet'"
-        description="Requests submitted from My Workspace will show up here."
-      />
-    } @else {
-      @if (selectedCount() > 0) {
-        <div class="flex items-center justify-between border-b border-border bg-primary-bg px-5 py-2.5">
-          <p class="text-sm font-medium text-fg">{{ selectedCount() }} selected</p>
-          <div class="flex items-center gap-2">
-            <app-button variant="secondary" (click)="clearSelection()">Clear</app-button>
-            <app-button variant="secondary" [loading]="bulkRejecting()" (click)="bulkReject()">
-              <app-icon name="x" [size]="3.5" />
-              Reject selected
-            </app-button>
-            <app-button [loading]="bulkApproving()" (click)="bulkApprove()">
-              <app-icon name="check" [size]="3.5" />
-              Approve selected
-            </app-button>
-          </div>
+    @if (!loading() && requests().length > 0) {
+      <app-table-toolbar
+        searchPlaceholder="Search by employee or leave type…"
+        [searchValue]="search()"
+        (searchValueChange)="setSearch($event)"
+        [resultCount]="filteredRequests().length"
+      >
+        <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+          @for (option of statusFilterOptions; track option.value) {
+            <button
+              type="button"
+              (click)="setStatusFilter(option.value)"
+              [class]="
+                statusFilter() === option.value
+                  ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                  : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+              "
+            >
+              {{ option.label }}
+            </button>
+          }
         </div>
-      }
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th class="w-10">
-              @if (pendingRequests().length > 0) {
-                <input
-                  type="checkbox"
-                  [checked]="allPendingSelected()"
-                  (change)="toggleSelectAllPending()"
-                  class="rounded border-border-strong text-primary"
-                  aria-label="Select all pending"
-                />
-              }
-            </th>
-            <th>Employee</th>
-            <th>Type</th>
-            <th>Dates</th>
-            <th>Reason</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (request of pagedRequests(); track request.id) {
+      </app-table-toolbar>
+    }
+
+    <app-card>
+      @if (loading()) {
+        <app-skeleton [rows]="4" />
+      } @else if (requests().length === 0) {
+        <app-empty-state icon="calendar" title="No leave requests yet" description="Requests submitted from My Workspace will show up here." />
+      } @else if (filteredRequests().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
+      } @else {
+        @if (selectedCount() > 0) {
+          <div class="flex items-center justify-between border-b border-border bg-primary-bg px-5 py-2.5">
+            <p class="text-sm font-medium text-fg">{{ selectedCount() }} selected</p>
+            <div class="flex items-center gap-2">
+              <app-button variant="secondary" (click)="clearSelection()">Clear</app-button>
+              <app-button variant="secondary" [loading]="bulkRejecting()" (click)="bulkReject()">
+                <app-icon name="x" [size]="3.5" />
+                Reject selected
+              </app-button>
+              <app-button [loading]="bulkApproving()" (click)="bulkApprove()">
+                <app-icon name="check" [size]="3.5" />
+                Approve selected
+              </app-button>
+            </div>
+          </div>
+        }
+        <table class="app-table">
+          <thead>
             <tr>
-              <td>
-                @if (request.status === 'Pending') {
+              <th class="w-10">
+                @if (pendingRequests().length > 0) {
                   <input
                     type="checkbox"
-                    [checked]="isSelected(request)"
-                    (change)="toggleSelected(request)"
+                    [checked]="allPendingSelected()"
+                    (change)="toggleSelectAllPending()"
                     class="rounded border-border-strong text-primary"
-                    [attr.aria-label]="'Select ' + request.employeeName + '\'s request'"
+                    aria-label="Select all pending"
                   />
                 }
-              </td>
-              <td class="font-medium text-fg">{{ request.employeeName }}</td>
-              <td class="text-fg-muted">{{ request.leaveType }}</td>
-              <td class="text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
-              <td class="max-w-xs truncate text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
-              <td>
-                <app-badge [tone]="statusTone(request.status)">{{ request.status }}</app-badge>
-              </td>
-              <td class="text-right">
-                @if (request.status === 'Pending') {
-                  <div class="flex justify-end gap-2">
-                    <app-button variant="secondary" [loading]="actingId() === request.id" (click)="reject(request)">
-                      <app-icon name="x" [size]="3.5" />
-                      Reject
-                    </app-button>
-                    <app-button [loading]="actingId() === request.id" (click)="approve(request)">
-                      <app-icon name="check" [size]="3.5" />
-                      Approve
-                    </app-button>
-                  </div>
-                }
-              </td>
+              </th>
+              <th>Employee</th>
+              <th>Type</th>
+              <th>Dates</th>
+              <th>Days</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table>
-      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="requests().length" (pageChange)="page.set($event)" />
-    }
-  </app-card>
+          </thead>
+          <tbody>
+            @for (request of pagedRequests(); track request.id) {
+              <tr>
+                <td>
+                  @if (request.status === 'Pending') {
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(request)"
+                      (change)="toggleSelected(request)"
+                      class="rounded border-border-strong text-primary"
+                      [attr.aria-label]="'Select ' + request.employeeName + '\'s request'"
+                    />
+                  }
+                </td>
+                <td class="font-medium text-fg">{{ request.employeeName }}</td>
+                <td class="text-fg-muted">{{ request.leaveType }}</td>
+                <td class="text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
+                <td class="text-fg-muted">{{ leaveDaysCount(request) }}</td>
+                <td class="max-w-xs truncate text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
+                <td>
+                  <app-badge [tone]="statusTone(request.status)">{{ request.status }}</app-badge>
+                </td>
+                <td class="text-right">
+                  @if (request.status === 'Pending') {
+                    <div class="flex justify-end gap-2">
+                      <app-button variant="secondary" [loading]="actingId() === request.id" (click)="reject(request)">
+                        <app-icon name="x" [size]="3.5" />
+                        Reject
+                      </app-button>
+                      <app-button [loading]="actingId() === request.id" (click)="approve(request)">
+                        <app-icon name="check" [size]="3.5" />
+                        Approve
+                      </app-button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredRequests().length" (pageChange)="page.set($event)" />
+      }
+    </app-card>
   }
 </div>

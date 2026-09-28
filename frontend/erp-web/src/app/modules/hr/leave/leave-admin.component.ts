@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -8,10 +9,12 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
 
-type LeaveFilter = 'pending' | 'all';
+export type LeaveStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
 type ViewMode = 'list' | 'calendar';
 const PAGE_SIZE = 20;
 
@@ -22,11 +25,25 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Cancelled: 'neutral',
 };
 
+const STATUS_FILTER_OPTIONS: { value: LeaveStatusFilter; label: string }[] = [
+  { value: 'Pending', label: 'Pending' },
+  { value: 'all', label: 'All' },
+  { value: 'Approved', label: 'Approved' },
+  { value: 'Rejected', label: 'Rejected' },
+  { value: 'Cancelled', label: 'Cancelled' },
+];
+
 interface CalendarDay {
   date: Date;
   inMonth: boolean;
   isToday: boolean;
   entries: LeaveRequestAdmin[];
+}
+
+interface LeaveTypeBar {
+  label: string;
+  value: number;
+  pct: number;
 }
 
 function toDateOnly(date: Date): Date {
@@ -46,14 +63,20 @@ function parseDateOnly(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
+function leaveDaysCount(request: LeaveRequestAdmin): number {
+  const start = parseDateOnly(request.startDate);
+  const end = parseDateOnly(request.endDate);
+  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+}
+
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 @Component({
   selector: 'app-leave-admin',
   standalone: true,
   imports: [
-    RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent,
-    PaginationComponent, SkeletonComponent,
+    FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leave-admin.component.html',
 })
@@ -61,20 +84,36 @@ export class LeaveAdminComponent implements OnInit {
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly toast = inject(ToastService);
 
+  readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+
+  // Fetched once, filtered client-side from here on — the list, the bulk
+  // actions, the calendar, and the stat cards/type breakdown all read off the
+  // same array, so an approve/reject only ever needs one refetch to keep
+  // every view in sync (previously the calendar kept its own separate fetch
+  // and had to be manually invalidated after every action).
   requests = signal<LeaveRequestAdmin[]>([]);
   loading = signal(true);
-  filter = signal<LeaveFilter>('pending');
   actingId = signal<string | null>(null);
+
+  statusFilter = signal<LeaveStatusFilter>('Pending');
+  search = signal('');
+
+  filteredRequests = computed(() => {
+    const status = this.statusFilter();
+    const term = this.search().trim().toLowerCase();
+    return this.requests()
+      .filter((r) => status === 'all' || r.status === status)
+      .filter((r) => !term || r.employeeName.toLowerCase().includes(term) || r.leaveType.toLowerCase().includes(term));
+  });
 
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedRequests = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
-    return this.requests().slice(start, start + this.pageSize);
+    return this.filteredRequests().slice(start, start + this.pageSize);
   });
 
   pendingCount = computed(() => this.requests().filter((r) => r.status === 'Pending').length);
-
   pendingRequests = computed(() => this.requests().filter((r) => r.status === 'Pending'));
 
   selectedIds = signal<ReadonlySet<string>>(new Set());
@@ -86,16 +125,46 @@ export class LeaveAdminComponent implements OnInit {
   bulkApproving = signal(false);
   bulkRejecting = signal(false);
 
-  // Independent of the list view's pending/all filter — the calendar always shows
-  // the full picture (it needs Approved leave regardless of what the list is
-  // currently filtered to), fetched once, lazily, the first time Calendar is opened.
   viewMode = signal<ViewMode>('list');
   readonly weekdayLabels = WEEKDAY_LABELS;
-  calendarRequests = signal<LeaveRequestAdmin[] | null>(null);
-  calendarLoading = signal(false);
   currentMonth = signal(toDateOnly(new Date()));
 
   monthLabel = computed(() => this.currentMonth().toLocaleString('default', { month: 'long', year: 'numeric' }));
+
+  // The stat cards and type breakdown below track whatever month the
+  // prev/next controls are pointed at (defaulting to the current month) —
+  // reuses the same month navigation the calendar already has instead of a
+  // second, separate month picker.
+  approvedRequestsInMonth = computed(() => {
+    const month = this.currentMonth();
+    const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
+    const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    return this.requests().filter(
+      (r) => r.status === 'Approved' && parseDateOnly(r.startDate) <= monthEnd && parseDateOnly(r.endDate) >= monthStart,
+    );
+  });
+
+  leaveDaysThisMonth = computed(() => this.approvedRequestsInMonth().reduce((sum, r) => sum + leaveDaysCount(r), 0));
+
+  onLeaveTodayCount = computed(() => {
+    const today = toDateOnly(new Date());
+    return new Set(
+      this.requests()
+        .filter((r) => r.status === 'Approved' && parseDateOnly(r.startDate) <= today && parseDateOnly(r.endDate) >= today)
+        .map((r) => r.employeeId),
+    ).size;
+  });
+
+  leaveTypeBars = computed<LeaveTypeBar[]>(() => {
+    const byType = new Map<string, number>();
+    for (const r of this.approvedRequestsInMonth()) {
+      byType.set(r.leaveType, (byType.get(r.leaveType) ?? 0) + leaveDaysCount(r));
+    }
+    const max = Math.max(1, ...byType.values());
+    return Array.from(byType.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, value]) => ({ label, value, pct: Math.round((value / max) * 100) }));
+  });
 
   calendarWeeks = computed<CalendarDay[][]>(() => {
     const month = this.currentMonth();
@@ -107,7 +176,7 @@ export class LeaveAdminComponent implements OnInit {
     // Only Approved/Pending leave shows on the calendar — Rejected/Cancelled
     // requests never actually took anyone out of the office, so they'd just be
     // noise here (the list view above is still where those are visible).
-    const relevant = (this.calendarRequests() ?? []).filter((r) => r.status === 'Approved' || r.status === 'Pending');
+    const relevant = this.requests().filter((r) => r.status === 'Approved' || r.status === 'Pending');
 
     const days: CalendarDay[] = [];
     for (let i = 0; i < 42; i++) {
@@ -126,16 +195,8 @@ export class LeaveAdminComponent implements OnInit {
     await this.refresh();
   }
 
-  async setViewMode(mode: ViewMode): Promise<void> {
+  setViewMode(mode: ViewMode): void {
     this.viewMode.set(mode);
-    if (mode === 'calendar' && this.calendarRequests() === null) {
-      this.calendarLoading.set(true);
-      try {
-        this.calendarRequests.set(await this.leaveAdminService.getAll());
-      } finally {
-        this.calendarLoading.set(false);
-      }
-    }
   }
 
   changeMonth(delta: number): void {
@@ -147,17 +208,20 @@ export class LeaveAdminComponent implements OnInit {
     this.currentMonth.set(toDateOnly(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   }
 
-  async setFilter(filter: LeaveFilter): Promise<void> {
-    this.filter.set(filter);
-    await this.refresh();
+  setStatusFilter(status: LeaveStatusFilter): void {
+    this.statusFilter.set(status);
+    this.page.set(1);
+  }
+
+  setSearch(term: string): void {
+    this.search.set(term);
+    this.page.set(1);
   }
 
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      this.requests.set(
-        this.filter() === 'pending' ? await this.leaveAdminService.getPending() : await this.leaveAdminService.getAll()
-      );
+      this.requests.set(await this.leaveAdminService.getAll());
     } finally {
       this.loading.set(false);
     }
@@ -192,7 +256,6 @@ export class LeaveAdminComponent implements OnInit {
       const failed = results.filter((r) => r.status === 'rejected').length;
       if (failed === 0) this.toast.success(`Approved ${ids.length} leave request${ids.length === 1 ? '' : 's'}.`);
       else this.toast.error(`Approved ${ids.length - failed} of ${ids.length} — ${failed} failed.`);
-      this.calendarRequests.set(null);
       await this.refresh();
     } finally {
       this.bulkApproving.set(false);
@@ -209,7 +272,6 @@ export class LeaveAdminComponent implements OnInit {
       const failed = results.filter((r) => r.status === 'rejected').length;
       if (failed === 0) this.toast.info(`Rejected ${ids.length} leave request${ids.length === 1 ? '' : 's'}.`);
       else this.toast.error(`Rejected ${ids.length - failed} of ${ids.length} — ${failed} failed.`);
-      this.calendarRequests.set(null);
       await this.refresh();
     } finally {
       this.bulkRejecting.set(false);
@@ -221,7 +283,6 @@ export class LeaveAdminComponent implements OnInit {
     try {
       await this.leaveAdminService.approve(request.id);
       this.toast.success(`Approved ${request.employeeName}'s ${request.leaveType.toLowerCase()} leave.`);
-      this.calendarRequests.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not approve this request.');
@@ -235,7 +296,6 @@ export class LeaveAdminComponent implements OnInit {
     try {
       await this.leaveAdminService.reject(request.id);
       this.toast.info(`Rejected ${request.employeeName}'s ${request.leaveType.toLowerCase()} leave.`);
-      this.calendarRequests.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not reject this request.');
@@ -246,6 +306,10 @@ export class LeaveAdminComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  leaveDaysCount(request: LeaveRequestAdmin): number {
+    return leaveDaysCount(request);
   }
 
   isSelected(request: LeaveRequestAdmin): boolean {
