@@ -8,6 +8,16 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Tighter corner radii than Tailwind's default scale — rounded-2xl/xl/lg/md
+     read as too bubbly for a dense enterprise app. Overriding the scale here
+     rescales every existing rounded-* utility across the app in one place,
+     rather than editing each component. rounded-sm/full are left alone. */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
 }
 
 :root {

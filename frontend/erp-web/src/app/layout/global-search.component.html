@@ -1,31 +1,57 @@
-<div class="relative w-80">
-  <div class="relative">
-    <app-icon name="search" [size]="3.5" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-    <input
-      type="text"
-      [(ngModel)]="query"
-      (ngModelChange)="onQueryChange()"
-      (focus)="query.trim().length >= 2 && open.set(true)"
-      placeholder="Search employees, leads, contacts…"
-      class="w-full rounded-full border border-border/70 bg-bg py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-    />
-  </div>
+<button
+  type="button"
+  (click)="openPalette()"
+  class="flex w-full items-center gap-2.5 rounded-lg border border-border/70 bg-bg px-3 py-2 text-left text-sm text-fg-subtle transition-colors duration-150 hover:border-border-strong hover:bg-surface-hover"
+>
+  <app-icon name="search" [size]="3.5" class="shrink-0" />
+  <span class="flex-1 truncate">Search employees, leads, contacts…</span>
+  <span class="hidden shrink-0 items-center gap-0.5 rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-fg-subtle sm:flex">
+    <span>Ctrl</span><span>K</span>
+  </span>
+</button>
 
-  @if (open()) {
-    <div class="fixed inset-0 z-40" (click)="close()"></div>
+@if (open()) {
+  <div class="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-4 pt-[12vh] backdrop-blur-sm" (click)="close()">
+    <div
+      class="w-full max-w-xl animate-fade-in-up overflow-hidden rounded-xl border border-border bg-surface-raised shadow-[var(--shadow-raised)]"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center gap-3 border-b border-border px-4 py-3.5">
+        <app-icon name="search" [size]="4" class="shrink-0 text-fg-subtle" />
+        <input
+          #searchInput
+          type="text"
+          [(ngModel)]="query"
+          (ngModelChange)="onQueryChange()"
+          (keydown)="onInputKeydown($event)"
+          placeholder="Search employees, leads, contacts…"
+          class="flex-1 bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none"
+        />
+        <button
+          type="button"
+          (click)="close()"
+          class="flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-hover hover:text-fg"
+          aria-label="Close"
+        >
+          <app-icon name="x" [size]="3.5" />
+        </button>
+      </div>
 
-    <div class="absolute left-0 z-50 mt-2 w-96 animate-fade-in-up rounded-2xl border border-border bg-surface-raised py-1.5 shadow-[var(--shadow-raised)]">
-      @if (loading()) {
-        <p class="px-4 py-6 text-center text-sm text-fg-muted">Searching…</p>
-      } @else if (results().length === 0) {
-        <p class="px-4 py-6 text-center text-sm text-fg-muted">No matches yet — keep typing.</p>
-      } @else {
-        <div class="max-h-96 overflow-y-auto">
-          @for (result of results(); track result.type + result.id) {
+      <div class="max-h-96 overflow-y-auto">
+        @if (loading()) {
+          <p class="px-4 py-8 text-center text-sm text-fg-muted">Searching…</p>
+        } @else if (query.trim().length < minQueryLength) {
+          <p class="px-4 py-8 text-center text-sm text-fg-muted">Type at least 2 characters to search employees, leads, contacts, and opportunities.</p>
+        } @else if (results().length === 0) {
+          <p class="px-4 py-8 text-center text-sm text-fg-muted">No matches for "{{ query }}".</p>
+        } @else {
+          @for (result of results(); track result.type + result.id; let i = $index) {
             <button
               type="button"
               (click)="select(result)"
-              class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-hover"
+              (mouseenter)="activeIndex.set(i)"
+              class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
+              [class.bg-surface-hover]="activeIndex() === i"
             >
               <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                 <app-icon [name]="iconFor(result.type)" [size]="4" />
@@ -36,8 +62,14 @@
               </span>
             </button>
           }
-        </div>
-      }
+        }
+      </div>
+
+      <div class="flex items-center gap-4 border-t border-border bg-surface-hover/50 px-4 py-2 text-[11px] text-fg-subtle">
+        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↑↓</kbd> navigate</span>
+        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↵</kbd> select</span>
+        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">Esc</kbd> close</span>
+      </div>
     </div>
-  }
-</div>
+  </div>
+}
