@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -10,9 +10,15 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../payroll/tax-slabs/tax-slab.service';
-import { EmployeeTaxDeclaration, EssService, PriorEmployerIncome, TaxRegime } from './ess.service';
+import { EmployeeTaxDeclaration, EssService, PayrollItemPeriod, PriorEmployerIncome, SalaryStructure, TaxAnnualBreakup, TaxRegime } from './ess.service';
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Submitted: 'warning',
@@ -45,7 +51,10 @@ function emptyEntryForm() {
 @Component({
   selector: 'app-my-tax-declaration',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+  ],
   templateUrl: './my-tax-declaration.component.html',
 })
 export class MyTaxDeclarationComponent implements OnInit {
@@ -58,6 +67,16 @@ export class MyTaxDeclarationComponent implements OnInit {
   profile = signal<Employee | null>(null);
   declarationAvailable = signal(true);
   declaration = signal<EmployeeTaxDeclaration | null>(null);
+
+  payrollSummaryAvailable = signal(true);
+  salaryStructure = signal<SalaryStructure | null>(null);
+  earnings = signal<PayrollItemPeriod[]>([]);
+  taxComputation = signal<TaxAnnualBreakup | null>(null);
+
+  annualCtc = computed(() => (this.salaryStructure()?.gross ?? 0) * 12);
+  ytdGross = computed(() => this.earnings().reduce((sum, e) => sum + e.grossPay, 0));
+  ytdTaxDeducted = computed(() => this.earnings().reduce((sum, e) => sum + e.taxDeducted, 0));
+  monthlyEarnings = computed(() => [...this.earnings()].sort((a, b) => a.payPeriodYear - b.payPeriodYear || a.payPeriodMonth - b.payPeriodMonth));
 
   submitting = signal(false);
   formError = signal('');
@@ -107,9 +126,31 @@ export class MyTaxDeclarationComponent implements OnInit {
       } catch {
         this.entriesAvailable.set(false);
       }
+
+      try {
+        const [salaryStructure, earnings] = await Promise.all([
+          this.ess.getMySalaryStructure(),
+          this.ess.getMyEarnings(this.financialYearStartYear),
+        ]);
+        this.salaryStructure.set(salaryStructure);
+        this.earnings.set(earnings);
+      } catch {
+        this.payrollSummaryAvailable.set(false);
+      }
+
+      try {
+        this.taxComputation.set(await this.ess.getMyTaxComputation(this.financialYearStartYear));
+      } catch {
+        // Tax computation shares the Tax module gate with the declaration above —
+        // if that already failed, this would too, so this just stays null.
+      }
     }
 
     this.loading.set(false);
+  }
+
+  monthName(month: number): string {
+    return MONTH_NAMES[month - 1] ?? String(month);
   }
 
   private extractErrorMessage(err: unknown): string | null {

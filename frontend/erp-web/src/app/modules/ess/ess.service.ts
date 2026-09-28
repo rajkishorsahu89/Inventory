@@ -184,6 +184,43 @@ export interface EmployeeTaxDeclaration {
   rejectionReason: string | null;
 }
 
+export interface SalaryStructure {
+  id: string;
+  employeeId: string;
+  basic: number;
+  hra: number;
+  specialAllowance: number;
+  gross: number;
+  effectiveFrom: string;
+}
+
+export interface PayrollItemPeriod {
+  payPeriodMonth: number;
+  payPeriodYear: number;
+  basic: number;
+  hra: number;
+  specialAllowance: number;
+  grossPay: number;
+  bonusAmount: number;
+  pfEmployeeContribution: number;
+  esiEmployeeDeduction: number;
+  taxDeducted: number;
+}
+
+export interface TaxAnnualBreakup {
+  grossSalary: number;
+  standardDeduction: number;
+  hraExemption: number;
+  section80CAmount: number;
+  section80DAmount: number;
+  taxableIncome: number;
+  totalTaxLiability: number;
+  regime: TaxRegime;
+  priorEmployerIncome: number;
+  priorEmployerTaxDeducted: number;
+  surcharge: number;
+}
+
 export interface PriorEmployerIncome {
   id: string;
   employeeId: string;
@@ -403,6 +440,20 @@ export class EssService {
 
   deleteClaimReceipt(claimId: string, receiptId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/reimbursement-claims/${claimId}/receipts/${receiptId}`));
+  }
+
+  getMySalaryStructure(): Promise<SalaryStructure | null> {
+    return firstValueFrom(this.http.get<SalaryStructure | null>(`${this.baseUrl}/salary-structure`));
+  }
+
+  getMyEarnings(financialYearStartYear: number): Promise<PayrollItemPeriod[]> {
+    return firstValueFrom(this.http.get<PayrollItemPeriod[]>(`${this.baseUrl}/earnings`, { params: { financialYearStartYear } }));
+  }
+
+  getMyTaxComputation(financialYearStartYear: number): Promise<TaxAnnualBreakup | null> {
+    return firstValueFrom(
+      this.http.get<TaxAnnualBreakup | null>(`${this.baseUrl}/tax-computation`, { params: { financialYearStartYear } }),
+    );
   }
 
   getMyTaxDeclaration(financialYearStartYear: number): Promise<EmployeeTaxDeclaration | null> {

@@ -38,6 +38,9 @@ using ERP.Modules.HR.Domain.EmployeeCases;
 using ERP.Modules.Payroll.Application.Loans;
 using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
+using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollItemsForFinancialYear;
+using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
+using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Reimbursements;
 using ERP.Modules.Payroll.Application.Reimbursements.DeleteReceipt;
@@ -54,6 +57,7 @@ using ERP.Modules.Tax.Application.PriorEmployerIncomes;
 using ERP.Modules.Tax.Application.PriorEmployerIncomes.AmendPriorEmployerIncome;
 using ERP.Modules.Tax.Application.PriorEmployerIncomes.GetPriorEmployerIncomesForEmployee;
 using ERP.Modules.Tax.Application.PriorEmployerIncomes.SubmitPriorEmployerIncome;
+using ERP.Modules.Tax.Application.TaxCalculation;
 using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
@@ -77,11 +81,13 @@ public class EssController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly PayslipPdfBuilder _payslipPdfBuilder;
+    private readonly ITaxCalculationService _taxCalculationService;
 
-    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder)
+    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, ITaxCalculationService taxCalculationService)
     {
         _mediator = mediator;
         _payslipPdfBuilder = payslipPdfBuilder;
+        _taxCalculationService = taxCalculationService;
     }
 
     private async Task<EmployeeDto> ResolveMe(CancellationToken cancellationToken)
@@ -213,6 +219,32 @@ public class EssController : ControllerBase
         var me = await ResolveMe(cancellationToken);
         var pdf = await _payslipPdfBuilder.Build(me.Id, payrollRunId, cancellationToken);
         return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Payslip-{payrollRunId}.pdf");
+    }
+
+    // The employee's current fixed pay structure — same Payroll-module layering
+    // as payslips above.
+    [HttpGet("salary-structure")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<SalaryStructureDto?>> GetMySalaryStructure(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetSalaryStructureQuery(me.Id), cancellationToken));
+    }
+
+    // Month-by-month earnings and tax deducted for a financial year — the same
+    // Completed-PayrollItem history Form16PdfBuilder sums for its annual breakup,
+    // exposed here so an employee can see their own earnings-and-tax trend rather
+    // than opening one payslip at a time.
+    [HttpGet("earnings")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<ActionResult<IReadOnlyList<PayrollItemPeriodDto>>> GetMyEarnings(
+        [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+        return Ok(await _mediator.Send(new GetPayrollItemsForFinancialYearQuery(me.Id, fy), cancellationToken));
     }
 
     // Loan data belongs to the Payroll module — same [RequireModule("PAYROLL")]
@@ -386,6 +418,32 @@ public class EssController : ControllerBase
             body.TuitionFeesAmount, body.OtherSection80CAmount,
             body.Section80DSelfAndFamily, body.Section80DParents, body.Regime);
         return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    // The same annual exemption/deduction breakup Form16PdfBuilder computes (see
+    // that class for the identical sum-then-call-the-tax-engine shape) — surfaced
+    // here as its own read so "IT computation" can render as a page section
+    // through the year, not just appear once Form 16 is generated at year-end.
+    // Null (not 404) when the employee has no Completed payroll items yet for the
+    // year — there's nothing to compute, not an error.
+    [HttpGet("tax-computation")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<TaxAnnualBreakupResult?>> GetMyTaxComputation(
+        [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var items = await _mediator.Send(new GetPayrollItemsForFinancialYearQuery(me.Id, fy), cancellationToken);
+        if (items.Count == 0)
+            return Ok(null);
+
+        var annualBasic = items.Sum(i => i.Basic);
+        var annualHra = items.Sum(i => i.Hra);
+        var annualGross = items.Sum(i => i.GrossPay);
+
+        return Ok(await _taxCalculationService.GetAnnualBreakup(me.Id, fy, annualGross, annualBasic, annualHra, cancellationToken));
     }
 
     // Prior-employer income/TDS for a mid-year joiner — same module-crossing
