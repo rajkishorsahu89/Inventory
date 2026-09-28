@@ -26,6 +26,8 @@ export interface Employee {
   confirmedAt: string | null;
   shiftId: string | null;
   shiftName: string | null;
+  shiftStartTime: string | null;
+  shiftEndTime: string | null;
   dateOfBirth: string | null;
   gender: string | null;
   maritalStatus: string | null;

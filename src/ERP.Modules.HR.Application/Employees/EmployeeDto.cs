@@ -20,6 +20,8 @@ public record EmployeeDto(
     DateTimeOffset? ConfirmedAt,
     Guid? ShiftId,
     string? ShiftName,
+    TimeOnly? ShiftStartTime,
+    TimeOnly? ShiftEndTime,
     DateOnly? DateOfBirth,
     string? Gender,
     string? MaritalStatus,

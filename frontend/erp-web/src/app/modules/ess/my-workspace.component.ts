@@ -268,6 +268,37 @@ export class MyWorkspaceComponent implements OnInit {
     ),
   );
 
+  private timeStringToMinutes(time: string): number {
+    const [h, m] = time.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  // null (shown as "—") when the employee has no shift assigned — there's no
+  // standard-hours figure to measure overtime against, and a fabricated
+  // default (e.g. "assume 8h") would misreport it rather than admit it's
+  // unknown.
+  overtimeMinutesThisView = computed<number | null>(() => {
+    const profile = this.profile();
+    if (!profile?.shiftStartTime || !profile?.shiftEndTime) return null;
+
+    const standardMinutes = this.timeStringToMinutes(profile.shiftEndTime) - this.timeStringToMinutes(profile.shiftStartTime);
+    if (standardMinutes <= 0) return null;
+
+    return this.attendanceListForMonth()
+      .filter((r) => r.checkOutAt)
+      .reduce((sum, r) => {
+        const workedMinutes = Math.round((new Date(r.checkOutAt!).getTime() - new Date(r.checkInAt).getTime()) / 60_000);
+        return sum + Math.max(0, workedMinutes - standardMinutes);
+      }, 0);
+  });
+
+  overtimeLabel = computed(() => {
+    const minutes = this.overtimeMinutesThisView();
+    if (minutes === null) return '—';
+    if (minutes < 60) return `${minutes}m`;
+    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  });
+
   downloadAttendanceReport(): void {
     const rows = this.attendanceListForMonth().map((r) => ({
       Date: r.date,

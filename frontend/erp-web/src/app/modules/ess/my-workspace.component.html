@@ -92,7 +92,15 @@
         }
       </div>
 
-      <div class="grid grid-cols-2 gap-3 border-t border-border p-5 pb-0">
+      <div class="grid grid-cols-2 gap-3 border-t border-border p-5 pb-0 sm:grid-cols-4">
+        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+          <p class="text-xs text-fg-muted">Total attendance</p>
+          <p class="mt-0.5 text-lg font-semibold text-fg">{{ presentDaysThisView() }}</p>
+        </div>
+        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+          <p class="text-xs text-fg-muted">Overtime</p>
+          <p class="mt-0.5 text-lg font-semibold text-fg">{{ overtimeLabel() }}</p>
+        </div>
         <div class="rounded-xl bg-surface-hover px-3.5 py-3">
           <p class="text-xs text-fg-muted">Avg clock-in</p>
           <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockIn() }}</p>
@@ -104,8 +112,7 @@
       </div>
 
       <div class="p-5">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <p class="text-sm text-fg-muted">{{ presentDaysThisView() }} day{{ presentDaysThisView() === 1 ? '' : 's' }} present</p>
+        <div class="mb-3 flex flex-wrap items-center justify-end gap-3">
           <div class="flex flex-wrap items-center gap-3">
             <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
               <button
