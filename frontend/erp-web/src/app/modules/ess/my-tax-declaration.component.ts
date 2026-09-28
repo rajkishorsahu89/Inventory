@@ -7,6 +7,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -53,7 +54,7 @@ function emptyEntryForm() {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './my-tax-declaration.component.html',
 })

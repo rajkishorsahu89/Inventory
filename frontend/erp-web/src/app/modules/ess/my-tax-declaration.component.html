@@ -319,43 +319,19 @@
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
               <h2 class="text-sm font-semibold text-fg">Income from previous employer(s) this year</h2>
-              @if (!showEntryForm()) {
-                <app-button (click)="startAddEntry()">Add entry</app-button>
-              }
+              <app-button (click)="startAddEntry()">
+                <app-icon name="plus" [size]="4" />
+                Add entry
+              </app-button>
             </div>
 
-            @if (!showEntryForm()) {
-              <p class="mb-4 text-sm text-fg-muted">
-                If you joined mid-year, add the income and tax already deducted by your previous employer(s) so your
-                tax here is computed on your combined income — not just what you've earned since joining.
-              </p>
-            }
-
-            @if (showEntryForm()) {
-              <form (ngSubmit)="submitEntryForm()" class="mb-4 space-y-4">
-                <app-input label="Prior employer name" [(ngModel)]="entryForm.employerName" name="employerName" />
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <app-input label="Income earned" type="number" [(ngModel)]="entryForm.incomeEarned" name="incomeEarned" />
-                  <app-input label="Tax deducted" type="number" [(ngModel)]="entryForm.taxDeducted" name="taxDeducted" />
-                </div>
-
-                @if (entryFormError()) {
-                  <p class="text-sm text-danger">{{ entryFormError() }}</p>
-                }
-
-                <div class="flex gap-2">
-                  <app-button type="submit" [loading]="submittingEntry()">
-                    {{ amendingEntryId() ? 'Resubmit' : 'Submit' }}
-                  </app-button>
-                  <app-button type="button" variant="secondary" (click)="showEntryForm.set(false)">Cancel</app-button>
-                </div>
-              </form>
-            }
+            <p class="mb-4 text-sm text-fg-muted">
+              If you joined mid-year, add the income and tax already deducted by your previous employer(s) so your
+              tax here is computed on your combined income — not just what you've earned since joining.
+            </p>
 
             @if (entries().length === 0) {
-              @if (!showEntryForm()) {
-                <app-empty-state icon="shield-check" title="No entries yet" description="Add one above if you had a prior employer this financial year." />
-              }
+              <app-empty-state icon="shield-check" title="No entries yet" description="Add one above if you had a prior employer this financial year." />
             } @else {
               <div class="space-y-3">
                 @for (entry of entries(); track entry.id) {
@@ -385,3 +361,38 @@
     }
   }
 </div>
+
+@if (showEntryForm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="showEntryForm.set(false)">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="shield-check" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-sm font-semibold text-fg">{{ amendingEntryId() ? 'Amend entry' : 'Add prior employer income' }}</h2>
+          <p class="text-xs text-fg-muted">{{ financialYearLabel }}</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitEntryForm()" class="space-y-4 p-6">
+        <app-input label="Prior employer name" [(ngModel)]="entryForm.employerName" name="employerName" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-input label="Income earned" type="number" [(ngModel)]="entryForm.incomeEarned" name="incomeEarned" />
+          <app-input label="Tax deducted" type="number" [(ngModel)]="entryForm.taxDeducted" name="taxDeducted" />
+        </div>
+
+        @if (entryFormError()) {
+          <p class="text-sm text-danger">{{ entryFormError() }}</p>
+        }
+      </form>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="showEntryForm.set(false)">Cancel</app-button>
+        <app-button [loading]="submittingEntry()" (click)="submitEntryForm()">
+          {{ amendingEntryId() ? 'Resubmit' : 'Submit' }}
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
