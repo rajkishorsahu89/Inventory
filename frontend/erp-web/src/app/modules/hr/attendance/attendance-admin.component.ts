@@ -25,6 +25,7 @@ import {
 
 export type AttendanceView = 'daily' | 'monthly' | 'leave';
 export type LeaveStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+export type MonthlyRateFilter = 'all' | 'below75' | 'below90';
 
 export interface WeekDayInfo {
   iso: string;
@@ -65,6 +66,12 @@ const LEAVE_STATUS_TONES: Record<string, BadgeTone> = {
   Rejected: 'danger',
   Cancelled: 'neutral',
 };
+
+const MONTHLY_RATE_FILTER_OPTIONS: { value: MonthlyRateFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'below90', label: 'Below 90%' },
+  { value: 'below75', label: 'Below 75%' },
+];
 
 // Formats using LOCAL calendar components, not `toISOString().slice(0, 10)` —
 // that converts through UTC first, which silently shifts the date back a day
@@ -129,6 +136,7 @@ export class AttendanceAdminComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
 
   readonly leaveStatusFilterOptions = LEAVE_STATUS_FILTER_OPTIONS;
+  readonly monthlyRateFilterOptions = MONTHLY_RATE_FILTER_OPTIONS;
 
   view = signal<AttendanceView>('daily');
 
@@ -324,11 +332,25 @@ export class AttendanceAdminComponent implements OnInit {
   monthlySummary = signal<AttendanceSummary | null>(null);
   monthlyRows = signal<MonthlyEmployeeRow[]>([]);
   monthlyPage = signal(1);
+  monthlySearch = signal('');
+  monthlyRateFilter = signal<MonthlyRateFilter>('all');
   private activeEmployees = signal<Employee[]>([]);
+
+  filteredMonthlyRows = computed(() => {
+    const term = this.monthlySearch().trim().toLowerCase();
+    const rateFilter = this.monthlyRateFilter();
+    return this.monthlyRows()
+      .filter((r) => !term || r.employeeName.toLowerCase().includes(term))
+      .filter((r) => {
+        if (rateFilter === 'below75') return r.attendanceRate < 75;
+        if (rateFilter === 'below90') return r.attendanceRate < 90;
+        return true;
+      });
+  });
 
   pagedMonthlyRows = computed(() => {
     const start = (this.monthlyPage() - 1) * this.pageSize;
-    return this.monthlyRows().slice(start, start + this.pageSize);
+    return this.filteredMonthlyRows().slice(start, start + this.pageSize);
   });
 
   monthlyLabel = computed(() =>
@@ -420,10 +442,20 @@ export class AttendanceAdminComponent implements OnInit {
     await this.loadMonthly();
   }
 
+  setMonthlySearch(term: string): void {
+    this.monthlySearch.set(term);
+    this.monthlyPage.set(1);
+  }
+
+  setMonthlyRateFilter(filter: MonthlyRateFilter): void {
+    this.monthlyRateFilter.set(filter);
+    this.monthlyPage.set(1);
+  }
+
   exportMonthlyCsv(): void {
     exportToCsv(
       `attendance-monthly-${this.monthlyYear()}-${String(this.monthlyMonth()).padStart(2, '0')}.csv`,
-      this.monthlyRows().map((r) => ({
+      this.filteredMonthlyRows().map((r) => ({
         Employee: r.employeeName,
         'Present days': r.presentDays,
         'Late days': r.lateDays,

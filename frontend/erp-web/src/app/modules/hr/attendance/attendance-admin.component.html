@@ -16,7 +16,7 @@
         Add manual entry
       </app-button>
     } @else if (view() === 'monthly') {
-      <app-button variant="secondary" (click)="exportMonthlyCsv()" [disabled]="monthlyRows().length === 0">
+      <app-button variant="secondary" (click)="exportMonthlyCsv()" [disabled]="filteredMonthlyRows().length === 0">
         <app-icon name="download" [size]="3.5" />
         Export CSV
       </app-button>
@@ -287,11 +287,38 @@
       }
     </div>
 
+    @if (!monthlyLoading() && monthlyRows().length > 0) {
+      <app-table-toolbar
+        searchPlaceholder="Search by employee…"
+        [searchValue]="monthlySearch()"
+        (searchValueChange)="setMonthlySearch($event)"
+        [resultCount]="filteredMonthlyRows().length"
+      >
+        <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+          @for (option of monthlyRateFilterOptions; track option.value) {
+            <button
+              type="button"
+              (click)="setMonthlyRateFilter(option.value)"
+              [class]="
+                monthlyRateFilter() === option.value
+                  ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                  : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+              "
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </app-table-toolbar>
+    }
+
     <app-card>
       @if (monthlyLoading()) {
         <app-skeleton [rows]="4" />
       } @else if (monthlyRows().length === 0) {
         <app-empty-state icon="clock" title="No data for this month" description="No active employees, or the month hasn't started yet." />
+      } @else if (filteredMonthlyRows().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
       } @else {
         <table class="app-table">
           <thead>
@@ -326,7 +353,7 @@
             }
           </tbody>
         </table>
-        <app-pagination [page]="monthlyPage()" [pageSize]="pageSize" [total]="monthlyRows().length" (pageChange)="monthlyPage.set($event)" />
+        <app-pagination [page]="monthlyPage()" [pageSize]="pageSize" [total]="filteredMonthlyRows().length" (pageChange)="monthlyPage.set($event)" />
       }
     </app-card>
   } @else {
