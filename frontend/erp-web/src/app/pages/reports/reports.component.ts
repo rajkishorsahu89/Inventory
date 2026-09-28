@@ -7,8 +7,10 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ToastService } from '../../core/toast/toast.service';
+import { AttendanceAdminService, AttendanceRecordAdmin } from '../../modules/hr/attendance/attendance-admin.service';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
-import { ApplicationSourceSummary, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
+import { LeaveAdminService } from '../../modules/hr/leave/leave-admin.service';
+import { ApplicationSourceSummary, JobPosting, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
 import { OpportunityService, PipelineStageSummary } from '../../modules/crm/opportunities/opportunity.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { AttendanceSummary, ReportsService } from './reports.service';
@@ -17,6 +19,37 @@ interface MonthlyBar {
   label: string;
   value: number;
   pct: number;
+}
+
+interface StageBar {
+  stage: string;
+  count: number;
+  pct: number;
+}
+
+interface WeekdayAttendanceBar {
+  label: string;
+  present: number;
+  late: number;
+  pct: number;
+}
+
+const APPLICATION_STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired', 'Rejected'];
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// Local calendar date, not toISOString().slice(0, 10) — that round-trips
+// through UTC and can shift the date back a day in a positive UTC-offset
+// timezone. See attendance-admin.component.ts's toIso for the full writeup.
+function toIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function mondayOfThisWeek(): Date {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay();
+  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+  return d;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -44,6 +77,8 @@ export class ReportsComponent implements OnInit {
   private readonly reportsService = inject(ReportsService);
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly leaveAdminService = inject(LeaveAdminService);
+  private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly toast = inject(ToastService);
 
   readonly currentYear = new Date().getFullYear();
@@ -73,6 +108,26 @@ export class ReportsComponent implements OnInit {
   activeEmployees = computed(() => this.employees().filter((e) => e.status === 'Active').length);
   offboardedEmployees = computed(() => this.employees().filter((e) => e.status === 'Offboarded').length);
 
+  pendingLeaveCount = signal(0);
+  jobPostings = signal<JobPosting[]>([]);
+  openPostingsCount = computed(() => this.jobPostings().filter((p) => p.status === 'Open').length);
+
+  applicationsByStage = signal<Record<string, number>>({});
+  totalApplicationsCount = computed(() => Object.values(this.applicationsByStage()).reduce((sum, n) => sum + n, 0));
+  applicationStageBars = computed<StageBar[]>(() => {
+    const byStage = this.applicationsByStage();
+    const total = this.totalApplicationsCount();
+    return APPLICATION_STAGE_ORDER.map((stage) => ({
+      stage,
+      count: byStage[stage] ?? 0,
+      pct: total > 0 ? Math.round(((byStage[stage] ?? 0) / total) * 100) : 0,
+    })).filter((bar) => bar.count > 0);
+  });
+
+  weeklyAttendance = signal<WeekdayAttendanceBar[]>([]);
+  weeklyAttendanceLoading = signal(true);
+  totalWeeklyCheckIns = computed(() => this.weeklyAttendance().reduce((sum, d) => sum + d.present + d.late, 0));
+
   // Grouped client-side from DateOfJoining — there's no historical headcount
   // snapshot to draw a true "headcount over time" line, so this is framed as
   // hiring volume, which the data actually supports.
@@ -91,6 +146,10 @@ export class ReportsComponent implements OnInit {
     }));
   });
 
+  // Last bucket of hiresByMonth is always the current month — reused rather
+  // than recomputed so the top stat row and the chart never disagree.
+  newHiresThisMonth = computed(() => this.hiresByMonth().at(-1)?.value ?? 0);
+
   payrollCostByPeriod = computed<MonthlyBar[]>(() => {
     const completed = this.payrollRuns()
       .filter((r) => r.status === 'Completed')
@@ -106,12 +165,14 @@ export class ReportsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const now = new Date();
-    const [employees, payrollRuns, attendanceSummary, sourceSummary, pipelineByStage] = await Promise.allSettled([
+    const [employees, payrollRuns, attendanceSummary, sourceSummary, pipelineByStage, pendingLeave, jobPostings] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.payrollRunService.getAll(),
       this.reportsService.getAttendanceSummary(now.getFullYear(), now.getMonth() + 1),
       this.recruitmentService.getSourceSummary(),
       this.opportunityService.getPipelineByStage(),
+      this.leaveAdminService.getPending(),
+      this.recruitmentService.getJobPostings(),
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
@@ -119,7 +180,62 @@ export class ReportsComponent implements OnInit {
     if (attendanceSummary.status === 'fulfilled') this.attendanceSummary.set(attendanceSummary.value);
     if (sourceSummary.status === 'fulfilled') this.sourceSummary.set(sourceSummary.value);
     if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
+    if (pendingLeave.status === 'fulfilled') this.pendingLeaveCount.set(pendingLeave.value.length);
+    if (jobPostings.status === 'fulfilled') this.jobPostings.set(jobPostings.value);
     this.loading.set(false);
+
+    // Both fan out one request per job posting / per weekday — kept off the
+    // critical path above so a slow N+1 fetch doesn't hold up the rest of
+    // the page's first paint.
+    this.loadApplicationsByStage();
+    this.loadWeeklyAttendance();
+  }
+
+  private async loadApplicationsByStage(): Promise<void> {
+    const postings = this.jobPostings();
+    if (postings.length === 0) return;
+
+    const applicationLists = await Promise.all(
+      postings.map((p) => this.recruitmentService.getApplications(p.id).catch(() => [])),
+    );
+    const counts: Record<string, number> = {};
+    for (const list of applicationLists) {
+      for (const application of list) {
+        counts[application.stage] = (counts[application.stage] ?? 0) + 1;
+      }
+    }
+    this.applicationsByStage.set(counts);
+  }
+
+  private async loadWeeklyAttendance(): Promise<void> {
+    this.weeklyAttendanceLoading.set(true);
+    try {
+      const monday = mondayOfThisWeek();
+      const isoDates = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        return toIso(d);
+      });
+
+      const dayRecords = await Promise.all(
+        isoDates.map((iso) => this.attendanceAdminService.getForDate(iso).catch(() => [] as AttendanceRecordAdmin[])),
+      );
+      const maxPresent = Math.max(1, ...dayRecords.map((records) => records.length));
+
+      this.weeklyAttendance.set(
+        dayRecords.map((records, i) => {
+          const late = records.filter((r) => r.lateByMinutes !== null).length;
+          return {
+            label: WEEKDAY_LABELS[i],
+            present: records.length - late,
+            late,
+            pct: Math.round((records.length / maxPresent) * 100),
+          };
+        }),
+      );
+    } finally {
+      this.weeklyAttendanceLoading.set(false);
+    }
   }
 
   async exportLeaveLiability(): Promise<void> {

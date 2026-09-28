@@ -4,6 +4,13 @@
   @if (loading()) {
     <app-skeleton [rows]="6" />
   } @else {
+    <div class="mb-8 grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total employees" [value]="totalEmployees()" icon="users" tone="primary" />
+      <app-stat-card label="New hires" [value]="newHiresThisMonth()" icon="user-circle" tone="success" hint="This month" />
+      <app-stat-card label="Pending leave" [value]="pendingLeaveCount()" icon="calendar" tone="warning" />
+      <app-stat-card label="Open postings" [value]="openPostingsCount()" icon="briefcase" tone="accent" />
+    </div>
+
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Headcount</h2>
       <div class="mb-4 grid gap-4 sm:grid-cols-3">
@@ -98,6 +105,50 @@
     </div>
 
     <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Applications by stage</h2>
+      @if (applicationStageBars().length === 0) {
+        <app-card>
+          <app-empty-state icon="briefcase" title="No applications yet" description="Where candidates are in your pipeline will appear here once they start applying." />
+        </app-card>
+      } @else {
+        <app-card>
+          <div class="p-5">
+            <div class="flex h-3 overflow-hidden rounded-full bg-surface-hover">
+              @for (bar of applicationStageBars(); track bar.stage) {
+                <div
+                  [style.width.%]="bar.pct"
+                  [class.bg-primary]="bar.stage === 'Applied'"
+                  [class.bg-accent]="bar.stage === 'Screening'"
+                  [class.bg-warning]="bar.stage === 'Interview' || bar.stage === 'Offer'"
+                  [class.bg-success]="bar.stage === 'Hired'"
+                  [class.bg-danger]="bar.stage === 'Rejected'"
+                  [title]="bar.stage + ': ' + bar.count"
+                ></div>
+              }
+            </div>
+            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              @for (bar of applicationStageBars(); track bar.stage) {
+                <div class="flex items-center gap-2 text-sm">
+                  <span
+                    class="size-2.5 shrink-0 rounded-full"
+                    [class.bg-primary]="bar.stage === 'Applied'"
+                    [class.bg-accent]="bar.stage === 'Screening'"
+                    [class.bg-warning]="bar.stage === 'Interview' || bar.stage === 'Offer'"
+                    [class.bg-success]="bar.stage === 'Hired'"
+                    [class.bg-danger]="bar.stage === 'Rejected'"
+                  ></span>
+                  <span class="text-fg-muted">{{ bar.stage }}</span>
+                  <span class="ml-auto font-medium text-fg">{{ bar.count }}</span>
+                  <span class="w-9 shrink-0 text-right text-xs text-fg-subtle">{{ bar.pct }}%</span>
+                </div>
+              }
+            </div>
+          </div>
+        </app-card>
+      }
+    </div>
+
+    <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Sales pipeline</h2>
       @if (pipelineByStage().length === 0) {
         <app-card>
@@ -151,6 +202,41 @@
           <app-empty-state icon="clock" title="No attendance data" description="Attendance figures will appear here once employees start checking in." />
         </app-card>
       }
+    </div>
+
+    <div class="mt-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this week</h2>
+      <app-card>
+        @if (weeklyAttendanceLoading()) {
+          <div class="p-5"><app-skeleton [rows]="3" /></div>
+        } @else if (totalWeeklyCheckIns() === 0) {
+          <app-empty-state icon="clock" title="No check-ins this week" description="On-time vs late check-ins for the current week will appear here." />
+        } @else {
+          <div class="p-5">
+            <div class="flex h-40 items-end gap-2 sm:gap-4">
+              @for (day of weeklyAttendance(); track day.label) {
+                <div class="flex h-full flex-1 flex-col items-center gap-1.5">
+                  <div class="relative flex w-full flex-1 items-end overflow-hidden rounded-t-md bg-surface-hover">
+                    @if (day.present + day.late > 0) {
+                      <div class="flex w-full flex-col justify-end" [style.height.%]="day.pct">
+                        @if (day.late > 0) {
+                          <div class="w-full bg-warning" [style.height.%]="(day.late / (day.present + day.late)) * 100" [title]="day.late + ' late'"></div>
+                        }
+                        <div class="w-full flex-1 rounded-t-md bg-success" [title]="day.present + ' on time'"></div>
+                      </div>
+                    }
+                  </div>
+                  <span class="text-[10px] font-medium text-fg-subtle">{{ day.label }}</span>
+                </div>
+              }
+            </div>
+            <div class="mt-3 flex items-center gap-4 text-xs text-fg-muted">
+              <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-success"></span>On time</span>
+              <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>Late</span>
+            </div>
+          </div>
+        }
+      </app-card>
     </div>
   }
 </div>
