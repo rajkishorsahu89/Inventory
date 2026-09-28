@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
@@ -8,9 +8,11 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { EmployeeCase, EssService } from './ess.service';
 
@@ -25,7 +27,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent,
-    EmptyStateComponent, InputComponent, PageHeaderComponent, SkeletonComponent,
+    EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './my-cases.component.html',
 })
@@ -37,6 +39,9 @@ export class MyCasesComponent implements OnInit {
   profile = signal<Employee | null>(null);
   casesAvailable = signal(true);
   cases = signal<EmployeeCase[]>([]);
+
+  openCount = computed(() => this.cases().filter((c) => c.status === 'Open').length);
+  resolvedCount = computed(() => this.cases().filter((c) => c.status === 'Resolved').length);
 
   showForm = signal(false);
   submitting = signal(false);
@@ -67,6 +72,12 @@ export class MyCasesComponent implements OnInit {
     return null;
   }
 
+  openForm(): void {
+    this.form = { description: '', relatedParty: '' };
+    this.formError.set('');
+    this.showForm.set(true);
+  }
+
   async submit(): Promise<void> {
     this.formError.set('');
     if (!this.form.description.trim()) {
@@ -80,7 +91,6 @@ export class MyCasesComponent implements OnInit {
         description: this.form.description.trim(),
         relatedParty: this.form.relatedParty.trim() || null,
       });
-      this.form = { description: '', relatedParty: '' };
       this.showForm.set(false);
       this.cases.set(await this.ess.getMyCases());
       this.toast.success('Your concern has been raised with HR.');

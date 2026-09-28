@@ -14,72 +14,94 @@
       <app-empty-state icon="alert-circle" title="Not available" description="This organisation doesn't have this feature active." />
     </app-card>
   } @else {
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total raised" [value]="cases().length" icon="alert-circle" tone="primary" />
+      <app-stat-card label="Open" [value]="openCount()" icon="clock" tone="warning" />
+      <app-stat-card label="Resolved" [value]="resolvedCount()" icon="check-circle" tone="success" />
+    </div>
+
     <app-card>
       <div class="p-5">
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-fg">Raise a concern</h2>
-          @if (!showForm()) {
-            <app-button (click)="showForm.set(true)">New concern</app-button>
-          }
+          <div>
+            <h2 class="text-sm font-semibold text-fg">What you've raised</h2>
+            <p class="mt-0.5 text-xs text-fg-muted">Only HR sees these — not your manager or the person it's about.</p>
+          </div>
+          <app-button (click)="openForm()">
+            <app-icon name="plus" [size]="4" />
+            New concern
+          </app-button>
         </div>
 
-        @if (showForm()) {
-          <form (ngSubmit)="submit()" class="grid gap-4">
-            <app-input
-              label="What happened?"
-              [(ngModel)]="form.description"
-              name="description"
-              placeholder="Describe your concern — this is shared with HR, not with anyone you name below."
-            />
-            <app-input
-              label="Who is this about? (optional)"
-              [(ngModel)]="form.relatedParty"
-              name="relatedParty"
-              placeholder="A colleague, manager, or team — leave blank if it's not about a specific person"
-            />
-
-            @if (formError()) {
-              <p class="text-sm text-danger">{{ formError() }}</p>
-            }
-
-            <div class="flex gap-2">
-              <app-button type="submit" [loading]="submitting()">Submit</app-button>
-              <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
-            </div>
-          </form>
-        } @else if (cases().length === 0) {
+        @if (cases().length === 0) {
           <app-empty-state icon="alert-circle" title="Nothing raised yet" description="If something's bothering you at work, you can raise it here — only HR sees it." />
-        }
-      </div>
-    </app-card>
-
-    @if (cases().length > 0) {
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">What you've raised</h2>
-          <div class="space-y-3">
+        } @else {
+          <div class="divide-y divide-border">
             @for (item of cases(); track item.id) {
-              <div class="border-b border-border pb-3 last:border-0 last:pb-0">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
+              <div class="flex items-start gap-3 py-3.5 first:pt-0 last:pb-0">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="alert-circle" [size]="4.5" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-start justify-between gap-3">
                     <p class="whitespace-pre-line text-sm text-fg">{{ item.description }}</p>
-                    <p class="mt-1 text-xs text-fg-muted">
-                      @if (item.relatedParty) { About: {{ item.relatedParty }} &middot; }
-                      Raised {{ item.createdAt | date: 'mediumDate' }}
-                    </p>
-                    @if (item.resolutionNotes) {
-                      <p class="mt-2 rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg-muted">
-                        <span class="font-medium text-fg">HR's response:</span> {{ item.resolutionNotes }}
-                      </p>
-                    }
+                    <app-badge class="shrink-0" [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
                   </div>
-                  <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                  <p class="mt-1 text-xs text-fg-muted">
+                    @if (item.relatedParty) { About: {{ item.relatedParty }} &middot; }
+                    Raised {{ item.createdAt | date: 'mediumDate' }}
+                  </p>
+                  @if (item.resolutionNotes) {
+                    <p class="mt-2 rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg-muted">
+                      <span class="font-medium text-fg">HR's response:</span> {{ item.resolutionNotes }}
+                    </p>
+                  }
                 </div>
               </div>
             }
           </div>
-        </div>
-      </app-card>
-    }
+        }
+      </div>
+    </app-card>
   }
 </div>
+
+@if (showForm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="showForm.set(false)">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="alert-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-sm font-semibold text-fg">Raise a concern</h2>
+          <p class="text-xs text-fg-muted">Shared confidentially with HR only.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submit()" class="space-y-4 p-6">
+        <app-input
+          label="What happened?"
+          [(ngModel)]="form.description"
+          name="description"
+          placeholder="Describe your concern — this is shared with HR, not with anyone you name below."
+        />
+        <app-input
+          label="Who is this about? (optional)"
+          [(ngModel)]="form.relatedParty"
+          name="relatedParty"
+          placeholder="A colleague, manager, or team — leave blank if it's not about a specific person"
+        />
+
+        @if (formError()) {
+          <p class="text-sm text-danger">{{ formError() }}</p>
+        }
+      </form>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="submitting()" (click)="submit()">Submit</app-button>
+      </div>
+    </div>
+  </div>
+}
