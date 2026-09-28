@@ -11,6 +11,7 @@ import { ToastService } from '../core/toast/toast.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
 import { IconComponent } from '../shared/components/icon.component';
 import { GlobalSearchComponent } from './global-search.component';
+import { GlobalSearchPaletteComponent } from './global-search-palette.component';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
@@ -18,7 +19,7 @@ const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, GlobalSearchComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, GlobalSearchComponent, GlobalSearchPaletteComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent implements OnInit, OnDestroy {

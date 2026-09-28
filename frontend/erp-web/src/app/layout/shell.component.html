@@ -230,6 +230,11 @@
     </main>
   </div>
 
+  <!-- Same reasoning as the notifications panel below: the trigger button lives
+       inside <header>, but the palette's fixed overlay is rendered here, as a
+       shell-level sibling, so backdrop-blur-sm on <header> can't trap it. -->
+  <app-global-search-palette />
+
   @if (notificationsOpen()) {
     <!-- Rendered as a sibling of the whole shell layout, not nested inside
          <header> — that element has backdrop-blur-sm, and backdrop-filter

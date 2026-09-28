@@ -1,6 +1,6 @@
 <button
   type="button"
-  (click)="openPalette()"
+  (click)="store.openPalette()"
   class="flex w-full items-center gap-2.5 rounded-lg border border-border/70 bg-bg px-3 py-2 text-left text-sm text-fg-subtle transition-colors duration-150 hover:border-border-strong hover:bg-surface-hover"
 >
   <app-icon name="search" [size]="3.5" class="shrink-0" />
@@ -9,67 +9,3 @@
     <span>Ctrl</span><span>K</span>
   </span>
 </button>
-
-@if (open()) {
-  <div class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh]" (click)="close()">
-    <div
-      class="w-full max-w-xl animate-fade-in-up overflow-hidden rounded-xl border border-border-strong bg-surface-raised shadow-[var(--shadow-raised)] ring-1 ring-black/5"
-      (click)="$event.stopPropagation()"
-    >
-      <div class="flex items-center gap-3 border-b border-border px-4 py-3.5">
-        <app-icon name="search" [size]="4" class="shrink-0 text-fg-subtle" />
-        <input
-          #searchInput
-          type="text"
-          [(ngModel)]="query"
-          (ngModelChange)="onQueryChange()"
-          (keydown)="onInputKeydown($event)"
-          placeholder="Search employees, leads, contacts…"
-          class="flex-1 bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none"
-        />
-        <button
-          type="button"
-          (click)="close()"
-          class="flex size-6 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-hover hover:text-fg"
-          aria-label="Close"
-        >
-          <app-icon name="x" [size]="3.5" />
-        </button>
-      </div>
-
-      <div class="max-h-96 overflow-y-auto">
-        @if (loading()) {
-          <p class="px-4 py-8 text-center text-sm text-fg-muted">Searching…</p>
-        } @else if (query.trim().length < minQueryLength) {
-          <p class="px-4 py-8 text-center text-sm text-fg-muted">Type at least 2 characters to search employees, leads, contacts, and opportunities.</p>
-        } @else if (results().length === 0) {
-          <p class="px-4 py-8 text-center text-sm text-fg-muted">No matches for "{{ query }}".</p>
-        } @else {
-          @for (result of results(); track result.type + result.id; let i = $index) {
-            <button
-              type="button"
-              (click)="select(result)"
-              (mouseenter)="activeIndex.set(i)"
-              class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
-              [class.bg-surface-hover]="activeIndex() === i"
-            >
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                <app-icon [name]="iconFor(result.type)" [size]="4" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium text-fg">{{ result.title }}</span>
-                <span class="block truncate text-xs text-fg-muted">{{ result.type }} · {{ result.subtitle }}</span>
-              </span>
-            </button>
-          }
-        }
-      </div>
-
-      <div class="flex items-center gap-4 border-t border-border bg-surface-hover/50 px-4 py-2 text-[11px] text-fg-subtle">
-        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↑↓</kbd> navigate</span>
-        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↵</kbd> select</span>
-        <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">Esc</kbd> close</span>
-      </div>
-    </div>
-  </div>
-}
