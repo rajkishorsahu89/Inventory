@@ -8,10 +8,10 @@
       <app-icon name="arrow-right" [size]="3.5" class="-rotate-45" />
       View public careers page
     </a>
-    @if (activeTab() === 'postings' && !addingPosting()) {
+    @if (activeTab() === 'postings') {
       <app-button (click)="addingPosting.set(true)"><app-icon name="plus" [size]="3.5" />New posting</app-button>
     }
-    @if (activeTab() === 'candidates' && !addingCandidate()) {
+    @if (activeTab() === 'candidates') {
       <app-button (click)="addingCandidate.set(true)"><app-icon name="plus" [size]="3.5" />Add candidate</app-button>
     }
   </app-page-header>
@@ -51,33 +51,38 @@
     </div>
 
     @if (activeTab() === 'postings') {
-      <app-card>
-        @if (addingPosting()) {
-          <div class="grid grid-cols-2 gap-4 border-b border-border p-5">
-            <app-input label="Title" [required]="true" [(ngModel)]="postingForm.title" name="title" class="col-span-2" />
-            <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="postingForm.departmentId" name="departmentId" />
-            <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="postingForm.designationId" name="designationId" />
-            <app-select label="Employment type" [options]="employmentTypeOptions" [(ngModel)]="postingForm.employmentType" name="employmentType" />
-            <app-input label="Open positions" type="number" [(ngModel)]="postingForm.positionsCount" name="positionsCount" />
-            <label class="col-span-2 block">
-              <span class="mb-1.5 block text-sm font-medium text-fg">Description</span>
-              <richhtmleditor
-                [(ngModel)]="postingForm.description"
-                name="description"
-                [toolbar]="'standard'"
-                [dark]="theme.theme() === 'dark'"
-                class="block overflow-hidden rounded-xl border border-border"
-              />
-            </label>
-            <div class="col-span-2 flex justify-end gap-2">
-              <app-button variant="secondary" (click)="addingPosting.set(false)">Cancel</app-button>
-              <app-button [loading]="savingPosting()" [disabled]="!postingForm.title.trim()" (click)="addPosting()">Save</app-button>
-            </div>
+      @if (postings().length > 0) {
+        <app-table-toolbar
+          searchPlaceholder="Search by title, department, designation…"
+          [searchValue]="postingSearch()"
+          (searchValueChange)="setPostingSearch($event)"
+          [resultCount]="filteredPostings().length"
+        >
+          <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+            @for (option of postingStatusFilterOptions; track option.value) {
+              <button
+                type="button"
+                (click)="setPostingStatusFilter(option.value)"
+                [class]="
+                  postingStatusFilter() === option.value
+                    ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                    : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                "
+              >
+                {{ option.label }}
+              </button>
+            }
           </div>
-        }
+        </app-table-toolbar>
+      }
 
+      <app-card>
         @if (postings().length === 0) {
-          <app-empty-state icon="briefcase" title="No job postings yet" description="Open a posting to start building a hiring pipeline." />
+          <app-empty-state icon="briefcase" title="No job postings yet" description="Open a posting to start building a hiring pipeline.">
+            <app-button (click)="addingPosting.set(true)">New posting</app-button>
+          </app-empty-state>
+        } @else if (filteredPostings().length === 0) {
+          <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
         } @else {
           <table class="app-table">
             <thead>
@@ -95,7 +100,12 @@
               @for (posting of pagedPostings(); track posting.id) {
                 <tr>
                   <td>
-                    <a [routerLink]="['/hr/recruitment', posting.id]" class="font-medium text-fg hover:text-primary hover:underline">{{ posting.title }}</a>
+                    <a [routerLink]="['/hr/recruitment', posting.id]" class="flex items-center gap-2.5 font-medium text-fg hover:text-primary hover:underline">
+                      <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                        <app-icon name="briefcase" [size]="3.5" />
+                      </span>
+                      {{ posting.title }}
+                    </a>
                   </td>
                   <td class="text-fg-muted">{{ posting.departmentName ?? '—' }}</td>
                   <td class="text-fg-muted">{{ posting.employmentType | humanizeStatus }}</td>
@@ -113,32 +123,26 @@
               }
             </tbody>
           </table>
-          <app-pagination [page]="postingsPage()" [pageSize]="pageSize" [total]="postings().length" (pageChange)="postingsPage.set($event)" />
+          <app-pagination [page]="postingsPage()" [pageSize]="pageSize" [total]="filteredPostings().length" (pageChange)="postingsPage.set($event)" />
         }
       </app-card>
     } @else {
-      <app-card>
-        @if (addingCandidate()) {
-          <div class="grid grid-cols-2 gap-4 border-b border-border p-5">
-            <app-input label="First name" [required]="true" [(ngModel)]="candidateForm.firstName" name="firstName" />
-            <app-input label="Last name" [required]="true" [(ngModel)]="candidateForm.lastName" name="lastName" />
-            <app-input label="Email" type="email" [required]="true" [(ngModel)]="candidateForm.email" name="email" />
-            <app-input label="Phone" [(ngModel)]="candidateForm.phone" name="phone" />
-            <div class="col-span-2 flex justify-end gap-2">
-              <app-button variant="secondary" (click)="addingCandidate.set(false)">Cancel</app-button>
-              <app-button
-                [loading]="savingCandidate()"
-                [disabled]="!candidateForm.firstName.trim() || !candidateForm.lastName.trim() || !candidateForm.email.trim()"
-                (click)="addCandidate()"
-              >
-                Save
-              </app-button>
-            </div>
-          </div>
-        }
+      @if (candidates().length > 0) {
+        <app-table-toolbar
+          searchPlaceholder="Search by name, email, phone…"
+          [searchValue]="candidateSearch()"
+          (searchValueChange)="setCandidateSearch($event)"
+          [resultCount]="filteredCandidates().length"
+        />
+      }
 
+      <app-card>
         @if (candidates().length === 0) {
-          <app-empty-state icon="user-circle" title="No candidates yet" description="Add a candidate to start tracking them through your pipeline." />
+          <app-empty-state icon="user-circle" title="No candidates yet" description="Add a candidate to start tracking them through your pipeline.">
+            <app-button (click)="addingCandidate.set(true)">Add candidate</app-button>
+          </app-empty-state>
+        } @else if (filteredCandidates().length === 0) {
+          <app-empty-state icon="search" title="No matches" description="Try a different search term." />
         } @else {
           <div class="space-y-2 p-5">
             @for (candidate of pagedCandidates(); track candidate.id) {
@@ -161,11 +165,16 @@
                   </div>
                 } @else {
                   <div class="flex items-center justify-between">
-                    <div>
-                      <p class="text-sm font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
-                      <p class="text-xs text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                        <app-icon name="user-circle" [size]="4.5" />
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-sm font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
+                        <p class="text-xs text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex shrink-0 items-center gap-2">
                       @if (candidate.resumeFileName) {
                         <app-button
                           variant="secondary"
@@ -204,9 +213,82 @@
               </div>
             }
           </div>
-          <app-pagination [page]="candidatesPage()" [pageSize]="pageSize" [total]="candidates().length" (pageChange)="candidatesPage.set($event)" />
+          <app-pagination [page]="candidatesPage()" [pageSize]="pageSize" [total]="filteredCandidates().length" (pageChange)="candidatesPage.set($event)" />
         }
       </app-card>
     }
+  }
+
+  @if (addingPosting()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingPosting.set(false)">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="briefcase" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">New posting</h2>
+            <p class="text-xs text-fg-muted">Opens immediately and appears on the public careers page.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addPosting()" class="grid max-h-[70vh] gap-4 overflow-y-auto p-6 sm:grid-cols-2">
+          <app-input label="Title" [required]="true" [(ngModel)]="postingForm.title" name="title" class="sm:col-span-2" placeholder="e.g. Senior Backend Engineer" />
+          <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="postingForm.departmentId" name="departmentId" />
+          <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="postingForm.designationId" name="designationId" />
+          <app-select label="Employment type" [options]="employmentTypeOptions" [(ngModel)]="postingForm.employmentType" name="employmentType" />
+          <app-input label="Open positions" type="number" [(ngModel)]="postingForm.positionsCount" name="positionsCount" />
+          <label class="block sm:col-span-2">
+            <span class="mb-1.5 block text-sm font-medium text-fg">Description</span>
+            <richhtmleditor
+              [(ngModel)]="postingForm.description"
+              name="description"
+              [toolbar]="'standard'"
+              [dark]="theme.theme() === 'dark'"
+              class="block overflow-hidden rounded-xl border border-border"
+            />
+          </label>
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="addingPosting.set(false)">Cancel</app-button>
+          <app-button [loading]="savingPosting()" [disabled]="!postingForm.title.trim()" (click)="addPosting()">Save</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (addingCandidate()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingCandidate.set(false)">
+      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+            <app-icon name="user-circle" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Add candidate</h2>
+            <p class="text-xs text-fg-muted">Add them to the pool so they can be added to a posting's pipeline.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="addCandidate()" class="grid gap-4 p-6 sm:grid-cols-2">
+          <app-input label="First name" [required]="true" [(ngModel)]="candidateForm.firstName" name="firstName" />
+          <app-input label="Last name" [required]="true" [(ngModel)]="candidateForm.lastName" name="lastName" />
+          <app-input label="Email" type="email" [required]="true" [(ngModel)]="candidateForm.email" name="email" class="sm:col-span-2" />
+          <app-input label="Phone" [(ngModel)]="candidateForm.phone" name="phone" class="sm:col-span-2" />
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="addingCandidate.set(false)">Cancel</app-button>
+          <app-button
+            [loading]="savingCandidate()"
+            [disabled]="!candidateForm.firstName.trim() || !candidateForm.lastName.trim() || !candidateForm.email.trim()"
+            (click)="addCandidate()"
+          >
+            Save
+          </app-button>
+        </div>
+      </div>
+    </div>
   }
 </div>

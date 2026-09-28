@@ -13,6 +13,7 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { HumanizeStatusPipe } from '../../../shared/pipes/humanize-status.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme/theme.service';
@@ -22,7 +23,14 @@ import { Designation, DesignationService } from '../designations/designation.ser
 import { Candidate, JobPosting, RecruitmentService } from './recruitment.service';
 
 type RecruitmentTab = 'postings' | 'candidates';
+type PostingStatusFilter = 'all' | 'Open' | 'Closed';
 const PAGE_SIZE = 20;
+
+const POSTING_STATUS_FILTER_OPTIONS: { value: PostingStatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'Open', label: 'Open' },
+  { value: 'Closed', label: 'Closed' },
+];
 
 const EMPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
   { value: 'FullTime', label: 'Full-time' },
@@ -37,7 +45,7 @@ const EMPLOYMENT_TYPE_OPTIONS: SelectOption[] = [
   imports: [
     FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, RichHtmlEditorComponent,
-    SelectComponent, SkeletonComponent, StatCardComponent,
+    SelectComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './recruitment.component.html',
 })
@@ -50,6 +58,7 @@ export class RecruitmentComponent implements OnInit {
   protected readonly theme = inject(ThemeService);
 
   readonly employmentTypeOptions = EMPLOYMENT_TYPE_OPTIONS;
+  readonly postingStatusFilterOptions = POSTING_STATUS_FILTER_OPTIONS;
 
   activeTab = signal<RecruitmentTab>('postings');
   loading = signal(true);
@@ -76,17 +85,60 @@ export class RecruitmentComponent implements OnInit {
   openPostingsCount = computed(() => this.postings().filter((p) => p.status === 'Open').length);
   inPipelineCount = computed(() => this.postings().reduce((sum, p) => sum + p.applicationCount, 0));
 
+  postingSearch = signal('');
+  postingStatusFilter = signal<PostingStatusFilter>('all');
+  filteredPostings = computed(() => {
+    const term = this.postingSearch().trim().toLowerCase();
+    const status = this.postingStatusFilter();
+    return this.postings().filter((p) => {
+      const matchesStatus = status === 'all' || p.status === status;
+      const matchesTerm =
+        !term ||
+        p.title.toLowerCase().includes(term) ||
+        (p.departmentName?.toLowerCase().includes(term) ?? false) ||
+        (p.designationName?.toLowerCase().includes(term) ?? false);
+      return matchesStatus && matchesTerm;
+    });
+  });
+
+  candidateSearch = signal('');
+  filteredCandidates = computed(() => {
+    const term = this.candidateSearch().trim().toLowerCase();
+    if (!term) return this.candidates();
+    return this.candidates().filter(
+      (c) =>
+        `${c.firstName} ${c.lastName}`.toLowerCase().includes(term) ||
+        c.email.toLowerCase().includes(term) ||
+        (c.phone?.toLowerCase().includes(term) ?? false),
+    );
+  });
+
   postingsPage = signal(1);
   candidatesPage = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedPostings = computed(() => {
     const start = (this.postingsPage() - 1) * this.pageSize;
-    return this.postings().slice(start, start + this.pageSize);
+    return this.filteredPostings().slice(start, start + this.pageSize);
   });
   pagedCandidates = computed(() => {
     const start = (this.candidatesPage() - 1) * this.pageSize;
-    return this.candidates().slice(start, start + this.pageSize);
+    return this.filteredCandidates().slice(start, start + this.pageSize);
   });
+
+  setPostingSearch(term: string): void {
+    this.postingSearch.set(term);
+    this.postingsPage.set(1);
+  }
+
+  setPostingStatusFilter(status: PostingStatusFilter): void {
+    this.postingStatusFilter.set(status);
+    this.postingsPage.set(1);
+  }
+
+  setCandidateSearch(term: string): void {
+    this.candidateSearch.set(term);
+    this.candidatesPage.set(1);
+  }
 
   departmentOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No department' },
