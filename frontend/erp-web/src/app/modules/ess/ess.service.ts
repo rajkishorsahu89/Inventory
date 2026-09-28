@@ -126,6 +126,8 @@ export interface ReimbursementClaim {
   amount: number;
   claimDate: string;
   description: string;
+  invoiceNumber: string | null;
+  billDate: string | null;
   status: string;
   requestedAt: string;
 }
@@ -135,6 +137,8 @@ export interface SubmitClaimRequest {
   amount: number;
   claimDate: string;
   description: string;
+  invoiceNumber?: string;
+  billDate?: string;
 }
 
 export interface ReimbursementReceipt {

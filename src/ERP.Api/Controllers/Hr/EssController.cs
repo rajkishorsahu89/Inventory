@@ -293,7 +293,7 @@ public class EssController : ControllerBase
     public async Task<ActionResult<Guid>> SubmitClaim(SubmitClaimBody body, CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
-        var command = new SubmitClaimCommand(me.Id, body.Category, body.Amount, body.ClaimDate, body.Description);
+        var command = new SubmitClaimCommand(me.Id, body.Category, body.Amount, body.ClaimDate, body.Description, body.InvoiceNumber, body.BillDate);
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
@@ -608,7 +608,9 @@ public record AddCertificationBody(string Name, string? IssuingOrganization, Dat
 
 public record SignDocumentBody(string SignatureName);
 
-public record SubmitClaimBody(ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description);
+public record SubmitClaimBody(
+    ReimbursementCategory Category, decimal Amount, DateOnly ClaimDate, string Description,
+    string? InvoiceNumber = null, DateOnly? BillDate = null);
 
 public class UploadReceiptForm
 {

@@ -21,6 +21,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   Medical: 'Medical',
   Food: 'Food',
   Internet: 'Internet',
+  MobileBill: 'Mobile Bill',
   Other: 'Other',
 };
 

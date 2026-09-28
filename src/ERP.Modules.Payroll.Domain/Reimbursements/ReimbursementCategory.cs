@@ -6,5 +6,6 @@ public enum ReimbursementCategory
     Medical,
     Food,
     Internet,
+    MobileBill,
     Other
 }

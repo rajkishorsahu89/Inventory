@@ -7,6 +7,8 @@ public record ReimbursementClaimDto(
     decimal Amount,
     DateOnly ClaimDate,
     string Description,
+    string? InvoiceNumber,
+    DateOnly? BillDate,
     string Status,
     DateTime RequestedAt,
     bool AutoApproved,

@@ -26,7 +26,8 @@ public class SubmitClaimCommandHandler : IRequestHandler<SubmitClaimCommand, Gui
     public async Task<Guid> Handle(SubmitClaimCommand request, CancellationToken cancellationToken)
     {
         var claim = ReimbursementClaim.Submit(
-            _tenantContext.TenantId, request.EmployeeId, request.Category, request.Amount, request.ClaimDate, request.Description);
+            _tenantContext.TenantId, request.EmployeeId, request.Category, request.Amount, request.ClaimDate, request.Description,
+            request.InvoiceNumber, request.BillDate);
 
         // A brand-new claim never has a receipt attached yet (that only happens as a
         // follow-up action on a Pending claim), so if the policy would require one at

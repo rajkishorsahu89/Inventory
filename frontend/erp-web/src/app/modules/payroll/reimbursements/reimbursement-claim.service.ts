@@ -10,6 +10,8 @@ export interface ReimbursementClaim {
   amount: number;
   claimDate: string;
   description: string;
+  invoiceNumber: string | null;
+  billDate: string | null;
   status: string;
   requestedAt: string;
   autoApproved: boolean;

@@ -11,5 +11,6 @@ public class SubmitClaimCommandValidator : AbstractValidator<SubmitClaimCommand>
         RuleFor(x => x.Amount).GreaterThan(0);
         RuleFor(x => x.ClaimDate).NotEmpty();
         RuleFor(x => x.Description).NotEmpty().MaximumLength(500);
+        RuleFor(x => x.InvoiceNumber).MaximumLength(100).When(x => x.InvoiceNumber != null);
     }
 }

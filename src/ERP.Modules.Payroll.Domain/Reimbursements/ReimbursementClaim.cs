@@ -9,6 +9,8 @@ public class ReimbursementClaim : Entity
     public decimal Amount { get; private set; }
     public DateOnly ClaimDate { get; private set; }
     public string Description { get; private set; } = null!;
+    public string? InvoiceNumber { get; private set; }
+    public DateOnly? BillDate { get; private set; }
     public ReimbursementStatus Status { get; private set; }
     public DateTime RequestedAt { get; private set; }
     public Guid? DecidedBy { get; private set; }
@@ -21,7 +23,8 @@ public class ReimbursementClaim : Entity
     }
 
     public static ReimbursementClaim Submit(
-        Guid tenantId, Guid employeeId, ReimbursementCategory category, decimal amount, DateOnly claimDate, string description)
+        Guid tenantId, Guid employeeId, ReimbursementCategory category, decimal amount, DateOnly claimDate, string description,
+        string? invoiceNumber = null, DateOnly? billDate = null)
     {
         if (amount <= 0)
             throw new DomainException("Claim amount must be greater than zero.");
@@ -35,6 +38,8 @@ public class ReimbursementClaim : Entity
             Amount = amount,
             ClaimDate = claimDate,
             Description = description,
+            InvoiceNumber = invoiceNumber,
+            BillDate = billDate,
             Status = ReimbursementStatus.Pending,
             RequestedAt = DateTime.UtcNow
         };

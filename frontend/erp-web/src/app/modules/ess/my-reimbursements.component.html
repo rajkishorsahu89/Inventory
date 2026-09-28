@@ -40,8 +40,13 @@
                     <app-icon name="banknote" [size]="4.5" />
                   </span>
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-fg">{{ claim.category }} · {{ claim.amount | currency: 'INR' }}</p>
-                    <p class="truncate text-xs text-fg-muted">{{ claim.description }} · {{ claim.claimDate | date: 'mediumDate' }}</p>
+                    <p class="truncate text-sm font-medium text-fg">{{ categoryLabel(claim.category) }} · {{ claim.amount | currency: 'INR' }}</p>
+                    <p class="truncate text-xs text-fg-muted">
+                      {{ claim.description }} · {{ claim.claimDate | date: 'mediumDate' }}
+                      @if (claim.invoiceNumber) {
+                        · Invoice {{ claim.invoiceNumber }}
+                      }
+                    </p>
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
@@ -147,6 +152,8 @@
         <div class="grid gap-4 sm:grid-cols-2">
           <app-select label="Category" [options]="categoryOptions" [(ngModel)]="form.category" name="category" />
           <app-input label="Amount" type="number" [(ngModel)]="form.amount" name="amount" />
+          <app-input label="Invoice No." [(ngModel)]="form.invoiceNumber" name="invoiceNumber" placeholder="e.g. INV-10234" />
+          <app-input label="Bill date" type="date" [(ngModel)]="form.billDate" name="billDate" />
           <app-input label="Claim date" type="date" [(ngModel)]="form.claimDate" name="claimDate" />
           <div></div>
           <div class="sm:col-span-2">

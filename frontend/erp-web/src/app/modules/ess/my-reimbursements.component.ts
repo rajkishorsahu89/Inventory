@@ -28,8 +28,11 @@ const CATEGORY_OPTIONS: SelectOption[] = [
   { value: 'Medical', label: 'Medical' },
   { value: 'Food', label: 'Food' },
   { value: 'Internet', label: 'Internet' },
+  { value: 'MobileBill', label: 'Mobile Bill' },
   { value: 'Other', label: 'Other' },
 ];
+
+const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORY_OPTIONS.map((o) => [o.value, o.label]));
 
 // Local calendar date, not toISOString().slice(0, 10) — that round-trips
 // through UTC and can shift the date back a day in a positive UTC-offset
@@ -62,7 +65,7 @@ export class MyReimbursementsComponent implements OnInit {
   showAddModal = signal(false);
   submitting = signal(false);
   formError = signal('');
-  form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '' };
+  form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '', invoiceNumber: '', billDate: todayIso() };
 
   pendingFiles = signal<File[]>([]);
   pendingFilesError = signal('');
@@ -99,7 +102,7 @@ export class MyReimbursementsComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '' };
+    this.form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '', invoiceNumber: '', billDate: todayIso() };
     this.pendingFiles.set([]);
     this.pendingFilesError.set('');
     this.formError.set('');
@@ -147,6 +150,8 @@ export class MyReimbursementsComponent implements OnInit {
         amount: this.form.amount,
         claimDate: this.form.claimDate,
         description: this.form.description.trim(),
+        invoiceNumber: this.form.invoiceNumber.trim() || undefined,
+        billDate: this.form.billDate || undefined,
       });
 
       let failedUploads = 0;
@@ -175,6 +180,10 @@ export class MyReimbursementsComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  categoryLabel(category: string): string {
+    return CATEGORY_LABELS[category] ?? category;
   }
 
   receiptsFor(claim: ReimbursementClaim): ReimbursementReceipt[] {

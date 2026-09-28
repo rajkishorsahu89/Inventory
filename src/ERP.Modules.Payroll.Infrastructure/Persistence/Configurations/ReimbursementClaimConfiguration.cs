@@ -14,6 +14,7 @@ public class ReimbursementClaimConfiguration : IEntityTypeConfiguration<Reimburs
         builder.Property(c => c.Category).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.Description).HasMaxLength(500);
+        builder.Property(c => c.InvoiceNumber).HasMaxLength(100);
         builder.Property(c => c.Amount).HasPrecision(12, 2);
 
         builder.HasIndex(c => new { c.TenantId, c.EmployeeId, c.Status });
