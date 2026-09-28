@@ -14,27 +14,61 @@
       <app-empty-state icon="file-text" title="No documents yet" description="Documents your HR team uploads for you will show up here." />
     </app-card>
   } @else {
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total documents" [value]="documents().length" icon="file-text" tone="primary" />
+      <app-stat-card label="Needs signature" [value]="pendingSignatureCount()" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Signed" [value]="signedCount()" icon="check-circle" tone="success" />
+    </div>
+
+    <app-table-toolbar
+      searchPlaceholder="Search by name or category…"
+      [searchValue]="search()"
+      (searchValueChange)="setSearch($event)"
+      [resultCount]="filteredDocuments().length"
+    >
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+        @for (option of statusFilterOptions; track option.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(option.value)"
+            [class]="
+              statusFilter() === option.value
+                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+            "
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </app-table-toolbar>
+
     <app-card>
-      <div class="p-5">
-        <div class="space-y-3">
-          @for (document of documents(); track document.id) {
-            <div class="rounded-lg border border-border px-3.5 py-2.5">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                    <app-icon name="file-text" [size]="4" />
+      @if (filteredDocuments().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
+      } @else {
+        <div class="divide-y divide-border">
+          @for (document of filteredDocuments(); track document.id) {
+            <div class="px-5 py-3.5">
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="file-text" [size]="4.5" />
                   </span>
-                  <div>
-                    <p class="text-sm font-medium text-fg">{{ document.fileName }}</p>
+                  <div class="min-w-0">
+                    <p class="truncate text-sm font-medium text-fg">{{ document.fileName }}</p>
                     <p class="text-xs text-fg-muted">{{ document.category }} · {{ document.uploadedAt | date: 'mediumDate' }}</p>
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex shrink-0 items-center gap-2">
                   @if (document.requiresSignature) {
                     @if (document.signedAt) {
                       <app-badge tone="success">Signed {{ document.signedAt | date: 'mediumDate' }}</app-badge>
                     } @else {
-                      <app-badge tone="warning">Signature needed</app-badge>
+                      <app-button variant="secondary" (click)="openSignModal(document)">
+                        <app-icon name="pencil" [size]="3.5" />
+                        Sign
+                      </app-button>
                     }
                   }
                   <button
@@ -48,30 +82,46 @@
                   </button>
                 </div>
               </div>
-
-              @if (document.requiresSignature && !document.signedAt) {
-                <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
-                  <div class="flex-1">
-                    <app-input
-                      label="Type your full name to sign"
-                      [(ngModel)]="signatureDraft[document.id]"
-                      [name]="'signature-' + document.id"
-                      placeholder="Your full name"
-                    />
-                  </div>
-                  <app-button
-                    [loading]="signingId() === document.id"
-                    [disabled]="!signatureDraft[document.id]?.trim()"
-                    (click)="sign(document)"
-                  >
-                    Sign
-                  </app-button>
-                </div>
-              }
             </div>
           }
         </div>
-      </div>
+      }
     </app-card>
+  }
+
+  @if (selectedDocument(); as document) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeSignModal()">
+      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="pencil" [size]="4" />
+          </span>
+          <div class="min-w-0">
+            <h2 class="truncate text-sm font-semibold text-fg">Sign "{{ document.fileName }}"</h2>
+            <p class="text-xs text-fg-muted">Type your full name to acknowledge this document.</p>
+          </div>
+        </div>
+
+        <form (ngSubmit)="sign(document)" class="p-6">
+          <app-input
+            label="Type your full name to sign"
+            [(ngModel)]="signatureDraft[document.id]"
+            [name]="'signature-' + document.id"
+            placeholder="Your full name"
+          />
+        </form>
+
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeSignModal()">Cancel</app-button>
+          <app-button
+            [loading]="signingId() === document.id"
+            [disabled]="!signatureDraft[document.id]?.trim()"
+            (click)="sign(document)"
+          >
+            Sign
+          </app-button>
+        </div>
+      </div>
+    </div>
   }
 </div>
