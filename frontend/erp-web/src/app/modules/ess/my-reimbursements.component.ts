@@ -31,9 +31,16 @@ const CATEGORY_OPTIONS: SelectOption[] = [
   { value: 'Other', label: 'Other' },
 ];
 
+// Local calendar date, not toISOString().slice(0, 10) — that round-trips
+// through UTC and can shift the date back a day in a positive UTC-offset
+// timezone (see attendance-admin.component.ts's toIso for the full writeup).
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 @Component({
   selector: 'app-my-reimbursements',
@@ -52,10 +59,13 @@ export class MyReimbursementsComponent implements OnInit {
   claimsAvailable = signal(true);
   claims = signal<ReimbursementClaim[]>([]);
 
-  showForm = signal(false);
+  showAddModal = signal(false);
   submitting = signal(false);
   formError = signal('');
   form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '' };
+
+  pendingFiles = signal<File[]>([]);
+  pendingFilesError = signal('');
 
   expandedClaimId = signal<string | null>(null);
   receiptsByClaim = signal<Record<string, ReimbursementReceipt[]>>({});
@@ -88,6 +98,41 @@ export class MyReimbursementsComponent implements OnInit {
     return null;
   }
 
+  openAddModal(): void {
+    this.form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '' };
+    this.pendingFiles.set([]);
+    this.pendingFilesError.set('');
+    this.formError.set('');
+    this.showAddModal.set(true);
+  }
+
+  closeAddModal(): void {
+    this.showAddModal.set(false);
+  }
+
+  onPendingFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+      this.pendingFilesError.set('Only PDF, JPG, and PNG files are supported.');
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      this.pendingFilesError.set('Each file must be under 10 MB.');
+      return;
+    }
+
+    this.pendingFilesError.set('');
+    this.pendingFiles.update((files) => [...files, file]);
+  }
+
+  removePendingFile(file: File): void {
+    this.pendingFiles.update((files) => files.filter((f) => f !== file));
+  }
+
   async submit(): Promise<void> {
     this.formError.set('');
     if (!this.form.amount || !this.form.claimDate || !this.form.description.trim()) {
@@ -97,15 +142,30 @@ export class MyReimbursementsComponent implements OnInit {
 
     this.submitting.set(true);
     try {
-      await this.ess.submitClaim({
+      const claimId = await this.ess.submitClaim({
         category: this.form.category,
         amount: this.form.amount,
         claimDate: this.form.claimDate,
         description: this.form.description.trim(),
       });
-      this.form = { category: 'Travel', amount: 0, claimDate: todayIso(), description: '' };
-      this.showForm.set(false);
+
+      let failedUploads = 0;
+      for (const file of this.pendingFiles()) {
+        try {
+          await this.ess.uploadClaimReceipt(claimId, file);
+        } catch {
+          failedUploads += 1;
+        }
+      }
+
+      this.showAddModal.set(false);
       this.claims.set(await this.ess.getMyClaims());
+
+      if (failedUploads > 0) {
+        this.toast.error(`Claim submitted, but ${failedUploads} attachment${failedUploads > 1 ? 's' : ''} failed to upload.`);
+      } else {
+        this.toast.success('Claim submitted.');
+      }
     } catch (err) {
       this.formError.set(this.extractErrorMessage(err) ?? 'Could not submit this claim.');
     } finally {
