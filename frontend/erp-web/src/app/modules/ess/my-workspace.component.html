@@ -326,14 +326,19 @@
             } @else {
               <div class="space-y-2">
                 @for (item of certifications(); track item.id) {
-                  <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
-                    <div>
-                      <p class="text-sm font-medium text-fg">{{ item.name }}</p>
-                      <p class="text-xs text-fg-muted">
-                        @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
-                        issued {{ item.issuedOn | date: 'mediumDate' }}
-                        @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
-                      </p>
+                  <div class="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                        <app-icon name="shield-check" [size]="4.5" />
+                      </span>
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-fg">{{ item.name }}</p>
+                        <p class="truncate text-xs text-fg-muted">
+                          @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
+                          issued {{ item.issuedOn | date: 'mediumDate' }}
+                          @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
