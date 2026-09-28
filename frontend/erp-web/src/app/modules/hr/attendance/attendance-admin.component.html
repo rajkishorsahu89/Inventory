@@ -2,8 +2,8 @@
   <app-page-header title="Attendance" subtitle="Who's checked in across your organisation.">
     <input
       type="date"
-      [(ngModel)]="date"
-      (ngModelChange)="onDateChange()"
+      [ngModel]="date"
+      (ngModelChange)="goToDate($event)"
       class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg transition-all duration-150 focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
     />
     <app-button variant="secondary" (click)="exportCsv()" [disabled]="records().length === 0">
@@ -16,6 +16,100 @@
     </app-button>
   </app-page-header>
 
+  @if (showDeviceStatus()) {
+    <div class="mb-5 flex flex-wrap items-center gap-4 rounded-2xl border border-border/70 bg-surface px-5 py-3.5 shadow-[var(--shadow-card)]">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl"
+        [class]="staleDeviceCount() > 0 ? 'bg-warning-bg text-warning' : 'bg-primary-bg text-primary'"
+      >
+        <app-icon name="device-mobile" [size]="5" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-medium text-fg">
+          {{ enabledDeviceCount() }} of {{ devices().length }} biometric device{{ devices().length === 1 ? '' : 's' }} active
+        </p>
+        <p class="text-xs text-fg-muted">
+          @if (lastSyncedAt()) {
+            Last sync {{ lastSyncedAt() | date: 'MMM d, h:mm a' }}
+          } @else {
+            No successful sync yet
+          }
+          @if (staleDeviceCount() > 0) {
+            · <span class="font-medium text-warning">{{ staleDeviceCount() }} stale</span>
+          }
+        </p>
+      </div>
+      <a routerLink="/organisation/biometric-devices" class="shrink-0 text-sm font-medium text-primary hover:underline">Manage devices</a>
+    </div>
+  }
+
+  <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-fg">Week overview</h2>
+        <p class="text-xs text-fg-muted">{{ weekRangeLabel() }}</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          (click)="goToPreviousWeek()"
+          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Previous week"
+        >
+          <app-icon name="chevron-left" [size]="4" />
+        </button>
+        <app-button variant="secondary" (click)="goToToday()">Today</app-button>
+        <button
+          type="button"
+          (click)="goToNextWeek()"
+          class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Next week"
+        >
+          <app-icon name="chevron-right" [size]="4" />
+        </button>
+      </div>
+    </div>
+
+    @if (weekLoading()) {
+      <app-skeleton [rows]="1" />
+    } @else {
+      <div class="grid grid-cols-7 gap-2">
+        @for (day of weekDays(); track day.iso) {
+          <button
+            type="button"
+            (click)="goToDate(day.iso)"
+            class="flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-all duration-150"
+            [class]="
+              day.iso === date
+                ? 'border-primary bg-primary-bg shadow-[var(--shadow-xs)]'
+                : day.isHoliday
+                  ? 'border-accent/30 bg-accent-bg/50 hover:border-accent/50'
+                  : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
+            "
+          >
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{{ day.label }}</span>
+            <span class="flex size-7 items-center justify-center rounded-full text-sm font-bold" [class.bg-primary]="day.isToday" [class.text-white]="day.isToday" [class.text-fg]="!day.isToday">
+              {{ day.dayNumber }}
+            </span>
+            @if (day.isHoliday) {
+              <app-badge tone="primary">Holiday</app-badge>
+            } @else {
+              <span class="text-[11px] font-medium text-fg">{{ day.presentCount }} present</span>
+              @if (day.leaveCount > 0) {
+                <span class="text-[11px] text-warning">{{ day.leaveCount }} on leave</span>
+              }
+            }
+          </button>
+        }
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-primary"></span>Selected day</span>
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>On leave</span>
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-accent"></span>Holiday</span>
+      </div>
+    }
+  </div>
+
   <div class="mb-5 grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
     <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
@@ -25,7 +119,7 @@
 
   @if (hasStatusChartData()) {
     <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-      <h2 class="mb-1 text-sm font-semibold text-fg">Today's status</h2>
+      <h2 class="mb-1 text-sm font-semibold text-fg">{{ date | date: 'fullDate' }}</h2>
       <p class="mb-4 text-xs text-fg-muted">Who's still in vs. already checked out.</p>
       <div class="h-40">
         <canvas baseChart [data]="statusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
