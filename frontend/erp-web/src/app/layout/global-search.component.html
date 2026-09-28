@@ -11,9 +11,9 @@
 </button>
 
 @if (open()) {
-  <div class="fixed inset-0 z-50 flex items-start justify-center bg-black/30 px-4 pt-[12vh] backdrop-blur-sm" (click)="close()">
+  <div class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-sm" (click)="close()">
     <div
-      class="w-full max-w-xl animate-fade-in-up overflow-hidden rounded-xl border border-border bg-surface-raised shadow-[var(--shadow-raised)]"
+      class="w-full max-w-xl animate-fade-in-up overflow-hidden rounded-xl border border-border-strong bg-surface-raised shadow-[var(--shadow-raised)] ring-1 ring-black/5"
       (click)="$event.stopPropagation()"
     >
       <div class="flex items-center gap-3 border-b border-border px-4 py-3.5">
