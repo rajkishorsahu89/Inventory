@@ -22,16 +22,14 @@ export interface StatTrend {
         </div>
       </div>
       <p class="mt-3 text-2xl font-bold tracking-tight text-fg">{{ value() }}</p>
-      @if (trend(); as t) {
-        <div class="mt-2.5 flex items-center gap-1.5 text-xs">
+      <div class="mt-2.5 flex min-h-[1.125rem] items-center gap-1.5 text-xs">
+        @if (trend(); as t) {
           <span [class]="trendPillClasses(t.tone)">{{ t.text }}</span>
-          @if (hint()) {
-            <span class="text-fg-subtle">{{ hint() }}</span>
-          }
-        </div>
-      } @else if (hint()) {
-        <p class="mt-1 text-xs text-fg-subtle">{{ hint() }}</p>
-      }
+        }
+        @if (hint()) {
+          <span class="text-fg-subtle">{{ hint() }}</span>
+        }
+      </div>
     </div>
   `,
 })
