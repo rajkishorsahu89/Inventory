@@ -30,8 +30,14 @@ const LEAVE_STATUS_TONE: Record<string, BadgeTone> = {
   Cancelled: 'neutral',
 };
 
+// Local calendar components, not `toISOString().slice(0, 10)` — that
+// round-trips through UTC and silently shifts the date back a day for
+// anyone in a positive UTC-offset timezone (e.g. IST) between midnight and
+// their offset amount past midnight. See attendance-admin.component.ts's
+// toIso for the fuller writeup of this bug.
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 interface AttendanceCalendarDay {
@@ -134,6 +140,7 @@ export class MyWorkspaceComponent implements OnInit {
   attendanceBusy = signal(false);
   leaveSubmitting = signal(false);
   leaveError = signal('');
+  showLeaveModal = signal(false);
 
   // Payslips depend on the Payroll module being active for this org — fetched
   // separately from the rest of ESS (own try/catch) so an org without Payroll
@@ -154,6 +161,7 @@ export class MyWorkspaceComponent implements OnInit {
   reviews = signal<Review[]>([]);
   acknowledgingReviewId = signal<string | null>(null);
   employeeCommentsDraft: Record<string, string> = {};
+  selectedReview = signal<Review | null>(null);
 
   assets = signal<Asset[]>([]);
 
@@ -212,6 +220,32 @@ export class MyWorkspaceComponent implements OnInit {
     () => this.attendance().filter((r) => parseDateOnly(r.date).getMonth() === this.attendanceMonth().getMonth()
       && parseDateOnly(r.date).getFullYear() === this.attendanceMonth().getFullYear()).length,
   );
+
+  attendanceViewMode = signal<'calendar' | 'list'>('calendar');
+
+  attendanceListForMonth = computed(() => {
+    const month = this.attendanceMonth();
+    return this.attendance()
+      .filter((r) => {
+        const d = parseDateOnly(r.date);
+        return d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear();
+      })
+      .slice()
+      .sort((a, b) => b.date.localeCompare(a.date));
+  });
+
+  attendanceDuration(record: AttendanceRecord): string {
+    if (!record.checkOutAt) return 'Still in';
+    const totalMinutes = Math.max(0, Math.round((new Date(record.checkOutAt).getTime() - new Date(record.checkInAt).getTime()) / 60_000));
+    return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
+  }
+
+  // Not the `date` pipe — record.date is a bare "YYYY-MM-DD" with no time
+  // component, and Angular's DatePipe parses that as UTC midnight, which can
+  // read back as the previous day in a timezone behind UTC.
+  attendanceDateLabel(dateStr: string): string {
+    return parseDateOnly(dateStr).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
 
   changeAttendanceMonth(delta: number): void {
     const month = this.attendanceMonth();
@@ -457,6 +491,15 @@ export class MyWorkspaceComponent implements OnInit {
     }
   }
 
+  openLeaveModal(): void {
+    this.leaveError.set('');
+    this.showLeaveModal.set(true);
+  }
+
+  closeLeaveModal(): void {
+    this.showLeaveModal.set(false);
+  }
+
   async submitLeave(): Promise<void> {
     this.leaveError.set('');
     if (!this.leaveForm.startDate || !this.leaveForm.endDate || !this.leaveForm.reason.trim()) {
@@ -473,6 +516,7 @@ export class MyWorkspaceComponent implements OnInit {
       await this.ess.requestLeave(this.leaveForm);
       this.leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
       await this.refreshLeave();
+      this.showLeaveModal.set(false);
     } catch (err) {
       this.leaveError.set(this.extractErrorMessage(err) ?? 'Could not submit that leave request.');
     } finally {
@@ -489,12 +533,7 @@ export class MyWorkspaceComponent implements OnInit {
     return LEAVE_STATUS_TONE[status] ?? 'neutral';
   }
 
-  async togglePayslip(item: PayslipSummary): Promise<void> {
-    if (this.expandedPayslipId() === item.payrollRunId) {
-      this.expandedPayslipId.set(null);
-      return;
-    }
-
+  async openPayslip(item: PayslipSummary): Promise<void> {
     this.expandedPayslipId.set(item.payrollRunId);
     if (this.payslipDetails()[item.payrollRunId]) return;
 
@@ -505,6 +544,10 @@ export class MyWorkspaceComponent implements OnInit {
     } finally {
       this.loadingPayslipDetail.set(null);
     }
+  }
+
+  closePayslipModal(): void {
+    this.expandedPayslipId.set(null);
   }
 
   monthLabel(month: number): string {
@@ -566,11 +609,20 @@ export class MyWorkspaceComponent implements OnInit {
     return status === 'Completed' ? 'success' : status === 'Cancelled' ? 'neutral' : 'warning';
   }
 
+  openReview(review: Review): void {
+    this.selectedReview.set(review);
+  }
+
+  closeReviewModal(): void {
+    this.selectedReview.set(null);
+  }
+
   async acknowledgeReview(review: Review): Promise<void> {
     this.acknowledgingReviewId.set(review.id);
     try {
       await this.ess.acknowledgeReview(review.id, this.employeeCommentsDraft[review.id]?.trim() || null);
       await this.refreshReviews();
+      this.closeReviewModal();
     } finally {
       this.acknowledgingReviewId.set(null);
     }
