@@ -92,10 +92,21 @@
         }
       </div>
 
-      <div class="border-t border-border p-5">
+      <div class="grid grid-cols-2 gap-3 border-t border-border p-5 pb-0">
+        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+          <p class="text-xs text-fg-muted">Avg clock-in</p>
+          <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockIn() }}</p>
+        </div>
+        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+          <p class="text-xs text-fg-muted">Avg clock-out</p>
+          <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockOut() }}</p>
+        </div>
+      </div>
+
+      <div class="p-5">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p class="text-sm text-fg-muted">{{ presentDaysThisView() }} day{{ presentDaysThisView() === 1 ? '' : 's' }} present</p>
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
               <button
                 type="button"
@@ -117,7 +128,7 @@
                 [class.shadow-sm]="attendanceViewMode() === 'list'"
                 [class.text-fg-muted]="attendanceViewMode() !== 'list'"
               >
-                List
+                Timecard
               </button>
             </div>
             <div class="flex items-center gap-1.5">
@@ -141,6 +152,12 @@
                 <app-icon name="chevron-right" [size]="3.5" />
               </button>
             </div>
+            @if (attendanceListForMonth().length > 0) {
+              <app-button variant="secondary" (click)="downloadAttendanceReport()">
+                <app-icon name="download" [size]="3.5" />
+                Download report
+              </app-button>
+            }
           </div>
         </div>
 

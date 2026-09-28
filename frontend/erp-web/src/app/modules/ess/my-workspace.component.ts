@@ -15,6 +15,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
+import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
@@ -238,6 +239,44 @@ export class MyWorkspaceComponent implements OnInit {
     if (!record.checkOutAt) return 'Still in';
     const totalMinutes = Math.max(0, Math.round((new Date(record.checkOutAt).getTime() - new Date(record.checkInAt).getTime()) / 60_000));
     return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`;
+  }
+
+  // Average time-of-day (not average duration) across the visible month's
+  // records — averaging clock times, not elapsed time, is what "usually
+  // clocks in around 9:15" means.
+  private averageTimeOfDay(times: string[]): string {
+    if (times.length === 0) return '—';
+    const avgMinutes = Math.round(
+      times.reduce((sum, iso) => {
+        const d = new Date(iso);
+        return sum + d.getHours() * 60 + d.getMinutes();
+      }, 0) / times.length,
+    );
+    const hours24 = Math.floor(avgMinutes / 60) % 24;
+    const minutes = avgMinutes % 60;
+    const period = hours24 >= 12 ? 'PM' : 'AM';
+    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+    return `${hours12}:${String(minutes).padStart(2, '0')} ${period}`;
+  }
+
+  avgClockIn = computed(() => this.averageTimeOfDay(this.attendanceListForMonth().map((r) => r.checkInAt)));
+  avgClockOut = computed(() =>
+    this.averageTimeOfDay(
+      this.attendanceListForMonth()
+        .map((r) => r.checkOutAt)
+        .filter((v): v is string => v !== null),
+    ),
+  );
+
+  downloadAttendanceReport(): void {
+    const rows = this.attendanceListForMonth().map((r) => ({
+      Date: r.date,
+      'Check in': r.checkInAt,
+      'Check out': r.checkOutAt ?? '',
+      Duration: this.attendanceDuration(r),
+      Source: r.source,
+    }));
+    exportToCsv(`my-attendance-${this.attendanceMonth().getFullYear()}-${String(this.attendanceMonth().getMonth() + 1).padStart(2, '0')}.csv`, rows);
   }
 
   // Not the `date` pipe — record.date is a bare "YYYY-MM-DD" with no time
