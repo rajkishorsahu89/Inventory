@@ -1,11 +1,21 @@
-<div class="max-w-2xl">
+<div class="max-w-3xl">
   <app-page-header
     title="Review cycles"
     subtitle="Launch a performance review cycle for every active employee at once, instead of each manager creating one report at a time."
   />
 
   <app-card>
-    <form (ngSubmit)="launch()" class="grid gap-4 p-5 sm:grid-cols-2">
+    <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+        <app-icon name="clipboard-list" [size]="4.5" />
+      </span>
+      <div>
+        <h2 class="text-sm font-semibold text-fg">Launch a cycle</h2>
+        <p class="text-xs text-fg-muted">Pick the period every review in this cycle will cover.</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="launch()" class="grid gap-4 p-6 sm:grid-cols-2">
       <app-input label="Period start" type="date" [(ngModel)]="form.periodStart" name="periodStart" />
       <app-input label="Period end" type="date" [(ngModel)]="form.periodEnd" name="periodEnd" />
 
@@ -17,6 +27,7 @@
 
       <div class="sm:col-span-2">
         <app-button type="submit" [loading]="launching()" [disabled]="!form.periodStart || !form.periodEnd">
+          <app-icon name="clipboard-list" [size]="3.5" />
           Launch cycle
         </app-button>
       </div>
@@ -24,18 +35,49 @@
   </app-card>
 
   @if (lastResult(); as result) {
-    <app-card class="mt-5">
-      <div class="p-5">
-        <h2 class="text-sm font-semibold text-fg">Result</h2>
-        <dl class="mt-3 grid grid-cols-2 gap-y-2 text-sm sm:grid-cols-3">
-          <dt class="text-fg-muted">Reviews created</dt>
-          <dd class="text-fg sm:col-span-2">{{ result.created }}</dd>
-          <dt class="text-fg-muted">Skipped — no manager</dt>
-          <dd class="text-fg sm:col-span-2">{{ result.skippedNoManager }}</dd>
-          <dt class="text-fg-muted">Skipped — already exists</dt>
-          <dd class="text-fg sm:col-span-2">{{ result.skippedAlreadyExists }}</dd>
-        </dl>
+    <div class="mt-5 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="flex items-center gap-3 border-b border-border bg-surface-hover/50 px-5 py-3">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Cycle launched</h2>
+          <p class="text-xs text-fg-muted">{{ form.periodStart | date: 'mediumDate' }} – {{ form.periodEnd | date: 'mediumDate' }}</p>
+        </div>
       </div>
-    </app-card>
+
+      <div class="grid gap-4 p-5 sm:grid-cols-3">
+        <app-stat-card
+          label="Reviews created"
+          [value]="result.created"
+          icon="clipboard-list"
+          tone="success"
+          hint="Awaiting manager submission"
+        />
+        <app-stat-card
+          label="Skipped — no manager"
+          [value]="result.skippedNoManager"
+          icon="alert-circle"
+          tone="warning"
+          hint="Assign a manager to include them"
+        />
+        <app-stat-card
+          label="Skipped — already exists"
+          [value]="result.skippedAlreadyExists"
+          icon="x-circle"
+          tone="primary"
+          hint="Already has one for this period"
+        />
+      </div>
+
+      @if (result.created > 0) {
+        <div class="border-t border-border px-5 py-4">
+          <app-button variant="secondary" routerLink="/hr/my-team">
+            View in My Team
+            <app-icon name="arrow-right" [size]="3.5" />
+          </app-button>
+        </div>
+      }
+    </div>
   }
 </div>
