@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-6">
+<div class="max-w-6xl">
   <app-page-header title="My Workspace" subtitle="Your attendance, leave, and payslips — all scoped to your own login." />
 
   @if (loading()) {
@@ -10,611 +10,672 @@
       </app-empty-state>
     </app-card>
   } @else {
-    <app-card>
-      <div class="flex items-center gap-3 p-5">
-        <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-white">
-          <app-icon name="user-circle" [size]="5.5" />
-        </span>
-        <div class="flex-1">
-          <p class="text-sm font-semibold text-fg">{{ profile()!.firstName }} {{ profile()!.lastName }}</p>
-          <p class="text-sm text-fg-muted">{{ profile()!.email }}</p>
-        </div>
-        <app-badge [tone]="profile()!.status === 'Active' ? 'success' : 'neutral'">{{ profile()!.status }}</app-badge>
-        @if (!editingContactDetails()) {
-          <button
-            type="button"
-            (click)="startEditContactDetails()"
-            class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-            aria-label="Edit contact details"
-            title="Edit contact details"
-          >
-            <app-icon name="pencil" [size]="4" />
-          </button>
-        }
-      </div>
-
-      @if (editingContactDetails()) {
-        <div class="border-t border-border p-5">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Contact details</h2>
-          <p class="mb-4 text-xs text-fg-muted">
-            You can update how to reach you. Other details on your profile (date of birth, PAN, bank details, etc.)
-            are managed by HR.
-          </p>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <app-input label="Phone" [(ngModel)]="contactDetailsForm.personalPhone" name="personalPhone" />
-            <app-input label="Personal email" type="email" [(ngModel)]="contactDetailsForm.personalEmail" name="personalEmail" />
-            <div class="sm:col-span-2">
-              <app-input label="Address" [(ngModel)]="contactDetailsForm.address" name="address" />
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div class="space-y-6 lg:col-span-2">
+        <app-card>
+          <div class="flex items-center gap-3 p-5">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-white">
+              <app-icon name="user-circle" [size]="5.5" />
+            </span>
+            <div class="flex-1">
+              <p class="text-sm font-semibold text-fg">{{ profile()!.firstName }} {{ profile()!.lastName }}</p>
+              <p class="text-sm text-fg-muted">{{ profile()!.email }}</p>
             </div>
-            <app-input label="Emergency contact name" [(ngModel)]="contactDetailsForm.emergencyContactName" name="emergencyContactName" />
-            <app-input
-              label="Relationship"
-              [(ngModel)]="contactDetailsForm.emergencyContactRelationship"
-              name="emergencyContactRelationship"
-            />
-            <app-input label="Emergency contact phone" [(ngModel)]="contactDetailsForm.emergencyContactPhone" name="emergencyContactPhone" />
+            <app-badge [tone]="profile()!.status === 'Active' ? 'success' : 'neutral'">{{ profile()!.status }}</app-badge>
+            @if (!editingContactDetails()) {
+              <button
+                type="button"
+                (click)="startEditContactDetails()"
+                class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                aria-label="Edit contact details"
+                title="Edit contact details"
+              >
+                <app-icon name="pencil" [size]="4" />
+              </button>
+            }
           </div>
-          <div class="mt-4 flex gap-2">
-            <app-button [loading]="savingContactDetails()" (click)="saveContactDetails()">Save</app-button>
-            <app-button type="button" variant="secondary" (click)="cancelEditContactDetails()">Cancel</app-button>
-          </div>
-        </div>
-      }
-    </app-card>
 
-    <app-card>
-      <div class="flex items-center justify-between p-5">
-        <div class="flex items-start gap-3">
-          <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-bg text-primary">
-            <app-icon name="clock" [size]="5" />
-          </div>
-          <div>
-            <h2 class="text-sm font-semibold text-fg">Today's attendance</h2>
-            @if (todayRecord(); as record) {
-              <p class="mt-1 text-sm text-fg-muted">
-                Checked in {{ record.checkInAt | date: 'shortTime' }}
-                @if (record.checkOutAt) {
-                  · checked out {{ record.checkOutAt | date: 'shortTime' }}
-                }
-                @if (record.sessionCount > 1) {
-                  · {{ record.sessionCount }} sessions today
-                }
+          @if (editingContactDetails()) {
+            <div class="border-t border-border p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Contact details</h2>
+              <p class="mb-4 text-xs text-fg-muted">
+                You can update how to reach you. Other details on your profile (date of birth, PAN, bank details, etc.)
+                are managed by HR.
               </p>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <app-input label="Phone" [(ngModel)]="contactDetailsForm.personalPhone" name="personalPhone" />
+                <app-input label="Personal email" type="email" [(ngModel)]="contactDetailsForm.personalEmail" name="personalEmail" />
+                <div class="sm:col-span-2">
+                  <app-input label="Address" [(ngModel)]="contactDetailsForm.address" name="address" />
+                </div>
+                <app-input label="Emergency contact name" [(ngModel)]="contactDetailsForm.emergencyContactName" name="emergencyContactName" />
+                <app-input
+                  label="Relationship"
+                  [(ngModel)]="contactDetailsForm.emergencyContactRelationship"
+                  name="emergencyContactRelationship"
+                />
+                <app-input label="Emergency contact phone" [(ngModel)]="contactDetailsForm.emergencyContactPhone" name="emergencyContactPhone" />
+              </div>
+              <div class="mt-4 flex gap-2">
+                <app-button [loading]="savingContactDetails()" (click)="saveContactDetails()">Save</app-button>
+                <app-button type="button" variant="secondary" (click)="cancelEditContactDetails()">Cancel</app-button>
+              </div>
+            </div>
+          }
+        </app-card>
+
+        <app-card>
+          <div class="flex items-center justify-between p-5">
+            <div class="flex items-start gap-3">
+              <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-bg text-primary">
+                <app-icon name="clock" [size]="5" />
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold text-fg">Today's attendance</h2>
+                @if (todayRecord(); as record) {
+                  <p class="mt-1 text-sm text-fg-muted">
+                    Checked in {{ record.checkInAt | date: 'shortTime' }}
+                    @if (record.checkOutAt) {
+                      · checked out {{ record.checkOutAt | date: 'shortTime' }}
+                    }
+                    @if (record.sessionCount > 1) {
+                      · {{ record.sessionCount }} sessions today
+                    }
+                  </p>
+                } @else {
+                  <p class="mt-1 text-sm text-fg-muted">Not checked in yet.</p>
+                }
+              </div>
+            </div>
+            @if (!todayRecord() || todayRecord()!.checkOutAt) {
+              <app-button [loading]="attendanceBusy()" (click)="checkIn()">Check in</app-button>
             } @else {
-              <p class="mt-1 text-sm text-fg-muted">Not checked in yet.</p>
+              <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
             }
           </div>
-        </div>
-        @if (!todayRecord() || todayRecord()!.checkOutAt) {
-          <app-button [loading]="attendanceBusy()" (click)="checkIn()">Check in</app-button>
-        } @else {
-          <app-button variant="secondary" [loading]="attendanceBusy()" (click)="checkOut()">Check out</app-button>
-        }
-      </div>
 
-      <div class="grid grid-cols-2 gap-3 border-t border-border p-5 pb-0 sm:grid-cols-4">
-        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-          <p class="text-xs text-fg-muted">Total attendance</p>
-          <p class="mt-0.5 text-lg font-semibold text-fg">{{ presentDaysThisView() }}</p>
-        </div>
-        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-          <p class="text-xs text-fg-muted">Overtime</p>
-          <p class="mt-0.5 text-lg font-semibold text-fg">{{ overtimeLabel() }}</p>
-        </div>
-        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-          <p class="text-xs text-fg-muted">Avg clock-in</p>
-          <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockIn() }}</p>
-        </div>
-        <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-          <p class="text-xs text-fg-muted">Avg clock-out</p>
-          <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockOut() }}</p>
-        </div>
-      </div>
-
-      <div class="p-5">
-        <div class="mb-3 flex flex-wrap items-center justify-end gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
-              <button
-                type="button"
-                (click)="attendanceViewMode.set('calendar')"
-                class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-                [class.bg-surface]="attendanceViewMode() === 'calendar'"
-                [class.text-fg]="attendanceViewMode() === 'calendar'"
-                [class.shadow-sm]="attendanceViewMode() === 'calendar'"
-                [class.text-fg-muted]="attendanceViewMode() !== 'calendar'"
-              >
-                Calendar
-              </button>
-              <button
-                type="button"
-                (click)="attendanceViewMode.set('list')"
-                class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-                [class.bg-surface]="attendanceViewMode() === 'list'"
-                [class.text-fg]="attendanceViewMode() === 'list'"
-                [class.shadow-sm]="attendanceViewMode() === 'list'"
-                [class.text-fg-muted]="attendanceViewMode() !== 'list'"
-              >
-                Timecard
-              </button>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                (click)="changeAttendanceMonth(-1)"
-                class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-                aria-label="Previous month"
-              >
-                <app-icon name="chevron-left" [size]="3.5" />
-              </button>
-              <button type="button" (click)="goToCurrentAttendanceMonth()" class="min-w-[8rem] text-center text-sm font-semibold text-fg hover:text-primary">
-                {{ attendanceMonthLabel() }}
-              </button>
-              <button
-                type="button"
-                (click)="changeAttendanceMonth(1)"
-                class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-                aria-label="Next month"
-              >
-                <app-icon name="chevron-right" [size]="3.5" />
-              </button>
-            </div>
-            @if (attendanceListForMonth().length > 0) {
-              <app-button variant="secondary" (click)="downloadAttendanceReport()">
-                <app-icon name="download" [size]="3.5" />
-                Download report
-              </app-button>
-            }
-          </div>
-        </div>
-
-        @if (attendanceViewMode() === 'calendar') {
-          <div class="grid grid-cols-7 border-b border-border">
-            @for (label of weekdayLabels; track label) {
-              <div class="px-1 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
-            }
-          </div>
-          <div class="grid grid-cols-7">
-            @for (week of attendanceCalendarWeeks(); track $index) {
-              @for (day of week; track day.date.getTime()) {
-                <div class="flex min-h-[3.25rem] flex-col items-center justify-start border-b border-r border-border py-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
-                  <span
-                    class="inline-flex size-6 items-center justify-center rounded-full text-xs"
-                    [class.text-fg-subtle]="!day.inMonth"
-                    [class.text-fg-muted]="day.inMonth && !day.isToday"
-                    [class.bg-primary]="day.isToday"
-                    [class.text-primary-fg]="day.isToday"
-                    [class.font-semibold]="day.isToday"
+          <div class="border-t border-border p-5">
+            <div class="mb-3 flex flex-wrap items-center justify-end gap-3">
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
+                  <button
+                    type="button"
+                    (click)="attendanceViewMode.set('calendar')"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
+                    [class.bg-surface]="attendanceViewMode() === 'calendar'"
+                    [class.text-fg]="attendanceViewMode() === 'calendar'"
+                    [class.shadow-sm]="attendanceViewMode() === 'calendar'"
+                    [class.text-fg-muted]="attendanceViewMode() !== 'calendar'"
                   >
-                    {{ day.date.getDate() }}
-                  </span>
-                  @if (day.record) {
-                    <span class="mt-1 size-1.5 rounded-full bg-success" [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime')"></span>
-                  } @else if (day.inMonth && !day.isFuture) {
-                    <span class="mt-1 size-1.5 rounded-full bg-fg-subtle/40"></span>
+                    Calendar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="attendanceViewMode.set('list')"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
+                    [class.bg-surface]="attendanceViewMode() === 'list'"
+                    [class.text-fg]="attendanceViewMode() === 'list'"
+                    [class.shadow-sm]="attendanceViewMode() === 'list'"
+                    [class.text-fg-muted]="attendanceViewMode() !== 'list'"
+                  >
+                    Timecard
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    (click)="changeAttendanceMonth(-1)"
+                    class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Previous month"
+                  >
+                    <app-icon name="chevron-left" [size]="3.5" />
+                  </button>
+                  <button type="button" (click)="goToCurrentAttendanceMonth()" class="min-w-[8rem] text-center text-sm font-semibold text-fg hover:text-primary">
+                    {{ attendanceMonthLabel() }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="changeAttendanceMonth(1)"
+                    class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Next month"
+                  >
+                    <app-icon name="chevron-right" [size]="3.5" />
+                  </button>
+                </div>
+                @if (attendanceListForMonth().length > 0) {
+                  <app-button variant="secondary" (click)="downloadAttendanceReport()">
+                    <app-icon name="download" [size]="3.5" />
+                    Download report
+                  </app-button>
+                }
+              </div>
+            </div>
+
+            @if (attendanceViewMode() === 'calendar') {
+              <div class="grid grid-cols-7 border-b border-border">
+                @for (label of weekdayLabels; track label) {
+                  <div class="px-1 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
+                }
+              </div>
+              <div class="grid grid-cols-7">
+                @for (week of attendanceCalendarWeeks(); track $index) {
+                  @for (day of week; track day.date.getTime()) {
+                    <div class="flex min-h-[3.25rem] flex-col items-center justify-start border-b border-r border-border py-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
+                      <span
+                        class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                        [class.text-fg-subtle]="!day.inMonth"
+                        [class.text-fg-muted]="day.inMonth && !day.isToday"
+                        [class.bg-primary]="day.isToday"
+                        [class.text-primary-fg]="day.isToday"
+                        [class.font-semibold]="day.isToday"
+                      >
+                        {{ day.date.getDate() }}
+                      </span>
+                      @if (day.record) {
+                        <span class="mt-1 size-1.5 rounded-full bg-success" [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime')"></span>
+                      } @else if (day.inMonth && !day.isFuture) {
+                        <span class="mt-1 size-1.5 rounded-full bg-fg-subtle/40"></span>
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            } @else {
+              @if (attendanceListForMonth().length === 0) {
+                <app-empty-state icon="clock" title="No attendance this month" description="Check-ins for the visible month will show up here." />
+              } @else {
+                <div class="divide-y divide-border">
+                  @for (record of attendanceListForMonth(); track record.id) {
+                    <div class="flex items-center justify-between gap-3 py-2.5">
+                      <div class="flex min-w-0 items-center gap-3">
+                        <span class="w-24 shrink-0 text-xs font-medium text-fg-subtle">{{ attendanceDateLabel(record.date) }}</span>
+                        <span class="truncate text-sm text-fg">
+                          {{ record.checkInAt | date: 'shortTime' }} – {{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : 'now' }}
+                        </span>
+                      </div>
+                      <span class="shrink-0 text-xs font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
+                        {{ attendanceDuration(record) }}
+                      </span>
+                    </div>
                   }
                 </div>
               }
             }
           </div>
-        } @else {
-          @if (attendanceListForMonth().length === 0) {
-            <app-empty-state icon="clock" title="No attendance this month" description="Check-ins for the visible month will show up here." />
-          } @else {
-            <div class="divide-y divide-border">
-              @for (record of attendanceListForMonth(); track record.id) {
-                <div class="flex items-center justify-between gap-3 py-2.5">
-                  <div class="flex min-w-0 items-center gap-3">
-                    <span class="w-24 shrink-0 text-xs font-medium text-fg-subtle">{{ attendanceDateLabel(record.date) }}</span>
-                    <span class="truncate text-sm text-fg">
-                      {{ record.checkInAt | date: 'shortTime' }} – {{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : 'now' }}
-                    </span>
-                  </div>
-                  <span class="shrink-0 text-xs font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
-                    {{ attendanceDuration(record) }}
-                  </span>
-                </div>
-              }
-            </div>
-          }
-        }
-      </div>
-    </app-card>
+        </app-card>
 
-    <app-card>
-      <div class="p-5">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Consumed leave types</h2>
-        @if (balance().length === 0) {
-          <p class="text-sm text-fg-muted">No leave policy assigned yet.</p>
-        } @else {
-          <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div
-              class="relative flex size-24 shrink-0 items-center justify-center self-center rounded-full sm:self-start"
-              [style.background]="'conic-gradient(var(--color-primary) 0% ' + leaveUsedPct() + '%, var(--color-surface-hover) ' + leaveUsedPct() + '% 100%)'"
-            >
-              <div class="absolute inset-2 flex flex-col items-center justify-center rounded-full bg-surface">
-                <span class="text-lg font-bold text-fg">{{ totalLeaveUsed() }}</span>
-                <span class="text-[11px] text-fg-muted">/{{ totalLeaveEntitlement() }}</span>
+        <app-tabs [tabs]="tabs()" [(active)]="activeTab" />
+
+        @if (activeTab() === 'assets' && assets().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">My assets</h2>
+              <div class="space-y-2">
+                @for (asset of assets(); track asset.id) {
+                  <div class="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="briefcase" [size]="4" />
+                    </span>
+                    <div>
+                      <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
+                      <p class="text-xs text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
+                    </div>
+                  </div>
+                }
               </div>
             </div>
-            <div class="flex-1 space-y-3">
-              @for (b of balance(); track b.leaveType) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between text-xs">
-                    <span class="font-medium text-fg">{{ b.leaveType }}</span>
-                    <span class="text-fg-muted">{{ b.used }}/{{ b.entitlement + b.carriedForward }} used · {{ b.remaining }} left</span>
-                  </div>
-                  <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-primary" [style.width.%]="balanceUsedPct(b)"></div>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
+          </app-card>
         }
-      </div>
-    </app-card>
 
-    <app-tabs [tabs]="tabs()" [(active)]="activeTab" />
+        @if (activeTab() === 'surveys' && surveys().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Surveys</h2>
+              <p class="mb-4 text-xs text-fg-muted">Your response is anonymous and cannot be traced back to you.</p>
+              <div class="space-y-3">
+                @for (survey of surveys(); track survey.id) {
+                  <div class="rounded-xl border border-border p-4">
+                    <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
+                    @if (survey.description) {
+                      <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
+                    }
 
-    @if (activeTab() === 'assets' && assets().length > 0) {
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">My assets</h2>
-          <div class="space-y-2">
-            @for (asset of assets(); track asset.id) {
-              <div class="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                  <app-icon name="briefcase" [size]="4" />
-                </span>
-                <div>
-                  <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
-                  <p class="text-xs text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
-                </div>
+                    @if (respondingSurveyId() === survey.id) {
+                      <div class="mt-3 space-y-3">
+                        <div>
+                          <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
+                          <div class="flex flex-wrap gap-1.5">
+                            @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
+                              <button
+                                type="button"
+                                (click)="surveyResponseForm[survey.id].score = n"
+                                class="h-8 w-8 rounded-lg border text-xs font-medium"
+                                [class.border-primary]="surveyResponseForm[survey.id]?.score === n"
+                                [class.bg-primary]="surveyResponseForm[survey.id]?.score === n"
+                                [class.text-white]="surveyResponseForm[survey.id]?.score === n"
+                                [class.border-border]="surveyResponseForm[survey.id]?.score !== n"
+                              >
+                                {{ n }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+                        <app-input label="Comment (optional)" [(ngModel)]="surveyResponseForm[survey.id].comment" name="surveyComment" placeholder="Anything you'd like to share?" />
+                        <div class="flex justify-end gap-2">
+                          <app-button variant="secondary" (click)="cancelSurveyResponse()">Cancel</app-button>
+                          <app-button
+                            [loading]="submittingSurveyId() === survey.id"
+                            [disabled]="surveyResponseForm[survey.id]?.score === null || surveyResponseForm[survey.id]?.score === undefined"
+                            (click)="submitSurveyResponse(survey)"
+                          >
+                            Submit
+                          </app-button>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="mt-3 flex justify-end">
+                        <app-button (click)="startSurveyResponse(survey)">Respond</app-button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
+        @if (activeTab() === 'skills') {
+        @if (skills().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">My skills</h2>
+              <div class="flex flex-wrap gap-2">
+                @for (item of skills(); track item.id) {
+                  <span class="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-hover py-1.5 pl-3.5 pr-3 text-xs font-medium text-fg">
+                    {{ item.skillName }}
+                    <app-proficiency-meter [proficiency]="item.proficiency" />
+                    <span class="text-fg-subtle">{{ item.proficiency }}</span>
+                  </span>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">My certifications</h2>
+              <app-button variant="secondary" (click)="addingCertification.set(true)">
+                <app-icon name="plus" [size]="3.5" />
+                Add
+              </app-button>
+            </div>
+
+            @if (certifications().length === 0) {
+              <app-empty-state icon="shield-check" title="No certifications added" description="Add certifications you hold to keep your profile current." />
+            } @else {
+              <div class="space-y-2">
+                @for (item of certifications(); track item.id) {
+                  <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
+                    <div>
+                      <p class="text-sm font-medium text-fg">{{ item.name }}</p>
+                      <p class="text-xs text-fg-muted">
+                        @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
+                        issued {{ item.issuedOn | date: 'mediumDate' }}
+                        @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      [disabled]="deletingCertificationId() === item.id"
+                      (click)="deleteCertification(item)"
+                      class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                      aria-label="Delete"
+                    >
+                      <app-icon name="trash" [size]="4" />
+                    </button>
+                  </div>
+                }
               </div>
             }
           </div>
-        </div>
-      </app-card>
-    }
+        </app-card>
+        }
 
-    @if (activeTab() === 'surveys' && surveys().length > 0) {
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Surveys</h2>
-          <p class="mb-4 text-xs text-fg-muted">Your response is anonymous and cannot be traced back to you.</p>
-          <div class="space-y-3">
-            @for (survey of surveys(); track survey.id) {
-              <div class="rounded-xl border border-border p-4">
-                <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
-                @if (survey.description) {
-                  <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
+        @if (activeTab() === 'leave' && leave().length > 0) {
+        <app-card>
+          <div class="p-5">
+            <h2 class="text-sm font-semibold text-fg">Leave pattern</h2>
+            <p class="mb-4 text-xs text-fg-muted">Approved leave days by month, {{ currentYear }}.</p>
+            <div class="flex h-28 items-end gap-1.5 sm:gap-2.5">
+              @for (bar of monthlyLeavePattern(); track bar.label) {
+                <div class="flex h-full flex-1 flex-col items-center gap-1.5">
+                  <div class="relative w-full flex-1 overflow-hidden rounded-t-md bg-surface-hover">
+                    @if (bar.value > 0) {
+                      <div class="absolute inset-x-0 bottom-0 rounded-t-md bg-primary" [style.height.%]="bar.pct" [title]="bar.value + ' day' + (bar.value === 1 ? '' : 's')"></div>
+                    }
+                  </div>
+                  <span class="text-[10px] font-medium text-fg-subtle">{{ bar.label }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </app-card>
+        }
+
+        @if (activeTab() === 'payslips' && payslipsAvailable()) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-fg">My payslips</h2>
+                <a routerLink="/my-payslips" class="text-xs font-medium text-primary hover:underline">View all & history by year</a>
+              </div>
+              @if (payslips().length === 0) {
+                <app-empty-state icon="banknote" title="No payslips yet" description="Payslips appear here once a payroll run including you is completed." />
+              } @else {
+                <div class="space-y-2">
+                  @for (item of payslips(); track item.payrollRunId) {
+                    <div
+                      role="button"
+                      tabindex="0"
+                      (click)="openPayslip(item)"
+                      (keydown.enter)="openPayslip(item)"
+                      class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-border px-3.5 py-3 text-left hover:bg-surface-hover"
+                    >
+                      <span class="flex items-center gap-2 text-sm font-medium text-fg">
+                        {{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}
+                        @if (item.runStatus === 'Reversed') {
+                          <app-badge tone="danger">Reversed</app-badge>
+                        }
+                      </span>
+                      <span class="flex items-center gap-3">
+                        <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
+                        <button
+                          type="button"
+                          [disabled]="downloadingPayslipId() === item.payrollRunId"
+                          (click)="downloadPayslip(item, $event)"
+                          class="rounded-md p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-50"
+                          aria-label="Download payslip PDF"
+                        >
+                          <app-icon name="download" [size]="3.5" />
+                        </button>
+                        <app-icon name="chevron-right" [size]="3.5" class="text-fg-subtle" />
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+
+        @if (activeTab() === 'leave') {
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">My leave requests</h2>
+              <app-button variant="secondary" (click)="openLeaveModal()">
+                <app-icon name="plus" [size]="3.5" />
+                Request leave
+              </app-button>
+            </div>
+            @if (leave().length === 0) {
+              <app-empty-state icon="calendar" title="No leave requests yet" description="Submitted requests will show up here." />
+            } @else {
+              <div class="space-y-3">
+                @for (item of leave(); track item.id) {
+                  <div class="flex items-center gap-3 border-b border-border pb-3 last:border-0 last:pb-0">
+                    <span
+                      class="flex size-5 shrink-0 items-center justify-center rounded-full"
+                      [class.bg-warning-bg]="item.status === 'Pending'"
+                      [class.text-warning]="item.status === 'Pending'"
+                      [class.bg-success-bg]="item.status === 'Approved'"
+                      [class.text-success]="item.status === 'Approved'"
+                      [class.bg-danger-bg]="item.status === 'Rejected'"
+                      [class.text-danger]="item.status === 'Rejected'"
+                      [class.bg-surface-hover]="item.status === 'Cancelled'"
+                      [class.text-fg-subtle]="item.status === 'Cancelled'"
+                    >
+                      <app-icon
+                        [name]="item.status === 'Approved' ? 'check' : item.status === 'Rejected' ? 'x' : item.status === 'Cancelled' ? 'x' : 'clock'"
+                        [size]="3"
+                      />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm text-fg">
+                        {{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}
+                        <span class="text-fg-muted">({{ leaveDaysCount(item) }} day{{ leaveDaysCount(item) === 1 ? '' : 's' }})</span>
+                      </p>
+                      <p class="text-xs text-fg-muted">{{ item.reason }}</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3">
+                      <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                      @if (item.status === 'Pending') {
+                        <button
+                          type="button"
+                          (click)="cancelLeave(item)"
+                          class="text-xs font-medium text-danger hover:underline"
+                        >
+                          Cancel
+                        </button>
+                      }
+                    </div>
+                  </div>
                 }
+              </div>
+            }
+          </div>
+        </app-card>
+        }
 
-                @if (respondingSurveyId() === survey.id) {
-                  <div class="mt-3 space-y-3">
-                    <div>
-                      <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
-                      <div class="flex flex-wrap gap-1.5">
-                        @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
-                          <button
-                            type="button"
-                            (click)="surveyResponseForm[survey.id].score = n"
-                            class="h-8 w-8 rounded-lg border text-xs font-medium"
-                            [class.border-primary]="surveyResponseForm[survey.id]?.score === n"
-                            [class.bg-primary]="surveyResponseForm[survey.id]?.score === n"
-                            [class.text-white]="surveyResponseForm[survey.id]?.score === n"
-                            [class.border-border]="surveyResponseForm[survey.id]?.score !== n"
-                          >
-                            {{ n }}
-                          </button>
+        @if (activeTab() === 'goals') {
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">My goals</h2>
+              <app-button variant="secondary" (click)="addingGoal.set(true)">
+                <app-icon name="target" [size]="3.5" />
+                Add goal
+              </app-button>
+            </div>
+
+            @if (goals().length === 0) {
+              <app-empty-state icon="target" title="No goals set" description="Set a goal to track your progress this cycle." />
+            } @else {
+              <div class="space-y-4">
+                @for (goal of goals(); track goal.id) {
+                  <div class="border-b border-border pb-4 last:border-0 last:pb-0">
+                    <div class="mb-2 flex items-start justify-between gap-3">
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ goal.title }}</p>
+                        @if (goal.description) {
+                          <p class="text-xs text-fg-muted">{{ goal.description }}</p>
+                        }
+                        @if (goal.dueDate) {
+                          <p class="mt-0.5 text-xs text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
                         }
                       </div>
+                      <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status | humanizeStatus }}</app-badge>
                     </div>
-                    <app-input label="Comment (optional)" [(ngModel)]="surveyResponseForm[survey.id].comment" name="surveyComment" placeholder="Anything you'd like to share?" />
-                    <div class="flex justify-end gap-2">
-                      <app-button variant="secondary" (click)="cancelSurveyResponse()">Cancel</app-button>
-                      <app-button
-                        [loading]="submittingSurveyId() === survey.id"
-                        [disabled]="surveyResponseForm[survey.id]?.score === null || surveyResponseForm[survey.id]?.score === undefined"
-                        (click)="submitSurveyResponse(survey)"
-                      >
-                        Submit
-                      </app-button>
-                    </div>
-                  </div>
-                } @else {
-                  <div class="mt-3 flex justify-end">
-                    <app-button (click)="startSurveyResponse(survey)">Respond</app-button>
+
+                    @if (goal.status !== 'Completed' && goal.status !== 'Cancelled') {
+                      <div class="flex items-center gap-3">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          step="5"
+                          [value]="goal.progressPercent"
+                          [disabled]="updatingGoalId() === goal.id"
+                          (change)="updateGoalProgress(goal, $any($event.target).valueAsNumber)"
+                          class="h-2 flex-1 cursor-pointer accent-primary"
+                        />
+                        <span class="w-10 text-right text-xs font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
+                        <button
+                          type="button"
+                          [disabled]="updatingGoalId() === goal.id"
+                          (click)="cancelGoal(goal)"
+                          class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+                        <div class="h-full rounded-full bg-primary" [style.width.%]="goal.progressPercent"></div>
+                      </div>
+                    }
                   </div>
                 }
               </div>
             }
           </div>
-        </div>
-      </app-card>
-    }
+        </app-card>
 
-    @if (activeTab() === 'skills') {
-    @if (skills().length > 0) {
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">My skills</h2>
-          <div class="flex flex-wrap gap-2">
-            @for (item of skills(); track item.id) {
-              <span class="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-hover py-1.5 pl-3.5 pr-3 text-xs font-medium text-fg">
-                {{ item.skillName }}
-                <app-proficiency-meter [proficiency]="item.proficiency" />
-                <span class="text-fg-subtle">{{ item.proficiency }}</span>
-              </span>
-            }
-          </div>
-        </div>
-      </app-card>
-    }
-
-    <app-card>
-      <div class="p-5">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-fg">My certifications</h2>
-          <app-button variant="secondary" (click)="addingCertification.set(true)">
-            <app-icon name="plus" [size]="3.5" />
-            Add
-          </app-button>
-        </div>
-
-        @if (certifications().length === 0) {
-          <app-empty-state icon="shield-check" title="No certifications added" description="Add certifications you hold to keep your profile current." />
-        } @else {
-          <div class="space-y-2">
-            @for (item of certifications(); track item.id) {
-              <div class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
-                <div>
-                  <p class="text-sm font-medium text-fg">{{ item.name }}</p>
-                  <p class="text-xs text-fg-muted">
-                    @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
-                    issued {{ item.issuedOn | date: 'mediumDate' }}
-                    @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  [disabled]="deletingCertificationId() === item.id"
-                  (click)="deleteCertification(item)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
-                  aria-label="Delete"
-                >
-                  <app-icon name="trash" [size]="4" />
-                </button>
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">My reviews</h2>
+            @if (reviews().length === 0) {
+              <app-empty-state icon="star" title="No reviews yet" description="Performance reviews from your manager will show up here once submitted." />
+            } @else {
+              <div class="divide-y divide-border">
+                @for (review of reviews(); track review.id) {
+                  <button type="button" (click)="openReview(review)" class="flex w-full items-center justify-between gap-4 py-3.5 text-left first:pt-0 last:pb-0 hover:bg-surface-hover">
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium text-fg">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+                      <p class="text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3">
+                      @if (review.overallRating) {
+                        <span class="flex items-center gap-0.5">
+                          @for (star of [1, 2, 3, 4, 5]; track star) {
+                            <app-icon name="star" [size]="3.5" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
+                          }
+                        </span>
+                      }
+                      <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
+                      <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                    </div>
+                  </button>
+                }
               </div>
             }
           </div>
+        </app-card>
         }
       </div>
-    </app-card>
-    }
 
-    @if (activeTab() === 'leave' && leave().length > 0) {
-    <app-card>
-      <div class="p-5">
-        <h2 class="text-sm font-semibold text-fg">Leave pattern</h2>
-        <p class="mb-4 text-xs text-fg-muted">Approved leave days by month, {{ currentYear }}.</p>
-        <div class="flex h-28 items-end gap-1.5 sm:gap-2.5">
-          @for (bar of monthlyLeavePattern(); track bar.label) {
-            <div class="flex h-full flex-1 flex-col items-center gap-1.5">
-              <div class="relative w-full flex-1 overflow-hidden rounded-t-md bg-surface-hover">
-                @if (bar.value > 0) {
-                  <div class="absolute inset-x-0 bottom-0 rounded-t-md bg-primary" [style.height.%]="bar.pct" [title]="bar.value + ' day' + (bar.value === 1 ? '' : 's')"></div>
-                }
+      <div class="space-y-6">
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Attendance summary</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+                <p class="text-xs text-fg-muted">Total attendance</p>
+                <p class="mt-0.5 text-lg font-semibold text-fg">{{ presentDaysThisView() }}</p>
               </div>
-              <span class="text-[10px] font-medium text-fg-subtle">{{ bar.label }}</span>
+              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+                <p class="text-xs text-fg-muted">Overtime</p>
+                <p class="mt-0.5 text-lg font-semibold text-fg">{{ overtimeLabel() }}</p>
+              </div>
+              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+                <p class="text-xs text-fg-muted">Avg clock-in</p>
+                <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockIn() }}</p>
+              </div>
+              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
+                <p class="text-xs text-fg-muted">Avg clock-out</p>
+                <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockOut() }}</p>
+              </div>
             </div>
-          }
-        </div>
-      </div>
-    </app-card>
-    }
-
-    @if (activeTab() === 'payslips' && payslipsAvailable()) {
-      <app-card>
-        <div class="p-5">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-fg">My payslips</h2>
-            <a routerLink="/my-payslips" class="text-xs font-medium text-primary hover:underline">View all & history by year</a>
+            <p class="mt-3 text-xs text-fg-subtle">For {{ attendanceMonthLabel() }}.</p>
           </div>
-          @if (payslips().length === 0) {
-            <app-empty-state icon="banknote" title="No payslips yet" description="Payslips appear here once a payroll run including you is completed." />
-          } @else {
-            <div class="space-y-2">
-              @for (item of payslips(); track item.payrollRunId) {
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Consumed leave types</h2>
+            @if (balance().length === 0) {
+              <p class="text-sm text-fg-muted">No leave policy assigned yet.</p>
+            } @else {
+              <div class="flex flex-col items-center gap-5">
                 <div
-                  role="button"
-                  tabindex="0"
-                  (click)="openPayslip(item)"
-                  (keydown.enter)="openPayslip(item)"
-                  class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-border px-3.5 py-3 text-left hover:bg-surface-hover"
+                  class="relative flex size-24 shrink-0 items-center justify-center rounded-full"
+                  [style.background]="'conic-gradient(var(--color-primary) 0% ' + leaveUsedPct() + '%, var(--color-surface-hover) ' + leaveUsedPct() + '% 100%)'"
                 >
-                  <span class="flex items-center gap-2 text-sm font-medium text-fg">
-                    {{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}
-                    @if (item.runStatus === 'Reversed') {
-                      <app-badge tone="danger">Reversed</app-badge>
-                    }
-                  </span>
-                  <span class="flex items-center gap-3">
-                    <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
-                    <button
-                      type="button"
-                      [disabled]="downloadingPayslipId() === item.payrollRunId"
-                      (click)="downloadPayslip(item, $event)"
-                      class="rounded-md p-1 text-fg-muted hover:bg-surface hover:text-fg disabled:opacity-50"
-                      aria-label="Download payslip PDF"
-                    >
-                      <app-icon name="download" [size]="3.5" />
-                    </button>
-                    <app-icon name="chevron-right" [size]="3.5" class="text-fg-subtle" />
-                  </span>
+                  <div class="absolute inset-2 flex flex-col items-center justify-center rounded-full bg-surface">
+                    <span class="text-lg font-bold text-fg">{{ totalLeaveUsed() }}</span>
+                    <span class="text-[11px] text-fg-muted">/{{ totalLeaveEntitlement() }}</span>
+                  </div>
                 </div>
+                <div class="w-full space-y-3">
+                  @for (b of balance(); track b.leaveType) {
+                    <div>
+                      <div class="mb-1 flex items-center justify-between text-xs">
+                        <span class="font-medium text-fg">{{ b.leaveType }}</span>
+                        <span class="text-fg-muted">{{ b.remaining }} left</span>
+                      </div>
+                      <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                        <div class="h-full rounded-full bg-primary" [style.width.%]="balanceUsedPct(b)"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-sm font-semibold text-fg">Quick actions</h2>
+            <div class="space-y-2">
+              <button
+                type="button"
+                (click)="activeTab.set('leave'); openLeaveModal()"
+                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="calendar" [size]="4" />
+                </span>
+                Request leave
+              </button>
+              <button
+                type="button"
+                (click)="activeTab.set('goals'); addingGoal.set(true)"
+                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                  <app-icon name="target" [size]="4" />
+                </span>
+                Add a goal
+              </button>
+              <button
+                type="button"
+                (click)="activeTab.set('skills'); addingCertification.set(true)"
+                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                  <app-icon name="shield-check" [size]="4" />
+                </span>
+                Add a certification
+              </button>
+              @if (payslipsAvailable()) {
+                <a
+                  routerLink="/my-payslips"
+                  class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                >
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                    <app-icon name="banknote" [size]="4" />
+                  </span>
+                  View payslips
+                </a>
               }
             </div>
-          }
-        </div>
-      </app-card>
-    }
-
-    @if (activeTab() === 'leave') {
-    <app-card>
-      <div class="p-5">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-fg">My leave requests</h2>
-          <app-button variant="secondary" (click)="openLeaveModal()">
-            <app-icon name="plus" [size]="3.5" />
-            Request leave
-          </app-button>
-        </div>
-        @if (leave().length === 0) {
-          <app-empty-state icon="calendar" title="No leave requests yet" description="Submitted requests will show up here." />
-        } @else {
-          <div class="space-y-3">
-            @for (item of leave(); track item.id) {
-              <div class="flex items-center gap-3 border-b border-border pb-3 last:border-0 last:pb-0">
-                <span
-                  class="flex size-5 shrink-0 items-center justify-center rounded-full"
-                  [class.bg-warning-bg]="item.status === 'Pending'"
-                  [class.text-warning]="item.status === 'Pending'"
-                  [class.bg-success-bg]="item.status === 'Approved'"
-                  [class.text-success]="item.status === 'Approved'"
-                  [class.bg-danger-bg]="item.status === 'Rejected'"
-                  [class.text-danger]="item.status === 'Rejected'"
-                  [class.bg-surface-hover]="item.status === 'Cancelled'"
-                  [class.text-fg-subtle]="item.status === 'Cancelled'"
-                >
-                  <app-icon
-                    [name]="item.status === 'Approved' ? 'check' : item.status === 'Rejected' ? 'x' : item.status === 'Cancelled' ? 'x' : 'clock'"
-                    [size]="3"
-                  />
-                </span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-sm text-fg">
-                    {{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}
-                    <span class="text-fg-muted">({{ leaveDaysCount(item) }} day{{ leaveDaysCount(item) === 1 ? '' : 's' }})</span>
-                  </p>
-                  <p class="text-xs text-fg-muted">{{ item.reason }}</p>
-                </div>
-                <div class="flex shrink-0 items-center gap-3">
-                  <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
-                  @if (item.status === 'Pending') {
-                    <button
-                      type="button"
-                      (click)="cancelLeave(item)"
-                      class="text-xs font-medium text-danger hover:underline"
-                    >
-                      Cancel
-                    </button>
-                  }
-                </div>
-              </div>
-            }
           </div>
-        }
+        </app-card>
       </div>
-    </app-card>
-    }
-
-    @if (activeTab() === 'goals') {
-    <app-card>
-      <div class="p-5">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-fg">My goals</h2>
-          <app-button variant="secondary" (click)="addingGoal.set(true)">
-            <app-icon name="target" [size]="3.5" />
-            Add goal
-          </app-button>
-        </div>
-
-        @if (goals().length === 0) {
-          <app-empty-state icon="target" title="No goals set" description="Set a goal to track your progress this cycle." />
-        } @else {
-          <div class="space-y-4">
-            @for (goal of goals(); track goal.id) {
-              <div class="border-b border-border pb-4 last:border-0 last:pb-0">
-                <div class="mb-2 flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-sm font-medium text-fg">{{ goal.title }}</p>
-                    @if (goal.description) {
-                      <p class="text-xs text-fg-muted">{{ goal.description }}</p>
-                    }
-                    @if (goal.dueDate) {
-                      <p class="mt-0.5 text-xs text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
-                    }
-                  </div>
-                  <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status | humanizeStatus }}</app-badge>
-                </div>
-
-                @if (goal.status !== 'Completed' && goal.status !== 'Cancelled') {
-                  <div class="flex items-center gap-3">
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="5"
-                      [value]="goal.progressPercent"
-                      [disabled]="updatingGoalId() === goal.id"
-                      (change)="updateGoalProgress(goal, $any($event.target).valueAsNumber)"
-                      class="h-2 flex-1 cursor-pointer accent-primary"
-                    />
-                    <span class="w-10 text-right text-xs font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
-                    <button
-                      type="button"
-                      [disabled]="updatingGoalId() === goal.id"
-                      (click)="cancelGoal(goal)"
-                      class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                } @else {
-                  <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-primary" [style.width.%]="goal.progressPercent"></div>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </app-card>
-
-    <app-card>
-      <div class="p-5">
-        <h2 class="mb-4 text-sm font-semibold text-fg">My reviews</h2>
-        @if (reviews().length === 0) {
-          <app-empty-state icon="star" title="No reviews yet" description="Performance reviews from your manager will show up here once submitted." />
-        } @else {
-          <div class="divide-y divide-border">
-            @for (review of reviews(); track review.id) {
-              <button type="button" (click)="openReview(review)" class="flex w-full items-center justify-between gap-4 py-3.5 text-left first:pt-0 last:pb-0 hover:bg-surface-hover">
-                <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
-                  <p class="text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
-                </div>
-                <div class="flex shrink-0 items-center gap-3">
-                  @if (review.overallRating) {
-                    <span class="flex items-center gap-0.5">
-                      @for (star of [1, 2, 3, 4, 5]; track star) {
-                        <app-icon name="star" [size]="3.5" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
-                      }
-                    </span>
-                  }
-                  <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
-                  <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
-                </div>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    </app-card>
-    }
+    </div>
   }
 
   @if (showLeaveModal()) {
