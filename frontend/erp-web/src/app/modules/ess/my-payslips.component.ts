@@ -9,6 +9,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
 import { EssService, Payslip, PayslipSummary } from './ess.service';
@@ -28,7 +30,10 @@ type StatusFilter = 'All' | 'Completed' | 'Reversed';
 @Component({
   selector: 'app-my-payslips',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+  ],
   templateUrl: './my-payslips.component.html',
 })
 export class MyPayslipsComponent implements OnInit {
@@ -55,6 +60,13 @@ export class MyPayslipsComponent implements OnInit {
   currentPayslip = computed<PayslipSummary | null>(() => this.payslips()[0] ?? null);
 
   historyPayslips = computed(() => this.payslips().slice(1));
+
+  readonly currentYear = new Date().getFullYear();
+  ytdNetPay = computed(() =>
+    this.payslips()
+      .filter((p) => p.payPeriodYear === this.currentYear && p.runStatus !== 'Reversed')
+      .reduce((sum, p) => sum + p.netPay, 0),
+  );
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');
@@ -140,12 +152,7 @@ export class MyPayslipsComponent implements OnInit {
     return this.expandedYears().has(year);
   }
 
-  async togglePayslip(item: PayslipSummary): Promise<void> {
-    if (this.expandedPayslipId() === item.payrollRunId) {
-      this.expandedPayslipId.set(null);
-      return;
-    }
-
+  async openPayslipDetail(item: PayslipSummary): Promise<void> {
     this.expandedPayslipId.set(item.payrollRunId);
     if (this.payslipDetails()[item.payrollRunId]) return;
 
@@ -156,6 +163,10 @@ export class MyPayslipsComponent implements OnInit {
     } finally {
       this.loadingPayslipDetail.set(null);
     }
+  }
+
+  closePayslipDetail(): void {
+    this.expandedPayslipId.set(null);
   }
 
   async downloadPayslip(payrollRunId: string, month: number, year: number): Promise<void> {
