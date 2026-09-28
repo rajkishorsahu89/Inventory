@@ -60,6 +60,12 @@ function parseDateOnly(value: string): Date {
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+interface MonthlyLeaveBar {
+  label: string;
+  value: number;
+  pct: number;
+}
+
 @Component({
   selector: 'app-my-workspace',
   standalone: true,
@@ -217,6 +223,53 @@ export class MyWorkspaceComponent implements OnInit {
   }
 
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
+  readonly currentYear = new Date().getFullYear();
+
+  // "Consumed leave types" — replaces the old remaining-focused tiles with a
+  // used/entitlement framing (ring + per-type bars). Remaining is still
+  // readable at a glance (total minus the used figure shown), so nothing is
+  // lost, and "how much have I used" is the more common thing to check.
+  totalLeaveEntitlement = computed(() => this.balance().reduce((sum, b) => sum + b.entitlement + b.carriedForward, 0));
+  totalLeaveUsed = computed(() => this.balance().reduce((sum, b) => sum + b.used, 0));
+  leaveUsedPct = computed(() => {
+    const total = this.totalLeaveEntitlement();
+    return total > 0 ? Math.min(100, Math.round((this.totalLeaveUsed() / total) * 100)) : 0;
+  });
+
+  balanceUsedPct(b: LeaveBalance): number {
+    const total = b.entitlement + b.carriedForward;
+    return total > 0 ? Math.min(100, Math.round((b.used / total) * 100)) : 0;
+  }
+
+  // Days of Approved leave per calendar month this year — a multi-day request
+  // is attributed to whichever month(s) its days actually fall in, so a leave
+  // spanning a month boundary splits correctly instead of counting entirely
+  // against its start month.
+  monthlyLeavePattern = computed<MonthlyLeaveBar[]>(() => {
+    const year = new Date().getFullYear();
+    const counts = new Array(12).fill(0) as number[];
+    for (const r of this.leave()) {
+      if (r.status !== 'Approved') continue;
+      let cursor = parseDateOnly(r.startDate);
+      const end = parseDateOnly(r.endDate);
+      while (cursor <= end) {
+        if (cursor.getFullYear() === year) counts[cursor.getMonth()] += 1;
+        cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
+      }
+    }
+    const max = Math.max(1, ...counts);
+    return counts.map((value, i) => ({
+      label: new Date(2000, i, 1).toLocaleString('default', { month: 'short' }),
+      value,
+      pct: Math.round((value / max) * 100),
+    }));
+  });
+
+  leaveDaysCount(request: LeaveRequest): number {
+    const start = parseDateOnly(request.startDate);
+    const end = parseDateOnly(request.endDate);
+    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);

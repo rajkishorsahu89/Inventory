@@ -151,18 +151,35 @@
 
     <app-card>
       <div class="p-5">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Leave balance</h2>
-        <div class="grid grid-cols-3 gap-3">
-          @for (b of balance(); track b.leaveType) {
-            <div class="rounded-xl bg-surface-hover px-3.5 py-3 text-center">
-              <p class="text-lg font-semibold text-fg">{{ b.remaining }}<span class="text-sm font-normal text-fg-muted">/{{ b.entitlement + b.carriedForward }}</span></p>
-              <p class="text-xs text-fg-muted">{{ b.leaveType }}</p>
-              @if (b.carriedForward > 0) {
-                <p class="mt-0.5 text-xs text-fg-subtle">incl. {{ b.carriedForward }} carried over</p>
+        <h2 class="mb-4 text-sm font-semibold text-fg">Consumed leave types</h2>
+        @if (balance().length === 0) {
+          <p class="text-sm text-fg-muted">No leave policy assigned yet.</p>
+        } @else {
+          <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <div
+              class="relative flex size-24 shrink-0 items-center justify-center self-center rounded-full sm:self-start"
+              [style.background]="'conic-gradient(var(--color-primary) 0% ' + leaveUsedPct() + '%, var(--color-surface-hover) ' + leaveUsedPct() + '% 100%)'"
+            >
+              <div class="absolute inset-2 flex flex-col items-center justify-center rounded-full bg-surface">
+                <span class="text-lg font-bold text-fg">{{ totalLeaveUsed() }}</span>
+                <span class="text-[11px] text-fg-muted">/{{ totalLeaveEntitlement() }}</span>
+              </div>
+            </div>
+            <div class="flex-1 space-y-3">
+              @for (b of balance(); track b.leaveType) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <span class="font-medium text-fg">{{ b.leaveType }}</span>
+                    <span class="text-fg-muted">{{ b.used }}/{{ b.entitlement + b.carriedForward }} used · {{ b.remaining }} left</span>
+                  </div>
+                  <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary" [style.width.%]="balanceUsedPct(b)"></div>
+                  </div>
+                </div>
               }
             </div>
-          }
-        </div>
+          </div>
+        }
       </div>
     </app-card>
 
@@ -352,6 +369,27 @@
     </app-card>
     }
 
+    @if (activeTab() === 'leave' && leave().length > 0) {
+    <app-card>
+      <div class="p-5">
+        <h2 class="text-sm font-semibold text-fg">Leave pattern</h2>
+        <p class="mb-4 text-xs text-fg-muted">Approved leave days by month, {{ currentYear }}.</p>
+        <div class="flex h-28 items-end gap-1.5 sm:gap-2.5">
+          @for (bar of monthlyLeavePattern(); track bar.label) {
+            <div class="flex h-full flex-1 flex-col items-center gap-1.5">
+              <div class="relative w-full flex-1 overflow-hidden rounded-t-md bg-surface-hover">
+                @if (bar.value > 0) {
+                  <div class="absolute inset-x-0 bottom-0 rounded-t-md bg-primary" [style.height.%]="bar.pct" [title]="bar.value + ' day' + (bar.value === 1 ? '' : 's')"></div>
+                }
+              </div>
+              <span class="text-[10px] font-medium text-fg-subtle">{{ bar.label }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    </app-card>
+    }
+
     @if (activeTab() === 'payslips' && payslipsAvailable()) {
       <app-card>
         <div class="p-5">
@@ -446,12 +484,31 @@
         } @else {
           <div class="space-y-3">
             @for (item of leave(); track item.id) {
-              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
-                <div>
-                  <p class="text-sm text-fg">{{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}</p>
+              <div class="flex items-center gap-3 border-b border-border pb-3 last:border-0 last:pb-0">
+                <span
+                  class="flex size-5 shrink-0 items-center justify-center rounded-full"
+                  [class.bg-warning-bg]="item.status === 'Pending'"
+                  [class.text-warning]="item.status === 'Pending'"
+                  [class.bg-success-bg]="item.status === 'Approved'"
+                  [class.text-success]="item.status === 'Approved'"
+                  [class.bg-danger-bg]="item.status === 'Rejected'"
+                  [class.text-danger]="item.status === 'Rejected'"
+                  [class.bg-surface-hover]="item.status === 'Cancelled'"
+                  [class.text-fg-subtle]="item.status === 'Cancelled'"
+                >
+                  <app-icon
+                    [name]="item.status === 'Approved' ? 'check' : item.status === 'Rejected' ? 'x' : item.status === 'Cancelled' ? 'x' : 'clock'"
+                    [size]="3"
+                  />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm text-fg">
+                    {{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}
+                    <span class="text-fg-muted">({{ leaveDaysCount(item) }} day{{ leaveDaysCount(item) === 1 ? '' : 's' }})</span>
+                  </p>
                   <p class="text-xs text-fg-muted">{{ item.reason }}</p>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex shrink-0 items-center gap-3">
                   <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
                   @if (item.status === 'Pending') {
                     <button
