@@ -225,6 +225,35 @@ export class MyWorkspaceComponent implements OnInit {
   leaveForm = { leaveType: 'Casual', startDate: '', endDate: '', reason: '' };
   readonly currentYear = new Date().getFullYear();
 
+  // Plain methods, not computed() — leaveForm is a template-bound plain
+  // object (not a signal), so these just re-run on Angular's own change
+  // detection, same as leaveDaysCount below.
+  selectedBalance(): LeaveBalance | null {
+    return this.balance().find((b) => b.leaveType === this.leaveForm.leaveType) ?? null;
+  }
+
+  requestedDays(): number {
+    if (!this.leaveForm.startDate || !this.leaveForm.endDate) return 0;
+    const start = parseDateOnly(this.leaveForm.startDate);
+    const end = parseDateOnly(this.leaveForm.endDate);
+    if (end < start) return 0;
+    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  }
+
+  exceedsBalance(): boolean {
+    const balance = this.selectedBalance();
+    const days = this.requestedDays();
+    return balance !== null && days > 0 && days > balance.remaining;
+  }
+
+  invalidDateRange(): boolean {
+    return (
+      !!this.leaveForm.startDate &&
+      !!this.leaveForm.endDate &&
+      parseDateOnly(this.leaveForm.endDate) < parseDateOnly(this.leaveForm.startDate)
+    );
+  }
+
   // "Consumed leave types" — replaces the old remaining-focused tiles with a
   // used/entitlement framing (ring + per-type bars). Remaining is still
   // readable at a glance (total minus the used figure shown), so nothing is
@@ -432,6 +461,10 @@ export class MyWorkspaceComponent implements OnInit {
     this.leaveError.set('');
     if (!this.leaveForm.startDate || !this.leaveForm.endDate || !this.leaveForm.reason.trim()) {
       this.leaveError.set('Fill in start date, end date, and a reason.');
+      return;
+    }
+    if (this.invalidDateRange()) {
+      this.leaveError.set('End date must be on or after the start date.');
       return;
     }
 

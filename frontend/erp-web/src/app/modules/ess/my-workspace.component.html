@@ -346,26 +346,64 @@
 
     @if (activeTab() === 'leave') {
     <app-card>
-      <div class="p-5">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Request leave</h2>
-        <form (ngSubmit)="submitLeave()" class="grid gap-4 sm:grid-cols-2">
-          <app-select label="Leave type" [options]="leaveTypeOptions()" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
-          <div></div>
-          <app-input label="Start date" type="date" [(ngModel)]="leaveForm.startDate" name="startDate" />
-          <app-input label="End date" type="date" [(ngModel)]="leaveForm.endDate" name="endDate" />
-          <div class="sm:col-span-2">
-            <app-input label="Reason" [(ngModel)]="leaveForm.reason" name="reason" placeholder="Brief reason" />
-          </div>
-
-          @if (leaveError()) {
-            <p class="text-sm text-danger sm:col-span-2">{{ leaveError() }}</p>
-          }
-
-          <div class="sm:col-span-2">
-            <app-button type="submit" [loading]="leaveSubmitting()">Submit request</app-button>
-          </div>
-        </form>
+      <div class="flex items-center gap-3 border-b border-border px-5 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="calendar" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Request leave</h2>
+          <p class="text-xs text-fg-muted">Your manager will review it from their team dashboard.</p>
+        </div>
       </div>
+
+      <form (ngSubmit)="submitLeave()" class="grid gap-4 p-5 sm:grid-cols-2">
+        <div>
+          <app-select label="Leave type" [options]="leaveTypeOptions()" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
+          @if (selectedBalance(); as sb) {
+            <p class="mt-1.5 text-xs text-fg-muted">
+              <span [class.font-semibold]="sb.remaining <= 2" [class.text-warning]="sb.remaining <= 2">{{ sb.remaining }}</span>
+              day{{ sb.remaining === 1 ? '' : 's' }} remaining
+            </p>
+          }
+        </div>
+        <div></div>
+        <app-input label="Start date" type="date" [(ngModel)]="leaveForm.startDate" name="startDate" />
+        <app-input label="End date" type="date" [(ngModel)]="leaveForm.endDate" name="endDate" />
+
+        @if (requestedDays() > 0) {
+          <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2 text-xs sm:col-span-2">
+            <app-icon name="clock" [size]="3.5" class="text-fg-muted" />
+            <span class="text-fg">{{ requestedDays() }} day{{ requestedDays() === 1 ? '' : 's' }} requested</span>
+            @if (exceedsBalance()) {
+              <span class="ml-auto flex items-center gap-1 font-medium text-warning">
+                <app-icon name="alert-circle" [size]="3.5" />
+                Exceeds remaining balance
+              </span>
+            }
+          </div>
+        } @else if (invalidDateRange()) {
+          <p class="text-xs text-danger sm:col-span-2">End date must be on or after the start date.</p>
+        }
+
+        <label class="block sm:col-span-2">
+          <span class="mb-1.5 block text-sm font-medium text-fg">Reason</span>
+          <textarea
+            [(ngModel)]="leaveForm.reason"
+            name="reason"
+            rows="2"
+            placeholder="Brief reason for your manager"
+            class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </label>
+
+        @if (leaveError()) {
+          <p class="text-sm text-danger sm:col-span-2">{{ leaveError() }}</p>
+        }
+
+        <div class="sm:col-span-2">
+          <app-button type="submit" [loading]="leaveSubmitting()" [disabled]="invalidDateRange()">Submit request</app-button>
+        </div>
+      </form>
     </app-card>
     }
 
