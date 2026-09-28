@@ -11,6 +11,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
@@ -73,6 +74,22 @@ const MONTHLY_RATE_FILTER_OPTIONS: { value: MonthlyRateFilter; label: string }[]
   { value: 'below75', label: 'Below 75%' },
 ];
 
+const MONTH_OPTIONS: SelectOption[] = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: new Date(2000, i, 1).toLocaleDateString('default', { month: 'long' }),
+}));
+
+// A fixed window (a few years back, one ahead) rather than every year the org
+// has ever existed — this is a jump-to picker, not an archive browser, and
+// leave requests can be booked slightly ahead of time.
+function buildYearOptions(): SelectOption[] {
+  const current = new Date().getFullYear();
+  return Array.from({ length: 8 }, (_, i) => {
+    const year = current - 6 + i;
+    return { value: String(year), label: String(year) };
+  });
+}
+
 // Formats using LOCAL calendar components, not `toISOString().slice(0, 10)` —
 // that converts through UTC first, which silently shifts the date back a day
 // for anyone in a positive UTC-offset timezone (e.g. IST) between midnight
@@ -121,6 +138,7 @@ const STATUS_CHART_COLORS = ['#7c3aed', '#16a34a'];
     IconComponent,
     PageHeaderComponent,
     PaginationComponent,
+    SelectComponent,
     SkeletonComponent,
     StatCardComponent,
     TableToolbarComponent,
@@ -137,6 +155,8 @@ export class AttendanceAdminComponent implements OnInit {
 
   readonly leaveStatusFilterOptions = LEAVE_STATUS_FILTER_OPTIONS;
   readonly monthlyRateFilterOptions = MONTHLY_RATE_FILTER_OPTIONS;
+  readonly monthOptions = MONTH_OPTIONS;
+  readonly yearOptions = buildYearOptions();
 
   view = signal<AttendanceView>('daily');
 
@@ -356,6 +376,8 @@ export class AttendanceAdminComponent implements OnInit {
   monthlyLabel = computed(() =>
     new Date(this.monthlyYear(), this.monthlyMonth() - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
   );
+  monthlyMonthStr = computed(() => String(this.monthlyMonth()));
+  monthlyYearStr = computed(() => String(this.monthlyYear()));
 
   async loadMonthly(): Promise<void> {
     this.monthlyLoading.set(true);
@@ -442,6 +464,16 @@ export class AttendanceAdminComponent implements OnInit {
     await this.loadMonthly();
   }
 
+  async setMonthlyMonthValue(month: string): Promise<void> {
+    this.monthlyMonth.set(Number(month));
+    await this.loadMonthly();
+  }
+
+  async setMonthlyYearValue(year: string): Promise<void> {
+    this.monthlyYear.set(Number(year));
+    await this.loadMonthly();
+  }
+
   setMonthlySearch(term: string): void {
     this.monthlySearch.set(term);
     this.monthlyPage.set(1);
@@ -477,6 +509,8 @@ export class AttendanceAdminComponent implements OnInit {
   leaveMonthLabel = computed(() =>
     new Date(this.leaveYear(), this.leaveMonth() - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
   );
+  leaveMonthStr = computed(() => String(this.leaveMonth()));
+  leaveYearStr = computed(() => String(this.leaveYear()));
 
   filteredLeaveRequests = computed(() => {
     const year = this.leaveYear();
@@ -551,6 +585,16 @@ export class AttendanceAdminComponent implements OnInit {
     if (month < 1) { month = 12; year -= 1; } else if (month > 12) { month = 1; year += 1; }
     this.leaveYear.set(year);
     this.leaveMonth.set(month);
+    this.leavePage.set(1);
+  }
+
+  setLeaveMonthValue(month: string): void {
+    this.leaveMonth.set(Number(month));
+    this.leavePage.set(1);
+  }
+
+  setLeaveYearValue(year: string): void {
+    this.leaveYear.set(Number(year));
     this.leavePage.set(1);
   }
 

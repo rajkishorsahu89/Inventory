@@ -264,7 +264,12 @@
           >
             <app-icon name="chevron-left" [size]="4" />
           </button>
-          <app-button variant="secondary" (click)="goToThisMonth()">This month</app-button>
+          <div class="w-32">
+            <app-select [options]="monthOptions" [ngModel]="monthlyMonthStr()" (ngModelChange)="setMonthlyMonthValue($event)" />
+          </div>
+          <div class="w-24">
+            <app-select [options]="yearOptions" [ngModel]="monthlyYearStr()" (ngModelChange)="setMonthlyYearValue($event)" />
+          </div>
           <button
             type="button"
             (click)="goToNextMonth()"
@@ -273,6 +278,7 @@
           >
             <app-icon name="chevron-right" [size]="4" />
           </button>
+          <app-button variant="secondary" (click)="goToThisMonth()">Today</app-button>
         </div>
       </div>
 
@@ -372,7 +378,12 @@
           >
             <app-icon name="chevron-left" [size]="4" />
           </button>
-          <app-button variant="secondary" (click)="goToThisLeaveMonth()">This month</app-button>
+          <div class="w-32">
+            <app-select [options]="monthOptions" [ngModel]="leaveMonthStr()" (ngModelChange)="setLeaveMonthValue($event)" />
+          </div>
+          <div class="w-24">
+            <app-select [options]="yearOptions" [ngModel]="leaveYearStr()" (ngModelChange)="setLeaveYearValue($event)" />
+          </div>
           <button
             type="button"
             (click)="goToNextLeaveMonth()"
@@ -381,6 +392,7 @@
           >
             <app-icon name="chevron-right" [size]="4" />
           </button>
+          <app-button variant="secondary" (click)="goToThisLeaveMonth()">Today</app-button>
         </div>
       </div>
 
