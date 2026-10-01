@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -10,6 +10,8 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Designation, DesignationService } from './designation.service';
 
@@ -20,7 +22,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './designations.component.html',
 })
@@ -31,17 +33,29 @@ export class DesignationsComponent implements OnInit {
   designations = signal<Designation[]>([]);
   loading = signal(true);
 
+  search = signal('');
+
+  filteredDesignations = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.designations();
+    return this.designations().filter((d) => d.name.toLowerCase().includes(term));
+  });
+
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedDesignations = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
-    return this.designations().slice(start, start + this.pageSize);
+    return this.filteredDesignations().slice(start, start + this.pageSize);
   });
 
-  editingId = signal<string | null>(null);
-  editingName = '';
+  editingDesignation = signal<Designation | null>(null);
+  editingName = signal('');
   saving = signal(false);
   deletingId = signal<string | null>(null);
+
+  constructor() {
+    effect(() => { this.search(); this.page.set(1); });
+  }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -52,23 +66,25 @@ export class DesignationsComponent implements OnInit {
     }
   }
 
-  startEdit(designation: Designation): void {
-    this.editingId.set(designation.id);
-    this.editingName = designation.name;
+  openEditModal(designation: Designation): void {
+    this.editingDesignation.set(designation);
+    this.editingName.set(designation.name);
   }
 
-  cancelEdit(): void {
-    this.editingId.set(null);
+  closeEditModal(): void {
+    this.editingDesignation.set(null);
+    this.editingName.set('');
   }
 
-  async saveEdit(designation: Designation): Promise<void> {
-    if (!this.editingName.trim()) return;
+  async confirmEdit(): Promise<void> {
+    const designation = this.editingDesignation();
+    if (!designation || !this.editingName().trim()) return;
 
     this.saving.set(true);
     try {
-      await this.designationService.update(designation.id, this.editingName.trim());
-      this.designations.update((list) => list.map((d) => (d.id === designation.id ? { ...d, name: this.editingName.trim() } : d)));
-      this.editingId.set(null);
+      await this.designationService.update(designation.id, this.editingName().trim());
+      this.designations.update((list) => list.map((d) => d.id === designation.id ? { ...d, name: this.editingName().trim() } : d));
+      this.closeEditModal();
       this.toast.success('Designation updated.');
     } catch {
       this.toast.error('Could not update this designation — the name may already be in use.');

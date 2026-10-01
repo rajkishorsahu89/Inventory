@@ -6,6 +6,15 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && leads().length > 0) {
+    <div class="mb-4 grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="New" [value]="newCount()" icon="user-circle" tone="primary" />
+      <app-stat-card label="Contacted" [value]="contactedCount()" icon="trending-up" tone="accent" />
+      <app-stat-card label="Qualified" [value]="qualifiedCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Converted" [value]="convertedCount()" icon="star" tone="warning" />
+    </div>
+  }
+
   <app-table-toolbar
     searchPlaceholder="Search by name, company, email, source…"
     [(searchValue)]="search"

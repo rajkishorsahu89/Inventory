@@ -1,63 +1,47 @@
-<div class="max-w-4xl">
-  <app-page-header
-    title="Shifts"
-    subtitle="Define work schedules employees can be assigned to."
-    [badge]="shifts().length > 0 ? shifts().length + ' total' : ''"
-    badgeTone="neutral"
-  >
-    <app-button routerLink="/hr/shifts/new">
-      <app-icon name="plus" [size]="3.5" />
-      Add shift
-    </app-button>
-  </app-page-header>
+<div class="max-w-4xl space-y-4">
+  <app-page-header title="Shifts" subtitle="Define work schedules employees can be assigned to." />
 
-  <app-card>
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (shifts().length === 0) {
-      <app-empty-state icon="clock" title="No shifts yet" description="Add a shift so employees can be assigned to it.">
-        <app-button routerLink="/hr/shifts/new">Add shift</app-button>
-      </app-empty-state>
-    } @else {
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Grace (min)</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (shift of pagedShifts(); track shift.id) {
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Total shifts" [value]="shifts().length" icon="clock" tone="primary" />
+      <div class="flex items-center justify-end">
+        <app-button routerLink="/hr/shifts/new">
+          <app-icon name="plus" [size]="3.5" />
+          Add shift
+        </app-button>
+      </div>
+    </div>
+
+    @if (shifts().length > 0) {
+      <app-table-toolbar
+        searchPlaceholder="Search shifts…"
+        [(searchValue)]="search"
+        [resultCount]="filteredShifts().length"
+      />
+    }
+
+    <app-card>
+      @if (shifts().length === 0) {
+        <app-empty-state icon="clock" title="No shifts yet" description="Add a shift so employees can be assigned to it.">
+          <app-button routerLink="/hr/shifts/new">Add shift</app-button>
+        </app-empty-state>
+      } @else if (filteredShifts().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      } @else {
+        <table class="app-table">
+          <thead>
             <tr>
-              @if (editingId() === shift.id) {
-                <td colspan="5">
-                  <div class="flex flex-wrap items-end gap-2">
-                    <div class="min-w-[10rem] flex-1">
-                      <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
-                    </div>
-                    <div class="w-32">
-                      <app-input label="Start" type="time" [(ngModel)]="editingForm.startTime" name="editingStartTime" />
-                    </div>
-                    <div class="w-32">
-                      <app-input label="End" type="time" [(ngModel)]="editingForm.endTime" name="editingEndTime" />
-                    </div>
-                    <div class="w-24">
-                      <app-input label="Grace" type="number" [(ngModel)]="editingForm.graceMinutes" name="editingGraceMinutes" />
-                    </div>
-                    <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
-                    <app-button
-                      [loading]="saving()"
-                      [disabled]="!editingForm.name.trim() || !editingForm.startTime || !editingForm.endTime"
-                      (click)="saveEdit(shift)"
-                    >
-                      Save
-                    </app-button>
-                  </div>
-                </td>
-              } @else {
+              <th>Name</th>
+              <th>Hours</th>
+              <th>Grace</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (shift of pagedShifts(); track shift.id) {
+              <tr>
                 <td class="font-medium text-fg">
                   <span class="flex items-center gap-2.5">
                     <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
@@ -66,13 +50,12 @@
                     {{ shift.name }}
                   </span>
                 </td>
-                <td class="text-fg-muted">{{ shift.startTime.slice(0, 5) }}</td>
-                <td class="text-fg-muted">{{ shift.endTime.slice(0, 5) }}</td>
-                <td class="text-fg-muted">{{ shift.graceMinutes }}</td>
+                <td class="text-fg-muted">{{ shiftHours(shift) }}</td>
+                <td class="text-fg-muted">{{ shift.graceMinutes }}m</td>
                 <td class="text-right">
                   <button
                     type="button"
-                    (click)="startEdit(shift)"
+                    (click)="openEditModal(shift)"
                     class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                     aria-label="Edit"
                   >
@@ -88,12 +71,55 @@
                     <app-icon name="trash" [size]="4" />
                   </button>
                 </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="shifts().length" (pageChange)="page.set($event)" />
-    }
-  </app-card>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredShifts().length" (pageChange)="page.set($event)" />
+      }
+    </app-card>
+  }
 </div>
+
+@if (editingShift(); as shift) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeEditModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="clock" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit shift</h2>
+          <p class="text-xs text-fg-muted">{{ shift.name }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input
+          label="Shift name"
+          [(ngModel)]="editingForm.name"
+          name="editingName"
+          class="sm:col-span-2"
+        />
+        <app-input label="Start time" type="time" [(ngModel)]="editingForm.startTime" name="editingStartTime" />
+        <app-input label="End time" type="time" [(ngModel)]="editingForm.endTime" name="editingEndTime" />
+        <div class="sm:col-span-2">
+          <app-input
+            label="Grace period (minutes)"
+            type="number"
+            [(ngModel)]="editingForm.graceMinutes"
+            name="editingGraceMinutes"
+          />
+          <p class="mt-1 text-xs text-fg-muted">Check-ins within this many minutes after start time are not marked late.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeEditModal()">Cancel</app-button>
+        <app-button
+          [loading]="saving()"
+          [disabled]="!editingForm.name.trim() || !editingForm.startTime || !editingForm.endTime"
+          (click)="confirmEdit()"
+        >Save</app-button>
+      </div>
+    </div>
+  </div>
+}

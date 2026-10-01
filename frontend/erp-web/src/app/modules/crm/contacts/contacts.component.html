@@ -6,6 +6,14 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && contacts().length > 0) {
+    <div class="mb-4 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total contacts" [value]="contacts().length" icon="users" tone="primary" />
+      <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Inactive" [value]="inactiveCount()" icon="x-circle" tone="warning" />
+    </div>
+  }
+
   <app-table-toolbar
     searchPlaceholder="Search by name, company, email…"
     [(searchValue)]="search"

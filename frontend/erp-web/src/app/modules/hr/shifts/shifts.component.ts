@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -10,14 +10,13 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Shift, ShiftService } from './shift.service';
 
 const PAGE_SIZE = 20;
 
-// The API's TimeOnly fields come back as "HH:mm:ss" — <input type="time"> only
-// understands "HH:mm", so every read trims to 5 chars and every write pads a
-// ":00" back on before it's sent.
 function toInputTime(value: string): string {
   return value.slice(0, 5);
 }
@@ -31,7 +30,7 @@ function toApiTime(value: string): string {
   standalone: true,
   imports: [
     FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './shifts.component.html',
 })
@@ -42,17 +41,29 @@ export class ShiftsComponent implements OnInit {
   shifts = signal<Shift[]>([]);
   loading = signal(true);
 
+  search = signal('');
+
+  filteredShifts = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.shifts();
+    return this.shifts().filter((s) => s.name.toLowerCase().includes(term));
+  });
+
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedShifts = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
-    return this.shifts().slice(start, start + this.pageSize);
+    return this.filteredShifts().slice(start, start + this.pageSize);
   });
 
-  editingId = signal<string | null>(null);
+  editingShift = signal<Shift | null>(null);
   editingForm = { name: '', startTime: '', endTime: '', graceMinutes: 0 };
   saving = signal(false);
   deletingId = signal<string | null>(null);
+
+  constructor() {
+    effect(() => { this.search(); this.page.set(1); });
+  }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -63,8 +74,8 @@ export class ShiftsComponent implements OnInit {
     }
   }
 
-  startEdit(shift: Shift): void {
-    this.editingId.set(shift.id);
+  openEditModal(shift: Shift): void {
+    this.editingShift.set(shift);
     this.editingForm = {
       name: shift.name,
       startTime: toInputTime(shift.startTime),
@@ -73,12 +84,13 @@ export class ShiftsComponent implements OnInit {
     };
   }
 
-  cancelEdit(): void {
-    this.editingId.set(null);
+  closeEditModal(): void {
+    this.editingShift.set(null);
   }
 
-  async saveEdit(shift: Shift): Promise<void> {
-    if (!this.editingForm.name.trim() || !this.editingForm.startTime || !this.editingForm.endTime) return;
+  async confirmEdit(): Promise<void> {
+    const shift = this.editingShift();
+    if (!shift || !this.editingForm.name.trim() || !this.editingForm.startTime || !this.editingForm.endTime) return;
 
     this.saving.set(true);
     try {
@@ -89,8 +101,8 @@ export class ShiftsComponent implements OnInit {
         graceMinutes: Number(this.editingForm.graceMinutes),
       };
       await this.shiftService.update(shift.id, request);
-      this.shifts.update((list) => list.map((s) => (s.id === shift.id ? { ...s, ...request } : s)));
-      this.editingId.set(null);
+      this.shifts.update((list) => list.map((s) => s.id === shift.id ? { ...s, ...request } : s));
+      this.closeEditModal();
       this.toast.success('Shift updated.');
     } catch {
       this.toast.error('Could not update this shift — the name may already be in use.');
@@ -110,6 +122,10 @@ export class ShiftsComponent implements OnInit {
     } finally {
       this.deletingId.set(null);
     }
+  }
+
+  shiftHours(shift: Shift): string {
+    return `${toInputTime(shift.startTime)} – ${toInputTime(shift.endTime)}`;
   }
 
   private extractErrorMessage(err: unknown): string | null {

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -10,6 +10,8 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Department, DepartmentService } from './department.service';
 
@@ -20,7 +22,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './departments.component.html',
 })
@@ -31,17 +33,29 @@ export class DepartmentsComponent implements OnInit {
   departments = signal<Department[]>([]);
   loading = signal(true);
 
+  search = signal('');
+
+  filteredDepartments = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    if (!term) return this.departments();
+    return this.departments().filter((d) => d.name.toLowerCase().includes(term));
+  });
+
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
   pagedDepartments = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
-    return this.departments().slice(start, start + this.pageSize);
+    return this.filteredDepartments().slice(start, start + this.pageSize);
   });
 
-  editingId = signal<string | null>(null);
-  editingName = '';
+  editingDept = signal<Department | null>(null);
+  editingName = signal('');
   saving = signal(false);
   deletingId = signal<string | null>(null);
+
+  constructor() {
+    effect(() => { this.search(); this.page.set(1); });
+  }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -52,23 +66,25 @@ export class DepartmentsComponent implements OnInit {
     }
   }
 
-  startEdit(department: Department): void {
-    this.editingId.set(department.id);
-    this.editingName = department.name;
+  openEditModal(dept: Department): void {
+    this.editingDept.set(dept);
+    this.editingName.set(dept.name);
   }
 
-  cancelEdit(): void {
-    this.editingId.set(null);
+  closeEditModal(): void {
+    this.editingDept.set(null);
+    this.editingName.set('');
   }
 
-  async saveEdit(department: Department): Promise<void> {
-    if (!this.editingName.trim()) return;
+  async confirmEdit(): Promise<void> {
+    const dept = this.editingDept();
+    if (!dept || !this.editingName().trim()) return;
 
     this.saving.set(true);
     try {
-      await this.departmentService.update(department.id, this.editingName.trim());
-      this.departments.update((list) => list.map((d) => (d.id === department.id ? { ...d, name: this.editingName.trim() } : d)));
-      this.editingId.set(null);
+      await this.departmentService.update(dept.id, this.editingName().trim());
+      this.departments.update((list) => list.map((d) => d.id === dept.id ? { ...d, name: this.editingName().trim() } : d));
+      this.closeEditModal();
       this.toast.success('Department updated.');
     } catch {
       this.toast.error('Could not update this department — the name may already be in use.');

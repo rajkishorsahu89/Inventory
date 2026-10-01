@@ -10,6 +10,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leads.component.html',
 })
@@ -52,6 +53,11 @@ export class LeadsComponent implements OnInit {
   sort = signal<SortState | null>({ key: 'name', direction: 'asc' });
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
+
+  readonly newCount = computed(() => this.leads().filter((l) => l.status === 'New').length);
+  readonly contactedCount = computed(() => this.leads().filter((l) => l.status === 'Contacted').length);
+  readonly qualifiedCount = computed(() => this.leads().filter((l) => l.status === 'Qualified').length);
+  readonly convertedCount = computed(() => this.leads().filter((l) => l.status === 'Converted').length);
 
   readonly ownerOptions = computed(() => [
     { value: '', label: 'Unassigned' },

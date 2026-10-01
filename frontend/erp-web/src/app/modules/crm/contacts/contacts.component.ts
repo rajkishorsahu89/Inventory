@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Contact, ContactService } from './contact.service';
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './contacts.component.html',
 })
@@ -46,6 +47,9 @@ export class ContactsComponent implements OnInit {
     { value: 'Active', label: 'Active' },
     { value: 'Inactive', label: 'Inactive' },
   ];
+
+  readonly activeCount = computed(() => this.contacts().filter((c) => c.isActive).length);
+  readonly inactiveCount = computed(() => this.contacts().filter((c) => !c.isActive).length);
 
   filteredContacts = computed(() => {
     const term = this.search().trim().toLowerCase();
