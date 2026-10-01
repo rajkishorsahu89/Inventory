@@ -1,5 +1,5 @@
 <div class="max-w-3xl space-y-6">
-  <app-page-header title="My Loans" subtitle="Request a loan and track repayment against your payslips." />
+  <app-page-header title="My Loans" subtitle="Request a salary loan and track your repayment progress." />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="3" /></app-card>
@@ -14,58 +14,115 @@
       <app-empty-state icon="banknote" title="Loans aren't available" description="This organisation doesn't have the Payroll module active." />
     </app-card>
   } @else {
+    @if (loans().length > 0) {
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Total loans" [value]="loans().length" icon="banknote" tone="primary" />
+        <app-stat-card
+          label="Outstanding balance"
+          [value]="(totalOutstanding() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          icon="wallet"
+          tone="warning"
+          [hint]="activeLoans().length + ' active loan' + (activeLoans().length === 1 ? '' : 's')"
+        />
+        <app-stat-card
+          label="Monthly EMI"
+          [value]="(monthlyEmiBurden() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          icon="calendar"
+          tone="accent"
+          hint="deducted from payslip"
+        />
+      </div>
+    }
+
     <app-card>
       <div class="p-5">
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-fg">Request a loan</h2>
-          @if (!showForm()) {
-            <app-button (click)="showForm.set(true)">New request</app-button>
-          }
+          <h2 class="text-sm font-semibold text-fg">My loans</h2>
+          <app-button (click)="openModal()">
+            <app-icon name="plus" [size]="3.5" />
+            New request
+          </app-button>
         </div>
 
-        @if (showForm()) {
-          <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">
-            <app-input label="Principal amount" type="number" [(ngModel)]="form.principalAmount" name="principalAmount" />
-            <app-input label="Monthly EMI" type="number" [(ngModel)]="form.monthlyEmi" name="monthlyEmi" />
-            <div class="sm:col-span-2">
-              <app-input label="Purpose" [(ngModel)]="form.purpose" name="purpose" placeholder="What is this loan for?" />
-            </div>
-
-            @if (formError()) {
-              <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
-            }
-
-            <div class="flex gap-2 sm:col-span-2">
-              <app-button type="submit" [loading]="submitting()">Submit request</app-button>
-              <app-button type="button" variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
-            </div>
-          </form>
-        } @else if (loans().length === 0) {
-          <app-empty-state icon="banknote" title="No loans yet" description="Submit a request above when you need one." />
-        }
-      </div>
-    </app-card>
-
-    @if (loans().length > 0) {
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">My loans</h2>
+        @if (loans().length === 0) {
+          <app-empty-state icon="banknote" title="No loans yet" description="Click 'New request' to apply for a salary advance or loan." />
+        } @else {
           <div class="space-y-3">
             @for (loan of loans(); track loan.id) {
-              <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
-                <div>
-                  <p class="text-sm text-fg">{{ loan.principalAmount | currency: 'INR' }} · EMI {{ loan.monthlyEmi | currency: 'INR' }}</p>
-                  <p class="text-xs text-fg-muted">{{ loan.purpose }}</p>
-                  @if (loan.status === 'Active' || loan.status === 'Closed') {
-                    <p class="text-xs text-fg-muted">Outstanding: {{ loan.outstandingBalance | currency: 'INR' }}</p>
-                  }
+              <div class="rounded-xl border border-border p-4">
+                <div class="flex items-start gap-3">
+                  <span
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg"
+                    [class.bg-warning-bg]="loan.status === 'Pending'"
+                    [class.text-warning]="loan.status === 'Pending'"
+                    [class.bg-success-bg]="loan.status === 'Active'"
+                    [class.text-success]="loan.status === 'Active'"
+                    [class.bg-surface-hover]="loan.status === 'Closed'"
+                    [class.text-fg-muted]="loan.status === 'Closed'"
+                    [class.bg-danger-bg]="loan.status === 'Rejected'"
+                    [class.text-danger]="loan.status === 'Rejected'"
+                  >
+                    <app-icon [name]="statusIcon(loan.status)" [size]="4.5" />
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-3">
+                      <p class="text-sm font-medium text-fg">{{ loan.principalAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                      <app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge>
+                    </div>
+                    <p class="mt-0.5 text-xs text-fg-muted">{{ loan.purpose }}</p>
+                    <p class="mt-0.5 text-xs text-fg-subtle">EMI {{ loan.monthlyEmi | currency: 'INR' : 'symbol' : '1.0-0' }}/mo · requested {{ loan.requestedAt | date: 'mediumDate' }}</p>
+                  </div>
                 </div>
-                <app-badge [tone]="statusTone(loan.status)">{{ loan.status }}</app-badge>
+
+                @if (loan.status === 'Active') {
+                  <div class="mt-3 pl-12">
+                    <div class="mb-1 flex justify-between text-xs">
+                      <span class="text-fg-muted">Repayment progress</span>
+                      <span class="font-medium text-fg">{{ loan.outstandingBalance | currency: 'INR' : 'symbol' : '1.0-0' }} remaining</span>
+                    </div>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                      <div class="h-full rounded-full bg-success transition-all" [style.width.%]="repaidPct(loan)"></div>
+                    </div>
+                  </div>
+                }
               </div>
             }
           </div>
-        </div>
-      </app-card>
-    }
+        }
+      </div>
+    </app-card>
   }
 </div>
+
+@if (showModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="banknote" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Request a loan</h2>
+          <p class="text-xs text-fg-muted">Your HR or payroll team will review and approve it.</p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submit()" class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input label="Principal amount" type="number" [(ngModel)]="form.principalAmount" name="principalAmount" />
+        <app-input label="Monthly EMI" type="number" [(ngModel)]="form.monthlyEmi" name="monthlyEmi" />
+        <div class="sm:col-span-2">
+          <app-input label="Purpose" [(ngModel)]="form.purpose" name="purpose" placeholder="What is this loan for?" />
+        </div>
+
+        @if (formError()) {
+          <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+        }
+      </form>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="closeModal()">Cancel</app-button>
+        <app-button [loading]="submitting()" (click)="submit()">Submit request</app-button>
+      </div>
+    </div>
+  </div>
+}
