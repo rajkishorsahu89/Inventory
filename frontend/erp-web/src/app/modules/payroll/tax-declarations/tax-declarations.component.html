@@ -36,7 +36,7 @@
                 </p>
               </div>
               <div class="flex gap-2">
-                <app-button variant="secondary" [loading]="actingId() === declaration.id" (click)="reject(declaration)">
+                <app-button variant="secondary" [loading]="actingId() === declaration.id" (click)="openRejectModal(declaration)">
                   Reject
                 </app-button>
                 <app-button [loading]="actingId() === declaration.id" (click)="verify(declaration)">
@@ -92,3 +92,35 @@
     }
   }
 </div>
+
+@if (rejectingDeclaration(); as declaration) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeRejectModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="x-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-sm font-semibold text-fg">Reject declaration</h2>
+          <p class="truncate text-xs text-fg-muted">{{ employeeName(declaration.employeeId) }} · {{ financialYearLabel(declaration.financialYearStartYear) }}</p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <app-input
+          label="Reason (optional)"
+          [ngModel]="rejectionReason()"
+          (ngModelChange)="rejectionReason.set($event)"
+          name="rejectionReason"
+          placeholder="e.g. Rent receipts missing for the declared amount"
+        />
+        <p class="mt-1.5 text-xs text-fg-muted">The employee will see this reason and can resubmit after updating their declaration.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeRejectModal()">Cancel</app-button>
+        <app-button variant="danger" [loading]="rejecting()" (click)="confirmReject()">Confirm rejection</app-button>
+      </div>
+    </div>
+  </div>
+}

@@ -5,6 +5,8 @@ import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.comp
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
@@ -24,7 +26,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    PageHeaderComponent, SkeletonComponent, TableToolbarComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, TableToolbarComponent,
   ],
   templateUrl: './tax-declarations.component.html',
 })
@@ -40,6 +42,10 @@ export class TaxDeclarationsComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
+
+  rejectingDeclaration = signal<EmployeeTaxDeclaration | null>(null);
+  rejectionReason = signal('');
+  rejecting = signal(false);
 
   filteredDeclarations = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -88,19 +94,33 @@ export class TaxDeclarationsComponent implements OnInit {
     }
   }
 
-  async reject(declaration: EmployeeTaxDeclaration): Promise<void> {
-    const reason = window.prompt(`Reason for rejecting ${this.employeeName(declaration.employeeId)}'s declaration (optional):`);
-    if (reason === null) return; // cancelled
+  openRejectModal(declaration: EmployeeTaxDeclaration): void {
+    this.rejectionReason.set('');
+    this.rejectingDeclaration.set(declaration);
+  }
 
-    this.actingId.set(declaration.id);
+  closeRejectModal(): void {
+    this.rejectingDeclaration.set(null);
+  }
+
+  async confirmReject(): Promise<void> {
+    const declaration = this.rejectingDeclaration();
+    if (!declaration) return;
+
+    this.rejecting.set(true);
     try {
-      await this.declarationService.reject(declaration.id, reason.trim() || null);
+      await this.declarationService.reject(declaration.id, this.rejectionReason().trim() || null);
       this.toast.info(`Rejected ${this.employeeName(declaration.employeeId)}'s declaration.`);
+      this.closeRejectModal();
       await this.refresh();
     } catch {
       this.toast.error('Could not reject this declaration.');
     } finally {
-      this.actingId.set(null);
+      this.rejecting.set(false);
     }
+  }
+
+  async reject(declaration: EmployeeTaxDeclaration): Promise<void> {
+    this.openRejectModal(declaration);
   }
 }
