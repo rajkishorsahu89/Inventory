@@ -1,5 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
@@ -37,9 +40,10 @@ interface WeekdayAttendanceBar {
 const APPLICATION_STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired', 'Rejected'];
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// Local calendar date, not toISOString().slice(0, 10) — that round-trips
-// through UTC and can shift the date back a day in a positive UTC-offset
-// timezone. See attendance-admin.component.ts's toIso for the full writeup.
+// Matches the tone tokens used throughout the app so charts read with
+// the same language as stat cards and badges on the same page.
+const CHART_PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#7c3aed', '#0ea5e9', '#db2777'];
+
 function toIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -61,14 +65,16 @@ const SOURCE_LABELS: Record<string, string> = {
   Other: 'Other',
 };
 
-// Display order for the pipeline stage bars — mirrors Opportunity.OpenStageOrder
-// in the CRM domain (Qualification -> Proposal -> Negotiation).
 const PIPELINE_STAGE_ORDER = ['Qualification', 'Proposal', 'Negotiation'];
 
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CurrencyPipe, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [
+    CurrencyPipe, FormsModule, BaseChartDirective,
+    ButtonComponent, CardComponent, EmptyStateComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent,
+  ],
   templateUrl: './reports.component.html',
 })
 export class ReportsComponent implements OnInit {
@@ -128,11 +134,11 @@ export class ReportsComponent implements OnInit {
   weeklyAttendanceLoading = signal(true);
   totalWeeklyCheckIns = computed(() => this.weeklyAttendance().reduce((sum, d) => sum + d.present + d.late, 0));
 
-  // Grouped client-side from DateOfJoining — there's no historical headcount
-  // snapshot to draw a true "headcount over time" line, so this is framed as
-  // hiring volume, which the data actually supports.
+  // Month range filter — drives hiresByMonth below.
+  hiresMonthRange = signal<3 | 6 | 12>(6);
+
   hiresByMonth = computed<MonthlyBar[]>(() => {
-    const months = this.lastNMonths(6);
+    const months = this.lastNMonths(this.hiresMonthRange());
     const counts = new Map<string, number>(months.map((m) => [m.key, 0]));
     for (const employee of this.employees()) {
       const key = employee.dateOfJoining.slice(0, 7);
@@ -146,8 +152,6 @@ export class ReportsComponent implements OnInit {
     }));
   });
 
-  // Last bucket of hiresByMonth is always the current month — reused rather
-  // than recomputed so the top stat row and the chart never disagree.
   newHiresThisMonth = computed(() => this.hiresByMonth().at(-1)?.value ?? 0);
 
   payrollCostByPeriod = computed<MonthlyBar[]>(() => {
@@ -162,6 +166,142 @@ export class ReportsComponent implements OnInit {
       pct: Math.round((r.totalNetPay / max) * 100),
     }));
   });
+
+  // ── Chart.js data ──────────────────────────────────────────────────────────
+
+  readonly hiresChartData = computed<ChartData<'bar'>>(() => {
+    const bars = this.hiresByMonth();
+    return {
+      labels: bars.map((b) => b.label),
+      datasets: [{
+        label: 'New hires',
+        data: bars.map((b) => b.value),
+        backgroundColor: CHART_PALETTE[0],
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  readonly payrollChartData = computed<ChartData<'bar'>>(() => {
+    const bars = this.payrollCostByPeriod();
+    return {
+      labels: bars.map((b) => b.label),
+      datasets: [{
+        label: 'Net pay',
+        data: bars.map((b) => b.value),
+        backgroundColor: CHART_PALETTE[1],
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  readonly pipelineChartData = computed<ChartData<'bar'>>(() => {
+    const byStage = new Map(this.pipelineByStage().map((s) => [s.stage, s.totalValue]));
+    return {
+      labels: PIPELINE_STAGE_ORDER,
+      datasets: [{
+        label: 'Pipeline value',
+        data: PIPELINE_STAGE_ORDER.map((stage) => byStage.get(stage) ?? 0),
+        backgroundColor: CHART_PALETTE[0],
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  readonly weeklyAttendanceChartData = computed<ChartData<'bar'>>(() => {
+    const days = this.weeklyAttendance();
+    return {
+      labels: days.map((d) => d.label),
+      datasets: [
+        {
+          label: 'On time',
+          data: days.map((d) => d.present),
+          backgroundColor: CHART_PALETTE[1],
+          borderRadius: 4,
+          maxBarThickness: 48,
+        },
+        {
+          label: 'Late',
+          data: days.map((d) => d.late),
+          backgroundColor: CHART_PALETTE[2],
+          borderRadius: 4,
+          maxBarThickness: 48,
+        },
+      ],
+    };
+  });
+
+  readonly deptHeadcountChartData = computed<ChartData<'bar'>>(() => {
+    const counts = new Map<string, number>();
+    for (const e of this.employees()) {
+      if (e.status !== 'Active') continue;
+      const dept = e.departmentName ?? 'Unassigned';
+      counts.set(dept, (counts.get(dept) ?? 0) + 1);
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: sorted.map(([dept]) => dept),
+      datasets: [{
+        label: 'Headcount',
+        data: sorted.map(([, n]) => n),
+        backgroundColor: CHART_PALETTE[3],
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  hasDeptData = computed(() => this.employees().some((e) => e.status === 'Active'));
+  deptChartHeight = computed(() => Math.max(160, (this.deptHeadcountChartData().labels?.length ?? 0) * 36));
+
+  // ── Chart options ──────────────────────────────────────────────────────────
+
+  readonly barHorizOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { precision: 0 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+      y: { grid: { display: false } },
+    },
+  };
+
+  readonly payrollBarOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: {
+        ticks: {
+          callback(val) {
+            const n = typeof val === 'number' ? val : parseFloat(String(val));
+            if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+            if (n >= 1000) return `₹${(n / 1000).toFixed(0)}K`;
+            return `₹${n}`;
+          },
+        },
+        grid: { color: 'rgba(148, 152, 176, 0.15)' },
+      },
+      y: { grid: { display: false } },
+    },
+  };
+
+  readonly weeklyBarOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, font: { size: 12 } } },
+    },
+    scales: {
+      x: { stacked: true, grid: { display: false } },
+      y: { stacked: true, ticks: { precision: 0 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+    },
+  };
 
   async ngOnInit(): Promise<void> {
     const now = new Date();
@@ -184,9 +324,6 @@ export class ReportsComponent implements OnInit {
     if (jobPostings.status === 'fulfilled') this.jobPostings.set(jobPostings.value);
     this.loading.set(false);
 
-    // Both fan out one request per job posting / per weekday — kept off the
-    // critical path above so a slow N+1 fetch doesn't hold up the rest of
-    // the page's first paint.
     this.loadApplicationsByStage();
     this.loadWeeklyAttendance();
   }
@@ -263,7 +400,7 @@ export class ReportsComponent implements OnInit {
     for (let i = n - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      result.push({ key, label: d.toLocaleString('default', { month: 'short' }) });
+      result.push({ key, label: d.toLocaleString('default', { month: 'short', year: i >= 12 ? '2-digit' : undefined }) });
     }
     return result;
   }

@@ -11,6 +11,7 @@
       <app-stat-card label="Open postings" [value]="openPostingsCount()" icon="briefcase" tone="accent" />
     </div>
 
+    <!-- Headcount ─────────────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Headcount</h2>
       <div class="mb-4 grid gap-4 sm:grid-cols-3">
@@ -18,24 +19,55 @@
         <app-stat-card label="Active" [value]="activeEmployees()" icon="check-circle" tone="success" />
         <app-stat-card label="Offboarded" [value]="offboardedEmployees()" icon="x-circle" tone="warning" />
       </div>
+
+      <!-- New hires chart with month-range filter -->
       <app-card>
         <div class="p-5">
-          <p class="mb-4 text-sm font-semibold text-fg">New hires per month</p>
-          <div class="space-y-3">
-            @for (bar of hiresByMonth(); track bar.label + bar.value) {
-              <div class="flex items-center gap-3">
-                <span class="w-10 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
-                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
-                  <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
-                </div>
-                <span class="w-6 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value }}</span>
-              </div>
-            }
+          <div class="mb-4 flex items-center justify-between gap-4">
+            <p class="text-sm font-semibold text-fg">New hires per month</p>
+            <div class="flex rounded-lg border border-border text-xs font-medium">
+              @for (range of [3, 6, 12]; track range) {
+                <button
+                  type="button"
+                  class="px-3 py-1.5 transition-colors first:rounded-l-lg last:rounded-r-lg"
+                  [class.bg-primary]="hiresMonthRange() === range"
+                  [class.text-primary-fg]="hiresMonthRange() === range"
+                  [class.text-fg-muted]="hiresMonthRange() !== range"
+                  [class.hover:bg-surface-hover]="hiresMonthRange() !== range"
+                  (click)="hiresMonthRange.set($any(range))"
+                >{{ range }}mo</button>
+              }
+            </div>
           </div>
+          @if (totalEmployees() === 0) {
+            <app-empty-state icon="users" title="No employee data" description="Hire trends will appear here once employees are added." />
+          } @else {
+            <div class="h-48">
+              <canvas baseChart [data]="hiresChartData()" [options]="barHorizOptions" type="bar"></canvas>
+            </div>
+          }
         </div>
       </app-card>
     </div>
 
+    <!-- Department breakdown ──────────────────────────────────────────────── -->
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Department breakdown</h2>
+      <app-card>
+        <div class="p-5">
+          @if (!hasDeptData()) {
+            <app-empty-state icon="building" title="No active employees" description="Department headcount will appear here once employees are assigned to departments." />
+          } @else {
+            <p class="mb-4 text-xs text-fg-muted">Active headcount per department</p>
+            <div [style.height.px]="deptChartHeight()">
+              <canvas baseChart [data]="deptHeadcountChartData()" [options]="barHorizOptions" type="bar"></canvas>
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Leave ────────────────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Leave</h2>
       <app-card>
@@ -51,6 +83,7 @@
       </app-card>
     </div>
 
+    <!-- Payroll cost ─────────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Payroll cost trend</h2>
       <app-card>
@@ -58,22 +91,16 @@
           <app-empty-state icon="wallet" title="No completed payroll runs yet" description="Payroll cost trends will appear here once a run is approved." />
         } @else {
           <div class="p-5">
-            <div class="space-y-3">
-              @for (bar of payrollCostByPeriod(); track bar.label + bar.value) {
-                <div class="flex items-center gap-3">
-                  <span class="w-14 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
-                  <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-success" [style.width.%]="bar.pct"></div>
-                  </div>
-                  <span class="w-24 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                </div>
-              }
+            <p class="mb-4 text-xs text-fg-muted">Net pay per period — last {{ payrollCostByPeriod().length }} completed runs</p>
+            <div class="h-48">
+              <canvas baseChart [data]="payrollChartData()" [options]="payrollBarOptions" type="bar"></canvas>
             </div>
           </div>
         }
       </app-card>
     </div>
 
+    <!-- Recruitment sources ──────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Recruitment sources</h2>
       <app-card>
@@ -104,6 +131,7 @@
       </app-card>
     </div>
 
+    <!-- Applications by stage ────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Applications by stage</h2>
       @if (applicationStageBars().length === 0) {
@@ -148,6 +176,7 @@
       }
     </div>
 
+    <!-- Sales pipeline ───────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Sales pipeline</h2>
       @if (pipelineByStage().length === 0) {
@@ -161,22 +190,16 @@
         </div>
         <app-card>
           <div class="p-5">
-            <div class="space-y-3">
-              @for (bar of pipelineBars(); track bar.label) {
-                <div class="flex items-center gap-3">
-                  <span class="w-24 shrink-0 text-xs text-fg-muted">{{ bar.label }}</span>
-                  <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-primary" [style.width.%]="bar.pct"></div>
-                  </div>
-                  <span class="w-24 shrink-0 text-right text-xs font-medium text-fg">{{ bar.value | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                </div>
-              }
+            <p class="mb-4 text-xs text-fg-muted">Total pipeline value by stage</p>
+            <div class="h-36">
+              <canvas baseChart [data]="pipelineChartData()" [options]="payrollBarOptions" type="bar"></canvas>
             </div>
           </div>
         </app-card>
       }
     </div>
 
+    <!-- Attendance this month ────────────────────────────────────────────── -->
     <div>
       <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this month</h2>
       @if (attendanceSummary(); as summary) {
@@ -204,6 +227,7 @@
       }
     </div>
 
+    <!-- Attendance this week ─────────────────────────────────────────────── -->
     <div class="mt-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Attendance this week</h2>
       <app-card>
@@ -213,26 +237,8 @@
           <app-empty-state icon="clock" title="No check-ins this week" description="On-time vs late check-ins for the current week will appear here." />
         } @else {
           <div class="p-5">
-            <div class="flex h-40 items-end gap-2 sm:gap-4">
-              @for (day of weeklyAttendance(); track day.label) {
-                <div class="flex h-full flex-1 flex-col items-center gap-1.5">
-                  <div class="relative flex w-full flex-1 items-end overflow-hidden rounded-t-md bg-surface-hover">
-                    @if (day.present + day.late > 0) {
-                      <div class="flex w-full flex-col justify-end" [style.height.%]="day.pct">
-                        @if (day.late > 0) {
-                          <div class="w-full bg-warning" [style.height.%]="(day.late / (day.present + day.late)) * 100" [title]="day.late + ' late'"></div>
-                        }
-                        <div class="w-full flex-1 rounded-t-md bg-success" [title]="day.present + ' on time'"></div>
-                      </div>
-                    }
-                  </div>
-                  <span class="text-[10px] font-medium text-fg-subtle">{{ day.label }}</span>
-                </div>
-              }
-            </div>
-            <div class="mt-3 flex items-center gap-4 text-xs text-fg-muted">
-              <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-success"></span>On time</span>
-              <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>Late</span>
+            <div class="h-48">
+              <canvas baseChart [data]="weeklyAttendanceChartData()" [options]="weeklyBarOptions" type="bar"></canvas>
             </div>
           </div>
         }
