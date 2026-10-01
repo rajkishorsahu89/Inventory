@@ -87,6 +87,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent),
       },
       {
+        path: 'hr/offboarding',
+        loadComponent: () => import('./modules/hr/offboarding/hr-offboarding.component').then((m) => m.HrOffboardingComponent),
+      },
+      {
         path: 'hr/org-chart',
         loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent),
       },
@@ -240,6 +244,11 @@ export const routes: Routes = [
         path: 'payroll/salary-structures',
         loadComponent: () =>
           import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),
+      },
+      {
+        path: 'payroll/salary-revisions',
+        loadComponent: () =>
+          import('./modules/payroll/salary-revisions/salary-revisions.component').then((m) => m.SalaryRevisionsComponent),
       },
       {
         path: 'payroll/salary-structures/new',

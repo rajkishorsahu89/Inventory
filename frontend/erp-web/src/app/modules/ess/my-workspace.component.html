@@ -685,6 +685,24 @@
                   View payslips
                 </a>
               }
+              <a
+                routerLink="/my-reimbursements"
+                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                  <app-icon name="wallet" [size]="4" />
+                </span>
+                Submit reimbursement
+              </a>
+              <a
+                routerLink="/my-tax-declaration"
+                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="shield-check" [size]="4" />
+                </span>
+                Tax &amp; earnings
+              </a>
             </div>
           </div>
         </app-card>

@@ -1,93 +1,201 @@
-<div class="max-w-4xl">
+<div class="max-w-4xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Prior Employer Incomes" />
 
-  <p class="-mt-4 mb-5 text-sm text-fg-muted">
+  <p class="-mt-4 text-sm text-fg-muted">
     A mid-year joiner's income and TDS already withheld by a previous employer this financial year, so their tax is
     computed on their combined income. Only Verified entries affect tax withholding.
   </p>
 
-  <app-card class="mb-6">
-    <div class="p-5">
-      <div class="mb-4 flex items-center justify-between">
-        <p class="text-sm font-semibold text-fg">Add on behalf of an employee</p>
-        @if (!showAddForm()) {
-          <app-button (click)="showAddForm.set(true)">Add entry</app-button>
-        }
-      </div>
-
-      @if (showAddForm()) {
-        <form (ngSubmit)="submitAddForm()" class="grid gap-4 sm:grid-cols-2">
-          <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="employeeId" />
-          <app-input label="Prior employer name" [(ngModel)]="addForm.employerName" name="employerName" />
-          <app-input label="Income earned" type="number" [(ngModel)]="addForm.incomeEarned" name="incomeEarned" />
-          <app-input label="Tax deducted" type="number" [(ngModel)]="addForm.taxDeducted" name="taxDeducted" />
-
-          @if (addFormError()) {
-            <p class="text-sm text-danger sm:col-span-2">{{ addFormError() }}</p>
-          }
-
-          <div class="flex gap-2 sm:col-span-2">
-            <app-button type="submit" [loading]="adding()">Add (verified)</app-button>
-            <app-button type="button" variant="secondary" (click)="showAddForm.set(false)">Cancel</app-button>
-          </div>
-        </form>
-      }
-    </div>
-  </app-card>
-
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
-  } @else if (entries().length === 0) {
-    <app-card>
-      <app-empty-state icon="shield-check" title="Nothing to review" description="Employee-submitted prior-employer income entries awaiting verification will appear here." />
-    </app-card>
   } @else {
-    <app-table-toolbar searchPlaceholder="Search by employee, prior employer…" [(searchValue)]="search" [resultCount]="filteredEntries().length" />
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card
+        label="Pending review"
+        [value]="entries().length"
+        icon="shield-check"
+        tone="warning"
+        hint="{{ financialYearLabel(financialYearStartYear) }}"
+      />
+      <app-stat-card
+        label="Filtered results"
+        [value]="filteredEntries().length"
+        icon="users"
+        tone="accent"
+      />
+      <div class="flex items-center justify-end">
+        <app-button (click)="showAddModal.set(true)">
+          <app-icon name="plus" [size]="4" />
+          Add entry
+        </app-button>
+      </div>
+    </div>
 
-    @if (filteredEntries().length === 0) {
+    @if (entries().length === 0) {
       <app-card>
-        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+        <app-empty-state
+          icon="shield-check"
+          title="Nothing to review"
+          description="Employee-submitted prior-employer income entries awaiting verification will appear here."
+        />
       </app-card>
     } @else {
-    <div class="space-y-4">
-      @for (entry of filteredEntries(); track entry.id) {
-        <app-card>
-          <div class="p-5">
-            <div class="mb-4 flex items-start justify-between">
-              <div>
-                <p class="flex items-center gap-2 text-sm font-semibold text-fg">
-                  {{ employeeName(entry.employeeId) }}
-                  <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
-                </p>
-                <p class="text-xs text-fg-muted">
-                  {{ financialYearLabel(entry.financialYearStartYear) }} · {{ entry.employerName }} ·
-                  submitted {{ entry.submittedAt | date: 'mediumDate' }}
-                </p>
-              </div>
-              <div class="flex gap-2">
-                <app-button variant="secondary" [loading]="actingId() === entry.id" (click)="reject(entry)">
-                  Reject
-                </app-button>
-                <app-button [loading]="actingId() === entry.id" (click)="verify(entry)">
-                  Verify
-                </app-button>
-              </div>
-            </div>
+      <app-table-toolbar
+        searchPlaceholder="Search by employee, prior employer…"
+        [(searchValue)]="search"
+        [resultCount]="filteredEntries().length"
+      />
 
-            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
-              <div>
-                <p class="text-xs text-fg-muted">Income earned</p>
-                <p class="text-fg">{{ entry.incomeEarned | currency: 'INR' }}</p>
-              </div>
-              <div>
-                <p class="text-xs text-fg-muted">Tax deducted</p>
-                <p class="text-fg">{{ entry.taxDeducted | currency: 'INR' }}</p>
-              </div>
-            </div>
-          </div>
+      @if (filteredEntries().length === 0) {
+        <app-card>
+          <app-empty-state icon="search" title="No matches" description="Try a different search term." />
         </app-card>
+      } @else {
+        <div class="space-y-4">
+          @for (entry of filteredEntries(); track entry.id) {
+            <app-card>
+              <div class="p-5">
+                <div class="mb-4 flex items-start justify-between">
+                  <div>
+                    <p class="flex items-center gap-2 text-sm font-semibold text-fg">
+                      {{ employeeName(entry.employeeId) }}
+                      <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
+                    </p>
+                    <p class="text-xs text-fg-muted">
+                      {{ financialYearLabel(entry.financialYearStartYear) }} · {{ entry.employerName }} ·
+                      submitted {{ entry.submittedAt | date: 'mediumDate' }}
+                    </p>
+                  </div>
+                  <div class="flex gap-2">
+                    <app-button
+                      variant="secondary"
+                      [loading]="actingId() === entry.id"
+                      (click)="openRejectModal(entry)"
+                    >
+                      Reject
+                    </app-button>
+                    <app-button [loading]="actingId() === entry.id" (click)="verify(entry)">
+                      Verify
+                    </app-button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+                  <div>
+                    <p class="text-xs text-fg-muted">Income earned</p>
+                    <p class="text-fg">{{ entry.incomeEarned | currency: 'INR' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-xs text-fg-muted">Tax deducted</p>
+                    <p class="text-fg">{{ entry.taxDeducted | currency: 'INR' }}</p>
+                  </div>
+                </div>
+              </div>
+            </app-card>
+          }
+        </div>
       }
-    </div>
     }
   }
 </div>
+
+<!-- Add entry modal -->
+@if (showAddModal()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+    (click)="showAddModal.set(false)"
+  >
+    <div
+      class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="plus" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Add prior employer income</h2>
+          <p class="text-xs text-fg-muted">
+            Entries added here are automatically verified and applied to the employee's tax computation.
+          </p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="submitAddForm()" class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-select
+          label="Employee"
+          [options]="employeeOptions()"
+          [(ngModel)]="addForm.employeeId"
+          name="employeeId"
+        />
+        <app-input label="Prior employer name" [(ngModel)]="addForm.employerName" name="employerName" />
+        <app-input
+          label="Income earned"
+          type="number"
+          [(ngModel)]="addForm.incomeEarned"
+          name="incomeEarned"
+        />
+        <app-input
+          label="Tax deducted"
+          type="number"
+          [(ngModel)]="addForm.taxDeducted"
+          name="taxDeducted"
+        />
+
+        @if (addFormError()) {
+          <p class="text-sm text-danger sm:col-span-2">{{ addFormError() }}</p>
+        }
+
+        <div class="flex gap-2 sm:col-span-2">
+          <app-button type="submit" [loading]="adding()">Add (verified)</app-button>
+          <app-button type="button" variant="secondary" (click)="showAddModal.set(false)">Cancel</app-button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Rejection modal -->
+@if (rejectingEntry(); as entry) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+    (click)="closeRejectModal()"
+  >
+    <div
+      class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="x-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-sm font-semibold text-fg">Reject prior employer income</h2>
+          <p class="truncate text-xs text-fg-muted">
+            {{ employeeName(entry.employeeId) }} · {{ entry.employerName }}
+          </p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <app-input
+          label="Reason (optional)"
+          [ngModel]="rejectionReason()"
+          (ngModelChange)="rejectionReason.set($event)"
+          name="rejectionReason"
+          placeholder="e.g. Form 16 not uploaded"
+        />
+        <p class="mt-1.5 text-xs text-fg-muted">
+          The employee will see this reason and can resubmit with updated details.
+        </p>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeRejectModal()">Cancel</app-button>
+        <app-button variant="danger" [loading]="rejecting()" (click)="confirmReject()">
+          Confirm rejection
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

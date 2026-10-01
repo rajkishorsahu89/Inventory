@@ -103,6 +103,40 @@
   --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 4px 14px -2px rgb(0 0 0 / 0.5);
 }
 
+/* OS-level dark mode fallback — activates when the user hasn't picked
+   a theme yet (no .light class) and the OS reports prefers-color-scheme: dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --color-bg: #0a0b10;
+    --color-surface: #15161d;
+    --color-surface-hover: #1d1f28;
+    --color-surface-raised: #1a1c25;
+    --color-border: #24262f;
+    --color-border-strong: #32343f;
+    --color-fg: #f2f3f7;
+    --color-fg-muted: #9698a8;
+    --color-fg-subtle: #67697a;
+    --color-primary: #6d67f0;
+    --color-primary-hover: #837dff;
+    --color-primary-bg: #211f3d;
+    --color-primary-fg: #ffffff;
+    --color-accent: #a78bfa;
+    --color-accent-bg: #251e3f;
+    --color-success: #4ade80;
+    --color-success-bg: #10241a;
+    --color-danger: #f87171;
+    --color-danger-bg: #2b1616;
+    --color-warning: #fbbf24;
+    --color-warning-bg: #2b2211;
+
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 10px -2px rgb(0 0 0 / 0.35);
+    --shadow-card-hover: 0 2px 4px 0 rgb(0 0 0 / 0.3), 0 10px 24px -4px rgb(0 0 0 / 0.45);
+    --shadow-raised: 0 4px 10px -2px rgb(0 0 0 / 0.4), 0 20px 40px -8px rgb(0 0 0 / 0.55);
+    --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 4px 14px -2px rgb(0 0 0 / 0.5);
+  }
+}
+
 @theme inline {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);

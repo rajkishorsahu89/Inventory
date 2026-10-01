@@ -6,10 +6,12 @@ import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.comp
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -31,7 +33,8 @@ function emptyAddForm() {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TableToolbarComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
+    TableToolbarComponent,
   ],
   templateUrl: './prior-employer-incomes.component.html',
 })
@@ -55,10 +58,14 @@ export class PriorEmployerIncomesComponent implements OnInit {
     return this.entries().filter((e) => `${this.employeeName(e.employeeId)} ${e.employerName}`.toLowerCase().includes(term));
   });
 
-  showAddForm = signal(false);
+  showAddModal = signal(false);
   adding = signal(false);
   addFormError = signal('');
   addForm = emptyAddForm();
+
+  rejectingEntry = signal<PriorEmployerIncome | null>(null);
+  rejectionReason = signal('');
+  rejecting = signal(false);
 
   readonly employeeOptions = computed<SelectOption[]>(() =>
     this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
@@ -119,7 +126,7 @@ export class PriorEmployerIncomesComponent implements OnInit {
       });
       this.toast.success(`Added ${this.employeeName(this.addForm.employeeId)}'s prior-employer income (already verified).`);
       this.addForm = emptyAddForm();
-      this.showAddForm.set(false);
+      this.showAddModal.set(false);
     } catch (err) {
       this.addFormError.set(this.extractErrorMessage(err) ?? 'Could not add this entry.');
     } finally {
@@ -140,19 +147,29 @@ export class PriorEmployerIncomesComponent implements OnInit {
     }
   }
 
-  async reject(entry: PriorEmployerIncome): Promise<void> {
-    const reason = window.prompt(`Reason for rejecting ${this.employeeName(entry.employeeId)}'s prior-employer income (optional):`);
-    if (reason === null) return; // cancelled
+  openRejectModal(entry: PriorEmployerIncome): void {
+    this.rejectingEntry.set(entry);
+    this.rejectionReason.set('');
+  }
 
-    this.actingId.set(entry.id);
+  closeRejectModal(): void {
+    this.rejectingEntry.set(null);
+    this.rejectionReason.set('');
+  }
+
+  async confirmReject(): Promise<void> {
+    const entry = this.rejectingEntry();
+    if (!entry) return;
+    this.rejecting.set(true);
     try {
-      await this.service.reject(entry.id, reason.trim() || null);
+      await this.service.reject(entry.id, this.rejectionReason().trim() || null);
       this.toast.info(`Rejected ${this.employeeName(entry.employeeId)}'s prior-employer income.`);
+      this.closeRejectModal();
       await this.refresh();
     } catch {
       this.toast.error('Could not reject this entry.');
     } finally {
-      this.actingId.set(null);
+      this.rejecting.set(false);
     }
   }
 }

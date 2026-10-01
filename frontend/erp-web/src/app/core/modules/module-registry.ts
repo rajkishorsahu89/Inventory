@@ -42,6 +42,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
       { routerLink: '/hr/onboarding', icon: 'check-circle', label: 'Onboarding' },
+      { routerLink: '/hr/offboarding', icon: 'x-circle', label: 'Offboarding' },
       { routerLink: '/hr/assets', icon: 'briefcase', label: 'Assets' },
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases' },
       { routerLink: '/hr/skills', icon: 'star', label: 'Skills' },
@@ -72,6 +73,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/payroll/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
+      { routerLink: '/payroll/salary-revisions', icon: 'trending-up', label: 'Salary Revisions' },
       { routerLink: '/payroll/tax-slabs', icon: 'shield-check', label: 'Tax Slabs' },
       { routerLink: '/payroll/professional-tax-slabs', icon: 'shield-check', label: 'Professional Tax Slabs' },
       { routerLink: '/payroll/tax-declarations', icon: 'shield-check', label: 'Tax Declarations' },

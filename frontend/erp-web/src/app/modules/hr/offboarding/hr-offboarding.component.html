@@ -1,0 +1,89 @@
+<div class="max-w-4xl space-y-6">
+  <app-page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Employee Offboarding"
+    subtitle="Track employees who have left the organisation and review their departure details."
+  />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-stat-card
+        label="Total offboarded"
+        [value]="offboardedEmployees().length"
+        icon="users"
+        tone="warning"
+      />
+      <app-stat-card
+        label="Showing"
+        [value]="filteredEmployees().length"
+        icon="briefcase"
+        tone="accent"
+        [hint]="search() ? 'filtered' : 'all'"
+      />
+    </div>
+
+    <app-table-toolbar
+      searchPlaceholder="Search by name or department…"
+      [searchValue]="search()"
+      (searchValueChange)="search.set($event)"
+      [resultCount]="filteredEmployees().length"
+    />
+
+    @if (filteredEmployees().length === 0) {
+      <app-card>
+        <app-empty-state
+          icon="users"
+          title="No offboarded employees"
+          description="Employees who have been offboarded will appear here."
+        />
+      </app-card>
+    } @else {
+      <div class="space-y-3">
+        @for (employee of filteredEmployees(); track employee.id) {
+          <app-card>
+            <div class="flex items-center gap-4 px-5 py-4">
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-hover text-sm font-semibold text-fg-muted ring-2 ring-border"
+              >
+                {{ employee.firstName[0] }}{{ employee.lastName[0] }}
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-fg">
+                  {{ employee.firstName }} {{ employee.lastName }}
+                </p>
+                <p class="text-xs text-fg-muted">
+                  {{ employee.designationName ?? 'No designation' }}
+                  @if (employee.departmentName) {
+                    · {{ employee.departmentName }}
+                  }
+                </p>
+              </div>
+
+              <div class="flex shrink-0 flex-col items-end gap-1">
+                <span class="text-xs text-fg-muted">Joined {{ employee.dateOfJoining | date: 'mediumDate' }}</span>
+                <span class="text-xs text-fg-subtle">{{ tenureLabel(employee) }}</span>
+              </div>
+
+              <span
+                class="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning"
+              >
+                <app-icon name="x-circle" [size]="3" />
+                Offboarded
+              </span>
+
+              <a
+                [routerLink]="['/hr/employees', employee.id]"
+                class="shrink-0 text-xs font-medium text-primary hover:underline"
+              >
+                View profile →
+              </a>
+            </div>
+          </app-card>
+        }
+      </div>
+    }
+  }
+</div>
