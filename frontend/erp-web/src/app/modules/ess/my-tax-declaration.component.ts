@@ -79,6 +79,24 @@ export class MyTaxDeclarationComponent implements OnInit {
   ytdTaxDeducted = computed(() => this.earnings().reduce((sum, e) => sum + e.taxDeducted, 0));
   monthlyEarnings = computed(() => [...this.earnings()].sort((a, b) => a.payPeriodYear - b.payPeriodYear || a.payPeriodMonth - b.payPeriodMonth));
 
+  projectedMonthlyBreakdown = computed(() => {
+    const tc = this.taxComputation();
+    if (!tc?.isProjected) return [];
+    const structure = this.salaryStructure();
+    if (!structure) return [];
+    const monthlyTds = tc.breakup.totalTaxLiability / 12;
+    return Array.from({ length: 12 }, (_, i) => {
+      const month = ((3 + i) % 12) + 1;
+      const year = month >= 4 ? this.financialYearStartYear : this.financialYearStartYear + 1;
+      return { year, month, gross: structure.gross, tds: monthlyTds };
+    });
+  });
+
+  displayGross = computed(() => (this.taxComputation()?.isProjected ? this.annualCtc() : this.ytdGross()));
+  displayGrossHint = computed(() => (this.taxComputation()?.isProjected ? 'projected annual' : this.financialYearLabel));
+  displayTds = computed(() => (this.taxComputation()?.isProjected ? (this.taxComputation()!.breakup.totalTaxLiability) : this.ytdTaxDeducted()));
+  displayTdsHint = computed(() => (this.taxComputation()?.isProjected ? 'est. for year' : this.financialYearLabel));
+
   submitting = signal(false);
   formError = signal('');
   form = emptyForm();

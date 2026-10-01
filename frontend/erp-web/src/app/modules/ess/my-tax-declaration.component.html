@@ -15,17 +15,17 @@
         <app-stat-card label="Annual CTC" [value]="(annualCtc() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
         <app-stat-card
           label="Earned this year"
-          [value]="(ytdGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          [value]="(displayGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
           icon="trending-up"
           tone="success"
-          [hint]="financialYearLabel"
+          [hint]="displayGrossHint()"
         />
         <app-stat-card
           label="Tax deducted (TDS)"
-          [value]="(ytdTaxDeducted() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          [value]="(displayTds() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
           icon="shield-check"
           tone="warning"
-          [hint]="financialYearLabel"
+          [hint]="displayTdsHint()"
         />
       </div>
 
@@ -82,9 +82,38 @@
         <div class="p-5">
           <h2 class="mb-4 text-sm font-semibold text-fg">My earnings &amp; tax ({{ financialYearLabel }})</h2>
 
-          @if (monthlyEarnings().length === 0) {
-            <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings and tax deducted will appear here once payroll runs for you." />
-          } @else {
+          @if (projectedMonthlyBreakdown().length > 0) {
+            <p class="mb-3 text-xs text-fg-muted">
+              Projected from your salary structure — updates with actual payroll runs as the year progresses.
+            </p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border text-xs text-fg-muted">
+                    <th class="px-3 py-2 text-left font-medium">Month</th>
+                    <th class="px-3 py-2 text-right font-medium">Gross pay (est.)</th>
+                    <th class="px-3 py-2 text-right font-medium">TDS deducted (est.)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (item of projectedMonthlyBreakdown(); track item.year + '-' + item.month) {
+                    <tr class="text-fg-muted">
+                      <td class="px-3 py-2">{{ monthName(item.month) }} {{ item.year }}</td>
+                      <td class="px-3 py-2 text-right">{{ item.gross | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                      <td class="px-3 py-2 text-right">{{ item.tds | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-border font-semibold">
+                    <td class="px-3 py-2.5 text-fg">Annual total</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ annualCtc() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ taxComputation()!.breakup.totalTaxLiability | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          } @else if (monthlyEarnings().length > 0) {
             <div class="overflow-x-auto">
               <table class="w-full text-sm">
                 <thead>
@@ -93,7 +122,7 @@
                     <th class="px-3 py-2 text-right font-medium">Gross pay</th>
                     <th class="px-3 py-2 text-right font-medium">Bonus</th>
                     <th class="px-3 py-2 text-right font-medium">PF</th>
-                    <th class="px-3 py-2 text-right font-medium">Tax deducted</th>
+                    <th class="px-3 py-2 text-right font-medium">TDS deducted</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -108,16 +137,18 @@
                   }
                 </tbody>
                 <tfoot>
-                  <tr class="border-t border-border font-semibold">
-                    <td class="px-3 py-2.5 text-fg">Total</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdGross() | currency: 'INR' }}</td>
+                  <tr class="border-t-2 border-border font-semibold">
+                    <td class="px-3 py-2.5 text-fg">Total YTD</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdGross() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
                     <td></td>
                     <td></td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdTaxDeducted() | currency: 'INR' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdTaxDeducted() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
+          } @else {
+            <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings and tax deducted will appear here once payroll runs for you." />
           }
         </div>
       </app-card>
