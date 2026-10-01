@@ -17,6 +17,11 @@
       var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (stored === 'dark' || (!stored && prefersDark)) {
         document.documentElement.classList.add('dark');
+      } else if (stored === 'light') {
+        // Explicit light choice overrides OS dark preference — add .light so the
+        // prefers-color-scheme:dark media query (which checks :root:not(.light))
+        // knows the user has made an explicit choice.
+        document.documentElement.classList.add('light');
       }
     })();
   </script>

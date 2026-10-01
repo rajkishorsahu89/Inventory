@@ -18,6 +18,7 @@ export class ThemeService {
   set(theme: Theme): void {
     this.theme.set(theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
     localStorage.setItem(STORAGE_KEY, theme);
   }
 }
