@@ -257,6 +257,60 @@ export class ReportsComponent implements OnInit {
   hasDeptData = computed(() => this.employees().some((e) => e.status === 'Active'));
   deptChartHeight = computed(() => Math.max(160, (this.deptHeadcountChartData().labels?.length ?? 0) * 36));
 
+  // Chart type toggles
+  workforceReportChartType = signal<'doughnut' | 'pie'>('doughnut');
+  sourceChartType = signal<'doughnut' | 'pie'>('doughnut');
+  appStageChartType = signal<'doughnut' | 'pie'>('doughnut');
+
+  // Workforce status circular chart
+  readonly workforceReportChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const e of this.employees()) counts.set(e.status, (counts.get(e.status) ?? 0) + 1);
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: entries.map(([s]) => s),
+      datasets: [{ data: entries.map(([, n]) => n), backgroundColor: entries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]), borderWidth: 0, hoverOffset: 6 }],
+    };
+  });
+
+  // Recruitment source circular chart
+  readonly sourcePieChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: this.sourceSummary().map((s) => SOURCE_LABELS[s.source] ?? s.source),
+    datasets: [{ data: this.sourceSummary().map((s) => s.totalApplications), backgroundColor: this.sourceSummary().map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]), borderWidth: 0, hoverOffset: 6 }],
+  }));
+
+  // Application stage circular chart
+  readonly appStagePieChartData = computed<ChartData<'doughnut'>>(() => {
+    const stageColors: Record<string, string> = {
+      Applied: CHART_PALETTE[0], Screening: CHART_PALETTE[3], Interview: CHART_PALETTE[2],
+      Offer: CHART_PALETTE[4], Hired: CHART_PALETTE[1], Rejected: '#ef4444',
+    };
+    const bars = this.applicationStageBars();
+    return {
+      labels: bars.map((b) => b.stage),
+      datasets: [{ data: bars.map((b) => b.count), backgroundColor: bars.map((b) => stageColors[b.stage] ?? CHART_PALETTE[0]), borderWidth: 0, hoverOffset: 6 }],
+    };
+  });
+
+  // Computed options per chart type
+  readonly workforceReportChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.workforceReportChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
+  readonly sourceChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.sourceChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
+  readonly appStageChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.appStageChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
   // ── Chart options ──────────────────────────────────────────────────────────
 
   readonly barHorizOptions: ChartConfiguration<'bar'>['options'] = {

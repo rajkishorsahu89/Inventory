@@ -41,6 +41,15 @@
       }
     </div>
 
+    @if (run.items.length > 0) {
+      <div class="mb-5 grid gap-4 sm:grid-cols-4">
+        <app-stat-card label="Employees" [value]="run.items.length" icon="users" tone="primary" />
+        <app-stat-card label="Total gross" [value]="(totalGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+        <app-stat-card label="Total net pay" [value]="(totalNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="wallet" tone="success" />
+        <app-stat-card label="Total TDS" [value]="(totalTds() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="shield-check" tone="warning" />
+      </div>
+    }
+
     @if (showDiscardConfirm()) {
       <app-card class="mb-5">
         <div class="p-5">

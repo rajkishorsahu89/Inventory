@@ -20,34 +20,58 @@
         <app-stat-card label="Offboarded" [value]="offboardedEmployees()" icon="x-circle" tone="warning" />
       </div>
 
-      <!-- New hires chart with month-range filter -->
-      <app-card>
-        <div class="p-5">
-          <div class="mb-4 flex items-center justify-between gap-4">
-            <p class="text-sm font-semibold text-fg">New hires per month</p>
-            <div class="flex rounded-lg border border-border text-xs font-medium">
-              @for (range of [3, 6, 12]; track range) {
-                <button
-                  type="button"
-                  class="px-3 py-1.5 transition-colors first:rounded-l-lg last:rounded-r-lg"
-                  [class.bg-primary]="hiresMonthRange() === range"
-                  [class.text-primary-fg]="hiresMonthRange() === range"
-                  [class.text-fg-muted]="hiresMonthRange() !== range"
-                  [class.hover:bg-surface-hover]="hiresMonthRange() !== range"
-                  (click)="hiresMonthRange.set($any(range))"
-                >{{ range }}mo</button>
-              }
+      <div class="grid gap-4 lg:grid-cols-2">
+        <!-- New hires chart with month-range filter -->
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between gap-4">
+              <p class="text-sm font-semibold text-fg">New hires per month</p>
+              <div class="flex rounded-lg border border-border text-xs font-medium">
+                @for (range of [3, 6, 12]; track range) {
+                  <button
+                    type="button"
+                    class="px-3 py-1.5 transition-colors first:rounded-l-lg last:rounded-r-lg"
+                    [class.bg-primary]="hiresMonthRange() === range"
+                    [class.text-primary-fg]="hiresMonthRange() === range"
+                    [class.text-fg-muted]="hiresMonthRange() !== range"
+                    [class.hover:bg-surface-hover]="hiresMonthRange() !== range"
+                    (click)="hiresMonthRange.set($any(range))"
+                  >{{ range }}mo</button>
+                }
+              </div>
             </div>
+            @if (totalEmployees() === 0) {
+              <app-empty-state icon="users" title="No employee data" description="Hire trends will appear here once employees are added." />
+            } @else {
+              <div class="h-48">
+                <canvas baseChart [data]="hiresChartData()" [options]="barHorizOptions" type="bar"></canvas>
+              </div>
+            }
           </div>
-          @if (totalEmployees() === 0) {
-            <app-empty-state icon="users" title="No employee data" description="Hire trends will appear here once employees are added." />
-          } @else {
-            <div class="h-48">
-              <canvas baseChart [data]="hiresChartData()" [options]="barHorizOptions" type="bar"></canvas>
+        </app-card>
+
+        <!-- Workforce status circular chart -->
+        @if (totalEmployees() > 0) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <p class="text-sm font-semibold text-fg">Workforce by status</p>
+                <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceReportChartType() === 'doughnut'" [class.text-primary-fg]="workforceReportChartType() === 'doughnut'" [class.text-fg-muted]="workforceReportChartType() !== 'doughnut'" (click)="workforceReportChartType.set('doughnut')">Donut</button>
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceReportChartType() === 'pie'" [class.text-primary-fg]="workforceReportChartType() === 'pie'" [class.text-fg-muted]="workforceReportChartType() !== 'pie'" (click)="workforceReportChartType.set('pie')">Pie</button>
+                </div>
+              </div>
+              <div class="h-48">
+                @if (workforceReportChartType() === 'doughnut') {
+                  <canvas baseChart [data]="workforceReportChartData()" [options]="workforceReportChartOptions()" type="doughnut"></canvas>
+                } @else {
+                  <canvas baseChart [data]="$any(workforceReportChartData())" [options]="$any(workforceReportChartOptions())" type="pie"></canvas>
+                }
+              </div>
             </div>
-          }
-        </div>
-      </app-card>
+          </app-card>
+        }
+      </div>
     </div>
 
     <!-- Department breakdown ──────────────────────────────────────────────── -->
@@ -103,32 +127,54 @@
     <!-- Recruitment sources ──────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Recruitment sources</h2>
-      <app-card>
-        @if (sourceSummary().length === 0) {
+      @if (sourceSummary().length === 0) {
+        <app-card>
           <app-empty-state icon="briefcase" title="No applications yet" description="Source breakdown will appear here once candidates start applying." />
-        } @else {
-          <table class="app-table">
-            <thead>
-              <tr>
-                <th>Source</th>
-                <th>Applications</th>
-                <th>Hired</th>
-                <th>Hire rate</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (summary of sourceSummary(); track summary.source) {
+        </app-card>
+      } @else {
+        <div class="grid gap-4 lg:grid-cols-2">
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <p class="text-sm font-semibold text-fg">By source</p>
+                <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="sourceChartType() === 'doughnut'" [class.text-primary-fg]="sourceChartType() === 'doughnut'" [class.text-fg-muted]="sourceChartType() !== 'doughnut'" (click)="sourceChartType.set('doughnut')">Donut</button>
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="sourceChartType() === 'pie'" [class.text-primary-fg]="sourceChartType() === 'pie'" [class.text-fg-muted]="sourceChartType() !== 'pie'" (click)="sourceChartType.set('pie')">Pie</button>
+                </div>
+              </div>
+              <div class="h-48">
+                @if (sourceChartType() === 'doughnut') {
+                  <canvas baseChart [data]="sourcePieChartData()" [options]="sourceChartOptions()" type="doughnut"></canvas>
+                } @else {
+                  <canvas baseChart [data]="$any(sourcePieChartData())" [options]="$any(sourceChartOptions())" type="pie"></canvas>
+                }
+              </div>
+            </div>
+          </app-card>
+          <app-card>
+            <table class="app-table">
+              <thead>
                 <tr>
-                  <td class="font-medium text-fg">{{ sourceLabel(summary.source) }}</td>
-                  <td class="text-fg-muted">{{ summary.totalApplications }}</td>
-                  <td class="text-fg-muted">{{ summary.hiredCount }}</td>
-                  <td class="text-fg-muted">{{ hireRate(summary) }}%</td>
+                  <th>Source</th>
+                  <th>Applications</th>
+                  <th>Hired</th>
+                  <th>Hire rate</th>
                 </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </app-card>
+              </thead>
+              <tbody>
+                @for (summary of sourceSummary(); track summary.source) {
+                  <tr>
+                    <td class="font-medium text-fg">{{ sourceLabel(summary.source) }}</td>
+                    <td class="text-fg-muted">{{ summary.totalApplications }}</td>
+                    <td class="text-fg-muted">{{ summary.hiredCount }}</td>
+                    <td class="text-fg-muted">{{ hireRate(summary) }}%</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </app-card>
+        </div>
+      }
     </div>
 
     <!-- Applications by stage ────────────────────────────────────────────── -->
@@ -139,40 +185,61 @@
           <app-empty-state icon="briefcase" title="No applications yet" description="Where candidates are in your pipeline will appear here once they start applying." />
         </app-card>
       } @else {
-        <app-card>
-          <div class="p-5">
-            <div class="flex h-3 overflow-hidden rounded-full bg-surface-hover">
-              @for (bar of applicationStageBars(); track bar.stage) {
-                <div
-                  [style.width.%]="bar.pct"
-                  [class.bg-primary]="bar.stage === 'Applied'"
-                  [class.bg-accent]="bar.stage === 'Screening'"
-                  [class.bg-warning]="bar.stage === 'Interview' || bar.stage === 'Offer'"
-                  [class.bg-success]="bar.stage === 'Hired'"
-                  [class.bg-danger]="bar.stage === 'Rejected'"
-                  [title]="bar.stage + ': ' + bar.count"
-                ></div>
-              }
+        <div class="grid gap-4 lg:grid-cols-2">
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <p class="text-sm font-semibold text-fg">Stage distribution</p>
+                <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="appStageChartType() === 'doughnut'" [class.text-primary-fg]="appStageChartType() === 'doughnut'" [class.text-fg-muted]="appStageChartType() !== 'doughnut'" (click)="appStageChartType.set('doughnut')">Donut</button>
+                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="appStageChartType() === 'pie'" [class.text-primary-fg]="appStageChartType() === 'pie'" [class.text-fg-muted]="appStageChartType() !== 'pie'" (click)="appStageChartType.set('pie')">Pie</button>
+                </div>
+              </div>
+              <div class="h-48">
+                @if (appStageChartType() === 'doughnut') {
+                  <canvas baseChart [data]="appStagePieChartData()" [options]="appStageChartOptions()" type="doughnut"></canvas>
+                } @else {
+                  <canvas baseChart [data]="$any(appStagePieChartData())" [options]="$any(appStageChartOptions())" type="pie"></canvas>
+                }
+              </div>
             </div>
-            <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              @for (bar of applicationStageBars(); track bar.stage) {
-                <div class="flex items-center gap-2 text-sm">
-                  <span
-                    class="size-2.5 shrink-0 rounded-full"
+          </app-card>
+          <app-card>
+            <div class="p-5">
+              <p class="mb-4 text-sm font-semibold text-fg">Pipeline breakdown</p>
+              <div class="flex h-3 overflow-hidden rounded-full bg-surface-hover">
+                @for (bar of applicationStageBars(); track bar.stage) {
+                  <div
+                    [style.width.%]="bar.pct"
                     [class.bg-primary]="bar.stage === 'Applied'"
                     [class.bg-accent]="bar.stage === 'Screening'"
                     [class.bg-warning]="bar.stage === 'Interview' || bar.stage === 'Offer'"
                     [class.bg-success]="bar.stage === 'Hired'"
                     [class.bg-danger]="bar.stage === 'Rejected'"
-                  ></span>
-                  <span class="text-fg-muted">{{ bar.stage }}</span>
-                  <span class="ml-auto font-medium text-fg">{{ bar.count }}</span>
-                  <span class="w-9 shrink-0 text-right text-xs text-fg-subtle">{{ bar.pct }}%</span>
-                </div>
-              }
+                    [title]="bar.stage + ': ' + bar.count"
+                  ></div>
+                }
+              </div>
+              <div class="mt-4 grid grid-cols-2 gap-3">
+                @for (bar of applicationStageBars(); track bar.stage) {
+                  <div class="flex items-center gap-2 text-sm">
+                    <span
+                      class="size-2.5 shrink-0 rounded-full"
+                      [class.bg-primary]="bar.stage === 'Applied'"
+                      [class.bg-accent]="bar.stage === 'Screening'"
+                      [class.bg-warning]="bar.stage === 'Interview' || bar.stage === 'Offer'"
+                      [class.bg-success]="bar.stage === 'Hired'"
+                      [class.bg-danger]="bar.stage === 'Rejected'"
+                    ></span>
+                    <span class="text-fg-muted">{{ bar.stage }}</span>
+                    <span class="ml-auto font-medium text-fg">{{ bar.count }}</span>
+                    <span class="w-9 shrink-0 text-right text-xs text-fg-subtle">{{ bar.pct }}%</span>
+                  </div>
+                }
+              </div>
             </div>
-          </div>
-        </app-card>
+          </app-card>
+        </div>
       }
     </div>
 

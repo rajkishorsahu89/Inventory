@@ -93,30 +93,57 @@
               </div>
             </div>
 
-            @if (issuingAssetId() === asset.id) {
-              <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
-                <div class="flex-1">
-                  <app-select label="Issue to" [options]="employeeOptions()" [(ngModel)]="issueEmployeeId" name="issueEmployeeId" />
-                </div>
-                <app-button variant="secondary" (click)="cancelAction()">Cancel</app-button>
-                <app-button [loading]="actingId() === asset.id" [disabled]="!issueEmployeeId" (click)="confirmIssue(asset)">Confirm</app-button>
-              </div>
-            }
-
-            @if (returningAssetId() === asset.id) {
-              <div class="mt-3 flex items-end gap-2 border-t border-border pt-3">
-                <div class="flex-1">
-                  <app-select label="Condition on return" [options]="conditionOptions" [(ngModel)]="returnCondition" name="returnCondition" />
-                </div>
-                <app-button variant="secondary" (click)="cancelAction()">Cancel</app-button>
-                <app-button [loading]="actingId() === asset.id" (click)="confirmReturn(asset)">Confirm</app-button>
-              </div>
-            }
           </div>
         }
       </div>
     }
   </app-card>
+
+  @if (issuingAsset(); as asset) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAction()">
+      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="arrow-right" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Issue asset</h2>
+            <p class="text-xs text-fg-muted">{{ asset.name }}</p>
+          </div>
+        </div>
+        <div class="p-6">
+          <app-select label="Issue to" [options]="employeeOptions()" [(ngModel)]="issueEmployeeId" name="issueEmployeeId" />
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="cancelAction()">Cancel</app-button>
+          <app-button [loading]="actingId() === asset.id" [disabled]="!issueEmployeeId" (click)="confirmIssue(asset)">Issue</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (returningAsset(); as asset) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAction()">
+      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+            <app-icon name="refresh" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Return asset</h2>
+            <p class="text-xs text-fg-muted">{{ asset.name }} · {{ asset.currentEmployeeName }}</p>
+          </div>
+        </div>
+        <div class="p-6">
+          <app-select label="Condition on return" [options]="conditionOptions" [(ngModel)]="returnCondition" name="returnCondition" />
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="cancelAction()">Cancel</app-button>
+          <app-button [loading]="actingId() === asset.id" (click)="confirmReturn(asset)">Confirm return</app-button>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (showAddModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">

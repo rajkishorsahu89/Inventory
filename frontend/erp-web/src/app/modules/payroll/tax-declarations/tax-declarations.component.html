@@ -13,6 +13,12 @@
       <app-empty-state icon="shield-check" title="Nothing to review" description="Employee tax declarations awaiting verification will appear here." />
     </app-card>
   } @else {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Submitted" [value]="submittedCount()" icon="clock" tone="warning" />
+      <app-stat-card label="Verified" [value]="verifiedCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Rejected" [value]="rejectedCount()" icon="x-circle" tone="warning" />
+    </div>
+
     <app-table-toolbar searchPlaceholder="Search by employee…" [(searchValue)]="search" [resultCount]="filteredDeclarations().length" />
 
     @if (filteredDeclarations().length === 0) {

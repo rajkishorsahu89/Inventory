@@ -2,9 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../tax-slabs/tax-slab.service';
@@ -35,7 +37,7 @@ function currentPeriod() {
 @Component({
   selector: 'app-compliance-exports',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   templateUrl: './compliance-exports.component.html',
 })
 export class ComplianceExportsComponent implements OnInit {
@@ -64,6 +66,7 @@ export class ComplianceExportsComponent implements OnInit {
   esiReturnHalf = '1';
   downloadingEsiReturn = signal(false);
 
+  loadingRuns = signal(true);
   completedRuns = signal<PayrollRunSummary[]>([]);
   selectedPayrollRunId = '';
   downloadingSalaryBankFile = signal(false);
@@ -76,9 +79,14 @@ export class ComplianceExportsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const runs = await this.payrollRunService.getAll();
-    this.completedRuns.set(runs.filter((r) => r.status === 'Completed'));
-    this.selectedPayrollRunId = this.completedRuns()[0]?.id ?? '';
+    this.loadingRuns.set(true);
+    try {
+      const runs = await this.payrollRunService.getAll();
+      this.completedRuns.set(runs.filter((r) => r.status === 'Completed'));
+      this.selectedPayrollRunId = this.completedRuns()[0]?.id ?? '';
+    } finally {
+      this.loadingRuns.set(false);
+    }
   }
 
   async downloadSalaryBankFile(): Promise<void> {

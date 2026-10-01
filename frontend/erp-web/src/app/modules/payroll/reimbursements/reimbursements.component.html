@@ -47,6 +47,14 @@
     </app-card>
   }
 
+  @if (!loading() && claims().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Pending approval" [value]="pendingClaimsCount()" icon="clock" tone="warning" />
+      <app-stat-card label="Approved" [value]="approvedClaimsCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Pending amount" [value]="(totalPendingAmount() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+    </div>
+  }
+
   @if (claims().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, description…" [(searchValue)]="search" [resultCount]="filteredClaims().length">
       <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">

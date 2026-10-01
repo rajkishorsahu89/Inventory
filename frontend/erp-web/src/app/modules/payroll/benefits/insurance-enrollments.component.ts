@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { InsuranceEnrollment, InsurancePlanService } from './insurance-plan.service';
@@ -27,7 +28,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, CardComponent, EmptyStateComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './insurance-enrollments.component.html',
 })
@@ -84,6 +85,10 @@ export class InsuranceEnrollmentsComponent implements OnInit {
     const start = (this.page() - 1) * this.pageSize;
     return this.sortedEnrollments().slice(start, start + this.pageSize);
   });
+
+  activeEnrollmentCount = computed(() => this.enrollments().filter((e) => e.status === 'Active').length);
+  cancelledCount = computed(() => this.enrollments().filter((e) => e.status === 'Cancelled').length);
+  totalMonthlyPremium = computed(() => this.enrollments().filter((e) => e.status === 'Active').reduce((s, e) => s + e.monthlyPremium, 0));
 
   constructor() {
     effect(() => {

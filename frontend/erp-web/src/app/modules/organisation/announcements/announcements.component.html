@@ -5,30 +5,17 @@
     [badge]="announcements().length > 0 ? announcements().length + ' total' : ''"
     badgeTone="neutral"
   >
-    @if (!addingAnnouncement()) {
-      <app-button (click)="addingAnnouncement.set(true)">
-        <app-icon name="plus" [size]="3.5" />
-        New announcement
-      </app-button>
-    }
+    <app-button (click)="addingAnnouncement.set(true)">
+      <app-icon name="plus" [size]="3.5" />
+      New announcement
+    </app-button>
   </app-page-header>
 
-  @if (addingAnnouncement()) {
-    <app-card class="mb-5">
-      <div class="grid gap-4 p-5">
-        <app-input label="Title" [required]="true" [(ngModel)]="announcementForm.title" name="announcementTitle" placeholder="e.g. Office closed Friday" />
-        <app-input label="Body" [required]="true" [(ngModel)]="announcementForm.body" name="announcementBody" placeholder="What should everyone know?" />
-        <div class="max-w-xs">
-          <app-input label="Expires on (optional)" type="date" [(ngModel)]="announcementForm.expiresOn" name="announcementExpiresOn" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <app-button variant="secondary" (click)="addingAnnouncement.set(false)">Cancel</app-button>
-          <app-button [loading]="savingAnnouncement()" [disabled]="!announcementForm.title.trim() || !announcementForm.body.trim()" (click)="publish()">
-            Publish
-          </app-button>
-        </div>
-      </div>
-    </app-card>
+  @if (!loading() && announcements().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Active" [value]="activeAnnouncementCount()" icon="bell" tone="success" />
+      <app-stat-card label="Expired" [value]="expiredAnnouncementCount()" icon="clock" tone="accent" />
+    </div>
   }
 
   <app-card>
@@ -70,3 +57,27 @@
     }
   </app-card>
 </div>
+
+@if (addingAnnouncement()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingAnnouncement.set(false)">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="bell" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">New announcement</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-input label="Title" [required]="true" [(ngModel)]="announcementForm.title" name="announcementTitle" placeholder="e.g. Office closed Friday" />
+        <app-input label="Body" [required]="true" [(ngModel)]="announcementForm.body" name="announcementBody" placeholder="What should everyone know?" />
+        <app-input label="Expires on (optional)" type="date" [(ngModel)]="announcementForm.expiresOn" name="announcementExpiresOn" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="addingAnnouncement.set(false)">Cancel</app-button>
+        <app-button [loading]="savingAnnouncement()" [disabled]="!announcementForm.title.trim() || !announcementForm.body.trim()" (click)="publish()">
+          Publish
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

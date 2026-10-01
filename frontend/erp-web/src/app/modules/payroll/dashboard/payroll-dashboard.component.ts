@@ -11,9 +11,10 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { Bonus, BonusService } from '../bonuses/bonus.service';
 import { Loan, LoanService } from '../loans/loan.service';
 import { ReimbursementClaim, ReimbursementClaimService } from '../reimbursements/reimbursement-claim.service';
-import { SalaryRevisionRequest, SalaryStructureService } from '../salary-structures/salary-structure.service';
+import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from '../salary-structures/salary-structure.service';
 import { PayrollRunDetail, PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -44,14 +45,19 @@ export class PayrollDashboardComponent implements OnInit {
   private readonly loanService = inject(LoanService);
   private readonly reimbursementClaimService = inject(ReimbursementClaimService);
   private readonly salaryStructureService = inject(SalaryStructureService);
+  private readonly bonusService = inject(BonusService);
 
   loading = signal(true);
 
   runs = signal<PayrollRunSummary[]>([]);
   latestRunDetail = signal<PayrollRunDetail | null>(null);
   pendingLoans = signal<Loan[]>([]);
+  allLoans = signal<Loan[]>([]);
   pendingReimbursements = signal<ReimbursementClaim[]>([]);
+  allReimbursements = signal<ReimbursementClaim[]>([]);
   pendingRevisions = signal<SalaryRevisionRequest[]>([]);
+  allStructures = signal<SalaryStructure[]>([]);
+  allBonuses = signal<Bonus[]>([]);
 
   latestRun = computed<PayrollRunSummary | null>(() => {
     const sorted = [...this.runs()].sort((a, b) => b.payPeriodYear - a.payPeriodYear || b.payPeriodMonth - a.payPeriodMonth);
@@ -84,12 +90,20 @@ export class PayrollDashboardComponent implements OnInit {
     () => this.pendingLoans().length + this.pendingReimbursements().length + this.pendingRevisions().length,
   );
 
+  // Extra stat computeds
+  monthlyGrossPayroll = computed(() => this.allStructures().reduce((s, st) => s + st.gross, 0));
+
+  activeLoans = computed(() => this.allLoans().filter((l) => l.status === 'Active'));
+  activeLoanOutstanding = computed(() => this.activeLoans().reduce((s, l) => s + l.outstandingBalance, 0));
+
+  pendingBonuses = computed(() => this.allBonuses().filter((b) => b.status === 'Pending'));
+  pendingBonusAmount = computed(() => this.pendingBonuses().reduce((s, b) => s + b.amount, 0));
+
+  pendingReimbursementAmount = computed(() => this.pendingReimbursements().reduce((s, r) => s + r.amount, 0));
+
   readonly hasRunHistory = computed(() => this.runs().filter((r) => r.status === 'Completed').length > 0);
   readonly hasCostBreakdown = computed(() => this.latestRunDetail() !== null);
 
-  // Completed runs only — a Draft or Discarded run's totalNetPay isn't a real
-  // paid amount yet, and charting it next to actually-paid months would make the
-  // trend line lie about what was genuinely disbursed.
   readonly payrollTrendChartData = computed<ChartData<'bar'>>(() => {
     const runs = [...this.runs()]
       .filter((r) => r.status === 'Completed')
@@ -120,9 +134,6 @@ export class PayrollDashboardComponent implements OnInit {
     },
   };
 
-  // The latest completed run's disbursement split into what the employee actually
-  // took home vs. the three liabilities withheld/matched alongside it — reuses the
-  // exact same sums the stat cards above already compute, just visualized.
   readonly costBreakdownChartData = computed<ChartData<'doughnut'>>(() => {
     const labels = ['Net pay', 'PF', 'ESI', 'Tax'];
     const values = [this.latestCompletedNetPay(), this.pfLiability(), this.esiLiability(), this.taxLiability()];
@@ -143,17 +154,26 @@ export class PayrollDashboardComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
-    const [runs, pendingLoans, pendingReimbursements, pendingRevisions] = await Promise.allSettled([
-      this.payrollRunService.getAll(),
-      this.loanService.getPending(),
-      this.reimbursementClaimService.getPending(),
-      this.salaryStructureService.getPendingRevisions(),
-    ]);
+    const [runs, pendingLoans, allLoans, pendingReimbursements, allReimbursements, pendingRevisions, allStructures, allBonuses] =
+      await Promise.allSettled([
+        this.payrollRunService.getAll(),
+        this.loanService.getPending(),
+        this.loanService.getAll(),
+        this.reimbursementClaimService.getPending(),
+        this.reimbursementClaimService.getAll(),
+        this.salaryStructureService.getPendingRevisions(),
+        this.salaryStructureService.getAll(),
+        this.bonusService.getAll(),
+      ]);
 
     if (runs.status === 'fulfilled') this.runs.set(runs.value);
     if (pendingLoans.status === 'fulfilled') this.pendingLoans.set(pendingLoans.value);
+    if (allLoans.status === 'fulfilled') this.allLoans.set(allLoans.value);
     if (pendingReimbursements.status === 'fulfilled') this.pendingReimbursements.set(pendingReimbursements.value);
+    if (allReimbursements.status === 'fulfilled') this.allReimbursements.set(allReimbursements.value);
     if (pendingRevisions.status === 'fulfilled') this.pendingRevisions.set(pendingRevisions.value);
+    if (allStructures.status === 'fulfilled') this.allStructures.set(allStructures.value);
+    if (allBonuses.status === 'fulfilled') this.allBonuses.set(allBonuses.value);
 
     const latestCompleted = [...this.runs()]
       .filter((r) => r.status === 'Completed')

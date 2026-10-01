@@ -1,5 +1,10 @@
 <div class="max-w-4xl">
-  <app-page-header [breadcrumbs]="breadcrumbs" title="Biometric Devices" subtitle="Connect attendance scanners so punches flow straight into HR attendance." />
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Biometric Devices" subtitle="Connect attendance scanners so punches flow straight into HR attendance.">
+    <app-button (click)="addingDevice.set(true)">
+      <app-icon name="plus" [size]="3.5" />
+      Add device
+    </app-button>
+  </app-page-header>
 
   @if (!loading() && devices().length > 0) {
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
@@ -22,25 +27,6 @@
       </div>
     </app-card>
   }
-
-  <app-card class="mb-6">
-    <div class="p-5">
-      <p class="mb-1 text-sm font-semibold text-fg">Add a device</p>
-      <p class="mb-4 text-xs text-fg-muted">Pick the vendor that matches your hardware, then configure its label, branch, and sync mode.</p>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
-        @for (provider of providers; track provider.value) {
-          <button
-            type="button"
-            (click)="addProvider(provider.value)"
-            class="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center transition-colors hover:border-border-strong hover:bg-surface-hover"
-          >
-            <app-icon name="shield-check" [size]="6" />
-            <span class="text-xs font-medium text-fg">{{ provider.label }}</span>
-          </button>
-        }
-      </div>
-    </div>
-  </app-card>
 
   @if (!loading() && devices().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by device, provider, or branch…" [(searchValue)]="search" [resultCount]="filteredDevices().length" />
@@ -128,3 +114,36 @@
     }
   </app-card>
 </div>
+
+@if (addingDevice()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingDevice.set(false)">
+    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="shield-check" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Add a device</h2>
+          <p class="text-xs text-fg-muted">Pick the vendor that matches your hardware.</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          @for (provider of providers; track provider.value) {
+            <button
+              type="button"
+              (click)="addProvider(provider.value)"
+              class="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center transition-colors hover:border-border-strong hover:bg-surface-hover"
+            >
+              <app-icon name="shield-check" [size]="6" />
+              <span class="text-xs font-medium text-fg">{{ provider.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="addingDevice.set(false)">Cancel</app-button>
+      </div>
+    </div>
+  </div>
+}

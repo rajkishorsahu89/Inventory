@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -29,7 +28,7 @@ function toApiTime(value: string): string {
   selector: 'app-shifts',
   standalone: true,
   imports: [
-    FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './shifts.component.html',
@@ -56,6 +55,10 @@ export class ShiftsComponent implements OnInit {
     return this.filteredShifts().slice(start, start + this.pageSize);
   });
 
+  addingShift = signal(false);
+  addForm = { name: '', startTime: '09:00', endTime: '18:00', graceMinutes: 15 };
+  addSaving = signal(false);
+
   editingShift = signal<Shift | null>(null);
   editingForm = { name: '', startTime: '', endTime: '', graceMinutes: 0 };
   saving = signal(false);
@@ -71,6 +74,36 @@ export class ShiftsComponent implements OnInit {
       this.shifts.set(await this.shiftService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  startAdd(): void {
+    this.addForm = { name: '', startTime: '09:00', endTime: '18:00', graceMinutes: 15 };
+    this.addingShift.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingShift.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addForm.name.trim() || !this.addForm.startTime || !this.addForm.endTime) return;
+    this.addSaving.set(true);
+    try {
+      const request = {
+        name: this.addForm.name.trim(),
+        startTime: toApiTime(this.addForm.startTime),
+        endTime: toApiTime(this.addForm.endTime),
+        graceMinutes: Number(this.addForm.graceMinutes),
+      };
+      const id = await this.shiftService.create(request);
+      this.shifts.update((list) => [...list, { id, ...request }]);
+      this.addingShift.set(false);
+      this.toast.success('Shift added.');
+    } catch {
+      this.toast.error('Could not add this shift — the name may already be in use.');
+    } finally {
+      this.addSaving.set(false);
     }
   }
 

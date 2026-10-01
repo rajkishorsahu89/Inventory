@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -26,7 +27,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, TableToolbarComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './tax-declarations.component.html',
 })
@@ -52,6 +53,10 @@ export class TaxDeclarationsComponent implements OnInit {
     if (!term) return this.declarations();
     return this.declarations().filter((d) => this.employeeName(d.employeeId).toLowerCase().includes(term));
   });
+
+  submittedCount = computed(() => this.declarations().filter((d) => d.status === 'Submitted').length);
+  verifiedCount = computed(() => this.declarations().filter((d) => d.status === 'Verified').length);
+  rejectedCount = computed(() => this.declarations().filter((d) => d.status === 'Rejected').length);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

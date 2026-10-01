@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -11,6 +10,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Holiday, HolidayService } from './holiday.service';
 
@@ -48,8 +48,8 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   selector: 'app-holidays',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './holidays.component.html',
 })
@@ -60,7 +60,12 @@ export class HolidaysComponent implements OnInit {
   holidays = signal<Holiday[]>([]);
   loading = signal(true);
 
+  addingHoliday = signal(false);
+  addForm = { date: '', name: '' };
+  addSaving = signal(false);
+
   editingId = signal<string | null>(null);
+  readonly editingHoliday = computed(() => this.holidays().find(h => h.id === this.editingId()) ?? null);
   editingDate = '';
   editingName = '';
   saving = signal(false);
@@ -74,6 +79,7 @@ export class HolidaysComponent implements OnInit {
   sortedHolidays = computed(() => [...this.holidays()].sort((a, b) => a.date.localeCompare(b.date)));
 
   nextHoliday = computed(() => this.sortedHolidays().find((h) => h.date >= this.todayIso) ?? null);
+  upcomingCount = computed(() => this.sortedHolidays().filter((h) => h.date >= this.todayIso).length);
 
   page = signal(1);
   readonly pageSize = PAGE_SIZE;
@@ -138,6 +144,30 @@ export class HolidaysComponent implements OnInit {
       this.holidays.set(await this.holidayService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  startAdd(): void {
+    this.addForm = { date: '', name: '' };
+    this.addingHoliday.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingHoliday.set(false);
+  }
+
+  async add(): Promise<void> {
+    if (!this.addForm.name.trim() || !this.addForm.date) return;
+    this.addSaving.set(true);
+    try {
+      const id = await this.holidayService.add({ date: this.addForm.date, name: this.addForm.name.trim() });
+      this.holidays.update((list) => [...list, { id, date: this.addForm.date, name: this.addForm.name.trim() }]);
+      this.addingHoliday.set(false);
+      this.toast.success('Holiday added.');
+    } catch {
+      this.toast.error('Could not add this holiday — a holiday may already exist on that date.');
+    } finally {
+      this.addSaving.set(false);
     }
   }
 

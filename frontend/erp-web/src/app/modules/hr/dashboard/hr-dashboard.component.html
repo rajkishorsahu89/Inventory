@@ -49,10 +49,69 @@
 
         @if (hasWorkforceData()) {
           <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasPipelineData()">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Workforce status</h2>
-            <p class="mb-4 text-xs text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
-            <div class="h-56">
-              <canvas baseChart [data]="workforceStatusChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 class="mb-0.5 text-sm font-semibold text-fg">Workforce status</h2>
+                <p class="text-xs text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
+              </div>
+              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'doughnut'" [class.text-primary-fg]="workforceChartType() === 'doughnut'" [class.text-fg-muted]="workforceChartType() !== 'doughnut'" (click)="workforceChartType.set('doughnut')">Donut</button>
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'pie'" [class.text-primary-fg]="workforceChartType() === 'pie'" [class.text-fg-muted]="workforceChartType() !== 'pie'" (click)="workforceChartType.set('pie')">Pie</button>
+              </div>
+            </div>
+            <div class="h-52">
+              @if (workforceChartType() === 'doughnut') {
+                <canvas baseChart [data]="workforceStatusChartData()" [options]="workforceChartOptions()" type="doughnut"></canvas>
+              } @else {
+                <canvas baseChart [data]="$any(workforceStatusChartData())" [options]="$any(workforceChartOptions())" type="pie"></canvas>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (hasDeptChartData() || hasLeaveData()) {
+      <div class="mb-6 grid gap-4" [class.lg:grid-cols-2]="hasDeptChartData() && hasLeaveData()">
+        @if (hasDeptChartData()) {
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 class="mb-0.5 text-sm font-semibold text-fg">Headcount by department</h2>
+                <p class="text-xs text-fg-muted">Active employees per department.</p>
+              </div>
+              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'doughnut'" [class.text-primary-fg]="deptChartType() === 'doughnut'" [class.text-fg-muted]="deptChartType() !== 'doughnut'" (click)="deptChartType.set('doughnut')">Donut</button>
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'pie'" [class.text-primary-fg]="deptChartType() === 'pie'" [class.text-fg-muted]="deptChartType() !== 'pie'" (click)="deptChartType.set('pie')">Pie</button>
+              </div>
+            </div>
+            <div class="h-52">
+              @if (deptChartType() === 'doughnut') {
+                <canvas baseChart [data]="deptChartData()" [options]="deptChartOptions()" type="doughnut"></canvas>
+              } @else {
+                <canvas baseChart [data]="$any(deptChartData())" [options]="$any(deptChartOptions())" type="pie"></canvas>
+              }
+            </div>
+          </div>
+        }
+        @if (hasLeaveData()) {
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <div class="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 class="mb-0.5 text-sm font-semibold text-fg">Pending leave by type</h2>
+                <p class="text-xs text-fg-muted">{{ pendingLeave().length }} request{{ pendingLeave().length === 1 ? '' : 's' }} awaiting approval.</p>
+              </div>
+              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'doughnut'" [class.text-primary-fg]="leaveChartType() === 'doughnut'" [class.text-fg-muted]="leaveChartType() !== 'doughnut'" (click)="leaveChartType.set('doughnut')">Donut</button>
+                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'pie'" [class.text-primary-fg]="leaveChartType() === 'pie'" [class.text-fg-muted]="leaveChartType() !== 'pie'" (click)="leaveChartType.set('pie')">Pie</button>
+              </div>
+            </div>
+            <div class="h-52">
+              @if (leaveChartType() === 'doughnut') {
+                <canvas baseChart [data]="pendingLeaveByTypeChartData()" [options]="leaveChartOptions()" type="doughnut"></canvas>
+              } @else {
+                <canvas baseChart [data]="$any(pendingLeaveByTypeChartData())" [options]="$any(leaveChartOptions())" type="pie"></canvas>
+              }
             </div>
           </div>
         }

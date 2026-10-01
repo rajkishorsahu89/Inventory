@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -9,6 +9,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { ActivityLogEntry, ActivityLogFilters, ActivityLogService } from './activity-log.service';
 
@@ -75,7 +76,7 @@ const ACTION_TINTS: Record<string, string> = {
   standalone: true,
   imports: [
     DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './activity-log.component.html',
 })

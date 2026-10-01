@@ -13,6 +13,7 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -32,7 +33,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './bonuses.component.html',
 })
@@ -45,10 +46,24 @@ export class BonusesComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
 
+  totalBonusAmount = computed(() => this.bonuses().reduce((s, b) => s + b.amount, 0));
+  pendingBonusCount = computed(() => this.bonuses().filter((b) => b.status === 'Pending').length);
+  paidBonusCount = computed(() => this.bonuses().filter((b) => b.status === 'Paid').length);
+
   showForm = signal(false);
   granting = signal(false);
   formError = signal('');
   form = { employeeId: '', amount: 0, reason: '' };
+
+  startAdd(): void {
+    this.form = { employeeId: this.employeeOptions()[0]?.value ?? '', amount: 0, reason: '' };
+    this.formError.set('');
+    this.showForm.set(true);
+  }
+
+  cancelAdd(): void {
+    this.showForm.set(false);
+  }
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');

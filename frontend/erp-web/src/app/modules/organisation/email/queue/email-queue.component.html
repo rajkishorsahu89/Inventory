@@ -6,6 +6,12 @@
     badgeTone="neutral"
   />
 
+  @if (!loading() && failed().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-1">
+      <app-stat-card label="Failed emails" [value]="failed().length" icon="alert-circle" tone="warning" />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />

@@ -53,6 +53,7 @@ export class BiometricDevicesComponent implements OnInit {
   devices = signal<BiometricDevice[]>([]);
   branches = signal<Branch[]>([]);
   loading = signal(true);
+  addingDevice = signal(false);
   togglingId = signal<string | null>(null);
   regeneratingId = signal<string | null>(null);
   syncingId = signal<string | null>(null);
@@ -142,6 +143,7 @@ export class BiometricDevicesComponent implements OnInit {
   }
 
   addProvider(provider: BiometricDeviceProvider): void {
+    this.addingDevice.set(false);
     this.router.navigate(['/organisation/biometric-devices/new'], { queryParams: { provider } });
   }
 

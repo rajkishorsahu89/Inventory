@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -9,6 +9,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -34,7 +35,7 @@ const MONTH_NAMES = [
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent,
-    PageHeaderComponent, SkeletonComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './payroll-run-detail.component.html',
 })
@@ -53,6 +54,10 @@ export class PayrollRunDetailComponent implements OnInit {
   loansById = signal<Record<string, Loan>>({});
   usersById = signal<Record<string, OrgUser>>({});
   loading = signal(true);
+
+  totalGross = computed(() => this.run()?.items.reduce((s, i) => s + i.grossPay, 0) ?? 0);
+  totalNetPay = computed(() => this.run()?.items.reduce((s, i) => s + i.netPay, 0) ?? 0);
+  totalTds = computed(() => this.run()?.items.reduce((s, i) => s + i.taxDeducted, 0) ?? 0);
   approving = signal(false);
   reversing = signal(false);
   discarding = signal(false);

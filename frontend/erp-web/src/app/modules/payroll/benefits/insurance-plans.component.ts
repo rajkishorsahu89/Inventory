@@ -13,8 +13,9 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
-import { InsurancePlan, InsurancePlanService, InsurancePlanType } from './insurance-plan.service';
+import { InsurancePlan, InsurancePlanRequest, InsurancePlanService, InsurancePlanType } from './insurance-plan.service';
 
 const PAGE_SIZE = 20;
 
@@ -35,7 +36,7 @@ const TYPE_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
+    IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './insurance-plans.component.html',
 })
@@ -55,10 +56,20 @@ export class InsurancePlansComponent implements OnInit {
     return this.plans().slice(start, start + this.pageSize);
   });
 
+  activePlanCount = computed(() => this.plans().filter((p) => p.isActive).length);
+  totalActivePremium = computed(() => this.plans().filter((p) => p.isActive).reduce((s, p) => s + p.monthlyPremium, 0));
+
   editingId = signal<string | null>(null);
+  readonly editingPlan = computed(() => this.plans().find(p => p.id === this.editingId()) ?? null);
   editingForm = { name: '', provider: '', type: 'Health', coverageAmount: 0, monthlyPremium: 0 };
   saving = signal(false);
   togglingId = signal<string | null>(null);
+
+  // Add modal
+  addingPlan = signal(false);
+  addForm: InsurancePlanRequest = { name: '', provider: '', type: 'Health', coverageAmount: 0, monthlyPremium: 0 };
+  addSaving = signal(false);
+  addError = signal('');
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -70,6 +81,41 @@ export class InsurancePlansComponent implements OnInit {
       this.plans.set(await this.planService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  startAdd(): void {
+    this.addForm = { name: '', provider: '', type: 'Health', coverageAmount: 0, monthlyPremium: 0 };
+    this.addError.set('');
+    this.addingPlan.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingPlan.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addForm.name.trim() || !this.addForm.provider.trim()) {
+      this.addError.set('Plan name and provider are required.');
+      return;
+    }
+    this.addSaving.set(true);
+    this.addError.set('');
+    try {
+      await this.planService.create({
+        name: this.addForm.name.trim(),
+        provider: this.addForm.provider.trim(),
+        type: this.addForm.type as InsurancePlanType,
+        coverageAmount: Number(this.addForm.coverageAmount),
+        monthlyPremium: Number(this.addForm.monthlyPremium),
+      });
+      this.toast.success('Insurance plan created.');
+      this.addingPlan.set(false);
+      await this.refresh();
+    } catch (err) {
+      this.addError.set(this.extractErrorMessage(err) ?? 'Could not create this plan — the name may already be in use.');
+    } finally {
+      this.addSaving.set(false);
     }
   }
 

@@ -220,7 +220,7 @@
                 </td>
                 <td class="font-medium text-fg">{{ request.employeeName }}</td>
                 <td class="text-fg-muted">{{ request.leaveType }}</td>
-                <td class="text-fg-muted">{{ request.startDate }} → {{ request.endDate }}</td>
+                <td class="text-fg-muted">{{ request.startDate | date: 'mediumDate' }} → {{ request.endDate | date: 'mediumDate' }}</td>
                 <td class="text-fg-muted">{{ leaveDaysCount(request) }}</td>
                 <td class="max-w-xs truncate text-fg-muted" [title]="request.reason">{{ request.reason }}</td>
                 <td>

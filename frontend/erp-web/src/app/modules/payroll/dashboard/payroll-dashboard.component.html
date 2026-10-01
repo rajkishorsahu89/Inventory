@@ -7,6 +7,12 @@
   </app-page-header>
 
   @if (loading()) {
+    <div class="mb-4 grid gap-4 sm:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    </div>
     <div class="grid gap-4 sm:grid-cols-4">
       <app-card><app-skeleton [rows]="2" /></app-card>
       <app-card><app-skeleton [rows]="2" /></app-card>
@@ -14,7 +20,8 @@
       <app-card><app-skeleton [rows]="2" /></app-card>
     </div>
   } @else {
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <!-- Row 1: run & liability stats -->
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <a routerLink="/payroll/runs">
         <app-stat-card
           label="Latest run"
@@ -38,6 +45,46 @@
       </a>
       <a routerLink="/payroll/loans">
         <app-stat-card label="Pending approvals" [value]="pendingApprovalCount()" hint="loans, claims, revisions" icon="clock" tone="warning" />
+      </a>
+    </div>
+
+    <!-- Row 2: workforce & financial health stats -->
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a routerLink="/payroll/salary-structures">
+        <app-stat-card
+          label="Employees on payroll"
+          [value]="allStructures().length"
+          hint="with salary structure set"
+          icon="users"
+          tone="primary"
+        />
+      </a>
+      <a routerLink="/payroll/salary-structures">
+        <app-stat-card
+          label="Monthly gross payroll"
+          [value]="(monthlyGrossPayroll() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          hint="sum across all structures"
+          icon="banknote"
+          tone="success"
+        />
+      </a>
+      <a routerLink="/payroll/loans">
+        <app-stat-card
+          label="Active loan balance"
+          [value]="activeLoans().length > 0 ? ((activeLoanOutstanding() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          [hint]="activeLoans().length + ' active loan' + (activeLoans().length === 1 ? '' : 's')"
+          icon="briefcase"
+          tone="warning"
+        />
+      </a>
+      <a routerLink="/payroll/bonuses">
+        <app-stat-card
+          label="Pending bonus payout"
+          [value]="pendingBonuses().length > 0 ? ((pendingBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          [hint]="pendingBonuses().length + ' bonus' + (pendingBonuses().length === 1 ? '' : 'es') + ' awaiting payroll'"
+          icon="star"
+          tone="accent"
+        />
       </a>
     </div>
 
@@ -113,7 +160,9 @@
                       </span>
                       <div>
                         <p class="text-sm font-medium text-fg">{{ pendingReimbursements().length }} reimbursement claim{{ pendingReimbursements().length === 1 ? '' : 's' }} pending</p>
-                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                        <p class="text-xs text-fg-muted">
+                          {{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }} total
+                        </p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -175,6 +224,7 @@
       </div>
 
       <div class="space-y-5">
+        <!-- Latest run card -->
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Latest run</h2>
@@ -205,6 +255,108 @@
                 <div class="flex items-center justify-between">
                   <span class="text-fg-muted">ESI (employee + employer)</span>
                   <span class="font-medium text-fg">{{ esiLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <!-- Active loans card -->
+        <app-card>
+          <div class="p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Active loans</h2>
+              <a routerLink="/payroll/loans" class="text-xs font-medium text-primary hover:underline">View all</a>
+            </div>
+            @if (activeLoans().length === 0) {
+              <p class="text-sm text-fg-muted">No active loans.</p>
+            } @else {
+              <div class="mb-3 flex items-baseline gap-1.5">
+                <span class="text-xl font-semibold text-fg">{{ activeLoanOutstanding() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xs text-fg-muted">outstanding</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-fg-muted">
+                  <span>Active loans</span>
+                  <span class="font-medium text-fg">{{ activeLoans().length }}</span>
+                </div>
+                <div class="flex justify-between text-fg-muted">
+                  <span>Pending approval</span>
+                  <span class="font-medium text-fg">{{ pendingLoans().length }}</span>
+                </div>
+                <div class="flex justify-between text-fg-muted">
+                  <span>Avg monthly EMI</span>
+                  <span class="font-medium text-fg">
+                    {{ activeLoans().length > 0
+                        ? ((activeLoans().reduce((s, l) => s + l.monthlyEmi, 0) / activeLoans().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—')
+                        : '—' }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <!-- Pending bonuses card -->
+        <app-card>
+          <div class="p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Pending bonuses</h2>
+              <a routerLink="/payroll/bonuses" class="text-xs font-medium text-primary hover:underline">View all</a>
+            </div>
+            @if (pendingBonuses().length === 0) {
+              <p class="text-sm text-fg-muted">No bonuses awaiting payout.</p>
+            } @else {
+              <div class="mb-3 flex items-baseline gap-1.5">
+                <span class="text-xl font-semibold text-fg">{{ pendingBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xs text-fg-muted">pending</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-fg-muted">
+                  <span>Bonus count</span>
+                  <span class="font-medium text-fg">{{ pendingBonuses().length }}</span>
+                </div>
+                <div class="flex justify-between text-fg-muted">
+                  <span>Avg bonus</span>
+                  <span class="font-medium text-fg">
+                    {{ (pendingBonusAmount() / pendingBonuses().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                  </span>
+                </div>
+                <div class="flex justify-between text-fg-muted">
+                  <span>Total paid out</span>
+                  <span class="font-medium text-fg">
+                    {{ (allBonuses().filter(b => b.status === 'Paid').reduce((s, b) => s + b.amount, 0) | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <!-- Reimbursements card -->
+        <app-card>
+          <div class="p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-fg">Reimbursements</h2>
+              <a routerLink="/payroll/reimbursements" class="text-xs font-medium text-primary hover:underline">View all</a>
+            </div>
+            @if (pendingReimbursements().length === 0) {
+              <p class="text-sm text-fg-muted">No pending reimbursement claims.</p>
+            } @else {
+              <div class="mb-3 flex items-baseline gap-1.5">
+                <span class="text-xl font-semibold text-fg">{{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xs text-fg-muted">pending approval</span>
+              </div>
+              <div class="space-y-1 text-xs">
+                <div class="flex justify-between text-fg-muted">
+                  <span>Claims</span>
+                  <span class="font-medium text-fg">{{ pendingReimbursements().length }}</span>
+                </div>
+                <div class="flex justify-between text-fg-muted">
+                  <span>Avg claim</span>
+                  <span class="font-medium text-fg">
+                    {{ (pendingReimbursementAmount() / pendingReimbursements().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                  </span>
                 </div>
               </div>
             }

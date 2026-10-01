@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../../shared/components/button.component';
@@ -7,6 +7,7 @@ import { EmptyStateComponent } from '../../../../shared/components/empty-state.c
 import { IconComponent } from '../../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../../shared/components/stat-card.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { EmailService, EmailTemplate, SavedEmailTemplate } from '../email.service';
 
@@ -14,7 +15,7 @@ import { EmailService, EmailTemplate, SavedEmailTemplate } from '../email.servic
   selector: 'app-email-templates',
   standalone: true,
   imports: [
-    RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent,
+    RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './email-templates.component.html',
 })
@@ -28,6 +29,8 @@ export class EmailTemplatesComponent implements OnInit {
   savedTemplates = signal<SavedEmailTemplate[]>([]);
   loadingSaved = signal(true);
   deletingId = signal<string | null>(null);
+
+  savedTemplateCount = computed(() => this.savedTemplates().length);
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.refresh(), this.refreshSaved()]);

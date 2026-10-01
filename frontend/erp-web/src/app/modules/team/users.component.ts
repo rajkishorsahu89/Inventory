@@ -12,6 +12,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { PaginationComponent } from '../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from './users.service';
@@ -34,6 +35,7 @@ const PAGE_SIZE = 20;
     PageHeaderComponent,
     PaginationComponent,
     SkeletonComponent,
+    StatCardComponent,
   ],
   templateUrl: './users.component.html',
 })
@@ -52,7 +54,11 @@ export class UsersComponent implements OnInit {
     return this.users().slice(start, start + this.pageSize);
   });
 
+  readonly activeCount = computed(() => this.users().filter(u => u.isActive).length);
+  readonly inactiveCount = computed(() => this.users().filter(u => !u.isActive).length);
+
   resettingId = signal<string | null>(null);
+  readonly resettingUser = computed(() => this.users().find(u => u.id === this.resettingId()) ?? null);
   newPassword = '';
   saving = signal(false);
   togglingId = signal<string | null>(null);

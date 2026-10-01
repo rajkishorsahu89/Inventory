@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -21,7 +20,7 @@ const PAGE_SIZE = 20;
   selector: 'app-branches',
   standalone: true,
   imports: [
-    FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './branches.component.html',
@@ -48,6 +47,10 @@ export class BranchesComponent implements OnInit {
     return this.filteredBranches().slice(start, start + this.pageSize);
   });
 
+  addingBranch = signal(false);
+  addName = '';
+  addSaving = signal(false);
+
   editingBranch = signal<Branch | null>(null);
   editingName = signal('');
   saving = signal(false);
@@ -63,6 +66,30 @@ export class BranchesComponent implements OnInit {
       this.branches.set(await this.branchService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  startAdd(): void {
+    this.addName = '';
+    this.addingBranch.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingBranch.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addName.trim()) return;
+    this.addSaving.set(true);
+    try {
+      const id = await this.branchService.create({ name: this.addName.trim() });
+      this.branches.update((list) => [...list, { id, name: this.addName.trim() }]);
+      this.addingBranch.set(false);
+      this.toast.success('Branch added.');
+    } catch {
+      this.toast.error('Could not add this branch — the name may already be in use.');
+    } finally {
+      this.addSaving.set(false);
     }
   }
 

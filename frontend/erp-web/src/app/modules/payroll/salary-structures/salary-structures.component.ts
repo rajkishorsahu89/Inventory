@@ -1,7 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -10,14 +9,20 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from './salary-structure.service';
 
 const PAGE_SIZE = 20;
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 @Component({
   selector: 'app-salary-structures',
@@ -26,7 +31,6 @@ const PAGE_SIZE = 20;
     CurrencyPipe,
     DatePipe,
     FormsModule,
-    RouterLink,
     BadgeComponent,
     ButtonComponent,
     CardComponent,
@@ -35,8 +39,10 @@ const PAGE_SIZE = 20;
     InputComponent,
     PageHeaderComponent,
     PaginationComponent,
+    SelectComponent,
     SkeletonComponent,
     SortableThComponent,
+    StatCardComponent,
     TableToolbarComponent,
   ],
   templateUrl: './salary-structures.component.html',
@@ -49,6 +55,11 @@ export class SalaryStructuresComponent implements OnInit {
   structures = signal<SalaryStructure[]>([]);
   employees = signal<Employee[]>([]);
   loading = signal(true);
+
+  avgGross = computed(() => {
+    const list = this.structures();
+    return list.length > 0 ? Math.round(list.reduce((s, st) => s + st.gross, 0) / list.length) : 0;
+  });
 
   pendingRevisions = signal<SalaryRevisionRequest[]>([]);
   actingRevisionId = signal<string | null>(null);
@@ -87,6 +98,16 @@ export class SalaryStructuresComponent implements OnInit {
     return this.sortedStructures().slice(start, start + this.pageSize);
   });
 
+  // Add modal
+  addingStructure = signal(false);
+  addForm = { employeeId: '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };
+  addSaving = signal(false);
+  addError = signal('');
+
+  employeeOptions = computed<SelectOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  );
+
   constructor() {
     effect(() => {
       this.filteredStructures();
@@ -96,20 +117,13 @@ export class SalaryStructuresComponent implements OnInit {
 
   private sortValue(structure: SalaryStructure, key: string): string | number {
     switch (key) {
-      case 'employee':
-        return this.employeeName(structure.employeeId).toLowerCase();
-      case 'basic':
-        return structure.basic;
-      case 'hra':
-        return structure.hra;
-      case 'allowance':
-        return structure.specialAllowance;
-      case 'gross':
-        return structure.gross;
-      case 'effectiveFrom':
-        return structure.effectiveFrom;
-      default:
-        return '';
+      case 'employee': return this.employeeName(structure.employeeId).toLowerCase();
+      case 'basic': return structure.basic;
+      case 'hra': return structure.hra;
+      case 'allowance': return structure.specialAllowance;
+      case 'gross': return structure.gross;
+      case 'effectiveFrom': return structure.effectiveFrom;
+      default: return '';
     }
   }
 
@@ -140,6 +154,38 @@ export class SalaryStructuresComponent implements OnInit {
   employeeName(employeeId: string): string {
     const employee = this.employees().find((e) => e.id === employeeId);
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  startAdd(): void {
+    this.addForm = { employeeId: this.employeeOptions()[0]?.value ?? '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };
+    this.addError.set('');
+    this.addingStructure.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingStructure.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addForm.employeeId) return;
+    this.addSaving.set(true);
+    this.addError.set('');
+    try {
+      await this.salaryStructureService.set({
+        employeeId: this.addForm.employeeId,
+        basic: Number(this.addForm.basic),
+        hra: Number(this.addForm.hra),
+        specialAllowance: Number(this.addForm.specialAllowance),
+        effectiveFrom: this.addForm.effectiveFrom,
+      });
+      this.toast.success('Salary structure saved.');
+      this.addingStructure.set(false);
+      await this.refresh();
+    } catch {
+      this.addError.set('Could not save this salary structure — check the details and try again.');
+    } finally {
+      this.addSaving.set(false);
+    }
   }
 
   async approveRevision(revision: SalaryRevisionRequest): Promise<void> {

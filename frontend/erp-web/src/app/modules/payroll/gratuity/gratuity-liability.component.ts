@@ -2,7 +2,10 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
@@ -22,8 +25,8 @@ function todayIso(): string {
   selector: 'app-gratuity-liability',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, CardComponent, EmptyStateComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './gratuity-liability.component.html',
 })

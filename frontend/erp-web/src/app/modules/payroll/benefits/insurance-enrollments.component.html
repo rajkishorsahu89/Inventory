@@ -6,6 +6,14 @@
   />
 
   @if (!loading() && enrollments().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Active enrollments" [value]="activeEnrollmentCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Cancelled" [value]="cancelledCount()" icon="x-circle" tone="accent" />
+      <app-stat-card label="Active monthly premium" [value]="(totalMonthlyPremium() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+    </div>
+  }
+
+  @if (!loading() && enrollments().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, plan…" [(searchValue)]="search" [resultCount]="filteredEnrollments().length">
       <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {

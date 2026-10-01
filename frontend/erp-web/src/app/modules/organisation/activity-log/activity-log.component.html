@@ -6,6 +6,12 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && entries().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-1">
+      <app-stat-card label="Entries" [value]="entries().length" icon="clock" tone="primary" />
+    </div>
+  }
+
   <app-card class="mb-5">
     <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
       <app-input label="From" type="date" [(ngModel)]="filters.from" name="from" />

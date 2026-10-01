@@ -6,6 +6,13 @@
     badgeTone="neutral"
   />
 
+  @if (!loading() && !loadingSaved()) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="System templates" [value]="templates().length" icon="file-text" tone="primary" />
+      <app-stat-card label="Saved templates" [value]="savedTemplateCount()" icon="clipboard-list" tone="accent" />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <div class="p-5"><app-skeleton [rows]="3" /></div>

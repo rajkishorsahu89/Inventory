@@ -10,6 +10,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './loans.component.html',
 })
@@ -44,6 +45,12 @@ export class LoansComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+
+  activeLoanCount = computed(() => this.loans().filter((l) => l.status === 'Active').length);
+  pendingLoanCount = computed(() => this.loans().filter((l) => l.status === 'Pending').length);
+  totalOutstanding = computed(() =>
+    this.loans().filter((l) => l.status === 'Active').reduce((s, l) => s + l.outstandingBalance, 0),
+  );
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');

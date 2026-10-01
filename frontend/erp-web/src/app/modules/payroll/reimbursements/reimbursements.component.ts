@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -41,7 +42,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './reimbursements.component.html',
 })
@@ -54,6 +55,12 @@ export class ReimbursementsComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+
+  pendingClaimsCount = computed(() => this.claims().filter((c) => c.status === 'Pending').length);
+  approvedClaimsCount = computed(() => this.claims().filter((c) => c.status === 'Approved').length);
+  totalPendingAmount = computed(() =>
+    this.claims().filter((c) => c.status === 'Pending').reduce((s, c) => s + c.amount, 0),
+  );
 
   search = signal('');
   statusFilter = signal<StatusFilter>('All');

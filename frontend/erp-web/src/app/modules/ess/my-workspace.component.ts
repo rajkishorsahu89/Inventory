@@ -13,6 +13,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { ProficiencyMeterComponent } from '../../shared/components/proficiency-meter.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../shared/utils/csv-export';
@@ -92,6 +93,7 @@ interface MonthlyLeaveBar {
     ProficiencyMeterComponent,
     SelectComponent,
     SkeletonComponent,
+    StatCardComponent,
     TabsComponent,
   ],
   templateUrl: './my-workspace.component.html',
@@ -364,6 +366,8 @@ export class MyWorkspaceComponent implements OnInit {
   // lost, and "how much have I used" is the more common thing to check.
   totalLeaveEntitlement = computed(() => this.balance().reduce((sum, b) => sum + b.entitlement + b.carriedForward, 0));
   totalLeaveUsed = computed(() => this.balance().reduce((sum, b) => sum + b.used, 0));
+  totalLeaveRemaining = computed(() => this.totalLeaveEntitlement() - this.totalLeaveUsed());
+  pendingLeaveCount = computed(() => this.leave().filter((r) => r.status === 'Pending').length);
   leaveUsedPct = computed(() => {
     const total = this.totalLeaveEntitlement();
     return total > 0 ? Math.min(100, Math.round((this.totalLeaveUsed() / total) * 100)) : 0;

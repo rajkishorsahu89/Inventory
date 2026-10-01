@@ -77,6 +77,55 @@ export class HrDashboardComponent implements OnInit {
   // Every real Employee.status value, not just the three surfaced as stat cards —
   // a status this dashboard doesn't have its own tile for (e.g. Terminated) still
   // shows up here rather than silently vanishing from the total.
+  workforceChartType = signal<'doughnut' | 'pie'>('doughnut');
+  deptChartType = signal<'doughnut' | 'pie'>('doughnut');
+  leaveChartType = signal<'doughnut' | 'pie'>('pie');
+
+  readonly hasDeptChartData = computed(() => this.employees().some((e) => e.status === 'Active'));
+  readonly hasLeaveData = computed(() => this.pendingLeave().length > 0);
+
+  readonly deptChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const e of this.employees()) {
+      if (e.status !== 'Active') continue;
+      const dept = e.departmentName ?? 'Unassigned';
+      counts.set(dept, (counts.get(dept) ?? 0) + 1);
+    }
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: entries.map(([dept]) => dept),
+      datasets: [{ data: entries.map(([, n]) => n), backgroundColor: entries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]), borderWidth: 0, hoverOffset: 6 }],
+    };
+  });
+
+  readonly pendingLeaveByTypeChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const req of this.pendingLeave()) counts.set(req.leaveType, (counts.get(req.leaveType) ?? 0) + 1);
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: entries.map(([type]) => type),
+      datasets: [{ data: entries.map(([, n]) => n), backgroundColor: entries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]), borderWidth: 0, hoverOffset: 6 }],
+    };
+  });
+
+  readonly workforceChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.workforceChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
+  readonly deptChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.deptChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
+  readonly leaveChartOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
+    responsive: true, maintainAspectRatio: false,
+    cutout: this.leaveChartType() === 'doughnut' ? '68%' : 0,
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  }));
+
   readonly workforceStatusChartData = computed<ChartData<'doughnut'>>(() => {
     const counts = new Map<string, number>();
     for (const employee of this.employees()) {
@@ -93,13 +142,6 @@ export class HrDashboardComponent implements OnInit {
       }],
     };
   });
-
-  readonly doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '68%',
-    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
-  };
 
   // Top 6 open postings by applicant count — a growing recruitment pipeline can
   // have far more open postings than fit on a bar chart's x-axis legibly.

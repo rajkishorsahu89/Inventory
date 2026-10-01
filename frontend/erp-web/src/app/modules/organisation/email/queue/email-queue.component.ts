@@ -1,18 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ButtonComponent } from '../../../../shared/components/button.component';
 import { CardComponent } from '../../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../../shared/components/stat-card.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Communication, EmailService } from '../email.service';
 
 @Component({
   selector: 'app-email-queue',
   standalone: true,
-  imports: [DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, ButtonComponent, CardComponent, EmptyStateComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './email-queue.component.html',
 })
 export class EmailQueueComponent implements OnInit {

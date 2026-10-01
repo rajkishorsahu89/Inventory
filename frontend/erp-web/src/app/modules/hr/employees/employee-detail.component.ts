@@ -242,6 +242,31 @@ export class EmployeeDetailComponent implements OnInit {
 
   offboardingCompletedCount = computed(() => this.offboardingTasks().filter((t) => t.status === 'Completed').length);
 
+  confirmingOnboardingCloseId = signal<string | null>(null);
+  confirmingOffboardingCloseId = signal<string | null>(null);
+  confirmingDeleteOnboardingTaskId = signal<string | null>(null);
+  confirmingDeleteOffboardingTaskId = signal<string | null>(null);
+
+  readonly confirmingOnboardingCloseTask = computed(() =>
+    this.onboardingTasks().find((t) => t.id === this.confirmingOnboardingCloseId()) ?? null
+  );
+  readonly confirmingOffboardingCloseTask = computed(() =>
+    this.offboardingTasks().find((t) => t.id === this.confirmingOffboardingCloseId()) ?? null
+  );
+  readonly confirmingDeleteOnboardingTask = computed(() =>
+    this.onboardingTasks().find((t) => t.id === this.confirmingDeleteOnboardingTaskId()) ?? null
+  );
+  readonly confirmingDeleteOffboardingTask = computed(() =>
+    this.offboardingTasks().find((t) => t.id === this.confirmingDeleteOffboardingTaskId()) ?? null
+  );
+
+  readonly totalLeaveConsumed = computed(() => this.balance().reduce((s, b) => s + b.used, 0));
+  readonly totalLeaveEntitlement = computed(() => this.balance().reduce((s, b) => s + b.entitlement, 0));
+  readonly leaveDonutDash = computed(() => {
+    const total = this.totalLeaveEntitlement() || 1;
+    return (this.totalLeaveConsumed() / total) * 238.76;
+  });
+
   readonly assetConditionOptions = ASSET_CONDITION_OPTIONS;
   assets = signal<Asset[]>([]);
   returningAssetId = signal<string | null>(null);
@@ -502,6 +527,34 @@ export class EmployeeDetailComponent implements OnInit {
     } finally {
       this.deletingTaskId.set(null);
     }
+  }
+
+  confirmCloseOnboardingTask(): void {
+    const task = this.confirmingOnboardingCloseTask();
+    if (!task) return;
+    this.confirmingOnboardingCloseId.set(null);
+    void this.toggleOnboardingTask(task);
+  }
+
+  confirmCloseOffboardingTask(): void {
+    const task = this.confirmingOffboardingCloseTask();
+    if (!task) return;
+    this.confirmingOffboardingCloseId.set(null);
+    void this.toggleOffboardingTask(task);
+  }
+
+  confirmDeleteOnboardingTask(): void {
+    const task = this.confirmingDeleteOnboardingTask();
+    if (!task) return;
+    this.confirmingDeleteOnboardingTaskId.set(null);
+    void this.deleteOnboardingTask(task);
+  }
+
+  confirmDeleteOffboardingTask(): void {
+    const task = this.confirmingDeleteOffboardingTask();
+    if (!task) return;
+    this.confirmingDeleteOffboardingTaskId.set(null);
+    void this.deleteOffboardingTask(task);
   }
 
   async addOffboardingTask(): Promise<void> {

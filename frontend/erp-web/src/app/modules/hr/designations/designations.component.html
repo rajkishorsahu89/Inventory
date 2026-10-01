@@ -1,88 +1,107 @@
-<div class="max-w-3xl space-y-4">
-  <app-page-header title="Designations" subtitle="Job titles employees can be assigned to." />
+<div class="max-w-3xl">
+  <app-page-header title="Designations" subtitle="Job titles employees can be assigned to.">
+    <app-button (click)="startAdd()">
+      <app-icon name="plus" [size]="3.5" />
+      Add designation
+    </app-button>
+  </app-page-header>
 
-  @if (loading()) {
-    <app-card><app-skeleton [rows]="4" /></app-card>
-  } @else {
-    <div class="grid gap-4 sm:grid-cols-2">
+  @if (!loading() && designations().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
       <app-stat-card label="Total designations" [value]="designations().length" icon="briefcase" tone="accent" />
-      <div class="flex items-center justify-end">
-        <app-button routerLink="/hr/designations/new">
-          <app-icon name="plus" [size]="3.5" />
-          Add designation
-        </app-button>
-      </div>
     </div>
-
-    @if (designations().length > 0) {
-      <app-table-toolbar
-        searchPlaceholder="Search designations…"
-        [(searchValue)]="search"
-        [resultCount]="filteredDesignations().length"
-      />
-    }
-
-    <app-card>
-      @if (designations().length === 0) {
-        <app-empty-state icon="briefcase" title="No designations yet" description="Add a designation so employees can be assigned a job title.">
-          <app-button routerLink="/hr/designations/new">Add designation</app-button>
-        </app-empty-state>
-      } @else if (filteredDesignations().length === 0) {
-        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
-      } @else {
-        <table class="app-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (designation of pagedDesignations(); track designation.id) {
-              <tr>
-                <td class="font-medium text-fg">
-                  <span class="flex items-center gap-2.5">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
-                      <app-icon name="briefcase" [size]="3.5" />
-                    </span>
-                    {{ designation.name }}
-                  </span>
-                </td>
-                <td class="text-right">
-                  <button
-                    type="button"
-                    (click)="openEditModal(designation)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                    aria-label="Edit"
-                  >
-                    <app-icon name="pencil" [size]="4" />
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="deletingId() === designation.id"
-                    (click)="remove(designation)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
-                    aria-label="Delete"
-                  >
-                    <app-icon name="trash" [size]="4" />
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredDesignations().length" (pageChange)="page.set($event)" />
-      }
-    </app-card>
   }
+
+  @if (!loading() && designations().length > 0) {
+    <app-table-toolbar
+      searchPlaceholder="Search designations…"
+      [(searchValue)]="search"
+      [resultCount]="filteredDesignations().length"
+    />
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (designations().length === 0) {
+      <app-empty-state icon="briefcase" title="No designations yet" description="Add a designation so employees can be assigned a job title.">
+        <app-button (click)="startAdd()">Add designation</app-button>
+      </app-empty-state>
+    } @else if (filteredDesignations().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (designation of pagedDesignations(); track designation.id) {
+            <tr>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                    <app-icon name="briefcase" [size]="3.5" />
+                  </span>
+                  {{ designation.name }}
+                </span>
+              </td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  (click)="openEditModal(designation)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  aria-label="Edit"
+                >
+                  <app-icon name="pencil" [size]="4" />
+                </button>
+                <button
+                  type="button"
+                  [disabled]="deletingId() === designation.id"
+                  (click)="remove(designation)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  aria-label="Delete"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredDesignations().length" (pageChange)="page.set($event)" />
+    }
+  </app-card>
 </div>
 
-@if (editingDesignation(); as designation) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeEditModal()">
+@if (addingDesignation()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
     <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
-          <app-icon name="briefcase" [size]="4.5" />
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+          <app-icon name="plus" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">Add designation</h2>
+      </div>
+      <div class="p-6">
+        <app-input label="Designation name" [required]="true" [(ngModel)]="addName" name="addName" placeholder="e.g. Software Engineer" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button [loading]="addSaving()" [disabled]="!addName.trim()" (click)="confirmAdd()">Add</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingDesignation(); as designation) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeEditModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+          <app-icon name="pencil" [size]="4" />
         </span>
         <div>
           <h2 class="text-sm font-semibold text-fg">Rename designation</h2>

@@ -1,10 +1,17 @@
 <div class="max-w-4xl">
   <app-page-header title="Benefits — Provident Fund" subtitle="Employees enrolled in PF, used to compute contributions during payroll runs.">
-    <app-button routerLink="/payroll/benefits/new">
+    <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
       Enrol employee
     </app-button>
   </app-page-header>
+
+  @if (!loading() && profiles().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Enrolled" [value]="enrolledCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Opted out" [value]="optedOutCount()" icon="x-circle" tone="accent" />
+    </div>
+  }
 
   @if (profiles().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, UAN…" [(searchValue)]="search" [resultCount]="filteredProfiles().length">
@@ -31,7 +38,7 @@
       <app-skeleton [rows]="4" />
     } @else if (profiles().length === 0) {
       <app-empty-state icon="shield" title="No employees enrolled in PF" description="Enrol an employee to start computing PF contributions during payroll.">
-        <app-button routerLink="/payroll/benefits/new">Enrol employee</app-button>
+        <app-button (click)="startAdd()">Enrol employee</app-button>
       </app-empty-state>
     } @else if (filteredProfiles().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
@@ -55,7 +62,7 @@
               <td class="text-fg-muted">{{ profile.uan }}</td>
               <td class="text-fg-muted">{{ profile.pensionApplicable ? 'Applicable' : 'Not applicable' }}</td>
               <td class="text-fg-muted">{{ profile.voluntaryPfPercentage }}%</td>
-              <td class="text-fg-muted">{{ profile.effectiveFrom | date }}</td>
+              <td class="text-fg-muted">{{ profile.effectiveFrom | date: 'mediumDate' }}</td>
               <td>
                 <app-badge [tone]="profile.pfApplicable ? 'success' : 'neutral'">{{ profile.pfApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
               </td>
@@ -72,3 +79,43 @@
     }
   </app-card>
 </div>
+
+@if (addingProfile()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="shield-check" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">Enrol employee in PF</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2">
+            <app-input label="UAN" [required]="true" [(ngModel)]="addForm.uan" name="addUan" placeholder="12-digit Universal Account Number" />
+          </div>
+          <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="addForm.voluntaryPfPercentage" name="addVoluntaryPf" />
+          <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="addForm.effectiveFrom" name="addEffectiveFrom" />
+        </div>
+        <label class="flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" [(ngModel)]="addForm.pensionApplicable" name="addPension" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+          Pension scheme applicable
+        </label>
+        @if (addError()) {
+          <p class="text-sm text-danger">{{ addError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button
+          [loading]="addSaving()"
+          [disabled]="!addForm.employeeId || !addForm.uan.trim() || !addForm.effectiveFrom"
+          (click)="confirmAdd()"
+        >
+          Enrol
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

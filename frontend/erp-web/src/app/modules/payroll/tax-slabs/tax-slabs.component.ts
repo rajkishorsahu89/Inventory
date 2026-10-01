@@ -10,6 +10,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import {
   TaxRegime,
@@ -36,7 +37,7 @@ function emptyForm(): SlabForm {
   standalone: true,
   imports: [
     DecimalPipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './tax-slabs.component.html',
 })
@@ -70,6 +71,7 @@ export class TaxSlabsComponent implements OnInit {
   newForm = emptyForm();
 
   editingId = signal<string | null>(null);
+  readonly editingSlab = computed(() => this.slabs().find(s => s.id === this.editingId()) ?? null);
   saving = signal(false);
   editForm = emptyForm();
 

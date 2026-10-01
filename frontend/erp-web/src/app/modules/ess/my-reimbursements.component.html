@@ -14,11 +14,24 @@
       <app-empty-state icon="banknote" title="Reimbursements aren't available" description="This organisation doesn't have the Payroll module active." />
     </app-card>
   } @else {
+    @if (claims().length > 0) {
+      <div class="mb-4 grid gap-4 sm:grid-cols-4">
+        <app-stat-card label="Total claims" [value]="claims().length" icon="banknote" tone="primary" />
+        <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" tone="warning" />
+        <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
+        <app-stat-card label="Paid" [value]="paidCount()" icon="trending-up" tone="accent" />
+      </div>
+    }
+
     <app-card>
       <div class="flex items-center justify-between gap-4 p-5">
         <div>
           <h2 class="text-sm font-semibold text-fg">My claims</h2>
-          <p class="mt-0.5 text-xs text-fg-muted">{{ claims().length }} submitted</p>
+          @if (pendingAmount() > 0) {
+            <p class="mt-0.5 text-xs text-fg-muted">{{ pendingAmount() | currency: 'INR' : 'symbol' : '1.0-0' }} pending reimbursement</p>
+          } @else {
+            <p class="mt-0.5 text-xs text-fg-muted">{{ claims().length }} submitted</p>
+          }
         </div>
         <app-button (click)="openAddModal()">
           <app-icon name="plus" [size]="4" />

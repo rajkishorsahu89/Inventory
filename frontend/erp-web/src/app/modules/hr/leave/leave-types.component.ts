@@ -9,6 +9,7 @@ import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeavePolicy, LeavePolicyService } from './leave-policy.service';
 
@@ -24,7 +25,7 @@ function emptyAddForm() {
   standalone: true,
   imports: [
     FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './leave-types.component.html',
 })
@@ -49,6 +50,8 @@ export class LeaveTypesComponent implements OnInit {
   newForm = emptyAddForm();
 
   editingCode = signal<string | null>(null);
+  readonly editingPolicy = computed(() => this.policies().find(p => p.code === this.editingCode()) ?? null);
+  readonly activeCount = computed(() => this.policies().filter(p => p.isActive).length);
   saving = signal(false);
   editForm = { name: '', annualDays: 0, carryForwardLimit: 0, isActive: true };
 

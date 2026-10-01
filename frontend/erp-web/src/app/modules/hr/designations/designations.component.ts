@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -21,7 +20,7 @@ const PAGE_SIZE = 20;
   selector: 'app-designations',
   standalone: true,
   imports: [
-    FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './designations.component.html',
@@ -48,6 +47,10 @@ export class DesignationsComponent implements OnInit {
     return this.filteredDesignations().slice(start, start + this.pageSize);
   });
 
+  addingDesignation = signal(false);
+  addName = '';
+  addSaving = signal(false);
+
   editingDesignation = signal<Designation | null>(null);
   editingName = signal('');
   saving = signal(false);
@@ -63,6 +66,30 @@ export class DesignationsComponent implements OnInit {
       this.designations.set(await this.designationService.getAll());
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  startAdd(): void {
+    this.addName = '';
+    this.addingDesignation.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingDesignation.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addName.trim()) return;
+    this.addSaving.set(true);
+    try {
+      const id = await this.designationService.create({ name: this.addName.trim() });
+      this.designations.update((list) => [...list, { id, name: this.addName.trim() }]);
+      this.addingDesignation.set(false);
+      this.toast.success('Designation added.');
+    } catch {
+      this.toast.error('Could not add this designation — the name may already be in use.');
+    } finally {
+      this.addSaving.set(false);
     }
   }
 

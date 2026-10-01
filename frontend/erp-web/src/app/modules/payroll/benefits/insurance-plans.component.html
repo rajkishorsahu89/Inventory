@@ -9,18 +9,26 @@
       <app-icon name="users" [size]="3.5" />
       View enrollments
     </app-button>
-    <app-button routerLink="/payroll/insurance-plans/new">
+    <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
-      Add plan
+      New plan
     </app-button>
   </app-page-header>
+
+  @if (!loading() && plans().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total plans" [value]="plans().length" icon="shield-check" tone="primary" />
+      <app-stat-card label="Active" [value]="activePlanCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Active monthly premium" [value]="(totalActivePremium() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+    </div>
+  }
 
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
     } @else if (plans().length === 0) {
       <app-empty-state icon="shield-check" title="No plans yet" description="Add a plan so employees can enrol in it.">
-        <app-button routerLink="/payroll/insurance-plans/new">Add plan</app-button>
+        <app-button (click)="startAdd()">New plan</app-button>
       </app-empty-state>
     } @else {
       <table class="app-table">
@@ -37,70 +45,40 @@
         <tbody>
           @for (plan of pagedPlans(); track plan.id) {
             <tr>
-              @if (editingId() === plan.id) {
-                <td colspan="6">
-                  <div class="flex flex-wrap items-end gap-2">
-                    <div class="min-w-[10rem] flex-1">
-                      <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
-                    </div>
-                    <div class="min-w-[10rem] flex-1">
-                      <app-input label="Provider" [(ngModel)]="editingForm.provider" name="editingProvider" />
-                    </div>
-                    <div class="w-32">
-                      <app-select label="Type" [options]="typeOptions" [(ngModel)]="editingForm.type" name="editingType" />
-                    </div>
-                    <div class="w-32">
-                      <app-input label="Coverage" type="number" [(ngModel)]="editingForm.coverageAmount" name="editingCoverage" />
-                    </div>
-                    <div class="w-28">
-                      <app-input label="Premium/mo" type="number" [(ngModel)]="editingForm.monthlyPremium" name="editingPremium" />
-                    </div>
-                    <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
-                    <app-button
-                      [loading]="saving()"
-                      [disabled]="!editingForm.name.trim() || !editingForm.provider.trim()"
-                      (click)="saveEdit(plan)"
-                    >
-                      Save
-                    </app-button>
-                  </div>
-                </td>
-              } @else {
-                <td class="font-medium text-fg">
-                  <span class="flex items-center gap-2.5">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                      <app-icon name="shield-check" [size]="3.5" />
-                    </span>
-                    <span>
-                      {{ plan.name }}
-                      <span class="block text-xs font-normal text-fg-muted">{{ plan.provider }}</span>
-                    </span>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="shield-check" [size]="3.5" />
                   </span>
-                </td>
-                <td>
-                  <app-badge [tone]="typeTone(plan.type)">{{ plan.type }}</app-badge>
-                </td>
-                <td class="text-fg-muted">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                <td class="text-fg-muted">{{ plan.monthlyPremium | currency: 'INR' }}</td>
-                <td>
-                  <app-badge [tone]="plan.isActive ? 'success' : 'neutral'">{{ plan.isActive ? 'Active' : 'Inactive' }}</app-badge>
-                </td>
-                <td class="text-right">
-                  <div class="flex items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      (click)="startEdit(plan)"
-                      class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                      aria-label="Edit"
-                    >
-                      <app-icon name="pencil" [size]="4" />
-                    </button>
-                    <app-button variant="secondary" [loading]="togglingId() === plan.id" (click)="toggleActive(plan)">
-                      {{ plan.isActive ? 'Deactivate' : 'Activate' }}
-                    </app-button>
-                  </div>
-                </td>
-              }
+                  <span>
+                    {{ plan.name }}
+                    <span class="block text-xs font-normal text-fg-muted">{{ plan.provider }}</span>
+                  </span>
+                </span>
+              </td>
+              <td>
+                <app-badge [tone]="typeTone(plan.type)">{{ plan.type }}</app-badge>
+              </td>
+              <td class="text-fg-muted">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+              <td class="text-fg-muted">{{ plan.monthlyPremium | currency: 'INR' }}</td>
+              <td>
+                <app-badge [tone]="plan.isActive ? 'success' : 'neutral'">{{ plan.isActive ? 'Active' : 'Inactive' }}</app-badge>
+              </td>
+              <td class="text-right">
+                <div class="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="startEdit(plan)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <app-button variant="secondary" [loading]="togglingId() === plan.id" (click)="toggleActive(plan)">
+                    {{ plan.isActive ? 'Deactivate' : 'Activate' }}
+                  </app-button>
+                </div>
+              </td>
             </tr>
           }
         </tbody>
@@ -109,3 +87,79 @@
     }
   </app-card>
 </div>
+
+@if (addingPlan()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="shield-check" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">New insurance plan</h2>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <app-input label="Plan name" [required]="true" [(ngModel)]="addForm.name" name="addName" placeholder="e.g. Group Health Insurance" />
+        </div>
+        <app-input label="Provider" [required]="true" [(ngModel)]="addForm.provider" name="addProvider" placeholder="e.g. Star Health" />
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-fg-muted">Type</label>
+          <app-select [options]="typeOptions" [(ngModel)]="addForm.type" name="addType" />
+        </div>
+        <app-input label="Coverage (₹)" type="number" [(ngModel)]="addForm.coverageAmount" name="addCoverage" placeholder="e.g. 500000" />
+        <app-input label="Monthly premium (₹)" type="number" [(ngModel)]="addForm.monthlyPremium" name="addPremium" placeholder="e.g. 1200" />
+        @if (addError()) {
+          <p class="text-sm text-danger sm:col-span-2">{{ addError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button
+          [loading]="addSaving()"
+          [disabled]="!addForm.name.trim() || !addForm.provider.trim()"
+          (click)="confirmAdd()"
+        >
+          Create plan
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingPlan(); as plan) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit insurance plan</h2>
+          <p class="text-xs text-fg-muted">{{ plan.name }} · {{ plan.provider }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input label="Name" [(ngModel)]="editingForm.name" name="editingName" />
+        <app-input label="Provider" [(ngModel)]="editingForm.provider" name="editingProvider" />
+        <div>
+          <label class="mb-1.5 block text-xs font-medium text-fg-muted">Type</label>
+          <app-select [options]="typeOptions" [(ngModel)]="editingForm.type" name="editingType" />
+        </div>
+        <app-input label="Coverage (₹)" type="number" [(ngModel)]="editingForm.coverageAmount" name="editingCoverage" />
+        <div class="sm:col-span-2">
+          <app-input label="Monthly premium (₹)" type="number" [(ngModel)]="editingForm.monthlyPremium" name="editingPremium" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button
+          [loading]="saving()"
+          [disabled]="!editingForm.name.trim() || !editingForm.provider.trim()"
+          (click)="saveEdit(plan)"
+        >
+          Save
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

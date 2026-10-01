@@ -11,6 +11,13 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && accounts().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Accounts" [value]="accounts().length" icon="inbox" tone="primary" />
+      <app-stat-card label="Default outgoing" [value]="accounts().filter(a => a.isDefaultOutgoing).length" icon="check-circle" tone="success" />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="3" />

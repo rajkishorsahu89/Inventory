@@ -238,10 +238,18 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
-app.UseHttpsRedirection();
 
+// CORS must run before authentication and HTTPS redirection so that preflight
+// OPTIONS requests get the Allow-Origin header in the response rather than a
+// 307 redirect (which the browser won't follow for preflights).
 if (app.Environment.IsDevelopment())
+{
     app.UseCors(DevCorsPolicy);
+}
+else
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseRateLimiter();
 app.UseAuthentication();

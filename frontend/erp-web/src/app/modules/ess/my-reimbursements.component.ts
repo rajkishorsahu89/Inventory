@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
@@ -13,6 +13,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { EssService, ReimbursementClaim, ReimbursementReceipt } from './ess.service';
 
@@ -48,7 +49,7 @@ const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 @Component({
   selector: 'app-my-reimbursements',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './my-reimbursements.component.html',
 })
 export class MyReimbursementsComponent implements OnInit {
@@ -61,6 +62,13 @@ export class MyReimbursementsComponent implements OnInit {
   profile = signal<Employee | null>(null);
   claimsAvailable = signal(true);
   claims = signal<ReimbursementClaim[]>([]);
+
+  readonly pendingCount = computed(() => this.claims().filter((c) => c.status === 'Pending').length);
+  readonly approvedCount = computed(() => this.claims().filter((c) => c.status === 'Approved').length);
+  readonly paidCount = computed(() => this.claims().filter((c) => c.status === 'Paid').length);
+  readonly pendingAmount = computed(() =>
+    this.claims().filter((c) => c.status === 'Pending').reduce((sum, c) => sum + c.amount, 0),
+  );
 
   showAddModal = signal(false);
   submitting = signal(false);

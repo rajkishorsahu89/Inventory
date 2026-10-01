@@ -10,6 +10,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ProfessionalTaxSlab, ProfessionalTaxSlabService } from './professional-tax-slab.service';
 
@@ -48,6 +49,7 @@ function emptyForm(): SlabForm {
     PaginationComponent,
     SelectComponent,
     SkeletonComponent,
+    StatCardComponent,
   ],
   templateUrl: './professional-tax-slabs.component.html',
 })
@@ -82,10 +84,13 @@ export class ProfessionalTaxSlabsComponent implements OnInit {
   newState = '';
 
   editingId = signal<string | null>(null);
+  readonly editingSlab = computed(() => this.slabs().find(s => s.id === this.editingId()) ?? null);
   saving = signal(false);
   editForm = emptyForm();
 
   deletingId = signal<string | null>(null);
+
+  distinctStateCount = computed(() => new Set(this.slabs().map((s) => s.state)).size);
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);

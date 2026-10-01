@@ -5,35 +5,17 @@
     subtitle="Every email the system has sent."
     badgeTone="neutral"
   >
-    @if (!composing()) {
-      <app-button (click)="startCompose()">
-        <app-icon name="plus" [size]="3.5" />
-        New Email
-      </app-button>
-    }
+    <app-button (click)="startCompose()">
+      <app-icon name="plus" [size]="3.5" />
+      New Email
+    </app-button>
   </app-page-header>
 
-  @if (composing()) {
-    <app-card class="mb-5">
-      <div class="grid gap-4 p-5">
-        @if (savedTemplates().length > 0) {
-          <app-select label="Use template" [options]="templateOptions()" [(ngModel)]="selectedTemplateId" name="composeTemplate" (ngModelChange)="applyTemplate()" />
-        }
-        <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
-        <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
-        <app-textarea label="Message" [required]="true" [(ngModel)]="composeForm.body" name="composeBody" [rows]="8" />
-        <div class="flex justify-end gap-2">
-          <app-button variant="secondary" (click)="cancelCompose()">Discard</app-button>
-          <app-button
-            [loading]="sendingCompose()"
-            [disabled]="!composeForm.toEmail.trim() || !composeForm.subject.trim() || !composeForm.body.trim()"
-            (click)="sendCompose()"
-          >
-            Send
-          </app-button>
-        </div>
-      </div>
-    </app-card>
+  @if (!loading() && communications().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Sent" [value]="sentCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Failed" [value]="failedCount()" icon="alert-circle" tone="warning" />
+    </div>
   }
 
   <app-card>
@@ -61,3 +43,34 @@
     }
   </app-card>
 </div>
+
+@if (composing()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelCompose()">
+    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="inbox" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">New email</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        @if (savedTemplates().length > 0) {
+          <app-select label="Use template" [options]="templateOptions()" [(ngModel)]="selectedTemplateId" name="composeTemplate" (ngModelChange)="applyTemplate()" />
+        }
+        <app-input label="To" [required]="true" [(ngModel)]="composeForm.toEmail" name="composeToEmail" placeholder="someone@example.com" />
+        <app-input label="Subject" [required]="true" [(ngModel)]="composeForm.subject" name="composeSubject" />
+        <app-textarea label="Message" [required]="true" [(ngModel)]="composeForm.body" name="composeBody" [rows]="6" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelCompose()">Discard</app-button>
+        <app-button
+          [loading]="sendingCompose()"
+          [disabled]="!composeForm.toEmail.trim() || !composeForm.subject.trim() || !composeForm.body.trim()"
+          (click)="sendCompose()"
+        >
+          Send
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

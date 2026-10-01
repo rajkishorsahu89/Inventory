@@ -27,6 +27,14 @@
     <p class="mb-3 text-sm text-danger">{{ uploadError() }}</p>
   }
 
+  @if (!loading() && documents().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total documents" [value]="documents().length" icon="file-text" tone="primary" />
+      <app-stat-card label="Policies" [value]="policyCount()" icon="shield-check" tone="success" />
+      <app-stat-card label="Templates" [value]="templateDocCount()" icon="clipboard-list" tone="accent" />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />

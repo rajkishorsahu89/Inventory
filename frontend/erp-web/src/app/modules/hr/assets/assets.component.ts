@@ -96,9 +96,11 @@ export class AssetsComponent implements OnInit {
   });
 
   issuingAssetId = signal<string | null>(null);
+  readonly issuingAsset = computed(() => this.assets().find(a => a.id === this.issuingAssetId()) ?? null);
   issueEmployeeId = '';
 
   returningAssetId = signal<string | null>(null);
+  readonly returningAsset = computed(() => this.assets().find(a => a.id === this.returningAssetId()) ?? null);
   returnCondition = 'Good';
 
   employeeOptions = computed<SelectOption[]>(() =>

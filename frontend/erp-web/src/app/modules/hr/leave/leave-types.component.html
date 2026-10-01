@@ -1,11 +1,9 @@
 <div class="max-w-4xl">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Leave Types">
-    @if (!addingPolicy()) {
-      <app-button variant="secondary" (click)="addingPolicy.set(true)">
-        <app-icon name="plus" [size]="3.5" />
-        Add leave type
-      </app-button>
-    }
+    <app-button (click)="addingPolicy.set(true)">
+      <app-icon name="plus" [size]="3.5" />
+      Add leave type
+    </app-button>
   </app-page-header>
 
   <p class="-mt-4 mb-5 text-sm text-fg-muted">
@@ -18,95 +16,119 @@
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
   } @else {
-    <div class="space-y-4">
-      @if (addingPolicy()) {
-        <app-card>
-          <div class="flex flex-wrap items-end gap-3 p-4">
-            <div class="w-32">
-              <app-input label="Code" [required]="true" [(ngModel)]="newForm.code" name="newCode" placeholder="e.g. Maternity" />
-            </div>
-            <div class="w-48">
-              <app-input label="Display name" [required]="true" [(ngModel)]="newForm.name" name="newName" placeholder="e.g. Maternity leave" />
-            </div>
-            <div class="w-28">
-              <app-input label="Annual days" type="number" [(ngModel)]="newForm.annualDays" name="newAnnualDays" />
-            </div>
-            <div class="w-28">
-              <app-input label="Carry-forward" type="number" [(ngModel)]="newForm.carryForwardLimit" name="newCarryForwardLimit" />
-            </div>
-            <app-button variant="secondary" (click)="addingPolicy.set(false)">Cancel</app-button>
-            <app-button [loading]="savingNew()" [disabled]="!newForm.code.trim() || !newForm.name.trim()" (click)="addPolicy()">Save</app-button>
-          </div>
-        </app-card>
-      }
-
-      <app-card>
-        @if (policies().length === 0) {
-          <app-empty-state icon="calendar" title="No leave types configured" description="Add a leave type to get started." />
-        } @else {
-          <table class="app-table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Annual days</th>
-                <th>Carry-forward</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (policy of pagedPolicies(); track policy.code) {
-                <tr>
-                  @if (editingCode() === policy.code) {
-                    <td colspan="6">
-                      <div class="flex flex-wrap items-end gap-3">
-                        <div class="w-24">
-                          <span class="mb-1.5 block text-sm font-medium text-fg-muted">{{ policy.code }}</span>
-                        </div>
-                        <div class="w-48">
-                          <app-input label="Display name" [(ngModel)]="editForm.name" name="editName" />
-                        </div>
-                        <div class="w-28">
-                          <app-input label="Annual days" type="number" [(ngModel)]="editForm.annualDays" name="editAnnualDays" />
-                        </div>
-                        <div class="w-28">
-                          <app-input label="Carry-forward" type="number" [(ngModel)]="editForm.carryForwardLimit" name="editCarryForwardLimit" />
-                        </div>
-                        <label class="mb-2.5 inline-flex items-center gap-1.5 text-sm text-fg">
-                          <input type="checkbox" [(ngModel)]="editForm.isActive" name="editIsActive" class="rounded border-border-strong text-primary" />
-                          Active
-                        </label>
-                        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
-                        <app-button [loading]="saving()" [disabled]="!editForm.name.trim()" (click)="saveEdit(policy)">Save</app-button>
-                      </div>
-                    </td>
-                  } @else {
-                    <td class="font-medium text-fg">{{ policy.code }}</td>
-                    <td class="text-fg-muted">{{ policy.name }}</td>
-                    <td class="text-fg-muted">{{ policy.annualDays }}</td>
-                    <td class="text-fg-muted">{{ policy.carryForwardLimit > 0 ? ('Up to ' + policy.carryForwardLimit) : '—' }}</td>
-                    <td>
-                      <app-badge [tone]="policy.isActive ? 'success' : 'neutral'">{{ policy.isActive ? 'Active' : 'Inactive' }}</app-badge>
-                    </td>
-                    <td class="text-right">
-                      <button
-                        type="button"
-                        (click)="startEdit(policy)"
-                        class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                        aria-label="Edit"
-                      >
-                        <app-icon name="pencil" [size]="4" />
-                      </button>
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-          <app-pagination [page]="page()" [pageSize]="pageSize" [total]="policies().length" (pageChange)="page.set($event)" />
-        }
-      </app-card>
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total leave types" [value]="policies().length" icon="calendar" tone="primary" />
+      <app-stat-card label="Active types" [value]="activeCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Inactive types" [value]="policies().length - activeCount()" icon="x-circle" tone="accent" />
     </div>
+
+    <app-card>
+      @if (policies().length === 0) {
+        <app-empty-state icon="calendar" title="No leave types configured" description="Add a leave type to get started.">
+          <app-button (click)="addingPolicy.set(true)">Add leave type</app-button>
+        </app-empty-state>
+      } @else {
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Name</th>
+              <th>Annual days</th>
+              <th>Carry-forward</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (policy of pagedPolicies(); track policy.code) {
+              <tr>
+                <td class="font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="calendar" [size]="3.5" />
+                    </span>
+                    {{ policy.code }}
+                  </span>
+                </td>
+                <td class="text-fg-muted">{{ policy.name }}</td>
+                <td class="text-fg-muted">{{ policy.annualDays }} days</td>
+                <td class="text-fg-muted">{{ policy.carryForwardLimit > 0 ? ('Up to ' + policy.carryForwardLimit) : '—' }}</td>
+                <td>
+                  <app-badge [tone]="policy.isActive ? 'success' : 'neutral'">{{ policy.isActive ? 'Active' : 'Inactive' }}</app-badge>
+                </td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    (click)="startEdit(policy)"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="policies().length" (pageChange)="page.set($event)" />
+      }
+    </app-card>
   }
 </div>
+
+@if (addingPolicy()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingPolicy.set(false)">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="calendar" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Add leave type</h2>
+          <p class="text-xs text-fg-muted">Define a new annual entitlement for the org.</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input label="Code" [required]="true" [(ngModel)]="newForm.code" name="newCode" placeholder="e.g. Maternity" />
+        <app-input label="Display name" [required]="true" [(ngModel)]="newForm.name" name="newName" placeholder="e.g. Maternity leave" />
+        <app-input label="Annual days" type="number" [(ngModel)]="newForm.annualDays" name="newAnnualDays" />
+        <app-input label="Carry-forward limit" type="number" [(ngModel)]="newForm.carryForwardLimit" name="newCarryForwardLimit" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="addingPolicy.set(false)">Cancel</app-button>
+        <app-button [loading]="savingNew()" [disabled]="!newForm.code.trim() || !newForm.name.trim()" (click)="addPolicy()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingPolicy(); as policy) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit leave type</h2>
+          <p class="text-xs text-fg-muted">Code: {{ policy.code }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <app-input label="Display name" [(ngModel)]="editForm.name" name="editName" />
+        </div>
+        <app-input label="Annual days" type="number" [(ngModel)]="editForm.annualDays" name="editAnnualDays" />
+        <app-input label="Carry-forward limit" type="number" [(ngModel)]="editForm.carryForwardLimit" name="editCarryForwardLimit" />
+        <label class="inline-flex items-center gap-2 text-sm text-fg sm:col-span-2">
+          <input type="checkbox" [(ngModel)]="editForm.isActive" name="editIsActive" class="rounded border-border-strong text-primary" />
+          Active
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!editForm.name.trim()" (click)="saveEdit(policy)">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,16 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
@@ -20,12 +22,17 @@ type StatusFilter = 'All' | 'Enrolled' | 'OptedOut';
 
 const PAGE_SIZE = 20;
 
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 @Component({
   selector: 'app-esi-profiles',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, TableToolbarComponent,
+    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
+    SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './esi-profiles.component.html',
 })
@@ -47,6 +54,10 @@ export class EsiProfilesComponent implements OnInit {
     { value: 'Enrolled', label: 'Enrolled' },
     { value: 'OptedOut', label: 'Opted out' },
   ];
+
+  employeeOptions = computed<SelectOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  );
 
   filteredProfiles = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -88,6 +99,15 @@ export class EsiProfilesComponent implements OnInit {
     return this.sortedProfiles().slice(start, start + this.pageSize);
   });
 
+  enrolledCount = computed(() => this.profiles().filter((p) => p.esiApplicable).length);
+  optedOutCount = computed(() => this.profiles().filter((p) => !p.esiApplicable).length);
+
+  // Add modal
+  addingProfile = signal(false);
+  addForm = { employeeId: '', esiNumber: '', effectiveFrom: today() };
+  addSaving = signal(false);
+  addError = signal('');
+
   constructor() {
     effect(() => {
       this.filteredProfiles();
@@ -97,16 +117,11 @@ export class EsiProfilesComponent implements OnInit {
 
   private sortValue(profile: EsiProfile, key: string): string | number {
     switch (key) {
-      case 'employee':
-        return this.employeeName(profile.employeeId).toLowerCase();
-      case 'esiNumber':
-        return profile.esiNumber;
-      case 'effectiveFrom':
-        return profile.effectiveFrom;
-      case 'status':
-        return profile.esiApplicable ? 'Enrolled' : 'OptedOut';
-      default:
-        return '';
+      case 'employee': return this.employeeName(profile.employeeId).toLowerCase();
+      case 'esiNumber': return profile.esiNumber;
+      case 'effectiveFrom': return profile.effectiveFrom;
+      case 'status': return profile.esiApplicable ? 'Enrolled' : 'OptedOut';
+      default: return '';
     }
   }
 
@@ -132,6 +147,39 @@ export class EsiProfilesComponent implements OnInit {
   employeeName(employeeId: string): string {
     const employee = this.employees().find((e) => e.id === employeeId);
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  startAdd(): void {
+    this.addForm = { employeeId: this.employeeOptions()[0]?.value ?? '', esiNumber: '', effectiveFrom: today() };
+    this.addError.set('');
+    this.addingProfile.set(true);
+  }
+
+  cancelAdd(): void {
+    this.addingProfile.set(false);
+  }
+
+  async confirmAdd(): Promise<void> {
+    if (!this.addForm.employeeId || !this.addForm.esiNumber.trim()) {
+      this.addError.set('Choose an employee and enter an ESI number.');
+      return;
+    }
+    this.addSaving.set(true);
+    this.addError.set('');
+    try {
+      await this.esiProfileService.enrol({
+        employeeId: this.addForm.employeeId,
+        esiNumber: this.addForm.esiNumber.trim(),
+        effectiveFrom: this.addForm.effectiveFrom,
+      });
+      this.toast.success(`${this.employeeName(this.addForm.employeeId)} enrolled in ESI.`);
+      this.addingProfile.set(false);
+      await this.refresh();
+    } catch {
+      this.addError.set('Could not enrol this employee — check the ESI number and try again.');
+    } finally {
+      this.addSaving.set(false);
+    }
   }
 
   async optOut(profile: EsiProfile): Promise<void> {

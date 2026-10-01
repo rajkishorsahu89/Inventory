@@ -7,22 +7,12 @@
 
   <div class="mb-5 flex items-end gap-3">
     <div class="w-48">
-      <label class="mb-1 block text-xs font-medium text-fg-muted" for="asOfDate">As of</label>
-      <input
-        id="asOfDate"
-        type="date"
-        [(ngModel)]="asOfDate"
-        name="asOfDate"
-        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
-      />
+      <app-input label="As of" type="date" [(ngModel)]="asOfDate" name="asOfDate" />
     </div>
-    <button
-      type="button"
-      (click)="refresh()"
-      class="rounded-lg border border-border-strong px-3.5 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
-    >
+    <app-button variant="secondary" (click)="refresh()">
+      <app-icon name="refresh" [size]="3.5" />
       Recalculate
-    </button>
+    </app-button>
   </div>
 
   @if (!loading()) {

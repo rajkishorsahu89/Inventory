@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../../shared/components/button.component';
@@ -11,6 +11,7 @@ import { InputComponent } from '../../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../../shared/components/stat-card.component';
 import { TextareaComponent } from '../../../../shared/components/textarea.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { Communication, CommunicationStatus, EmailService, SavedEmailTemplate } from '../email.service';
@@ -25,7 +26,7 @@ const STATUS_TONES: Record<CommunicationStatus, BadgeTone> = {
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, TextareaComponent,
+    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent, TextareaComponent,
   ],
   templateUrl: './communications.component.html',
 })
@@ -35,6 +36,9 @@ export class CommunicationsComponent implements OnInit {
 
   communications = signal<Communication[]>([]);
   loading = signal(true);
+
+  sentCount = computed(() => this.communications().filter((c) => c.status === 'Sent').length);
+  failedCount = computed(() => this.communications().filter((c) => c.status === 'Failed').length);
 
   composing = signal(false);
   sendingCompose = signal(false);

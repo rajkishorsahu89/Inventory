@@ -1,11 +1,9 @@
 <div class="max-w-4xl">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Professional Tax Slabs">
-    @if (!addingSlab()) {
-      <app-button variant="secondary" (click)="startAdd()">
-        <app-icon name="plus" [size]="3.5" />
-        Add slab
-      </app-button>
-    }
+    <app-button variant="secondary" (click)="startAdd()">
+      <app-icon name="plus" [size]="3.5" />
+      Add slab
+    </app-button>
   </app-page-header>
 
   <p class="-mt-4 mb-5 text-sm text-fg-muted">
@@ -20,95 +18,118 @@
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
   } @else {
-    <div class="space-y-4">
-      @if (addingSlab()) {
-        <app-card>
-          <div class="flex flex-wrap items-end gap-3 p-4">
-            <div class="w-56">
-              <app-select label="State" [options]="stateOptions.slice(1)" [(ngModel)]="newState" name="newState" />
-            </div>
-            <div class="w-32">
-              <app-input label="From" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
-            </div>
-            <div class="w-32">
-              <app-input label="Up to" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Open-ended" />
-            </div>
-            <div class="w-32">
-              <app-input label="Amount (INR)" type="number" [(ngModel)]="newForm.amount" name="newAmount" />
-            </div>
-            <app-button variant="secondary" (click)="addingSlab.set(false)">Cancel</app-button>
-            <app-button [loading]="savingNew()" [disabled]="!newState" (click)="addSlab()">Save</app-button>
-          </div>
-        </app-card>
-      }
+    @if (slabs().length > 0) {
+      <div class="mb-5 grid gap-4 sm:grid-cols-2">
+        <app-stat-card label="Total slabs" [value]="slabs().length" icon="clipboard-list" tone="primary" />
+        <app-stat-card label="States covered" [value]="distinctStateCount()" icon="building" tone="accent" />
+      </div>
+    }
 
-      <app-card>
-        @if (slabs().length === 0) {
-          <app-empty-state icon="banknote" title="No Professional Tax slabs configured" description="Add a slab for a state to start deducting Professional Tax in payroll.">
-            <app-button (click)="startAdd()">Add slab</app-button>
-          </app-empty-state>
-        } @else {
-          <table class="app-table">
-            <thead>
+    <app-card>
+      @if (slabs().length === 0) {
+        <app-empty-state icon="banknote" title="No Professional Tax slabs configured" description="Add a slab for a state to start deducting Professional Tax in payroll.">
+          <app-button (click)="startAdd()">Add slab</app-button>
+        </app-empty-state>
+      } @else {
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>From (₹/mo)</th>
+              <th>Up to (₹/mo)</th>
+              <th>Amount (₹/mo)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (slab of pagedSlabs(); track slab.id) {
               <tr>
-                <th>State</th>
-                <th>From</th>
-                <th>Up to</th>
-                <th>Amount (INR/month)</th>
-                <th></th>
+                <td class="font-medium text-fg">{{ slab.state }}</td>
+                <td class="text-fg-muted">{{ slab.minIncome }}</td>
+                <td class="text-fg-muted">{{ slab.maxIncome === null ? 'and above' : slab.maxIncome }}</td>
+                <td class="font-medium text-fg">{{ slab.amount }}</td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    (click)="startEdit(slab)"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="deletingId() === slab.id"
+                    (click)="remove(slab)"
+                    class="rounded-md p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    aria-label="Delete"
+                  >
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              @for (slab of pagedSlabs(); track slab.id) {
-                <tr>
-                  @if (editingId() === slab.id) {
-                    <td colspan="5">
-                      <div class="flex items-end gap-3">
-                        <div class="w-32">
-                          <app-input label="From" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
-                        </div>
-                        <div class="w-32">
-                          <app-input label="Up to" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Open-ended" />
-                        </div>
-                        <div class="w-32">
-                          <app-input label="Amount (INR)" type="number" [(ngModel)]="editForm.amount" name="editAmount" />
-                        </div>
-                        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
-                        <app-button [loading]="saving()" (click)="saveEdit(slab)">Save</app-button>
-                      </div>
-                    </td>
-                  } @else {
-                    <td class="font-medium text-fg">{{ slab.state }}</td>
-                    <td class="text-fg-muted">{{ slab.minIncome }}</td>
-                    <td class="text-fg-muted">{{ slab.maxIncome === null ? 'and above' : slab.maxIncome }}</td>
-                    <td class="text-fg-muted">{{ slab.amount }}</td>
-                    <td class="text-right">
-                      <button
-                        type="button"
-                        (click)="startEdit(slab)"
-                        class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                        aria-label="Edit"
-                      >
-                        <app-icon name="pencil" [size]="4" />
-                      </button>
-                      <button
-                        type="button"
-                        [disabled]="deletingId() === slab.id"
-                        (click)="remove(slab)"
-                        class="rounded-md p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
-                        aria-label="Delete"
-                      >
-                        <app-icon name="trash" [size]="4" />
-                      </button>
-                    </td>
-                  }
-                </tr>
-              }
-            </tbody>
-          </table>
-          <app-pagination [page]="page()" [pageSize]="pageSize" [total]="slabs().length" (pageChange)="page.set($event)" />
-        }
-      </app-card>
-    </div>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="slabs().length" (pageChange)="page.set($event)" />
+      }
+    </app-card>
   }
 </div>
+
+@if (addingSlab()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingSlab.set(false)">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="plus" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Add slab</h2>
+          <p class="text-xs text-fg-muted">Define a monthly income band and its Professional Tax amount.</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <app-select label="State" [options]="stateOptions.slice(1)" [(ngModel)]="newState" name="newState" />
+        </div>
+        <app-input label="From (₹/mo)" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
+        <app-input label="Up to (₹/mo)" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Leave empty for open-ended" />
+        <div class="sm:col-span-2">
+          <app-input label="Tax amount (₹/mo)" type="number" [(ngModel)]="newForm.amount" name="newAmount" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="addingSlab.set(false)">Cancel</app-button>
+        <app-button [loading]="savingNew()" [disabled]="!newState" (click)="addSlab()">Save slab</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingSlab(); as slab) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit slab</h2>
+          <p class="text-xs text-fg-muted">{{ slab.state }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input label="From (₹/mo)" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
+        <app-input label="Up to (₹/mo)" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Leave empty for open-ended" />
+        <div class="sm:col-span-2">
+          <app-input label="Tax amount (₹/mo)" type="number" [(ngModel)]="editForm.amount" name="editAmount" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="saveEdit(slab)">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

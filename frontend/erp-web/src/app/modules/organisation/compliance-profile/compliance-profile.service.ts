@@ -4,14 +4,27 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 
 export interface OrganisationComplianceProfile {
+  logoUrl: string | null;
   pan: string | null;
   tan: string | null;
+  cin: string | null;
+  gstin: string | null;
+  pfEstablishmentCode: string | null;
+  esiEmployerCode: string | null;
+  authorizedSignatory: string | null;
+  authorizedSignatoryDesignation: string | null;
   registeredAddress: string | null;
 }
 
 export interface UpdateComplianceProfileRequest {
   pan: string | null;
   tan: string | null;
+  cin: string | null;
+  gstin: string | null;
+  pfEstablishmentCode: string | null;
+  esiEmployerCode: string | null;
+  authorizedSignatory: string | null;
+  authorizedSignatoryDesignation: string | null;
   registeredAddress: string | null;
 }
 
@@ -24,11 +37,26 @@ export class ComplianceProfileService {
     try {
       return await firstValueFrom(this.http.get<OrganisationComplianceProfile>(this.baseUrl));
     } catch {
-      return { pan: null, tan: null, registeredAddress: null };
+      return {
+        logoUrl: null, pan: null, tan: null, cin: null, gstin: null,
+        pfEstablishmentCode: null, esiEmployerCode: null,
+        authorizedSignatory: null, authorizedSignatoryDesignation: null,
+        registeredAddress: null,
+      };
     }
   }
 
   update(request: UpdateComplianceProfileRequest): Promise<void> {
     return firstValueFrom(this.http.put<void>(this.baseUrl, request));
+  }
+
+  uploadLogo(file: File): Promise<{ logoUrl: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<{ logoUrl: string }>(`${this.baseUrl}/logo`, form));
+  }
+
+  deleteLogo(): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/logo`));
   }
 }

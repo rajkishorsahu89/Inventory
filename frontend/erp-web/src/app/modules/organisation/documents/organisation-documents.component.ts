@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OrganisationDocument, OrganisationDocumentService } from '../../../core/documents/organisation-document.service';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 
 const CATEGORY_OPTIONS: { value: string; label: string }[] = [
@@ -20,7 +21,7 @@ const CATEGORY_OPTIONS: { value: string; label: string }[] = [
 @Component({
   selector: 'app-organisation-documents',
   standalone: true,
-  imports: [DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './organisation-documents.component.html',
 })
 export class OrganisationDocumentsComponent implements OnInit {
@@ -31,6 +32,9 @@ export class OrganisationDocumentsComponent implements OnInit {
 
   documents = signal<OrganisationDocument[]>([]);
   loading = signal(true);
+
+  policyCount = computed(() => this.documents().filter((d) => d.category === 'Policy').length);
+  templateDocCount = computed(() => this.documents().filter((d) => d.category === 'Template').length);
 
   uploadCategory = 'Policy';
   uploading = signal(false);

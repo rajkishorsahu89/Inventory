@@ -6,6 +6,14 @@
     </app-button>
   </app-page-header>
 
+  @if (!loading() && users().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total users" [value]="users().length" icon="users" tone="primary" />
+      <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Inactive" [value]="inactiveCount()" icon="x-circle" tone="warning" />
+    </div>
+  }
+
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="3" />
@@ -26,65 +34,46 @@
         <tbody>
           @for (user of pagedUsers(); track user.id) {
             <tr>
-              @if (resettingId() === user.id) {
-                <td class="py-2.5" colspan="6">
-                  <div class="flex items-end gap-3">
-                    <span class="pb-2 text-sm text-fg-muted">Reset password for {{ user.email }}:</span>
-                    <div class="w-56">
-                      <app-input
-                        label="New password"
-                        type="password"
-                        [(ngModel)]="newPassword"
-                        name="newPassword"
-                        placeholder="••••••••"
-                      />
-                    </div>
-                    <app-button variant="secondary" (click)="cancelReset()">Cancel</app-button>
-                    <app-button [loading]="saving()" [disabled]="!newPassword" (click)="confirmReset(user)">Reset</app-button>
-                  </div>
-                </td>
-              } @else {
-                <td>
-                  <div class="flex items-center gap-2.5">
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
-                      {{ initials(user) }}
-                    </span>
-                    <span class="font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</span>
-                  </div>
-                </td>
-                <td class="text-fg-muted">{{ user.email }}</td>
-                <td>
-                  <app-badge [tone]="user.roleName === 'Admin' ? 'primary' : 'neutral'">{{ user.roleName }}</app-badge>
-                </td>
-                <td class="text-fg-muted">{{ user.createdAt | date }}</td>
-                <td>
-                  <app-badge [tone]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Active' : 'Inactive' }}</app-badge>
-                </td>
-                <td class="text-right">
-                  <div class="flex items-center justify-end gap-1">
+              <td>
+                <div class="flex items-center gap-2.5">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                    {{ initials(user) }}
+                  </span>
+                  <span class="font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</span>
+                </div>
+              </td>
+              <td class="text-fg-muted">{{ user.email }}</td>
+              <td>
+                <app-badge [tone]="user.roleName === 'Admin' ? 'primary' : 'neutral'">{{ user.roleName }}</app-badge>
+              </td>
+              <td class="text-fg-muted">{{ user.createdAt | date: 'mediumDate' }}</td>
+              <td>
+                <app-badge [tone]="user.isActive ? 'success' : 'neutral'">{{ user.isActive ? 'Active' : 'Inactive' }}</app-badge>
+              </td>
+              <td class="text-right">
+                <div class="flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    (click)="startReset(user)"
+                    class="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  >
+                    Reset password
+                  </button>
+                  @if (user.id === auth.userId()) {
+                    <span class="px-2.5 py-1 text-xs text-fg-subtle" title="You can't deactivate your own account.">You</span>
+                  } @else {
                     <button
                       type="button"
-                      (click)="startReset(user)"
-                      class="rounded-md px-2.5 py-1 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                      [disabled]="togglingId() === user.id"
+                      (click)="toggleActive(user)"
+                      class="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-surface-hover disabled:opacity-50"
+                      [class]="user.isActive ? 'text-danger hover:text-danger' : 'text-fg-muted hover:text-fg'"
                     >
-                      Reset password
+                      {{ user.isActive ? 'Deactivate' : 'Reactivate' }}
                     </button>
-                    @if (user.id === auth.userId()) {
-                      <span class="px-2.5 py-1 text-xs text-fg-subtle" title="You can't deactivate your own account.">You</span>
-                    } @else {
-                      <button
-                        type="button"
-                        [disabled]="togglingId() === user.id"
-                        (click)="toggleActive(user)"
-                        class="rounded-md px-2.5 py-1 text-xs font-medium hover:bg-surface-hover disabled:opacity-50"
-                        [class]="user.isActive ? 'text-danger hover:text-danger' : 'text-fg-muted hover:text-fg'"
-                      >
-                        {{ user.isActive ? 'Deactivate' : 'Reactivate' }}
-                      </button>
-                    }
-                  </div>
-                </td>
-              }
+                  }
+                </div>
+              </td>
             </tr>
           }
         </tbody>
@@ -93,3 +82,32 @@
     }
   </app-card>
 </div>
+
+@if (resettingUser(); as user) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelReset()">
+    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="key" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Reset password</h2>
+          <p class="text-xs text-fg-muted">{{ user.email }}</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <app-input
+          label="New password"
+          type="password"
+          [(ngModel)]="newPassword"
+          name="newPassword"
+          placeholder="••••••••"
+        />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelReset()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!newPassword" (click)="confirmReset(user)">Reset password</app-button>
+      </div>
+    </div>
+  </div>
+}

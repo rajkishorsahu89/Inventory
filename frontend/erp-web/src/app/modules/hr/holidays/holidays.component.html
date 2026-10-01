@@ -5,7 +5,7 @@
     [badge]="holidays().length > 0 ? holidays().length + ' total' : ''"
     badgeTone="neutral"
   >
-    <app-button routerLink="/hr/holidays/new">
+    <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
       Add holiday
     </app-button>
@@ -21,6 +21,13 @@
         · {{ next.date | date: 'fullDate' }}
         · {{ daysUntil(next.date) === 0 ? 'today' : daysUntil(next.date) === 1 ? 'tomorrow' : 'in ' + daysUntil(next.date) + ' days' }}
       </p>
+    </div>
+  }
+
+  @if (!loading() && holidays().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Total holidays" [value]="holidays().length" icon="calendar" tone="primary" />
+      <app-stat-card label="Upcoming" [value]="upcomingCount()" icon="clock" tone="success" />
     </div>
   }
 
@@ -110,7 +117,7 @@
       <app-skeleton [rows]="4" />
     } @else if (holidays().length === 0) {
       <app-empty-state icon="calendar" title="No holidays added" description="Add your organisation's holidays so leave requests skip them.">
-        <app-button routerLink="/hr/holidays/new">Add holiday</app-button>
+        <app-button (click)="startAdd()">Add holiday</app-button>
       </app-empty-state>
     } @else {
       <table class="app-table">
@@ -124,55 +131,40 @@
         <tbody>
           @for (holiday of pagedHolidays(); track holiday.id) {
             <tr [class.opacity-60]="isPast(holiday.date)">
-              @if (editingId() === holiday.id) {
-                <td colspan="3">
-                  <div class="flex items-center gap-2">
-                    <div class="w-40">
-                      <app-input type="date" [(ngModel)]="editingDate" name="editingDate" />
-                    </div>
-                    <div class="flex-1">
-                      <app-input [(ngModel)]="editingName" name="editingName" />
-                    </div>
-                    <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
-                    <app-button [loading]="saving()" [disabled]="!editingName.trim() || !editingDate" (click)="saveEdit(holiday)">Save</app-button>
-                  </div>
-                </td>
-              } @else {
-                <td class="font-medium text-fg">
-                  <span class="flex items-center gap-2.5">
-                    <span
-                      class="flex size-7 shrink-0 items-center justify-center rounded-lg"
-                      [class.bg-primary-bg]="!isPast(holiday.date)"
-                      [class.text-primary]="!isPast(holiday.date)"
-                      [class.bg-surface-hover]="isPast(holiday.date)"
-                      [class.text-fg-subtle]="isPast(holiday.date)"
-                    >
-                      <app-icon name="calendar" [size]="3.5" />
-                    </span>
-                    {{ holiday.date | date: 'fullDate' }}
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="flex size-7 shrink-0 items-center justify-center rounded-lg"
+                    [class.bg-primary-bg]="!isPast(holiday.date)"
+                    [class.text-primary]="!isPast(holiday.date)"
+                    [class.bg-surface-hover]="isPast(holiday.date)"
+                    [class.text-fg-subtle]="isPast(holiday.date)"
+                  >
+                    <app-icon name="calendar" [size]="3.5" />
                   </span>
-                </td>
-                <td class="text-fg-muted">{{ holiday.name }}</td>
-                <td class="text-right">
-                  <button
-                    type="button"
-                    (click)="startEdit(holiday)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                    aria-label="Edit"
-                  >
-                    <app-icon name="pencil" [size]="4" />
-                  </button>
-                  <button
-                    type="button"
-                    [disabled]="deletingId() === holiday.id"
-                    (click)="remove(holiday)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
-                    aria-label="Delete"
-                  >
-                    <app-icon name="trash" [size]="4" />
-                  </button>
-                </td>
-              }
+                  {{ holiday.date | date: 'fullDate' }}
+                </span>
+              </td>
+              <td class="text-fg-muted">{{ holiday.name }}</td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  (click)="startEdit(holiday)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  aria-label="Edit"
+                >
+                  <app-icon name="pencil" [size]="4" />
+                </button>
+                <button
+                  type="button"
+                  [disabled]="deletingId() === holiday.id"
+                  (click)="remove(holiday)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  aria-label="Delete"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
             </tr>
           }
         </tbody>
@@ -182,3 +174,48 @@
   </app-card>
   }
 </div>
+
+@if (addingHoliday()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="plus" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">Add holiday</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-input label="Date" type="date" [required]="true" [(ngModel)]="addForm.date" name="addDate" />
+        <app-input label="Name" [required]="true" [(ngModel)]="addForm.name" name="addName" placeholder="e.g. Republic Day" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button [loading]="addSaving()" [disabled]="!addForm.name.trim() || !addForm.date" (click)="add()">Add</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingHoliday(); as holiday) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit holiday</h2>
+          <p class="text-xs text-fg-muted">{{ holiday.name }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-input label="Date" type="date" [(ngModel)]="editingDate" name="editingDate" />
+        <app-input label="Name" [(ngModel)]="editingName" name="editingName" placeholder="e.g. Republic Day" />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!editingName.trim() || !editingDate" (click)="saveEdit(holiday)">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

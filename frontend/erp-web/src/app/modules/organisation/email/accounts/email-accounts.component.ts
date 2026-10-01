@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../../shared/components/button.component';
@@ -7,13 +7,14 @@ import { EmptyStateComponent } from '../../../../shared/components/empty-state.c
 import { IconComponent } from '../../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../../shared/components/stat-card.component';
 import { ToastService } from '../../../../core/toast/toast.service';
 import { EmailAccount, EmailService } from '../email.service';
 
 @Component({
   selector: 'app-email-accounts',
   standalone: true,
-  imports: [RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './email-accounts.component.html',
 })
 export class EmailAccountsComponent implements OnInit {

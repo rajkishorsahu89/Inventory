@@ -1,6 +1,6 @@
 <div class="max-w-4xl">
   <app-page-header title="Salary structures" subtitle="Basic, HRA and special allowance per employee, used when payroll runs.">
-    <app-button routerLink="/payroll/salary-structures/new">
+    <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
       Set salary structure
     </app-button>
@@ -55,6 +55,14 @@
     </app-card>
   }
 
+  @if (!loading() && structures().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Employees with structure" [value]="structures().length" icon="users" tone="primary" />
+      <app-stat-card label="Pending revisions" [value]="pendingRevisions().length" icon="clock" tone="warning" />
+      <app-stat-card label="Avg gross salary" [value]="(avgGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+    </div>
+  }
+
   @if (structures().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee…" [(searchValue)]="search" [resultCount]="filteredStructures().length" />
   }
@@ -64,7 +72,7 @@
       <app-skeleton [rows]="4" />
     } @else if (structures().length === 0) {
       <app-empty-state icon="banknote" title="No salary structures set" description="Set a salary structure before running payroll for an employee.">
-        <app-button routerLink="/payroll/salary-structures/new">Set salary structure</app-button>
+        <app-button (click)="startAdd()">Set salary structure</app-button>
       </app-empty-state>
     } @else if (filteredStructures().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term." />
@@ -88,7 +96,7 @@
               <td class="text-fg-muted">{{ structure.hra | currency: 'INR' }}</td>
               <td class="text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
               <td class="font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
-              <td class="text-fg-muted">{{ structure.effectiveFrom | date }}</td>
+              <td class="text-fg-muted">{{ structure.effectiveFrom | date: 'mediumDate' }}</td>
             </tr>
           }
         </tbody>
@@ -97,3 +105,36 @@
     }
   </app-card>
 </div>
+
+@if (addingStructure()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="banknote" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">Set salary structure</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
+        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Pay components (monthly)</p>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-input label="Basic" type="number" [required]="true" [(ngModel)]="addForm.basic" name="addBasic" />
+          <app-input label="HRA" type="number" [(ngModel)]="addForm.hra" name="addHra" />
+          <app-input label="Special allowance" type="number" [(ngModel)]="addForm.specialAllowance" name="addSpecialAllowance" />
+          <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="addForm.effectiveFrom" name="addEffectiveFrom" />
+        </div>
+        <div class="rounded-lg bg-surface-hover px-3.5 py-2.5 text-sm text-fg-muted">
+          Gross: <span class="font-medium text-fg">{{ ((addForm.basic || 0) + (addForm.hra || 0) + (addForm.specialAllowance || 0)) | currency: 'INR' }}</span> / month
+        </div>
+        @if (addError()) {
+          <p class="text-sm text-danger">{{ addError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button [loading]="addSaving()" [disabled]="!addForm.employeeId || !addForm.basic || !addForm.effectiveFrom" (click)="confirmAdd()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

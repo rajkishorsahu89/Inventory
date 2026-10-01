@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Announcement, AnnouncementService } from '../../../core/announcements/announcement.service';
 import { BadgeComponent } from '../../../shared/components/badge.component';
@@ -10,6 +10,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 
 function isExpired(announcement: Announcement): boolean {
@@ -20,7 +21,7 @@ function isExpired(announcement: Announcement): boolean {
 @Component({
   selector: 'app-announcements',
   standalone: true,
-  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './announcements.component.html',
 })
 export class AnnouncementsComponent implements OnInit {
@@ -29,6 +30,9 @@ export class AnnouncementsComponent implements OnInit {
 
   announcements = signal<Announcement[]>([]);
   loading = signal(true);
+
+  activeAnnouncementCount = computed(() => this.announcements().filter((a) => !isExpired(a)).length);
+  expiredAnnouncementCount = computed(() => this.announcements().filter((a) => isExpired(a)).length);
 
   addingAnnouncement = signal(false);
   savingAnnouncement = signal(false);

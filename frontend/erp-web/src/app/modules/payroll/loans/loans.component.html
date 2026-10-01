@@ -1,6 +1,14 @@
 <div class="max-w-5xl">
   <app-page-header title="Loans" subtitle="Review loan requests submitted from My Workspace and track repayment." />
 
+  @if (!loading() && loans().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Active loans" [value]="activeLoanCount()" icon="banknote" tone="success" />
+      <app-stat-card label="Pending approval" [value]="pendingLoanCount()" icon="clock" tone="warning" />
+      <app-stat-card label="Total outstanding" [value]="(totalOutstanding() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="trending-up" tone="primary" />
+    </div>
+  }
+
   @if (loans().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, purpose…" [(searchValue)]="search" [resultCount]="filteredLoans().length">
       <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
