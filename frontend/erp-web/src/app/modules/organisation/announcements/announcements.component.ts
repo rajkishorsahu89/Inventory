@@ -9,6 +9,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { TextareaComponent } from '../../../shared/components/textarea.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -21,7 +22,7 @@ function isExpired(announcement: Announcement): boolean {
 @Component({
   selector: 'app-announcements',
   standalone: true,
-  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TextareaComponent],
   templateUrl: './announcements.component.html',
 })
 export class AnnouncementsComponent implements OnInit {

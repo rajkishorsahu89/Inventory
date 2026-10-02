@@ -16,6 +16,7 @@ import { Loan, LoanService } from '../loans/loan.service';
 import { ReimbursementClaim, ReimbursementClaimService } from '../reimbursements/reimbursement-claim.service';
 import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from '../salary-structures/salary-structure.service';
 import { PayrollRunDetail, PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
+import { EmployeeTaxDeclaration, TaxDeclarationService } from '../tax-declarations/tax-declaration.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -46,6 +47,7 @@ export class PayrollDashboardComponent implements OnInit {
   private readonly reimbursementClaimService = inject(ReimbursementClaimService);
   private readonly salaryStructureService = inject(SalaryStructureService);
   private readonly bonusService = inject(BonusService);
+  private readonly taxDeclarationService = inject(TaxDeclarationService);
 
   loading = signal(true);
 
@@ -56,6 +58,7 @@ export class PayrollDashboardComponent implements OnInit {
   pendingReimbursements = signal<ReimbursementClaim[]>([]);
   allReimbursements = signal<ReimbursementClaim[]>([]);
   pendingRevisions = signal<SalaryRevisionRequest[]>([]);
+  pendingTaxDeclarations = signal<EmployeeTaxDeclaration[]>([]);
   allStructures = signal<SalaryStructure[]>([]);
   allBonuses = signal<Bonus[]>([]);
 
@@ -89,6 +92,8 @@ export class PayrollDashboardComponent implements OnInit {
   pendingApprovalCount = computed(
     () => this.pendingLoans().length + this.pendingReimbursements().length + this.pendingRevisions().length,
   );
+
+  pendingTaxDeclarationsCount = computed(() => this.pendingTaxDeclarations().length);
 
   // Extra stat computeds
   monthlyGrossPayroll = computed(() => this.allStructures().reduce((s, st) => s + st.gross, 0));
@@ -154,7 +159,7 @@ export class PayrollDashboardComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
-    const [runs, pendingLoans, allLoans, pendingReimbursements, allReimbursements, pendingRevisions, allStructures, allBonuses] =
+    const [runs, pendingLoans, allLoans, pendingReimbursements, allReimbursements, pendingRevisions, pendingTaxDeclarations, allStructures, allBonuses] =
       await Promise.allSettled([
         this.payrollRunService.getAll(),
         this.loanService.getPending(),
@@ -162,6 +167,7 @@ export class PayrollDashboardComponent implements OnInit {
         this.reimbursementClaimService.getPending(),
         this.reimbursementClaimService.getAll(),
         this.salaryStructureService.getPendingRevisions(),
+        this.taxDeclarationService.getPending(),
         this.salaryStructureService.getAll(),
         this.bonusService.getAll(),
       ]);
@@ -172,6 +178,7 @@ export class PayrollDashboardComponent implements OnInit {
     if (pendingReimbursements.status === 'fulfilled') this.pendingReimbursements.set(pendingReimbursements.value);
     if (allReimbursements.status === 'fulfilled') this.allReimbursements.set(allReimbursements.value);
     if (pendingRevisions.status === 'fulfilled') this.pendingRevisions.set(pendingRevisions.value);
+    if (pendingTaxDeclarations.status === 'fulfilled') this.pendingTaxDeclarations.set(pendingTaxDeclarations.value);
     if (allStructures.status === 'fulfilled') this.allStructures.set(allStructures.value);
     if (allBonuses.status === 'fulfilled') this.allBonuses.set(allBonuses.value);
 

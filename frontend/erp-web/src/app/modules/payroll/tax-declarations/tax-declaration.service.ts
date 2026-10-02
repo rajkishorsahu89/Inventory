@@ -34,6 +34,10 @@ export class TaxDeclarationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/tax/declarations`;
 
+  getAll(): Promise<EmployeeTaxDeclaration[]> {
+    return firstValueFrom(this.http.get<EmployeeTaxDeclaration[]>(this.baseUrl));
+  }
+
   getPending(): Promise<EmployeeTaxDeclaration[]> {
     return firstValueFrom(this.http.get<EmployeeTaxDeclaration[]>(`${this.baseUrl}/pending`));
   }

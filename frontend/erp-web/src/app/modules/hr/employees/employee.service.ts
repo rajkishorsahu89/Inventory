@@ -47,6 +47,7 @@ export interface Employee {
   bankAccountNumber: string | null;
   bankIfscCode: string | null;
   bankAccountHolderName: string | null;
+  hasPhoto: boolean;
 }
 
 export interface UpdatePersonalDetailsRequest {
@@ -220,6 +221,16 @@ export class EmployeeService {
     const form = new FormData();
     form.append('file', file);
     return firstValueFrom(this.http.post<ImportEmployeesResult>(`${this.baseUrl}/import`, form));
+  }
+
+  uploadPhoto(id: string, file: File): Promise<void> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/photo`, form));
+  }
+
+  photoUrl(id: string): string {
+    return `${this.baseUrl}/${id}/photo`;
   }
 
   update(id: string, request: UpdateEmployeeRequest): Promise<void> {

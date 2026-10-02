@@ -12,6 +12,9 @@ public record ReviewDto(
     int? OverallRating,
     string? ManagerComments,
     string? EmployeeComments,
+    int? SelfRating,
+    string? SelfComments,
     DateTimeOffset CreatedAt,
     DateTimeOffset? SubmittedAt,
-    DateTimeOffset? AcknowledgedAt);
+    DateTimeOffset? AcknowledgedAt,
+    DateTimeOffset? SelfAssessedAt);

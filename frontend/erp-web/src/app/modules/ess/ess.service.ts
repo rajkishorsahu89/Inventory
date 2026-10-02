@@ -5,7 +5,7 @@ import { API_BASE_URL } from '../../core/api/api.config';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { AddCertificationRequest, Certification, EmployeeSkill } from '../hr/skills/skill.service';
-import { Survey } from '../hr/surveys/survey.service';
+import { Survey, SurveyAnswerItem } from '../hr/surveys/survey.service';
 
 export interface AttendanceRecord {
   id: string;
@@ -316,9 +316,27 @@ export interface Review {
   overallRating: number | null;
   managerComments: string | null;
   employeeComments: string | null;
+  selfRating: number | null;
+  selfComments: string | null;
   createdAt: string;
   submittedAt: string | null;
   acknowledgedAt: string | null;
+  selfAssessedAt: string | null;
+}
+
+export interface TrainingEnrollment {
+  id: string;
+  trainingId: string;
+  trainingTitle: string;
+  trainingCategory: string | null;
+  durationHours: number | null;
+  employeeId: string;
+  employeeName: string;
+  status: 'Enrolled' | 'Completed' | 'Dropped';
+  enrolledAt: string;
+  completedAt: string | null;
+  score: number | null;
+  notes: string | null;
 }
 
 export interface UpdateMyPersonalDetailsRequest {
@@ -485,6 +503,18 @@ export class EssService {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/prior-employer-income/${id}/amend`, request));
   }
 
+  async downloadMyForm16(financialYearStartYear: number, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/form16?financialYearStartYear=${financialYearStartYear}`, { responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   getMyDocuments(): Promise<EmployeeDocument[]> {
     return firstValueFrom(this.http.get<EmployeeDocument[]>(`${this.baseUrl}/documents`));
   }
@@ -529,7 +559,11 @@ export class EssService {
     return firstValueFrom(this.http.get<Survey[]>(`${this.baseUrl}/surveys`));
   }
 
-  respondToSurvey(surveyId: string, score: number, comment: string | null): Promise<void> {
+  respondToSurvey(surveyId: string, answers: SurveyAnswerItem[], comment: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/surveys/${surveyId}/respond`, { answers, comment }));
+  }
+
+  respondToSurveyLegacy(surveyId: string, score: number, comment: string | null): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/surveys/${surveyId}/respond`, { score, comment }));
   }
 
@@ -561,7 +595,15 @@ export class EssService {
     return firstValueFrom(this.http.get<Review[]>(`${this.baseUrl}/reviews`));
   }
 
+  submitSelfAssessment(reviewId: string, selfRating: number, selfComments: string | null): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/reviews/${reviewId}/self-assess`, { selfRating, selfComments }));
+  }
+
   acknowledgeReview(reviewId: string, employeeComments: string | null): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/reviews/${reviewId}/acknowledge`, { employeeComments }));
+  }
+
+  getMyTraining(): Promise<TrainingEnrollment[]> {
+    return firstValueFrom(this.http.get<TrainingEnrollment[]>(`${this.baseUrl}/training`));
   }
 }

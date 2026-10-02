@@ -393,6 +393,45 @@
           </div>
         </app-card>
       }
+
+      <app-card>
+        <div class="p-5">
+          <div class="mb-4 flex items-center gap-3">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+              <app-icon name="file-text" [size]="4.5" />
+            </span>
+            <div>
+              <h2 class="text-sm font-semibold text-fg">Form 16</h2>
+              <p class="text-xs text-fg-muted">TDS certificate issued by your employer</p>
+            </div>
+          </div>
+
+          <p class="mb-4 text-sm text-fg-muted">
+            Form 16 is your TDS certificate for the selected financial year. It summarises salary paid and tax deducted —
+            useful for filing your income tax return.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label class="text-sm text-fg-muted">Financial year</label>
+              <select
+                class="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                [(ngModel)]="form16FinancialYearStartYear"
+                name="form16FY"
+              >
+                @for (opt of form16FinancialYearOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+
+            <app-button [loading]="downloadingForm16()" (click)="downloadForm16()">
+              <app-icon name="download" [size]="4" />
+              Download PDF
+            </app-button>
+          </div>
+        </div>
+      </app-card>
     }
   }
 </div>

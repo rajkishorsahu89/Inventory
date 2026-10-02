@@ -1,0 +1,51 @@
+<div class="max-w-3xl">
+  <app-page-header title="My Training" subtitle="Courses and programs you are enrolled in or have completed." />
+
+  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+    <app-stat-card label="Enrolled" [value]="enrolledCount()" icon="book-open" tone="accent" />
+    <app-stat-card label="Completed" [value]="completedCount()" icon="award" tone="success" />
+    <app-stat-card label="Hours completed" [value]="totalHours()" icon="clock" tone="primary" />
+  </div>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (enrollments().length === 0) {
+      <app-empty-state icon="book-open" title="No training yet" description="Your enrolled training programs will appear here." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (enr of enrollments(); track enr.id) {
+          <div class="flex items-start gap-4 px-5 py-3.5">
+            <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg"
+              [class]="enr.status === 'Completed' ? 'bg-success-bg text-success' : 'bg-primary-bg text-primary'">
+              <app-icon [name]="enr.status === 'Completed' ? 'award' : 'book-open'" [size]="4.5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-medium text-fg">{{ enr.trainingTitle }}</p>
+                  @if (enr.trainingCategory || enr.durationHours) {
+                    <p class="mt-0.5 text-xs text-fg-muted">
+                      @if (enr.trainingCategory) { {{ enr.trainingCategory }} }
+                      @if (enr.trainingCategory && enr.durationHours) { · }
+                      @if (enr.durationHours) { {{ enr.durationHours }}h }
+                    </p>
+                  }
+                  <p class="mt-1 text-xs text-fg-subtle">
+                    Enrolled {{ enr.enrolledAt | date: 'mediumDate' }}
+                    @if (enr.completedAt) { · Completed {{ enr.completedAt | date: 'mediumDate' }} }
+                    @if (enr.score !== null) { · Score: {{ enr.score }}% }
+                  </p>
+                </div>
+                <app-badge [tone]="statusTone(enr.status)">{{ enr.status }}</app-badge>
+              </div>
+              @if (enr.notes) {
+                <p class="mt-1.5 text-xs text-fg-muted">{{ enr.notes }}</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

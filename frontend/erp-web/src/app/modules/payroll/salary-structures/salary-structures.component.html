@@ -86,6 +86,7 @@
             <th appSortableTh="allowance" [currentSort]="sort()" (sortChange)="onSort($event)">Special allowance</th>
             <th appSortableTh="gross" [currentSort]="sort()" (sortChange)="onSort($event)">Gross</th>
             <th appSortableTh="effectiveFrom" [currentSort]="sort()" (sortChange)="onSort($event)">Effective from</th>
+            <th class="w-12"></th>
           </tr>
         </thead>
         <tbody>
@@ -97,6 +98,15 @@
               <td class="text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
               <td class="font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
               <td class="text-fg-muted">{{ structure.effectiveFrom | date: 'mediumDate' }}</td>
+              <td>
+                <a
+                  [routerLink]="['/payroll/salary-structures', structure.employeeId, 'edit']"
+                  class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  title="Edit salary structure"
+                >
+                  <app-icon name="pencil" [size]="3.5" />
+                </a>
+              </td>
             </tr>
           }
         </tbody>

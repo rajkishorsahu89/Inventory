@@ -90,7 +90,7 @@
             <tr>
               <td>
                 <a [routerLink]="['/hr/employees', employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
-                  <app-avatar [name]="employee.firstName + ' ' + employee.lastName" />
+                  <app-avatar [name]="employee.firstName + ' ' + employee.lastName" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
                   <span>
                     <span class="block font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</span>
                     <span class="block text-xs text-fg-muted">{{ employee.employeeCode }} · {{ employee.email }}</span>

@@ -12,4 +12,7 @@ public record CreateSurveyCommand(
     string? Question = null,
     Guid? DepartmentId = null,
     Guid? BranchId = null,
-    DateOnly? ScheduledCloseDate = null) : IRequest<Guid>;
+    DateOnly? ScheduledCloseDate = null,
+    // Multi-question support: when Questions is non-empty, the survey shows one
+    // 0-10 prompt per question instead of the single legacy Question field.
+    IReadOnlyList<string>? Questions = null) : IRequest<Guid>;

@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -6,6 +7,8 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo.component
 import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
 import { MODULE_TONE_TINT_CLASSES, MODULES } from '../../core/modules/module-registry';
+
+type BillingPeriod = 'monthly' | 'yearly';
 
 interface ComingSoonModule {
   icon: IconName;
@@ -81,10 +84,74 @@ const TESTIMONIALS: Testimonial[] = [
   },
 ];
 
+export interface PricingPlan {
+  name: string;
+  tagline: string;
+  monthlyPrice: number | null;
+  yearlyPrice: number | null;
+  highlight: boolean;
+  cta: string;
+  ctaLink: string;
+  features: string[];
+}
+
+export const PRICING_PLANS: PricingPlan[] = [
+  {
+    name: 'Starter',
+    tagline: 'For small teams getting organised',
+    monthlyPrice: 1499,
+    yearlyPrice: 1199,
+    highlight: false,
+    cta: 'Start free trial',
+    ctaLink: '/signup',
+    features: [
+      'Up to 25 employees',
+      'HR, Attendance & Leave',
+      'Employee self-service',
+      'Recruitment pipeline',
+      'Role-based permissions',
+    ],
+  },
+  {
+    name: 'Growth',
+    tagline: 'For companies scaling their people ops',
+    monthlyPrice: 3499,
+    yearlyPrice: 2799,
+    highlight: true,
+    cta: 'Start free trial',
+    ctaLink: '/signup',
+    features: [
+      'Up to 100 employees',
+      'Everything in Starter',
+      'Payroll runs & tax slabs',
+      'Benefits (PF / ESI)',
+      'Performance reviews',
+      'Org chart & surveys',
+    ],
+  },
+  {
+    name: 'Enterprise',
+    tagline: 'For large orgs that need everything',
+    monthlyPrice: null,
+    yearlyPrice: null,
+    highlight: false,
+    cta: 'Talk to us',
+    ctaLink: 'mailto:hello@stackkitlabs.com',
+    features: [
+      'Unlimited employees',
+      'Everything in Growth',
+      'CRM module',
+      'Custom integrations',
+      'SSO & advanced audit log',
+      'Dedicated support',
+    ],
+  },
+];
+
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, BrandLogoComponent, ButtonComponent, IconComponent],
+  imports: [DecimalPipe, RouterLink, BrandLogoComponent, ButtonComponent, IconComponent],
   templateUrl: './landing.component.html',
 })
 export class LandingComponent {
@@ -97,4 +164,11 @@ export class LandingComponent {
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly highlights = PLATFORM_HIGHLIGHTS;
   readonly testimonials = TESTIMONIALS;
+  readonly pricingPlans = PRICING_PLANS;
+
+  billingPeriod = signal<BillingPeriod>('monthly');
+
+  priceFor(plan: PricingPlan): number | null {
+    return this.billingPeriod() === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
+  }
 }

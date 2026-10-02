@@ -2,8 +2,13 @@
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Insurance Enrollments"
-    subtitle="Who's enrolled in which plan, org-wide. Employees enrol and cancel for themselves from My Workspace."
-  />
+    subtitle="Who's enrolled in which plan, org-wide."
+  >
+    <app-button (click)="startAdd()">
+      <app-icon name="plus" [size]="3.5" />
+      Enrol employee
+    </app-button>
+  </app-page-header>
 
   @if (!loading() && enrollments().length > 0) {
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
@@ -37,7 +42,9 @@
     @if (loading()) {
       <app-skeleton [rows]="4" />
     } @else if (enrollments().length === 0) {
-      <app-empty-state icon="shield-check" title="No enrollments yet" description="Employees can enrol in an active plan from My Workspace." />
+      <app-empty-state icon="shield-check" title="No enrollments yet" description="Enrol an employee in an active plan.">
+        <app-button (click)="startAdd()">Enrol employee</app-button>
+      </app-empty-state>
     } @else if (filteredEnrollments().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
@@ -50,6 +57,7 @@
             <th appSortableTh="premium" [currentSort]="sort()" (sortChange)="onSort($event)">Premium/mo</th>
             <th appSortableTh="enrolled" [currentSort]="sort()" (sortChange)="onSort($event)">Enrolled</th>
             <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -66,6 +74,13 @@
                   <span class="ml-1 text-xs text-fg-subtle">{{ enrollment.cancelledAt | date: 'mediumDate' }}</span>
                 }
               </td>
+              <td class="text-right">
+                @if (enrollment.status === 'Active') {
+                  <app-button variant="secondary" [loading]="cancellingId() === enrollment.id" (click)="cancelEnrollment(enrollment)">
+                    Cancel
+                  </app-button>
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -74,3 +89,33 @@
     }
   </app-card>
 </div>
+
+@if (addingEnrollment()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="shield-check" [size]="4" />
+        </span>
+        <h2 class="text-sm font-semibold text-fg">Enrol employee in a plan</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
+        <app-select label="Plan" [required]="true" [options]="planOptions()" [(ngModel)]="addForm.planId" name="addPlanId" />
+        @if (addError()) {
+          <p class="text-sm text-danger">{{ addError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button
+          [loading]="addSaving()"
+          [disabled]="!addForm.employeeId || !addForm.planId"
+          (click)="confirmAdd()"
+        >
+          Enrol
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

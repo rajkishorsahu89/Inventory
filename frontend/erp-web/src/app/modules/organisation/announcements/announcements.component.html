@@ -69,7 +69,7 @@
       </div>
       <div class="grid gap-4 p-6">
         <app-input label="Title" [required]="true" [(ngModel)]="announcementForm.title" name="announcementTitle" placeholder="e.g. Office closed Friday" />
-        <app-input label="Body" [required]="true" [(ngModel)]="announcementForm.body" name="announcementBody" placeholder="What should everyone know?" />
+        <app-textarea label="Body" [required]="true" [(ngModel)]="announcementForm.body" name="announcementBody" placeholder="What should everyone know?" [rows]="4" />
         <app-input label="Expires on (optional)" type="date" [(ngModel)]="announcementForm.expiresOn" name="announcementExpiresOn" />
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

@@ -24,6 +24,10 @@ public class PerformanceReviewReadService : IPerformanceReviewReadService
         => await Project(_db.PerformanceReviews.Where(r => employeeIds.Contains(r.EmployeeId)).OrderByDescending(r => r.CreatedAt))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ReviewDto>> GetAll(CancellationToken cancellationToken)
+        => await Project(_db.PerformanceReviews.OrderByDescending(r => r.PeriodStart).ThenByDescending(r => r.CreatedAt))
+            .ToListAsync(cancellationToken);
+
     private IQueryable<ReviewDto> Project(IQueryable<PerformanceReview> source)
         => source
             .AsNoTracking()
@@ -40,7 +44,10 @@ public class PerformanceReviewReadService : IPerformanceReviewReadService
                 x.Review.OverallRating,
                 x.Review.ManagerComments,
                 x.Review.EmployeeComments,
+                x.Review.SelfRating,
+                x.Review.SelfComments,
                 x.Review.CreatedAt,
                 x.Review.SubmittedAt,
-                x.Review.AcknowledgedAt));
+                x.Review.AcknowledgedAt,
+                x.Review.SelfAssessedAt));
 }

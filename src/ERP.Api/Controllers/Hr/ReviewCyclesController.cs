@@ -1,3 +1,5 @@
+using ERP.Modules.HR.Application.Performance.Reviews;
+using ERP.Modules.HR.Application.Performance.Reviews.GetAllReviews;
 using ERP.Modules.HR.Application.Performance.Reviews.LaunchReviewCycle;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -23,6 +25,11 @@ public class ReviewCyclesController : ControllerBase
     {
         _mediator = mediator;
     }
+
+    [HttpGet]
+    [RequirePermission("Review.ManageCycle")]
+    public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllReviewsQuery(), cancellationToken));
 
     [HttpPost]
     [RequirePermission("Review.ManageCycle")]

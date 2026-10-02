@@ -16,6 +16,8 @@ import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { financialYearDisplay } from '../tax-slabs/tax-slab.service';
 import { EmployeeTaxDeclaration, TaxDeclarationService } from './tax-declaration.service';
 
+type StatusFilter = 'All' | 'Submitted' | 'Verified' | 'Rejected';
+
 const STATUS_TONES: Record<string, BadgeTone> = {
   Submitted: 'warning',
   Verified: 'success',
@@ -43,6 +45,14 @@ export class TaxDeclarationsComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
+  statusFilter = signal<StatusFilter>('Submitted');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Submitted', label: 'Pending' },
+    { value: 'Verified', label: 'Verified' },
+    { value: 'Rejected', label: 'Rejected' },
+  ];
 
   rejectingDeclaration = signal<EmployeeTaxDeclaration | null>(null);
   rejectionReason = signal('');
@@ -50,8 +60,12 @@ export class TaxDeclarationsComponent implements OnInit {
 
   filteredDeclarations = computed(() => {
     const term = this.search().trim().toLowerCase();
-    if (!term) return this.declarations();
-    return this.declarations().filter((d) => this.employeeName(d.employeeId).toLowerCase().includes(term));
+    const status = this.statusFilter();
+    return this.declarations().filter((d) => {
+      if (status !== 'All' && d.status !== status) return false;
+      if (!term) return true;
+      return this.employeeName(d.employeeId).toLowerCase().includes(term);
+    });
   });
 
   submittedCount = computed(() => this.declarations().filter((d) => d.status === 'Submitted').length);
@@ -65,12 +79,16 @@ export class TaxDeclarationsComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [declarations, employees] = await Promise.all([this.declarationService.getPending(), this.employeeService.getAll()]);
+      const [declarations, employees] = await Promise.all([this.declarationService.getAll(), this.employeeService.getAll()]);
       this.declarations.set(declarations);
       this.employees.set(employees);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  setStatusFilter(status: StatusFilter): void {
+    this.statusFilter.set(status);
   }
 
   employeeName(employeeId: string): string {
@@ -123,9 +141,5 @@ export class TaxDeclarationsComponent implements OnInit {
     } finally {
       this.rejecting.set(false);
     }
-  }
-
-  async reject(declaration: EmployeeTaxDeclaration): Promise<void> {
-    this.openRejectModal(declaration);
   }
 }

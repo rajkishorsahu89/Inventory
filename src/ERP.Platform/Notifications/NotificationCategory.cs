@@ -15,5 +15,6 @@ public enum NotificationCategory
     ReviewReady,
     GrievanceDecision,
     SalaryRevisionDecision,
-    SurveyPublished
+    SurveyPublished,
+    Announcement
 }

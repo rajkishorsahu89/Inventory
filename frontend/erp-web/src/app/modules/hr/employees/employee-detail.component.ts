@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -107,14 +108,14 @@ const MONTH_NAMES = [
   selector: 'app-employee-detail',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, ProficiencyMeterComponent, SelectComponent,
     SkeletonComponent, StatCardComponent, TabsComponent,
   ],
   templateUrl: './employee-detail.component.html',
 })
 export class EmployeeDetailComponent implements OnInit {
-  private readonly employeeService = inject(EmployeeService);
+  protected readonly employeeService = inject(EmployeeService);
   private readonly assetService = inject(AssetService);
   private readonly skillService = inject(SkillService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);

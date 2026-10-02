@@ -13,13 +13,22 @@ const SIZE_CLASSES = {
   selector: 'app-avatar',
   standalone: true,
   template: `
-    <span [class]="'inline-flex shrink-0 items-center justify-center rounded-full bg-primary-bg font-semibold text-primary ' + sizeClasses()">
-      {{ initials() }}
-    </span>
+    @if (photoUrl()) {
+      <img
+        [src]="photoUrl()"
+        [alt]="name()"
+        [class]="'inline-block shrink-0 rounded-full object-cover ' + sizeClasses()"
+      />
+    } @else {
+      <span [class]="'inline-flex shrink-0 items-center justify-center rounded-full bg-primary-bg font-semibold text-primary ' + sizeClasses()">
+        {{ initials() }}
+      </span>
+    }
   `,
 })
 export class AvatarComponent {
   name = input.required<string>();
+  photoUrl = input<string | null>(null);
   size = input<keyof typeof SIZE_CLASSES>('md');
 
   initials = computed(() => {

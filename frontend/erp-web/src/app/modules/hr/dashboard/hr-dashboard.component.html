@@ -237,7 +237,7 @@
               <div class="space-y-3">
                 @for (employee of recentJoiners(); track employee.id) {
                   <a [routerLink]="['/hr/employees', employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
-                    <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="sm" />
+                    <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="sm" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-sm font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
                       <p class="truncate text-xs text-fg-muted">{{ employee.designationName ?? 'No designation set' }}</p>
@@ -249,6 +249,38 @@
             }
           </div>
         </app-card>
+
+        @if (upcomingBirthdays().length > 0 || upcomingAnniversaries().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">Coming up this fortnight</h2>
+              <div class="space-y-3">
+                @for (item of upcomingBirthdays(); track item.employee.id) {
+                  <a [routerLink]="['/hr/employees', item.employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent text-xs">
+                      <app-icon name="calendar" [size]="3.5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-xs text-fg-muted">Birthday · {{ item.date | date: 'MMM d' }}</p>
+                    </div>
+                  </a>
+                }
+                @for (item of upcomingAnniversaries(); track item.employee.id) {
+                  <a [routerLink]="['/hr/employees', item.employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success text-xs">
+                      <app-icon name="star" [size]="3.5" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-xs text-fg-muted">Work anniversary · {{ item.yearsCount }} yr{{ item.yearsCount === 1 ? '' : 's' }} · {{ item.date | date: 'MMM d' }}</p>
+                    </div>
+                  </a>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
       </div>
     </div>
   }

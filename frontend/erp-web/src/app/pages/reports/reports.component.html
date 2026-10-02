@@ -14,10 +14,12 @@
     <!-- Headcount ─────────────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Headcount</h2>
-      <div class="mb-4 grid gap-4 sm:grid-cols-3">
+      <div class="mb-4 grid gap-4 sm:grid-cols-5">
         <app-stat-card label="Total employees" [value]="totalEmployees()" icon="users" tone="primary" />
         <app-stat-card label="Active" [value]="activeEmployees()" icon="check-circle" tone="success" />
-        <app-stat-card label="Offboarded" [value]="offboardedEmployees()" icon="x-circle" tone="warning" />
+        <app-stat-card label="Offboarded" [value]="offboardedEmployees()" icon="x-circle" tone="accent" />
+        <app-stat-card label="Attrition rate" [value]="attritionRate() + '%'" icon="x-circle" tone="warning" hint="All-time" />
+        <app-stat-card label="Avg tenure" [value]="avgTenureLabel()" icon="clock" tone="accent" hint="Active employees" />
       </div>
 
       <div class="grid gap-4 lg:grid-cols-2">
@@ -72,6 +74,18 @@
           </app-card>
         }
       </div>
+
+      <!-- Tenure distribution -->
+      @if (activeEmployees() > 0) {
+        <app-card class="mt-4">
+          <div class="p-5">
+            <p class="mb-4 text-sm font-semibold text-fg">Tenure distribution (active employees)</p>
+            <div class="h-48">
+              <canvas baseChart [data]="tenureChartData()" [options]="tenureChartOptions" type="doughnut"></canvas>
+            </div>
+          </div>
+        </app-card>
+      }
     </div>
 
     <!-- Department breakdown ──────────────────────────────────────────────── -->
@@ -91,6 +105,21 @@
       </app-card>
     </div>
 
+    <!-- Headcount trend ─────────────────────────────────────────────────── -->
+    @if (activeEmployees() > 0) {
+      <div class="mb-8">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Headcount trend (12 months)</h2>
+        <app-card>
+          <div class="p-5">
+            <p class="mb-4 text-xs text-fg-muted">Active employees hired on or before each month — shows growth trajectory</p>
+            <div class="h-48">
+              <canvas baseChart [data]="headcountTrendData()" [options]="headcountTrendOptions" type="line"></canvas>
+            </div>
+          </div>
+        </app-card>
+      </div>
+    }
+
     <!-- Leave ────────────────────────────────────────────────────────────── -->
     <div class="mb-8">
       <h2 class="mb-4 text-sm font-semibold text-fg">Leave</h2>
@@ -105,6 +134,29 @@
           </app-button>
         </div>
       </app-card>
+    </div>
+
+    <!-- Leave analysis ──────────────────────────────────────────────────── -->
+    <div class="mb-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Leave analysis ({{ currentYear }})</h2>
+      @if (!hasLeaveAnalyticsData()) {
+        <app-card>
+          <app-empty-state icon="calendar" title="No approved leave this year" description="Leave utilisation by department will appear here once leave requests are approved." />
+        </app-card>
+      } @else {
+        <div class="mb-4 grid gap-4 sm:grid-cols-2">
+          <app-stat-card label="Approved leave days" [value]="totalApprovedLeaveDays()" icon="calendar" tone="primary" hint="Calendar days, current year" />
+          <app-stat-card label="Avg days per employee" [value]="avgLeaveDaysPerEmployee()" icon="user-circle" tone="accent" hint="Across active employees" />
+        </div>
+        <app-card>
+          <div class="p-5">
+            <p class="mb-4 text-xs text-fg-muted">Approved leave days by department — {{ currentYear }}</p>
+            <div [style.height.px]="leaveByDeptChartHeight()">
+              <canvas baseChart [data]="leaveByDeptChartData()" [options]="barHorizOptions" type="bar"></canvas>
+            </div>
+          </div>
+        </app-card>
+      }
     </div>
 
     <!-- Payroll cost ─────────────────────────────────────────────────────── -->
@@ -310,6 +362,62 @@
           </div>
         }
       </app-card>
+    </div>
+
+    <!-- Training overview ───────────────────────────────────────────────── -->
+    <div class="mt-8">
+      <h2 class="mb-4 text-sm font-semibold text-fg">Training overview</h2>
+      @if (trainings().length === 0) {
+        <app-card>
+          <app-empty-state icon="book-open" title="No training courses yet" description="Training stats will appear here once courses are created." />
+        </app-card>
+      } @else {
+        <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <app-stat-card label="Total courses" [value]="trainings().length" icon="book-open" tone="primary" />
+          <app-stat-card label="Published" [value]="publishedTrainings()" icon="check-circle" tone="success" />
+          <app-stat-card label="Total enrollments" [value]="totalEnrollments()" icon="users" tone="accent" />
+          <app-stat-card label="Completion rate" [value]="trainingCompletionRate() + '%'" icon="award" tone="warning" [hint]="totalCompletions() + ' of ' + totalEnrollments() + ' completed'" />
+        </div>
+        <div class="grid gap-4 lg:grid-cols-2">
+          <app-card>
+            <div class="p-5">
+              <p class="mb-4 text-sm font-semibold text-fg">Course status</p>
+              <div class="h-48">
+                <canvas baseChart [data]="trainingStatusChartData()" [options]="trainingDonutOptions" type="doughnut"></canvas>
+              </div>
+            </div>
+          </app-card>
+          <app-card>
+            <div class="p-5">
+              <p class="mb-3 text-sm font-semibold text-fg">Course list</p>
+              <div class="divide-y divide-border">
+                @for (t of trainings(); track t.id) {
+                  <div class="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-medium text-fg">{{ t.title }}</p>
+                      @if (t.category) {
+                        <p class="text-xs text-fg-muted">{{ t.category }}</p>
+                      }
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3 text-xs text-fg-muted">
+                      <span>{{ t.completedCount }}/{{ t.enrollmentCount }}</span>
+                      <span
+                        class="rounded-full px-2 py-0.5 text-xs font-medium"
+                        [class.bg-success-bg]="t.status === 'Published'"
+                        [class.text-success]="t.status === 'Published'"
+                        [class.bg-primary-bg]="t.status === 'Draft'"
+                        [class.text-primary]="t.status === 'Draft'"
+                        [class.bg-surface-hover]="t.status === 'Archived'"
+                        [class.text-fg-muted]="t.status === 'Archived'"
+                      >{{ t.status }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        </div>
+      }
     </div>
   }
 </div>

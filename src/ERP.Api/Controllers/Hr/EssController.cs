@@ -23,6 +23,10 @@ using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.Surveys;
 using ERP.Modules.HR.Application.Surveys.GetActiveSurveysForEmployee;
 using ERP.Modules.HR.Application.Surveys.SubmitSurveyResponse;
+using ERP.Modules.HR.Application.Training.GetMyEnrollments;
+using TrainingEnrollmentDto = ERP.Modules.HR.Application.Training.EnrollmentDto;
+using GetMyTrainingEnrollmentsQuery = ERP.Modules.HR.Application.Training.GetMyEnrollments.GetMyTrainingEnrollmentsQuery;
+using SurveyAnswerItem = ERP.Modules.HR.Application.Surveys.SubmitSurveyResponse.SurveyAnswerItem;
 using ERP.Modules.HR.Application.Employees.Documents;
 using ERP.Modules.HR.Application.Employees.GetMyProfile;
 using ERP.Modules.HR.Application.Employees.UpdateMyPersonalDetails;
@@ -81,12 +85,14 @@ public class EssController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly PayslipPdfBuilder _payslipPdfBuilder;
+    private readonly Form16PdfBuilder _form16PdfBuilder;
     private readonly ITaxCalculationService _taxCalculationService;
 
-    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, ITaxCalculationService taxCalculationService)
+    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, Form16PdfBuilder form16PdfBuilder, ITaxCalculationService taxCalculationService)
     {
         _mediator = mediator;
         _payslipPdfBuilder = payslipPdfBuilder;
+        _form16PdfBuilder = form16PdfBuilder;
         _taxCalculationService = taxCalculationService;
     }
 
@@ -469,6 +475,22 @@ public class EssController : ControllerBase
         return Ok(new TaxComputationResponse(breakup, isProjected));
     }
 
+    // Form 16 self-service — same module-crossing reasoning as tax-declaration
+    // above (TAX module required on top of HR). Returns null (404) when there are
+    // no Completed payroll items for the year — same behaviour as the admin-facing
+    // ComplianceExportsController.GetForm16, just scoped to "me" automatically
+    // instead of requiring the caller to supply an employee id.
+    [HttpGet("form16")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> GetMyForm16([FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+        var pdf = await _form16PdfBuilder.Build(me.Id, fy, cancellationToken);
+        return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Form16-FY{fy}-{fy + 1}.pdf");
+    }
+
     // Prior-employer income/TDS for a mid-year joiner — same module-crossing
     // reasoning as tax-declaration above. Multiple rows are legitimate (a joiner
     // can have had more than one prior employer in the same FY), so this is a
@@ -649,7 +671,7 @@ public class EssController : ControllerBase
     public async Task<IActionResult> RespondToSurvey(Guid id, RespondToSurveyBody body, CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
-        await _mediator.Send(new SubmitSurveyResponseCommand(id, me.Id, body.Score, body.Comment), cancellationToken);
+        await _mediator.Send(new SubmitSurveyResponseCommand(id, me.Id, body.Answers, body.Score, body.Comment), cancellationToken);
         return NoContent();
     }
 
@@ -657,6 +679,23 @@ public class EssController : ControllerBase
     [RequirePermission("Review.Acknowledge")]
     public async Task<ActionResult<IReadOnlyList<ReviewDto>>> GetMyReviews(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMyReviewsQuery(), cancellationToken));
+
+    [HttpPost("reviews/{id:guid}/self-assess")]
+    [RequirePermission("Review.Acknowledge")]
+    public async Task<IActionResult> SubmitSelfAssessment(Guid id, SelfAssessmentRequest body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new SubmitSelfAssessmentCommand(id, me.Id, body.SelfRating, body.SelfComments), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("training")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<TrainingEnrollmentDto>>> GetMyTraining(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetMyTrainingEnrollmentsQuery(me.Id), cancellationToken));
+    }
 
     [HttpPost("reviews/{id:guid}/acknowledge")]
     [RequirePermission("Review.Acknowledge")]
@@ -673,6 +712,8 @@ public record CreateGoalRequest(string Title, string? Description, DateOnly? Due
 
 public record UpdateGoalProgressRequest(int ProgressPercent);
 
+public record SelfAssessmentRequest(int SelfRating, string? SelfComments);
+
 public record AcknowledgeReviewRequest(string? EmployeeComments);
 
 public record CheckInRequest(AttendanceSource Source);
@@ -683,7 +724,11 @@ public record RequestLoanBody(decimal PrincipalAmount, decimal MonthlyEmi, strin
 
 public record EnrolInInsuranceBody(Guid PlanId);
 
-public record RespondToSurveyBody(int Score, string? Comment);
+// Supports both legacy single-question (Score) and multi-question (Answers) surveys.
+public record RespondToSurveyBody(
+    IReadOnlyList<SurveyAnswerItem>? Answers,
+    int? Score,
+    string? Comment);
 
 public record AddCertificationBody(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);
 

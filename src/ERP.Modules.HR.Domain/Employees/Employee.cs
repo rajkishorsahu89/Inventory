@@ -89,6 +89,11 @@ public class Employee : Entity
     public string? BankIfscCode { get; private set; }
     public string? BankAccountHolderName { get; private set; }
 
+    // Opaque storage key for the employee's profile photo, same pattern as
+    // EmployeeDocument.StorageKey — never exposed directly to clients; the
+    // API serves the photo through a dedicated GET /{id}/photo endpoint.
+    public string? PhotoKey { get; private set; }
+
     // Null ProbationEndDate means no probation period was set (e.g. senior hires
     // who skip it) — distinct from "on probation but no end date decided yet",
     // which isn't a state this models; set one via SetProbation when relevant.
@@ -231,6 +236,11 @@ public class Employee : Entity
     public void RequestInvite(string roleName)
     {
         Raise(new EmployeeInvitedEvent(TenantId, Id, Email, FirstName, LastName, roleName));
+    }
+
+    public void SetPhoto(string? photoKey)
+    {
+        PhotoKey = photoKey;
     }
 
     public void SetProbation(DateOnly? probationEndDate)

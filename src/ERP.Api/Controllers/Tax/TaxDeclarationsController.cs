@@ -1,4 +1,5 @@
 using ERP.Modules.Tax.Application.TaxDeclarations;
+using ERP.Modules.Tax.Application.TaxDeclarations.GetAllDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetPendingDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.RejectDeclaration;
 using ERP.Modules.Tax.Application.TaxDeclarations.VerifyDeclaration;
@@ -21,6 +22,11 @@ public class TaxDeclarationsController : ControllerBase
     {
         _mediator = mediator;
     }
+
+    [HttpGet]
+    [RequirePermission("TaxDeclaration.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeTaxDeclarationDto>>> GetAll(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllDeclarationsQuery(), cancellationToken));
 
     [HttpGet("pending")]
     [RequirePermission("TaxDeclaration.View")]

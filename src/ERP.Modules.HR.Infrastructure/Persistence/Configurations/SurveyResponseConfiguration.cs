@@ -13,5 +13,6 @@ public class SurveyResponseConfiguration : IEntityTypeConfiguration<SurveyRespon
         builder.Property(r => r.Comment).HasMaxLength(1000);
 
         builder.HasIndex(r => r.SurveyId);
+        builder.HasIndex(r => new { r.SurveyId, r.QuestionId });
     }
 }

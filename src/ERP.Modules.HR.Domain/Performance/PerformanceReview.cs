@@ -16,9 +16,12 @@ public class PerformanceReview : Entity
     public int? OverallRating { get; private set; }
     public string? ManagerComments { get; private set; }
     public string? EmployeeComments { get; private set; }
+    public int? SelfRating { get; private set; }
+    public string? SelfComments { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? SubmittedAt { get; private set; }
     public DateTimeOffset? AcknowledgedAt { get; private set; }
+    public DateTimeOffset? SelfAssessedAt { get; private set; }
 
     private PerformanceReview()
     {
@@ -57,6 +60,18 @@ public class PerformanceReview : Entity
         ManagerComments = managerComments;
         Status = ReviewStatus.Submitted;
         SubmittedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SubmitSelfAssessment(int selfRating, string? selfComments)
+    {
+        if (Status != ReviewStatus.Draft)
+            throw new DomainException("Self-assessment can only be submitted before the manager submits their review.");
+        if (selfRating is < 1 or > 5)
+            throw new DomainException("Self-rating must be between 1 and 5.");
+
+        SelfRating = selfRating;
+        SelfComments = selfComments?.Trim();
+        SelfAssessedAt = DateTimeOffset.UtcNow;
     }
 
     public void Acknowledge(string? employeeComments)

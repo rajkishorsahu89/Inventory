@@ -27,6 +27,7 @@ export class AttendanceRegularizeFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   private readonly recordId = this.route.snapshot.paramMap.get('id')!;
+  private readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/hr/attendance';;
 
   readonly breadcrumbs = [{ label: 'Attendance', routerLink: '/hr/attendance' }, { label: 'Regularize' }];
 
@@ -61,7 +62,7 @@ export class AttendanceRegularizeFormComponent implements OnInit {
         checkOutAt: this.form.checkOutTime ? new Date(`${this.form.date}T${this.form.checkOutTime}:00`).toISOString() : null,
       });
       this.toast.success('Attendance record updated.');
-      await this.router.navigate(['/hr/attendance']);
+      await this.router.navigateByUrl(this.returnUrl);
     } catch {
       this.error.set("Could not update this record — check-out can't be before check-in.");
     } finally {
@@ -70,6 +71,6 @@ export class AttendanceRegularizeFormComponent implements OnInit {
   }
 
   cancel(): void {
-    this.router.navigate(['/hr/attendance']);
+    this.router.navigateByUrl(this.returnUrl);
   }
 }

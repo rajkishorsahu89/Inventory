@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -8,19 +9,21 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
-import { Employee, EmployeeService } from '../employees/employee.service';
+import { ToastService } from '../../../core/toast/toast.service';
+import { Employee, EmployeeService, OffboardingTaskEntry } from '../employees/employee.service';
 
 @Component({
   selector: 'app-hr-offboarding',
   standalone: true,
   imports: [
-    DatePipe, RouterLink, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, RouterLink, AvatarComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './hr-offboarding.component.html',
 })
 export class HrOffboardingComponent implements OnInit {
-  private readonly employeeService = inject(EmployeeService);
+  protected readonly employeeService = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'HR' }];
 
@@ -28,14 +31,21 @@ export class HrOffboardingComponent implements OnInit {
   employees = signal<Employee[]>([]);
   search = signal('');
 
+  expandedId = signal<string | null>(null);
+  expandedTasks = signal<Record<string, OffboardingTaskEntry[]>>({});
+  loadingDetail = signal<string | null>(null);
+  togglingTaskId = signal<string | null>(null);
+
   readonly today = new Date();
 
   offboardedEmployees = computed(() => this.employees().filter((e) => e.status === 'Offboarded'));
 
-  offboardedThisYear = computed(() => {
-    const start = new Date(this.today.getFullYear(), 0, 1);
-    return this.offboardedEmployees().filter((e) => new Date(e.dateOfJoining) >= start).length;
-  });
+  pendingExitCount = computed(() =>
+    Object.values(this.expandedTasks()).reduce(
+      (sum, tasks) => sum + tasks.filter((t) => t.status !== 'Completed').length,
+      0,
+    ),
+  );
 
   filteredEmployees = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -55,6 +65,48 @@ export class HrOffboardingComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async toggleExpand(employee: Employee): Promise<void> {
+    if (this.expandedId() === employee.id) {
+      this.expandedId.set(null);
+      return;
+    }
+    this.expandedId.set(employee.id);
+    if (this.expandedTasks()[employee.id] !== undefined) return;
+
+    this.loadingDetail.set(employee.id);
+    try {
+      const tasks = await this.employeeService.getOffboardingTasks(employee.id);
+      this.expandedTasks.update((m) => ({ ...m, [employee.id]: tasks }));
+    } finally {
+      this.loadingDetail.set(null);
+    }
+  }
+
+  async toggleTask(employee: Employee, task: OffboardingTaskEntry): Promise<void> {
+    this.togglingTaskId.set(task.id);
+    try {
+      if (task.status === 'Completed') {
+        await this.employeeService.reopenOffboardingTask(employee.id, task.id);
+      } else {
+        await this.employeeService.completeOffboardingTask(employee.id, task.id);
+      }
+      const updated = await this.employeeService.getOffboardingTasks(employee.id);
+      this.expandedTasks.update((m) => ({ ...m, [employee.id]: updated }));
+    } catch {
+      this.toast.error('Could not update this task.');
+    } finally {
+      this.togglingTaskId.set(null);
+    }
+  }
+
+  tasksFor(employeeId: string): OffboardingTaskEntry[] {
+    return this.expandedTasks()[employeeId] ?? [];
+  }
+
+  completedCount(employeeId: string): number {
+    return this.tasksFor(employeeId).filter((t) => t.status === 'Completed').length;
   }
 
   tenureLabel(employee: Employee): string {

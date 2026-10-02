@@ -52,5 +52,6 @@ public class EmployeeReadService : IEmployeeReadService
                e.PersonalPhone, e.PersonalEmail, e.Address,
                e.EmergencyContactName, e.EmergencyContactRelationship, e.EmergencyContactPhone,
                e.NationalId, e.Pan, e.AadharNumber, e.PassportNumber, e.DrivingLicenseNumber, e.State,
-               e.BankAccountNumber, e.BankIfscCode, e.BankAccountHolderName);
+               e.BankAccountNumber, e.BankIfscCode, e.BankAccountHolderName,
+               e.PhotoKey != null);
 }

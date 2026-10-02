@@ -16,7 +16,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { PfProfile, PfProfileService } from './pf-profile.service';
+import { PfProfile, PfProfileService, UpdatePfProfileRequest } from './pf-profile.service';
 
 type StatusFilter = 'All' | 'Enrolled' | 'OptedOut';
 
@@ -102,6 +102,12 @@ export class PfProfilesComponent implements OnInit {
   enrolledCount = computed(() => this.profiles().filter((p) => p.pfApplicable).length);
   optedOutCount = computed(() => this.profiles().filter((p) => !p.pfApplicable).length);
 
+  // Edit modal
+  editingProfile = signal<PfProfile | null>(null);
+  editForm: UpdatePfProfileRequest = { uan: '', pensionApplicable: true, voluntaryPfPercentage: 0, effectiveFrom: today() };
+  editSaving = signal(false);
+  editError = signal('');
+
   // Add modal
   addingProfile = signal(false);
   addForm = { employeeId: '', uan: '', pensionApplicable: true, voluntaryPfPercentage: 0, effectiveFrom: today() };
@@ -147,6 +153,46 @@ export class PfProfilesComponent implements OnInit {
   employeeName(employeeId: string): string {
     const employee = this.employees().find((e) => e.id === employeeId);
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  startEdit(profile: PfProfile): void {
+    this.editForm = {
+      uan: profile.uan,
+      pensionApplicable: profile.pensionApplicable,
+      voluntaryPfPercentage: profile.voluntaryPfPercentage,
+      effectiveFrom: profile.effectiveFrom,
+    };
+    this.editError.set('');
+    this.editingProfile.set(profile);
+  }
+
+  cancelEdit(): void {
+    this.editingProfile.set(null);
+  }
+
+  async confirmEdit(): Promise<void> {
+    const profile = this.editingProfile();
+    if (!profile || !this.editForm.uan.trim()) {
+      this.editError.set('UAN is required.');
+      return;
+    }
+    this.editSaving.set(true);
+    this.editError.set('');
+    try {
+      await this.pfProfileService.update(profile.employeeId, {
+        uan: this.editForm.uan.trim(),
+        pensionApplicable: this.editForm.pensionApplicable,
+        voluntaryPfPercentage: Number(this.editForm.voluntaryPfPercentage),
+        effectiveFrom: this.editForm.effectiveFrom,
+      });
+      this.toast.success('PF profile updated.');
+      this.editingProfile.set(null);
+      await this.refresh();
+    } catch {
+      this.editError.set('Could not update this profile — try again.');
+    } finally {
+      this.editSaving.set(false);
+    }
   }
 
   startAdd(): void {

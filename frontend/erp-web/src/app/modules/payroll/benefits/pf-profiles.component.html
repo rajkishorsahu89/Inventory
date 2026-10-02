@@ -67,9 +67,19 @@
                 <app-badge [tone]="profile.pfApplicable ? 'success' : 'neutral'">{{ profile.pfApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
               </td>
               <td class="text-right">
-                @if (profile.pfApplicable) {
-                  <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
-                }
+                <div class="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="startEdit(profile)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  @if (profile.pfApplicable) {
+                    <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
+                  }
+                </div>
               </td>
             </tr>
           }
@@ -79,6 +89,48 @@
     }
   </app-card>
 </div>
+
+@if (editingProfile(); as profile) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit PF profile</h2>
+          <p class="text-xs text-fg-muted">{{ employeeName(profile.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="col-span-2">
+            <app-input label="UAN" [required]="true" [(ngModel)]="editForm.uan" name="editUan" placeholder="12-digit Universal Account Number" />
+          </div>
+          <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="editForm.voluntaryPfPercentage" name="editVoluntaryPf" />
+          <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="editForm.effectiveFrom" name="editEffectiveFrom" />
+        </div>
+        <label class="flex items-center gap-2 text-sm text-fg">
+          <input type="checkbox" [(ngModel)]="editForm.pensionApplicable" name="editPension" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+          Pension scheme applicable
+        </label>
+        @if (editError()) {
+          <p class="text-sm text-danger">{{ editError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button
+          [loading]="editSaving()"
+          [disabled]="!editForm.uan.trim() || !editForm.effectiveFrom"
+          (click)="confirmEdit()"
+        >
+          Save
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (addingProfile()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">

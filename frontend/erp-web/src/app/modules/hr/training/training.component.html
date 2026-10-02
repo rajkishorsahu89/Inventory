@@ -1,0 +1,212 @@
+<div class="max-w-4xl">
+  <app-page-header title="Training & Development" subtitle="Manage courses, enrol employees, and track completions.">
+    <app-button (click)="openAddModal()">
+      <app-icon name="plus" [size]="3.5" />
+      New training
+    </app-button>
+  </app-page-header>
+
+  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <app-stat-card label="Total" [value]="totalCount()" icon="book-open" tone="primary" />
+    <app-stat-card label="Published" [value]="publishedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Enrolled" [value]="enrolledCount()" icon="users" tone="accent" />
+    <app-stat-card label="Completed" [value]="completedCount()" icon="award" tone="success" />
+  </div>
+
+  @if (!loading() && trainings().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by title, category…" [(searchValue)]="search" [resultCount]="filteredTrainings().length">
+      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+        @for (option of statusFilterOptions; track option.value) {
+          <button type="button" (click)="setStatusFilter(option.value)"
+            [class]="statusFilter() === option.value
+              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'">
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </app-table-toolbar>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (trainings().length === 0) {
+      <app-empty-state icon="book-open" title="No trainings yet" description="Create a training program to develop your team's skills.">
+        <app-button (click)="openAddModal()">New training</app-button>
+      </app-empty-state>
+    } @else if (filteredTrainings().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (training of filteredTrainings(); track training.id) {
+          <div class="px-5 py-3.5">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex min-w-0 items-start gap-3">
+                <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="book-open" [size]="4.5" />
+                </span>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-fg">{{ training.title }}</p>
+                  @if (training.category || training.durationHours) {
+                    <p class="mt-0.5 text-xs text-fg-muted">
+                      @if (training.category) { {{ training.category }} }
+                      @if (training.category && training.durationHours) { · }
+                      @if (training.durationHours) { {{ training.durationHours }}h }
+                    </p>
+                  }
+                  <p class="mt-1 text-xs text-fg-subtle">
+                    {{ training.enrollmentCount }} enrolled · {{ training.completedCount }} completed
+                    @if (training.scheduledDate) { · Scheduled {{ training.scheduledDate | date: 'mediumDate' }} }
+                  </p>
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <app-badge [tone]="statusTone(training.status)">{{ training.status }}</app-badge>
+                @if (training.status === 'Draft') {
+                  <app-button [loading]="actingId() === training.id" (click)="publish(training)">
+                    <app-icon name="check-circle" [size]="3.5" />
+                    Publish
+                  </app-button>
+                }
+                @if (training.status === 'Published') {
+                  <app-button variant="secondary" (click)="openEnrollModal(training)">
+                    <app-icon name="user-plus" [size]="3.5" />
+                    Enrol
+                  </app-button>
+                  <app-button variant="secondary" [loading]="actingId() === training.id" (click)="archive(training)">
+                    <app-icon name="archive" [size]="3.5" />
+                    Archive
+                  </app-button>
+                }
+                @if (training.status !== 'Draft') {
+                  <app-button variant="secondary" (click)="toggleEnrollments(training)">
+                    <app-icon name="users" [size]="3.5" />
+                    {{ expandedId() === training.id ? 'Hide' : 'Roster' }}
+                  </app-button>
+                }
+              </div>
+            </div>
+
+            @if (training.description) {
+              <p class="ml-12 mt-1 text-xs text-fg-muted">{{ training.description }}</p>
+            }
+
+            @if (expandedId() === training.id) {
+              @if (enrollmentsByTraining()[training.id]; as enrollments) {
+                <div class="ml-12 mt-3 overflow-hidden rounded-xl border border-border">
+                  @if (enrollments.length === 0) {
+                    <p class="px-4 py-3 text-sm text-fg-muted">No employees enrolled yet.</p>
+                  } @else {
+                    <div class="divide-y divide-border">
+                      @for (enr of enrollments; track enr.id) {
+                        <div class="flex items-center justify-between gap-4 px-4 py-2.5">
+                          <div>
+                            <p class="text-sm font-medium text-fg">{{ enr.employeeName }}</p>
+                            <p class="text-xs text-fg-muted">
+                              Enrolled {{ enr.enrolledAt | date: 'mediumDate' }}
+                              @if (enr.completedAt) { · Completed {{ enr.completedAt | date: 'mediumDate' }} }
+                              @if (enr.score !== null) { · Score: {{ enr.score }}% }
+                            </p>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <app-badge [tone]="enr.status === 'Completed' ? 'success' : enr.status === 'Dropped' ? 'danger' : 'neutral'">
+                              {{ enr.status }}
+                            </app-badge>
+                            @if (enr.status === 'Enrolled') {
+                              <app-button variant="secondary" (click)="openCompleteModal(enr)">Mark complete</app-button>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+  @if (showAddModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
+      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="book-open" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-fg">New training</h2>
+            <p class="text-xs text-fg-muted">Created as a draft — publish it to start enrolling employees.</p>
+          </div>
+        </div>
+        <div class="grid gap-4 p-6">
+          <app-input label="Title" [required]="true" [(ngModel)]="trainingForm.title" name="title" placeholder="e.g. Leadership Fundamentals" />
+          <label class="block">
+            <span class="mb-1 block text-xs font-medium text-fg">Description (optional)</span>
+            <textarea [(ngModel)]="trainingForm.description" name="description" rows="2"
+              placeholder="What will participants learn?"
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+          </label>
+          <div class="grid grid-cols-2 gap-4">
+            <app-input label="Category (optional)" [(ngModel)]="trainingForm.category" name="category" placeholder="e.g. Compliance" />
+            <app-input label="Duration (hours)" type="number" [(ngModel)]="trainingForm.durationHours" name="durationHours" placeholder="e.g. 8" />
+          </div>
+          <app-input label="Scheduled date (optional)" type="date" [(ngModel)]="trainingForm.scheduledDate" name="scheduledDate" />
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
+          <app-button [loading]="savingTraining()" [disabled]="!trainingForm.title.trim()" (click)="saveTraining()">Save</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showEnrollModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeEnrollModal()">
+      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="user-plus" [size]="4" />
+          </span>
+          <h2 class="text-sm font-semibold text-fg">Enrol employee</h2>
+        </div>
+        <div class="p-6">
+          <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="enrollEmployeeId" name="enrollEmployee" />
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeEnrollModal()">Cancel</app-button>
+          <app-button [loading]="savingEnrollment()" [disabled]="!enrollEmployeeId()" (click)="enroll()">Enrol</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showCompleteModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeCompleteModal()">
+      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-success-bg text-success">
+            <app-icon name="award" [size]="4" />
+          </span>
+          <h2 class="text-sm font-semibold text-fg">Mark as complete</h2>
+        </div>
+        <div class="grid gap-4 p-6">
+          <app-input label="Score (0–100, optional)" type="number" [(ngModel)]="completeScore" name="score" placeholder="e.g. 85" />
+          <label class="block">
+            <span class="mb-1 block text-xs font-medium text-fg">Notes (optional)</span>
+            <textarea [(ngModel)]="completeNotes" name="notes" rows="2"
+              placeholder="Any completion notes…"
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="closeCompleteModal()">Cancel</app-button>
+          <app-button [loading]="savingComplete()" (click)="markComplete()">Save</app-button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

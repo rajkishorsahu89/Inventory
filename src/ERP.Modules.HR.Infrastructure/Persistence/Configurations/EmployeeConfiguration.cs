@@ -35,6 +35,7 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.BankAccountNumber).HasMaxLength(30);
         builder.Property(e => e.BankIfscCode).HasMaxLength(11);
         builder.Property(e => e.BankAccountHolderName).HasMaxLength(200);
+        builder.Property(e => e.PhotoKey).HasMaxLength(500);
 
         builder.HasIndex(e => new { e.TenantId, e.Email }).IsUnique();
         builder.HasIndex(e => new { e.TenantId, e.EmployeeCode }).IsUnique();

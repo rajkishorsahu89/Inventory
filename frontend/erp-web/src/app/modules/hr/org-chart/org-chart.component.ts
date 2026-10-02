@@ -82,7 +82,7 @@ function collectParentIds(nodes: OrgNode[], into: string[]): void {
   templateUrl: './org-chart.component.html',
 })
 export class OrgChartComponent implements OnInit {
-  private readonly employeeService = inject(EmployeeService);
+  protected readonly employeeService = inject(EmployeeService);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);

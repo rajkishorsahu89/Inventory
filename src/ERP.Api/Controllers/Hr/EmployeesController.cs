@@ -13,6 +13,8 @@ using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
 using ERP.Modules.HR.Application.EmployeeSkills.RemoveEmployeeSkill;
 using ERP.Modules.HR.Application.Employees.AssignEmployeeShift;
 using ERP.Modules.HR.Application.Employees.ConfirmEmployee;
+using ERP.Modules.HR.Application.Employees.GetPhoto;
+using ERP.Modules.HR.Application.Employees.SetPhoto;
 using ERP.Modules.HR.Application.Employees.CreateEmployee;
 using ERP.Modules.HR.Application.Employees.ImportEmployees;
 using ERP.Modules.HR.Application.Employees.Documents;
@@ -347,6 +349,35 @@ public class EmployeesController : ControllerBase
     public async Task<ActionResult<Guid>> RecordExitInterview(Guid id, RecordExitInterviewRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(
             new RecordExitInterviewCommand(id, body.Reason, body.Feedback, body.RehireEligible, body.Sentiment), cancellationToken));
+
+    [HttpPost("{id:guid}/photo")]
+    [RequirePermission("Employee.Update")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadPhoto(Guid id, IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+
+        var allowedTypes = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!allowedTypes.Contains(extension))
+            return BadRequest(new { error = "Only .jpg, .png, or .webp photos are allowed." });
+
+        await using var stream = file.OpenReadStream();
+        await _mediator.Send(new SetEmployeePhotoCommand(id, extension, stream), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/photo")]
+    [RequirePermission("Employee.View")]
+    public async Task<IActionResult> GetPhoto(Guid id, CancellationToken cancellationToken)
+    {
+        var stream = await _mediator.Send(new GetEmployeePhotoQuery(id), cancellationToken);
+        if (stream is null)
+            return NotFound();
+
+        return File(stream, "image/jpeg");
+    }
 
     // Own EmployeeCase.View permission, not Employee.View — see
     // EmployeeCasesController for why this stays Admin-only by default.

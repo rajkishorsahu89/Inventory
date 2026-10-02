@@ -1,6 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ChartData, ChartConfiguration } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -44,7 +46,8 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   selector: 'app-surveys',
   standalone: true,
   imports: [
-    DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    DatePipe, DecimalPipe, FormsModule, BaseChartDirective,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
     TableToolbarComponent,
   ],
@@ -93,7 +96,11 @@ export class SurveysComponent implements OnInit {
 
   showAddModal = signal(false);
   savingSurvey = signal(false);
-  surveyForm = { title: '', description: '', question: '', departmentId: '', branchId: '', scheduledCloseDate: '' };
+  surveyForm = {
+    title: '', description: '', question: '',
+    questions: [''] as string[],
+    departmentId: '', branchId: '', scheduledCloseDate: '',
+  };
 
   expandedSurveyId = signal<string | null>(null);
   resultsBySurvey = signal<Record<string, SurveyResults>>({});
@@ -134,7 +141,7 @@ export class SurveysComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.surveyForm = { title: '', description: '', question: '', departmentId: '', branchId: '', scheduledCloseDate: '' };
+    this.surveyForm = { title: '', description: '', question: '', questions: [''], departmentId: '', branchId: '', scheduledCloseDate: '' };
     this.showAddModal.set(true);
   }
 
@@ -142,15 +149,31 @@ export class SurveysComponent implements OnInit {
     this.showAddModal.set(false);
   }
 
+  addQuestion(): void {
+    this.surveyForm.questions = [...this.surveyForm.questions, ''];
+  }
+
+  removeQuestion(index: number): void {
+    this.surveyForm.questions = this.surveyForm.questions.filter((_, i) => i !== index);
+    if (this.surveyForm.questions.length === 0) this.surveyForm.questions = [''];
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
   async addSurvey(): Promise<void> {
     if (!this.surveyForm.title.trim()) return;
+
+    const questions = this.surveyForm.questions.map((q) => q.trim()).filter(Boolean);
 
     this.savingSurvey.set(true);
     try {
       await this.surveyService.create({
         title: this.surveyForm.title.trim(),
         description: this.surveyForm.description.trim() || null,
-        question: this.surveyForm.question.trim() || null,
+        question: questions.length === 0 ? this.surveyForm.question.trim() || null : null,
+        questions,
         departmentId: this.surveyForm.departmentId || null,
         branchId: this.surveyForm.branchId || null,
         scheduledCloseDate: this.surveyForm.scheduledCloseDate || null,
@@ -215,4 +238,30 @@ export class SurveysComponent implements OnInit {
   resultShare(count: number, total: number): number {
     return total === 0 ? 0 : (count / total) * 100;
   }
+
+  scoreDistributionChartData(dist: number[]): ChartData<'bar'> {
+    const colors = dist.map((_, i) =>
+      i >= 9 ? '#16a34a' : i >= 7 ? '#d97706' : '#ef4444'
+    );
+    return {
+      labels: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      datasets: [{
+        label: 'Responses',
+        data: dist,
+        backgroundColor: colors,
+        borderRadius: 3,
+        maxBarThickness: 28,
+      }],
+    };
+  }
+
+  readonly scoreDistributionChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { ticks: { precision: 0 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+    },
+  };
 }

@@ -16,6 +16,24 @@
           <h2 class="text-sm font-semibold text-fg">Basic information</h2>
         </div>
         <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+          <div class="col-span-2 flex items-center gap-5">
+            <app-avatar [name]="form.firstName + ' ' + form.lastName" [photoUrl]="photoUrl()" size="lg" />
+            <div>
+              <p class="mb-1.5 text-sm font-medium text-fg">Profile photo</p>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-hover">
+                <app-icon name="photo" [size]="3.5" />
+                @if (uploadingPhoto()) { Uploading… } @else { Upload photo }
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp"
+                  class="hidden"
+                  [disabled]="uploadingPhoto()"
+                  (change)="handlePhotoChange($event)"
+                />
+              </label>
+              <p class="mt-1 text-xs text-fg-muted">JPG, PNG or WebP · max 5 MB</p>
+            </div>
+          </div>
           <div>
             <span class="mb-1 block text-xs font-medium text-fg">Employee ID</span>
             <p class="flex items-center rounded-xl border border-transparent bg-surface-hover px-3 py-1.5 text-[13px] text-fg-muted">

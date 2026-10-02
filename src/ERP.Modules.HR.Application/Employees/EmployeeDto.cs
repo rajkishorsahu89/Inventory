@@ -40,4 +40,5 @@ public record EmployeeDto(
     string? State,
     string? BankAccountNumber,
     string? BankIfscCode,
-    string? BankAccountHolderName);
+    string? BankAccountHolderName,
+    bool HasPhoto);

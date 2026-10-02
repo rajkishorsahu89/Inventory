@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
@@ -18,6 +19,8 @@ import { Employee, EmployeeService } from '../../modules/hr/employees/employee.s
 import { LeaveAdminService } from '../../modules/hr/leave/leave-admin.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { PfProfileService } from '../../modules/payroll/benefits/pf-profile.service';
+import { Review } from '../../modules/ess/ess.service';
+import { ReviewCycleService } from '../../modules/hr/performance/review-cycle.service';
 
 // Same five tones as the stat cards / module tiles, reused as flat hex values —
 // Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
@@ -31,6 +34,14 @@ function monthLabel(month: number, year: number): string {
 interface ComingSoonModule {
   icon: IconName;
   title: string;
+}
+
+interface Celebration {
+  name: string;
+  initials: string;
+  type: 'birthday' | 'anniversary';
+  date: Date;
+  years?: number;
 }
 
 // Not built yet — shown greyed-out and non-clickable rather than left off entirely,
@@ -69,7 +80,7 @@ const GREETING_BY_HOUR = (hour: number): string => {
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [RouterLink, IconComponent, StatCardComponent, BaseChartDirective],
+  imports: [DatePipe, RouterLink, IconComponent, StatCardComponent, BaseChartDirective],
   templateUrl: './desktop.component.html',
 })
 export class DesktopComponent implements OnInit {
@@ -81,6 +92,7 @@ export class DesktopComponent implements OnInit {
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly pfProfileService = inject(PfProfileService);
   private readonly subscriptionService = inject(SubscriptionService);
+  private readonly reviewCycleService = inject(ReviewCycleService);
 
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly toneClasses = MODULE_TONE_CLASSES;
@@ -99,6 +111,8 @@ export class DesktopComponent implements OnInit {
   subscription = signal<Subscription | null>(null);
   bannerDismissed = signal(false);
   announcements = signal<Announcement[]>([]);
+  showAnnouncementPanel = signal(false);
+  reviews = signal<Review[]>([]);
 
   // Raw lists, kept alongside the derived counts above — the counts feed the stat
   // cards, these feed the two charts below, which need the full breakdown rather
@@ -113,6 +127,64 @@ export class DesktopComponent implements OnInit {
   });
 
   readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection, FRAMEWORK_TILE]);
+
+  readonly newJoinersThisMonth = computed(() => {
+    const now = new Date();
+    return this.employees().filter(e => {
+      const d = new Date(e.dateOfJoining);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    });
+  });
+
+  readonly upcomingCelebrations = computed((): Celebration[] => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() + 7);
+    const events: Celebration[] = [];
+    for (const e of this.employees()) {
+      const fullName = `${e.firstName} ${e.lastName}`;
+      const initials = `${e.firstName[0] ?? ''}${e.lastName[0] ?? ''}`.toUpperCase();
+      if (e.dateOfBirth) {
+        const dob = new Date(e.dateOfBirth);
+        const thisYearBday = new Date(today.getFullYear(), dob.getMonth(), dob.getDate());
+        if (thisYearBday >= today && thisYearBday <= cutoff) {
+          events.push({ name: fullName, initials, type: 'birthday', date: thisYearBday });
+        }
+      }
+      const doj = new Date(e.dateOfJoining);
+      const years = today.getFullYear() - doj.getFullYear();
+      if (years > 0) {
+        const anniversary = new Date(today.getFullYear(), doj.getMonth(), doj.getDate());
+        if (anniversary >= today && anniversary <= cutoff) {
+          events.push({ name: fullName, initials, type: 'anniversary', date: anniversary, years });
+        }
+      }
+    }
+    return events.sort((a, b) => a.date.getTime() - b.date.getTime());
+  });
+
+  readonly openReviewCycle = computed(() => {
+    const allReviews = this.reviews();
+    if (allReviews.length === 0) return null;
+    const cycleMap = new Map<string, Review[]>();
+    for (const r of allReviews) {
+      const key = `${r.periodStart}__${r.periodEnd}`;
+      const list = cycleMap.get(key) ?? [];
+      list.push(r);
+      cycleMap.set(key, list);
+    }
+    const openCycles = [...cycleMap.values()]
+      .filter(list => list.some(r => r.status === 'Draft'))
+      .sort((a, b) => new Date(b[0].periodEnd).getTime() - new Date(a[0].periodEnd).getTime());
+    if (openCycles.length === 0) return null;
+    const latest = openCycles[0];
+    return {
+      periodEnd: latest[0].periodEnd,
+      pendingCount: latest.filter(r => r.status === 'Draft').length,
+      totalCount: latest.length,
+    };
+  });
 
   readonly hasPayrollHistory = computed(() => this.payrollRuns().length > 0);
   readonly hasDepartmentData = computed(() => this.employees().length > 0);
@@ -208,7 +280,7 @@ export class DesktopComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements] = await Promise.allSettled([
+    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements, reviews] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.leaveAdminService.getPending(),
       this.payrollRunService.getAll(),
@@ -216,6 +288,7 @@ export class DesktopComponent implements OnInit {
       this.subscriptionService.getSubscription(),
       this.entitledModules.ensureLoaded(),
       this.announcementService.getActive(),
+      this.reviewCycleService.getAll(),
     ]);
 
     if (employees.status === 'fulfilled') {
@@ -233,6 +306,7 @@ export class DesktopComponent implements OnInit {
     }
     if (subscription.status === 'fulfilled') this.subscription.set(subscription.value);
     if (announcements.status === 'fulfilled') this.announcements.set(announcements.value);
+    if (reviews.status === 'fulfilled') this.reviews.set(reviews.value);
   }
 
   dismissBanner(): void {
@@ -241,5 +315,16 @@ export class DesktopComponent implements OnInit {
 
   tileClasses(module: ModuleDef): string {
     return `flex size-9 shrink-0 items-center justify-center rounded-xl ${this.tintClasses[module.tone]}`;
+  }
+
+  tileLargeClasses(module: ModuleDef): string {
+    return `flex size-12 shrink-0 items-center justify-center rounded-2xl ${this.tintClasses[module.tone]}`;
+  }
+
+  joinerColor(name: string): string {
+    const palette = ['bg-primary', 'bg-accent', 'bg-success', 'bg-warning', 'bg-danger'];
+    let h = 0;
+    for (const ch of name) h = ch.charCodeAt(0) + ((h << 5) - h);
+    return palette[Math.abs(h) % palette.length];
   }
 }

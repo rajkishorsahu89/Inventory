@@ -63,9 +63,19 @@
                 <app-badge [tone]="profile.esiApplicable ? 'success' : 'neutral'">{{ profile.esiApplicable ? 'Enrolled' : 'Opted out' }}</app-badge>
               </td>
               <td class="text-right">
-                @if (profile.esiApplicable) {
-                  <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
-                }
+                <div class="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    (click)="startEdit(profile)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  @if (profile.esiApplicable) {
+                    <app-button variant="secondary" [loading]="optingOutId() === profile.id" (click)="optOut(profile)">Opt out</app-button>
+                  }
+                </div>
               </td>
             </tr>
           }
@@ -75,6 +85,39 @@
     }
   </app-card>
 </div>
+
+@if (editingProfile(); as profile) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Edit ESI profile</h2>
+          <p class="text-xs text-fg-muted">{{ employeeName(profile.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-input label="ESI number" [required]="true" [(ngModel)]="editForm.esiNumber" name="editEsiNumber" placeholder="Insured Person (IP) number" />
+        <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="editForm.effectiveFrom" name="editEffectiveFrom" />
+        @if (editError()) {
+          <p class="text-sm text-danger">{{ editError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelEdit()">Cancel</app-button>
+        <app-button
+          [loading]="editSaving()"
+          [disabled]="!editForm.esiNumber.trim() || !editForm.effectiveFrom"
+          (click)="confirmEdit()"
+        >
+          Save
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (addingProfile()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">

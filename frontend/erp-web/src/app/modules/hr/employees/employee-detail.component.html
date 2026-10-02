@@ -23,8 +23,8 @@
           <div class="h-16 bg-gradient-to-br from-primary/30 via-primary/10 to-transparent"></div>
           <div class="px-5 pb-5">
             <div class="-mt-7 mb-3 flex items-end justify-between gap-3">
-              <span class="flex size-16 shrink-0 items-center justify-center rounded-full border-4 border-surface bg-primary-bg text-xl font-bold text-primary shadow-sm">
-                {{ initials(employee) }}
+              <span class="rounded-full border-4 border-surface shadow-sm">
+                <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="lg" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
               </span>
               <div class="flex flex-wrap justify-end gap-1.5 pb-1">
                 <app-badge tone="neutral">{{ employee.employeeCode }}</app-badge>

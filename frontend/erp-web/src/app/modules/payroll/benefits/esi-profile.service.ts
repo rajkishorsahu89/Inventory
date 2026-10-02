@@ -18,6 +18,11 @@ export interface EnrolInEsiRequest {
   effectiveFrom: string;
 }
 
+export interface UpdateEsiProfileRequest {
+  esiNumber: string;
+  effectiveFrom: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EsiProfileService {
   private readonly http = inject(HttpClient);
@@ -37,6 +42,10 @@ export class EsiProfileService {
 
   enrol(request: EnrolInEsiRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  update(employeeId: string, request: UpdateEsiProfileRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${employeeId}`, request));
   }
 
   optOut(employeeId: string): Promise<void> {

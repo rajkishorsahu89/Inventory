@@ -118,7 +118,7 @@
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
 
-            @if (draftRuns().length === 0 && pendingLoans().length === 0 && pendingReimbursements().length === 0 && pendingRevisions().length === 0) {
+            @if (draftRuns().length === 0 && pendingLoans().length === 0 && pendingReimbursements().length === 0 && pendingRevisions().length === 0 && pendingTaxDeclarationsCount() === 0) {
               <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
             } @else {
               <div class="space-y-2">
@@ -178,6 +178,21 @@
                       <div>
                         <p class="text-sm font-medium text-fg">{{ pendingRevisions().length }} salary revision{{ pendingRevisions().length === 1 ? '' : 's' }} pending</p>
                         <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                      </div>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </a>
+                }
+
+                @if (pendingTaxDeclarationsCount() > 0) {
+                  <a routerLink="/payroll/tax-declarations" class="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5 transition-colors duration-150 hover:bg-surface-hover">
+                    <div class="flex items-center gap-3">
+                      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                        <app-icon name="file-text" [size]="4" />
+                      </span>
+                      <div>
+                        <p class="text-sm font-medium text-fg">{{ pendingTaxDeclarationsCount() }} tax declaration{{ pendingTaxDeclarationsCount() === 1 ? '' : 's' }} pending verification</p>
+                        <p class="text-xs text-fg-muted">Employee declarations awaiting review</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />

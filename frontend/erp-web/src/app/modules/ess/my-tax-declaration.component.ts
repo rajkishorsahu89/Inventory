@@ -109,6 +109,13 @@ export class MyTaxDeclarationComponent implements OnInit {
   amendingEntryId = signal<string | null>(null);
   entryForm = emptyEntryForm();
 
+  downloadingForm16 = signal(false);
+  form16FinancialYearStartYear = this.financialYearStartYear;
+  readonly form16FinancialYearOptions = [this.financialYearStartYear - 1, this.financialYearStartYear].map((year) => ({
+    value: year,
+    label: financialYearDisplay(year),
+  }));
+
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
@@ -296,6 +303,18 @@ export class MyTaxDeclarationComponent implements OnInit {
       this.entryFormError.set(this.extractErrorMessage(err) ?? 'Could not save this entry.');
     } finally {
       this.submittingEntry.set(false);
+    }
+  }
+
+  async downloadForm16(): Promise<void> {
+    this.downloadingForm16.set(true);
+    try {
+      const fileName = `Form16-FY${this.form16FinancialYearStartYear}-${this.form16FinancialYearStartYear + 1}.pdf`;
+      await this.ess.downloadMyForm16(this.form16FinancialYearStartYear, fileName);
+    } catch {
+      // silently ignore — button re-enables for retry
+    } finally {
+      this.downloadingForm16.set(false);
     }
   }
 }

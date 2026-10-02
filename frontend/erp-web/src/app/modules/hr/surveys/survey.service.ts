@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 
+export interface SurveyQuestion {
+  id: string;
+  text: string;
+  order: number;
+}
+
 export interface Survey {
   id: string;
   title: string;
@@ -17,6 +23,19 @@ export interface Survey {
   branchId: string | null;
   branchName: string | null;
   scheduledCloseDate: string | null;
+  questions: SurveyQuestion[];
+}
+
+export interface SurveyQuestionResult {
+  questionId: string;
+  text: string;
+  responseCount: number;
+  averageScore: number;
+  promoterCount: number;
+  passiveCount: number;
+  detractorCount: number;
+  npsScore: number;
+  scoreDistribution: number[];
 }
 
 export interface SurveyResults {
@@ -29,12 +48,20 @@ export interface SurveyResults {
   detractorCount: number;
   npsScore: number;
   comments: string[];
+  questionResults: SurveyQuestionResult[];
+  scoreDistribution: number[];
+}
+
+export interface SurveyAnswerItem {
+  questionId: string;
+  score: number;
 }
 
 export interface CreateSurveyRequest {
   title: string;
   description: string | null;
   question: string | null;
+  questions: string[];
   departmentId: string | null;
   branchId: string | null;
   scheduledCloseDate: string | null;

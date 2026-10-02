@@ -36,7 +36,7 @@ function todayIso(): string {
   templateUrl: './hr-dashboard.component.html',
 })
 export class HrDashboardComponent implements OnInit {
-  private readonly employeeService = inject(EmployeeService);
+  protected readonly employeeService = inject(EmployeeService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly caseService = inject(EmployeeCaseService);
@@ -70,6 +70,9 @@ export class HrDashboardComponent implements OnInit {
       .sort((a, b) => (a.dateOfJoining < b.dateOfJoining ? 1 : -1))
       .slice(0, 5),
   );
+
+  upcomingBirthdays = computed(() => this.upcomingEvents(this.employees(), 'dateOfBirth'));
+  upcomingAnniversaries = computed(() => this.upcomingEvents(this.employees(), 'dateOfJoining'));
 
   readonly hasWorkforceData = computed(() => this.employees().length > 0);
   readonly hasPipelineData = computed(() => this.openPostings().some((p) => p.applicationCount > 0));
@@ -158,6 +161,25 @@ export class HrDashboardComponent implements OnInit {
       }],
     };
   });
+
+  private upcomingEvents(employees: Employee[], field: 'dateOfBirth' | 'dateOfJoining', days = 14): { employee: Employee; date: Date; yearsCount: number }[] {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const end = new Date(today);
+    end.setDate(end.getDate() + days);
+
+    return employees
+      .filter((e) => e.status === 'Active' && e[field])
+      .map((e) => {
+        const raw = new Date(e[field] as string);
+        const thisYearDate = new Date(today.getFullYear(), raw.getMonth(), raw.getDate());
+        const upcoming = thisYearDate >= today ? thisYearDate : new Date(today.getFullYear() + 1, raw.getMonth(), raw.getDate());
+        const yearsCount = upcoming.getFullYear() - raw.getFullYear();
+        return { employee: e, date: upcoming, yearsCount };
+      })
+      .filter(({ date }) => date >= today && date < end)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }
 
   readonly barChartOptions: ChartConfiguration<'bar'>['options'] = {
     responsive: true,

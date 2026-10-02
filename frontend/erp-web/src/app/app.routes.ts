@@ -141,6 +141,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
       },
       {
+        path: 'hr/training',
+        loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent),
+      },
+      {
+        path: 'hr/approvals',
+        loadComponent: () => import('./modules/hr/approvals/approvals.component').then((m) => m.ApprovalsComponent),
+      },
+      {
         path: 'organisation/email',
         loadComponent: () => import('./modules/organisation/email/email-shell.component').then((m) => m.EmailShellComponent),
         children: [
@@ -252,6 +260,11 @@ export const routes: Routes = [
       },
       {
         path: 'payroll/salary-structures/new',
+        loadComponent: () =>
+          import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
+      },
+      {
+        path: 'payroll/salary-structures/:employeeId/edit',
         loadComponent: () =>
           import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
       },
@@ -370,6 +383,10 @@ export const routes: Routes = [
       {
         path: 'my-cases',
         loadComponent: () => import('./modules/ess/my-cases.component').then((m) => m.MyCasesComponent),
+      },
+      {
+        path: 'my-training',
+        loadComponent: () => import('./modules/ess/my-training.component').then((m) => m.MyTrainingComponent),
       },
       {
         path: 'account/security',

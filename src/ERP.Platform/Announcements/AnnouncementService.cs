@@ -1,3 +1,4 @@
+using ERP.Platform.Notifications;
 using ERP.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,10 +7,12 @@ namespace ERP.Platform.Announcements;
 public class AnnouncementService : IAnnouncementService
 {
     private readonly PlatformDbContext _db;
+    private readonly INotificationService _notificationService;
 
-    public AnnouncementService(PlatformDbContext db)
+    public AnnouncementService(PlatformDbContext db, INotificationService notificationService)
     {
         _db = db;
+        _notificationService = notificationService;
     }
 
     public async Task<Guid> Publish(
@@ -18,6 +21,19 @@ public class AnnouncementService : IAnnouncementService
         var announcement = Announcement.Publish(tenantId, title, body, publishedByUserId, expiresOn);
         _db.Announcements.Add(announcement);
         await _db.SaveChangesAsync(cancellationToken);
+
+        var recipientIds = await _db.Users
+            .Where(u => u.OrganisationId == tenantId && u.IsActive && u.Id != publishedByUserId)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var userId in recipientIds)
+        {
+            await _notificationService.Create(
+                tenantId, userId, title, body, "/desktop",
+                NotificationCategory.Announcement, cancellationToken);
+        }
+
         return announcement.Id;
     }
 

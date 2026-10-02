@@ -11,8 +11,9 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../../modules/hr/attendance/attendance-admin.service';
+import { Training, TrainingService } from '../../modules/hr/training/training.service';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
-import { LeaveAdminService } from '../../modules/hr/leave/leave-admin.service';
+import { LeaveAdminService, LeaveRequestAdmin } from '../../modules/hr/leave/leave-admin.service';
 import { ApplicationSourceSummary, JobPosting, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
 import { OpportunityService, PipelineStageSummary } from '../../modules/crm/opportunities/opportunity.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
@@ -67,6 +68,24 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const PIPELINE_STAGE_ORDER = ['Qualification', 'Proposal', 'Negotiation'];
 
+const TENURE_BRACKETS = ['< 6 mo', '6–12 mo', '1–2 yr', '2–5 yr', '5+ yr'];
+
+function leaveDays(startDate: string, endDate: string): number {
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1);
+}
+
+function tenureBracket(joinDate: string, now: Date): string {
+  const joined = new Date(joinDate);
+  const months = (now.getFullYear() - joined.getFullYear()) * 12 + now.getMonth() - joined.getMonth();
+  if (months < 6) return '< 6 mo';
+  if (months < 12) return '6–12 mo';
+  if (months < 24) return '1–2 yr';
+  if (months < 60) return '2–5 yr';
+  return '5+ yr';
+}
+
 @Component({
   selector: 'app-reports',
   standalone: true,
@@ -85,6 +104,7 @@ export class ReportsComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
+  private readonly trainingService = inject(TrainingService);
   private readonly toast = inject(ToastService);
 
   readonly currentYear = new Date().getFullYear();
@@ -92,6 +112,7 @@ export class ReportsComponent implements OnInit {
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
+  trainings = signal<Training[]>([]);
   payrollRuns = signal<PayrollRunSummary[]>([]);
   attendanceSummary = signal<AttendanceSummary | null>(null);
   sourceSummary = signal<ApplicationSourceSummary[]>([]);
@@ -113,6 +134,89 @@ export class ReportsComponent implements OnInit {
   totalEmployees = computed(() => this.employees().length);
   activeEmployees = computed(() => this.employees().filter((e) => e.status === 'Active').length);
   offboardedEmployees = computed(() => this.employees().filter((e) => e.status === 'Offboarded').length);
+
+  attritionRate = computed(() => {
+    const total = this.activeEmployees() + this.offboardedEmployees();
+    return total === 0 ? 0 : Math.round((this.offboardedEmployees() / total) * 100);
+  });
+
+  avgTenureLabel = computed(() => {
+    const active = this.employees().filter((e) => e.status === 'Active');
+    if (!active.length) return '—';
+    const now = new Date();
+    const totalMonths = active.reduce((sum, e) => {
+      const joined = new Date(e.dateOfJoining);
+      return sum + (now.getFullYear() - joined.getFullYear()) * 12 + (now.getMonth() - joined.getMonth());
+    }, 0);
+    const avgMonths = totalMonths / active.length;
+    if (avgMonths < 12) return `${Math.round(avgMonths)} mo`;
+    return `${(avgMonths / 12).toFixed(1)} yr`;
+  });
+
+  readonly tenureChartData = computed<ChartData<'doughnut'>>(() => {
+    const now = new Date();
+    const counts = new Map(TENURE_BRACKETS.map((b) => [b, 0]));
+    for (const e of this.employees().filter((e) => e.status === 'Active')) {
+      const bracket = tenureBracket(e.dateOfJoining, now);
+      counts.set(bracket, (counts.get(bracket) ?? 0) + 1);
+    }
+    return {
+      labels: TENURE_BRACKETS,
+      datasets: [{
+        data: TENURE_BRACKETS.map((b) => counts.get(b) ?? 0),
+        backgroundColor: CHART_PALETTE,
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly tenureChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  };
+
+  // Leave analytics
+  allLeave = signal<LeaveRequestAdmin[]>([]);
+
+  approvedLeaveThisYear = computed(() => {
+    const year = String(this.currentYear);
+    return this.allLeave().filter((l) => l.status === 'Approved' && l.startDate.startsWith(year));
+  });
+
+  totalApprovedLeaveDays = computed(() =>
+    this.approvedLeaveThisYear().reduce((sum, l) => sum + leaveDays(l.startDate, l.endDate), 0)
+  );
+
+  avgLeaveDaysPerEmployee = computed(() => {
+    const active = this.activeEmployees();
+    return active > 0 ? (this.totalApprovedLeaveDays() / active).toFixed(1) : '0';
+  });
+
+  readonly leaveByDeptChartData = computed<ChartData<'bar'>>(() => {
+    const deptDays = new Map<string, number>();
+    for (const leave of this.approvedLeaveThisYear()) {
+      const emp = this.employees().find((e) => e.id === leave.employeeId);
+      const dept = emp?.departmentName ?? 'Unassigned';
+      deptDays.set(dept, (deptDays.get(dept) ?? 0) + leaveDays(leave.startDate, leave.endDate));
+    }
+    const sorted = [...deptDays.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      labels: sorted.map(([dept]) => dept),
+      datasets: [{
+        label: 'Days taken',
+        data: sorted.map(([, n]) => n),
+        backgroundColor: CHART_PALETTE[4],
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  hasLeaveAnalyticsData = computed(() => this.approvedLeaveThisYear().length > 0);
+  leaveByDeptChartHeight = computed(() => Math.max(120, (this.leaveByDeptChartData().labels?.length ?? 0) * 36));
 
   pendingLeaveCount = signal(0);
   jobPostings = signal<JobPosting[]>([]);
@@ -257,6 +361,67 @@ export class ReportsComponent implements OnInit {
   hasDeptData = computed(() => this.employees().some((e) => e.status === 'Active'));
   deptChartHeight = computed(() => Math.max(160, (this.deptHeadcountChartData().labels?.length ?? 0) * 36));
 
+  // Headcount trend — active employees who joined on or before each month
+  readonly headcountTrendData = computed<ChartData<'line'>>(() => {
+    const months = this.lastNMonths(12);
+    const active = this.employees().filter((e) => e.status === 'Active');
+    const data = months.map((m) => active.filter((e) => e.dateOfJoining.slice(0, 7) <= m.key).length);
+    return {
+      labels: months.map((m) => m.label),
+      datasets: [{
+        label: 'Active headcount',
+        data,
+        borderColor: CHART_PALETTE[0],
+        backgroundColor: CHART_PALETTE[0] + '20',
+        borderWidth: 2,
+        pointRadius: 3,
+        fill: true,
+        tension: 0.3,
+      }],
+    };
+  });
+
+  readonly headcountTrendOptions: ChartConfiguration<'line'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { ticks: { precision: 0 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+    },
+  };
+
+  // Training stats
+  publishedTrainings = computed(() => this.trainings().filter((t) => t.status === 'Published').length);
+  totalEnrollments = computed(() => this.trainings().reduce((s, t) => s + t.enrollmentCount, 0));
+  totalCompletions = computed(() => this.trainings().reduce((s, t) => s + t.completedCount, 0));
+  trainingCompletionRate = computed(() => {
+    const enrolled = this.totalEnrollments();
+    return enrolled === 0 ? 0 : Math.round((this.totalCompletions() / enrolled) * 100);
+  });
+
+  readonly trainingStatusChartData = computed<ChartData<'doughnut'>>(() => {
+    const draft = this.trainings().filter((t) => t.status === 'Draft').length;
+    const published = this.trainings().filter((t) => t.status === 'Published').length;
+    const archived = this.trainings().filter((t) => t.status === 'Archived').length;
+    return {
+      labels: ['Published', 'Draft', 'Archived'],
+      datasets: [{
+        data: [published, draft, archived],
+        backgroundColor: [CHART_PALETTE[1], CHART_PALETTE[0], '#94a3b8'],
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly trainingDonutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  };
+
   // Chart type toggles
   workforceReportChartType = signal<'doughnut' | 'pie'>('doughnut');
   sourceChartType = signal<'doughnut' | 'pie'>('doughnut');
@@ -359,7 +524,7 @@ export class ReportsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const now = new Date();
-    const [employees, payrollRuns, attendanceSummary, sourceSummary, pipelineByStage, pendingLeave, jobPostings] = await Promise.allSettled([
+    const [employees, payrollRuns, attendanceSummary, sourceSummary, pipelineByStage, pendingLeave, jobPostings, allLeave, trainings] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.payrollRunService.getAll(),
       this.reportsService.getAttendanceSummary(now.getFullYear(), now.getMonth() + 1),
@@ -367,6 +532,8 @@ export class ReportsComponent implements OnInit {
       this.opportunityService.getPipelineByStage(),
       this.leaveAdminService.getPending(),
       this.recruitmentService.getJobPostings(),
+      this.leaveAdminService.getAll(),
+      this.trainingService.getAll(),
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
@@ -376,6 +543,8 @@ export class ReportsComponent implements OnInit {
     if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
     if (pendingLeave.status === 'fulfilled') this.pendingLeaveCount.set(pendingLeave.value.length);
     if (jobPostings.status === 'fulfilled') this.jobPostings.set(jobPostings.value);
+    if (allLeave.status === 'fulfilled') this.allLeave.set(allLeave.value);
+    if (trainings.status === 'fulfilled') this.trainings.set(trainings.value);
     this.loading.set(false);
 
     this.loadApplicationsByStage();

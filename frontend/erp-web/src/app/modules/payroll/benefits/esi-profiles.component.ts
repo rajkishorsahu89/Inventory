@@ -16,7 +16,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { EsiProfile, EsiProfileService } from './esi-profile.service';
+import { EsiProfile, EsiProfileService, UpdateEsiProfileRequest } from './esi-profile.service';
 
 type StatusFilter = 'All' | 'Enrolled' | 'OptedOut';
 
@@ -102,6 +102,12 @@ export class EsiProfilesComponent implements OnInit {
   enrolledCount = computed(() => this.profiles().filter((p) => p.esiApplicable).length);
   optedOutCount = computed(() => this.profiles().filter((p) => !p.esiApplicable).length);
 
+  // Edit modal
+  editingProfile = signal<EsiProfile | null>(null);
+  editForm: UpdateEsiProfileRequest = { esiNumber: '', effectiveFrom: today() };
+  editSaving = signal(false);
+  editError = signal('');
+
   // Add modal
   addingProfile = signal(false);
   addForm = { employeeId: '', esiNumber: '', effectiveFrom: today() };
@@ -147,6 +153,39 @@ export class EsiProfilesComponent implements OnInit {
   employeeName(employeeId: string): string {
     const employee = this.employees().find((e) => e.id === employeeId);
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
+  }
+
+  startEdit(profile: EsiProfile): void {
+    this.editForm = { esiNumber: profile.esiNumber, effectiveFrom: profile.effectiveFrom };
+    this.editError.set('');
+    this.editingProfile.set(profile);
+  }
+
+  cancelEdit(): void {
+    this.editingProfile.set(null);
+  }
+
+  async confirmEdit(): Promise<void> {
+    const profile = this.editingProfile();
+    if (!profile || !this.editForm.esiNumber.trim()) {
+      this.editError.set('ESI number is required.');
+      return;
+    }
+    this.editSaving.set(true);
+    this.editError.set('');
+    try {
+      await this.esiProfileService.update(profile.employeeId, {
+        esiNumber: this.editForm.esiNumber.trim(),
+        effectiveFrom: this.editForm.effectiveFrom,
+      });
+      this.toast.success('ESI profile updated.');
+      this.editingProfile.set(null);
+      await this.refresh();
+    } catch {
+      this.editError.set('Could not update this profile — try again.');
+    } finally {
+      this.editSaving.set(false);
+    }
   }
 
   startAdd(): void {

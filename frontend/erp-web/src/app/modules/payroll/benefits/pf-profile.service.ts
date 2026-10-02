@@ -22,6 +22,13 @@ export interface EnrolInPfRequest {
   effectiveFrom: string;
 }
 
+export interface UpdatePfProfileRequest {
+  uan: string;
+  pensionApplicable: boolean;
+  voluntaryPfPercentage: number;
+  effectiveFrom: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PfProfileService {
   private readonly http = inject(HttpClient);
@@ -41,6 +48,10 @@ export class PfProfileService {
 
   enrol(request: EnrolInPfRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  update(employeeId: string, request: UpdatePfProfileRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${employeeId}`, request));
   }
 
   optOut(employeeId: string): Promise<void> {

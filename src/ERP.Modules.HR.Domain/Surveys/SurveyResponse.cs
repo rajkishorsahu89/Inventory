@@ -9,6 +9,9 @@ namespace ERP.Modules.HR.Domain.Surveys;
 public class SurveyResponse : Entity
 {
     public Guid SurveyId { get; private set; }
+    // Null for legacy single-question surveys; set to the SurveyQuestion.Id for
+    // multi-question surveys so results can be aggregated per question.
+    public Guid? QuestionId { get; private set; }
     public int Score { get; private set; }
     public string? Comment { get; private set; }
     public DateTimeOffset SubmittedAt { get; private set; }
@@ -18,7 +21,7 @@ public class SurveyResponse : Entity
         // EF Core
     }
 
-    public static SurveyResponse Submit(Guid tenantId, Guid surveyId, int score, string? comment)
+    public static SurveyResponse Submit(Guid tenantId, Guid surveyId, int score, string? comment, Guid? questionId = null)
     {
         if (score < 0 || score > 10)
             throw new DomainException("Score must be between 0 and 10.");
@@ -28,6 +31,7 @@ public class SurveyResponse : Entity
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             SurveyId = surveyId,
+            QuestionId = questionId,
             Score = score,
             Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
             SubmittedAt = DateTimeOffset.UtcNow

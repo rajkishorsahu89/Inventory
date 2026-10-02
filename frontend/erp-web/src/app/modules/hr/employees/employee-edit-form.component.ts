@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -18,7 +19,7 @@ import { Employee, EmployeeService } from './employee.service';
 @Component({
   selector: 'app-employee-edit-form',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, RouterLink, AvatarComponent, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   templateUrl: './employee-edit-form.component.html',
 })
 export class EmployeeEditFormComponent implements OnInit {
@@ -42,7 +43,13 @@ export class EmployeeEditFormComponent implements OnInit {
   shifts = signal<Shift[]>([]);
   loading = signal(true);
   saving = signal(false);
+  uploadingPhoto = signal(false);
   error = signal('');
+  hasPhoto = signal(false);
+  photoUrl = computed(() =>
+    this.hasPhoto() ? this.employeeService.photoUrl(this.employeeId) + '?t=' + this.photoVersion() : null,
+  );
+  private readonly photoVersion = signal(Date.now());
   // Server-generated and immutable (CreateEmployeeCommandHandler) — shown for
   // reference only, never part of the editable `form` below.
   employeeCode = signal('');
@@ -128,6 +135,7 @@ export class EmployeeEditFormComponent implements OnInit {
     this.branches.set(branches);
     this.shifts.set(shifts);
     this.employeeCode.set(employee.employeeCode);
+    this.hasPhoto.set(employee.hasPhoto);
     this.form = {
       firstName: employee.firstName,
       lastName: employee.lastName,
@@ -203,6 +211,22 @@ export class EmployeeEditFormComponent implements OnInit {
       this.error.set('Could not save these changes — check the details and try again.');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  async handlePhotoChange(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.uploadingPhoto.set(true);
+    try {
+      await this.employeeService.uploadPhoto(this.employeeId, file);
+      this.hasPhoto.set(true);
+      this.photoVersion.set(Date.now());
+      this.toast.success('Photo updated.');
+    } catch {
+      this.toast.error('Could not upload photo — try a smaller image.');
+    } finally {
+      this.uploadingPhoto.set(false);
     }
   }
 

@@ -163,7 +163,9 @@ export class MyWorkspaceComponent implements OnInit {
 
   reviews = signal<Review[]>([]);
   acknowledgingReviewId = signal<string | null>(null);
+  submittingSelfAssessmentId = signal<string | null>(null);
   employeeCommentsDraft: Record<string, string> = {};
+  selfAssessmentDraft: Record<string, { rating: number | null; comments: string }> = {};
   selectedReview = signal<Review | null>(null);
 
   assets = signal<Asset[]>([]);
@@ -179,7 +181,8 @@ export class MyWorkspaceComponent implements OnInit {
   surveysAvailable = signal(true);
   respondingSurveyId = signal<string | null>(null);
   submittingSurveyId = signal<string | null>(null);
-  surveyResponseForm: Record<string, { score: number | null; comment: string }> = {};
+  // For multi-question surveys: answers keyed by questionId; for legacy: { score, comment }
+  surveyResponseForm: Record<string, { answers: Record<string, number | null>; score: number | null; comment: string }> = {};
   readonly defaultSurveyQuestion = 'How likely are you to recommend this workplace to a friend? (0 = not likely, 10 = extremely likely)';
 
   todayRecord = computed(() => this.attendance().find((a) => a.date === todayIso()) ?? null);
@@ -486,20 +489,36 @@ export class MyWorkspaceComponent implements OnInit {
 
   startSurveyResponse(survey: Survey): void {
     this.respondingSurveyId.set(survey.id);
-    this.surveyResponseForm[survey.id] = { score: null, comment: '' };
+    const answers: Record<string, number | null> = {};
+    for (const q of survey.questions) answers[q.id] = null;
+    this.surveyResponseForm[survey.id] = { answers, score: null, comment: '' };
   }
 
   cancelSurveyResponse(): void {
     this.respondingSurveyId.set(null);
   }
 
+  surveyResponseReady(survey: Survey): boolean {
+    const form = this.surveyResponseForm[survey.id];
+    if (!form) return false;
+    if (survey.questions.length > 0) {
+      return survey.questions.every((q) => form.answers[q.id] !== null && form.answers[q.id] !== undefined);
+    }
+    return form.score !== null;
+  }
+
   async submitSurveyResponse(survey: Survey): Promise<void> {
     const form = this.surveyResponseForm[survey.id];
-    if (!form || form.score === null) return;
+    if (!form || !this.surveyResponseReady(survey)) return;
 
     this.submittingSurveyId.set(survey.id);
     try {
-      await this.ess.respondToSurvey(survey.id, form.score, form.comment.trim() || null);
+      if (survey.questions.length > 0) {
+        const answers = survey.questions.map((q) => ({ questionId: q.id, score: form.answers[q.id] as number }));
+        await this.ess.respondToSurvey(survey.id, answers, form.comment.trim() || null);
+      } else {
+        await this.ess.respondToSurveyLegacy(survey.id, form.score!, form.comment.trim() || null);
+      }
       this.surveys.update((list) => list.filter((s) => s.id !== survey.id));
       this.respondingSurveyId.set(null);
       this.toast.success('Thanks — your response has been recorded anonymously.');
@@ -689,6 +708,22 @@ export class MyWorkspaceComponent implements OnInit {
 
   closeReviewModal(): void {
     this.selectedReview.set(null);
+  }
+
+  async submitSelfAssessment(review: Review): Promise<void> {
+    const draft = this.selfAssessmentDraft[review.id];
+    if (!draft?.rating) return;
+
+    this.submittingSelfAssessmentId.set(review.id);
+    try {
+      await this.ess.submitSelfAssessment(review.id, draft.rating, draft.comments.trim() || null);
+      await this.refreshReviews();
+      this.toast.success('Self-assessment submitted.');
+    } catch {
+      this.toast.error('Could not submit self-assessment.');
+    } finally {
+      this.submittingSelfAssessmentId.set(null);
+    }
   }
 
   async acknowledgeReview(review: Review): Promise<void> {

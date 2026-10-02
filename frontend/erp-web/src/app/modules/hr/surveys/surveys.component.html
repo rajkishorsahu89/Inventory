@@ -135,7 +135,63 @@
                         <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-warning"></span>{{ results.passiveCount }} Passives</span>
                         <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-danger"></span>{{ results.detractorCount }} Detractors</span>
                       </div>
+                      @if (results.scoreDistribution && results.scoreDistribution.some(n => n > 0)) {
+                        <div class="mt-4">
+                          <p class="mb-2 text-xs font-medium text-fg-muted">Score distribution (0–10)</p>
+                          <div style="height: 100px">
+                            <canvas baseChart
+                              [data]="scoreDistributionChartData(results.scoreDistribution)"
+                              [options]="scoreDistributionChartOptions"
+                              type="bar">
+                            </canvas>
+                          </div>
+                        </div>
+                      }
                     </div>
+
+                    @if (results.questionResults.length > 0) {
+                      <div class="space-y-3 border-t border-border p-5">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Per-question breakdown</p>
+                        @for (qr of results.questionResults; track qr.questionId) {
+                          <div class="rounded-xl border border-border p-3">
+                            <p class="mb-2 text-xs font-medium text-fg">{{ qr.text }}</p>
+                            <div class="mb-2 grid grid-cols-3 gap-2 text-center">
+                              <div>
+                                <p class="text-base font-bold text-fg">{{ qr.averageScore | number: '1.1-1' }}</p>
+                                <p class="text-xs text-fg-subtle">Avg</p>
+                              </div>
+                              <div>
+                                <p
+                                  class="text-base font-bold"
+                                  [class.text-success]="qr.npsScore > 0"
+                                  [class.text-danger]="qr.npsScore < 0"
+                                  [class.text-fg]="qr.npsScore === 0"
+                                >{{ qr.npsScore > 0 ? '+' : '' }}{{ qr.npsScore | number: '1.0-0' }}</p>
+                                <p class="text-xs text-fg-subtle">eNPS</p>
+                              </div>
+                              <div>
+                                <p class="text-base font-bold text-fg">{{ qr.responseCount }}</p>
+                                <p class="text-xs text-fg-subtle">Responses</p>
+                              </div>
+                            </div>
+                            <div class="flex h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                              <div class="bg-success" [style.width.%]="resultShare(qr.promoterCount, qr.responseCount)"></div>
+                              <div class="bg-warning" [style.width.%]="resultShare(qr.passiveCount, qr.responseCount)"></div>
+                              <div class="bg-danger" [style.width.%]="resultShare(qr.detractorCount, qr.responseCount)"></div>
+                            </div>
+                            @if (qr.scoreDistribution && qr.scoreDistribution.some(n => n > 0)) {
+                              <div class="mt-2" style="height: 72px">
+                                <canvas baseChart
+                                  [data]="scoreDistributionChartData(qr.scoreDistribution)"
+                                  [options]="scoreDistributionChartOptions"
+                                  type="bar">
+                                </canvas>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
 
                     @if (results.comments.length > 0) {
                       <div class="space-y-2 border-t border-border p-5">
@@ -181,17 +237,34 @@
             ></textarea>
           </label>
 
-          <label class="block">
-            <span class="mb-1 block text-xs font-medium text-fg">Question (optional)</span>
-            <textarea
-              [(ngModel)]="surveyForm.question"
-              name="surveyQuestion"
-              rows="2"
-              placeholder="Default: How likely are you to recommend this workplace to a friend? (0-10)"
-              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
-            ></textarea>
-          </label>
-          <p class="-mt-2 text-xs text-fg-subtle">Respondents still answer on the same 0-10 scale — this only changes the wording of the prompt.</p>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-fg">Questions</span>
+              <button type="button" (click)="addQuestion()" class="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                <app-icon name="plus" [size]="3" />
+                Add question
+              </button>
+            </div>
+            @for (q of surveyForm.questions; track trackByIndex($index)) {
+              <div class="flex items-start gap-2">
+                <span class="mt-2.5 shrink-0 text-xs font-medium text-fg-muted">{{ $index + 1 }}.</span>
+                <textarea
+                  [ngModel]="surveyForm.questions[$index]"
+                  (ngModelChange)="surveyForm.questions[$index] = $event"
+                  [name]="'surveyQuestion' + $index"
+                  rows="2"
+                  placeholder="e.g. How satisfied are you with your work-life balance? (0-10)"
+                  class="flex-1 rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                ></textarea>
+                @if (surveyForm.questions.length > 1) {
+                  <button type="button" (click)="removeQuestion($index)" class="mt-2 shrink-0 text-fg-muted hover:text-danger">
+                    <app-icon name="x-circle" [size]="4" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <p class="-mt-1 text-xs text-fg-subtle">Each question is answered on the 0-10 scale. Leave all blank to fall back to a single legacy eNPS prompt.</p>
 
           <div class="grid grid-cols-2 gap-4">
             <app-select label="Target department" [options]="departmentOptions()" [(ngModel)]="surveyForm.departmentId" name="surveyDepartmentId" />

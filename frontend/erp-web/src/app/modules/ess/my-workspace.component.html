@@ -187,7 +187,12 @@
                         {{ day.date.getDate() }}
                       </span>
                       @if (day.record) {
-                        <span class="mt-1 size-1.5 rounded-full bg-success" [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime')"></span>
+                        <a
+                          [routerLink]="['/hr/attendance', day.record.id, 'regularize']"
+                          [queryParams]="{ returnUrl: '/ess/my-workspace' }"
+                          class="group relative mt-1 size-1.5 rounded-full bg-success"
+                          [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime') + ' — click to adjust'"
+                        ></a>
                       } @else if (day.inMonth && !day.isFuture) {
                         <span class="mt-1 size-1.5 rounded-full bg-fg-subtle/40"></span>
                       }
@@ -208,9 +213,19 @@
                           {{ record.checkInAt | date: 'shortTime' }} – {{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : 'now' }}
                         </span>
                       </div>
-                      <span class="shrink-0 text-xs font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
-                        {{ attendanceDuration(record) }}
-                      </span>
+                      <div class="flex shrink-0 items-center gap-3">
+                        <span class="text-xs font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
+                          {{ attendanceDuration(record) }}
+                        </span>
+                        <a
+                          [routerLink]="['/hr/attendance', record.id, 'regularize']"
+                          [queryParams]="{ returnUrl: '/ess/my-workspace?tab=leave' }"
+                          class="inline-flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+                          title="Adjust check-in / check-out times"
+                        >
+                          <app-icon name="pencil" [size]="3" />
+                        </a>
+                      </div>
                     </div>
                   }
                 </div>
@@ -256,35 +271,52 @@
                     }
 
                     @if (respondingSurveyId() === survey.id) {
-                      <div class="mt-3 space-y-3">
-                        <div>
-                          <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
-                          <div class="flex flex-wrap gap-1.5">
-                            @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
-                              <button
-                                type="button"
-                                (click)="surveyResponseForm[survey.id].score = n"
-                                class="h-8 w-8 rounded-lg border text-xs font-medium"
-                                [class.border-primary]="surveyResponseForm[survey.id]?.score === n"
-                                [class.bg-primary]="surveyResponseForm[survey.id]?.score === n"
-                                [class.text-white]="surveyResponseForm[survey.id]?.score === n"
-                                [class.border-border]="surveyResponseForm[survey.id]?.score !== n"
-                              >
-                                {{ n }}
-                              </button>
-                            }
+                      <div class="mt-3 space-y-4">
+                        @if (survey.questions.length > 0) {
+                          @for (q of survey.questions; track q.id) {
+                            <div>
+                              <p class="mb-2 text-xs font-medium text-fg-muted">{{ q.order }}. {{ q.text }}</p>
+                              <div class="flex flex-wrap gap-1.5">
+                                @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
+                                  <button
+                                    type="button"
+                                    (click)="surveyResponseForm[survey.id].answers[q.id] = n"
+                                    class="h-8 w-8 rounded-lg border text-xs font-medium"
+                                    [class.border-primary]="surveyResponseForm[survey.id]?.answers[q.id] === n"
+                                    [class.bg-primary]="surveyResponseForm[survey.id]?.answers[q.id] === n"
+                                    [class.text-white]="surveyResponseForm[survey.id]?.answers[q.id] === n"
+                                    [class.border-border]="surveyResponseForm[survey.id]?.answers[q.id] !== n"
+                                  >{{ n }}</button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        } @else {
+                          <div>
+                            <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
+                            <div class="flex flex-wrap gap-1.5">
+                              @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
+                                <button
+                                  type="button"
+                                  (click)="surveyResponseForm[survey.id].score = n"
+                                  class="h-8 w-8 rounded-lg border text-xs font-medium"
+                                  [class.border-primary]="surveyResponseForm[survey.id]?.score === n"
+                                  [class.bg-primary]="surveyResponseForm[survey.id]?.score === n"
+                                  [class.text-white]="surveyResponseForm[survey.id]?.score === n"
+                                  [class.border-border]="surveyResponseForm[survey.id]?.score !== n"
+                                >{{ n }}</button>
+                              }
+                            </div>
                           </div>
-                        </div>
+                        }
                         <app-input label="Comment (optional)" [(ngModel)]="surveyResponseForm[survey.id].comment" name="surveyComment" placeholder="Anything you'd like to share?" />
                         <div class="flex justify-end gap-2">
                           <app-button variant="secondary" (click)="cancelSurveyResponse()">Cancel</app-button>
                           <app-button
                             [loading]="submittingSurveyId() === survey.id"
-                            [disabled]="surveyResponseForm[survey.id]?.score === null || surveyResponseForm[survey.id]?.score === undefined"
+                            [disabled]="!surveyResponseReady(survey)"
                             (click)="submitSurveyResponse(survey)"
-                          >
-                            Submit
-                          </app-button>
+                          >Submit</app-button>
                         </div>
                       </div>
                     } @else {
@@ -913,7 +945,7 @@
           <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
         </div>
 
-        <div class="space-y-4 p-6">
+        <div class="max-h-[70vh] space-y-4 overflow-y-auto p-6">
           @if (review.overallRating) {
             <div>
               <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
@@ -931,7 +963,65 @@
             </div>
           }
 
+          @if (review.status === 'Draft') {
+            <div class="rounded-xl border border-primary/30 bg-primary-bg/40 p-4">
+              <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-primary">Self-assessment</p>
+              @if (review.selfAssessedAt) {
+                <div class="space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    @for (star of [1, 2, 3, 4, 5]; track star) {
+                      <app-icon name="star" [size]="5" [class]="star <= review.selfRating! ? 'text-warning' : 'text-fg-subtle'" />
+                    }
+                    <span class="ml-1 text-xs text-fg-muted">Submitted {{ review.selfAssessedAt | date: 'mediumDate' }}</span>
+                  </div>
+                  @if (review.selfComments) {
+                    <p class="text-sm text-fg-muted">{{ review.selfComments }}</p>
+                  }
+                </div>
+              } @else {
+                <p class="mb-3 text-xs text-fg-muted">Rate yourself before your manager submits their review.</p>
+                <div class="mb-3 flex items-center gap-2">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <button type="button" (click)="(selfAssessmentDraft[review.id] ??= { rating: null, comments: '' }).rating = star">
+                      <app-icon name="star" [size]="6"
+                        [class]="star <= (selfAssessmentDraft[review.id]?.rating ?? 0) ? 'text-warning' : 'text-fg-subtle hover:text-warning/60'" />
+                    </button>
+                  }
+                </div>
+                <textarea
+                  [ngModel]="selfAssessmentDraft[review.id]?.comments ?? ''"
+                  (ngModelChange)="(selfAssessmentDraft[review.id] ??= { rating: null, comments: '' }).comments = $event"
+                  [name]="'selfComments-' + review.id"
+                  rows="2"
+                  placeholder="Key achievements, challenges, growth areas…"
+                  class="w-full rounded-xl border border-transparent bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                ></textarea>
+                <div class="mt-2 flex justify-end">
+                  <app-button
+                    [loading]="submittingSelfAssessmentId() === review.id"
+                    [disabled]="!selfAssessmentDraft[review.id]?.rating"
+                    (click)="submitSelfAssessment(review)">
+                    Submit self-assessment
+                  </app-button>
+                </div>
+              }
+            </div>
+          }
+
           @if (review.status === 'Submitted') {
+            @if (review.selfRating) {
+              <div>
+                <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Your self-assessment</span>
+                <div class="flex items-center gap-1.5">
+                  @for (star of [1, 2, 3, 4, 5]; track star) {
+                    <app-icon name="star" [size]="5" [class]="star <= review.selfRating ? 'text-warning' : 'text-fg-subtle'" />
+                  }
+                </div>
+                @if (review.selfComments) {
+                  <p class="mt-1 text-sm text-fg-muted">{{ review.selfComments }}</p>
+                }
+              </div>
+            }
             <label class="block">
               <span class="mb-1.5 block text-sm font-medium text-fg">Your comments (optional)</span>
               <textarea

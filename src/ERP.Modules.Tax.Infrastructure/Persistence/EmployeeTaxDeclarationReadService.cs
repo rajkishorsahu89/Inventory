@@ -24,6 +24,11 @@ public class EmployeeTaxDeclarationReadService : IEmployeeTaxDeclarationReadServ
                 .OrderBy(d => d.SubmittedAt))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<EmployeeTaxDeclarationDto>> GetAll(CancellationToken cancellationToken)
+        => await Project(_db.EmployeeTaxDeclarations.AsNoTracking()
+                .OrderByDescending(d => d.SubmittedAt))
+            .ToListAsync(cancellationToken);
+
     // Selects the 6 raw itemized fields, not the computed Section80CAmount property
     // — that property is only safe to read on an already-materialized entity (see
     // its own doc comment); EmployeeTaxDeclarationDto computes its own capped total

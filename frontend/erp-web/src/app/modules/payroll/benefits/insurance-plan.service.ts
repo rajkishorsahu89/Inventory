@@ -35,6 +35,11 @@ export interface InsuranceEnrollment {
   cancelledAt: string | null;
 }
 
+export interface InsuranceEnrolRequest {
+  employeeId: string;
+  planId: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InsurancePlanService {
   private readonly http = inject(HttpClient);
@@ -62,5 +67,13 @@ export class InsurancePlanService {
 
   getAllEnrollments(): Promise<InsuranceEnrollment[]> {
     return firstValueFrom(this.http.get<InsuranceEnrollment[]>(`${this.baseUrl}/enrollments`));
+  }
+
+  enrolEmployee(request: InsuranceEnrolRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/enrollments`, request));
+  }
+
+  cancelEnrollment(enrollmentId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/enrollments/${enrollmentId}/cancel`, {}));
   }
 }

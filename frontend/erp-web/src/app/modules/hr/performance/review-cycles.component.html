@@ -21,8 +21,7 @@
 
       <p class="text-sm text-fg-muted sm:col-span-2">
         Creates a draft review for every active employee who has a manager and doesn't already have one for this
-        exact period. Each manager still fills in the rating and comments and submits it from My Team, same as
-        creating a review individually — this just saves them from having to start each one.
+        exact period. Each manager still fills in the rating and comments and submits it from My Team.
       </p>
 
       <div class="sm:col-span-2">
@@ -47,27 +46,9 @@
       </div>
 
       <div class="grid gap-4 p-5 sm:grid-cols-3">
-        <app-stat-card
-          label="Reviews created"
-          [value]="result.created"
-          icon="clipboard-list"
-          tone="success"
-          hint="Awaiting manager submission"
-        />
-        <app-stat-card
-          label="Skipped — no manager"
-          [value]="result.skippedNoManager"
-          icon="alert-circle"
-          tone="warning"
-          hint="Assign a manager to include them"
-        />
-        <app-stat-card
-          label="Skipped — already exists"
-          [value]="result.skippedAlreadyExists"
-          icon="x-circle"
-          tone="primary"
-          hint="Already has one for this period"
-        />
+        <app-stat-card label="Reviews created" [value]="result.created" icon="clipboard-list" tone="success" hint="Awaiting manager submission" />
+        <app-stat-card label="Skipped — no manager" [value]="result.skippedNoManager" icon="alert-circle" tone="warning" hint="Assign a manager to include them" />
+        <app-stat-card label="Skipped — already exists" [value]="result.skippedAlreadyExists" icon="x-circle" tone="primary" hint="Already has one for this period" />
       </div>
 
       @if (result.created > 0) {
@@ -80,4 +61,98 @@
       }
     </div>
   }
+
+  <div class="mt-8">
+    <h2 class="mb-4 text-sm font-semibold text-fg">Past cycles</h2>
+
+    @if (loading()) {
+      <app-card><app-skeleton [rows]="3" /></app-card>
+    } @else if (cycleGroups().length === 0) {
+      <app-card>
+        <app-empty-state icon="clipboard-list" title="No cycles yet" description="Launched cycles will appear here." />
+      </app-card>
+    } @else {
+      <div class="space-y-3">
+        @for (group of cycleGroups(); track cycleKey(group)) {
+          <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+            <button
+              type="button"
+              class="flex w-full items-center justify-between px-5 py-4 text-left hover:bg-surface-hover"
+              (click)="toggleExpand(cycleKey(group))"
+            >
+              <div class="flex items-center gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="clipboard-list" [size]="4" />
+                </span>
+                <div>
+                  <p class="text-sm font-semibold text-fg">
+                    {{ group.periodStart | date: 'mediumDate' }} – {{ group.periodEnd | date: 'mediumDate' }}
+                  </p>
+                  <p class="text-xs text-fg-muted">
+                    {{ group.total }} review{{ group.total === 1 ? '' : 's' }} ·
+                    {{ group.submitted }} submitted ·
+                    {{ group.draft }} draft
+                    @if (group.avgRating !== null) {
+                      · avg rating {{ group.avgRating | number: '1.1-1' }}
+                    }
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                @if (group.draft === 0 && group.total > 0) {
+                  <span class="text-xs font-medium text-success">Complete</span>
+                } @else {
+                  <span class="text-xs font-medium text-warning">In progress</span>
+                }
+                <app-icon
+                  [name]="expandedCycle() === cycleKey(group) ? 'chevron-up' : 'chevron-down'"
+                  [size]="4"
+                  class="shrink-0 text-fg-muted"
+                />
+              </div>
+            </button>
+
+            @if (expandedCycle() === cycleKey(group)) {
+              <div class="border-t border-border">
+                <table class="app-table">
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Reviewer</th>
+                      <th>Status</th>
+                      <th>Rating</th>
+                      <th>Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (review of group.reviews; track review.id) {
+                      <tr>
+                        <td class="font-medium text-fg">{{ review.employeeName }}</td>
+                        <td class="text-fg-muted">{{ review.reviewerName }}</td>
+                        <td><app-badge [tone]="statusTone(review.status)">{{ review.status }}</app-badge></td>
+                        <td class="text-fg-muted">
+                          @if (review.overallRating !== null) {
+                            {{ review.overallRating }}/5
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td class="text-fg-muted">
+                          @if (review.submittedAt) {
+                            {{ review.submittedAt | date: 'mediumDate' }}
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
 </div>

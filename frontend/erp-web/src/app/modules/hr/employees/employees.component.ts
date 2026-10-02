@@ -48,7 +48,7 @@ const PAGE_SIZE = 20;
   templateUrl: './employees.component.html',
 })
 export class EmployeesComponent implements OnInit {
-  private readonly employeeService = inject(EmployeeService);
+  protected readonly employeeService = inject(EmployeeService);
   private readonly usersService = inject(UsersService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
