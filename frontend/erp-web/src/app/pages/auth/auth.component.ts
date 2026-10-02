@@ -26,7 +26,7 @@ export class AuthComponent {
 
   readonly features = [
     { label: 'HR, Attendance, Leave & Self Service', dot: 'bg-sky-300' },
-    { label: 'Entitlement-checked, module by module', dot: 'bg-fuchsia-300' },
+    { label: 'Entitlement-checked, module by module', dot: 'bg-violet-300' },
     { label: 'Your own admin portal for the whole org', dot: 'bg-blue-300' },
   ];
 

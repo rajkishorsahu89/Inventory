@@ -2,15 +2,17 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IconName } from '../../shared/components/icon.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { QrCodeComponent } from '../../shared/components/qr-code.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { AccountService, UserSession } from '../../core/auth/account.service';
+import { AccountService, UserProfile, UserSession } from '../../core/auth/account.service';
 import { MfaEnforcementService } from '../../core/auth/mfa-enforcement.service';
 import { MfaEnrollment, MfaService } from '../../core/auth/mfa.service';
 import { PasswordChangeEnforcementService } from '../../core/auth/password-change-enforcement.service';
@@ -41,7 +43,7 @@ type MfaViewState =
   standalone: true,
   imports: [
     DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent, InputComponent,
-    PageHeaderComponent, SkeletonComponent,
+    PageHeaderComponent, QrCodeComponent, SkeletonComponent,
   ],
   templateUrl: './security-settings.component.html',
 })
@@ -54,6 +56,15 @@ export class SecuritySettingsComponent implements OnInit {
   readonly passwordChangeEnforcement = inject(PasswordChangeEnforcementService);
 
   readonly breadcrumbs = [{ label: 'Account' }];
+
+  activeTab = signal<'profile' | 'security' | 'sessions' | 'notifications'>('profile');
+
+  readonly tabs: { id: 'profile' | 'security' | 'sessions' | 'notifications'; label: string; icon: IconName }[] = [
+    { id: 'profile',       label: 'Profile',       icon: 'user-circle' },
+    { id: 'security',      label: 'Security',      icon: 'key'         },
+    { id: 'sessions',      label: 'Sessions',      icon: 'laptop'      },
+    { id: 'notifications', label: 'Notifications', icon: 'bell'        },
+  ];
 
   state = signal<MfaViewState>('loading');
 
@@ -74,6 +85,17 @@ export class SecuritySettingsComponent implements OnInit {
   regeneratePassword = '';
   regenerating = signal(false);
 
+  userProfile = signal<UserProfile | null>(null);
+  readonly userInitials = () => {
+    const p = this.userProfile();
+    if (!p) return '?';
+    return ((p.firstName[0] ?? '') + (p.lastName[0] ?? '')).toUpperCase();
+  };
+  readonly userFullName = () => {
+    const p = this.userProfile();
+    return p ? `${p.firstName} ${p.lastName}` : '';
+  };
+
   sessionsLoading = signal(true);
   sessions = signal<UserSession[]>([]);
   revokingSessionId = signal<string | null>(null);
@@ -93,7 +115,11 @@ export class SecuritySettingsComponent implements OnInit {
     this.state.set(status.enabled ? 'enabled' : 'disabled');
     if (status.requiredByOrganisation) this.mfaEnforcement.setupRequired.set(true);
 
-    await Promise.allSettled([this.loadSessions(), this.loadNotificationPreferences()]);
+    await Promise.allSettled([
+      this.loadSessions(),
+      this.loadNotificationPreferences(),
+      this.accountService.getProfile().then((p) => this.userProfile.set(p)).catch(() => {}),
+    ]);
   }
 
   private async loadNotificationPreferences(): Promise<void> {

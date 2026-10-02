@@ -35,10 +35,12 @@ let instanceCounter = 0;
       </div>
 
       @if (wordmark()) {
-        <span [class]="wordmarkTextClasses()" [style.font-size.rem]="size() * 0.125">
-          StackKit<span class="font-normal opacity-80"> Lab</span>
-          <span class="ml-1.5 rounded-md bg-gradient-to-r from-blue-600 to-fuchsia-600 px-1.5 py-0.5 align-middle text-[0.6em] font-bold tracking-wide text-white">ERP</span>
-        </span>
+        <div class="leading-tight">
+          <span [class]="wordmarkTextClasses()" [style.font-size.rem]="size() * 0.125">
+            StackKit<span class="font-normal opacity-75"> Labs</span>
+          </span>
+          <span [class]="subtitleClasses()" [style.font-size.rem]="size() * 0.08">ERP Platform</span>
+        </div>
       }
     </div>
   `,
@@ -59,7 +61,12 @@ export class BrandLogoComponent {
   }
 
   wordmarkTextClasses(): string {
-    const base = 'font-extrabold tracking-tight';
+    const base = 'block font-extrabold tracking-tight';
     return this.tone() === 'light' ? `${base} text-white` : `${base} text-fg`;
+  }
+
+  subtitleClasses(): string {
+    const base = 'block font-semibold uppercase tracking-wider';
+    return this.tone() === 'light' ? `${base} text-white/55` : `${base} text-fg-muted`;
   }
 }

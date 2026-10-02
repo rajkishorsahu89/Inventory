@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { AccountService, UserProfile } from '../core/auth/account.service';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
@@ -27,6 +28,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly theme = inject(ThemeService);
   protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly notificationService = inject(NotificationService);
+  private readonly accountService = inject(AccountService);
   private readonly organisationProfileService = inject(OrganisationProfileService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -37,6 +39,17 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
   protected readonly toneClasses = MODULE_TONE_CLASSES;
   protected readonly organizationSection = ORGANIZATION_SECTION;
+
+  userProfile = signal<UserProfile | null>(null);
+  readonly userInitials = computed(() => {
+    const p = this.userProfile();
+    if (!p) return '?';
+    return ((p.firstName[0] ?? '') + (p.lastName[0] ?? '')).toUpperCase();
+  });
+  readonly userFullName = computed(() => {
+    const p = this.userProfile();
+    return p ? `${p.firstName} ${p.lastName}` : '';
+  });
 
   profileMenuOpen = signal(false);
   switcherOpen = signal(false);
@@ -73,6 +86,12 @@ export class ShellComponent implements OnInit, OnDestroy {
       this.organisationLogoUrl.set(profile.logoUrl);
     } catch {
       this.organisationLogoUrl.set(null);
+    }
+
+    try {
+      this.userProfile.set(await this.accountService.getProfile());
+    } catch {
+      // Non-critical — the dropdown still renders with initials fallback '?'
     }
   }
 
@@ -171,6 +190,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   openSettings(): void {
     this.closeProfileMenu();
     this.router.navigate(['/account/security']);
+  }
+
+  toggleTheme(): void {
+    this.theme.toggle();
   }
 
   logout(): void {

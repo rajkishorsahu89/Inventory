@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 
+export interface UserProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
 export interface UserSession {
   id: string;
   deviceLabel: string | null;
@@ -16,6 +22,10 @@ export interface UserSession {
 @Injectable({ providedIn: 'root' })
 export class AccountService {
   private readonly http = inject(HttpClient);
+
+  getProfile(): Promise<UserProfile> {
+    return firstValueFrom(this.http.get<UserProfile>(`${API_BASE_URL}/api/me/profile`));
+  }
 
   changePassword(currentPassword: string, newPassword: string): Promise<void> {
     return firstValueFrom(

@@ -1,16 +1,37 @@
 <div class="grid min-h-screen lg:grid-cols-2">
   <!-- Branding panel -->
-  <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#1d4ed8] via-[#6d28d9] to-[#c026d3] lg:flex lg:flex-col lg:justify-between lg:p-12">
-    <div class="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:24px_24px]"></div>
-    <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
-    <div class="pointer-events-none absolute bottom-0 right-0 size-[28rem] rounded-full bg-fuchsia-400/20 blur-3xl"></div>
+  <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#1e3a8a] via-[#4f46e5] to-[#7c3aed] lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:28px_28px]"></div>
+    <div class="pointer-events-none absolute -left-20 -top-20 size-80 rounded-full bg-white/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute bottom-0 right-0 size-96 rounded-full bg-violet-400/20 blur-3xl"></div>
 
-    <app-brand-logo class="relative" [wordmark]="true" tone="light" [size]="8" />
+    <div class="relative flex items-center gap-3">
+      <svg width="40" height="32" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="auth-web-left" x1="26" y1="8" x2="26" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#38BDF8"/><stop offset="0.45" stop-color="#0EA5E9"/><stop offset="1" stop-color="#1D4ED8"/>
+          </linearGradient>
+          <linearGradient id="auth-web-right" x1="94" y1="8" x2="94" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#F0ABFC"/><stop offset="0.45" stop-color="#C026D3"/><stop offset="1" stop-color="#6D28D9"/>
+          </linearGradient>
+        </defs>
+        <path d="M36 10 12 48 36 86" stroke="url(#auth-web-left)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M84 10 108 48 84 86" stroke="url(#auth-web-right)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="58" y="33" width="20" height="6" rx="3" fill="white"/>
+        <rect x="44" y="45" width="16" height="6" rx="3" fill="rgba(255,255,255,0.55)"/>
+        <rect x="64" y="45" width="18" height="6" rx="3" fill="#F0ABFC"/>
+        <rect x="40" y="57" width="20" height="6" rx="3" fill="#38BDF8"/>
+      </svg>
+      <div>
+        <span class="block text-sm font-bold leading-tight text-white">StackKit Labs</span>
+        <span class="block text-[10px] font-semibold uppercase tracking-wider text-white/55">ERP Platform</span>
+      </div>
+    </div>
 
     <div class="relative max-w-md">
       <h1 class="text-4xl font-bold leading-[1.15] tracking-tight text-white">
         One core.<br />
-        <span class="bg-gradient-to-r from-sky-300 via-fuchsia-200 to-fuchsia-100 bg-clip-text text-transparent">Every department.</span>
+        <span class="bg-gradient-to-r from-sky-300 to-violet-200 bg-clip-text text-transparent">Every department.</span>
       </h1>
       <p class="mt-4 text-[15px] leading-relaxed text-white/70">
         Built by StackKit Labs — the composable ERP that adds HR, Payroll, Benefits, and CRM

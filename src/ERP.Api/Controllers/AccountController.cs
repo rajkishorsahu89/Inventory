@@ -44,6 +44,14 @@ public class AccountController : ControllerBase
     // code. CurrentSessionId comes straight off the request's own "sid" claim
     // (see Program.cs's OnTokenValidated) rather than ICurrentUserContext, which
     // only carries the user id.
+    [HttpGet("profile")]
+    public async Task<ActionResult<UserProfileDto>> GetProfile(CancellationToken cancellationToken)
+    {
+        var user = await _userService.GetById(_currentUserContext.UserId, cancellationToken);
+        if (user is null) return NotFound();
+        return Ok(new UserProfileDto(user.FirstName, user.LastName, user.Email));
+    }
+
     [HttpGet("sessions")]
     public async Task<ActionResult<IReadOnlyList<UserSessionDto>>> GetSessions(CancellationToken cancellationToken)
     {
@@ -70,3 +78,4 @@ public class AccountController : ControllerBase
 }
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+public record UserProfileDto(string FirstName, string LastName, string Email);
