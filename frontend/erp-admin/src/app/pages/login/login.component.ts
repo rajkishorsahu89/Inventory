@@ -14,6 +14,13 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  readonly features = [
+    'Module gating per org',
+    'Subscription lifecycle',
+    'Trial extensions',
+    'Platform audit log',
+  ];
+
   email = '';
   password = '';
   loading = signal(false);
@@ -35,7 +42,7 @@ export class LoginComponent {
         this.mfaStep.set(true);
         return;
       }
-      await this.router.navigateByUrl('/organisations');
+      await this.router.navigateByUrl('/dashboard');
     } catch (err) {
       const message =
         err instanceof HttpErrorResponse && typeof err.error?.error === 'string'

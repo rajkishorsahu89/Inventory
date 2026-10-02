@@ -14,10 +14,20 @@ public class PlatformAuditReadService : IPlatformAuditReadService
     }
 
     public async Task<IReadOnlyList<AuditLogEntryDto>> GetRecent(int take, CancellationToken cancellationToken)
-        => await _db.PlatformAuditLog
-            .AsNoTracking()
-            .OrderByDescending(a => a.OccurredAt)
+        => await (
+            from a in _db.PlatformAuditLog.AsNoTracking()
+            join o in _db.Organisations.AsNoTracking()
+                on a.TargetOrganisationId equals o.Id into orgGroup
+            from org in orgGroup.DefaultIfEmpty()
+            orderby a.OccurredAt descending
+            select new AuditLogEntryDto(
+                a.Id,
+                a.PlatformUserId,
+                a.Action,
+                a.TargetOrganisationId,
+                org == null ? null : org.Name,
+                a.Details,
+                a.OccurredAt))
             .Take(take)
-            .Select(a => new AuditLogEntryDto(a.Id, a.PlatformUserId, a.Action, a.TargetOrganisationId, a.Details, a.OccurredAt))
             .ToListAsync(cancellationToken);
 }

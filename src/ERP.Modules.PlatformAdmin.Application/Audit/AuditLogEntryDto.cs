@@ -5,5 +5,6 @@ public record AuditLogEntryDto(
     Guid PlatformUserId,
     string Action,
     Guid? TargetOrganisationId,
+    string? TargetOrganisationName,
     string Details,
     DateTime OccurredAt);

@@ -80,4 +80,16 @@ public class OrganisationSubscription
 
         Status = SubscriptionStatus.Cancelled;
     }
+
+    // Deliberate win-back: restores a cancelled subscription to Active.
+    // Kept separate from Activate() so the domain explicitly requires intent
+    // rather than letting a cancel be undone by the same one-click path.
+    public void Reactivate()
+    {
+        if (Status != SubscriptionStatus.Cancelled)
+            throw new DomainException($"Can only reactivate a cancelled subscription, current status is '{Status}'.");
+
+        Status = SubscriptionStatus.Active;
+        ConvertedAt = DateTime.UtcNow;
+    }
 }

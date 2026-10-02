@@ -10,4 +10,6 @@ public interface IOrganisationAdminReadService
     // only field the admin list currently shows enough of to search by.
     Task<PagedResult<OrganisationSummaryDto>> ListOrganisations(string? search, int page, int pageSize, CancellationToken cancellationToken);
     Task<IReadOnlyList<ModuleEntitlementDto>> GetEntitlements(Guid organisationId, CancellationToken cancellationToken);
+    Task<string?> GetOrganisationName(Guid organisationId, CancellationToken cancellationToken);
+    Task<PlatformStatsDto> GetPlatformStats(CancellationToken cancellationToken);
 }

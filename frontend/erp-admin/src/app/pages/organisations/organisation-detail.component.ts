@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -12,7 +13,7 @@ import {
 @Component({
   selector: 'app-organisation-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink],
   templateUrl: './organisation-detail.component.html',
 })
 export class OrganisationDetailComponent implements OnInit {
@@ -27,11 +28,17 @@ export class OrganisationDetailComponent implements OnInit {
   entitlements = signal<ModuleEntitlement[]>([]);
   subscription = signal<Subscription | null>(null);
 
+  orgName = computed(() => this.subscription()?.orgName ?? this.organisationId);
+  activeModuleCount = computed(() => this.entitlements().filter(e => e.isActive).length);
+
   togglingModule = signal<string | null>(null);
+  pendingToggleModule = signal<string | null>(null);
   extendingTrial = signal(false);
   additionalDays = 14;
 
   updatingSubscription = signal(false);
+  showCancelConfirm = signal(false);
+  showReactivateConfirm = signal(false);
 
   async ngOnInit(): Promise<void> {
     this.organisationId = this.route.snapshot.paramMap.get('id')!;
@@ -56,14 +63,17 @@ export class OrganisationDetailComponent implements OnInit {
     return this.entitlements().find((e) => e.moduleCode === moduleCode)?.isActive ?? false;
   }
 
-  async toggleModule(moduleCode: string): Promise<void> {
-    this.togglingModule.set(moduleCode);
+  async confirmToggleModule(): Promise<void> {
+    const code = this.pendingToggleModule();
+    if (!code) return;
+    this.togglingModule.set(code);
     try {
-      if (this.isActive(moduleCode)) {
-        await this.adminService.deactivateModule(this.organisationId, moduleCode);
+      if (this.isActive(code)) {
+        await this.adminService.deactivateModule(this.organisationId, code);
       } else {
-        await this.adminService.activateModule(this.organisationId, moduleCode);
+        await this.adminService.activateModule(this.organisationId, code);
       }
+      this.pendingToggleModule.set(null);
       await this.refresh();
     } finally {
       this.togglingModule.set(null);
@@ -100,10 +110,22 @@ export class OrganisationDetailComponent implements OnInit {
     }
   }
 
-  async cancelSubscription(): Promise<void> {
+  async confirmCancel(): Promise<void> {
     this.updatingSubscription.set(true);
     try {
       await this.adminService.cancelSubscription(this.organisationId);
+      this.showCancelConfirm.set(false);
+      await this.refresh();
+    } finally {
+      this.updatingSubscription.set(false);
+    }
+  }
+
+  async confirmReactivate(): Promise<void> {
+    this.updatingSubscription.set(true);
+    try {
+      await this.adminService.reactivateSubscription(this.organisationId);
+      this.showReactivateConfirm.set(false);
       await this.refresh();
     } finally {
       this.updatingSubscription.set(false);

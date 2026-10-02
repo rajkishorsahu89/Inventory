@@ -8,6 +8,7 @@ export interface OrganisationSummary {
   name: string;
   createdAt: string;
   activeModuleCount: number;
+  subscriptionStatus: string | null;
 }
 
 export interface PagedResult<T> {
@@ -23,6 +24,7 @@ export interface ModuleEntitlement {
 }
 
 export interface Subscription {
+  orgName: string;
   planCode: string;
   status: string;
   startDate: string;
@@ -30,11 +32,21 @@ export interface Subscription {
   convertedAt: string | null;
 }
 
+export interface PlatformStats {
+  totalOrgs: number;
+  trialCount: number;
+  activeCount: number;
+  pastDueCount: number;
+  expiredCount: number;
+  cancelledCount: number;
+}
+
 export interface AuditLogEntry {
   id: string;
   platformUserId: string;
   action: string;
   targetOrganisationId: string | null;
+  targetOrganisationName: string | null;
   details: string;
   occurredAt: string;
 }
@@ -49,6 +61,10 @@ export const ALL_MODULE_CODES = ['HR', 'PAYROLL', 'BENEFITS', 'TAX', 'CRM'] as c
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/admin`;
+
+  getStats(): Promise<PlatformStats> {
+    return firstValueFrom(this.http.get<PlatformStats>(`${this.baseUrl}/organisations/stats`));
+  }
 
   listOrganisations(search: string, page: number, pageSize: number): Promise<PagedResult<OrganisationSummary>> {
     const params: Record<string, string> = { page: String(page), pageSize: String(pageSize) };
@@ -82,6 +98,7 @@ export class AdminService {
     }
   }
 
+
   extendTrial(organisationId: string, additionalDays: number): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/extend-trial`, { additionalDays })
@@ -98,6 +115,10 @@ export class AdminService {
 
   cancelSubscription(organisationId: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/cancel`, {}));
+  }
+
+  reactivateSubscription(organisationId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/organisations/${organisationId}/subscription/reactivate`, {}));
   }
 
   getAuditLog(take = 100): Promise<AuditLogEntry[]> {

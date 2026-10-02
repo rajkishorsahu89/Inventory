@@ -1,4 +1,5 @@
 using ERP.Modules.PlatformAdmin.Application.Organisations;
+using ERP.Platform.Subscriptions;
 using ERP.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,7 +36,11 @@ public class OrganisationAdminReadService : IOrganisationAdminReadService
                 o.Id,
                 o.Name,
                 o.CreatedAt,
-                _db.OrganisationModules.Count(m => m.OrganisationId == o.Id && m.IsActive)))
+                _db.OrganisationModules.Count(m => m.OrganisationId == o.Id && m.IsActive),
+                _db.OrganisationSubscriptions
+                    .Where(s => s.OrganisationId == o.Id)
+                    .Select(s => s.Status.ToString())
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<OrganisationSummaryDto>(items, totalCount, page, pageSize);
@@ -47,4 +52,32 @@ public class OrganisationAdminReadService : IOrganisationAdminReadService
             .Where(m => m.OrganisationId == organisationId)
             .Select(m => new ModuleEntitlementDto(m.ModuleCode, m.IsActive))
             .ToListAsync(cancellationToken);
+
+    public Task<string?> GetOrganisationName(Guid organisationId, CancellationToken cancellationToken)
+        => _db.Organisations
+            .AsNoTracking()
+            .Where(o => o.Id == organisationId)
+            .Select(o => (string?)o.Name)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<PlatformStatsDto> GetPlatformStats(CancellationToken cancellationToken)
+    {
+        var totalOrgs = await _db.Organisations.CountAsync(cancellationToken);
+
+        var statusCounts = await _db.OrganisationSubscriptions
+            .AsNoTracking()
+            .GroupBy(s => s.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        int Count(SubscriptionStatus status) => statusCounts.FirstOrDefault(x => x.Status == status)?.Count ?? 0;
+
+        return new PlatformStatsDto(
+            TotalOrgs: totalOrgs,
+            TrialCount: Count(SubscriptionStatus.Trial),
+            ActiveCount: Count(SubscriptionStatus.Active),
+            PastDueCount: Count(SubscriptionStatus.PastDue),
+            ExpiredCount: Count(SubscriptionStatus.Expired),
+            CancelledCount: Count(SubscriptionStatus.Cancelled));
+    }
 }

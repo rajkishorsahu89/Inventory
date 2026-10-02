@@ -223,6 +223,39 @@ builder.Services.AddScoped<ERP.Api.Reports.ActivityLogCsvBuilder>();
 
 var app = builder.Build();
 
+// Explicit UseRouting() prevents WebApplication from placing the implicit routing
+// middleware at the top of the pipeline (before our custom middleware). With it here,
+// the pipeline order is deterministic: routing → CORS → auth → endpoints.
+app.UseRouting();
+
+if (app.Environment.IsDevelopment())
+{
+    // Manual CORS middleware: must be after UseRouting (so the request is matched)
+    // but before UseEndpoints (so we can short-circuit OPTIONS before 405 is sent).
+    app.Use(async (ctx, next) =>
+    {
+        var origin = ctx.Request.Headers["Origin"].FirstOrDefault() ?? "";
+        if (origin.StartsWith("http://localhost:", StringComparison.Ordinal))
+        {
+            ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
+            ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
+            ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+            ctx.Response.Headers["Vary"] = "Origin";
+
+            if (HttpMethods.IsOptions(ctx.Request.Method))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+                return;
+            }
+        }
+        await next(ctx);
+    });
+}
+else
+{
+    app.UseHttpsRedirection();
+}
+
 app.MapSignupEndpoint(); // real signup path (§3.7) — always available, not dev-gated
 app.MapLoginEndpoint(); // real credential login for any user created via signup or an admin's Invite
 app.MapAdminAuthEndpoint(); // real credential login for platform staff (§10.2), issued under the AdminAuth scheme
@@ -238,18 +271,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
-
-// CORS must run before authentication and HTTPS redirection so that preflight
-// OPTIONS requests get the Allow-Origin header in the response rather than a
-// 307 redirect (which the browser won't follow for preflights).
-if (app.Environment.IsDevelopment())
-{
-    app.UseCors(DevCorsPolicy);
-}
-else
-{
-    app.UseHttpsRedirection();
-}
 
 app.UseRateLimiter();
 app.UseAuthentication();

@@ -12,6 +12,13 @@ export class ShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  readonly navItems = [
+    { label: 'Dashboard', link: '/dashboard', icon: '◈', exact: true },
+    { label: 'Organisations', link: '/organisations', icon: '⊞', exact: false },
+    { label: 'Audit Log', link: '/audit-log', icon: '◎', exact: false },
+    { label: 'Staff', link: '/staff', icon: '◉', exact: false },
+  ];
+
   logout(): void {
     this.auth.logout();
     this.router.navigateByUrl('/login');

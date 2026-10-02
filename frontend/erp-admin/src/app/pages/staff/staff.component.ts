@@ -29,6 +29,7 @@ export class StaffComponent implements OnInit {
   loading = signal(true);
   staff = signal<StaffUser[]>([]);
   togglingId = signal<string | null>(null);
+  pendingToggle = signal<StaffUser | null>(null);
 
   inviting = signal(false);
   saving = signal(false);
@@ -73,7 +74,13 @@ export class StaffComponent implements OnInit {
     }
   }
 
-  async toggleActive(member: StaffUser): Promise<void> {
+  askToggle(member: StaffUser): void {
+    this.pendingToggle.set(member);
+  }
+
+  async confirmToggle(): Promise<void> {
+    const member = this.pendingToggle();
+    if (!member) return;
     this.togglingId.set(member.id);
     try {
       if (member.isActive) {
@@ -81,6 +88,7 @@ export class StaffComponent implements OnInit {
       } else {
         await this.staffService.reactivate(member.id);
       }
+      this.pendingToggle.set(null);
       await this.refresh();
     } finally {
       this.togglingId.set(null);

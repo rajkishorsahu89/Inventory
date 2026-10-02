@@ -7,6 +7,26 @@ import { AdminService, OrganisationSummary } from '../../core/admin/admin.servic
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 
+const AVATAR_PALETTES = [
+  { bg: '#e0e7ff', fg: '#4338ca' },
+  { bg: '#dbeafe', fg: '#1d4ed8' },
+  { bg: '#d1fae5', fg: '#065f46' },
+  { bg: '#fce7f3', fg: '#9d174d' },
+  { bg: '#fef3c7', fg: '#92400e' },
+  { bg: '#ede9fe', fg: '#5b21b6' },
+  { bg: '#ffedd5', fg: '#9a3412' },
+  { bg: '#e0f2fe', fg: '#0369a1' },
+];
+
+const STATUS_CLASSES: Record<string, string> = {
+  Active:    'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  Trial:     'bg-blue-500/10 text-blue-700 dark:text-blue-400',
+  PastDue:   'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  Expired:   'bg-red-500/10 text-red-700 dark:text-red-400',
+  Cancelled: 'bg-red-500/10 text-red-700 dark:text-red-400',
+  Suspended: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+};
+
 @Component({
   selector: 'app-organisations',
   standalone: true,
@@ -46,6 +66,24 @@ export class OrganisationsComponent implements OnInit, OnDestroy {
     if (page < 1 || page > this.totalPages()) return;
     this.page.set(page);
     this.refresh();
+  }
+
+  avatarBg(name: string): string {
+    return AVATAR_PALETTES[this.hashCode(name) % AVATAR_PALETTES.length].bg;
+  }
+
+  avatarFg(name: string): string {
+    return AVATAR_PALETTES[this.hashCode(name) % AVATAR_PALETTES.length].fg;
+  }
+
+  subStatusClass(status: string | null): string {
+    return STATUS_CLASSES[status ?? ''] ?? 'bg-surface-hover text-fg-muted';
+  }
+
+  private hashCode(s: string): number {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
   }
 
   private async refresh(): Promise<void> {

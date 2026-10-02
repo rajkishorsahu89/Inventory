@@ -126,6 +126,25 @@ public class SubscriptionService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task Reactivate(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        subscription.Reactivate();
+
+        var plan = PlanCatalog.Get(subscription.PlanCode);
+        var modules = await _db.OrganisationModules
+            .Where(m => m.OrganisationId == organisationId && !m.IsActive)
+            .ToListAsync(cancellationToken);
+
+        foreach (var module in modules.Where(m => plan.ModuleCodes.Contains(m.ModuleCode)))
+            module.Reactivate();
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task Suspend(Guid organisationId, CancellationToken cancellationToken)
     {
         var subscription = await _db.OrganisationSubscriptions

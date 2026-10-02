@@ -6,7 +6,9 @@ using ERP.Modules.PlatformAdmin.Application.Organisations.DeactivateModule;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ExtendTrial;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationEntitlements;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationSubscription;
+using ERP.Modules.PlatformAdmin.Application.Organisations.GetPlatformStats;
 using ERP.Modules.PlatformAdmin.Application.Organisations.ListOrganisations;
+using ERP.Modules.PlatformAdmin.Application.Organisations.ReactivateSubscription;
 using ERP.Modules.PlatformAdmin.Application.Organisations.SuspendSubscription;
 using ERP.Platform.Authorization;
 using MediatR;
@@ -32,6 +34,10 @@ public class OrganisationsController : ControllerBase
     {
         _mediator = mediator;
     }
+
+    [HttpGet("stats")]
+    public async Task<ActionResult<PlatformStatsDto>> GetStats(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetPlatformStatsQuery(), cancellationToken));
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<OrganisationSummaryDto>>> List(
@@ -94,6 +100,14 @@ public class OrganisationsController : ControllerBase
     public async Task<IActionResult> CancelSubscription(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new CancelSubscriptionCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/subscription/reactivate")]
+    [RequireSuperAdmin]
+    public async Task<IActionResult> ReactivateSubscription(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ReactivateSubscriptionCommand(id), cancellationToken);
         return NoContent();
     }
 }
