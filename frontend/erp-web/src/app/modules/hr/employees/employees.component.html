@@ -1,4 +1,5 @@
-<div class="max-w-5xl">
+<div class="flex gap-6 items-start">
+<div class="min-w-0 flex-1">
   <app-page-header title="Employees" subtitle="Add employees and link their accounts for self service.">
     <app-button routerLink="/hr/org-chart" variant="secondary">
       <app-icon name="sitemap" [size]="3.5" />
@@ -134,6 +135,103 @@
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredEmployees().length" (pageChange)="page.set($event)" />
     }
   </app-card>
+
+<!-- End main column -->
+</div>
+
+  <!-- Quick Insights sidebar -->
+  <aside class="w-72 shrink-0 space-y-4 pt-1">
+
+    <!-- Linked accounts card -->
+    <app-card>
+      <div class="p-4">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Account linking</p>
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <div class="mb-1 flex items-end justify-between">
+              <span class="text-[11px] text-fg-muted">Linked</span>
+              <span class="text-[11px] font-semibold text-fg">{{ linkedCount() }} / {{ totalCount() }}</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div
+                class="h-full rounded-full bg-primary transition-all duration-500"
+                [style.width.%]="totalCount() ? (linkedCount() / totalCount()) * 100 : 0"
+              ></div>
+            </div>
+            <p class="mt-1.5 text-[11px] text-fg-muted">{{ totalCount() - linkedCount() }} without a login</p>
+          </div>
+        </div>
+      </div>
+    </app-card>
+
+    <!-- Department breakdown -->
+    <app-card>
+      <div class="p-4">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">By department</p>
+        @if (loading()) {
+          <div class="space-y-2.5">
+            @for (_ of [1,2,3,4]; track $index) {
+              <div class="h-5 animate-pulse rounded bg-surface-hover"></div>
+            }
+          </div>
+        } @else if (departmentBreakdown().length === 0) {
+          <p class="text-xs text-fg-muted">No data yet.</p>
+        } @else {
+          <div class="space-y-2">
+            @for (dept of departmentBreakdown(); track dept.name) {
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <span class="max-w-[9rem] truncate text-[12px] text-fg">{{ dept.name }}</span>
+                  <span class="text-[11px] font-semibold text-fg-muted">{{ dept.count }}</span>
+                </div>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                  <div
+                    class="h-full rounded-full bg-primary/70 transition-all duration-500"
+                    [style.width.%]="dept.pct"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+
+    <!-- Recent hires -->
+    <app-card>
+      <div class="p-4">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Recent hires</p>
+        @if (loading()) {
+          <div class="space-y-3">
+            @for (_ of [1,2,3]; track $index) {
+              <div class="flex items-center gap-2.5">
+                <div class="size-8 animate-pulse rounded-full bg-surface-hover"></div>
+                <div class="flex-1 space-y-1">
+                  <div class="h-3 w-3/4 animate-pulse rounded bg-surface-hover"></div>
+                  <div class="h-2.5 w-1/2 animate-pulse rounded bg-surface-hover"></div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else if (recentHires().length === 0) {
+          <p class="text-xs text-fg-muted">No employees yet.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (e of recentHires(); track e.id) {
+              <a [routerLink]="['/hr/employees', e.id]" class="flex items-center gap-2.5 rounded-lg p-1 -mx-1 transition-colors duration-150 hover:bg-surface-hover">
+                <app-avatar [name]="e.firstName + ' ' + e.lastName" [photoUrl]="e.hasPhoto ? employeeService.photoUrl(e.id) : null" size="md" />
+                <div class="min-w-0">
+                  <p class="truncate text-[12px] font-medium text-fg">{{ e.firstName }} {{ e.lastName }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ e.designationName ?? 'No designation' }} · {{ e.dateOfJoining }}</p>
+                </div>
+              </a>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+
+  </aside>
 
   @if (linkingEmployee(); as employee) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeLinkModal()">

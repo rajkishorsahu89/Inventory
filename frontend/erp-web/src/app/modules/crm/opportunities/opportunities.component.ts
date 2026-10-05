@@ -7,8 +7,12 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
+import { InputComponent } from '../../../shared/components/input.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -38,8 +42,9 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   selector: 'app-opportunities',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent,
+    CurrencyPipe, DatePipe, FormsModule, RouterLink,
+    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
+    ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './opportunities.component.html',
 })
@@ -57,9 +62,26 @@ export class OpportunitiesComponent implements OnInit {
   actingId = signal<string | null>(null);
   reassigningId = signal<string | null>(null);
 
+  showAddModal = signal(false);
+  addSaving = signal(false);
+  addError = signal('');
+  addForm = { contactId: '', title: '', estimatedValue: 0, expectedCloseDate: '' };
+
+  readonly contactOptions = computed<SelectOption[]>(() =>
+    this.contacts().map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName} — ${c.companyName}` }))
+  );
+
   mineOnly = signal(false);
+  stageFilter = signal<'All' | 'Open' | 'Won' | 'Lost'>('All');
 
   readonly boardStages = BOARD_STAGES;
+  readonly stageFilterOptions: { value: 'All' | 'Open' | 'Won' | 'Lost'; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Open', label: 'Open' },
+    { value: 'Won', label: 'Won' },
+    { value: 'Lost', label: 'Lost' },
+  ];
+
   viewMode = signal<'board' | 'list'>('board');
   draggingId = signal<string | null>(null);
   dragOverStage = signal<string | null>(null);
@@ -72,15 +94,23 @@ export class OpportunitiesComponent implements OnInit {
   visibleOpportunities = computed(() => {
     const mine = this.mineOnly();
     const myUserId = this.auth.userId();
-    return this.opportunities().filter((o) => !mine || o.ownerId === myUserId);
+    const filter = this.stageFilter();
+    return this.opportunities().filter((o) => {
+      if (mine && o.ownerId !== myUserId) return false;
+      if (filter === 'Open') return o.stage !== 'Won' && o.stage !== 'Lost';
+      if (filter === 'Won') return o.stage === 'Won';
+      if (filter === 'Lost') return o.stage === 'Lost';
+      return true;
+    });
   });
 
   columns = computed(() => {
     const opportunities = this.visibleOpportunities();
-    return this.boardStages.map((stage) => ({
-      stage,
-      items: opportunities.filter((o) => o.stage === stage),
-    }));
+    return this.boardStages.map((stage) => {
+      const items = opportunities.filter((o) => o.stage === stage);
+      const totalValue = items.reduce((sum, o) => sum + o.estimatedValue, 0);
+      return { stage, items, totalValue };
+    });
   });
 
   page = signal(1);
@@ -88,6 +118,31 @@ export class OpportunitiesComponent implements OnInit {
   pagedOpportunities = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
     return this.visibleOpportunities().slice(start, start + this.pageSize);
+  });
+
+  readonly insightTitle = computed(() => {
+    const open = this.opportunities().filter((o) => o.stage !== 'Won' && o.stage !== 'Lost').length;
+    return `Deal Intelligence · ${open} open deal${open !== 1 ? 's' : ''}`;
+  });
+
+  readonly insightBody = computed(() => {
+    const open = this.opportunities().filter((o) => o.stage !== 'Won' && o.stage !== 'Lost');
+    const won = this.opportunities().filter((o) => o.stage === 'Won').length;
+    const negotiation = open.filter((o) => o.stage === 'Negotiation').length;
+    const totalValue = open.reduce((sum, o) => sum + o.estimatedValue, 0);
+    const formatted = totalValue >= 100000 ? `₹${(totalValue / 100000).toFixed(1)}L` : `₹${(totalValue / 1000).toFixed(0)}K`;
+    return `${negotiation} in negotiation · ${won} deals won · ${formatted} total open pipeline value`;
+  });
+
+  readonly insightChips = computed(() => {
+    const open = this.opportunities().filter((o) => o.stage !== 'Won' && o.stage !== 'Lost');
+    const won = this.opportunities().filter((o) => o.stage === 'Won').length;
+    const negotiation = open.filter((o) => o.stage === 'Negotiation').length;
+    return [
+      `${open.length} open`,
+      `${negotiation} in negotiation`,
+      `${won} won`,
+    ];
   });
 
   constructor() {
@@ -192,11 +247,61 @@ export class OpportunitiesComponent implements OnInit {
     return STAGE_TONES[stage] ?? 'neutral';
   }
 
+  openAddModal(): void {
+    this.addForm = {
+      contactId: this.contactOptions()[0]?.value ?? '',
+      title: '',
+      estimatedValue: 0,
+      expectedCloseDate: '',
+    };
+    this.addError.set('');
+    this.showAddModal.set(true);
+  }
+
+  async saveNewOpportunity(): Promise<void> {
+    this.addSaving.set(true);
+    this.addError.set('');
+    try {
+      await this.opportunityService.create({
+        contactId: this.addForm.contactId,
+        title: this.addForm.title,
+        estimatedValue: Number(this.addForm.estimatedValue),
+        expectedCloseDate: this.addForm.expectedCloseDate || null,
+      });
+      this.toast.success(`${this.addForm.title} added.`);
+      this.showAddModal.set(false);
+      await this.refresh();
+    } catch {
+      this.addError.set('Could not create this opportunity — check the details and try again.');
+    } finally {
+      this.addSaving.set(false);
+    }
+  }
+
+  stageProbability(stage: string): number {
+    switch (stage) {
+      case 'Qualification': return 20;
+      case 'Proposal': return 40;
+      case 'Negotiation': return 70;
+      case 'Won': return 100;
+      default: return 0;
+    }
+  }
+
+  probabilityBarColor(prob: number): string {
+    if (prob >= 70) return 'bg-emerald-500';
+    if (prob >= 40) return 'bg-amber-500';
+    return 'bg-red-400';
+  }
+
   columnClasses(stage: string): string {
     const base = 'w-64 shrink-0 rounded-2xl border p-3 transition-colors';
-    return this.dragOverStage() === stage
-      ? `${base} border-primary/40 bg-primary-bg/40 ring-2 ring-primary/30`
-      : `${base} border-border/70 bg-surface-hover/40`;
+    if (this.dragOverStage() === stage) {
+      return `${base} border-primary/40 bg-primary-bg/40 ring-2 ring-primary/30`;
+    }
+    if (stage === 'Won') return `${base} border-emerald-500/30 bg-emerald-500/5`;
+    if (stage === 'Lost') return `${base} border-red-500/30 bg-red-500/5`;
+    return `${base} border-border/70 bg-surface-hover/40`;
   }
 
   onDragStart(event: DragEvent, opportunity: Opportunity): void {

@@ -11,7 +11,10 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
+import { CrmSearchOverlayComponent } from '../crm-search-overlay.component';
 import { Contact, ContactService } from '../contacts/contact.service';
+import { AddLeadModalComponent } from '../leads/add-lead-modal.component';
 import { Lead, LeadService } from '../leads/lead.service';
 import { Opportunity, OpportunityService, PipelineStageSummary } from '../opportunities/opportunity.service';
 
@@ -39,8 +42,10 @@ const CLOSING_SOON_DAYS = 7;
   selector: 'app-crm-dashboard',
   standalone: true,
   imports: [
-    CurrencyPipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, RouterLink,
+    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
+    AddLeadModalComponent, CrmSearchOverlayComponent,
   ],
   templateUrl: './crm-dashboard.component.html',
 })
@@ -50,6 +55,8 @@ export class CrmDashboardComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
 
   loading = signal(true);
+  addingLead = signal(false);
+  showSearch = signal(false);
 
   leads = signal<Lead[]>([]);
   contacts = signal<Contact[]>([]);
@@ -75,6 +82,40 @@ export class CrmDashboardComponent implements OnInit {
   topOpenDeals = computed(() =>
     [...this.openOpportunities()].sort((a, b) => b.estimatedValue - a.estimatedValue).slice(0, 5),
   );
+
+  readonly insightTitle = computed(() =>
+    `Pipeline Overview · ${this.leads().length} lead${this.leads().length !== 1 ? 's' : ''}, ${this.totalOpenDeals()} open deal${this.totalOpenDeals() !== 1 ? 's' : ''}`
+  );
+
+  readonly insightBody = computed(() => {
+    const qualified = this.leads().filter((l) => l.status === 'Qualified').length;
+    const closing = this.closingSoon().length;
+    const newLeads = this.newLeads().length;
+    const rate = this.leads().length > 0
+      ? Math.round((this.leads().filter((l) => l.status === 'Converted').length / this.leads().length) * 100)
+      : 0;
+    return `${qualified} leads ready to convert · ${closing} deal${closing !== 1 ? 's' : ''} closing this week · ${newLeads} new leads uncontacted · ${rate}% overall conversion rate`;
+  });
+
+  readonly insightChips = computed(() => {
+    const qualified = this.leads().filter((l) => l.status === 'Qualified').length;
+    const pipelineValue = this.totalPipelineValue();
+    const formatted = pipelineValue >= 100000 ? `₹${(pipelineValue / 100000).toFixed(1)}L` : `₹${(pipelineValue / 1000).toFixed(0)}K`;
+    return [
+      `${qualified} qualified leads`,
+      `${this.totalOpenDeals()} open deals`,
+      `${this.closingSoon().length} closing soon`,
+      `${formatted} pipeline`,
+    ];
+  });
+
+  readonly leadsByStatus = computed(() => {
+    const statuses = ['New', 'Contacted', 'Qualified', 'Converted'];
+    const total = this.leads().length || 1;
+    const map = new Map<string, number>();
+    for (const lead of this.leads()) map.set(lead.status, (map.get(lead.status) ?? 0) + 1);
+    return statuses.map((s) => ({ status: s, count: map.get(s) ?? 0, pct: Math.round(((map.get(s) ?? 0) / total) * 100) }));
+  });
 
   readonly hasPipelineChartData = computed(() => this.totalOpenDeals() > 0);
   readonly hasLeadSourceData = computed(() => this.leads().length > 0);
@@ -129,6 +170,10 @@ export class CrmDashboardComponent implements OnInit {
       x: { grid: { display: false } },
     },
   };
+
+  async refresh(): Promise<void> {
+    await this.ngOnInit();
+  }
 
   async ngOnInit(): Promise<void> {
     const [leads, contacts, opportunities, pipelineByStage] = await Promise.allSettled([

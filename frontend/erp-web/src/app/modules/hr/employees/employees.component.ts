@@ -80,6 +80,28 @@ export class EmployeesComponent implements OnInit {
   activeCount = computed(() => this.employees().filter((e) => e.status === 'Active').length);
   onLeaveCount = computed(() => this.employees().filter((e) => e.status === 'OnLeave').length);
   offboardedCount = computed(() => this.employees().filter((e) => e.status === 'Offboarded').length);
+  linkedCount = computed(() => this.employees().filter((e) => !!e.userId).length);
+
+  departmentBreakdown = computed(() => {
+    const map = new Map<string, number>();
+    for (const e of this.employees()) {
+      if (e.status === 'Offboarded') continue;
+      const dept = e.departmentName ?? 'Unassigned';
+      map.set(dept, (map.get(dept) ?? 0) + 1);
+    }
+    const total = this.employees().filter((e) => e.status !== 'Offboarded').length || 1;
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([name, count]) => ({ name, count, pct: Math.round((count / total) * 100) }));
+  });
+
+  recentHires = computed(() =>
+    [...this.employees()]
+      .filter((e) => e.status !== 'Offboarded')
+      .sort((a, b) => b.dateOfJoining.localeCompare(a.dateOfJoining))
+      .slice(0, 4),
+  );
 
   filteredEmployees = computed(() => {
     const term = this.search().trim().toLowerCase();

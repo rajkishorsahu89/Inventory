@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconName } from '../../shared/components/icon.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
@@ -27,6 +27,57 @@ const CATEGORY_LABELS: Record<string, string> = {
   SalaryRevisionDecision: 'Salary revision decisions',
   SurveyPublished: 'New surveys to complete',
   Announcement: 'Organisation announcements',
+};
+
+const CATEGORY_META: Record<string, { icon: IconName; description: string; group: string; classes: string }> = {
+  LeaveDecision: {
+    icon: 'calendar',
+    description: 'When your leave request is approved or rejected',
+    group: 'Time & Attendance',
+    classes: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  },
+  Recruitment: {
+    icon: 'user-plus',
+    description: 'When an interview is scheduled or updated for you',
+    group: 'Recruitment',
+    classes: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+  },
+  DeviceAlert: {
+    icon: 'identification',
+    description: 'When a biometric device goes offline or raises an alert',
+    group: 'System',
+    classes: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  },
+  ReviewReady: {
+    icon: 'star',
+    description: 'When a performance review is submitted for your record',
+    group: 'Performance',
+    classes: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  },
+  GrievanceDecision: {
+    icon: 'briefcase',
+    description: 'When a concern or grievance you raised has been resolved',
+    group: 'HR & People',
+    classes: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  },
+  SalaryRevisionDecision: {
+    icon: 'trending-up',
+    description: 'When a salary revision decision is made for you',
+    group: 'Performance',
+    classes: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  },
+  SurveyPublished: {
+    icon: 'clipboard-list',
+    description: 'When a new survey is available for you to complete',
+    group: 'General',
+    classes: 'bg-primary/10 text-primary',
+  },
+  Announcement: {
+    icon: 'inbox',
+    description: 'Organisation-wide announcements posted by your admin',
+    group: 'General',
+    classes: 'bg-primary/10 text-primary',
+  },
 };
 
 type MfaViewState =
@@ -105,6 +156,21 @@ export class SecuritySettingsComponent implements OnInit {
   notificationPreferences = signal<NotificationPreference[]>([]);
   togglingCategory = signal<string | null>(null);
   readonly categoryLabels = CATEGORY_LABELS;
+  readonly categoryMeta = CATEGORY_META;
+
+  readonly groupedPreferences = computed(() => {
+    const groups = new Map<string, NotificationPreference[]>();
+    const order: string[] = [];
+    for (const pref of this.notificationPreferences()) {
+      const group = CATEGORY_META[pref.category]?.group ?? 'Other';
+      if (!groups.has(group)) {
+        groups.set(group, []);
+        order.push(group);
+      }
+      groups.get(group)!.push(pref);
+    }
+    return order.map((g) => ({ group: g, items: groups.get(g)! }));
+  });
 
   async ngOnInit(): Promise<void> {
     // mfaService.getStatus() resolved first and on its own: this page is the one

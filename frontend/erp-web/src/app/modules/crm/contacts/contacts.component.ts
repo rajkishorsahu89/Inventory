@@ -35,6 +35,7 @@ export class ContactsComponent implements OnInit {
   contacts = signal<Contact[]>([]);
   loading = signal(true);
   togglingId = signal<string | null>(null);
+  viewMode = signal<'grid' | 'list'>('grid');
 
   search = signal('');
   statusFilter = signal<StatusFilter>('Active');

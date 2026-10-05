@@ -510,6 +510,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./modules/crm/opportunities/opportunity-edit-form.component').then((m) => m.OpportunityEditFormComponent),
       },
+      {
+        path: 'crm/activities',
+        loadComponent: () => import('./modules/crm/activities/activities.component').then((m) => m.ActivitiesComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

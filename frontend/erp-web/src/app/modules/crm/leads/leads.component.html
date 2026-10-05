@@ -1,104 +1,399 @@
-<div class="max-w-5xl">
-  <app-page-header title="Leads" subtitle="Prospects working their way toward becoming a customer.">
-    <app-button routerLink="/crm/leads/new">
+<div>
+  <app-page-header
+    title="Leads"
+    subtitle="Sales pipeline, conversion funnel &amp; lead tracking."
+  >
+    <app-button (click)="addingLead.set(true)">
       <app-icon name="plus" [size]="3.5" />
       Add lead
     </app-button>
   </app-page-header>
 
-  @if (!loading() && leads().length > 0) {
-    <div class="mb-4 grid gap-4 sm:grid-cols-4">
-      <app-stat-card label="New" [value]="newCount()" icon="user-circle" tone="primary" />
-      <app-stat-card label="Contacted" [value]="contactedCount()" icon="trending-up" tone="accent" />
-      <app-stat-card label="Qualified" [value]="qualifiedCount()" icon="check-circle" tone="success" />
-      <app-stat-card label="Converted" [value]="convertedCount()" icon="star" tone="warning" />
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
     </div>
-  }
+  } @else {
 
-  <app-table-toolbar
-    searchPlaceholder="Search by name, company, email, source…"
-    [(searchValue)]="search"
-    [resultCount]="loading() ? null : filteredLeads().length"
-  >
-    <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
-      <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
-      My leads only
-    </label>
-  </app-table-toolbar>
+    <!-- AI Insight bar -->
+    @if (leads().length > 0) {
+      <app-ai-insight-bar
+        [title]="insightTitle()"
+        [body]="insightBody()"
+        [chips]="insightChips()"
+      />
+    }
 
-  <app-card>
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (leads().length === 0) {
-      <app-empty-state icon="user-circle" title="No leads yet" description="Add your first lead to start the pipeline.">
-        <app-button routerLink="/crm/leads/new">Add lead</app-button>
-      </app-empty-state>
-    } @else if (filteredLeads().length === 0) {
-      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
-    } @else {
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
-            <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
-            <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
-            <th appSortableTh="source" [currentSort]="sort()" (sortChange)="onSort($event)">Source</th>
-            <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
-            <th>Owner</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (lead of pagedLeads(); track lead.id) {
-            <tr>
-              <td class="font-medium text-fg">
-                <a [routerLink]="['/crm/leads', lead.id]" class="hover:underline">{{ lead.firstName }} {{ lead.lastName }}</a>
-              </td>
-              <td class="text-fg-muted">{{ lead.company }}</td>
-              <td class="text-fg-muted">{{ lead.email }}</td>
-              <td class="text-fg-muted">{{ lead.source }}</td>
-              <td>
-                <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
-              </td>
-              <td class="text-fg-muted">
-                <select
-                  [ngModel]="lead.ownerId ?? ''"
-                  (ngModelChange)="reassign(lead, $event)"
-                  [disabled]="reassigningId() === lead.id"
-                  [attr.aria-label]="'Owner for ' + lead.firstName + ' ' + lead.lastName"
-                  class="rounded-lg border border-transparent bg-transparent py-1 text-xs text-fg-muted outline-none hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
-                >
-                  @for (option of ownerOptions(); track option.value) {
-                    <option [value]="option.value">{{ option.label }}</option>
+    <!-- Stat cards -->
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card
+        label="Total leads"
+        [value]="leads().length"
+        [hint]="'+' + thisMonthCount() + ' this month'"
+        icon="users"
+        tone="primary"
+      />
+      <app-stat-card
+        label="New"
+        [value]="newCount()"
+        hint="not yet contacted"
+        icon="clipboard-list"
+        tone="warning"
+      />
+      <app-stat-card
+        label="Qualified"
+        [value]="qualifiedCount()"
+        hint="ready to convert"
+        icon="check-circle"
+        tone="success"
+      />
+      <app-stat-card
+        label="Converted"
+        [value]="convertedCount()"
+        [hint]="qualificationRate() + '% qualification rate'"
+        icon="star"
+        tone="accent"
+      />
+    </div>
+
+    <!-- Pipeline + sources -->
+    <div class="mb-6 grid gap-5 lg:grid-cols-[1fr_260px]">
+
+      <!-- Pipeline kanban -->
+      <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+        <div class="flex items-center justify-between border-b border-border px-5 py-4">
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Sales Pipeline</h2>
+            <p class="text-xs text-fg-muted">{{ leads().length }} total leads across all stages</p>
+          </div>
+          <a routerLink="/crm/leads" class="text-xs font-medium text-primary hover:underline">View all</a>
+        </div>
+
+        @if (leads().length === 0) {
+          <div class="p-6">
+            <app-empty-state icon="clipboard-list" title="No leads yet" description="Add your first lead to start the pipeline.">
+              <app-button (click)="addingLead.set(true)">Add lead</app-button>
+            </app-empty-state>
+          </div>
+        } @else {
+          <div class="flex gap-3 overflow-x-auto p-4">
+            @for (col of pipelineColumns(); track col.status) {
+              <div class="min-w-[190px] flex-1">
+                <!-- Column header -->
+                <div class="mb-3 flex items-center justify-between px-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span [class]="'size-2 rounded-full ' + col.dotClass"></span>
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">{{ col.label }}</span>
+                  </div>
+                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-semibold ' + col.badgeClass">{{ col.total }}</span>
+                </div>
+
+                <!-- Lead cards -->
+                <div class="space-y-2">
+                  @for (lead of col.preview; track lead.id) {
+                    <a [routerLink]="['/crm/leads', lead.id]"
+                      class="block rounded-xl border border-border bg-bg p-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-sm)]">
+                      <div class="mb-1 flex items-center gap-2">
+                        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[9px] font-bold text-primary">
+                          {{ lead.firstName[0] }}{{ lead.lastName[0] }}
+                        </span>
+                        <p class="truncate text-xs font-semibold text-fg">{{ lead.firstName }} {{ lead.lastName }}</p>
+                      </div>
+                      <p class="truncate text-[11px] text-fg-muted">{{ lead.company }}</p>
+                      <div class="mt-2 flex items-center justify-between">
+                        <span class="rounded-md bg-surface-hover px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">{{ lead.source }}</span>
+                        <span class="text-[10px] text-fg-subtle">{{ lead.createdAt | date: 'MMM d' }}</span>
+                      </div>
+                    </a>
                   }
-                </select>
-              </td>
-              <td class="text-right">
-                <div class="flex items-center justify-end gap-2">
+                  @if (col.total > 4) {
+                    <p class="py-1 text-center text-[11px] text-fg-subtle">+{{ col.total - 4 }} more</p>
+                  }
+                  @if (col.total === 0) {
+                    <div class="rounded-xl border border-dashed border-border py-8 text-center text-xs text-fg-subtle">
+                      No leads
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Lead sources -->
+      <div class="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-xs)]">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Lead Sources</h2>
+        @if (leads().length === 0) {
+          <p class="text-xs text-fg-muted">No data yet.</p>
+        } @else {
+          <div class="space-y-4">
+            @for (item of leadSourceBreakdown(); track item.source) {
+              <div>
+                <div class="mb-1.5 flex items-center gap-2">
+                  <span [class]="'size-2.5 shrink-0 rounded-full ' + item.dotClass"></span>
+                  <span class="flex-1 text-sm text-fg">{{ item.label }}</span>
+                  <span class="text-sm font-bold text-fg">{{ item.pct }}%</span>
+                </div>
+                <div class="ml-[1.125rem] h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div
+                    [class]="'h-full rounded-full transition-all duration-500 ' + item.dotClass"
+                    [style.width.%]="item.pct"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+          <div class="mt-5 border-t border-border pt-4">
+            <p class="text-[11px] text-fg-subtle">{{ leads().length }} total leads tracked</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- All leads table / grouped -->
+    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">All Leads</h2>
+          <p class="text-xs text-fg-muted">{{ filteredLeads().length }} of {{ leads().length }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+            <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
+            Mine only
+          </label>
+          <!-- View toggle -->
+          <div class="inline-flex rounded-lg border border-border p-0.5">
+            <button
+              type="button"
+              (click)="viewMode.set('table'); clearSelection()"
+              [class.bg-surface-hover]="viewMode() === 'table'"
+              [class.text-fg]="viewMode() === 'table'"
+              class="rounded-md px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors"
+            >
+              Table
+            </button>
+            <button
+              type="button"
+              (click)="viewMode.set('grouped'); clearSelection()"
+              [class.bg-surface-hover]="viewMode() === 'grouped'"
+              [class.text-fg]="viewMode() === 'grouped'"
+              class="rounded-md px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors"
+            >
+              Grouped
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <app-table-toolbar
+        searchPlaceholder="Search by name, company, email, source…"
+        [(searchValue)]="search"
+        [resultCount]="null"
+      />
+
+      @if (filteredLeads().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      } @else if (viewMode() === 'table') {
+        <!-- Bulk action bar -->
+        @if (somePageSelected()) {
+          <div class="flex items-center gap-3 border-b border-border bg-primary/5 px-5 py-2.5">
+            <span class="text-sm font-medium text-fg">{{ selectedIds().size }} selected</span>
+            <div class="flex items-center gap-2">
+              <app-button variant="secondary" [loading]="bulkActing()" (click)="bulkQualify()">Qualify</app-button>
+              <app-button variant="secondary" [loading]="bulkActing()" (click)="bulkDisqualify()">Disqualify</app-button>
+              <select
+                (change)="bulkReassign($any($event.target).value)"
+                [disabled]="bulkActing()"
+                class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-fg-muted outline-none hover:border-border-strong disabled:opacity-50"
+              >
+                <option value="" disabled selected>Reassign to…</option>
+                @for (option of ownerOptions(); track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <button type="button" class="ml-auto text-fg-muted hover:text-fg" (click)="clearSelection()">
+              <app-icon name="x" [size]="4" />
+            </button>
+          </div>
+        }
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th class="w-10">
+                <input
+                  type="checkbox"
+                  [checked]="allPageSelected()"
+                  (change)="toggleSelectAll()"
+                  class="rounded border-border-strong text-primary"
+                  [attr.aria-label]="'Select all leads on page'"
+                />
+              </th>
+              <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Contact</th>
+              <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
+              <th appSortableTh="source" [currentSort]="sort()" (sortChange)="onSort($event)">Source</th>
+              <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+              <th>Owner</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (lead of pagedLeads(); track lead.id) {
+              <tr [class.bg-primary/5]="selectedIds().has(lead.id)">
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="selectedIds().has(lead.id)"
+                    (change)="toggleSelect(lead.id)"
+                    class="rounded border-border-strong text-primary"
+                    [attr.aria-label]="'Select ' + lead.firstName + ' ' + lead.lastName"
+                  />
+                </td>
+                <td>
+                  <a [routerLink]="['/crm/leads', lead.id]" class="flex items-center gap-2.5 hover:opacity-80">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                      {{ lead.firstName[0] }}{{ lead.lastName[0] }}
+                    </span>
+                    <span>
+                      <span class="block font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</span>
+                      <span class="block text-xs text-fg-muted">{{ lead.email }}</span>
+                    </span>
+                  </a>
+                </td>
+                <td class="text-fg-muted">{{ lead.company }}</td>
+                <td>
+                  <span class="rounded-lg bg-surface-hover px-2.5 py-1 text-xs font-medium text-fg-muted">{{ lead.source }}</span>
+                </td>
+                <td>
+                  <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
+                </td>
+                <td class="text-fg-muted">
+                  <select
+                    [ngModel]="lead.ownerId ?? ''"
+                    (ngModelChange)="reassign(lead, $event)"
+                    [disabled]="reassigningId() === lead.id"
+                    [attr.aria-label]="'Owner for ' + lead.firstName + ' ' + lead.lastName"
+                    class="rounded-lg border border-transparent bg-transparent py-1 text-xs text-fg-muted outline-none hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
+                  >
+                    @for (option of ownerOptions(); track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="text-right">
+                  <div class="flex items-center justify-end gap-2">
+                    @if (lead.status !== 'Converted') {
+                      <a [routerLink]="['/crm/leads', lead.id, 'edit']"
+                        class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                        <app-icon name="pencil" [size]="4" />
+                      </a>
+                    }
+                    @if (lead.status === 'New' || lead.status === 'Contacted') {
+                      <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
+                      <app-button [loading]="actingId() === lead.id" (click)="qualify(lead)">Qualify</app-button>
+                    } @else if (lead.status === 'Qualified') {
+                      <button
+                        type="button"
+                        class="text-xs font-medium text-primary hover:underline"
+                        (click)="convertingLead.set(lead)"
+                      >Convert →</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredLeads().length" (pageChange)="page.set($event)" />
+      } @else {
+        <!-- Grouped by status view -->
+        @for (group of groupedLeads(); track group.status) {
+          <!-- Group header -->
+          <button
+            type="button"
+            class="flex w-full items-center gap-3 border-b border-border bg-surface-hover/50 px-5 py-3 text-left transition-colors hover:bg-surface-hover"
+            (click)="toggleGroup(group.status)"
+          >
+            <span [class]="'size-2.5 shrink-0 rounded-full ' + group.dotClass"></span>
+            <span [class]="'flex-1 text-[11px] font-bold uppercase tracking-wider ' + group.headerClass">
+              {{ group.status }}
+            </span>
+            <span [class]="'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + group.countClass">
+              {{ group.leads.length }}
+            </span>
+            <app-icon
+              [name]="isGroupCollapsed(group.status) ? 'chevron-right' : 'chevron-down'"
+              [size]="4"
+              class="text-fg-muted"
+            />
+          </button>
+
+          <!-- Group rows -->
+          @if (!isGroupCollapsed(group.status)) {
+            @for (lead of group.leads; track lead.id) {
+              <div class="flex items-center gap-3 border-b border-border px-5 py-3 transition-colors hover:bg-surface-hover/40 last:border-b-0">
+                <!-- Avatar + name -->
+                <a [routerLink]="['/crm/leads', lead.id]" class="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                    {{ lead.firstName[0] }}{{ lead.lastName[0] }}
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block truncate font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</span>
+                    <span class="block truncate text-xs text-fg-muted">{{ lead.email }}</span>
+                  </span>
+                </a>
+                <!-- Company -->
+                <span class="hidden w-36 shrink-0 truncate text-xs text-fg-muted sm:block">{{ lead.company }}</span>
+                <!-- Source -->
+                <span class="hidden rounded-lg bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg-muted md:block">
+                  {{ lead.source }}
+                </span>
+                <!-- Date -->
+                <span class="hidden shrink-0 text-xs text-fg-subtle lg:block">{{ lead.createdAt | date: 'MMM d, y' }}</span>
+                <!-- Actions -->
+                <div class="flex shrink-0 items-center gap-2">
                   @if (lead.status !== 'Converted') {
-                    <a
-                      [routerLink]="['/crm/leads', lead.id, 'edit']"
-                      class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                      aria-label="Edit"
-                    >
-                      <app-icon name="pencil" [size]="4" />
+                    <a [routerLink]="['/crm/leads', lead.id, 'edit']"
+                      class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                      <app-icon name="pencil" [size]="3.5" />
                     </a>
                   }
                   @if (lead.status === 'New' || lead.status === 'Contacted') {
                     <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
                     <app-button [loading]="actingId() === lead.id" (click)="qualify(lead)">Qualify</app-button>
                   } @else if (lead.status === 'Qualified') {
-                    <a [routerLink]="['/crm/leads', lead.id, 'convert']" class="text-xs font-medium text-primary hover:underline">
-                      Convert to opportunity
-                    </a>
+                    <button
+                      type="button"
+                      class="text-xs font-medium text-primary hover:underline"
+                      (click)="convertingLead.set(lead)"
+                    >Convert →</button>
                   }
                 </div>
-              </td>
-            </tr>
+              </div>
+            }
           }
-        </tbody>
-      </table>
-      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredLeads().length" (pageChange)="page.set($event)" />
-    }
-  </app-card>
+        }
+      }
+    </div>
+  }
 </div>
+
+@if (addingLead()) {
+  <app-add-lead-modal
+    (saved)="addingLead.set(false); refresh()"
+    (closed)="addingLead.set(false)"
+  />
+}
+
+@if (convertingLead(); as lead) {
+  <app-convert-lead-modal
+    [leadId]="lead.id"
+    [leadName]="lead.firstName + ' ' + lead.lastName"
+    (closed)="convertingLead.set(null)"
+  />
+}

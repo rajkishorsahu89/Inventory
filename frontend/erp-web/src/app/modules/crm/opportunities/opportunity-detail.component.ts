@@ -1,12 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon.component';
+import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -27,7 +27,6 @@ const ACTIVITY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'Call', label: 'Call' },
   { value: 'Email', label: 'Email' },
   { value: 'Meeting', label: 'Meeting' },
-  { value: 'Note', label: 'Note' },
 ];
 
 function toLocalDateTimeInputValue(date: Date): string {
@@ -63,8 +62,19 @@ export class OpportunityDetailComponent implements OnInit {
 
   readonly ownerOptions = signal<SelectOption[]>([{ value: '', label: 'Unassigned' }]);
 
+  readonly openStages = ['Qualification', 'Proposal', 'Negotiation'];
+  acting = signal(false);
+
+  activeTab = signal<'activities' | 'notes'>('activities');
+
   form = { type: 'Call', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
+
+  noteText = '';
+  savingNote = signal(false);
+
+  readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
+  readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -97,8 +107,91 @@ export class OpportunityDetailComponent implements OnInit {
     return contact ? `${contact.firstName} ${contact.lastName}` : 'Unknown contact';
   }
 
+  isOpen(opportunity: Opportunity): boolean {
+    return opportunity.stage !== 'Won' && opportunity.stage !== 'Lost';
+  }
+
+  stageIndex(stage: string): number {
+    return this.openStages.indexOf(stage);
+  }
+
   stageTone(stage: string): BadgeTone {
     return STAGE_TONES[stage] ?? 'neutral';
+  }
+
+  stepCircleClass(stepIdx: number, currentIdx: number): string {
+    if (stepIdx < currentIdx) return 'flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white';
+    if (stepIdx === currentIdx) return 'flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg';
+    return 'flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-border bg-surface-hover text-fg-muted';
+  }
+
+  stepLabelClass(stepIdx: number, currentIdx: number): string {
+    if (stepIdx < currentIdx) return 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400';
+    if (stepIdx === currentIdx) return 'text-[11px] font-semibold text-primary';
+    return 'text-[11px] font-medium text-fg-subtle';
+  }
+
+  async advanceStage(): Promise<void> {
+    const opp = this.opportunity();
+    if (!opp) return;
+    this.acting.set(true);
+    try {
+      await this.opportunityService.advanceStage(opp.id);
+      await this.refresh();
+      this.toast.success('Stage advanced.');
+    } catch {
+      this.toast.error('Could not advance stage.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async markWon(): Promise<void> {
+    const opp = this.opportunity();
+    if (!opp) return;
+    this.acting.set(true);
+    try {
+      await this.opportunityService.markWon(opp.id);
+      await this.refresh();
+      this.toast.success('Marked as won!');
+    } catch {
+      this.toast.error('Could not mark as won.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async markLost(): Promise<void> {
+    const opp = this.opportunity();
+    if (!opp) return;
+    this.acting.set(true);
+    try {
+      await this.opportunityService.markLost(opp.id);
+      await this.refresh();
+      this.toast.success('Marked as lost.');
+    } catch {
+      this.toast.error('Could not mark as lost.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  activityIcon(type: string): IconName {
+    switch (type) {
+      case 'Call': return 'device-mobile';
+      case 'Email': return 'inbox';
+      case 'Meeting': return 'calendar';
+      default: return 'clipboard-list';
+    }
+  }
+
+  activityIconClasses(type: string): string {
+    switch (type) {
+      case 'Call': return 'bg-sky-500/10 text-sky-600 dark:text-sky-400';
+      case 'Email': return 'bg-primary/10 text-primary';
+      case 'Meeting': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+      default: return 'bg-amber-500/10 text-amber-600 dark:text-amber-400';
+    }
   }
 
   async reassign(newOwnerId: string): Promise<void> {
@@ -134,6 +227,26 @@ export class OpportunityDetailComponent implements OnInit {
       this.toast.error('Could not log this activity.');
     } finally {
       this.logging.set(false);
+    }
+  }
+
+  async saveNote(): Promise<void> {
+    const text = this.noteText.trim();
+    if (!text) return;
+    this.savingNote.set(true);
+    try {
+      await this.opportunityService.logActivity(this.id, {
+        type: 'Note',
+        notes: text,
+        occurredAt: new Date().toISOString(),
+      });
+      this.toast.success('Note saved.');
+      this.noteText = '';
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not save this note.');
+    } finally {
+      this.savingNote.set(false);
     }
   }
 }

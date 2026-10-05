@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,9 +13,12 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
+import { AddLeadModalComponent } from './add-lead-modal.component';
+import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { Lead, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -31,8 +35,9 @@ const PAGE_SIZE = 20;
   selector: 'app-leads',
   standalone: true,
   imports: [
-    FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
+    DatePipe, FormsModule, RouterLink,
+    AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent,
+    EmptyStateComponent, IconComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leads.component.html',
 })
@@ -47,6 +52,13 @@ export class LeadsComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   reassigningId = signal<string | null>(null);
+  addingLead = signal(false);
+  convertingLead = signal<Lead | null>(null);
+  viewMode = signal<'table' | 'grouped'>('table');
+  collapsedGroups = signal<Set<string>>(new Set());
+
+  selectedIds = signal<Set<string>>(new Set());
+  bulkActing = signal(false);
 
   search = signal('');
   mineOnly = signal(false);
@@ -59,10 +71,93 @@ export class LeadsComponent implements OnInit {
   readonly qualifiedCount = computed(() => this.leads().filter((l) => l.status === 'Qualified').length);
   readonly convertedCount = computed(() => this.leads().filter((l) => l.status === 'Converted').length);
 
+  readonly thisMonthCount = computed(() => {
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    return this.leads().filter((l) => new Date(l.createdAt) >= start).length;
+  });
+
+  readonly qualificationRate = computed(() => {
+    const total = this.leads().filter((l) => l.status !== 'Unqualified').length || 1;
+    return Math.round(((this.qualifiedCount() + this.convertedCount()) / total) * 100);
+  });
+
+  readonly insightTitle = computed(() =>
+    `Lead Intelligence · ${this.leads().length} lead${this.leads().length !== 1 ? 's' : ''} tracked`
+  );
+
+  readonly insightBody = computed(() => {
+    const open = this.leads().filter((l) => l.status !== 'Converted' && l.status !== 'Unqualified').length;
+    return `${open} active · ${this.qualifiedCount()} qualified and ready to convert · ${this.newCount()} new and uncontacted · ${this.qualificationRate()}% qualification rate`;
+  });
+
+  readonly insightChips = computed(() => [
+    `${this.qualifiedCount()} qualified`,
+    `${this.qualificationRate()}% rate`,
+    `${this.newCount()} uncontacted`,
+    `${this.contactedCount()} contacted`,
+  ]);
+
+  readonly GROUPED_STATUSES = [
+    { status: 'New',         dotClass: 'bg-fg-muted',    headerClass: 'text-fg-muted',                          countClass: 'bg-surface-hover text-fg-muted' },
+    { status: 'Contacted',   dotClass: 'bg-primary',     headerClass: 'text-primary',                           countClass: 'bg-primary/10 text-primary' },
+    { status: 'Qualified',   dotClass: 'bg-emerald-500', headerClass: 'text-emerald-700 dark:text-emerald-400', countClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+    { status: 'Converted',   dotClass: 'bg-amber-500',   headerClass: 'text-amber-600 dark:text-amber-400',    countClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+    { status: 'Unqualified', dotClass: 'bg-red-500',     headerClass: 'text-red-600 dark:text-red-400',        countClass: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  ];
+
+  readonly groupedLeads = computed(() => {
+    const leads = this.filteredLeads();
+    return this.GROUPED_STATUSES
+      .map((group) => ({ ...group, leads: leads.filter((l) => l.status === group.status) }))
+      .filter((g) => g.leads.length > 0);
+  });
+
+  readonly PIPELINE_STATUSES = [
+    { status: 'New',       label: 'NEW',       dotClass: 'bg-fg-muted',     badgeClass: 'bg-surface-hover text-fg-muted' },
+    { status: 'Contacted', label: 'CONTACTED', dotClass: 'bg-primary',      badgeClass: 'bg-primary/10 text-primary' },
+    { status: 'Qualified', label: 'QUALIFIED', dotClass: 'bg-emerald-500',  badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+    { status: 'Converted', label: 'CONVERTED', dotClass: 'bg-amber-500',    badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  ];
+
+  readonly pipelineColumns = computed(() =>
+    this.PIPELINE_STATUSES.map((col) => ({
+      ...col,
+      preview: this.leads().filter((l) => l.status === col.status).slice(0, 4),
+      total: this.leads().filter((l) => l.status === col.status).length,
+    })),
+  );
+
+  readonly leadSourceBreakdown = computed(() => {
+    const total = this.leads().length || 1;
+    const map = new Map<string, number>();
+    for (const lead of this.leads()) map.set(lead.source, (map.get(lead.source) ?? 0) + 1);
+    const dotColors: Record<string, string> = {
+      Website: 'bg-primary', Referral: 'bg-emerald-500', ColdCall: 'bg-amber-500', Other: 'bg-violet-500',
+    };
+    return Array.from(map.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([source, count]) => ({
+        label: source === 'ColdCall' ? 'Cold Call' : source,
+        source,
+        count,
+        pct: Math.round((count / total) * 100),
+        dotClass: dotColors[source] ?? 'bg-fg-muted',
+      }));
+  });
+
   readonly ownerOptions = computed(() => [
     { value: '', label: 'Unassigned' },
     ...this.users().map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
   ]);
+
+  readonly allPageSelected = computed(() => {
+    const paged = this.pagedLeads();
+    return paged.length > 0 && paged.every((l) => this.selectedIds().has(l.id));
+  });
+
+  readonly somePageSelected = computed(() => this.selectedIds().size > 0);
 
   filteredLeads = computed(() => {
     const term = this.search().trim().toLowerCase();
@@ -184,7 +279,83 @@ export class LeadsComponent implements OnInit {
     }
   }
 
+  toggleGroup(status: string): void {
+    this.collapsedGroups.update((set) => {
+      const next = new Set(set);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
+  }
+
+  isGroupCollapsed(status: string): boolean {
+    return this.collapsedGroups().has(status);
+  }
+
   statusTone(status: string): BadgeTone {
     return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  toggleSelect(id: string): void {
+    this.selectedIds.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  toggleSelectAll(): void {
+    const paged = this.pagedLeads();
+    const allSelected = this.allPageSelected();
+    this.selectedIds.update((set) => {
+      const next = new Set(set);
+      if (allSelected) paged.forEach((l) => next.delete(l.id));
+      else paged.forEach((l) => next.add(l.id));
+      return next;
+    });
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  async bulkQualify(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.bulkActing.set(true);
+    try {
+      await Promise.allSettled(ids.map((id) => this.leadService.qualify(id)));
+      this.toast.success(`${ids.length} lead${ids.length !== 1 ? 's' : ''} qualified.`);
+      this.clearSelection();
+      await this.refresh();
+    } finally {
+      this.bulkActing.set(false);
+    }
+  }
+
+  async bulkDisqualify(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.bulkActing.set(true);
+    try {
+      await Promise.allSettled(ids.map((id) => this.leadService.disqualify(id)));
+      this.toast.info(`${ids.length} lead${ids.length !== 1 ? 's' : ''} disqualified.`);
+      this.clearSelection();
+      await this.refresh();
+    } finally {
+      this.bulkActing.set(false);
+    }
+  }
+
+  async bulkReassign(newOwnerId: string): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.bulkActing.set(true);
+    try {
+      await Promise.allSettled(ids.map((id) => this.leadService.reassign(id, newOwnerId || null)));
+      this.toast.success(`${ids.length} lead${ids.length !== 1 ? 's' : ''} reassigned.`);
+      this.clearSelection();
+      await this.refresh();
+    } finally {
+      this.bulkActing.set(false);
+    }
   }
 }
