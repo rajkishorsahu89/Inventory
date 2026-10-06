@@ -1,0 +1,216 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { ToastService } from '../../core/toast/toast.service';
+import { Employee } from '../hr/employees/employee.service';
+import { LeavePolicyService } from '../hr/leave/leave-policy.service';
+import { EssService, LeaveBalance, LeaveRequest } from './ess.service';
+
+type StatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
+
+const STATUS_TONES: Record<string, BadgeTone> = {
+  Pending: 'warning',
+  Approved: 'success',
+  Rejected: 'danger',
+  Cancelled: 'neutral',
+};
+
+function parseDateOnly(s: string): Date {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+@Component({
+  selector: 'app-my-leave',
+  standalone: true,
+  imports: [
+    DatePipe, FormsModule,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, InputComponent, PageHeaderComponent,
+    SelectComponent, SkeletonComponent, StatCardComponent,
+  ],
+  templateUrl: './my-leave.component.html',
+})
+export class MyLeaveComponent implements OnInit {
+  private readonly ess = inject(EssService);
+  private readonly leavePolicyService = inject(LeavePolicyService);
+  private readonly toast = inject(ToastService);
+
+  loading = signal(true);
+  profile = signal<Employee | null>(null);
+
+  leave = signal<LeaveRequest[]>([]);
+  balance = signal<LeaveBalance[]>([]);
+  leaveTypeOptions = signal<SelectOption[]>([]);
+
+  showModal = signal(false);
+  submitting = signal(false);
+  cancellingId = signal<string | null>(null);
+  formError = signal('');
+
+  // Plain object bound by ngModel — not a signal — same pattern as My Workspace.
+  leaveForm = { leaveType: '', startDate: '', endDate: '', reason: '' };
+
+  statusFilter = signal<StatusFilter>('All');
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: 'All', label: 'All' },
+    { value: 'Pending', label: 'Pending' },
+    { value: 'Approved', label: 'Approved' },
+    { value: 'Rejected', label: 'Rejected' },
+    { value: 'Cancelled', label: 'Cancelled' },
+  ];
+
+  totalEntitlement = computed(() => this.balance().reduce((s, b) => s + b.entitlement + b.carriedForward, 0));
+  totalUsed = computed(() => this.balance().reduce((s, b) => s + b.used, 0));
+  totalRemaining = computed(() => this.totalEntitlement() - this.totalUsed());
+  pendingCount = computed(() => this.leave().filter((r) => r.status === 'Pending').length);
+
+  filteredLeave = computed(() => {
+    const f = this.statusFilter();
+    if (f === 'All') return this.leave();
+    return this.leave().filter((r) => r.status === f);
+  });
+
+  readonly todayIso = todayIso();
+
+  async ngOnInit(): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.profile.set(await this.ess.getMyProfile());
+    } catch {
+      this.profile.set(null);
+    }
+
+    if (this.profile()) {
+      await Promise.all([this.refreshLeave(), this.refreshBalance(), this.refreshLeaveTypes()]);
+    }
+
+    this.loading.set(false);
+  }
+
+  private async refreshLeave(): Promise<void> {
+    this.leave.set(await this.ess.getMyLeave());
+  }
+
+  private async refreshBalance(): Promise<void> {
+    this.balance.set(await this.ess.getMyLeaveBalance());
+  }
+
+  private async refreshLeaveTypes(): Promise<void> {
+    const policies = await this.leavePolicyService.getAll();
+    const active = policies.filter((p) => p.isActive);
+    this.leaveTypeOptions.set(active.map((p) => ({ value: p.code, label: p.name })));
+    if (active.length > 0) this.leaveForm.leaveType = active[0].code;
+  }
+
+  openModal(): void {
+    this.formError.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal(): void {
+    this.showModal.set(false);
+  }
+
+  selectedBalance(): LeaveBalance | null {
+    return this.balance().find((b) => b.leaveType === this.leaveForm.leaveType) ?? null;
+  }
+
+  requestedDays(): number {
+    if (!this.leaveForm.startDate || !this.leaveForm.endDate) return 0;
+    const start = parseDateOnly(this.leaveForm.startDate);
+    const end = parseDateOnly(this.leaveForm.endDate);
+    if (end < start) return 0;
+    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  }
+
+  exceedsBalance(): boolean {
+    const bal = this.selectedBalance();
+    const days = this.requestedDays();
+    return bal !== null && days > 0 && days > bal.remaining;
+  }
+
+  invalidDateRange(): boolean {
+    return (
+      !!this.leaveForm.startDate &&
+      !!this.leaveForm.endDate &&
+      parseDateOnly(this.leaveForm.endDate) < parseDateOnly(this.leaveForm.startDate)
+    );
+  }
+
+  leaveDays(request: LeaveRequest): number {
+    const start = parseDateOnly(request.startDate);
+    const end = parseDateOnly(request.endDate);
+    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  }
+
+  balanceUsedPct(b: LeaveBalance): number {
+    const total = b.entitlement + b.carriedForward;
+    return total > 0 ? Math.min(100, Math.round((b.used / total) * 100)) : 0;
+  }
+
+  statusTone(status: string): BadgeTone {
+    return STATUS_TONES[status] ?? 'neutral';
+  }
+
+  async submitLeave(): Promise<void> {
+    this.formError.set('');
+    if (!this.leaveForm.startDate || !this.leaveForm.endDate || !this.leaveForm.reason.trim()) {
+      this.formError.set('Fill in start date, end date, and a reason.');
+      return;
+    }
+    if (this.invalidDateRange()) {
+      this.formError.set('End date must be on or after the start date.');
+      return;
+    }
+    this.submitting.set(true);
+    try {
+      await this.ess.requestLeave({
+        leaveType: this.leaveForm.leaveType,
+        startDate: this.leaveForm.startDate,
+        endDate: this.leaveForm.endDate,
+        reason: this.leaveForm.reason.trim(),
+      });
+      const firstType = this.leaveTypeOptions()[0]?.value ?? '';
+      this.leaveForm = { leaveType: firstType, startDate: '', endDate: '', reason: '' };
+      await Promise.all([this.refreshLeave(), this.refreshBalance()]);
+      this.showModal.set(false);
+      this.toast.success('Leave request submitted.');
+    } catch (err) {
+      const msg = err instanceof HttpErrorResponse && typeof err.error?.error === 'string' ? err.error.error : null;
+      this.formError.set(msg ?? 'Could not submit that leave request.');
+    } finally {
+      this.submitting.set(false);
+    }
+  }
+
+  async cancelLeave(request: LeaveRequest): Promise<void> {
+    this.cancellingId.set(request.id);
+    try {
+      await this.ess.cancelLeave(request.id);
+      await Promise.all([this.refreshLeave(), this.refreshBalance()]);
+      this.toast.success('Leave request cancelled.');
+    } catch {
+      this.toast.error('Could not cancel that request.');
+    } finally {
+      this.cancellingId.set(null);
+    }
+  }
+}

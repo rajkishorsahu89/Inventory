@@ -357,6 +357,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
       },
       {
+        path: 'my-leave',
+        loadComponent: () => import('./modules/ess/my-leave.component').then((m) => m.MyLeaveComponent),
+      },
+      {
+        path: 'my-performance',
+        loadComponent: () => import('./modules/ess/my-performance.component').then((m) => m.MyPerformanceComponent),
+      },
+      {
         path: 'my-payslips',
         loadComponent: () => import('./modules/ess/my-payslips.component').then((m) => m.MyPayslipsComponent),
       },

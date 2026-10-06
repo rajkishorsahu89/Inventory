@@ -1,0 +1,326 @@
+<div class="space-y-6">
+  <app-page-header title="My Performance" subtitle="Track your goals and view your performance reviews." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <!-- KPI tiles -->
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Active goals" [value]="activeGoals().length" icon="target" tone="primary" />
+      <app-stat-card label="Goals done" [value]="completedGoals().length" icon="check-circle" tone="success" />
+      <app-stat-card label="Pending reviews" [value]="pendingReviews().length" icon="clipboard-list" tone="warning" />
+      <app-stat-card label="Avg rating" [value]="avgRating()" icon="star" tone="accent" />
+    </div>
+
+    <!-- Goals -->
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-fg">My Goals</h2>
+            <p class="mt-0.5 text-xs text-fg-muted">Set targets and track your progress.</p>
+          </div>
+          <app-button (click)="openGoalModal()">
+            <app-icon name="plus" [size]="4" />
+            Add goal
+          </app-button>
+        </div>
+
+        @if (goals().length === 0) {
+          <app-empty-state icon="target" title="No goals yet" description="Add a goal to start tracking your progress." />
+        } @else {
+          <div class="divide-y divide-border">
+            @for (goal of goals(); track goal.id) {
+              <div class="py-3.5 first:pt-0 last:pb-0">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                      <p class="text-sm font-medium text-fg">{{ goal.title }}</p>
+                      <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status }}</app-badge>
+                    </div>
+                    @if (goal.description) {
+                      <p class="mt-0.5 text-xs text-fg-muted">{{ goal.description }}</p>
+                    }
+                    @if (goal.dueDate) {
+                      <p class="mt-0.5 text-xs text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
+                    }
+                    <!-- Progress bar -->
+                    @if (goal.status === 'Active' || goal.status === 'Completed') {
+                      <div class="mt-2 flex items-center gap-3">
+                        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                          <div
+                            class="h-full rounded-full transition-all duration-300"
+                            [class]="goal.status === 'Completed' ? 'bg-success' : 'bg-primary'"
+                            [style.width.%]="goal.progressPercent"
+                          ></div>
+                        </div>
+                        <span class="shrink-0 text-xs font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
+                      </div>
+                    }
+                  </div>
+                  @if (goal.status === 'Active') {
+                    <div class="flex shrink-0 gap-2">
+                      <app-button variant="secondary" (click)="openProgressModal(goal)">Update</app-button>
+                      <app-button
+                        variant="secondary"
+                        [loading]="cancellingGoalId() === goal.id"
+                        (click)="cancelGoal(goal)"
+                      >Cancel</app-button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+
+    <!-- Reviews -->
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4">
+          <h2 class="text-sm font-semibold text-fg">Performance Reviews</h2>
+          <p class="mt-0.5 text-xs text-fg-muted">Reviews your manager has initiated for you.</p>
+        </div>
+
+        @if (reviews().length === 0) {
+          <app-empty-state icon="clipboard-list" title="No reviews yet" description="Your performance reviews will appear here when your manager starts one." />
+        } @else {
+          <div class="divide-y divide-border">
+            @for (review of reviews(); track review.id) {
+              <div class="flex items-start gap-4 py-3.5 first:pt-0 last:pb-0">
+                <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg"
+                  [class]="review.status === 'Acknowledged' ? 'bg-success-bg text-success' : 'bg-primary-bg text-primary'">
+                  <app-icon name="clipboard-list" [size]="4.5" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium text-fg">
+                        {{ review.periodStart | date: 'MMM yyyy' }} – {{ review.periodEnd | date: 'MMM yyyy' }}
+                      </p>
+                      <p class="mt-0.5 text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
+                      @if (review.overallRating) {
+                        <div class="mt-1 flex items-center gap-1">
+                          @for (star of [1,2,3,4,5]; track star) {
+                            <app-icon
+                              name="star"
+                              [size]="3.5"
+                              [class]="star <= review.overallRating! ? 'text-warning' : 'text-border'"
+                            />
+                          }
+                          <span class="ml-1 text-xs text-fg-muted">{{ review.overallRating }}/5</span>
+                        </div>
+                      }
+                      @if (review.managerComments) {
+                        <p class="mt-1.5 rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg-muted">
+                          <span class="font-medium text-fg">Manager:</span> {{ review.managerComments }}
+                        </p>
+                      }
+                      @if (review.selfAssessedAt) {
+                        <p class="mt-1 text-xs text-fg-subtle">Self-assessed {{ review.selfAssessedAt | date: 'mediumDate' }}</p>
+                      }
+                    </div>
+                    <div class="flex shrink-0 flex-col items-end gap-2">
+                      <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
+                      @if (canSelfAssess(review)) {
+                        <app-button variant="secondary" (click)="openAssessModal(review)">Self-assess</app-button>
+                      }
+                      @if (canAcknowledge(review)) {
+                        <app-button (click)="openAckModal(review)">Acknowledge</app-button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>
+
+<!-- Add goal modal -->
+@if (showGoalModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeGoalModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="target" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Add a goal</h2>
+          <p class="text-xs text-fg-muted">Set a target to work towards.</p>
+        </div>
+      </div>
+
+      <div class="space-y-4 p-6">
+        <app-input label="Title" [(ngModel)]="goalForm.title" name="title" placeholder="What do you want to achieve?" [required]="true" />
+        <app-input label="Description (optional)" [(ngModel)]="goalForm.description" name="description" placeholder="Add more detail about this goal" />
+        <div>
+          <label class="mb-1 block text-xs font-medium text-fg-muted">Due date (optional)</label>
+          <input
+            type="date"
+            [(ngModel)]="goalForm.dueDate"
+            name="dueDate"
+            [min]="todayIso"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+          />
+        </div>
+        @if (goalFormError()) {
+          <p class="text-sm text-danger">{{ goalFormError() }}</p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="closeGoalModal()">Cancel</app-button>
+        <app-button [loading]="submittingGoal()" (click)="submitGoal()">Save goal</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Update progress modal -->
+@if (showProgressModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeProgressModal()">
+    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="trending-up" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Update progress</h2>
+          @if (selectedGoal(); as g) {
+            <p class="truncate text-xs text-fg-muted">{{ g.title }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="p-6">
+        <div class="mb-2 flex items-center justify-between">
+          <label class="text-xs font-medium text-fg-muted">Progress</label>
+          <span class="text-sm font-semibold text-fg">{{ progressDraft() }}%</span>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          [ngModel]="progressDraft()"
+          (ngModelChange)="progressDraft.set($event)"
+          name="progress"
+          class="w-full accent-primary"
+        />
+        <div class="mt-1 flex justify-between text-xs text-fg-subtle">
+          <span>0%</span>
+          <span>50%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="closeProgressModal()">Cancel</app-button>
+        <app-button [loading]="updatingProgress()" (click)="saveProgress()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Self-assessment modal -->
+@if (showAssessModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeAssessModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+          <app-icon name="star" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Self-assessment</h2>
+          @if (selectedReview(); as r) {
+            <p class="text-xs text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="space-y-4 p-6">
+        <div>
+          <p class="mb-2 text-xs font-medium text-fg-muted">How would you rate your performance this period?</p>
+          <div class="flex gap-2">
+            @for (star of [1,2,3,4,5]; track star) {
+              <button
+                type="button"
+                (click)="setAssessRating(star)"
+                class="flex size-10 items-center justify-center rounded-lg border transition-colors"
+                [class]="star <= assessForm.selfRating
+                  ? 'border-warning bg-warning-bg text-warning'
+                  : 'border-border text-fg-subtle hover:border-border-strong hover:text-fg'"
+              >
+                <app-icon name="star" [size]="4.5" />
+              </button>
+            }
+            @if (assessForm.selfRating) {
+              <span class="ml-1 self-center text-sm font-medium text-fg">{{ assessForm.selfRating }}/5</span>
+            }
+          </div>
+        </div>
+        <app-input
+          label="Comments (optional)"
+          [(ngModel)]="assessForm.selfComments"
+          name="selfComments"
+          placeholder="Describe your achievements, challenges, and areas for growth."
+        />
+        @if (assessFormError()) {
+          <p class="text-sm text-danger">{{ assessFormError() }}</p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="closeAssessModal()">Cancel</app-button>
+        <app-button [loading]="submittingAssess()" (click)="submitSelfAssessment()">Submit</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Acknowledge review modal -->
+@if (showAckModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeAckModal()">
+    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Acknowledge review</h2>
+          @if (selectedAckReview(); as r) {
+            <p class="text-xs text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }} · Rated {{ r.overallRating }}/5</p>
+          }
+        </div>
+      </div>
+
+      <div class="space-y-4 p-6">
+        @if (selectedAckReview(); as r) {
+          @if (r.managerComments) {
+            <div class="rounded-xl bg-surface-hover px-4 py-3 text-xs text-fg-muted">
+              <p class="mb-1 font-medium text-fg">Manager's comments</p>
+              <p>{{ r.managerComments }}</p>
+            </div>
+          }
+        }
+        <app-input
+          label="Your comments (optional)"
+          [(ngModel)]="ackCommentsDraft"
+          name="ackComments"
+          placeholder="Any thoughts on this review?"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button type="button" variant="secondary" (click)="closeAckModal()">Cancel</app-button>
+        <app-button [loading]="submittingAck()" (click)="acknowledgeReview()">Acknowledge</app-button>
+      </div>
+    </div>
+  </div>
+}
