@@ -62,7 +62,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   mobileMenuOpen = signal(false);
 
   readonly sidebarCls = computed(() => {
-    const base = 'flex-col overflow-hidden border-r border-sidebar-border bg-sidebar-bg print:hidden';
+    const base = 'flex-col border-r border-sidebar-border bg-sidebar-bg print:hidden';
     if (this.mobileMenuOpen()) {
       return `fixed inset-y-0 left-0 z-50 flex w-64 ${base}`;
     }

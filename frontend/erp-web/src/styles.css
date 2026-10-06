@@ -69,7 +69,7 @@
   --color-sidebar-border: #262850;
   --color-sidebar-fg: #eef0fb;
   --color-sidebar-fg-muted: #8b8fb8;
-  --color-sidebar-active-bg: #4f46e5;
+  --color-sidebar-active-bg: rgba(255, 255, 255, 0.12);
   --color-sidebar-active-fg: #ffffff;
 }
 

@@ -133,7 +133,7 @@
         @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
-            routerLinkActive="!bg-sidebar-active-bg !text-sidebar-active-fg font-semibold shadow-[var(--shadow-xs)]"
+            routerLinkActive="!bg-sidebar-active-bg !text-sidebar-active-fg font-semibold"
             #parentLink="routerLinkActive"
             [routerLinkActiveOptions]="{ exact: false }"
             [title]="sidebarCollapsed() ? item.label : ''"
@@ -163,8 +163,29 @@
         }
       </nav>
 
-      <div class="border-t border-sidebar-border px-3 py-3.5 text-center">
-        <p class="text-[10px] font-semibold tracking-wider text-sidebar-fg-muted/50">© 2026 StackKit Labs</p>
+      <div class="shrink-0 border-t border-sidebar-border px-3 py-3" [class.justify-center]="sidebarCollapsed()" [class.flex]="sidebarCollapsed()">
+        @if (!sidebarCollapsed()) {
+          <div class="flex items-center justify-between">
+            <p class="text-[10px] font-semibold tracking-wider text-sidebar-fg-muted/60">© 2026 StackKit Labs</p>
+            <button
+              type="button"
+              (click)="logout()"
+              title="Sign out"
+              class="flex size-7 items-center justify-center rounded-lg text-sidebar-fg-muted transition-colors duration-150 hover:bg-danger-bg/60 hover:text-danger"
+            >
+              <app-icon name="logout" [size]="3.5" />
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            (click)="logout()"
+            title="Sign out"
+            class="flex size-8 items-center justify-center rounded-lg text-sidebar-fg-muted transition-colors duration-150 hover:bg-danger-bg/60 hover:text-danger"
+          >
+            <app-icon name="logout" [size]="3.5" />
+          </button>
+        }
       </div>
     </aside>
   }
