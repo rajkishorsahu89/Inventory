@@ -102,7 +102,7 @@
                   @if (results.responseCount === 0) {
                     <app-empty-state icon="trending-up" title="No responses yet" description="Results will appear here once employees start responding." />
                   } @else {
-                    <div class="grid grid-cols-3 gap-4 p-5">
+                    <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
                       <div>
                         <p class="text-2xl font-bold tracking-tight text-fg">{{ results.responseCount }}</p>
                         <p class="text-xs text-fg-muted">Responses</p>
@@ -155,7 +155,7 @@
                         @for (qr of results.questionResults; track qr.questionId) {
                           <div class="rounded-xl border border-border p-3">
                             <p class="mb-2 text-xs font-medium text-fg">{{ qr.text }}</p>
-                            <div class="mb-2 grid grid-cols-3 gap-2 text-center">
+                            <div class="mb-2 grid grid-cols-3 gap-2 text-center sm:grid-cols-3">
                               <div>
                                 <p class="text-base font-bold text-fg">{{ qr.averageScore | number: '1.1-1' }}</p>
                                 <p class="text-xs text-fg-subtle">Avg</p>

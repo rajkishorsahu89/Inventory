@@ -28,7 +28,7 @@
           <app-button (click)="addingPolicy.set(true)">Add leave type</app-button>
         </app-empty-state>
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>Code</th>
@@ -69,7 +69,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="page()" [pageSize]="pageSize" [total]="policies().length" (pageChange)="page.set($event)" />
       }
     </app-card>

@@ -31,7 +31,7 @@
     } @else if (filteredShifts().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term." />
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th>Name</th>
@@ -75,7 +75,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredShifts().length" (pageChange)="page.set($event)" />
     }
   </app-card>

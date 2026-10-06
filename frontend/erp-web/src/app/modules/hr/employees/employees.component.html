@@ -1,4 +1,4 @@
-<div class="flex gap-6 items-start">
+<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
 <div class="min-w-0 flex-1">
   <app-page-header title="Employees" subtitle="Add employees and link their accounts for self service.">
     <app-button routerLink="/hr/org-chart" variant="secondary">
@@ -37,7 +37,7 @@
     </app-card>
   }
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+  <div class="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
     <app-stat-card label="Total" [value]="totalCount()" icon="users" tone="primary" />
     <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
     <app-stat-card label="On leave" [value]="onLeaveCount()" icon="clock" tone="warning" />
@@ -76,7 +76,7 @@
     } @else if (filteredEmployees().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
@@ -131,7 +131,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredEmployees().length" (pageChange)="page.set($event)" />
     }
   </app-card>
@@ -140,7 +140,7 @@
 </div>
 
   <!-- Quick Insights sidebar -->
-  <aside class="w-72 shrink-0 space-y-4 pt-1">
+  <aside class="w-full shrink-0 space-y-4 lg:w-72 lg:pt-1">
 
     <!-- Linked accounts card -->
     <app-card>

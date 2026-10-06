@@ -78,7 +78,7 @@
           <app-button (click)="addingSlab.set(true)">Add slab</app-button>
         </app-empty-state>
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>From (₹/year)</th>
@@ -115,7 +115,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="page()" [pageSize]="pageSize" [total]="slabs().length" (pageChange)="page.set($event)" />
       }
     </app-card>

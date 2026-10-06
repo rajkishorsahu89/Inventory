@@ -48,7 +48,7 @@
         <app-button (click)="openAddModal()">Add skill</app-button>
       </app-empty-state>
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th>Name</th>
@@ -88,7 +88,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="skills().length" (pageChange)="page.set($event)" />
     }
   </app-card>

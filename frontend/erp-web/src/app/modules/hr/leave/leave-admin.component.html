@@ -181,7 +181,7 @@
             </div>
           </div>
         }
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th class="w-10">
@@ -243,7 +243,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredRequests().length" (pageChange)="page.set($event)" />
       }
     </app-card>

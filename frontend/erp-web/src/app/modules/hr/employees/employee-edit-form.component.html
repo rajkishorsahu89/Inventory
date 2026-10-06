@@ -15,7 +15,7 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Basic information</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <div class="col-span-2 flex items-center gap-5">
             <app-avatar [name]="form.firstName + ' ' + form.lastName" [photoUrl]="photoUrl()" size="lg" />
             <div>
@@ -55,14 +55,14 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Organisation</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
           <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="form.designationId" name="designationId" />
           <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="form.branchId" name="branchId" />
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="form.managerId" name="managerId" />
           </div>
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-select label="Shift" [options]="shiftOptions()" [(ngModel)]="form.shiftId" name="shiftId" />
           </div>
           @if (departments().length === 0) {
@@ -95,17 +95,17 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Personal details</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Date of birth" type="date" [(ngModel)]="form.dateOfBirth" name="dateOfBirth" />
           <app-select label="Gender" [options]="genderOptions" [(ngModel)]="form.gender" name="gender" />
           <app-select label="Marital status" [options]="maritalStatusOptions" [(ngModel)]="form.maritalStatus" name="maritalStatus" />
           <app-input label="Blood group" [(ngModel)]="form.bloodGroup" name="bloodGroup" placeholder="e.g. O+" />
           <app-input label="Personal phone" [(ngModel)]="form.personalPhone" name="personalPhone" />
           <app-input label="Personal email" type="email" [(ngModel)]="form.personalEmail" name="personalEmail" />
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input label="Address" [(ngModel)]="form.address" name="address" />
           </div>
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-select label="State" [options]="stateOptions" [(ngModel)]="form.state" name="state" />
             <p class="mt-1 text-xs text-fg-muted">Used to compute Professional Tax deductions in payroll.</p>
           </div>
@@ -119,7 +119,7 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Emergency contact</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Contact name" [(ngModel)]="form.emergencyContactName" name="emergencyContactName" />
           <app-input label="Relationship" [(ngModel)]="form.emergencyContactRelationship" name="emergencyContactRelationship" />
           <app-input label="Contact phone" [(ngModel)]="form.emergencyContactPhone" name="emergencyContactPhone" />
@@ -134,7 +134,7 @@
           <h2 class="text-sm font-semibold text-fg">Statutory IDs</h2>
         </div>
         <div class="p-6">
-          <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+          <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
             <app-input label="National ID" [(ngModel)]="form.nationalId" name="nationalId" />
             <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
             <app-input label="Aadhar number" [(ngModel)]="form.aadharNumber" name="aadharNumber" placeholder="1234 5678 9012" />
@@ -156,10 +156,10 @@
           </span>
           <h2 class="text-sm font-semibold text-fg">Bank details</h2>
         </div>
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5 p-6">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Account number" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber" />
           <app-input label="IFSC code" [(ngModel)]="form.bankIfscCode" name="bankIfscCode" placeholder="AAAA0999999" />
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input label="Account holder name" [(ngModel)]="form.bankAccountHolderName" name="bankAccountHolderName" placeholder="Defaults to the employee's name if left blank" />
           </div>
         </div>

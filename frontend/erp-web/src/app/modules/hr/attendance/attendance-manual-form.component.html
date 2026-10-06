@@ -10,8 +10,8 @@
         For a day someone forgot to check in for entirely. To fix an existing record's times instead, use Regularize from the Attendance list.
       </p>
 
-      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
-        <div class="col-span-2">
+      <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
+        <div class="col-span-full">
           <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
         </div>
         <app-input label="Date" type="date" [required]="true" [(ngModel)]="form.date" name="date" />

@@ -84,7 +84,7 @@
         } @else if (filteredPostings().length === 0) {
           <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
         } @else {
-          <table class="app-table">
+          <div class="overflow-x-auto"><table class="app-table">
             <thead>
               <tr>
                 <th>Title</th>
@@ -122,7 +122,7 @@
                 </tr>
               }
             </tbody>
-          </table>
+          </table></div>
           <app-pagination [page]="postingsPage()" [pageSize]="pageSize" [total]="filteredPostings().length" (pageChange)="postingsPage.set($event)" />
         }
       </app-card>
@@ -148,10 +148,10 @@
             @for (candidate of pagedCandidates(); track candidate.id) {
               <div class="rounded-lg border border-border px-3.5 py-2.5">
                 @if (editingCandidateId() === candidate.id) {
-                  <div class="grid grid-cols-2 gap-3">
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <app-input label="First name" [required]="true" [(ngModel)]="candidateEditForm.firstName" name="editFirstName" />
                     <app-input label="Last name" [required]="true" [(ngModel)]="candidateEditForm.lastName" name="editLastName" />
-                    <app-input label="Phone" [(ngModel)]="candidateEditForm.phone" name="editPhone" class="col-span-2" />
+                    <app-input label="Phone" [(ngModel)]="candidateEditForm.phone" name="editPhone" class="col-span-full" />
                     <div class="col-span-2 flex justify-end gap-2">
                       <app-button variant="secondary" (click)="cancelEditCandidate()">Cancel</app-button>
                       <app-button

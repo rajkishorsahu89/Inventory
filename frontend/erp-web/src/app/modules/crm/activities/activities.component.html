@@ -103,7 +103,7 @@
 
     <div class="space-y-4 p-6">
       <!-- Entity type -->
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1 block text-xs font-medium text-fg">Related to</label>
           <app-select
@@ -127,7 +127,7 @@
       </div>
 
       <!-- Activity type + datetime -->
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1 block text-xs font-medium text-fg">Type</label>
           <app-select [options]="activityTypeOptions" [(ngModel)]="logForm.type" name="activityType" />

@@ -6,12 +6,12 @@
 
   <app-card>
     <form (ngSubmit)="save()" class="p-6">
-      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+      <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
         <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
         <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
         <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
         <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="form.dateOfJoining" name="dateOfJoining" />
-        <div class="col-span-2">
+        <div class="col-span-full">
           <app-select label="System access" [options]="roleOptions" [(ngModel)]="form.roleName" name="roleName" />
           @if (form.roleName) {
             <p class="mt-1.5 text-xs text-fg-muted">
@@ -26,7 +26,7 @@
         <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
         <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="form.designationId" name="designationId" />
         <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="form.branchId" name="branchId" />
-        <div class="col-span-2">
+        <div class="col-span-full">
           <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="form.managerId" name="managerId" />
         </div>
         @if (departments().length === 0) {

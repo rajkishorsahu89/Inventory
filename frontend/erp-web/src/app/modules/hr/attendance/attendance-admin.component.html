@@ -182,7 +182,7 @@
       } @else if (records().length === 0) {
         <app-empty-state icon="clock" title="No attendance recorded" description="No one has checked in on this date yet." />
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>Employee</th>
@@ -244,7 +244,7 @@
               }
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="page()" [pageSize]="pageSize" [total]="records().length" (pageChange)="page.set($event)" />
       }
     </app-card>
@@ -326,7 +326,7 @@
       } @else if (filteredMonthlyRows().length === 0) {
         <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>Employee</th>
@@ -358,7 +358,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="monthlyPage()" [pageSize]="pageSize" [total]="filteredMonthlyRows().length" (pageChange)="monthlyPage.set($event)" />
       }
     </app-card>
@@ -455,7 +455,7 @@
       } @else if (filteredLeaveRequests().length === 0) {
         <app-empty-state icon="search" title="No matches" description="Try a different month, status, or search term." />
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>Employee</th>
@@ -476,7 +476,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
         <app-pagination [page]="leavePage()" [pageSize]="pageSize" [total]="filteredLeaveRequests().length" (pageChange)="leavePage.set($event)" />
       }
     </app-card>

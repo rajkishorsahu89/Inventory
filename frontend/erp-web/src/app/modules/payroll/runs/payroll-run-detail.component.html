@@ -90,7 +90,7 @@
       @if (run.items.length === 0) {
         <p class="p-6 text-sm text-fg-muted">No employees were included in this run.</p>
       } @else {
-        <table class="app-table">
+        <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
               <th>Employee</th>
@@ -162,7 +162,7 @@
               </tr>
             }
           </tbody>
-        </table>
+        </table></div>
       }
     </app-card>
   </div>

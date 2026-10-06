@@ -120,7 +120,7 @@
         <app-button (click)="startAdd()">Add holiday</app-button>
       </app-empty-state>
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th>Date</th>
@@ -168,7 +168,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="holidays().length" (pageChange)="page.set($event)" />
     }
   </app-card>

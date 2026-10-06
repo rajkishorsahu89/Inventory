@@ -132,7 +132,7 @@
   } @else {
     <!-- Table list view -->
     <app-card>
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
@@ -179,7 +179,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredContacts().length" (pageChange)="page.set($event)" />
     </app-card>
   }

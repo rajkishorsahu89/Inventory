@@ -12,10 +12,10 @@
       <h2 class="text-sm font-semibold text-fg">Contact details</h2>
     </div>
     <form (ngSubmit)="save()" class="p-6">
-      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
+      <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
         <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
         <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
-        <div class="col-span-2">
+        <div class="col-span-full">
           <app-input label="Company" [required]="true" [(ngModel)]="form.companyName" name="companyName" />
         </div>
         <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />

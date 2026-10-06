@@ -19,7 +19,7 @@
       </p>
 
       <p class="mb-3 text-sm font-semibold text-fg">Account</p>
-      <div class="mb-6 grid grid-cols-2 gap-4">
+      <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <app-input label="Email account name" [required]="true" [(ngModel)]="form.name" name="accountName" placeholder="e.g. HR Team" />
         <app-select label="Service" [options]="serviceOptions" [(ngModel)]="form.service" name="accountService" />
         <app-input label="From display name" [required]="true" [(ngModel)]="form.fromDisplayName" name="accountFromDisplayName" placeholder="e.g. Acme HR" />

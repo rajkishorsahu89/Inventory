@@ -24,12 +24,12 @@ const SOURCE_OPTIONS: SelectOption[] = [
         <div class="grid grid-cols-2 gap-x-6 gap-y-4">
           <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
           <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input label="Company" [required]="true" [(ngModel)]="form.company" name="company" />
           </div>
           <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
           <app-input label="Phone" [(ngModel)]="form.phone" name="phone" />
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-select label="Source" [required]="true" [options]="sourceOptions" [(ngModel)]="form.source" name="source" />
           </div>
         </div>

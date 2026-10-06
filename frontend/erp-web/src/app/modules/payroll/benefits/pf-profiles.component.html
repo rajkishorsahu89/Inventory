@@ -43,7 +43,7 @@
     } @else if (filteredProfiles().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
@@ -84,7 +84,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredProfiles().length" (pageChange)="page.set($event)" />
     }
   </app-card>
@@ -104,7 +104,7 @@
       </div>
       <div class="grid gap-4 p-6">
         <div class="grid grid-cols-2 gap-4">
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input label="UAN" [required]="true" [(ngModel)]="editForm.uan" name="editUan" placeholder="12-digit Universal Account Number" />
           </div>
           <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="editForm.voluntaryPfPercentage" name="editVoluntaryPf" />
@@ -144,7 +144,7 @@
       <div class="grid gap-4 p-6">
         <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
         <div class="grid grid-cols-2 gap-4">
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input label="UAN" [required]="true" [(ngModel)]="addForm.uan" name="addUan" placeholder="12-digit Universal Account Number" />
           </div>
           <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="addForm.voluntaryPfPercentage" name="addVoluntaryPf" />

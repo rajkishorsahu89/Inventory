@@ -93,7 +93,7 @@
     <!-- ── OVERVIEW ─────────────────────────────────── -->
     @if (activeTab() === 'overview') {
       <!-- Stat cards row -->
-      <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <!-- Total tasks -->
         <div class="rounded-2xl border border-border bg-surface p-4">
           <div class="mb-2 flex items-center justify-between">
@@ -226,7 +226,7 @@
           </app-card>
 
           <!-- Donut chart + milestone summary -->
-          <div class="grid grid-cols-2 gap-5">
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <!-- Task distribution donut -->
             <app-card>
               <div class="p-5">
@@ -997,7 +997,7 @@
           class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         ></textarea>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
           <select
@@ -1021,7 +1021,7 @@
           </select>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Assignee</label>
           <select
@@ -1155,7 +1155,7 @@
             class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
           ></textarea>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
             <select
@@ -1180,7 +1180,7 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Assignee</label>
             <select
@@ -1322,7 +1322,7 @@
           class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         ></textarea>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
           <select
@@ -1346,7 +1346,7 @@
           </select>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Budget (₹, optional)</label>
           <input
@@ -1356,7 +1356,7 @@
           />
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Start date</label>
           <input

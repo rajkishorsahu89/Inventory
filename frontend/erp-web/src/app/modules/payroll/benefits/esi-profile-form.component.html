@@ -6,8 +6,8 @@
 
   <app-card>
     <form (ngSubmit)="save()" class="p-6">
-      <div class="grid grid-cols-2 gap-x-8 gap-y-5">
-        <div class="col-span-2">
+      <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
+        <div class="col-span-full">
           <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
         </div>
 

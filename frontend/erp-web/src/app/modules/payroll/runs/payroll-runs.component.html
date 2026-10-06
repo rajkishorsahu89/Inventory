@@ -49,7 +49,7 @@
     } @else if (filteredRuns().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th appSortableTh="period" [currentSort]="sort()" (sortChange)="onSort($event)">Period</th>
@@ -84,7 +84,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredRuns().length" (pageChange)="page.set($event)" />
     }
   </app-card>

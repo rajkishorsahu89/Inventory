@@ -242,10 +242,10 @@
                   <div><dt class="text-fg-muted">Sentiment</dt><dd class="text-fg">{{ interview.sentiment }}</dd></div>
                   <div><dt class="text-fg-muted">Rehire eligible</dt><dd class="text-fg">{{ interview.rehireEligible ? 'Yes' : 'No' }}</dd></div>
                   <div><dt class="text-fg-muted">Conducted</dt><dd class="text-fg">{{ interview.conductedAt | date: 'mediumDate' }}</dd></div>
-                  <div class="col-span-2"><dt class="text-fg-muted">Feedback</dt><dd class="text-fg">{{ interview.feedback }}</dd></div>
+                  <div class="col-span-full"><dt class="text-fg-muted">Feedback</dt><dd class="text-fg">{{ interview.feedback }}</dd></div>
                 </dl>
               } @else if (addingExitInterview()) {
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label class="block">
                     <span class="mb-1.5 block text-sm font-medium text-fg">Reason for leaving</span>
                     <select
@@ -270,7 +270,7 @@
                       }
                     </select>
                   </label>
-                  <div class="col-span-2">
+                  <div class="col-span-full">
                     <app-input label="Feedback" [required]="true" [(ngModel)]="exitInterviewForm.feedback" name="exitFeedback" placeholder="What did they share about leaving?" />
                   </div>
                   <label class="col-span-2 inline-flex items-center gap-1.5 text-sm text-fg">
@@ -340,9 +340,9 @@
                 @if (employee.bloodGroup) { <div><dt class="text-fg-muted">Blood group</dt><dd class="text-fg">{{ employee.bloodGroup }}</dd></div> }
                 @if (employee.personalPhone) { <div><dt class="text-fg-muted">Personal phone</dt><dd class="text-fg">{{ employee.personalPhone }}</dd></div> }
                 @if (employee.personalEmail) { <div><dt class="text-fg-muted">Personal email</dt><dd class="text-fg">{{ employee.personalEmail }}</dd></div> }
-                @if (employee.address) { <div class="col-span-2"><dt class="text-fg-muted">Address</dt><dd class="text-fg">{{ employee.address }}</dd></div> }
+                @if (employee.address) { <div class="col-span-full"><dt class="text-fg-muted">Address</dt><dd class="text-fg">{{ employee.address }}</dd></div> }
                 @if (employee.emergencyContactName) {
-                  <div class="col-span-2"><dt class="text-fg-muted">Emergency contact</dt><dd class="text-fg">
+                  <div class="col-span-full"><dt class="text-fg-muted">Emergency contact</dt><dd class="text-fg">
                     {{ employee.emergencyContactName }}
                     @if (employee.emergencyContactRelationship) { ({{ employee.emergencyContactRelationship }}) }
                     @if (employee.emergencyContactPhone) { · {{ employee.emergencyContactPhone }} }
@@ -867,8 +867,8 @@
               <app-icon name="x" [size]="4" />
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <app-input label="Title" [required]="true" [(ngModel)]="onboardingTaskForm.title" name="onboardingTaskTitle" class="col-span-2" />
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <app-input label="Title" [required]="true" [(ngModel)]="onboardingTaskForm.title" name="onboardingTaskTitle" class="col-span-full" />
             <label class="block">
               <span class="mb-1.5 block text-sm font-medium text-fg">Category</span>
               <select [(ngModel)]="onboardingTaskForm.category" name="onboardingTaskCategory"
@@ -917,8 +917,8 @@
               <app-icon name="x" [size]="4" />
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <app-input label="Title" [required]="true" [(ngModel)]="offboardingTaskForm.title" name="offboardingTaskTitle" class="col-span-2" />
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <app-input label="Title" [required]="true" [(ngModel)]="offboardingTaskForm.title" name="offboardingTaskTitle" class="col-span-full" />
             <label class="block">
               <span class="mb-1.5 block text-sm font-medium text-fg">Category</span>
               <select [(ngModel)]="offboardingTaskForm.category" name="offboardingTaskCategory"
@@ -986,7 +986,7 @@
               <app-icon name="x" [size]="4" />
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <app-input label="Company name" [required]="true" [(ngModel)]="priorEmploymentForm.companyName" name="companyName" />
             <app-input label="Job title" [required]="true" [(ngModel)]="priorEmploymentForm.jobTitle" name="jobTitle" />
             <app-input label="Start date" type="date" [required]="true" [(ngModel)]="priorEmploymentForm.startDate" name="startDate" />
@@ -1012,11 +1012,11 @@
               <app-icon name="x" [size]="4" />
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="col-span-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="col-span-full">
               <app-select label="Skill" [options]="unassignedSkillOptions()" [(ngModel)]="skillAssignForm.skillId" name="skillId" />
             </div>
-            <div class="col-span-2">
+            <div class="col-span-full">
               <app-select label="Proficiency" [options]="proficiencyOptions" [(ngModel)]="skillAssignForm.proficiency" name="skillProficiency" />
             </div>
           </div>
@@ -1076,11 +1076,11 @@
               <app-icon name="x" [size]="4" />
             </button>
           </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="col-span-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="col-span-full">
               <app-input label="Name" [required]="true" [(ngModel)]="certificationForm.name" name="certificationName" placeholder="e.g. AWS Certified Solutions Architect" />
             </div>
-            <div class="col-span-2">
+            <div class="col-span-full">
               <app-input label="Issuing organization" [(ngModel)]="certificationForm.issuingOrganization" name="certificationIssuer" />
             </div>
             <app-input label="Issued on" type="date" [required]="true" [(ngModel)]="certificationForm.issuedOn" name="certificationIssuedOn" />

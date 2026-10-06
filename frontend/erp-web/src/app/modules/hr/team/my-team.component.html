@@ -81,7 +81,7 @@
         @if (pendingLeave().length === 0) {
           <app-empty-state icon="calendar" title="No pending leave" description="Your team's leave requests will show up here." />
         } @else {
-          <table class="app-table">
+          <div class="overflow-x-auto"><table class="app-table">
             <thead>
               <tr>
                 <th>Employee</th>
@@ -113,7 +113,7 @@
                 </tr>
               }
             </tbody>
-          </table>
+          </table></div>
         }
       </app-card>
 
@@ -124,7 +124,7 @@
         @if (attendance().length === 0) {
           <app-empty-state icon="clock" title="No check-ins yet today" description="Your team's check-ins will show up here as they happen." />
         } @else {
-          <table class="app-table">
+          <div class="overflow-x-auto"><table class="app-table">
             <thead>
               <tr>
                 <th>Employee</th>
@@ -147,7 +147,7 @@
                 </tr>
               }
             </tbody>
-          </table>
+          </table></div>
         }
       </app-card>
 

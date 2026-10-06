@@ -48,7 +48,7 @@
     } @else if (filteredEnrollments().length === 0) {
       <app-empty-state icon="search" title="No matches" description="Try a different search term or filter." />
     } @else {
-      <table class="app-table">
+      <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
             <th appSortableTh="employee" [currentSort]="sort()" (sortChange)="onSort($event)">Employee</th>
@@ -84,7 +84,7 @@
             </tr>
           }
         </tbody>
-      </table>
+      </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredEnrollments().length" (pageChange)="page.set($event)" />
     }
   </app-card>

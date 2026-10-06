@@ -18,7 +18,7 @@ import { LeadService } from './lead.service';
           This creates a Contact from the lead's details and a linked Opportunity.
         </p>
         <div class="grid grid-cols-2 gap-x-6 gap-y-4">
-          <div class="col-span-2">
+          <div class="col-span-full">
             <app-input
               label="Opportunity title"
               [required]="true"

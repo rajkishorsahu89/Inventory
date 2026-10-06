@@ -15,8 +15,8 @@
         <h2 class="text-sm font-semibold text-fg">Opportunity details</h2>
       </div>
       <form (ngSubmit)="save()" class="p-6">
-        <div class="grid grid-cols-2 gap-x-8 gap-y-5">
-          <div class="col-span-2">
+        <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
+          <div class="col-span-full">
             <app-input label="Title" [required]="true" [(ngModel)]="form.title" name="title" />
           </div>
           <app-input label="Estimated value" type="number" [required]="true" [(ngModel)]="form.estimatedValue" name="estimatedValue" />
