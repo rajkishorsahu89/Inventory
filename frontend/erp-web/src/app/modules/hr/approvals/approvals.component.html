@@ -1,8 +1,8 @@
-<div class="max-w-4xl">
+<div class="space-y-6">
   <app-page-header title="Pending Approvals" subtitle="Leave requests, salary revisions, and expense claims waiting for a decision.">
   </app-page-header>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+  <div class="grid gap-4 sm:grid-cols-3">
     <app-stat-card label="Leave requests" [value]="pendingLeave().length" icon="calendar" tone="warning" />
     <app-stat-card label="Salary revisions" [value]="pendingRevisions().length" icon="banknote" tone="primary" />
     <app-stat-card label="Expense claims" [value]="pendingReimbursements().length" icon="clipboard-list" tone="success" />
