@@ -84,6 +84,8 @@ function collectParentIds(nodes: OrgNode[], into: string[]): void {
 export class OrgChartComponent implements OnInit {
   protected readonly employeeService = inject(EmployeeService);
 
+  readonly breadcrumbs = [{ label: 'HR' }];
+
   loading = signal(true);
   employees = signal<Employee[]>([]);
   roots = computed(() => buildTree(this.employees()));

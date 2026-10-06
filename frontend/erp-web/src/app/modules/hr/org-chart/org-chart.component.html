@@ -1,5 +1,5 @@
-<div class="max-w-5xl">
-  <app-page-header title="Org Chart" subtitle="Reporting lines built from each employee's manager — every level, from individual contributor up to the top.">
+<div class="space-y-6">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Org Chart" subtitle="Reporting lines built from each employee's manager — every level, from individual contributor up to the top.">
     @if (!loading() && employees().length > 0) {
       <div class="flex items-center gap-2 print:hidden">
         <app-button variant="secondary" (click)="exportCsv()">
@@ -25,13 +25,13 @@
       />
     </app-card>
   } @else {
-    <div class="mb-5 grid gap-4 sm:grid-cols-3 print:hidden">
+    <div class="grid gap-4 sm:grid-cols-3 print:hidden">
       <app-stat-card label="Employees" [value]="activeCount()" icon="users" tone="primary" />
       <app-stat-card label="Reporting levels" [value]="levelsDeep()" icon="sitemap" tone="accent" hint="Top to bottom" />
       <app-stat-card label="Departments" [value]="departmentCount()" icon="building" tone="warning" />
     </div>
 
-    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center print:hidden">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center print:hidden">
       <div class="relative flex-1">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle">
           <app-icon name="search" [size]="4" />

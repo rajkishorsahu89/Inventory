@@ -1,5 +1,5 @@
-<div class="max-w-5xl">
-  <app-page-header title="Attendance" subtitle="Who's checked in across your organisation.">
+<div class="space-y-6">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Attendance" subtitle="Who's checked in across your organisation.">
     @if (view() === 'daily') {
       <input
         type="date"
@@ -28,7 +28,7 @@
     }
   </app-page-header>
 
-  <div class="mb-5 inline-flex rounded-xl bg-surface-hover p-1">
+  <div class="inline-flex rounded-xl bg-surface-hover p-1">
     <button
       type="button"
       (click)="setView('daily')"
@@ -159,7 +159,7 @@
       }
     </div>
 
-    <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-4">
       <app-stat-card label="Checked in" [value]="checkedInCount()" icon="clock" tone="primary" />
       <app-stat-card label="Still working" [value]="stillInCount()" icon="briefcase" tone="accent" />
       <app-stat-card label="Checked out" [value]="checkedOutCount()" icon="check-circle" tone="success" />
@@ -188,6 +188,7 @@
               <th>Employee</th>
               <th>Check in</th>
               <th>Check out</th>
+              <th>Duration</th>
               <th>Source</th>
               <th>Status</th>
               <th></th>
@@ -213,11 +214,17 @@
                   }
                 </td>
                 <td class="text-fg-muted">{{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : '—' }}</td>
+                <td class="tabular-nums text-fg-muted">{{ workedDuration(record) }}</td>
                 <td class="text-fg-muted">{{ record.source }}</td>
                 <td>
-                  <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
-                    {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
-                  </app-badge>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <app-badge [tone]="record.checkOutAt ? 'neutral' : 'success'">
+                      {{ record.checkOutAt ? 'Done for the day' : 'Working' }}
+                    </app-badge>
+                    @if (attendanceAnomaly(record); as flag) {
+                      <app-badge tone="warning">{{ flag }}</app-badge>
+                    }
+                  </div>
                 </td>
                 <td class="text-right">
                   <a [routerLink]="['/hr/attendance', record.id, 'regularize']" class="text-xs font-medium text-primary hover:underline">

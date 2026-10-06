@@ -1,5 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -77,7 +79,7 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+    PageHeaderComponent, PaginationComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent, BaseChartDirective,
   ],
   templateUrl: './leave-admin.component.html',
 })
@@ -86,6 +88,44 @@ export class LeaveAdminComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
+  readonly breadcrumbs = [{ label: 'HR' }];
+
+  private readonly STATUS_COLORS: Record<string, string> = {
+    Pending: '#d97706',
+    Approved: '#16a34a',
+    Rejected: '#dc2626',
+    Cancelled: '#6b7280',
+  };
+
+  requestStatusBreakdown = computed(() => {
+    const total = this.requests().length;
+    if (total === 0) return [];
+    const counts = new Map<string, number>();
+    for (const r of this.requests()) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+    return Array.from(counts.entries()).map(([status, count]) => ({
+      status,
+      count,
+      pct: Math.round((count / total) * 100),
+      color: this.STATUS_COLORS[status] ?? '#6b7280',
+    }));
+  });
+
+  statusChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: this.requestStatusBreakdown().map((b) => b.status),
+    datasets: [{
+      data: this.requestStatusBreakdown().map((b) => b.count),
+      backgroundColor: this.requestStatusBreakdown().map((b) => b.color),
+      borderWidth: 0,
+      hoverOffset: 4,
+    }],
+  }));
+
+  readonly statusChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
 
   // Fetched once, filtered client-side from here on — the list, the bulk
   // actions, the calendar, and the stat cards/type breakdown all read off the

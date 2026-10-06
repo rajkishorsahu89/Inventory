@@ -144,6 +144,29 @@ export class HrOnboardingComponent implements OnInit {
     return this.tasksFor(employeeId).filter((t) => t.status === 'Completed').length;
   }
 
+  activeCount = computed(() => this.employees().filter((e) => e.status === 'Active').length);
+  probationCount = computed(() => this.employees().filter((e) => e.status === 'Probation').length);
+
+  topDepartments = computed(() => {
+    const map = new Map<string, number>();
+    for (const e of this.filteredEmployees()) {
+      const dept = e.departmentName ?? 'Unassigned';
+      map.set(dept, (map.get(dept) ?? 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  });
+
+  totalExpandedTasks = computed(() =>
+    Object.values(this.expandedTasks()).reduce((s, t) => s + t.length, 0),
+  );
+
+  totalCompletedTasks = computed(() =>
+    Object.values(this.expandedTasks()).reduce(
+      (s, t) => s + t.filter((x) => x.status === 'Completed').length,
+      0,
+    ),
+  );
+
   daysSinceJoining(employee: Employee): number {
     return Math.floor((this.today.getTime() - new Date(employee.dateOfJoining).getTime()) / 86_400_000);
   }

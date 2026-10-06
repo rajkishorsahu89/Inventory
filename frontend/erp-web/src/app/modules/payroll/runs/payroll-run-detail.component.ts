@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -48,6 +49,7 @@ export class PayrollRunDetailComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   protected readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   run = signal<PayrollRunDetail | null>(null);
   employees = signal<Employee[]>([]);
@@ -66,6 +68,14 @@ export class PayrollRunDetailComponent implements OnInit {
   reverseReason = '';
   downloadingItemId = signal<string | null>(null);
   downloadingRegister = signal(false);
+
+  previewItem = signal<PayrollItem | null>(null);
+  previewLoading = signal(false);
+  private previewRawUrl = signal<string | null>(null);
+  previewSafeUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.previewRawUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
@@ -187,6 +197,30 @@ export class PayrollRunDetailComponent implements OnInit {
     } finally {
       this.discarding.set(false);
     }
+  }
+
+  async openPreview(item: PayrollItem): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.previewItem.set(item);
+    this.previewLoading.set(true);
+    this.previewRawUrl.set(null);
+    try {
+      const url = await this.payslipService.getPdfBlobUrl(item.employeeId, run.id);
+      this.previewRawUrl.set(url);
+    } catch {
+      this.toast.error('Could not load payslip preview.');
+      this.previewItem.set(null);
+    } finally {
+      this.previewLoading.set(false);
+    }
+  }
+
+  closePreview(): void {
+    const url = this.previewRawUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.previewItem.set(null);
+    this.previewRawUrl.set(null);
   }
 
   async downloadRegister(): Promise<void> {

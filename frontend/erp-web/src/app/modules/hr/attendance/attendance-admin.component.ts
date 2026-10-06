@@ -153,6 +153,7 @@ export class AttendanceAdminComponent implements OnInit {
   private readonly biometricDeviceService = inject(BiometricDeviceService);
   private readonly employeeService = inject(EmployeeService);
 
+  readonly breadcrumbs = [{ label: 'HR' }];
   readonly leaveStatusFilterOptions = LEAVE_STATUS_FILTER_OPTIONS;
   readonly monthlyRateFilterOptions = MONTHLY_RATE_FILTER_OPTIONS;
   readonly monthOptions = MONTH_OPTIONS;
@@ -637,6 +638,23 @@ export class AttendanceAdminComponent implements OnInit {
     } finally {
       this.sessionsLoading.set(false);
     }
+  }
+
+  workedDuration(record: AttendanceRecordAdmin): string {
+    if (!record.checkOutAt) return '—';
+    const ms = new Date(record.checkOutAt).getTime() - new Date(record.checkInAt).getTime();
+    const h = Math.floor(ms / 3_600_000);
+    const m = Math.floor((ms % 3_600_000) / 60_000);
+    return `${h}h ${m}m`;
+  }
+
+  attendanceAnomaly(record: AttendanceRecordAdmin): string | null {
+    if (!record.checkOutAt) {
+      const hoursIn = (Date.now() - new Date(record.checkInAt).getTime()) / 3_600_000;
+      return hoursIn > 10 ? 'Forgotten checkout?' : null;
+    }
+    const durationMin = (new Date(record.checkOutAt).getTime() - new Date(record.checkInAt).getTime()) / 60_000;
+    return durationMin < 5 ? 'Very short' : null;
   }
 
   exportCsv(): void {

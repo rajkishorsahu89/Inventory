@@ -1,168 +1,261 @@
-<div class="max-w-4xl space-y-6">
+<div class="space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Employee Onboarding" subtitle="Track new hires, their setup checklist, and task completion." />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
   } @else {
-    <div class="grid gap-4 sm:grid-cols-3">
-      <app-stat-card label="New this month" [value]="newThisMonth()" icon="users" tone="primary" />
-      <app-stat-card label="Joined (last 90 days)" [value]="recentHires()" icon="trending-up" tone="success" />
-      <app-stat-card label="Total active employees" [value]="employees().length" icon="briefcase" tone="accent" />
-    </div>
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_288px]">
 
-    <app-table-toolbar
-      searchPlaceholder="Search by name or department…"
-      [searchValue]="search()"
-      (searchValueChange)="search.set($event)"
-      [resultCount]="filteredEmployees().length"
-    >
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
-        @for (opt of periodOptions; track opt.value) {
-          <button
-            type="button"
-            (click)="periodFilter.set(opt.value)"
-            [class]="
-              periodFilter() === opt.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
-            "
-          >
-            {{ opt.label }}
-          </button>
-        }
-      </div>
-    </app-table-toolbar>
+      <!-- Main column -->
+      <div class="min-w-0 space-y-6">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <app-stat-card label="New this month" [value]="newThisMonth()" icon="users" tone="primary" />
+          <app-stat-card label="Joined (last 90 days)" [value]="recentHires()" icon="trending-up" tone="success" />
+          <app-stat-card label="Total active employees" [value]="employees().length" icon="briefcase" tone="accent" />
+        </div>
 
-    @if (filteredEmployees().length === 0) {
-      <app-card>
-        <app-empty-state
-          icon="users"
-          title="No employees match"
-          description="Try extending the time range or searching by a different name."
-        />
-      </app-card>
-    } @else {
-      <div class="space-y-3">
-        @for (employee of filteredEmployees(); track employee.id) {
+        <app-table-toolbar
+          searchPlaceholder="Search by name or department…"
+          [searchValue]="search()"
+          (searchValueChange)="search.set($event)"
+          [resultCount]="filteredEmployees().length"
+        >
+          <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+            @for (opt of periodOptions; track opt.value) {
+              <button
+                type="button"
+                (click)="periodFilter.set(opt.value)"
+                [class]="
+                  periodFilter() === opt.value
+                    ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
+                    : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                "
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        </app-table-toolbar>
+
+        @if (filteredEmployees().length === 0) {
           <app-card>
-            <button
-              type="button"
-              class="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-surface-hover/50"
-              (click)="toggleExpand(employee)"
-            >
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-sm font-semibold text-white">
-                {{ employee.firstName[0] }}{{ employee.lastName[0] }}
-              </span>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
-                <p class="text-xs text-fg-muted">
-                  {{ employee.designationName ?? 'No designation' }}
-                  @if (employee.departmentName) { · {{ employee.departmentName }} }
-                </p>
-              </div>
-              <div class="flex shrink-0 flex-col items-end gap-1">
-                <span class="text-xs text-fg-muted">Joined {{ employee.dateOfJoining | date: 'mediumDate' }}</span>
-                <span class="text-xs font-medium" [class.text-warning]="daysSinceJoining(employee) <= 30" [class.text-fg-muted]="daysSinceJoining(employee) > 30">
-                  Day {{ daysSinceJoining(employee) }}
-                </span>
-              </div>
-              <app-icon
-                name="chevron-down"
-                [size]="4"
-                class="shrink-0 text-fg-muted transition-transform"
-                [class.rotate-180]="expandedId() === employee.id"
-              />
-            </button>
+            <app-empty-state
+              icon="users"
+              title="No employees match"
+              description="Try extending the time range or searching by a different name."
+            />
+          </app-card>
+        } @else {
+          <div class="space-y-3">
+            @for (employee of filteredEmployees(); track employee.id) {
+              <app-card>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-surface-hover/50"
+                  (click)="toggleExpand(employee)"
+                >
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-sm font-semibold text-white">
+                    {{ employee.firstName[0] }}{{ employee.lastName[0] }}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                    <p class="text-xs text-fg-muted">
+                      {{ employee.designationName ?? 'No designation' }}
+                      @if (employee.departmentName) { · {{ employee.departmentName }} }
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 flex-col items-end gap-1">
+                    <span class="text-xs text-fg-muted">Joined {{ employee.dateOfJoining | date: 'mediumDate' }}</span>
+                    <span class="text-xs font-medium" [class.text-warning]="daysSinceJoining(employee) <= 30" [class.text-fg-muted]="daysSinceJoining(employee) > 30">
+                      Day {{ daysSinceJoining(employee) }}
+                    </span>
+                  </div>
+                  <app-icon
+                    name="chevron-down"
+                    [size]="4"
+                    class="shrink-0 text-fg-muted transition-transform"
+                    [class.rotate-180]="expandedId() === employee.id"
+                  />
+                </button>
 
-            @if (expandedId() === employee.id) {
-              <div class="border-t border-border px-5 pb-5 pt-4">
-                @if (loadingDetail() === employee.id) {
-                  <app-skeleton [rows]="3" />
-                } @else {
-                  <div class="space-y-4">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-xs font-medium text-fg-muted">Setup status</span>
-                      @if (salaryFor(employee.id) !== undefined) {
-                        @if (salaryFor(employee.id)) {
-                          <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success">
-                            <app-icon name="check-circle" [size]="3.5" />
-                            Salary structure assigned
-                          </span>
-                        } @else {
-                          <a
-                            [routerLink]="['/payroll/salary-structures/new']"
-                            [queryParams]="{ employeeId: employee.id }"
-                            class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning hover:underline"
-                          >
-                            <app-icon name="alert-circle" [size]="3.5" />
-                            No salary structure
-                          </a>
-                        }
-                      }
-                      @if (tasksFor(employee.id).length > 0) {
-                        @if (completedCount(employee.id) === tasksFor(employee.id).length) {
-                          <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success">
-                            <app-icon name="check-circle" [size]="3.5" />
-                            All tasks done
-                          </span>
-                        } @else {
-                          <span class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning">
-                            <app-icon name="clock" [size]="3.5" />
-                            {{ completedCount(employee.id) }}/{{ tasksFor(employee.id).length }} tasks done
-                          </span>
-                        }
-                      }
-                    </div>
-
-                    @if (tasksFor(employee.id).length === 0) {
-                      <p class="text-sm text-fg-muted">No onboarding tasks added yet.</p>
+                @if (expandedId() === employee.id) {
+                  <div class="border-t border-border px-5 pb-5 pt-4">
+                    @if (loadingDetail() === employee.id) {
+                      <app-skeleton [rows]="3" />
                     } @else {
-                      <div class="space-y-1.5">
-                        @for (task of tasksFor(employee.id); track task.id) {
-                          <div class="flex items-center gap-3">
-                            <button
-                              type="button"
-                              [disabled]="togglingTaskId() === task.id"
-                              (click)="toggleTask(employee, task)"
-                              class="flex size-5 shrink-0 items-center justify-center rounded border transition-colors disabled:opacity-50"
-                              [class.bg-primary]="task.status === 'Completed'"
-                              [class.border-primary]="task.status === 'Completed'"
-                              [class.text-primary-fg]="task.status === 'Completed'"
-                              [class.border-border-strong]="task.status !== 'Completed'"
-                              [class.bg-surface]="task.status !== 'Completed'"
-                            >
-                              @if (task.status === 'Completed') {
-                                <app-icon name="check" [size]="3" />
-                              }
-                            </button>
-                            <span class="flex-1 text-sm" [class.line-through]="task.status === 'Completed'" [class.text-fg-muted]="task.status === 'Completed'" [class.text-fg]="task.status !== 'Completed'">
-                              {{ task.title }}
-                            </span>
-                            <span class="shrink-0 text-xs text-fg-subtle">{{ task.category }}</span>
-                            @if (task.dueDate) {
-                              <span class="shrink-0 text-xs text-fg-subtle">due {{ task.dueDate | date: 'mediumDate' }}</span>
+                      <div class="space-y-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-xs font-medium text-fg-muted">Setup status</span>
+                          @if (salaryFor(employee.id) !== undefined) {
+                            @if (salaryFor(employee.id)) {
+                              <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success">
+                                <app-icon name="check-circle" [size]="3.5" />
+                                Salary structure assigned
+                              </span>
+                            } @else {
+                              <a
+                                [routerLink]="['/payroll/salary-structures/new']"
+                                [queryParams]="{ employeeId: employee.id }"
+                                class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning hover:underline"
+                              >
+                                <app-icon name="alert-circle" [size]="3.5" />
+                                No salary structure
+                              </a>
+                            }
+                          }
+                          @if (tasksFor(employee.id).length > 0) {
+                            @if (completedCount(employee.id) === tasksFor(employee.id).length) {
+                              <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success">
+                                <app-icon name="check-circle" [size]="3.5" />
+                                All tasks done
+                              </span>
+                            } @else {
+                              <span class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning">
+                                <app-icon name="clock" [size]="3.5" />
+                                {{ completedCount(employee.id) }}/{{ tasksFor(employee.id).length }} tasks done
+                              </span>
+                            }
+                          }
+                        </div>
+
+                        @if (tasksFor(employee.id).length === 0) {
+                          <p class="text-sm text-fg-muted">No onboarding tasks added yet.</p>
+                        } @else {
+                          <div class="space-y-1.5">
+                            @for (task of tasksFor(employee.id); track task.id) {
+                              <div class="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  [disabled]="togglingTaskId() === task.id"
+                                  (click)="toggleTask(employee, task)"
+                                  class="flex size-5 shrink-0 items-center justify-center rounded border transition-colors disabled:opacity-50"
+                                  [class.bg-primary]="task.status === 'Completed'"
+                                  [class.border-primary]="task.status === 'Completed'"
+                                  [class.text-primary-fg]="task.status === 'Completed'"
+                                  [class.border-border-strong]="task.status !== 'Completed'"
+                                  [class.bg-surface]="task.status !== 'Completed'"
+                                >
+                                  @if (task.status === 'Completed') {
+                                    <app-icon name="check" [size]="3" />
+                                  }
+                                </button>
+                                <span class="flex-1 text-sm" [class.line-through]="task.status === 'Completed'" [class.text-fg-muted]="task.status === 'Completed'" [class.text-fg]="task.status !== 'Completed'">
+                                  {{ task.title }}
+                                </span>
+                                <span class="shrink-0 text-xs text-fg-subtle">{{ task.category }}</span>
+                                @if (task.dueDate) {
+                                  <span class="shrink-0 text-xs text-fg-subtle">due {{ task.dueDate | date: 'mediumDate' }}</span>
+                                }
+                              </div>
                             }
                           </div>
                         }
+
+                        <div class="flex items-center gap-2 pt-1">
+                          <a
+                            [routerLink]="['/hr/employees', employee.id]"
+                            [queryParams]="{ tab: 'onboarding' }"
+                            class="text-xs font-medium text-primary hover:underline"
+                          >
+                            Manage tasks in profile →
+                          </a>
+                        </div>
                       </div>
                     }
+                  </div>
+                }
+              </app-card>
+            }
+          </div>
+        }
+      </div>
 
-                    <div class="flex items-center gap-2 pt-1">
-                      <a
-                        [routerLink]="['/hr/employees', employee.id]"
-                        [queryParams]="{ tab: 'onboarding' }"
-                        class="text-xs font-medium text-primary hover:underline"
-                      >
-                        Manage tasks in profile →
-                      </a>
+      <!-- Insight sidebar -->
+      <div class="space-y-4">
+
+        <!-- Status breakdown -->
+        <app-card>
+          <div class="space-y-3 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Employment Status</p>
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-sm">
+                  <span class="text-fg">Active</span>
+                  <span class="font-semibold tabular-nums text-fg">{{ activeCount() }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div
+                    class="h-full rounded-full bg-success transition-all duration-500"
+                    [style.width.%]="employees().length ? activeCount() / employees().length * 100 : 0"
+                  ></div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-sm">
+                  <span class="text-fg">Probation</span>
+                  <span class="font-semibold tabular-nums text-fg">{{ probationCount() }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div
+                    class="h-full rounded-full bg-warning transition-all duration-500"
+                    [style.width.%]="employees().length ? probationCount() / employees().length * 100 : 0"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </app-card>
+
+        <!-- Top departments -->
+        <app-card>
+          <div class="space-y-3 p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">By Department</p>
+            @if (topDepartments().length === 0) {
+              <p class="text-sm text-fg-muted">No employees in this period.</p>
+            } @else {
+              <div class="space-y-3">
+                @for (dept of topDepartments(); track dept[0]) {
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-sm">
+                      <span class="min-w-0 truncate text-fg">{{ dept[0] }}</span>
+                      <span class="shrink-0 pl-2 font-semibold tabular-nums text-fg">{{ dept[1] }}</span>
+                    </div>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                      <div
+                        class="h-full rounded-full bg-primary transition-all duration-500"
+                        [style.width.%]="filteredEmployees().length ? dept[1] / filteredEmployees().length * 100 : 0"
+                      ></div>
                     </div>
                   </div>
                 }
               </div>
             }
+          </div>
+        </app-card>
+
+        <!-- Task completion (populated as rows are expanded) -->
+        @if (totalExpandedTasks() > 0) {
+          <app-card>
+            <div class="space-y-3 p-4">
+              <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Task Completion</p>
+              <div class="flex items-end gap-1.5">
+                <span class="text-2xl font-bold tabular-nums text-fg">{{ totalCompletedTasks() }}</span>
+                <span class="pb-0.5 text-sm text-fg-muted">/ {{ totalExpandedTasks() }}</span>
+              </div>
+              <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                <div
+                  class="h-full rounded-full bg-success transition-all duration-500"
+                  [style.width.%]="totalExpandedTasks() ? totalCompletedTasks() / totalExpandedTasks() * 100 : 0"
+                ></div>
+              </div>
+              <p class="text-xs text-fg-muted">
+                {{ totalExpandedTasks() - totalCompletedTasks() }} tasks remaining across expanded rows
+              </p>
+            </div>
           </app-card>
         }
+
       </div>
-    }
+    </div>
   }
 </div>

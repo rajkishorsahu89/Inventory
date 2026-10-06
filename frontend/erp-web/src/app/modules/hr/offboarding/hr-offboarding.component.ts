@@ -109,6 +109,39 @@ export class HrOffboardingComponent implements OnInit {
     return this.tasksFor(employeeId).filter((t) => t.status === 'Completed').length;
   }
 
+  avgTenureLabel = computed(() => {
+    const list = this.offboardedEmployees();
+    if (!list.length) return '—';
+    const totalDays = list.reduce(
+      (s, e) => s + Math.floor((this.today.getTime() - new Date(e.dateOfJoining).getTime()) / 86_400_000),
+      0,
+    );
+    const avg = Math.floor(totalDays / list.length);
+    if (avg >= 365) return `${Math.floor(avg / 365)}y ${Math.floor((avg % 365) / 30)}mo`;
+    if (avg >= 30) return `${Math.floor(avg / 30)} months`;
+    return `${avg} days`;
+  });
+
+  byDepartment = computed(() => {
+    const map = new Map<string, number>();
+    for (const e of this.offboardedEmployees()) {
+      const dept = e.departmentName ?? 'Unassigned';
+      map.set(dept, (map.get(dept) ?? 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  });
+
+  totalExpandedTasks = computed(() =>
+    Object.values(this.expandedTasks()).reduce((s, t) => s + t.length, 0),
+  );
+
+  totalCompletedTasks = computed(() =>
+    Object.values(this.expandedTasks()).reduce(
+      (s, t) => s + t.filter((x) => x.status === 'Completed').length,
+      0,
+    ),
+  );
+
   tenureLabel(employee: Employee): string {
     const days = Math.floor(
       (this.today.getTime() - new Date(employee.dateOfJoining).getTime()) / 86_400_000,

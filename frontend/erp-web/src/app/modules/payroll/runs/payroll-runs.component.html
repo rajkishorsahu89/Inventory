@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="space-y-6">
   <app-page-header title="Payroll runs" subtitle="Run payroll for a period and review completed runs.">
     <app-button variant="secondary" (click)="exportCsv()" [disabled]="filteredRuns().length === 0">
       <app-icon name="download" [size]="3.5" />
@@ -11,7 +11,7 @@
   </app-page-header>
 
   @if (!loading() && runs().length > 0) {
-    <div class="mb-5 grid gap-4 sm:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-4">
       <app-stat-card label="Total runs" [value]="runs().length" icon="calendar" tone="primary" />
       <app-stat-card label="Completed" [value]="completedCount()" icon="check-circle" tone="success" />
       <app-stat-card label="Draft" [value]="draftCount()" icon="clock" tone="warning" />

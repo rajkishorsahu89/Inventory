@@ -39,4 +39,11 @@ export class PayslipService {
     link.click();
     URL.revokeObjectURL(url);
   }
+
+  async getPdfBlobUrl(employeeId: string, payrollRunId: string): Promise<string> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/employee/${employeeId}/runs/${payrollRunId}/pdf`, { responseType: 'blob' })
+    );
+    return URL.createObjectURL(blob);
+  }
 }

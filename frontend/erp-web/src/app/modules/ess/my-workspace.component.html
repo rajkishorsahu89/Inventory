@@ -1,4 +1,4 @@
-<div class="max-w-6xl">
+<div class="space-y-6">
   <app-page-header title="My Workspace" subtitle="Your attendance, leave, and payslips — all scoped to your own login." />
 
   @if (loading()) {
@@ -10,7 +10,7 @@
       </app-empty-state>
     </app-card>
   } @else {
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Present this month" [value]="presentDaysThisView()" icon="clock" tone="primary" />
       <app-stat-card label="Leave remaining" [value]="totalLeaveRemaining()" icon="calendar" tone="success" />
       <app-stat-card label="Pending requests" [value]="pendingLeaveCount()" icon="alert-circle" tone="warning" />

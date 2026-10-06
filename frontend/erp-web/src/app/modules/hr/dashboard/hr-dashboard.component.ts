@@ -11,7 +11,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
-import { AttendanceAdminService } from '../attendance/attendance-admin.service';
+import { AttendanceAdminService, AttendanceSummary } from '../attendance/attendance-admin.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { EmployeeCaseService } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveRequestAdmin } from '../leave/leave-admin.service';
@@ -43,9 +43,12 @@ export class HrDashboardComponent implements OnInit {
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly surveyService = inject(SurveyService);
 
+  readonly breadcrumbs = [{ label: 'HR' }];
   loading = signal(true);
 
   employees = signal<Employee[]>([]);
+  attendanceSummary = signal<AttendanceSummary | null>(null);
+  attendanceRatePct = computed(() => this.attendanceSummary()?.attendanceRatePercent ?? null);
   checkedInToday = signal(0);
   pendingLeave = signal<LeaveRequestAdmin[]>([]);
   jobPostings = signal<JobPosting[]>([]);
@@ -193,12 +196,14 @@ export class HrDashboardComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
-    const [employees, attendanceToday, pendingLeave, jobPostings, surveys] = await Promise.allSettled([
+    const now = new Date();
+    const [employees, attendanceToday, pendingLeave, jobPostings, surveys, summary] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.attendanceAdminService.getForDate(todayIso()),
       this.leaveAdminService.getPending(),
       this.recruitmentService.getJobPostings(),
       this.surveyService.getAll(),
+      this.attendanceAdminService.getSummary(now.getFullYear(), now.getMonth() + 1),
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
@@ -206,6 +211,7 @@ export class HrDashboardComponent implements OnInit {
     if (pendingLeave.status === 'fulfilled') this.pendingLeave.set(pendingLeave.value);
     if (jobPostings.status === 'fulfilled') this.jobPostings.set(jobPostings.value);
     if (surveys.status === 'fulfilled') this.surveys.set(surveys.value);
+    if (summary.status === 'fulfilled') this.attendanceSummary.set(summary.value);
 
     try {
       const cases = await this.caseService.getAll();

@@ -1,5 +1,5 @@
-<div class="max-w-6xl">
-  <app-page-header title="HR Dashboard" subtitle="Your team at a glance.">
+<div class="space-y-6">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="HR Dashboard" subtitle="Your team at a glance.">
     <app-button routerLink="/hr/employees/new">
       <app-icon name="plus" [size]="3.5" />
       Add employee
@@ -14,12 +14,12 @@
       <app-card><app-skeleton [rows]="2" /></app-card>
     </div>
   } @else {
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <a routerLink="/hr/employees">
         <app-stat-card label="Total employees" [value]="totalEmployees()" hint="{{ activeEmployees() }} active" icon="users" tone="primary" />
       </a>
       <a routerLink="/hr/attendance">
-        <app-stat-card label="Checked in today" [value]="checkedInToday()" hint="of {{ activeEmployees() }} active" icon="clock" tone="success" />
+        <app-stat-card label="Checked in today" [value]="checkedInToday()" [hint]="attendanceRatePct() !== null ? attendanceRatePct() + '% this month' : 'of ' + activeEmployees() + ' active'" icon="clock" tone="success" />
       </a>
       <a routerLink="/hr/employees">
         <app-stat-card label="On leave" [value]="onLeaveToday()" hint="employees" icon="calendar" tone="warning" />
@@ -36,7 +36,7 @@
     </div>
 
     @if (hasWorkforceData() || hasPipelineData()) {
-      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+      <div class="grid gap-4 lg:grid-cols-3">
         @if (hasPipelineData()) {
           <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
             <h2 class="mb-1 text-sm font-semibold text-fg">Applicants by open position</h2>
@@ -72,7 +72,7 @@
     }
 
     @if (hasDeptChartData() || hasLeaveData()) {
-      <div class="mb-6 grid gap-4" [class.lg:grid-cols-2]="hasDeptChartData() && hasLeaveData()">
+      <div class="grid gap-4" [class.lg:grid-cols-2]="hasDeptChartData() && hasLeaveData()">
         @if (hasDeptChartData()) {
           <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
             <div class="mb-4 flex items-center justify-between gap-3">

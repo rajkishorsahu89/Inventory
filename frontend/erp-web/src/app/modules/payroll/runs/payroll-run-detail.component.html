@@ -1,9 +1,7 @@
 @if (loading()) {
-  <div class="max-w-5xl">
-    <app-card><app-skeleton [rows]="6" /></app-card>
-  </div>
+  <app-card><app-skeleton [rows]="6" /></app-card>
 } @else if (run(); as run) {
-  <div class="max-w-5xl">
+  <div class="space-y-5">
     <app-page-header
       [breadcrumbs]="[{ label: 'Payroll runs', routerLink: '/payroll/runs' }, { label: monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear }]"
       [title]="monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear + ' payroll'"
@@ -25,7 +23,7 @@
       }
     </app-page-header>
 
-    <div class="mb-5 -mt-3 flex flex-wrap items-center gap-2">
+    <div class="-mt-3 flex flex-wrap items-center gap-2">
       @if (run.runType === 'OffCycle') {
         <app-badge tone="primary">Off-cycle</app-badge>
       }
@@ -42,7 +40,7 @@
     </div>
 
     @if (run.items.length > 0) {
-      <div class="mb-5 grid gap-4 sm:grid-cols-4">
+      <div class="grid gap-4 sm:grid-cols-4">
         <app-stat-card label="Employees" [value]="run.items.length" icon="users" tone="primary" />
         <app-stat-card label="Total gross" [value]="(totalGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
         <app-stat-card label="Total net pay" [value]="(totalNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="wallet" tone="success" />
@@ -51,7 +49,7 @@
     }
 
     @if (showDiscardConfirm()) {
-      <app-card class="mb-5">
+      <app-card>
         <div class="p-5">
           <h2 class="text-sm font-semibold text-fg">Discard this draft run?</h2>
           <p class="mt-1 text-sm text-fg-muted">
@@ -66,7 +64,7 @@
     }
 
     @if (showReverseForm()) {
-      <app-card class="mb-5">
+      <app-card>
         <div class="p-5">
           <h2 class="text-sm font-semibold text-fg">Reverse this payroll run</h2>
           <p class="mt-1 text-sm text-fg-muted">
@@ -85,6 +83,33 @@
         </div>
       </app-card>
     }
+
+  @if (previewItem(); as item) {
+    <div class="fixed inset-0 z-50 flex flex-col" style="background: rgba(0,0,0,0.80)">
+      <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">{{ employeeName(item.employeeId) }} — payslip preview</h2>
+          <p class="text-xs text-fg-muted">Draft preview · figures may change before approval</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <app-button variant="secondary" [loading]="downloadingItemId() === item.id" (click)="downloadPayslip(item)">
+            <app-icon name="download" [size]="3.5" />
+            Download
+          </app-button>
+          <button type="button" (click)="closePreview()" class="rounded-lg p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
+            <app-icon name="x" [size]="5" />
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-1 items-center justify-center p-6">
+        @if (previewLoading()) {
+          <p class="text-sm text-white/70">Loading preview…</p>
+        } @else if (previewSafeUrl(); as safeUrl) {
+          <iframe [src]="safeUrl" class="h-full max-h-[80vh] w-full max-w-4xl rounded-xl border border-border bg-white shadow-2xl"></iframe>
+        }
+      </div>
+    </div>
+  }
 
     <app-card>
       @if (run.items.length === 0) {
@@ -147,7 +172,17 @@
                 </td>
                 <td class="font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
                 <td class="text-right">
-                  @if (run.status === 'Completed' || run.status === 'Reversed') {
+                  @if (run.status === 'Draft') {
+                    <button
+                      type="button"
+                      [disabled]="previewLoading() && previewItem()?.id === item.id"
+                      (click)="openPreview(item)"
+                      class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <app-icon name="eye" [size]="3.5" />
+                      Preview
+                    </button>
+                  } @else if (run.status === 'Completed' || run.status === 'Reversed') {
                     <button
                       type="button"
                       [disabled]="downloadingItemId() === item.id"
