@@ -514,6 +514,18 @@ export const routes: Routes = [
         path: 'crm/activities',
         loadComponent: () => import('./modules/crm/activities/activities.component').then((m) => m.ActivitiesComponent),
       },
+      {
+        path: 'crm/pipeline',
+        loadComponent: () => import('./modules/crm/crm-pipeline.component').then((m) => m.CrmPipelineComponent),
+      },
+      {
+        path: 'projects',
+        loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
+      },
+      {
+        path: 'projects/:id',
+        loadComponent: () => import('./modules/projects/project-detail.component').then((m) => m.ProjectDetailComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

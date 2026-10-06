@@ -11,6 +11,7 @@ import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
 import { IconComponent } from '../shared/components/icon.component';
+import { GlobalSearchStore } from '../core/search/global-search.store';
 import { GlobalSearchComponent } from './global-search.component';
 import { GlobalSearchPaletteComponent } from './global-search-palette.component';
 
@@ -26,6 +27,7 @@ const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 export class ShellComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly globalSearch = inject(GlobalSearchStore);
   protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly notificationService = inject(NotificationService);
   private readonly accountService = inject(AccountService);
@@ -57,6 +59,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   // Persisted like theme — read synchronously at construction so the sidebar
   // doesn't render wide then immediately snap narrow on every page load.
   sidebarCollapsed = signal(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true');
+  mobileMenuOpen = signal(false);
+
+  readonly sidebarCls = computed(() => {
+    const base = 'flex-col overflow-hidden border-r border-sidebar-border bg-sidebar-bg print:hidden';
+    if (this.mobileMenuOpen()) {
+      return `fixed inset-y-0 left-0 z-50 flex w-64 ${base}`;
+    }
+    const widthCls = this.sidebarCollapsed() ? 'lg:w-20' : 'lg:w-64';
+    return `hidden lg:relative lg:flex ${widthCls} transition-[width] duration-200 ease-out ${base}`;
+  });
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
@@ -66,7 +78,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   constructor() {
     this.routerSub = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => this.currentUrl.set(event.urlAfterRedirects));
+      .subscribe((event) => {
+        this.currentUrl.set(event.urlAfterRedirects);
+        this.mobileMenuOpen.set(false);
+      });
   }
 
   async ngOnInit(): Promise<void> {

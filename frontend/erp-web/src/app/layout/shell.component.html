@@ -1,10 +1,10 @@
 <div class="flex h-screen bg-bg print:block print:h-auto">
+  @if (mobileMenuOpen()) {
+    <div class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden" (click)="mobileMenuOpen.set(false)"></div>
+  }
+
   @if (currentModule(); as module) {
-    <aside
-      class="relative flex flex-col overflow-hidden border-r border-sidebar-border bg-sidebar-bg transition-[width] duration-200 ease-out print:hidden"
-      [class.w-64]="!sidebarCollapsed()"
-      [class.w-20]="sidebarCollapsed()"
-    >
+    <aside [class]="sidebarCls()">
       <button
         type="button"
         (click)="toggleSidebar()"
@@ -170,12 +170,31 @@
   }
 
   <div class="flex flex-1 flex-col overflow-hidden print:overflow-visible">
-    <header class="relative z-10 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-6 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden">
-      <div></div>
+    <header class="relative z-10 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
+      <div>
+        <button
+          type="button"
+          (click)="mobileMenuOpen.set(true)"
+          class="flex size-9 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
+          aria-label="Open menu"
+        >
+          <app-icon name="menu" />
+        </button>
+      </div>
 
-      <app-global-search class="mx-auto w-full max-w-md" />
+      <app-global-search class="mx-auto hidden w-full max-w-md lg:block" />
 
-      <div class="flex items-center justify-end gap-3">
+      <div class="flex items-center justify-end gap-1 lg:gap-3">
+        <!-- Mobile search trigger (search bar is hidden on mobile) -->
+        <button
+          type="button"
+          (click)="globalSearch.openPalette()"
+          class="flex size-9 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
+          aria-label="Search"
+        >
+          <app-icon name="search" />
+        </button>
+
         <div class="relative">
           <button
             type="button"
@@ -204,9 +223,9 @@
               {{ userInitials() }}
             </span>
             @if (userFullName()) {
-              <span class="max-w-[7rem] truncate text-sm font-medium text-fg">{{ userFullName() }}</span>
+              <span class="hidden max-w-[7rem] truncate text-sm font-medium text-fg sm:block">{{ userFullName() }}</span>
             }
-            <app-icon name="chevron-down" [size]="3.5" class="shrink-0 text-fg-muted transition-transform duration-150" [class.rotate-180]="profileMenuOpen()" />
+            <app-icon name="chevron-down" [size]="3.5" class="hidden shrink-0 text-fg-muted transition-transform duration-150 sm:block" [class.rotate-180]="profileMenuOpen()" />
           </button>
 
           @if (profileMenuOpen()) {
@@ -285,7 +304,7 @@
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
+    <main class="flex-1 overflow-y-auto p-4 lg:p-6 print:overflow-visible print:p-0">
       <router-outlet />
     </main>
   </div>

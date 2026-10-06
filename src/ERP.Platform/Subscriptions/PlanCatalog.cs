@@ -15,7 +15,7 @@ public static class PlanCatalog
         ["HRMS_ENTERPRISE"] = new PlanDefinition(
             // §3.5: "HRMS Enterprise: + Payroll, Tax, PF/EPF, ESI, NPS..." — this is
             // where that tier definition actually gets enforced.
-            ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX", "CRM"],
+            ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX", "CRM", "PROJECTS"],
             PermissionCodes:
             [
                 "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Offboard",
@@ -52,7 +52,8 @@ public static class PlanCatalog
                 "Organisation.ManageEmail",
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
-                "Opportunity.Create", "Opportunity.View", "Opportunity.Manage"
+                "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
+                "Project.View", "Project.Manage"
             ])
     };
 

@@ -114,10 +114,21 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/crm/dashboard',
     navItems: [
       { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/crm/pipeline', icon: 'target', label: 'Pipeline' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads' },
       { routerLink: '/crm/contacts', icon: 'users', label: 'Contacts' },
       { routerLink: '/crm/opportunities', icon: 'banknote', label: 'Opportunities' },
       { routerLink: '/crm/activities', icon: 'clipboard-list', label: 'Activities' },
+    ],
+  },
+  {
+    code: 'PROJECTS',
+    title: 'Projects',
+    icon: 'briefcase',
+    tone: 'accent',
+    homeRoute: '/projects',
+    navItems: [
+      { routerLink: '/projects', icon: 'briefcase', label: 'All Projects' },
     ],
   },
 ];

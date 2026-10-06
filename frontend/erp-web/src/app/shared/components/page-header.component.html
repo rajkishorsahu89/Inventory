@@ -12,9 +12,9 @@
       }
     }
   </nav>
-  <div class="flex items-center justify-between gap-3">
+  <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
     <div class="min-w-0">
-      <div class="flex items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5">
         <h1 class="text-2xl font-bold tracking-tight text-fg">{{ title() }}</h1>
         @if (badge()) {
           <app-badge [tone]="badgeTone()">{{ badge() }}</app-badge>
@@ -24,7 +24,7 @@
         <p class="mt-1 text-sm text-fg-muted">{{ subtitle() }}</p>
       }
     </div>
-    <div class="flex shrink-0 items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <ng-content />
     </div>
   </div>

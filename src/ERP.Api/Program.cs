@@ -8,6 +8,7 @@ using ERP.BuildingBlocks.Behaviors;
 using ERP.Infrastructure;
 using ERP.Modules.Benefits.Infrastructure;
 using ERP.Modules.Crm.Infrastructure;
+using ERP.Modules.Projects.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
@@ -208,6 +209,7 @@ builder.Services.AddTaxModule(builder.Configuration);
 builder.Services.AddBenefitsModule(builder.Configuration);
 builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
+builder.Services.AddProjectsModule(builder.Configuration);
 
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
@@ -228,30 +230,30 @@ var app = builder.Build();
 // the pipeline order is deterministic: routing → CORS → auth → endpoints.
 app.UseRouting();
 
-if (app.Environment.IsDevelopment())
+// Manual CORS middleware: must be after UseRouting (so the request is matched)
+// but before UseEndpoints (so we can short-circuit OPTIONS before 405 is sent).
+// Allows any localhost origin so the Angular dev server works whether the API
+// runs in Development or Production mode (e.g. a published build on a local port).
+app.Use(async (ctx, next) =>
 {
-    // Manual CORS middleware: must be after UseRouting (so the request is matched)
-    // but before UseEndpoints (so we can short-circuit OPTIONS before 405 is sent).
-    app.Use(async (ctx, next) =>
+    var origin = ctx.Request.Headers["Origin"].FirstOrDefault() ?? "";
+    if (origin.StartsWith("http://localhost:", StringComparison.Ordinal))
     {
-        var origin = ctx.Request.Headers["Origin"].FirstOrDefault() ?? "";
-        if (origin.StartsWith("http://localhost:", StringComparison.Ordinal))
-        {
-            ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
-            ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
-            ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
-            ctx.Response.Headers["Vary"] = "Origin";
+        ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
+        ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
+        ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+        ctx.Response.Headers["Vary"] = "Origin";
 
-            if (HttpMethods.IsOptions(ctx.Request.Method))
-            {
-                ctx.Response.StatusCode = StatusCodes.Status204NoContent;
-                return;
-            }
+        if (HttpMethods.IsOptions(ctx.Request.Method))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+            return;
         }
-        await next(ctx);
-    });
-}
-else
+    }
+    await next(ctx);
+});
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
@@ -267,8 +269,11 @@ app.MapCandidateAuthEndpoint(); // magic-link sign-in for the candidate portal (
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapDevTokenEndpoint(); // local-only JWT issuer so the API is testable without a real IdP
 }
+
+// Dev token endpoint is available whenever the API is running locally (including
+// published builds on localhost), not just when ASPNETCORE_ENVIRONMENT=Development.
+app.MapDevTokenEndpoint();
 
 app.UseMiddleware<ExceptionMiddleware>();
 

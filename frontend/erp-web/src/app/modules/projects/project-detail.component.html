@@ -1,0 +1,1505 @@
+<div class="max-w-6xl">
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  } @else if (project(); as p) {
+    <app-page-header
+      [title]="p.name"
+      [subtitle]="p.description || 'No description.'"
+      [badge]="statusLabel(p.status)"
+      [badgeTone]="statusTone(p.status)"
+      [breadcrumbs]="[{ label: 'Projects', routerLink: '/projects' }, { label: p.name }]"
+    >
+      <app-button variant="secondary" (click)="openEditProject()">
+        <app-icon name="pencil" [size]="3.5" />
+        Edit project
+      </app-button>
+      <app-button variant="danger" (click)="openDeleteConfirm()">
+        <app-icon name="trash" [size]="3.5" />
+        Delete
+      </app-button>
+    </app-page-header>
+
+    <!-- Tab bar -->
+    <div class="mb-6 flex gap-1 border-b border-border">
+      <button
+        type="button"
+        class="px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="activeTab() === 'overview'"
+        [class.border-primary]="activeTab() === 'overview'"
+        [class.text-primary]="activeTab() === 'overview'"
+        [class.text-fg-muted]="activeTab() !== 'overview'"
+        (click)="switchTab('overview')"
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="activeTab() === 'tasks'"
+        [class.border-primary]="activeTab() === 'tasks'"
+        [class.text-primary]="activeTab() === 'tasks'"
+        [class.text-fg-muted]="activeTab() !== 'tasks'"
+        (click)="switchTab('tasks')"
+      >
+        Tasks
+        @if (tasks().length > 0) {
+          <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{{ tasks().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="activeTab() === 'milestones'"
+        [class.border-primary]="activeTab() === 'milestones'"
+        [class.text-primary]="activeTab() === 'milestones'"
+        [class.text-fg-muted]="activeTab() !== 'milestones'"
+        (click)="switchTab('milestones')"
+      >
+        Milestones
+        @if (milestones().length > 0) {
+          <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{{ milestones().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="activeTab() === 'notes'"
+        [class.border-primary]="activeTab() === 'notes'"
+        [class.text-primary]="activeTab() === 'notes'"
+        [class.text-fg-muted]="activeTab() !== 'notes'"
+        (click)="switchTab('notes')"
+      >
+        Notes
+        @if (notes().length > 0) {
+          <span class="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">{{ notes().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="activeTab() === 'members'"
+        [class.border-primary]="activeTab() === 'members'"
+        [class.text-primary]="activeTab() === 'members'"
+        [class.text-fg-muted]="activeTab() !== 'members'"
+        (click)="switchTab('members')"
+      >
+        Members
+        @if ((project()?.memberIds?.length ?? 0) > 0) {
+          <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{{ project()!.memberIds.length }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- ── OVERVIEW ─────────────────────────────────── -->
+    @if (activeTab() === 'overview') {
+      <!-- Stat cards row -->
+      <div class="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <!-- Total tasks -->
+        <div class="rounded-2xl border border-border bg-surface p-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">Total Tasks</span>
+            <span class="flex size-7 items-center justify-center rounded-lg bg-surface-hover">
+              <app-icon name="clipboard-list" [size]="3.5" />
+            </span>
+          </div>
+          <p class="text-3xl font-bold text-fg">{{ overviewStats().total }}</p>
+          <p class="mt-0.5 text-xs text-fg-muted">{{ overviewStats().todo }} to do</p>
+        </div>
+        <!-- Completed -->
+        <div class="rounded-2xl border border-emerald-200/60 bg-emerald-50/40 p-4 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">Completed</span>
+            <span class="flex size-7 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/40">
+              <app-icon name="check-circle" [size]="3.5" class="text-emerald-600 dark:text-emerald-400" />
+            </span>
+          </div>
+          <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{{ overviewStats().done }}</p>
+          <p class="mt-0.5 text-xs text-fg-muted">{{ overviewStats().completionPct }}% complete</p>
+        </div>
+        <!-- In progress -->
+        <div class="rounded-2xl border border-blue-200/60 bg-blue-50/40 p-4 dark:border-blue-500/20 dark:bg-blue-500/5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">In Progress</span>
+            <span class="flex size-7 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/40">
+              <app-icon name="trending-up" [size]="3.5" class="text-blue-600 dark:text-blue-400" />
+            </span>
+          </div>
+          <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">{{ overviewStats().inProgress }}</p>
+          <p class="mt-0.5 text-xs text-fg-muted">{{ overviewStats().review }} in review</p>
+        </div>
+        <!-- Milestones -->
+        <div class="rounded-2xl border border-violet-200/60 bg-violet-50/40 p-4 dark:border-violet-500/20 dark:bg-violet-500/5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">Milestones</span>
+            <span class="flex size-7 items-center justify-center rounded-lg bg-violet-100 dark:bg-violet-900/40">
+              <app-icon name="target" [size]="3.5" class="text-violet-600 dark:text-violet-400" />
+            </span>
+          </div>
+          <p class="text-3xl font-bold text-violet-600 dark:text-violet-400">
+            {{ overviewStats().completedMilestones }}<span class="text-base font-normal text-fg-muted">/{{ overviewStats().totalMilestones }}</span>
+          </p>
+          @if (overviewStats().overdueMilestones > 0) {
+            <p class="mt-0.5 text-xs text-danger">{{ overviewStats().overdueMilestones }} overdue</p>
+          } @else {
+            <p class="mt-0.5 text-xs text-fg-muted">completed</p>
+          }
+        </div>
+        <!-- Overdue tasks -->
+        <div [class]="overviewStats().overdueTasks > 0
+          ? 'rounded-2xl border border-orange-200/60 bg-orange-50/40 p-4 dark:border-orange-500/20 dark:bg-orange-500/5'
+          : 'rounded-2xl border border-border bg-surface p-4'">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">Overdue</span>
+            <span [class]="overviewStats().overdueTasks > 0
+              ? 'flex size-7 items-center justify-center rounded-lg bg-orange-100 dark:bg-orange-900/40'
+              : 'flex size-7 items-center justify-center rounded-lg bg-surface-hover'">
+              <app-icon name="alert-circle" [size]="3.5"
+                [class]="overviewStats().overdueTasks > 0 ? 'text-orange-600 dark:text-orange-400' : ''" />
+            </span>
+          </div>
+          <p [class]="overviewStats().overdueTasks > 0 ? 'text-3xl font-bold text-orange-600 dark:text-orange-400' : 'text-3xl font-bold text-fg'">
+            {{ overviewStats().overdueTasks }}
+          </p>
+          <p class="mt-0.5 text-xs text-fg-muted">task{{ overviewStats().overdueTasks !== 1 ? 's' : '' }} past due</p>
+        </div>
+        <!-- Notes -->
+        <div class="rounded-2xl border border-amber-200/60 bg-amber-50/40 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">Notes</span>
+            <span class="flex size-7 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40">
+              <app-icon name="file-text" [size]="3.5" class="text-amber-600 dark:text-amber-400" />
+            </span>
+          </div>
+          <p class="text-3xl font-bold text-amber-600 dark:text-amber-400">{{ notes().length }}</p>
+          <p class="mt-0.5 text-xs text-fg-muted">recorded</p>
+        </div>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-3">
+        <!-- Left 2 cols: charts & progress -->
+        <div class="space-y-5 lg:col-span-2">
+
+          <!-- Task progress bar -->
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-fg">Task Progress</h2>
+                <span class="text-2xl font-bold tabular-nums text-fg">{{ overviewStats().completionPct }}<span class="text-sm font-normal text-fg-muted">%</span></span>
+              </div>
+              @if (overviewStats().total > 0) {
+                <div class="mb-3 flex h-3 overflow-hidden rounded-full bg-border/30">
+                  @if (overviewStats().todo > 0) {
+                    <div class="bg-slate-400 transition-all duration-500" [style.width.%]="overviewStats().todo / overviewStats().total * 100"></div>
+                  }
+                  @if (overviewStats().inProgress > 0) {
+                    <div class="bg-blue-500 transition-all duration-500" [style.width.%]="overviewStats().inProgress / overviewStats().total * 100"></div>
+                  }
+                  @if (overviewStats().review > 0) {
+                    <div class="bg-violet-500 transition-all duration-500" [style.width.%]="overviewStats().review / overviewStats().total * 100"></div>
+                  }
+                  @if (overviewStats().done > 0) {
+                    <div class="bg-emerald-500 transition-all duration-500" [style.width.%]="overviewStats().done / overviewStats().total * 100"></div>
+                  }
+                </div>
+              } @else {
+                <div class="mb-3 h-3 rounded-full bg-border/30"></div>
+              }
+              <div class="flex flex-wrap gap-x-5 gap-y-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="size-2.5 rounded-full bg-slate-400"></span>
+                  <span class="text-xs text-fg-muted">To Do <span class="font-semibold text-fg">{{ overviewStats().todo }}</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="size-2.5 rounded-full bg-blue-500"></span>
+                  <span class="text-xs text-fg-muted">In Progress <span class="font-semibold text-fg">{{ overviewStats().inProgress }}</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="size-2.5 rounded-full bg-violet-500"></span>
+                  <span class="text-xs text-fg-muted">Review <span class="font-semibold text-fg">{{ overviewStats().review }}</span></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="size-2.5 rounded-full bg-emerald-500"></span>
+                  <span class="text-xs text-fg-muted">Done <span class="font-semibold text-fg">{{ overviewStats().done }}</span></span>
+                </div>
+              </div>
+            </div>
+          </app-card>
+
+          <!-- Donut chart + milestone summary -->
+          <div class="grid grid-cols-2 gap-5">
+            <!-- Task distribution donut -->
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-4 text-sm font-semibold text-fg">Task Distribution</h2>
+                @if (overviewStats().total === 0) {
+                  <p class="text-sm text-fg-subtle">No tasks yet.</p>
+                } @else {
+                  <div class="flex items-center gap-4">
+                    <div class="relative shrink-0">
+                      <svg viewBox="0 0 100 100" class="h-24 w-24">
+                        <circle cx="50" cy="50" r="40" fill="none" stroke-width="14" class="stroke-border/30" />
+                        @for (seg of donutSegments(); track seg.status) {
+                          <circle
+                            cx="50" cy="50" r="40"
+                            fill="none"
+                            [attr.stroke]="seg.color"
+                            stroke-width="14"
+                            [attr.stroke-dasharray]="seg.dasharray"
+                            [attr.transform]="'rotate(' + seg.rotation + ', 50, 50)'"
+                          />
+                        }
+                      </svg>
+                      <div class="absolute inset-0 flex items-center justify-center">
+                        <span class="text-base font-bold tabular-nums text-fg">{{ overviewStats().completionPct }}%</span>
+                      </div>
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-2">
+                      <div class="flex items-center gap-2">
+                        <span class="size-2.5 shrink-0 rounded-full bg-slate-400"></span>
+                        <span class="truncate text-xs text-fg-muted">To Do</span>
+                        <span class="ml-auto text-xs font-semibold text-fg">{{ overviewStats().todo }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="size-2.5 shrink-0 rounded-full bg-blue-500"></span>
+                        <span class="truncate text-xs text-fg-muted">In Progress</span>
+                        <span class="ml-auto text-xs font-semibold text-fg">{{ overviewStats().inProgress }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="size-2.5 shrink-0 rounded-full bg-violet-500"></span>
+                        <span class="truncate text-xs text-fg-muted">Review</span>
+                        <span class="ml-auto text-xs font-semibold text-fg">{{ overviewStats().review }}</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="size-2.5 shrink-0 rounded-full bg-emerald-500"></span>
+                        <span class="truncate text-xs text-fg-muted">Done</span>
+                        <span class="ml-auto text-xs font-semibold text-fg">{{ overviewStats().done }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </app-card>
+
+            <!-- Milestone progress -->
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-4 text-sm font-semibold text-fg">Milestones</h2>
+                @if (overviewStats().totalMilestones === 0) {
+                  <p class="text-sm text-fg-subtle">No milestones yet.</p>
+                } @else {
+                  <div class="mb-3 flex items-end gap-1.5">
+                    <span class="text-3xl font-bold tabular-nums text-fg">{{ overviewStats().completedMilestones }}</span>
+                    <span class="mb-0.5 text-sm text-fg-muted">/ {{ overviewStats().totalMilestones }} done</span>
+                  </div>
+                  <div class="mb-3 h-2 overflow-hidden rounded-full bg-border/30">
+                    <div
+                      class="h-full rounded-full bg-violet-500 transition-all duration-500"
+                      [style.width.%]="overviewStats().completedMilestones / overviewStats().totalMilestones * 100"
+                    ></div>
+                  </div>
+                  @if (overviewStats().overdueMilestones > 0) {
+                    <p class="flex items-center gap-1 text-xs text-danger">
+                      <app-icon name="alert-circle" [size]="3" />
+                      {{ overviewStats().overdueMilestones }} overdue
+                    </p>
+                  } @else {
+                    <p class="text-xs text-fg-muted">On track</p>
+                  }
+                }
+              </div>
+            </app-card>
+          </div>
+
+          <!-- Priority breakdown -->
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-fg">Priority Breakdown</h2>
+                <span class="text-xs text-fg-muted">open tasks</span>
+              </div>
+              @if (priorityBreakdown().total === 0) {
+                <p class="text-sm text-fg-subtle">No open tasks.</p>
+              } @else {
+                <div class="mb-4 flex h-2.5 overflow-hidden rounded-full bg-border/30">
+                  @if (priorityBreakdown().high > 0) {
+                    <div class="bg-red-500 transition-all duration-500" [style.width.%]="priorityBreakdown().high / priorityBreakdown().total * 100"></div>
+                  }
+                  @if (priorityBreakdown().medium > 0) {
+                    <div class="bg-amber-400 transition-all duration-500" [style.width.%]="priorityBreakdown().medium / priorityBreakdown().total * 100"></div>
+                  }
+                  @if (priorityBreakdown().low > 0) {
+                    <div class="bg-emerald-400 transition-all duration-500" [style.width.%]="priorityBreakdown().low / priorityBreakdown().total * 100"></div>
+                  }
+                </div>
+                <div class="space-y-2.5">
+                  <div class="flex items-center gap-3">
+                    <div class="flex w-16 items-center gap-1.5 shrink-0">
+                      <span class="size-2.5 rounded-full bg-red-500"></span>
+                      <span class="text-xs text-fg-muted">High</span>
+                    </div>
+                    <div class="flex-1 h-1.5 rounded-full bg-border/30 overflow-hidden">
+                      <div class="h-full rounded-full bg-red-500 transition-all duration-500" [style.width.%]="priorityBreakdown().high / priorityBreakdown().total * 100"></div>
+                    </div>
+                    <span class="w-6 shrink-0 text-right text-xs font-semibold text-fg">{{ priorityBreakdown().high }}</span>
+                    <span class="w-9 shrink-0 text-right text-[11px] text-fg-subtle">{{ priorityBreakdown().total > 0 ? (priorityBreakdown().high / priorityBreakdown().total * 100 | number:'1.0-0') : 0 }}%</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="flex w-16 items-center gap-1.5 shrink-0">
+                      <span class="size-2.5 rounded-full bg-amber-400"></span>
+                      <span class="text-xs text-fg-muted">Medium</span>
+                    </div>
+                    <div class="flex-1 h-1.5 rounded-full bg-border/30 overflow-hidden">
+                      <div class="h-full rounded-full bg-amber-400 transition-all duration-500" [style.width.%]="priorityBreakdown().medium / priorityBreakdown().total * 100"></div>
+                    </div>
+                    <span class="w-6 shrink-0 text-right text-xs font-semibold text-fg">{{ priorityBreakdown().medium }}</span>
+                    <span class="w-9 shrink-0 text-right text-[11px] text-fg-subtle">{{ priorityBreakdown().total > 0 ? (priorityBreakdown().medium / priorityBreakdown().total * 100 | number:'1.0-0') : 0 }}%</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="flex w-16 items-center gap-1.5 shrink-0">
+                      <span class="size-2.5 rounded-full bg-emerald-400"></span>
+                      <span class="text-xs text-fg-muted">Low</span>
+                    </div>
+                    <div class="flex-1 h-1.5 rounded-full bg-border/30 overflow-hidden">
+                      <div class="h-full rounded-full bg-emerald-400 transition-all duration-500" [style.width.%]="priorityBreakdown().low / priorityBreakdown().total * 100"></div>
+                    </div>
+                    <span class="w-6 shrink-0 text-right text-xs font-semibold text-fg">{{ priorityBreakdown().low }}</span>
+                    <span class="w-9 shrink-0 text-right text-[11px] text-fg-subtle">{{ priorityBreakdown().total > 0 ? (priorityBreakdown().low / priorityBreakdown().total * 100 | number:'1.0-0') : 0 }}%</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </app-card>
+
+          <!-- Project timeline (only if end date set) -->
+          @if (p.endDate) {
+            <app-card>
+              <div class="p-5">
+                <div class="mb-3 flex items-center justify-between">
+                  <h2 class="text-sm font-semibold text-fg">Timeline</h2>
+                  @if (daysRemaining(p.endDate) > 0) {
+                    <span class="rounded-full bg-surface-hover px-2.5 py-0.5 text-xs font-semibold text-fg-muted">{{ daysRemaining(p.endDate) }} days left</span>
+                  } @else {
+                    <span class="rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger">Overdue by {{ -daysRemaining(p.endDate) }}d</span>
+                  }
+                </div>
+                <div class="mb-2 h-2.5 overflow-hidden rounded-full bg-border/30">
+                  <div
+                    class="h-full rounded-full bg-primary transition-all duration-500"
+                    [style.width.%]="timelineProgress(p.startDate, p.endDate)"
+                  ></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-fg-muted">
+                  <span>{{ p.startDate | date: 'dd MMM yyyy' }}</span>
+                  <span>{{ timelineProgress(p.startDate, p.endDate) }}%</span>
+                  <span>{{ p.endDate | date: 'dd MMM yyyy' }}</span>
+                </div>
+              </div>
+            </app-card>
+          }
+        </div>
+
+        <!-- Right col: project details -->
+        <div class="space-y-5">
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">Project Details</h2>
+              <dl class="space-y-3">
+                <div class="flex items-start gap-3">
+                  <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">Status</dt>
+                  <dd><app-badge [tone]="statusTone(p.status)">{{ statusLabel(p.status) }}</app-badge></dd>
+                </div>
+                <div class="flex items-start gap-3">
+                  <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">Owner</dt>
+                  <dd class="text-sm text-fg">{{ ownerName(p.ownerId) }}</dd>
+                </div>
+                <div class="flex items-start gap-3">
+                  <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">Start</dt>
+                  <dd class="text-sm text-fg">{{ p.startDate | date: 'dd MMM yyyy' }}</dd>
+                </div>
+                <div class="flex items-start gap-3">
+                  <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">End</dt>
+                  <dd class="text-sm text-fg">{{ p.endDate ? (p.endDate | date: 'dd MMM yyyy') : '—' }}</dd>
+                </div>
+                @if (p.budget !== null) {
+                  <div class="flex items-start gap-3">
+                    <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">Budget</dt>
+                    <dd class="text-sm font-semibold text-fg">{{ p.budget | currency: 'INR' : 'symbol' : '1.0-0' }}</dd>
+                  </div>
+                }
+                <div class="flex items-start gap-3">
+                  <dt class="w-20 shrink-0 text-xs font-semibold text-fg-muted">Members</dt>
+                  <dd>
+                    <button type="button" (click)="switchTab('members')"
+                      class="flex items-center gap-1.5 text-sm text-fg hover:text-primary transition-colors">
+                      {{ p.memberIds.length }} member{{ p.memberIds.length !== 1 ? 's' : '' }}
+                      <app-icon name="chevron-right" [size]="3" class="text-fg-subtle" />
+                    </button>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </app-card>
+
+          @if (p.description) {
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-3 text-sm font-semibold text-fg">Description</h2>
+                <p class="text-sm leading-relaxed text-fg-muted">{{ p.description }}</p>
+              </div>
+            </app-card>
+          }
+
+          <!-- Upcoming deadlines -->
+          @if (upcomingDeadlines().length > 0) {
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-4 text-sm font-semibold text-fg">Upcoming Deadlines</h2>
+                <div class="space-y-3">
+                  @for (item of upcomingDeadlines(); track item.id + item.kind) {
+                    <div class="flex items-center gap-2.5">
+                      <span class="flex size-6 shrink-0 items-center justify-center rounded-full"
+                        [class.bg-danger-bg]="item.isOverdue"
+                        [class.text-danger]="item.isOverdue"
+                        [class.bg-surface-hover]="!item.isOverdue"
+                        [class.text-fg-muted]="!item.isOverdue">
+                        <app-icon [name]="item.kind === 'task' ? 'clipboard-list' : 'target'" [size]="3" />
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-xs font-medium text-fg">{{ item.title }}</p>
+                        <p class="text-[11px]"
+                          [class.text-danger]="item.isOverdue"
+                          [class.font-semibold]="item.isOverdue"
+                          [class.text-fg-subtle]="!item.isOverdue">
+                          @if (item.isOverdue) { Overdue · }{{ item.dueDate | date: 'MMM d' }}
+                        </p>
+                      </div>
+                      <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                        [class.bg-surface-hover]="item.kind === 'task'"
+                        [class.text-fg-muted]="item.kind === 'task'"
+                        [class.bg-violet-100]="item.kind === 'milestone'"
+                        [class.text-violet-700]="item.kind === 'milestone'"
+                        [class.dark:bg-violet-900]="item.kind === 'milestone'"
+                        [class.dark:text-violet-300]="item.kind === 'milestone'">
+                        {{ item.kind === 'task' ? 'Task' : 'Milestone' }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </app-card>
+          }
+
+          <!-- Team workload -->
+          @if (assigneeWorkload().length > 0) {
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-4 text-sm font-semibold text-fg">Team Workload</h2>
+                <div class="space-y-3.5">
+                  @for (member of assigneeWorkload(); track member.name) {
+                    <div>
+                      <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-2">
+                          <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                            {{ member.name.slice(0, 1) }}
+                          </span>
+                          <span class="truncate text-xs font-medium text-fg">{{ member.name }}</span>
+                        </div>
+                        <span class="shrink-0 text-[11px] text-fg-muted tabular-nums">{{ member.done }}/{{ member.total }}</span>
+                      </div>
+                      <div class="flex h-1.5 overflow-hidden rounded-full bg-border/30">
+                        @if (member.done > 0) {
+                          <div class="bg-emerald-500 transition-all duration-500" [style.width.%]="member.done / member.total * 100"></div>
+                        }
+                        @if (member.review > 0) {
+                          <div class="bg-violet-400 transition-all duration-500" [style.width.%]="member.review / member.total * 100"></div>
+                        }
+                        @if (member.inProgress > 0) {
+                          <div class="bg-blue-400 transition-all duration-500" [style.width.%]="member.inProgress / member.total * 100"></div>
+                        }
+                        @if (member.todo > 0) {
+                          <div class="bg-slate-300 transition-all duration-500" [style.width.%]="member.todo / member.total * 100"></div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+                <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border pt-3">
+                  <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500"></span><span class="text-[11px] text-fg-subtle">Done</span></div>
+                  <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-violet-400"></span><span class="text-[11px] text-fg-subtle">Review</span></div>
+                  <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-blue-400"></span><span class="text-[11px] text-fg-subtle">In Progress</span></div>
+                  <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-slate-300"></span><span class="text-[11px] text-fg-subtle">To Do</span></div>
+                </div>
+              </div>
+            </app-card>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ── TASKS ──────────────────────────────────── -->
+    @if (activeTab() === 'tasks') {
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <p class="text-sm text-fg-muted">{{ tasks().length }} task{{ tasks().length !== 1 ? 's' : '' }}</p>
+        <div class="flex items-center gap-2">
+          <div class="flex overflow-hidden rounded-xl border border-border">
+            <button type="button" (click)="taskViewMode.set('kanban')" title="Kanban view"
+              class="flex items-center px-3 py-1.5 text-xs font-medium transition-colors"
+              [class.bg-primary-bg]="taskViewMode() === 'kanban'"
+              [class.text-primary]="taskViewMode() === 'kanban'"
+              [class.text-fg-muted]="taskViewMode() !== 'kanban'">
+              <app-icon name="grid" [size]="3.5" />
+            </button>
+            <button type="button" (click)="taskViewMode.set('list')" title="List view"
+              class="flex items-center border-l border-border px-3 py-1.5 text-xs font-medium transition-colors"
+              [class.bg-primary-bg]="taskViewMode() === 'list'"
+              [class.text-primary]="taskViewMode() === 'list'"
+              [class.text-fg-muted]="taskViewMode() !== 'list'">
+              <app-icon name="list" [size]="3.5" />
+            </button>
+          </div>
+          <app-button (click)="openAddTask()">
+            <app-icon name="plus" [size]="3.5" />
+            Add task
+          </app-button>
+        </div>
+      </div>
+
+      @if (!tasksLoaded()) {
+        <app-card><app-skeleton [rows]="4" /></app-card>
+      } @else if (tasks().length === 0) {
+        <app-card>
+          <div class="p-5">
+            <app-empty-state icon="clipboard-list" title="No tasks yet" description="Add tasks to track work within this project." />
+          </div>
+        </app-card>
+      } @else {
+        <!-- Filter bar -->
+        <app-table-toolbar
+          searchPlaceholder="Search tasks…"
+          [(searchValue)]="taskSearch"
+          [resultCount]="filteredTasks().length"
+        >
+          <select
+            [ngModel]="taskAssigneeFilter()"
+            (ngModelChange)="taskAssigneeFilter.set($event)"
+            class="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option value="">All assignees</option>
+            @for (opt of assigneeOptions(); track opt.value) {
+              @if (opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            }
+          </select>
+          <select
+            [ngModel]="taskPriorityFilter()"
+            (ngModelChange)="taskPriorityFilter.set($event)"
+            class="rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option value="All">All priorities</option>
+            @for (opt of priorityOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+          @if (hasTaskFilters()) {
+            <button type="button" (click)="clearTaskFilters()"
+              class="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors">
+              <app-icon name="x" [size]="3" />
+              Clear
+            </button>
+          }
+        </app-table-toolbar>
+        <!-- Status pills -->
+        <div class="mb-4 flex flex-wrap gap-2">
+          @for (opt of taskStatusFilterOptions; track opt.value) {
+            <button
+              type="button"
+              (click)="taskStatusFilter.set($any(opt.value))"
+              [class]="taskStatusFilter() === opt.value
+                ? 'rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-fg'
+                : 'rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-fg-muted hover:text-fg transition-colors'"
+            >{{ opt.label }}</button>
+          }
+        </div>
+
+        <!-- Kanban board -->
+        @if (taskViewMode() === 'kanban') {
+        <div class="flex gap-4 overflow-x-auto pb-4">
+          @for (col of taskColumns(); track col.status) {
+            <div
+              [class]="colContainerClass(col.status)"
+              (dragover)="onDragOver($event, col.status)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event, col.status)"
+            >
+              <!-- Column header with coloured accent bar -->
+              <div class="px-4 pt-4 pb-3">
+                <div class="mb-3 h-1 w-full rounded-full" [class]="colAccentClass(col.status)"></div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">{{ taskStatusLabel(col.status) }}</span>
+                  <span [class]="colCountClass(col.status)">{{ col.tasks.length }}</span>
+                </div>
+              </div>
+
+              <!-- Task cards -->
+              <div class="flex flex-col gap-2 px-3 pb-3 min-h-[120px]">
+                @for (task of col.tasks; track task.id) {
+                  <div
+                    draggable="true"
+                    (dragstart)="onDragStart($event, task)"
+                    (dragend)="onDragEnd($event)"
+                    (click)="draggingId() ? null : openEditTask(task)"
+                    class="group cursor-pointer rounded-xl border border-border bg-surface p-3.5 shadow-sm transition-all duration-150 hover:shadow-md hover:border-primary/30 active:cursor-grabbing"
+                    [class.opacity-50]="draggingId() === task.id"
+                  >
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="text-sm font-semibold text-fg leading-snug">{{ task.title }}</p>
+                      <button type="button" (click)="$event.stopPropagation(); requestDeleteTask(task)"
+                        class="shrink-0 rounded-lg p-1 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-danger-bg hover:text-danger"
+                        title="Delete task">
+                        <app-icon name="trash" [size]="3" />
+                      </button>
+                    </div>
+                    @if (task.description) {
+                      <p class="mt-1 line-clamp-2 text-xs text-fg-muted leading-relaxed">{{ task.description }}</p>
+                    }
+                    <div class="mt-3 flex items-center justify-between gap-2">
+                      <app-badge [tone]="priorityTone(task.priority)">{{ task.priority }}</app-badge>
+                      @if (nextTaskStatus(task.status); as next) {
+                        <button
+                          type="button"
+                          (click)="$event.stopPropagation(); advanceTask(task)"
+                          class="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-fg-muted transition-colors hover:bg-primary/10 hover:text-primary"
+                          [title]="'Move to ' + taskStatusLabel(next)"
+                        >
+                          {{ taskStatusLabel(next) }}
+                          <app-icon name="chevron-right" [size]="3" />
+                        </button>
+                      }
+                    </div>
+                    @if (task.assigneeId) {
+                      <div class="mt-2.5 flex items-center gap-1.5">
+                        <span class="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                          {{ assigneeName(task.assigneeId).slice(0,1) }}
+                        </span>
+                        <span class="text-[11px] text-fg-muted">{{ assigneeName(task.assigneeId) }}</span>
+                      </div>
+                    }
+                    @if (task.dueDate) {
+                      <p class="mt-1.5 flex items-center gap-1 text-[11px]"
+                        [class.text-danger]="taskIsOverdue(task)"
+                        [class.font-semibold]="taskIsOverdue(task)"
+                        [class.text-fg-subtle]="!taskIsOverdue(task)">
+                        @if (taskIsOverdue(task)) {
+                          <app-icon name="alert-circle" [size]="3" />
+                        }
+                        Due {{ task.dueDate | date:'MMM d' }}
+                      </p>
+                    }
+                  </div>
+                }
+                @if (col.tasks.length === 0) {
+                  <div class="flex flex-1 items-center justify-center py-8 rounded-xl border-2 border-dashed border-border/40"
+                    [class.border-primary/30]="dragOverStatus() === col.status">
+                    <p class="text-xs text-fg-subtle">Drop here</p>
+                  </div>
+                }
+              </div>
+              <!-- Per-column add button -->
+              <div class="border-t border-border/40 px-3 py-2">
+                <button type="button" (click)="openAddTask(col.status)"
+                  class="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-fg-subtle hover:bg-surface-hover hover:text-fg transition-colors">
+                  <app-icon name="plus" [size]="3" />
+                  Add task
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+        } <!-- end kanban @if -->
+
+        <!-- List view -->
+        @if (taskViewMode() === 'list') {
+          @if (sortedTasksForList().length === 0) {
+            <app-card>
+              <div class="p-5">
+                <app-empty-state icon="clipboard-list" title="No tasks match your filters" description="Try adjusting the filters above." />
+              </div>
+            </app-card>
+          } @else {
+            <app-card>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="border-b border-border text-left text-xs font-semibold text-fg-muted">
+                      <th class="px-5 py-3">Task</th>
+                      <th class="px-5 py-3">Status</th>
+                      <th class="px-5 py-3">Priority</th>
+                      <th class="px-5 py-3">Assignee</th>
+                      <th class="px-5 py-3">Due date</th>
+                      <th class="px-5 py-3"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    @for (task of sortedTasksForList(); track task.id) {
+                      <tr class="group transition-colors hover:bg-surface-hover">
+                        <td class="px-5 py-3.5">
+                          <button type="button" (click)="openEditTask(task)" class="text-left">
+                            <p class="font-medium text-fg hover:text-primary">{{ task.title }}</p>
+                            @if (task.description) {
+                              <p class="mt-0.5 max-w-xs truncate text-xs text-fg-muted">{{ task.description }}</p>
+                            }
+                          </button>
+                        </td>
+                        <td class="px-5 py-3.5">
+                          <app-badge [tone]="taskStatusTone(task.status)">{{ taskStatusLabel(task.status) }}</app-badge>
+                        </td>
+                        <td class="px-5 py-3.5">
+                          <app-badge [tone]="priorityTone(task.priority)">{{ task.priority }}</app-badge>
+                        </td>
+                        <td class="px-5 py-3.5 text-xs text-fg-muted">{{ assigneeName(task.assigneeId) }}</td>
+                        <td class="px-5 py-3.5">
+                          @if (task.dueDate) {
+                            <span class="flex items-center gap-1 text-xs"
+                              [class.text-danger]="taskIsOverdue(task)"
+                              [class.font-semibold]="taskIsOverdue(task)"
+                              [class.text-fg-muted]="!taskIsOverdue(task)">
+                              @if (taskIsOverdue(task)) {
+                                <app-icon name="alert-circle" [size]="3" />
+                              }
+                              {{ task.dueDate | date: 'dd MMM yyyy' }}
+                            </span>
+                          } @else {
+                            <span class="text-xs text-fg-subtle">—</span>
+                          }
+                        </td>
+                        <td class="px-5 py-3.5">
+                          <div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                            <button type="button" (click)="openEditTask(task)"
+                              class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" title="Edit">
+                              <app-icon name="pencil" [size]="3.5" />
+                            </button>
+                            <button type="button" (click)="requestDeleteTask(task)"
+                              class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" title="Delete">
+                              <app-icon name="trash" [size]="3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </app-card>
+          }
+        } <!-- end list @if -->
+      }
+    }
+
+    <!-- ── MILESTONES ─────────────────────────────── -->
+    @if (activeTab() === 'milestones') {
+      <div class="mb-4 flex items-center gap-3">
+        <div class="relative flex-1">
+          <app-icon name="search" [size]="3.5" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          <input
+            type="text"
+            [ngModel]="milestoneSearch()"
+            (ngModelChange)="milestoneSearch.set($event)"
+            placeholder="Search milestones…"
+            class="w-full rounded-xl border border-border bg-surface py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <span class="shrink-0 text-sm text-fg-muted">{{ milestones().length }} milestone{{ milestones().length !== 1 ? 's' : '' }}</span>
+        <app-button (click)="openAddMilestone()">
+          <app-icon name="plus" [size]="3.5" />
+          Add milestone
+        </app-button>
+      </div>
+
+      @if (!milestonesLoaded()) {
+        <app-card><app-skeleton [rows]="3" /></app-card>
+      } @else if (milestones().length === 0) {
+        <app-card>
+          <div class="p-5">
+            <app-empty-state icon="target" title="No milestones yet" description="Add milestones to mark key delivery points." />
+          </div>
+        </app-card>
+      } @else {
+        <app-card>
+          @if (filteredMilestones().length === 0) {
+            <div class="p-5">
+              <app-empty-state icon="target" title="No milestones match" description="Try a different search term." />
+            </div>
+          }
+          <div class="divide-y divide-border">
+            @for (m of filteredMilestones(); track m.id) {
+              <div class="flex items-center gap-4 px-5 py-3.5">
+                <span
+                  class="flex size-8 shrink-0 items-center justify-center rounded-full"
+                  [class]="m.completedAt
+                    ? 'bg-success-bg text-success'
+                    : milestoneIsOverdue(m)
+                      ? 'bg-danger-bg text-danger'
+                      : 'bg-primary-bg text-primary'"
+                >
+                  <app-icon [name]="m.completedAt ? 'check-circle' : 'target'" [size]="4" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-fg">{{ m.title }}</p>
+                  <p class="text-xs text-fg-muted">
+                    {{ m.dueDate | date: 'dd MMM yyyy' }}
+                    @if (m.completedAt) {
+                      · <span class="text-success">Completed {{ m.completedAt | date: 'dd MMM' }}</span>
+                    } @else if (milestoneIsOverdue(m)) {
+                      · <span class="text-danger">Overdue</span>
+                    }
+                  </p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  @if (!m.completedAt) {
+                    <app-button variant="secondary" (click)="completeMilestone(m)">
+                      <app-icon name="check" [size]="3.5" />
+                      Complete
+                    </app-button>
+                  }
+                  <button type="button" (click)="openEditMilestone(m)"
+                    class="rounded-lg p-2 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Edit milestone">
+                    <app-icon name="pencil" [size]="3.5" />
+                  </button>
+                  <button type="button" (click)="requestDeleteMilestone(m)"
+                    class="rounded-lg p-2 text-fg-muted hover:bg-danger-bg hover:text-danger"
+                    title="Delete milestone">
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </app-card>
+      }
+    }
+
+    <!-- ── NOTES ──────────────────────────────────── -->
+    @if (activeTab() === 'notes') {
+      <div class="mb-4 flex items-center justify-between">
+        <p class="text-sm text-fg-muted">{{ notes().length }} note{{ notes().length !== 1 ? 's' : '' }}</p>
+        <app-button (click)="openNoteModal()">
+          <app-icon name="plus" [size]="3.5" />
+          Add note
+        </app-button>
+      </div>
+
+      @if (!notesLoaded()) {
+        <app-card><app-skeleton [rows]="3" /></app-card>
+      } @else if (notes().length === 0) {
+        <app-card>
+          <div class="p-5">
+            <app-empty-state icon="file-text" title="No notes yet" description="Capture decisions, updates, or blockers." />
+          </div>
+        </app-card>
+      } @else {
+        <div class="space-y-3">
+          @for (note of notes(); track note.id) {
+            <div class="group relative rounded-2xl border border-amber-200/60 bg-amber-50/40 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
+              <p class="text-sm leading-relaxed text-fg">{{ note.text }}</p>
+              <div class="mt-2 flex items-center justify-between">
+                <p class="text-xs text-fg-subtle">{{ note.createdAt | date: 'dd MMM yyyy, h:mm a' }}</p>
+                <div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                  <button type="button" (click)="openNoteModal(note)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-amber-200/60 hover:text-fg dark:hover:bg-amber-500/20">
+                    <app-icon name="pencil" [size]="3.5" />
+                  </button>
+                  <button type="button" (click)="requestDeleteNote(note)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (activeTab() === 'members') {
+      <div class="space-y-4">
+        @if (nonMembers().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h3 class="mb-3 text-sm font-semibold text-fg">Add member</h3>
+              <div class="flex gap-2">
+                <select
+                  [value]="selectedMemberToAdd()"
+                  (change)="selectedMemberToAdd.set($any($event.target).value)"
+                  class="flex-1 rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+                >
+                  <option value="">Select a team member…</option>
+                  @for (u of nonMembers(); track u.id) {
+                    <option [value]="u.id">{{ u.firstName }} {{ u.lastName }}</option>
+                  }
+                </select>
+                <app-button [loading]="membersSaving()" [disabled]="!selectedMemberToAdd()" (click)="addMember()">Add</app-button>
+              </div>
+            </div>
+          </app-card>
+        }
+        <app-card>
+          <div class="p-5">
+            <h3 class="mb-4 text-sm font-semibold text-fg">Team members</h3>
+            @if (projectMembers().length === 0) {
+              <app-empty-state icon="users" title="No members yet" description="Add team members to collaborate on this project." />
+            } @else {
+              <div class="divide-y divide-border">
+                @for (user of projectMembers(); track user.id) {
+                  <div class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                      {{ user.firstName.slice(0, 1) }}{{ user.lastName.slice(0, 1) }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</p>
+                      <p class="text-xs text-fg-muted">Member</p>
+                    </div>
+                    <button type="button" (click)="removeMember(user.id)" [disabled]="membersSaving()"
+                      class="rounded-lg px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50">
+                      Remove
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+    }
+  }
+</div>
+
+<!-- Add task modal -->
+@if (addingTask()) {
+  <app-modal title="Add task" icon="clipboard-list" (close)="addingTask.set(false)" maxWidth="480px">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Title *</label>
+        <input
+          type="text"
+          [(ngModel)]="taskForm.title"
+          placeholder="e.g. Set up CI pipeline"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Description</label>
+        <textarea
+          [(ngModel)]="taskForm.description"
+          rows="2"
+          placeholder="Optional details…"
+          class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        ></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
+          <select
+            [(ngModel)]="taskForm.status"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (opt of taskStatusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Priority</label>
+          <select
+            [(ngModel)]="taskForm.priority"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (opt of priorityOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Assignee</label>
+          <select
+            [(ngModel)]="taskForm.assigneeId"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (opt of assigneeOptions(); track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Due date</label>
+          <input
+            type="date"
+            [(ngModel)]="taskForm.dueDate"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="addingTask.set(false)">Cancel</app-button>
+        <app-button [loading]="taskSaving()" (click)="saveTask()">Add task</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Add milestone modal -->
+@if (addingMilestone()) {
+  <app-modal title="Add milestone" icon="target" (close)="addingMilestone.set(false)" maxWidth="420px">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Title *</label>
+        <input
+          type="text"
+          [(ngModel)]="milestoneForm.title"
+          placeholder="e.g. MVP launch"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Due date *</label>
+        <input
+          type="date"
+          [(ngModel)]="milestoneForm.dueDate"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="addingMilestone.set(false)">Cancel</app-button>
+        <app-button [loading]="milestoneSaving()" (click)="saveMilestone()">Add milestone</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Edit milestone modal -->
+@if (editingMilestone(); as m) {
+  <app-modal title="Edit milestone" icon="target" (close)="editingMilestone.set(null)" maxWidth="420px">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Title *</label>
+        <input
+          type="text"
+          [(ngModel)]="milestoneEditForm.title"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Due date *</label>
+        <input
+          type="date"
+          [(ngModel)]="milestoneEditForm.dueDate"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="editingMilestone.set(null)">Cancel</app-button>
+        <app-button [loading]="milestoneEditSaving()" (click)="saveEditMilestone()">Save changes</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Edit task modal -->
+@if (editingTask(); as task) {
+  <app-modal [title]="task.title" icon="clipboard-list" (close)="editingTask.set(null)" maxWidth="560px">
+    <!-- Tab bar -->
+    <div class="flex gap-0 border-b border-border px-6">
+      <button
+        type="button"
+        class="px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="taskDetailTab() === 'details'"
+        [class.border-primary]="taskDetailTab() === 'details'"
+        [class.text-primary]="taskDetailTab() === 'details'"
+        [class.text-fg-muted]="taskDetailTab() !== 'details'"
+        (click)="taskDetailTab.set('details')"
+      >Details</button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors"
+        [class.border-b-2]="taskDetailTab() === 'comments'"
+        [class.border-primary]="taskDetailTab() === 'comments'"
+        [class.text-primary]="taskDetailTab() === 'comments'"
+        [class.text-fg-muted]="taskDetailTab() !== 'comments'"
+        (click)="taskDetailTab.set('comments')"
+      >
+        Comments
+        @if (taskComments().length > 0) {
+          <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{{ taskComments().length }}</span>
+        }
+      </button>
+    </div>
+
+    @if (taskDetailTab() === 'details') {
+      <div class="space-y-4 p-6">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Title *</label>
+          <input
+            type="text"
+            [(ngModel)]="editTaskForm.title"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Description</label>
+          <textarea
+            [(ngModel)]="editTaskForm.description"
+            rows="2"
+            class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          ></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
+            <select
+              [ngModel]="editTaskStatus()"
+              (ngModelChange)="editTaskStatus.set($event)"
+              class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              @for (opt of taskStatusOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Priority</label>
+            <select
+              [(ngModel)]="editTaskForm.priority"
+              class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              @for (opt of priorityOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Assignee</label>
+            <select
+              [(ngModel)]="editTaskForm.assigneeId"
+              class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              @for (opt of assigneeOptions(); track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Due date</label>
+            <input
+              type="date"
+              [(ngModel)]="editTaskForm.dueDate"
+              class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
+        </div>
+        @if (editTaskError()) {
+          <p class="text-xs text-danger">{{ editTaskError() }}</p>
+        }
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" (click)="requestDeleteTask(task)"
+            class="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-fg-muted hover:bg-danger-bg hover:text-danger transition-colors">
+            <app-icon name="trash" [size]="3.5" />
+            Delete task
+          </button>
+          <div class="flex gap-2">
+            <app-button variant="secondary" (click)="editingTask.set(null)">Cancel</app-button>
+            <app-button [loading]="editTaskSaving()" (click)="saveEditTask()">Save changes</app-button>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (taskDetailTab() === 'comments') {
+      <div class="p-6">
+        @if (commentsLoading()) {
+          <app-skeleton [rows]="3" />
+        } @else {
+          <!-- Comment list -->
+          @if (taskComments().length === 0) {
+            <p class="mb-4 text-center text-sm text-fg-subtle">No comments yet. Be the first to add one.</p>
+          } @else {
+            <div class="mb-5 space-y-3">
+              @for (c of taskComments(); track c.id) {
+                <div class="group rounded-xl border border-border bg-surface-hover/40 p-3.5">
+                  <div class="mb-1.5 flex items-center gap-2">
+                    <span class="flex size-6 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      {{ ownerName(c.authorId).slice(0,1) }}
+                    </span>
+                    <span class="text-xs font-semibold text-fg">{{ ownerName(c.authorId) }}</span>
+                    <span class="ml-auto text-[11px] text-fg-subtle">{{ c.createdAt | date: 'dd MMM, h:mm a' }}</span>
+                    @if (editingCommentId() !== c.id) {
+                      <button type="button" (click)="startEditComment(c)"
+                        class="ml-1 rounded p-0.5 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg">
+                        <app-icon name="pencil" [size]="3" />
+                      </button>
+                      <button type="button" (click)="deleteComment(c)"
+                        class="rounded p-0.5 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:text-danger">
+                        <app-icon name="trash" [size]="3" />
+                      </button>
+                    }
+                  </div>
+                  @if (editingCommentId() === c.id) {
+                    <textarea
+                      [(ngModel)]="editCommentText"
+                      rows="2"
+                      class="w-full resize-none rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+                    ></textarea>
+                    <div class="mt-2 flex justify-end gap-2">
+                      <app-button variant="secondary" (click)="cancelEditComment()">Cancel</app-button>
+                      <app-button [loading]="editCommentSaving()" (click)="saveEditComment()" [disabled]="!editCommentText.trim()">Save</app-button>
+                    </div>
+                  } @else {
+                    <p class="text-sm leading-relaxed text-fg-muted">{{ c.text }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+          <!-- Add comment -->
+          <textarea
+            [(ngModel)]="commentText"
+            rows="3"
+            placeholder="Write a comment…"
+            class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          ></textarea>
+          <div class="mt-2 flex justify-end">
+            <app-button [loading]="commentSaving()" (click)="saveComment()" [disabled]="!commentText.trim()">
+              Post comment
+            </app-button>
+          </div>
+        }
+      </div>
+    }
+  </app-modal>
+}
+
+<!-- Add / edit note modal -->
+@if (showNoteModal()) {
+  <app-modal [title]="editingNoteId() ? 'Edit note' : 'Add note'" icon="file-text" (close)="showNoteModal.set(false)" maxWidth="480px">
+    <div class="space-y-4 p-6">
+      <textarea
+        [(ngModel)]="noteModalText"
+        rows="5"
+        placeholder="Capture a decision, an update, a blocker…"
+        class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+      ></textarea>
+      <div class="flex justify-end gap-2">
+        <app-button variant="secondary" (click)="showNoteModal.set(false)">Cancel</app-button>
+        <app-button [loading]="savingNote()" (click)="saveNoteModal()" [disabled]="!noteModalText.trim()">
+          Save note
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Edit project modal -->
+@if (showEditProjectModal()) {
+  <app-modal title="Edit project" icon="pencil" (close)="showEditProjectModal.set(false)" maxWidth="540px">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Project name *</label>
+        <input
+          type="text"
+          [(ngModel)]="editProjectForm.name"
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Description</label>
+        <textarea
+          [(ngModel)]="editProjectForm.description"
+          rows="3"
+          class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        ></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
+          <select
+            [(ngModel)]="editProjectForm.status"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (opt of projectStatusOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Owner</label>
+          <select
+            [(ngModel)]="editProjectForm.ownerId"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (opt of assigneeOptions(); track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Budget (₹, optional)</label>
+          <input
+            type="number"
+            [(ngModel)]="editProjectForm.budget"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Start date</label>
+          <input
+            type="date"
+            [(ngModel)]="editProjectForm.startDate"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">End date (optional)</label>
+          <input
+            type="date"
+            [(ngModel)]="editProjectForm.endDate"
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+      @if (editProjectError()) {
+        <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{{ editProjectError() }}</p>
+      }
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showEditProjectModal.set(false)">Cancel</app-button>
+        <app-button [loading]="editProjectSaving()" (click)="saveEditProject()">Save changes</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Members modal -->
+@if (showMembersModal()) {
+  <app-modal title="Team members" icon="users" (close)="showMembersModal.set(false)" maxWidth="440px">
+    <div class="p-6 space-y-5">
+      @if (project()!.memberIds.length === 0) {
+        <p class="text-sm text-fg-subtle">No members yet. Add someone below.</p>
+      } @else {
+        <div class="divide-y divide-border rounded-xl border border-border">
+          @for (uid of project()!.memberIds; track uid) {
+            <div class="flex items-center justify-between gap-3 px-4 py-3">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                  {{ ownerName(uid).slice(0, 1) }}
+                </span>
+                <span class="text-sm text-fg">{{ ownerName(uid) }}</span>
+              </div>
+              <button type="button" (click)="removeMember(uid)" [disabled]="membersSaving()"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger transition-colors disabled:opacity-40"
+                title="Remove member">
+                <app-icon name="x" [size]="3.5" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      @if (nonMembers().length > 0) {
+        <div>
+          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Add member</label>
+          <div class="flex gap-2">
+            <select
+              [ngModel]="selectedMemberToAdd()"
+              (ngModelChange)="selectedMemberToAdd.set($event)"
+              class="flex-1 rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            >
+              <option value="">Select a person…</option>
+              @for (u of nonMembers(); track u.id) {
+                <option [value]="u.id">{{ u.firstName }} {{ u.lastName }}</option>
+              }
+            </select>
+            <app-button [loading]="membersSaving()" [disabled]="!selectedMemberToAdd()" (click)="addMember()">
+              Add
+            </app-button>
+          </div>
+        </div>
+      } @else if (project()!.memberIds.length > 0) {
+        <p class="text-xs text-fg-subtle">All team members are already in this project.</p>
+      }
+
+      <div class="flex justify-end pt-1">
+        <app-button variant="secondary" (click)="showMembersModal.set(false)">Done</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete task confirmation modal -->
+@if (deletingTask(); as task) {
+  <app-modal title="Delete task" icon="trash" (close)="deletingTask.set(null)" maxWidth="420px">
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-fg-muted">
+        Are you sure you want to delete <span class="font-semibold text-fg">{{ task.title }}</span>?
+        This cannot be undone.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="deletingTask.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="taskDeleteSaving()" (click)="confirmDeleteTask()">Delete task</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete milestone confirmation modal -->
+@if (deletingMilestone(); as m) {
+  <app-modal title="Delete milestone" icon="trash" (close)="deletingMilestone.set(null)" maxWidth="420px">
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-fg-muted">
+        Are you sure you want to delete <span class="font-semibold text-fg">{{ m.title }}</span>?
+        This cannot be undone.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="deletingMilestone.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="milestoneDeleteSaving()" (click)="confirmDeleteMilestone()">Delete milestone</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete note confirmation modal -->
+@if (deletingNote(); as note) {
+  <app-modal title="Delete note" icon="trash" (close)="deletingNote.set(null)" maxWidth="420px">
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-fg-muted">
+        Are you sure you want to delete this note? This cannot be undone.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="deletingNote.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="noteDeleteSaving()" (click)="confirmDeleteNote()">Delete note</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete project confirmation modal -->
+@if (showDeleteConfirm()) {
+  <app-modal title="Delete project" icon="trash" (close)="showDeleteConfirm.set(false)" maxWidth="420px">
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-fg-muted">
+        Are you sure you want to delete <span class="font-semibold text-fg">{{ project()?.name }}</span>?
+        All tasks, milestones, and notes will be permanently removed. This cannot be undone.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showDeleteConfirm.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="deleteProjectSaving()" (click)="confirmDeleteProject()">Delete project</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
