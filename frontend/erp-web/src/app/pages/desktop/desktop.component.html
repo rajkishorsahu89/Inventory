@@ -87,15 +87,26 @@
   </div>
 
   <!-- Stat cards -->
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="grid gap-4 sm:grid-cols-2" [class]="hasProjectsModule() ? 'lg:grid-cols-5' : 'lg:grid-cols-4'">
     <app-stat-card label="Employees" [value]="employeeCount() ?? '—'" icon="users" tone="primary" [trend]="employeeTrend()" />
     <app-stat-card label="Pending leave" [value]="pendingLeaveCount() ?? '—'" icon="calendar" tone="warning" [trend]="leaveTrend()" />
     <app-stat-card label="Latest payroll" [value]="latestPayrollLabel()" icon="wallet" tone="accent" [trend]="payrollTrend()" />
     <app-stat-card label="PF enrolled" [value]="(pfEnrolledCount() ?? '—') + ' of ' + (employeeCount() ?? '—')" icon="shield" tone="success" [trend]="pfTrend()" />
+    @if (hasProjectsModule()) {
+      <a routerLink="/projects">
+        <app-stat-card
+          label="Active projects"
+          [value]="activeProjects().length"
+          icon="briefcase"
+          tone="accent"
+          [trend]="overdueProjects().length > 0 ? { text: overdueProjects().length + ' overdue', tone: 'warning' } : { text: 'On track', tone: 'up' }"
+        />
+      </a>
+    }
   </div>
 
-  <!-- Insight cards: new joiners · celebrations · review cycle -->
-  <div class="grid gap-4 lg:grid-cols-3">
+  <!-- Insight cards: new joiners · celebrations · review cycle · projects -->
+  <div class="grid gap-4" [class]="hasProjectsModule() ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
 
     <!-- New joiners this month -->
     <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -211,6 +222,50 @@
         <p class="mt-4 text-sm text-fg-subtle">No active review cycle.</p>
       }
     </div>
+
+    <!-- Active projects -->
+    @if (hasProjectsModule()) {
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div class="flex items-center gap-3">
+          <div class="flex size-9 items-center justify-center rounded-xl bg-accent-bg text-accent">
+            <app-icon name="briefcase" [size]="4" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-fg">Projects</p>
+            <p class="text-xs text-fg-muted">{{ activeProjects().length }} active</p>
+          </div>
+          <a routerLink="/projects" class="shrink-0 text-xs font-medium text-primary hover:underline">View all</a>
+        </div>
+
+        @if (activeProjects().length === 0) {
+          <p class="mt-4 text-sm text-fg-subtle">No active projects.</p>
+        } @else {
+          <div class="mt-3 space-y-2.5">
+            @for (p of activeProjects().slice(0, 4); track p.id) {
+              <a [routerLink]="['/projects', p.id]" class="flex items-center gap-2.5 rounded-lg p-1.5 -mx-1.5 transition-colors duration-150 hover:bg-surface-hover">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent text-[11px] font-bold">
+                  {{ p.name[0].toUpperCase() }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[12px] font-medium text-fg">{{ p.name }}</p>
+                  @if (p.endDate) {
+                    <p class="text-[11px]" [class]="overdueProjects().includes(p) ? 'text-danger' : 'text-fg-muted'">
+                      {{ overdueProjects().includes(p) ? 'Overdue · ' : 'Due ' }}{{ p.endDate | date:'MMM d' }}
+                    </p>
+                  }
+                </div>
+                @if (overdueProjects().includes(p)) {
+                  <app-badge tone="danger">Late</app-badge>
+                }
+              </a>
+            }
+            @if (activeProjects().length > 4) {
+              <p class="text-xs text-fg-subtle">+{{ activeProjects().length - 4 }} more</p>
+            }
+          </div>
+        }
+      </div>
+    }
 
   </div>
 

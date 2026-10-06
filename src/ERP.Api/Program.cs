@@ -211,6 +211,7 @@ builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
 builder.Services.AddProjectsModule(builder.Configuration);
 
+builder.Services.AddScoped<ERP.Api.NewOrgSeeder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();

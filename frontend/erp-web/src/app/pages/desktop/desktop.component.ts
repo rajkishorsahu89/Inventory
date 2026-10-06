@@ -15,12 +15,14 @@ import {
 import { Subscription, SubscriptionService } from '../../core/organisation/subscription.service';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
 import { StatCardComponent, StatTrend } from '../../shared/components/stat-card.component';
+import { BadgeComponent } from '../../shared/components/badge.component';
 import { Employee, EmployeeService } from '../../modules/hr/employees/employee.service';
 import { LeaveAdminService } from '../../modules/hr/leave/leave-admin.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { PfProfileService } from '../../modules/payroll/benefits/pf-profile.service';
 import { Review } from '../../modules/ess/ess.service';
 import { ReviewCycleService } from '../../modules/hr/performance/review-cycle.service';
+import { Project, ProjectService } from '../../modules/projects/project.service';
 
 // Same five tones as the stat cards / module tiles, reused as flat hex values —
 // Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
@@ -80,7 +82,7 @@ const GREETING_BY_HOUR = (hour: number): string => {
 @Component({
   selector: 'app-desktop',
   standalone: true,
-  imports: [DatePipe, RouterLink, IconComponent, StatCardComponent, BaseChartDirective],
+  imports: [DatePipe, RouterLink, IconComponent, StatCardComponent, BadgeComponent, BaseChartDirective],
   templateUrl: './desktop.component.html',
 })
 export class DesktopComponent implements OnInit {
@@ -93,6 +95,7 @@ export class DesktopComponent implements OnInit {
   private readonly pfProfileService = inject(PfProfileService);
   private readonly subscriptionService = inject(SubscriptionService);
   private readonly reviewCycleService = inject(ReviewCycleService);
+  private readonly projectService = inject(ProjectService);
 
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly toneClasses = MODULE_TONE_CLASSES;
@@ -113,6 +116,7 @@ export class DesktopComponent implements OnInit {
   announcements = signal<Announcement[]>([]);
   showAnnouncementPanel = signal(false);
   reviews = signal<Review[]>([]);
+  private readonly projects = signal<Project[]>([]);
 
   // Raw lists, kept alongside the derived counts above — the counts feed the stat
   // cards, these feed the two charts below, which need the full breakdown rather
@@ -127,6 +131,13 @@ export class DesktopComponent implements OnInit {
   });
 
   readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection, FRAMEWORK_TILE]);
+
+  readonly hasProjectsModule = computed(() => this.entitledModules.modules().some((m) => m.code === 'PROJECTS'));
+  readonly activeProjects = computed(() => this.projects().filter((p) => p.status === 'InProgress'));
+  readonly overdueProjects = computed(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return this.projects().filter((p) => p.status !== 'Completed' && p.endDate && new Date(p.endDate) < today);
+  });
 
   readonly newJoinersThisMonth = computed(() => {
     const now = new Date();
@@ -280,7 +291,7 @@ export class DesktopComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements, reviews] = await Promise.allSettled([
+    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements, reviews, projects] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.leaveAdminService.getPending(),
       this.payrollRunService.getAll(),
@@ -289,6 +300,7 @@ export class DesktopComponent implements OnInit {
       this.entitledModules.ensureLoaded(),
       this.announcementService.getActive(),
       this.reviewCycleService.getAll(),
+      this.projectService.getAll(),
     ]);
 
     if (employees.status === 'fulfilled') {
@@ -307,6 +319,7 @@ export class DesktopComponent implements OnInit {
     if (subscription.status === 'fulfilled') this.subscription.set(subscription.value);
     if (announcements.status === 'fulfilled') this.announcements.set(announcements.value);
     if (reviews.status === 'fulfilled') this.reviews.set(reviews.value);
+    if (projects.status === 'fulfilled') this.projects.set(projects.value);
   }
 
   dismissBanner(): void {

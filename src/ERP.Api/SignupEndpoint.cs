@@ -20,6 +20,7 @@ public static class SignupEndpoint
         app.MapPost("/api/signup", async (
             IConfiguration configuration,
             SubscriptionService subscriptionService,
+            NewOrgSeeder orgSeeder,
             IEmailSender emailSender,
             IUserSessionService sessionService,
             HttpContext httpContext,
@@ -39,6 +40,8 @@ public static class SignupEndpoint
             await subscriptionService.SignUp(
                 organisationId, adminUserId, request.OrganisationName, request.PlanCode,
                 request.Email, request.Password, request.FirstName, request.LastName, cancellationToken);
+
+            await orgSeeder.SeedAsync(organisationId, cancellationToken);
 
             await emailSender.SendAsync(
                 request.Email,
