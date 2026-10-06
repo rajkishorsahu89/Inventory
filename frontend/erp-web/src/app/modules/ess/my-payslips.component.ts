@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -39,6 +40,7 @@ type StatusFilter = 'All' | 'Completed' | 'Reversed';
 export class MyPayslipsComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   loading = signal(true);
   profile = signal<Employee | null>(null);
@@ -53,6 +55,14 @@ export class MyPayslipsComponent implements OnInit {
   expandedPayslipId = signal<string | null>(null);
   payslipDetails = signal<Record<string, Payslip>>({});
   loadingPayslipDetail = signal<string | null>(null);
+
+  previewMeta = signal<{ payrollRunId: string; month: number; year: number } | null>(null);
+  previewLoading = signal(false);
+  private previewRawUrl = signal<string | null>(null);
+  previewSafeUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.previewRawUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
 
   // Newest by run date, matching the order the API already returns — the most
   // recently issued payslip, not necessarily the latest pay period (a late
@@ -167,6 +177,28 @@ export class MyPayslipsComponent implements OnInit {
 
   closePayslipDetail(): void {
     this.expandedPayslipId.set(null);
+  }
+
+  async openPdfPreview(payrollRunId: string, month: number, year: number): Promise<void> {
+    this.previewMeta.set({ payrollRunId, month, year });
+    this.previewLoading.set(true);
+    this.previewRawUrl.set(null);
+    try {
+      const url = await this.ess.getMyPayslipBlobUrl(payrollRunId);
+      this.previewRawUrl.set(url);
+    } catch {
+      this.toast.error('Could not load payslip preview.');
+      this.previewMeta.set(null);
+    } finally {
+      this.previewLoading.set(false);
+    }
+  }
+
+  closePdfPreview(): void {
+    const url = this.previewRawUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.previewMeta.set(null);
+    this.previewRawUrl.set(null);
   }
 
   async downloadPayslip(payrollRunId: string, month: number, year: number): Promise<void> {

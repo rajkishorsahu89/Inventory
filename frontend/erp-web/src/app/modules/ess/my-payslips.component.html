@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-6">
+<div class="space-y-6">
   <app-page-header title="My Payslips" subtitle="Your current payslip and full pay history, grouped by year." />
 
   @if (loading()) {
@@ -44,14 +44,24 @@
                 </p>
                 <p class="text-sm text-fg-muted">Run on {{ detail.runDate | date: 'mediumDate' }}</p>
               </div>
-              <app-button
-                variant="secondary"
-                [loading]="downloadingId() === detail.payrollRunId"
-                (click)="downloadPayslip(detail.payrollRunId, detail.payPeriodMonth, detail.payPeriodYear)"
-              >
-                <app-icon name="download" [size]="3.5" />
-                Download PDF
-              </app-button>
+              <div class="flex gap-2">
+                <app-button
+                  variant="secondary"
+                  [loading]="previewLoading() && previewMeta()?.payrollRunId === detail.payrollRunId"
+                  (click)="openPdfPreview(detail.payrollRunId, detail.payPeriodMonth, detail.payPeriodYear)"
+                >
+                  <app-icon name="file-text" [size]="3.5" />
+                  View PDF
+                </app-button>
+                <app-button
+                  variant="secondary"
+                  [loading]="downloadingId() === detail.payrollRunId"
+                  (click)="downloadPayslip(detail.payrollRunId, detail.payPeriodMonth, detail.payPeriodYear)"
+                >
+                  <app-icon name="download" [size]="3.5" />
+                  Download
+                </app-button>
+              </div>
             </div>
 
             <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
@@ -187,6 +197,33 @@
     }
   }
 
+  @if (previewMeta(); as meta) {
+    <div class="fixed inset-0 z-50 flex flex-col" style="background: rgba(0,0,0,0.80)">
+      <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">{{ monthName(meta.month) }} {{ meta.year }} payslip</h2>
+          <p class="text-xs text-fg-muted">Your earnings and deductions for this period</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <app-button variant="secondary" [loading]="downloadingId() === meta.payrollRunId" (click)="downloadPayslip(meta.payrollRunId, meta.month, meta.year)">
+            <app-icon name="download" [size]="3.5" />
+            Download
+          </app-button>
+          <button type="button" (click)="closePdfPreview()" class="rounded-lg p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
+            <app-icon name="x" [size]="5" />
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-1 items-center justify-center p-6">
+        @if (previewLoading()) {
+          <p class="text-sm text-white/70">Loading preview…</p>
+        } @else if (previewSafeUrl(); as safeUrl) {
+          <iframe [src]="safeUrl" class="h-full max-h-[80vh] w-full max-w-3xl rounded-xl border border-border bg-white shadow-2xl"></iframe>
+        }
+      </div>
+    </div>
+  }
+
   @if (expandedPayslipId(); as payslipId) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closePayslipDetail()">
       <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
@@ -251,9 +288,17 @@
         <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
           <app-button variant="secondary" (click)="closePayslipDetail()">Close</app-button>
           @if (payslipDetails()[payslipId]; as detail) {
+            <app-button
+              variant="secondary"
+              [loading]="previewLoading() && previewMeta()?.payrollRunId === payslipId"
+              (click)="openPdfPreview(payslipId, detail.payPeriodMonth, detail.payPeriodYear)"
+            >
+              <app-icon name="file-text" [size]="3.5" />
+              View PDF
+            </app-button>
             <app-button [loading]="downloadingId() === payslipId" (click)="downloadPayslip(payslipId, detail.payPeriodMonth, detail.payPeriodYear)">
               <app-icon name="download" [size]="3.5" />
-              Download PDF
+              Download
             </app-button>
           }
         </div>

@@ -407,6 +407,11 @@ export class EssService {
     URL.revokeObjectURL(url);
   }
 
+  async getMyPayslipBlobUrl(payrollRunId: string): Promise<string> {
+    const blob = await firstValueFrom(this.http.get(`${this.baseUrl}/payslips/${payrollRunId}/pdf`, { responseType: 'blob' }));
+    return URL.createObjectURL(blob);
+  }
+
   getMyLoans(): Promise<Loan[]> {
     return firstValueFrom(this.http.get<Loan[]>(`${this.baseUrl}/loans`));
   }
