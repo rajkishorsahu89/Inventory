@@ -161,6 +161,43 @@
       </div>
     }
 
+    <!-- Headcount trend + department attendance -->
+    <div class="grid gap-4 lg:grid-cols-2">
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">New joiners (last 6 months)</h2>
+        <p class="mb-4 text-xs text-fg-muted">Headcount added each month.</p>
+        <div class="h-48">
+          <canvas baseChart [data]="headcountTrendChartData()" [options]="headcountTrendChartOptions" type="bar"></canvas>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Attendance by department — today</h2>
+        <p class="mb-4 text-xs text-fg-muted">Present vs active headcount per department.</p>
+        @if (deptAttendanceToday().length === 0) {
+          <p class="text-sm text-fg-muted">No data yet for today.</p>
+        } @else {
+          <div class="space-y-3">
+            @for (row of deptAttendanceToday(); track row.dept) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="truncate font-medium text-fg">{{ row.dept }}</span>
+                  <span class="shrink-0 text-fg-muted">{{ row.present }}/{{ row.total }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    [class]="row.pct === 100 ? 'bg-success' : row.pct >= 75 ? 'bg-primary' : row.pct >= 50 ? 'bg-warning' : 'bg-danger'"
+                    [style.width.%]="row.pct"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
     @if (hasDeptChartData() || hasLeaveData()) {
       <div class="grid gap-4" [class.lg:grid-cols-2]="hasDeptChartData() && hasLeaveData()">
         @if (hasDeptChartData()) {
@@ -339,6 +376,33 @@
             }
           </div>
         </app-card>
+
+        @if (probationEndingSoon().length > 0) {
+          <app-card>
+            <div class="border-b border-border px-5 py-3.5">
+              <h2 class="text-sm font-semibold text-fg">Probation ending soon</h2>
+            </div>
+            <div class="divide-y divide-border">
+              @for (item of probationEndingSoon(); track item.employee.id) {
+                <a [routerLink]="['/hr/employees', item.employee.id]" class="flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-hover">
+                  <div class="flex min-w-0 items-center gap-2.5">
+                    <app-avatar [name]="item.employee.firstName + ' ' + item.employee.lastName" size="sm" [photoUrl]="item.employee.hasPhoto ? employeeService.photoUrl(item.employee.id) : null" />
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-xs text-fg-muted">{{ item.endDate | date: 'MMM d' }}</p>
+                    </div>
+                  </div>
+                  <span
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    [class]="item.daysLeft <= 7 ? 'bg-danger-bg text-danger' : 'bg-warning-bg text-warning'"
+                  >
+                    {{ item.daysLeft === 0 ? 'Today' : item.daysLeft + 'd' }}
+                  </span>
+                </a>
+              }
+            </div>
+          </app-card>
+        }
 
         @if (upcomingBirthdays().length > 0 || upcomingAnniversaries().length > 0) {
           <app-card>

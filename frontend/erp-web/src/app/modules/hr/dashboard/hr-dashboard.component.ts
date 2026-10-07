@@ -112,6 +112,77 @@ export class HrDashboardComponent implements OnInit {
   upcomingBirthdays = computed(() => this.upcomingEvents(this.employees(), 'dateOfBirth'));
   upcomingAnniversaries = computed(() => this.upcomingEvents(this.employees(), 'dateOfJoining'));
 
+  // Probation ending in next 30 days
+  readonly probationEndingSoon = computed(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() + 30);
+    return this.employees()
+      .filter((e) => e.status === 'Active' && e.probationEndDate && !e.confirmedAt)
+      .map((e) => {
+        const end = new Date(e.probationEndDate!);
+        const daysLeft = Math.ceil((end.getTime() - today.getTime()) / 86_400_000);
+        return { employee: e, endDate: end, daysLeft };
+      })
+      .filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= 30)
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  });
+
+  // Headcount trend: joiners per month for last 6 months
+  readonly headcountTrendChartData = computed<ChartData<'bar'>>(() => {
+    const now = new Date();
+    const months: { label: string; key: string }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({
+        key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+        label: d.toLocaleString('default', { month: 'short' }) + ' ' + d.getFullYear(),
+      });
+    }
+    const counts = new Map(months.map((m) => [m.key, 0]));
+    for (const e of this.employees()) {
+      const key = e.dateOfJoining.slice(0, 7);
+      if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return {
+      labels: months.map((m) => m.label),
+      datasets: [{
+        label: 'New joiners',
+        data: months.map((m) => counts.get(m.key) ?? 0),
+        backgroundColor: '#4f46e5',
+        borderRadius: 6,
+        maxBarThickness: 40,
+      }],
+    };
+  });
+
+  readonly headcountTrendChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y} joined` } } },
+    scales: {
+      y: { ticks: { stepSize: 1, precision: 0 }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
+  // Department-wise attendance today
+  readonly deptAttendanceToday = computed(() => {
+    const checkedInIds = new Set(this.attendanceTodayRecords().map((r) => r.employeeId));
+    const deptMap = new Map<string, { present: number; total: number }>();
+    for (const e of this.employees()) {
+      if (e.status !== 'Active') continue;
+      const dept = e.departmentName ?? 'Unassigned';
+      const row = deptMap.get(dept) ?? { present: 0, total: 0 };
+      row.total++;
+      if (checkedInIds.has(e.id)) row.present++;
+      deptMap.set(dept, row);
+    }
+    return [...deptMap.entries()]
+      .map(([dept, { present, total }]) => ({ dept, present, total, pct: Math.round((present / total) * 100) }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 8);
+  });
+
   readonly hasWorkforceData = computed(() => this.employees().length > 0);
   readonly hasPipelineData = computed(() => this.openPostings().some((p) => p.applicationCount > 0));
 
