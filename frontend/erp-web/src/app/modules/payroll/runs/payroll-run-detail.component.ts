@@ -4,6 +4,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -36,7 +38,7 @@ const MONTH_NAMES = [
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent,
-    PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './payroll-run-detail.component.html',
 })
@@ -60,6 +62,78 @@ export class PayrollRunDetailComponent implements OnInit {
   totalGross = computed(() => this.run()?.items.reduce((s, i) => s + i.grossPay, 0) ?? 0);
   totalNetPay = computed(() => this.run()?.items.reduce((s, i) => s + i.netPay, 0) ?? 0);
   totalTds = computed(() => this.run()?.items.reduce((s, i) => s + i.taxDeducted, 0) ?? 0);
+
+  // Department breakdown — net pay per department
+  readonly deptBreakdownChartData = computed<ChartData<'doughnut'>>(() => {
+    const deptMap = new Map<string, number>();
+    for (const item of (this.run()?.items ?? [])) {
+      const emp = this.employees().find((e) => e.id === item.employeeId);
+      const dept = emp?.departmentName ?? 'Unassigned';
+      deptMap.set(dept, (deptMap.get(dept) ?? 0) + item.netPay);
+    }
+    const entries = [...deptMap.entries()].sort((a, b) => b[1] - a[1]);
+    const palette = ['#4f46e5', '#16a34a', '#d97706', '#7c3aed', '#0ea5e9', '#db2777', '#9498b0'];
+    return {
+      labels: entries.map(([dept]) => dept),
+      datasets: [{
+        data: entries.map(([, v]) => Math.round(v)),
+        backgroundColor: entries.map((_, i) => palette[i % palette.length]),
+        borderWidth: 0, hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly deptDoughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true, maintainAspectRatio: false, cutout: '68%',
+    plugins: {
+      legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
+      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed).toLocaleString('en-IN')}` } },
+    },
+  };
+
+  // Salary component totals — single bar chart
+  readonly componentBreakdownChartData = computed<ChartData<'bar'>>(() => {
+    const items = this.run()?.items ?? [];
+    const sum = (fn: (i: typeof items[0]) => number) => Math.round(items.reduce((s, i) => s + fn(i), 0));
+    const labels = ['Gross', 'PF (Emp)', 'PF (Org)', 'ESI (Emp)', 'ESI (Org)', 'TDS', 'Prof Tax', 'Loan Ded.', 'Net Pay'];
+    const data = [
+      sum((i) => i.grossPay),
+      sum((i) => i.pfEmployeeContribution),
+      sum((i) => i.pfEmployerContribution),
+      sum((i) => i.esiEmployeeDeduction),
+      sum((i) => i.esiEmployerContribution),
+      sum((i) => i.taxDeducted),
+      sum((i) => i.professionalTaxDeducted),
+      sum((i) => i.loanDeduction),
+      sum((i) => i.netPay),
+    ];
+    const colors = ['#4f46e5', '#d97706', '#d97706', '#7c3aed', '#7c3aed', '#ef4444', '#9498b0', '#db2777', '#16a34a'];
+    return {
+      labels,
+      datasets: [{
+        label: 'Amount',
+        data,
+        backgroundColor: colors,
+        borderRadius: 6,
+        maxBarThickness: 44,
+      }],
+    };
+  });
+
+  readonly componentBarOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+    },
+    scales: {
+      y: { ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
+  readonly hasDeptData = computed(() => this.employees().length > 0 && (this.run()?.items.length ?? 0) > 0);
+
   approving = signal(false);
   reversing = signal(false);
   discarding = signal(false);

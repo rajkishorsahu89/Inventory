@@ -46,6 +46,26 @@
         <app-stat-card label="Total net pay" [value]="(totalNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="wallet" tone="success" />
         <app-stat-card label="Total TDS" [value]="(totalTds() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="shield-check" tone="warning" />
       </div>
+
+      <!-- Breakdown charts -->
+      @if (hasDeptData()) {
+        <div class="grid gap-5 lg:grid-cols-2">
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Net pay by department</h2>
+            <p class="mb-4 text-xs text-fg-muted">How total net pay splits across departments.</p>
+            <div class="h-48">
+              <canvas baseChart [data]="deptBreakdownChartData()" [options]="deptDoughnutOptions" type="doughnut"></canvas>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Salary component totals</h2>
+            <p class="mb-4 text-xs text-fg-muted">Aggregate of each component across all employees.</p>
+            <div class="h-48">
+              <canvas baseChart [data]="componentBreakdownChartData()" [options]="componentBarOptions" type="bar"></canvas>
+            </div>
+          </div>
+        </div>
+      }
     }
 
     @if (showDiscardConfirm()) {

@@ -41,12 +41,22 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/hr/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
-      { routerLink: '/hr/onboarding', icon: 'check-circle', label: 'Onboarding' },
+      {
+        routerLink: '/hr/onboarding', icon: 'check-circle', label: 'Onboarding',
+        children: [
+          { routerLink: '/hr/onboarding/dashboard', icon: 'home', label: 'Dashboard' },
+        ],
+      },
       { routerLink: '/hr/offboarding', icon: 'x-circle', label: 'Offboarding' },
       { routerLink: '/hr/assets', icon: 'briefcase', label: 'Assets' },
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases' },
       { routerLink: '/hr/skills', icon: 'star', label: 'Skills' },
-      { routerLink: '/hr/training', icon: 'book-open', label: 'Training' },
+      {
+        routerLink: '/hr/training', icon: 'book-open', label: 'Training',
+        children: [
+          { routerLink: '/hr/training/dashboard', icon: 'home', label: 'Dashboard' },
+        ],
+      },
       { routerLink: '/hr/surveys', icon: 'trending-up', label: 'Surveys' },
       { routerLink: '/hr/review-cycles', icon: 'clipboard-list', label: 'Review Cycles' },
       {

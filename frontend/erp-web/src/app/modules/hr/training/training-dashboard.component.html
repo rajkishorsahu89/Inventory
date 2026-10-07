@@ -1,0 +1,79 @@
+<div class="space-y-6">
+  <app-page-header title="Training Dashboard" subtitle="Enrollment rates, completions, and upcoming sessions at a glance.">
+    <app-button routerLink="/hr/training">
+      <app-icon name="book-open" [size]="3.5" />
+      Manage training
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <!-- KPI tiles -->
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Published programmes" [value]="published().length" icon="book-open" tone="primary"
+        hint="of {{ trainings().length }} total" />
+      <app-stat-card label="Total enrollments" [value]="totalEnrollments()" icon="users" tone="accent" />
+      <app-stat-card label="Completions" [value]="totalCompletions()" icon="check-circle" tone="success" />
+      <app-stat-card label="Completion rate" [value]="completionRate() + '%'" icon="trending-up" tone="warning" />
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Left: charts -->
+      <div class="space-y-6 lg:col-span-2">
+
+        <!-- Enrollment vs completion bar -->
+        @if (topTrainings().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Enrollment vs completion</h2>
+              <p class="mb-4 text-xs text-fg-muted">Top {{ topTrainings().length }} published programmes by enrollment.</p>
+              <div [style.height.px]="topTrainings().length * 30 > 160 ? topTrainings().length * 30 : 160">
+                <canvas baseChart [data]="enrollmentChartData()" [options]="enrollmentChartOptions" type="bar"></canvas>
+              </div>
+            </div>
+          </app-card>
+        }
+
+        <!-- Category doughnut -->
+        @if (hasCategoryData()) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Programmes by category</h2>
+              <p class="mb-4 text-xs text-fg-muted">Published programmes grouped by category.</p>
+              <div class="h-44">
+                <canvas baseChart [data]="categoryChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+              </div>
+            </div>
+          </app-card>
+        }
+      </div>
+
+      <!-- Right: upcoming sessions -->
+      <div>
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Upcoming sessions</h2>
+            <a routerLink="/hr/training" class="text-xs font-medium text-primary hover:underline">View all</a>
+          </div>
+          @if (upcomingSessions().length === 0) {
+            <app-empty-state icon="calendar" title="No upcoming sessions" description="Publish a training with a scheduled date to see it here." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (t of upcomingSessions(); track t.id) {
+                <a routerLink="/hr/training" class="block px-5 py-3.5 hover:bg-surface-hover">
+                  <p class="text-sm font-medium text-fg leading-snug">{{ t.title }}</p>
+                  <p class="mt-0.5 text-xs text-fg-muted">{{ t.category }} · {{ t.durationHours }}h</p>
+                  <div class="mt-1.5 flex items-center gap-2 text-xs">
+                    <span class="font-semibold text-primary">{{ t.scheduledDate | date: 'MMM d, y' }}</span>
+                    <span class="text-fg-subtle">· {{ t.enrollmentCount }} enrolled</span>
+                  </div>
+                </a>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+    </div>
+  }
+</div>

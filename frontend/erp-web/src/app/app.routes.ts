@@ -83,6 +83,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
       },
       {
+        path: 'hr/onboarding/dashboard',
+        loadComponent: () => import('./modules/hr/onboarding/onboarding-dashboard.component').then((m) => m.OnboardingDashboardComponent),
+      },
+      {
         path: 'hr/onboarding',
         loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent),
       },
@@ -139,6 +143,10 @@ export const routes: Routes = [
       {
         path: 'hr/skills',
         loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
+      },
+      {
+        path: 'hr/training/dashboard',
+        loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent),
       },
       {
         path: 'hr/training',
