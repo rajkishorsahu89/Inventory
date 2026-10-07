@@ -35,6 +35,96 @@
       }
     </div>
 
+    <!-- Today's attendance insight -->
+    <div class="grid gap-4 lg:grid-cols-3">
+      <!-- Left: stat tiles + monthly bar -->
+      <div class="space-y-4 lg:col-span-2">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-xs text-fg-muted">Present today</p>
+            <p class="mt-1 text-2xl font-bold text-primary">{{ checkedInToday() }}</p>
+            <p class="mt-0.5 text-[11px] text-fg-subtle">of {{ activeEmployees() }} active</p>
+          </div>
+          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-xs text-fg-muted">Absent today</p>
+            <p class="mt-1 text-2xl font-bold text-danger">{{ absentToday() }}</p>
+            <p class="mt-0.5 text-[11px] text-fg-subtle">not checked in</p>
+          </div>
+          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-xs text-fg-muted">Late arrivals</p>
+            <p class="mt-1 text-2xl font-bold text-warning">{{ lateToday().length }}</p>
+            <p class="mt-0.5 text-[11px] text-fg-subtle">arrived late</p>
+          </div>
+          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-xs text-fg-muted">Still working</p>
+            <p class="mt-1 text-2xl font-bold text-success">{{ stillWorkingToday().length }}</p>
+            <p class="mt-0.5 text-[11px] text-fg-subtle">not checked out</p>
+          </div>
+        </div>
+
+        <!-- Monthly attendance rate -->
+        @if (attendanceSummary(); as summary) {
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <div class="mb-3 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-semibold text-fg">This month's attendance rate</h2>
+                <p class="mt-0.5 text-xs text-fg-muted">
+                  {{ summary.presentEmployeeDays }} present-days across {{ summary.workingDaysElapsed }} working day{{ summary.workingDaysElapsed === 1 ? '' : 's' }} elapsed
+                </p>
+              </div>
+              <span class="text-2xl font-bold" [class]="summary.attendanceRatePercent >= 90 ? 'text-success' : summary.attendanceRatePercent >= 75 ? 'text-warning' : 'text-danger'">
+                {{ summary.attendanceRatePercent | number: '1.1-1' }}%
+              </span>
+            </div>
+            <div class="h-2.5 overflow-hidden rounded-full bg-surface-hover">
+              <div
+                class="h-full rounded-full transition-all duration-700"
+                [class]="summary.attendanceRatePercent >= 90 ? 'bg-success' : summary.attendanceRatePercent >= 75 ? 'bg-warning' : 'bg-danger'"
+                [style.width.%]="summary.attendanceRatePercent"
+              ></div>
+            </div>
+            <div class="mt-3 flex gap-4 text-xs text-fg-muted">
+              <span><span class="font-medium text-fg">{{ summary.activeEmployeeCount }}</span> active employees</span>
+              <span><span class="font-medium text-fg">{{ summary.workingDaysElapsed }}</span> working days logged</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Right: late arrivals list + source chart -->
+      <div class="space-y-4">
+        @if (lateToday().length > 0) {
+          <app-card>
+            <div class="border-b border-border px-5 py-3.5">
+              <h2 class="text-sm font-semibold text-fg">Late today</h2>
+            </div>
+            <div class="divide-y divide-border">
+              @for (r of lateToday().slice(0, 5); track r.id) {
+                <a routerLink="/hr/attendance" class="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-surface-hover">
+                  <p class="truncate text-sm text-fg">{{ r.employeeName }}</p>
+                  <span class="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">
+                    +{{ r.lateByMinutes }}m
+                  </span>
+                </a>
+              }
+            </div>
+          </app-card>
+        }
+
+        @if (hasAttendanceSourceData()) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Check-in by source</h2>
+              <p class="mb-3 text-xs text-fg-muted">Web · Mobile · Biometric</p>
+              <div class="h-36">
+                <canvas baseChart [data]="attendanceBySourceChartData()" [options]="attendanceSourceChartOptions" type="doughnut"></canvas>
+              </div>
+            </div>
+          </app-card>
+        }
+      </div>
+    </div>
+
     @if (hasWorkforceData() || hasPipelineData()) {
       <div class="grid gap-4 lg:grid-cols-3">
         @if (hasPipelineData()) {

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -11,7 +11,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
-import { AttendanceAdminService, AttendanceSummary } from '../attendance/attendance-admin.service';
+import { AttendanceAdminService, AttendanceRecordAdmin, AttendanceSummary } from '../attendance/attendance-admin.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { EmployeeCaseService } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveRequestAdmin } from '../leave/leave-admin.service';
@@ -30,7 +30,7 @@ function todayIso(): string {
   selector: 'app-hr-dashboard',
   standalone: true,
   imports: [
-    DatePipe, RouterLink, AvatarComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    DatePipe, DecimalPipe, RouterLink, AvatarComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './hr-dashboard.component.html',
@@ -49,6 +49,7 @@ export class HrDashboardComponent implements OnInit {
   employees = signal<Employee[]>([]);
   attendanceSummary = signal<AttendanceSummary | null>(null);
   attendanceRatePct = computed(() => this.attendanceSummary()?.attendanceRatePercent ?? null);
+  attendanceTodayRecords = signal<AttendanceRecordAdmin[]>([]);
   checkedInToday = signal(0);
   pendingLeave = signal<LeaveRequestAdmin[]>([]);
   jobPostings = signal<JobPosting[]>([]);
@@ -67,6 +68,40 @@ export class HrDashboardComponent implements OnInit {
   openApplicantCount = computed(() => this.openPostings().reduce((sum, p) => sum + p.applicationCount, 0));
 
   activeSurveys = computed(() => this.surveys().filter((s) => s.status === 'Published'));
+
+  // Today's attendance detail computeds
+  readonly lateToday = computed(() => this.attendanceTodayRecords().filter((r) => (r.lateByMinutes ?? 0) > 0));
+  readonly stillWorkingToday = computed(() => this.attendanceTodayRecords().filter((r) => r.checkOutAt === null));
+  readonly checkedOutToday = computed(() => this.attendanceTodayRecords().filter((r) => r.checkOutAt !== null));
+  readonly absentToday = computed(() => Math.max(0, this.activeEmployees() - this.checkedInToday()));
+
+  readonly attendanceBySourceChartData = computed<ChartData<'doughnut'>>(() => {
+    const counts = new Map<string, number>();
+    for (const r of this.attendanceTodayRecords()) {
+      const src = r.source || 'Unknown';
+      counts.set(src, (counts.get(src) ?? 0) + 1);
+    }
+    const SOURCE_COLORS: Record<string, string> = { Web: '#4f46e5', Mobile: '#16a34a', Biometric: '#d97706' };
+    const entries = [...counts.entries()];
+    return {
+      labels: entries.map(([src]) => src),
+      datasets: [{
+        data: entries.map(([, n]) => n),
+        backgroundColor: entries.map(([src]) => SOURCE_COLORS[src] ?? '#9498b0'),
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly hasAttendanceSourceData = computed(() => this.attendanceTodayRecords().length > 0);
+
+  readonly attendanceSourceChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  };
 
   recentJoiners = computed(() =>
     [...this.employees()]
@@ -207,7 +242,10 @@ export class HrDashboardComponent implements OnInit {
     ]);
 
     if (employees.status === 'fulfilled') this.employees.set(employees.value);
-    if (attendanceToday.status === 'fulfilled') this.checkedInToday.set(attendanceToday.value.length);
+    if (attendanceToday.status === 'fulfilled') {
+      this.attendanceTodayRecords.set(attendanceToday.value);
+      this.checkedInToday.set(attendanceToday.value.length);
+    }
     if (pendingLeave.status === 'fulfilled') this.pendingLeave.set(pendingLeave.value);
     if (jobPostings.status === 'fulfilled') this.jobPostings.set(jobPostings.value);
     if (surveys.status === 'fulfilled') this.surveys.set(surveys.value);
