@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -11,7 +11,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { OrgUser, UsersService } from '../team/users.service';
-import { Project, ProjectMilestone, ProjectService, ProjectStatus } from './project.service';
+import { Project, ProjectMilestone, ProjectService, ProjectStatus, ProjectTask } from './project.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   NotStarted: 'neutral',
@@ -27,7 +27,6 @@ const STATUS_LABELS: Record<string, string> = {
   Completed: 'Completed',
 };
 
-// Same hex values as the stat cards above so the chart reads as one system.
 const STATUS_COLORS: Record<ProjectStatus, string> = {
   InProgress: '#4f46e5',
   Completed: '#16a34a',
@@ -35,7 +34,7 @@ const STATUS_COLORS: Record<ProjectStatus, string> = {
   NotStarted: '#9498b0',
 };
 
-const MAX_MILESTONE_PROJECTS = 6;
+const MAX_DETAIL_PROJECTS = 6;
 
 interface MilestoneRow {
   projectId: string;
@@ -44,16 +43,38 @@ interface MilestoneRow {
   overdue: boolean;
 }
 
+interface ProjectDetail {
+  id: string;
+  tasks: ProjectTask[];
+  milestones: ProjectMilestone[];
+}
+
 function todayIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function formatInr(amount: number): string {
+  if (amount >= 1_00_00_000) {
+    const v = amount / 1_00_00_000;
+    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}Cr`;
+  }
+  if (amount >= 1_00_000) {
+    const v = amount / 1_00_000;
+    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}L`;
+  }
+  if (amount >= 1_000) {
+    const v = amount / 1_000;
+    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}K`;
+  }
+  return `₹${amount}`;
 }
 
 @Component({
   selector: 'app-projects-dashboard',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, RouterLink,
+    DatePipe, RouterLink,
     BadgeComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
@@ -64,14 +85,16 @@ export class ProjectsDashboardComponent implements OnInit {
   private readonly usersService = inject(UsersService);
 
   loading = signal(true);
-  loadingMilestones = signal(false);
+  loadingDetails = signal(false);
   projects = signal<Project[]>([]);
   users = signal<OrgUser[]>([]);
+  projectDetails = signal<ProjectDetail[]>([]);
   milestoneRows = signal<MilestoneRow[]>([]);
 
   readonly statusTones = STATUS_TONES;
   readonly statusLabels = STATUS_LABELS;
-
+  readonly formatInr = formatInr;
+  readonly Math = Math;
   readonly today = todayIso();
 
   readonly totalCount = computed(() => this.projects().length);
@@ -105,7 +128,7 @@ export class ProjectsDashboardComponent implements OnInit {
       .reduce((sum, p) => sum + (p.budget ?? 0), 0),
   );
 
-  readonly hasBudgetData = computed(() => this.projects().some((p) => p.budget !== null));
+  readonly hasBudgetData = computed(() => this.projects().some((p) => p.budget !== null && p.budget > 0));
 
   readonly statusChartData = computed<ChartData<'doughnut'>>(() => {
     const statuses: ProjectStatus[] = ['InProgress', 'NotStarted', 'OnHold', 'Completed'];
@@ -130,6 +153,54 @@ export class ProjectsDashboardComponent implements OnInit {
     },
   };
 
+  // Horizontal bar chart: budget per active project (only those with a budget set)
+  readonly budgetChartData = computed<ChartData<'bar'>>(() => {
+    const budgeted = this.activeProjects().filter((p) => p.budget !== null && p.budget > 0);
+    return {
+      labels: budgeted.map((p) => p.name.length > 18 ? p.name.slice(0, 16) + '…' : p.name),
+      datasets: [{
+        label: 'Budget',
+        data: budgeted.map((p) => p.budget ?? 0),
+        backgroundColor: '#4f46e5cc',
+        borderRadius: 4,
+        borderSkipped: false,
+      }],
+    };
+  });
+
+  readonly budgetChartOptions = computed<ChartConfiguration<'bar'>['options']>(() => {
+    const max = Math.max(...this.activeProjects().filter((p) => p.budget).map((p) => p.budget ?? 0), 1);
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y' as const,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => ` ${formatInr(ctx.parsed.x ?? 0)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(128,128,128,0.15)' },
+          ticks: {
+            font: { size: 11 },
+            callback: (v) => formatInr(Number(v)),
+            maxTicksLimit: 5,
+          },
+          max: max * 1.1,
+        },
+        y: { grid: { display: false }, ticks: { font: { size: 12 } } },
+      },
+    };
+  });
+
+  readonly hasBudgetChart = computed(
+    () => this.activeProjects().some((p) => p.budget !== null && p.budget > 0),
+  );
+
   async ngOnInit(): Promise<void> {
     const [projects, users] = await Promise.all([
       this.projectService.getAll(),
@@ -139,21 +210,25 @@ export class ProjectsDashboardComponent implements OnInit {
     this.users.set(users);
     this.loading.set(false);
 
-    // Load milestones for the first N active projects in the background so
-    // the KPI tiles and project list render immediately.
+    // Load tasks + milestones for the first N active projects in the background.
     const activeIds = projects
       .filter((p) => p.status === 'InProgress')
-      .slice(0, MAX_MILESTONE_PROJECTS)
+      .slice(0, MAX_DETAIL_PROJECTS)
       .map((p) => p.id);
 
     if (activeIds.length > 0) {
-      this.loadingMilestones.set(true);
+      this.loadingDetails.set(true);
       try {
         const results = await Promise.all(
           activeIds.map((id) =>
-            this.projectService.getMilestones(id).then((milestones) => ({ id, milestones })),
+            Promise.all([
+              this.projectService.getTasks(id),
+              this.projectService.getMilestones(id),
+            ]).then(([tasks, milestones]) => ({ id, tasks, milestones })),
           ),
         );
+        this.projectDetails.set(results);
+
         const rows: MilestoneRow[] = [];
         for (const { id, milestones } of results) {
           const project = projects.find((p) => p.id === id);
@@ -169,7 +244,7 @@ export class ProjectsDashboardComponent implements OnInit {
         }
         this.milestoneRows.set(rows);
       } catch { /* silent */ } finally {
-        this.loadingMilestones.set(false);
+        this.loadingDetails.set(false);
       }
     }
   }
@@ -182,5 +257,19 @@ export class ProjectsDashboardComponent implements OnInit {
 
   isOverdue(project: Project): boolean {
     return project.status !== 'Completed' && !!project.endDate && project.endDate < this.today;
+  }
+
+  taskProgress(projectId: string): { done: number; total: number; pct: number } {
+    const detail = this.projectDetails().find((d) => d.id === projectId);
+    if (!detail || detail.tasks.length === 0) return { done: 0, total: 0, pct: 0 };
+    const done = detail.tasks.filter((t) => t.status === 'Done').length;
+    return { done, total: detail.tasks.length, pct: Math.round((done / detail.tasks.length) * 100) };
+  }
+
+  milestoneProgress(projectId: string): { done: number; total: number } {
+    const detail = this.projectDetails().find((d) => d.id === projectId);
+    if (!detail) return { done: 0, total: 0 };
+    const done = detail.milestones.filter((m) => !!m.completedAt).length;
+    return { done, total: detail.milestones.length };
   }
 }
