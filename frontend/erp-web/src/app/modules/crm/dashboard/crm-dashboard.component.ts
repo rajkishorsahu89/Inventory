@@ -117,6 +117,57 @@ export class CrmDashboardComponent implements OnInit {
     return statuses.map((s) => ({ status: s, count: map.get(s) ?? 0, pct: Math.round(((map.get(s) ?? 0) / total) * 100) }));
   });
 
+  // Won / lost stats
+  readonly wonOpportunities = computed(() => this.opportunities().filter((o) => o.stage === 'Won'));
+  readonly lostOpportunities = computed(() => this.opportunities().filter((o) => o.stage === 'Lost'));
+  readonly closedOpportunities = computed(() => this.wonOpportunities().length + this.lostOpportunities().length);
+  readonly winRate = computed(() => {
+    const closed = this.closedOpportunities();
+    return closed > 0 ? Math.round((this.wonOpportunities().length / closed) * 100) : 0;
+  });
+  readonly wonValue = computed(() => this.wonOpportunities().reduce((s, o) => s + o.estimatedValue, 0));
+
+  // Monthly won deals — last 6 months, keyed on createdAt (best date available)
+  readonly monthlyWonChartData = computed<ChartData<'bar'>>(() => {
+    const now = new Date();
+    const months: string[] = [];
+    const values: number[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push(d.toLocaleString('default', { month: 'short' }));
+      const total = this.wonOpportunities()
+        .filter((o) => {
+          const created = new Date(o.createdAt);
+          return created.getFullYear() === d.getFullYear() && created.getMonth() === d.getMonth();
+        })
+        .reduce((s, o) => s + o.estimatedValue, 0);
+      values.push(total);
+    }
+    return {
+      labels: months,
+      datasets: [{
+        label: 'Won value',
+        data: values,
+        backgroundColor: '#16a34a',
+        borderRadius: 6,
+        maxBarThickness: 40,
+      }],
+    };
+  });
+
+  readonly monthlyWonChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+    },
+    scales: {
+      y: { ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
   readonly hasPipelineChartData = computed(() => this.totalOpenDeals() > 0);
   readonly hasLeadSourceData = computed(() => this.leads().length > 0);
 

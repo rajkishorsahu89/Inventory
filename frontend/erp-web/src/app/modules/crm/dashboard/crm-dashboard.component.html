@@ -71,6 +71,33 @@
       </div>
     }
 
+    <!-- Win / loss stats + monthly trend -->
+    @if (closedOpportunities() > 0) {
+      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-2 gap-4 lg:col-span-1 lg:grid-cols-1">
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <p class="text-xs font-medium text-fg-muted">Win rate</p>
+            <p class="mt-1 text-3xl font-bold tracking-tight text-success">{{ winRate() }}%</p>
+            <p class="mt-1 text-xs text-fg-subtle">
+              {{ wonOpportunities().length }} won · {{ lostOpportunities().length }} lost
+            </p>
+          </div>
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+            <p class="text-xs font-medium text-fg-muted">Total won value</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-fg">{{ wonValue() | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+            <p class="mt-1 text-xs text-fg-subtle">closed deals</p>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Won deals — monthly</h2>
+          <p class="mb-4 text-xs text-fg-muted">Revenue from won opportunities, last 6 months.</p>
+          <div class="h-44">
+            <canvas baseChart [data]="monthlyWonChartData()" [options]="monthlyWonChartOptions" type="bar"></canvas>
+          </div>
+        </div>
+      </div>
+    }
+
     <div class="grid gap-5 lg:grid-cols-3">
       <div class="space-y-5 lg:col-span-2">
         <app-card>

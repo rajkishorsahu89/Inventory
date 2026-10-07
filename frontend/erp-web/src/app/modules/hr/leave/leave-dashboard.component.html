@@ -1,0 +1,117 @@
+<div class="space-y-6">
+  <app-page-header title="Leave Dashboard" subtitle="Requests, balances and trends across your workforce.">
+    <app-button routerLink="/hr/leave">
+      <app-icon name="calendar" [size]="3.5" />
+      All requests
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <!-- KPI tiles -->
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total requests" [value]="totalRequests()" icon="clipboard-list" tone="primary" />
+      <app-stat-card label="Pending approval" [value]="pendingRequests().length" icon="clock" tone="warning" />
+      <app-stat-card label="On leave today" [value]="onLeaveToday().length" icon="calendar" tone="accent" />
+      <app-stat-card label="Approved this month" [value]="approvedThisMonth().length" icon="check-circle" tone="success" />
+    </div>
+
+    <!-- Charts row -->
+    @if (hasChartData()) {
+      <div class="grid gap-4 lg:grid-cols-3">
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Leave by type</h2>
+          <p class="mb-4 text-xs text-fg-muted">All requests breakdown.</p>
+          <div class="h-44">
+            <canvas baseChart [data]="leaveByTypeChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">By status</h2>
+          <p class="mb-4 text-xs text-fg-muted">Pending · Approved · Rejected.</p>
+          <div class="h-44">
+            <canvas baseChart [data]="leaveByStatusChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Monthly trend</h2>
+          <p class="mb-4 text-xs text-fg-muted">Requests by start month, last 6 months.</p>
+          <div class="h-44">
+            <canvas baseChart [data]="monthlyTrendChartData()" [options]="barOptions" type="bar"></canvas>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Pending requests (actionable) -->
+      <div class="lg:col-span-2">
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Pending requests</h2>
+            <span class="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning">
+              {{ pendingRequests().length }}
+            </span>
+          </div>
+
+          @if (pendingRequests().length === 0) {
+            <app-empty-state icon="check-circle" title="No pending requests" description="All leave requests have been actioned." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (r of pendingRequests(); track r.id) {
+                <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
+                    <p class="mt-0.5 text-xs text-fg-muted">
+                      {{ r.leaveType }} · {{ r.startDate | date: 'MMM d' }} – {{ r.endDate | date: 'MMM d, y' }}
+                    </p>
+                    @if (r.reason) {
+                      <p class="mt-0.5 line-clamp-1 text-xs text-fg-subtle">{{ r.reason }}</p>
+                    }
+                  </div>
+                  <div class="flex shrink-0 gap-2">
+                    <app-button
+                      variant="outline"
+                      size="sm"
+                      [disabled]="actioning() === r.id"
+                      (click)="reject(r.id)"
+                    >Reject</app-button>
+                    <app-button
+                      size="sm"
+                      [disabled]="actioning() === r.id"
+                      (click)="approve(r.id)"
+                    >Approve</app-button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+
+      <!-- On leave today + recent history -->
+      <div class="space-y-6">
+        <app-card>
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">On leave today</h2>
+          </div>
+          @if (onLeaveToday().length === 0) {
+            <app-empty-state icon="calendar" title="No one on leave today" />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (r of onLeaveToday(); track r.id) {
+                <div class="px-5 py-3">
+                  <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
+                  <p class="text-xs text-fg-muted">{{ r.leaveType }} · until {{ r.endDate | date: 'MMM d' }}</p>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+    </div>
+  }
+</div>

@@ -49,12 +49,18 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/training', icon: 'book-open', label: 'Training' },
       { routerLink: '/hr/surveys', icon: 'trending-up', label: 'Surveys' },
       { routerLink: '/hr/review-cycles', icon: 'clipboard-list', label: 'Review Cycles' },
-      { routerLink: '/hr/recruitment', icon: 'clipboard-list', label: 'Recruitment' },
+      {
+        routerLink: '/hr/recruitment', icon: 'clipboard-list', label: 'Recruitment',
+        children: [
+          { routerLink: '/hr/recruitment/dashboard', icon: 'home', label: 'Dashboard' },
+        ],
+      },
       { routerLink: '/hr/org-chart', icon: 'sitemap', label: 'Org Chart' },
       { routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance' },
       {
         routerLink: '/hr/leave', icon: 'calendar', label: 'Leave',
         children: [
+          { routerLink: '/hr/leave/dashboard', icon: 'home', label: 'Dashboard' },
           { routerLink: '/hr/leave/types', icon: 'file-text', label: 'Leave Types' },
         ],
       },

@@ -223,6 +223,10 @@ export const routes: Routes = [
           import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
       },
       {
+        path: 'hr/leave/dashboard',
+        loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent),
+      },
+      {
         path: 'hr/leave',
         loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
       },
@@ -233,6 +237,10 @@ export const routes: Routes = [
       {
         path: 'hr/my-team',
         loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
+      },
+      {
+        path: 'hr/recruitment/dashboard',
+        loadComponent: () => import('./modules/hr/recruitment/recruitment-dashboard.component').then((m) => m.RecruitmentDashboardComponent),
       },
       {
         path: 'hr/recruitment',
