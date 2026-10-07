@@ -66,6 +66,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
       },
       {
+        path: 'hr/analytics',
+        loadComponent: () => import('./modules/hr/analytics/people-analytics.component').then((m) => m.PeopleAnalyticsComponent),
+      },
+      {
         path: 'hr/directory',
         loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent),
       },
@@ -280,6 +284,11 @@ export const routes: Routes = [
         path: 'payroll/compensation',
         loadComponent: () =>
           import('./modules/payroll/compensation/compensation-overview.component').then((m) => m.CompensationOverviewComponent),
+      },
+      {
+        path: 'payroll/analytics',
+        loadComponent: () =>
+          import('./modules/payroll/analytics/payroll-analytics.component').then((m) => m.PayrollAnalyticsComponent),
       },
       {
         path: 'payroll/dashboard',
@@ -502,6 +511,10 @@ export const routes: Routes = [
         path: 'organisation/biometric-devices/:id',
         loadComponent: () =>
           import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
+      },
+      {
+        path: 'crm/reports',
+        loadComponent: () => import('./modules/crm/crm-reports.component').then((m) => m.CrmReportsComponent),
       },
       {
         path: 'crm/dashboard',

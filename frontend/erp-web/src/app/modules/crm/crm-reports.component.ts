@@ -1,0 +1,172 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { Lead, LeadService } from './leads/lead.service';
+import { Opportunity, OpportunityService } from './opportunities/opportunity.service';
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function last6Months(): { year: number; month: number; label: string }[] {
+  const result = [];
+  const d = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    result.push({ year: m.getFullYear(), month: m.getMonth() + 1, label: `${MONTH_SHORT[m.getMonth()]} ${String(m.getFullYear()).slice(2)}` });
+  }
+  return result;
+}
+
+function formatInr(n: number): string {
+  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(1)}Cr`;
+  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
+  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
+  return `₹${n}`;
+}
+
+const STAGE_ORDER = ['Prospecting', 'Qualification', 'Proposal', 'Negotiation', 'ClosedWon', 'ClosedLost'];
+const STAGE_COLORS: Record<string, string> = {
+  Prospecting: '#64748b',
+  Qualification: '#4f46e5',
+  Proposal: '#0ea5e9',
+  Negotiation: '#d97706',
+  ClosedWon: '#16a34a',
+  ClosedLost: '#ef4444',
+};
+
+@Component({
+  selector: 'app-crm-reports',
+  standalone: true,
+  imports: [
+    CurrencyPipe, BaseChartDirective,
+    CardComponent, EmptyStateComponent, IconComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent,
+  ],
+  templateUrl: './crm-reports.component.html',
+})
+export class CrmReportsComponent implements OnInit {
+  private readonly leadService = inject(LeadService);
+  private readonly opportunityService = inject(OpportunityService);
+
+  loading = signal(true);
+  leads = signal<Lead[]>([]);
+  opportunities = signal<Opportunity[]>([]);
+
+  // ── Lead KPIs ────────────────────────────────────────────────────────────
+  readonly totalLeads = computed(() => this.leads().length);
+  readonly convertedLeads = computed(() => this.leads().filter(l => l.status === 'Converted').length);
+  readonly conversionRate = computed(() =>
+    this.totalLeads() === 0 ? '0%' : `${Math.round((this.convertedLeads() / this.totalLeads()) * 100)}%`);
+
+  // ── Opportunity KPIs ─────────────────────────────────────────────────────
+  readonly openOpps = computed(() => this.opportunities().filter(o => o.stage !== 'ClosedWon' && o.stage !== 'ClosedLost'));
+  readonly wonOpps = computed(() => this.opportunities().filter(o => o.stage === 'ClosedWon'));
+  readonly totalPipelineValue = computed(() => this.openOpps().reduce((s, o) => s + o.estimatedValue, 0));
+  readonly totalWonValue = computed(() => this.wonOpps().reduce((s, o) => s + o.estimatedValue, 0));
+  readonly avgDealSize = computed(() =>
+    this.openOpps().length === 0 ? 0 : Math.round(this.totalPipelineValue() / this.openOpps().length));
+  readonly winRate = computed(() => {
+    const closed = this.opportunities().filter(o => o.stage === 'ClosedWon' || o.stage === 'ClosedLost').length;
+    return closed === 0 ? '—' : `${Math.round((this.wonOpps().length / closed) * 100)}%`;
+  });
+
+  // ── Stage pipeline chart ─────────────────────────────────────────────────
+  readonly stageBreakdown = computed(() => {
+    const map = new Map<string, { count: number; value: number }>();
+    for (const o of this.opportunities()) {
+      const s = o.stage;
+      const cur = map.get(s) ?? { count: 0, value: 0 };
+      map.set(s, { count: cur.count + 1, value: cur.value + o.estimatedValue });
+    }
+    return STAGE_ORDER.filter(s => map.has(s)).map(s => ({ stage: s, ...map.get(s)! }));
+  });
+
+  readonly pipelineChartData = computed<ChartData<'bar'>>(() => ({
+    labels: this.stageBreakdown().map(s => s.stage.replace('Closed', 'Closed ')),
+    datasets: [{
+      label: 'Opportunities',
+      data: this.stageBreakdown().map(s => s.count),
+      backgroundColor: this.stageBreakdown().map(s => STAGE_COLORS[s.stage] ?? '#64748b'),
+      borderRadius: 5,
+      maxBarThickness: 44,
+    }],
+  }));
+
+  // ── Lead source donut ────────────────────────────────────────────────────
+  readonly sourceBreakdown = computed(() => {
+    const map = new Map<string, number>();
+    for (const l of this.leads()) map.set(l.source, (map.get(l.source) ?? 0) + 1);
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  });
+
+  readonly sourceChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: this.sourceBreakdown().map(([s]) => s),
+    datasets: [{
+      data: this.sourceBreakdown().map(([, c]) => c),
+      backgroundColor: ['#4f46e5', '#10b981', '#d97706', '#0ea5e9', '#8b5cf6'],
+      borderWidth: 2,
+      borderColor: 'transparent',
+    }],
+  }));
+
+  // ── Monthly opps created ─────────────────────────────────────────────────
+  readonly months = last6Months();
+
+  readonly monthlyOpps = computed(() =>
+    this.months.map(m => this.opportunities().filter(o => {
+      const d = new Date(o.createdAt);
+      return d.getFullYear() === m.year && d.getMonth() + 1 === m.month;
+    }).length)
+  );
+
+  readonly monthlyOppChartData = computed<ChartData<'bar'>>(() => ({
+    labels: this.months.map(m => m.label),
+    datasets: [{
+      label: 'Opportunities created',
+      data: this.monthlyOpps(),
+      backgroundColor: '#4f46e5',
+      borderRadius: 5,
+      maxBarThickness: 36,
+    }],
+  }));
+
+  readonly pipelineValueLabel = computed(() => formatInr(this.totalPipelineValue()));
+  readonly wonValueLabel = computed(() => formatInr(this.totalWonValue()));
+  readonly avgDealLabel = computed(() => formatInr(this.avgDealSize()));
+
+  readonly barOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false } },
+      y: { ticks: { precision: 0, stepSize: 1 }, grid: { color: 'rgba(148,152,176,0.15)' } },
+    },
+  };
+
+  readonly doughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 14, font: { size: 11 } } } },
+  };
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const [leads, opps] = await Promise.all([
+        this.leadService.getAll(),
+        this.opportunityService.getAll(),
+      ]);
+      this.leads.set(leads);
+      this.opportunities.set(opps);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+}

@@ -40,6 +40,7 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/hr/dashboard',
     navItems: [
       { routerLink: '/hr/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/hr/analytics', icon: 'trending-up', label: 'People Analytics' },
       { routerLink: '/hr/directory', icon: 'grid', label: 'Directory' },
       { routerLink: '/hr/employees', icon: 'users', label: 'Employees' },
       {
@@ -106,6 +107,7 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/payroll/dashboard',
     navItems: [
       { routerLink: '/payroll/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/payroll/analytics', icon: 'trending-up', label: 'Payroll Analytics' },
       { routerLink: '/payroll/payslips', icon: 'file-text', label: 'Payslip Explorer' },
       { routerLink: '/payroll/compensation', icon: 'banknote', label: 'Compensation' },
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
@@ -143,6 +145,7 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/crm/dashboard',
     navItems: [
       { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/crm/reports', icon: 'file-text', label: 'Reports' },
       { routerLink: '/crm/pipeline', icon: 'target', label: 'Pipeline' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads' },
       { routerLink: '/crm/contacts', icon: 'users', label: 'Contacts' },

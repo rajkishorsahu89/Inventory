@@ -1,0 +1,85 @@
+<div class="space-y-6">
+  <app-page-header title="People Analytics" subtitle="Headcount, hiring trends, and workforce composition at a glance." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="8" /></app-card>
+  } @else if (employees().length === 0) {
+    <app-card>
+      <div class="p-10">
+        <app-empty-state icon="users" title="No employee data" description="Add employees to start seeing analytics." />
+      </div>
+    </app-card>
+  } @else {
+    <!-- KPI row -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card label="Total headcount" [value]="totalCount()" icon="users" tone="primary" hint="All employees" />
+      <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" hint="Currently active" />
+      <app-stat-card label="New hires (30d)" [value]="newHires30d()" icon="user-plus" tone="accent" hint="Joined last 30 days" />
+      <app-stat-card label="Inactive / left" [value]="attritionCount()" icon="x-circle" tone="warning" hint="Non-active employees" />
+    </div>
+
+    <!-- Dept headcount + Joining trend -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">Headcount by Department</h2>
+          @if (deptBreakdown().length === 0) {
+            <app-empty-state icon="building" title="No departments" description="" />
+          } @else {
+            <div class="h-56">
+              <canvas baseChart [data]="deptChartData()" [options]="barOptions" type="bar"></canvas>
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">Hiring Trend — Last 12 Months</h2>
+          <div class="h-56">
+            <canvas baseChart [data]="joiningChartData()" [options]="barOptions" type="bar"></canvas>
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Gender distribution + Branch breakdown -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">Gender Distribution</h2>
+          @if (genderBreakdown().length === 0) {
+            <app-empty-state icon="users" title="No gender data" description="" />
+          } @else {
+            <div class="h-52">
+              <canvas baseChart [data]="genderChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-sm font-semibold text-fg">Headcount by Branch</h2>
+          @if (branchBreakdown().length === 0) {
+            <p class="text-sm text-fg-muted">No branch data available.</p>
+          } @else {
+            <div class="space-y-2.5">
+              @for (b of branchBreakdown(); track b.name) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <span class="font-medium text-fg truncate max-w-[60%]">{{ b.name }}</span>
+                    <span class="tabular-nums text-fg-muted">{{ b.count }} <span class="text-fg-muted/60">({{ b.pct }}%)</span></span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-surface-hover">
+                    <div class="h-2 rounded-full bg-primary transition-all" [style.width.%]="b.pct"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+  }
+</div>
