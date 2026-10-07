@@ -76,7 +76,7 @@ export class MyTasksComponent implements OnInit {
   statusTone(status: TaskStatus): BadgeTone {
     if (status === 'Done') return 'success';
     if (status === 'InProgress') return 'primary';
-    if (status === 'Review') return 'accent';
+    if (status === 'Review') return 'warning';
     return 'neutral';
   }
 

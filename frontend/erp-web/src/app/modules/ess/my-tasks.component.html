@@ -52,7 +52,7 @@
         @if (group.length > 0) {
           <app-card>
             <div class="flex items-center gap-3 border-b border-border px-5 py-4">
-              <app-badge [tone]="statusTone(status)" [label]="statusLabels[status]" />
+              <app-badge [tone]="statusTone(status)">{{ statusLabels[status] }}</app-badge>
               <span class="text-xs text-fg-muted">{{ group.length }} task{{ group.length !== 1 ? 's' : '' }}</span>
             </div>
             <div class="divide-y divide-border">
@@ -65,7 +65,7 @@
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="text-sm font-medium text-fg">{{ task.title }}</p>
-                        <app-badge [tone]="priorityTone(task.priority)" [label]="task.priority" />
+                        <app-badge [tone]="priorityTone(task.priority)">{{ task.priority }}</app-badge>
                       </div>
                       <p class="mt-0.5 text-xs text-fg-muted">{{ task.projectName }}</p>
                       @if (task.description) {
