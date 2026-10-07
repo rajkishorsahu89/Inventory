@@ -21,6 +21,8 @@ import { ASSET_CONDITION_OPTIONS, Asset, AssetService } from '../assets/asset.se
 import { AttendanceAdminService, AttendanceRecordAdmin } from '../attendance/attendance-admin.service';
 import { EmployeeCase } from '../employee-cases/employee-case.service';
 import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/leave-admin.service';
+import { Review } from '../../ess/ess.service';
+import { ReviewCycleService } from '../performance/review-cycle.service';
 import { Certification, EmployeeSkill, Skill, SkillService } from '../skills/skill.service';
 
 const PROFICIENCY_OPTIONS = [
@@ -117,6 +119,7 @@ const MONTH_NAMES = [
 export class EmployeeDetailComponent implements OnInit {
   protected readonly employeeService = inject(EmployeeService);
   private readonly assetService = inject(AssetService);
+  private readonly reviewCycleService = inject(ReviewCycleService);
   private readonly skillService = inject(SkillService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly leaveAdminService = inject(LeaveAdminService);
@@ -148,6 +151,7 @@ export class EmployeeDetailComponent implements OnInit {
       { id: 'documents', label: 'Documents', icon: 'file-text', count: this.documents().length },
       { id: 'assets', label: 'Assets', icon: 'briefcase', count: this.assets().length },
       { id: 'skills', label: 'Skills & certs', icon: 'star', count: this.employeeSkills().length + this.certifications().length },
+      { id: 'performance', label: 'Performance', icon: 'trending-up', count: this.reviews().length || undefined },
     ];
     if (this.casesAvailable()) {
       items.push({ id: 'cases', label: 'Cases', icon: 'alert-circle', count: this.cases().length });
@@ -286,6 +290,14 @@ export class EmployeeDetailComponent implements OnInit {
   casesAvailable = signal(true);
   cases = signal<EmployeeCase[]>([]);
 
+  reviews = signal<Review[]>([]);
+  readonly pendingReviews = computed(() => this.reviews().filter((r) => r.status === 'Draft' && !r.selfAssessedAt));
+  readonly avgRating = computed(() => {
+    const rated = this.reviews().filter((r) => r.overallRating !== null);
+    if (rated.length === 0) return null;
+    return Math.round((rated.reduce((s, r) => s + r.overallRating!, 0) / rated.length) * 10) / 10;
+  });
+
   readonly proficiencyOptions = PROFICIENCY_OPTIONS;
   allSkills = signal<Skill[]>([]);
   employeeSkills = signal<EmployeeSkill[]>([]);
@@ -346,14 +358,16 @@ export class EmployeeDetailComponent implements OnInit {
       this.casesAvailable.set(false);
     }
 
-    const [allSkills, employeeSkills, certifications] = await Promise.all([
+    const [allSkills, employeeSkills, certifications, allReviews] = await Promise.all([
       this.skillService.getAll(),
       this.employeeService.getSkills(this.employeeId),
       this.employeeService.getCertifications(this.employeeId),
+      this.reviewCycleService.getAll().catch(() => [] as Review[]),
     ]);
     this.allSkills.set(allSkills);
     this.employeeSkills.set(employeeSkills);
     this.certifications.set(certifications);
+    this.reviews.set(allReviews.filter((r) => r.employeeId === this.employeeId));
 
     this.loading.set(false);
   }

@@ -49,82 +49,179 @@
     <app-card>
       <div class="flex flex-wrap items-center justify-between gap-3 p-5">
         <h2 class="text-sm font-semibold text-fg">Leave history</h2>
-        <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
-          @for (opt of statusOptions; track opt.value) {
+        <div class="flex items-center gap-2">
+          <!-- List / Calendar toggle -->
+          <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
             <button
               type="button"
-              (click)="statusFilter.set(opt.value)"
-              class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-              [class.bg-surface]="statusFilter() === opt.value"
-              [class.text-fg]="statusFilter() === opt.value"
-              [class.shadow-sm]="statusFilter() === opt.value"
-              [class.text-fg-muted]="statusFilter() !== opt.value"
+              (click)="viewMode.set('list')"
+              class="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
+              [class.bg-surface]="viewMode() === 'list'"
+              [class.text-fg]="viewMode() === 'list'"
+              [class.shadow-sm]="viewMode() === 'list'"
+              [class.text-fg-muted]="viewMode() !== 'list'"
             >
-              {{ opt.label }}
+              <app-icon name="list" [size]="3.5" /> List
             </button>
+            <button
+              type="button"
+              (click)="viewMode.set('calendar')"
+              class="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
+              [class.bg-surface]="viewMode() === 'calendar'"
+              [class.text-fg]="viewMode() === 'calendar'"
+              [class.shadow-sm]="viewMode() === 'calendar'"
+              [class.text-fg-muted]="viewMode() !== 'calendar'"
+            >
+              <app-icon name="calendar" [size]="3.5" /> Calendar
+            </button>
+          </div>
+
+          <!-- Status filter — list mode only -->
+          @if (viewMode() === 'list') {
+            <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
+              @for (opt of statusOptions; track opt.value) {
+                <button
+                  type="button"
+                  (click)="statusFilter.set(opt.value)"
+                  class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
+                  [class.bg-surface]="statusFilter() === opt.value"
+                  [class.text-fg]="statusFilter() === opt.value"
+                  [class.shadow-sm]="statusFilter() === opt.value"
+                  [class.text-fg-muted]="statusFilter() !== opt.value"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
           }
         </div>
       </div>
 
-      @if (filteredLeave().length === 0) {
-        <div class="px-5 pb-5">
-          @if (leave().length === 0) {
-            <app-empty-state icon="calendar" title="No leave requests yet" description="Apply for leave and your requests will show here." />
-          } @else {
-            <app-empty-state icon="calendar" title="No matching requests" description="Try a different filter." />
-          }
-        </div>
-      } @else {
-        <div class="divide-y divide-border border-t border-border">
-          @for (item of filteredLeave(); track item.id) {
-            <div class="flex items-center gap-3 px-5 py-3.5">
-              <span
-                class="flex size-8 shrink-0 items-center justify-center rounded-lg"
-                [class.bg-warning-bg]="item.status === 'Pending'"
-                [class.text-warning]="item.status === 'Pending'"
-                [class.bg-success-bg]="item.status === 'Approved'"
-                [class.text-success]="item.status === 'Approved'"
-                [class.bg-danger-bg]="item.status === 'Rejected'"
-                [class.text-danger]="item.status === 'Rejected'"
-                [class.bg-surface-hover]="item.status === 'Cancelled'"
-                [class.text-fg-muted]="item.status === 'Cancelled'"
-              >
-                <app-icon
-                  [name]="item.status === 'Approved' ? 'check' : item.status === 'Rejected' ? 'x' : item.status === 'Cancelled' ? 'x' : 'clock'"
-                  [size]="4"
-                />
-              </span>
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-baseline gap-x-2">
-                  <span class="text-sm font-medium text-fg">{{ item.leaveType }}</span>
-                  <span class="text-xs text-fg-muted">
-                    {{ item.startDate | date: 'mediumDate' }}
-                    @if (item.startDate !== item.endDate) {
-                      → {{ item.endDate | date: 'mediumDate' }}
-                    }
-                    · {{ leaveDays(item) }} day{{ leaveDays(item) === 1 ? '' : 's' }}
-                  </span>
+      @if (viewMode() === 'calendar') {
+        <!-- Calendar view -->
+        <div class="border-t border-border p-5">
+          <!-- Month navigation -->
+          <div class="mb-4 flex items-center justify-between">
+            <button type="button" (click)="prevMonth()"
+              class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
+              <app-icon name="chevron-left" [size]="4" />
+            </button>
+            <p class="text-sm font-semibold text-fg">{{ calendarTitle() }}</p>
+            <button type="button" (click)="nextMonth()"
+              class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
+              <app-icon name="chevron-right" [size]="4" />
+            </button>
+          </div>
+
+          <!-- Day-of-week headers -->
+          <div class="mb-1 grid grid-cols-7 text-center">
+            @for (d of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; track d) {
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{{ d }}</p>
+            }
+          </div>
+
+          <!-- Weeks -->
+          @for (week of calendarWeeks(); track $index) {
+            <div class="grid grid-cols-7">
+              @for (cell of week; track cell.iso) {
+                <div
+                  class="flex aspect-square items-center justify-center rounded-full text-xs transition-colors"
+                  [class.opacity-30]="!cell.currentMonth"
+                  [class.bg-success-bg]="cell.leaveStatus === 'approved' && cell.currentMonth"
+                  [class.text-success]="cell.leaveStatus === 'approved' && cell.currentMonth"
+                  [class.font-semibold]="cell.leaveStatus !== null && cell.currentMonth"
+                  [class.bg-warning-bg]="cell.leaveStatus === 'pending' && cell.currentMonth"
+                  [class.text-warning]="cell.leaveStatus === 'pending' && cell.currentMonth"
+                  [class.ring-2]="cell.iso === todayIso && cell.leaveStatus === null"
+                  [class.ring-primary]="cell.iso === todayIso && cell.leaveStatus === null"
+                  [class.ring-inset]="cell.iso === todayIso && cell.leaveStatus === null"
+                  [class.font-bold]="cell.iso === todayIso && cell.currentMonth"
+                  [class.text-primary]="cell.iso === todayIso && cell.leaveStatus === null && cell.currentMonth"
+                >
+                  {{ cell.day }}
                 </div>
-                @if (item.reason) {
-                  <p class="mt-0.5 truncate text-xs text-fg-muted">{{ item.reason }}</p>
-                }
-              </div>
-              <div class="flex shrink-0 items-center gap-3">
-                <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
-                @if (item.status === 'Pending') {
-                  <button
-                    type="button"
-                    [disabled]="cancellingId() === item.id"
-                    (click)="cancelLeave(item)"
-                    class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                }
-              </div>
+              }
             </div>
           }
+
+          <!-- Legend -->
+          <div class="mt-4 flex flex-wrap gap-4 text-xs text-fg-muted">
+            <div class="flex items-center gap-1.5">
+              <span class="size-3 rounded-sm bg-success-bg"></span>
+              Approved leave
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="size-3 rounded-sm bg-warning-bg"></span>
+              Pending leave
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="size-3 rounded-full ring-2 ring-primary ring-inset"></span>
+              Today
+            </div>
+          </div>
         </div>
+      } @else {
+        <!-- List view -->
+        @if (filteredLeave().length === 0) {
+          <div class="px-5 pb-5">
+            @if (leave().length === 0) {
+              <app-empty-state icon="calendar" title="No leave requests yet" description="Apply for leave and your requests will show here." />
+            } @else {
+              <app-empty-state icon="calendar" title="No matching requests" description="Try a different filter." />
+            }
+          </div>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (item of filteredLeave(); track item.id) {
+              <div class="flex items-center gap-3 px-5 py-3.5">
+                <span
+                  class="flex size-8 shrink-0 items-center justify-center rounded-lg"
+                  [class.bg-warning-bg]="item.status === 'Pending'"
+                  [class.text-warning]="item.status === 'Pending'"
+                  [class.bg-success-bg]="item.status === 'Approved'"
+                  [class.text-success]="item.status === 'Approved'"
+                  [class.bg-danger-bg]="item.status === 'Rejected'"
+                  [class.text-danger]="item.status === 'Rejected'"
+                  [class.bg-surface-hover]="item.status === 'Cancelled'"
+                  [class.text-fg-muted]="item.status === 'Cancelled'"
+                >
+                  <app-icon
+                    [name]="item.status === 'Approved' ? 'check' : item.status === 'Rejected' ? 'x' : item.status === 'Cancelled' ? 'x' : 'clock'"
+                    [size]="4"
+                  />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="text-sm font-medium text-fg">{{ item.leaveType }}</span>
+                    <span class="text-xs text-fg-muted">
+                      {{ item.startDate | date: 'mediumDate' }}
+                      @if (item.startDate !== item.endDate) {
+                        → {{ item.endDate | date: 'mediumDate' }}
+                      }
+                      · {{ leaveDays(item) }} day{{ leaveDays(item) === 1 ? '' : 's' }}
+                    </span>
+                  </div>
+                  @if (item.reason) {
+                    <p class="mt-0.5 truncate text-xs text-fg-muted">{{ item.reason }}</p>
+                  }
+                </div>
+                <div class="flex shrink-0 items-center gap-3">
+                  <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                  @if (item.status === 'Pending') {
+                    <button
+                      type="button"
+                      [disabled]="cancellingId() === item.id"
+                      (click)="cancelLeave(item)"
+                      class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
       }
     </app-card>
   }

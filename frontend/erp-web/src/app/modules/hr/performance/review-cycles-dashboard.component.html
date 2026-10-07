@@ -1,0 +1,214 @@
+<div class="space-y-6">
+  <app-page-header title="Review Cycles Dashboard" subtitle="Performance review progress, ratings, and overdue items.">
+    <app-button routerLink="/hr/review-cycles">
+      <app-icon name="clipboard-list" [size]="3.5" />
+      Manage cycles
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else if (!hasData()) {
+    <app-empty-state icon="clipboard-list" title="No reviews found"
+      description="Launch a review cycle to see data here." />
+  } @else {
+    <!-- KPI tiles -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <app-stat-card label="Total reviews" [value]="reviews().length" icon="clipboard-list" tone="primary" />
+      <app-stat-card label="Pending self-assess" [value]="pendingSelfAssessment().length" icon="user-circle" tone="warning" />
+      <app-stat-card label="Pending manager review" [value]="pendingManagerReview().length" icon="clock" tone="warning" />
+      <app-stat-card label="Submitted" [value]="submitted().length" icon="check" tone="accent" />
+      <app-stat-card label="Acknowledged" [value]="acknowledged().length" icon="check-circle" tone="success"
+        [hint]="overallAvgRating() ? 'Avg rating: ' + overallAvgRating() : ''" />
+    </div>
+
+    @if (overdueReviews().length > 0) {
+      <div class="flex items-center gap-3 rounded-xl border border-danger bg-danger-bg px-4 py-3">
+        <app-icon name="alert-circle" [size]="4" class="shrink-0 text-danger" />
+        <p class="text-sm font-medium text-danger">
+          {{ overdueReviews().length }} review{{ overdueReviews().length === 1 ? '' : 's' }} submitted more than 14 days ago without acknowledgement.
+        </p>
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Left: charts + cycle groups -->
+      <div class="space-y-6 lg:col-span-2">
+        <!-- Charts row -->
+        <div class="grid gap-5 sm:grid-cols-2">
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-1 text-sm font-semibold text-fg">Status distribution</h2>
+              <p class="mb-4 text-xs text-fg-muted">All reviews by current status.</p>
+              <div class="h-44">
+                <canvas baseChart [data]="statusChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+              </div>
+            </div>
+          </app-card>
+
+          @if (hasRatingData()) {
+            <app-card>
+              <div class="p-5">
+                <h2 class="mb-1 text-sm font-semibold text-fg">Rating distribution</h2>
+                <p class="mb-4 text-xs text-fg-muted">Acknowledged reviews by score.</p>
+                <div class="h-44">
+                  <canvas baseChart [data]="ratingChartData()" [options]="barOptions" type="bar"></canvas>
+                </div>
+              </div>
+            </app-card>
+          }
+        </div>
+
+        <!-- Overdue reviews -->
+        @if (overdueReviews().length > 0) {
+          <app-card>
+            <div class="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 class="text-sm font-semibold text-fg">Overdue reviews</h2>
+              <span class="rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger">
+                {{ overdueReviews().length }}
+              </span>
+            </div>
+            <div class="divide-y divide-border">
+              @for (r of overdueReviews(); track r.id) {
+                <a [routerLink]="['/hr/employees', r.employeeId]"
+                  class="flex items-center justify-between gap-4 px-5 py-3 hover:bg-surface-hover">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
+                    <p class="mt-0.5 text-xs text-fg-muted">
+                      Reviewer: {{ r.reviewerName ?? '—' }}
+                    </p>
+                  </div>
+                  <div class="text-right">
+                    <app-badge [tone]="statusTone(r.status)">{{ r.status }}</app-badge>
+                    <p class="mt-1 text-[10px] text-fg-subtle">
+                      submitted {{ r.submittedAt | date: 'MMM d, y' }}
+                    </p>
+                  </div>
+                </a>
+              }
+            </div>
+          </app-card>
+        }
+
+        <!-- Cycle groups -->
+        <app-card>
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Review cycles</h2>
+            <p class="mt-0.5 text-xs text-fg-muted">Progress grouped by review period.</p>
+          </div>
+          @if (cycleGroups().length === 0) {
+            <app-empty-state icon="clipboard-list" title="No review cycles" />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (g of cycleGroups(); track g.periodStart) {
+                <div class="px-5 py-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-sm font-semibold text-fg">
+                        {{ g.periodStart | date: 'MMM y' }} – {{ g.periodEnd | date: 'MMM y' }}
+                      </p>
+                      <p class="mt-0.5 text-xs text-fg-muted">
+                        {{ g.total }} review{{ g.total === 1 ? '' : 's' }}
+                        @if (g.avgRating !== null) {
+                          · avg {{ g.avgRating }}/5
+                        }
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      @if (g.draft > 0) {
+                        <app-badge tone="warning">{{ g.draft }} draft</app-badge>
+                      }
+                      @if (g.submitted > 0) {
+                        <app-badge tone="primary">{{ g.submitted }} submitted</app-badge>
+                      }
+                      @if (g.acknowledged > 0) {
+                        <app-badge tone="success">{{ g.acknowledged }} ack'd</app-badge>
+                      }
+                    </div>
+                  </div>
+                  <!-- Progress bar -->
+                  <div class="mt-3">
+                    <div class="mb-1 flex justify-between text-[10px] text-fg-muted">
+                      <span>Self-assessment completion</span>
+                      <span>{{ g.selfAssessmentRate }}%</span>
+                    </div>
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-alt">
+                      <div class="h-full rounded-full bg-accent transition-all"
+                        [style.width.%]="g.selfAssessmentRate"></div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+
+      <!-- Right: pending self-assessment list -->
+      <div class="space-y-6">
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Needs self-assessment</h2>
+            @if (pendingSelfAssessment().length > 0) {
+              <span class="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning">
+                {{ pendingSelfAssessment().length }}
+              </span>
+            }
+          </div>
+          @if (pendingSelfAssessment().length === 0) {
+            <app-empty-state icon="check-circle" title="All done" description="No pending self-assessments." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (r of pendingSelfAssessment().slice(0, 10); track r.id) {
+                <a [routerLink]="['/hr/employees', r.employeeId]"
+                  class="block px-5 py-3.5 hover:bg-surface-hover">
+                  <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
+                  <p class="mt-0.5 text-xs text-fg-muted">
+                    {{ r.periodStart | date: 'MMM y' }} – {{ r.periodEnd | date: 'MMM y' }}
+                  </p>
+                </a>
+              }
+              @if (pendingSelfAssessment().length > 10) {
+                <div class="px-5 py-3 text-xs text-fg-muted">
+                  + {{ pendingSelfAssessment().length - 10 }} more
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Awaiting manager review</h2>
+            @if (submitted().length > 0) {
+              <span class="rounded-full bg-accent-bg px-2.5 py-0.5 text-xs font-semibold text-accent">
+                {{ submitted().length }}
+              </span>
+            }
+          </div>
+          @if (submitted().length === 0) {
+            <app-empty-state icon="check-circle" title="None pending" description="No submitted reviews awaiting manager." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (r of submitted().slice(0, 10); track r.id) {
+                <a [routerLink]="['/hr/employees', r.employeeId]"
+                  class="flex items-center justify-between gap-2 px-5 py-3.5 hover:bg-surface-hover">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
+                    <p class="mt-0.5 text-xs text-fg-muted">{{ r.periodStart | date: 'MMM y' }}</p>
+                  </div>
+                  @if (r.selfRating !== null) {
+                    <span class="shrink-0 text-xs font-semibold text-accent">Self: {{ r.selfRating }}/5</span>
+                  }
+                </a>
+              }
+              @if (submitted().length > 10) {
+                <div class="px-5 py-3 text-xs text-fg-muted">+ {{ submitted().length - 10 }} more</div>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+    </div>
+  }
+</div>

@@ -90,6 +90,64 @@ export class MyLeaveComponent implements OnInit {
 
   readonly todayIso = todayIso();
 
+  viewMode = signal<'list' | 'calendar'>('list');
+  calendarYear = signal(new Date().getFullYear());
+  calendarMonth = signal(new Date().getMonth());
+
+  readonly calendarTitle = computed(() => {
+    const d = new Date(this.calendarYear(), this.calendarMonth(), 1);
+    return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  });
+
+  readonly calendarWeeks = computed<
+    { iso: string; day: number; currentMonth: boolean; leaveStatus: 'approved' | 'pending' | null }[][]
+  >(() => {
+    const year = this.calendarYear();
+    const month = this.calendarMonth();
+    const leaves = this.leave();
+    const startOffset = new Date(year, month, 1).getDay();
+    const cursor = new Date(year, month, 1 - startOffset);
+    const weeks = [];
+    for (let w = 0; w < 6; w++) {
+      const week = [];
+      for (let d = 0; d < 7; d++) {
+        const iso =
+          cursor.getFullYear() +
+          '-' + String(cursor.getMonth() + 1).padStart(2, '0') +
+          '-' + String(cursor.getDate()).padStart(2, '0');
+        let leaveStatus: 'approved' | 'pending' | null = null;
+        for (const r of leaves) {
+          if (r.startDate <= iso && iso <= r.endDate) {
+            if (r.status === 'Approved') { leaveStatus = 'approved'; break; }
+            if (r.status === 'Pending') leaveStatus = 'pending';
+          }
+        }
+        week.push({ iso, day: cursor.getDate(), currentMonth: cursor.getMonth() === month, leaveStatus });
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      weeks.push(week);
+    }
+    return weeks;
+  });
+
+  prevMonth(): void {
+    if (this.calendarMonth() === 0) {
+      this.calendarMonth.set(11);
+      this.calendarYear.update((y) => y - 1);
+    } else {
+      this.calendarMonth.update((m) => m - 1);
+    }
+  }
+
+  nextMonth(): void {
+    if (this.calendarMonth() === 11) {
+      this.calendarMonth.set(0);
+      this.calendarYear.update((y) => y + 1);
+    } else {
+      this.calendarMonth.update((m) => m + 1);
+    }
+  }
+
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {

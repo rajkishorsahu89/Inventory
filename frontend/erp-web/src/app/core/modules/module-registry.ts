@@ -58,7 +58,12 @@ export const MODULES: ModuleDef[] = [
         ],
       },
       { routerLink: '/hr/surveys', icon: 'trending-up', label: 'Surveys' },
-      { routerLink: '/hr/review-cycles', icon: 'clipboard-list', label: 'Review Cycles' },
+      {
+        routerLink: '/hr/review-cycles', icon: 'clipboard-list', label: 'Review Cycles',
+        children: [
+          { routerLink: '/hr/review-cycles/dashboard', icon: 'home', label: 'Dashboard' },
+        ],
+      },
       {
         routerLink: '/hr/recruitment', icon: 'clipboard-list', label: 'Recruitment',
         children: [
