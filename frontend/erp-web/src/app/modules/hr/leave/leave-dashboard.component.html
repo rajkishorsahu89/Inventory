@@ -74,13 +74,11 @@
                   </div>
                   <div class="flex shrink-0 gap-2">
                     <app-button
-                      variant="outline"
-                      size="sm"
+                      variant="secondary"
                       [disabled]="actioning() === r.id"
                       (click)="reject(r.id)"
                     >Reject</app-button>
                     <app-button
-                      size="sm"
                       [disabled]="actioning() === r.id"
                       (click)="approve(r.id)"
                     >Approve</app-button>
