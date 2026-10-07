@@ -1,0 +1,139 @@
+<div class="space-y-6">
+  <app-page-header title="Projects Dashboard" subtitle="Status, milestones, and budget across all your projects." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total projects" [value]="totalCount()" icon="briefcase" tone="primary" />
+      <app-stat-card label="In progress" [value]="inProgressCount()" icon="refresh" tone="accent" />
+      <app-stat-card label="Completed" [value]="completedCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Overdue" [value]="overdueCount()" icon="alert-circle" tone="warning" />
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Active projects list -->
+      <div class="lg:col-span-2">
+        <app-card>
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Active projects</h2>
+            <a routerLink="/projects" class="text-xs font-medium text-primary hover:underline">View all</a>
+          </div>
+          @if (activeProjects().length === 0) {
+            <app-empty-state icon="briefcase" title="No active projects" description="All your in-progress and on-hold projects appear here." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (project of activeProjects(); track project.id) {
+                <a
+                  [routerLink]="['/projects', project.id]"
+                  class="flex items-start justify-between gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-hover"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2">
+                      <p class="truncate text-sm font-medium text-fg">{{ project.name }}</p>
+                      @if (isOverdue(project)) {
+                        <span class="shrink-0 rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-semibold text-danger">Overdue</span>
+                      }
+                    </div>
+                    <p class="mt-0.5 text-xs text-fg-muted">
+                      Owner: {{ ownerName(project.ownerId) }}
+                      @if (project.endDate) {
+                        · Due {{ project.endDate | date: 'mediumDate' }}
+                      }
+                      @if (project.budget) {
+                        · {{ project.budget | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
+                      }
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-3">
+                    <app-badge [tone]="statusTones[project.status]">{{ statusLabels[project.status] }}</app-badge>
+                    <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
+                  </div>
+                </a>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+
+      <!-- Right column: chart + budget -->
+      <div class="space-y-6">
+        <!-- Status breakdown chart -->
+        @if (totalCount() > 0) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-4 text-sm font-semibold text-fg">Status breakdown</h2>
+              <div class="h-44">
+                <canvas baseChart [data]="statusChartData()" [options]="statusChartOptions" type="doughnut"></canvas>
+              </div>
+            </div>
+          </app-card>
+        }
+
+        <!-- Budget summary -->
+        @if (hasBudgetData()) {
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-3 text-sm font-semibold text-fg">In-progress budget</h2>
+              <p class="text-2xl font-bold text-fg">
+                {{ totalBudget() | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
+              </p>
+              <p class="mt-1 text-xs text-fg-muted">Total budget across {{ inProgressCount() }} active project{{ inProgressCount() === 1 ? '' : 's' }}</p>
+            </div>
+          </app-card>
+        }
+      </div>
+    </div>
+
+    <!-- Upcoming milestones -->
+    <app-card>
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <h2 class="text-sm font-semibold text-fg">Upcoming milestones</h2>
+        @if (loadingMilestones()) {
+          <span class="text-xs text-fg-muted">Loading…</span>
+        }
+      </div>
+
+      @if (loadingMilestones() && milestoneRows().length === 0) {
+        <app-skeleton [rows]="3" />
+      } @else if (upcomingMilestones().length === 0) {
+        <app-empty-state
+          icon="check-circle"
+          title="No upcoming milestones"
+          description="Milestones from in-progress projects appear here once added."
+        />
+      } @else {
+        <div class="divide-y divide-border">
+          @for (row of upcomingMilestones(); track row.milestone.id) {
+            <a
+              [routerLink]="['/projects', row.projectId]"
+              [queryParams]="{ tab: 'milestones' }"
+              class="flex items-center justify-between gap-4 px-5 py-3 transition-colors duration-150 hover:bg-surface-hover"
+            >
+              <div class="flex min-w-0 items-center gap-3">
+                <span
+                  class="flex size-8 shrink-0 items-center justify-center rounded-lg"
+                  [class]="row.overdue ? 'bg-danger-bg text-danger' : 'bg-primary-bg text-primary'"
+                >
+                  <app-icon name="calendar" [size]="4" />
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-fg">{{ row.milestone.title }}</p>
+                  <p class="text-xs text-fg-muted">{{ row.projectName }}</p>
+                </div>
+              </div>
+              <div class="flex shrink-0 flex-col items-end gap-0.5">
+                <p class="text-xs font-medium" [class]="row.overdue ? 'text-danger' : 'text-fg-muted'">
+                  {{ row.milestone.dueDate | date: 'mediumDate' }}
+                </p>
+                @if (row.overdue) {
+                  <span class="text-[10px] font-semibold text-danger">Overdue</span>
+                }
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </app-card>
+  }
+</div>

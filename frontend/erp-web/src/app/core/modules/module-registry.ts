@@ -128,8 +128,9 @@ export const MODULES: ModuleDef[] = [
     title: 'Projects',
     icon: 'briefcase',
     tone: 'accent',
-    homeRoute: '/projects',
+    homeRoute: '/projects/dashboard',
     navItems: [
+      { routerLink: '/projects/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/projects', icon: 'briefcase', label: 'All Projects' },
     ],
   },
