@@ -1,0 +1,100 @@
+<div class="space-y-6">
+  <app-page-header title="Employee Directory" subtitle="Search and browse all employees across the organisation." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="8" /></app-card>
+  } @else {
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-48">
+        <app-icon name="search" [size]="3.5" class="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
+        <input
+          type="text"
+          placeholder="Name, email, code, designation…"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          class="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+        />
+      </div>
+      <select
+        [ngModel]="selectedDept()"
+        (ngModelChange)="selectedDept.set($event)"
+        class="rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-fg focus:border-primary focus:outline-none"
+      >
+        <option value="">All Departments</option>
+        @for (dept of departments().slice(1); track dept) {
+          <option [value]="dept">{{ dept }}</option>
+        }
+      </select>
+      <label class="flex cursor-pointer items-center gap-2 text-sm text-fg-muted select-none">
+        <input type="checkbox" [ngModel]="showAll()" (ngModelChange)="showAll.set($event)"
+          class="h-4 w-4 accent-primary" />
+        Include inactive
+      </label>
+      <span class="ml-auto text-xs text-fg-muted">
+        {{ filtered().length }} of {{ activeCount() }} active
+      </span>
+    </div>
+
+    @if (filtered().length === 0) {
+      <app-card>
+        <div class="p-8">
+          <app-empty-state icon="users" title="No employees found" description="Try adjusting your search or filters." />
+        </div>
+      </app-card>
+    } @else {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @for (emp of filtered(); track emp.id) {
+          <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+            <!-- Avatar + name -->
+            <div class="flex items-center gap-3">
+              <span class="flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold"
+                [class]="colorClass(emp)">
+                {{ initials(emp) }}
+              </span>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
+                <p class="truncate text-xs text-fg-muted">{{ emp.employeeCode }}</p>
+              </div>
+            </div>
+
+            <!-- Details -->
+            <div class="space-y-1.5 text-xs">
+              @if (emp.designationName) {
+                <div class="flex items-center gap-2 text-fg-muted">
+                  <app-icon name="briefcase" [size]="3" class="shrink-0" />
+                  <span class="truncate">{{ emp.designationName }}</span>
+                </div>
+              }
+              @if (emp.departmentName) {
+                <div class="flex items-center gap-2 text-fg-muted">
+                  <app-icon name="building" [size]="3" class="shrink-0" />
+                  <span class="truncate">{{ emp.departmentName }}</span>
+                </div>
+              }
+              <div class="flex items-center gap-2 text-fg-muted">
+                <app-icon name="inbox" [size]="3" class="shrink-0" />
+                <span class="truncate">{{ emp.email }}</span>
+              </div>
+              @if (emp.branchName) {
+                <div class="flex items-center gap-2 text-fg-muted">
+                  <app-icon name="building" [size]="3" class="shrink-0" />
+                  <span class="truncate">{{ emp.branchName }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Status badge -->
+            <div class="mt-auto pt-1">
+              @if (emp.status === 'Active') {
+                <app-badge tone="success">Active</app-badge>
+              } @else {
+                <app-badge tone="neutral">{{ emp.status }}</app-badge>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

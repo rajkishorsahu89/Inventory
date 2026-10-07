@@ -1,0 +1,109 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="8" /></app-card>
+  } @else if (project(); as p) {
+    <app-page-header
+      [title]="p.name + ' — Board'"
+      subtitle="Kanban board view of all tasks."
+      [breadcrumbs]="[{ label: 'Projects', routerLink: '/projects' }, { label: p.name, routerLink: '/projects/' + id }, { label: 'Board' }]"
+    >
+      <a [routerLink]="['/projects', id]"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-hover">
+        <app-icon name="list" [size]="3.5" />
+        List view
+      </a>
+    </app-page-header>
+
+    @if (tasks().length === 0) {
+      <app-card>
+        <div class="p-8">
+          <app-empty-state icon="clipboard-list" title="No tasks"
+            description="This project has no tasks yet. Add tasks from the list view." />
+        </div>
+      </app-card>
+    } @else {
+      <!-- Board columns — horizontal scroll on small screens -->
+      <div class="flex gap-4 overflow-x-auto pb-2">
+        @for (col of columns; track col.status) {
+          @let colTasks = tasksForColumn(col.status);
+          <div class="flex w-72 shrink-0 flex-col gap-3">
+            <!-- Column header -->
+            <div class="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5">
+              <div class="flex items-center gap-2">
+                <app-badge [tone]="col.tone">{{ col.label }}</app-badge>
+              </div>
+              <span class="text-xs font-bold tabular-nums text-fg-muted">{{ colTasks.length }}</span>
+            </div>
+
+            <!-- Task cards -->
+            @for (task of colTasks; track task.id) {
+              <div class="rounded-xl border border-border bg-surface p-4 shadow-sm"
+                [class.opacity-60]="task.moving"
+                [class.pointer-events-none]="task.moving"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-xs font-semibold leading-snug text-fg">{{ task.title }}</p>
+                  <app-badge [tone]="priorityTones[task.priority]">{{ task.priority }}</app-badge>
+                </div>
+
+                @if (task.description) {
+                  <p class="mt-1.5 line-clamp-2 text-[11px] text-fg-muted">{{ task.description }}</p>
+                }
+
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  @if (task.dueDate) {
+                    <span class="flex items-center gap-1 text-[11px]"
+                      [class.text-danger]="isOverdue(task.dueDate, task.status)"
+                      [class.font-semibold]="isOverdue(task.dueDate, task.status)"
+                      [class.text-fg-muted]="!isOverdue(task.dueDate, task.status)"
+                    >
+                      <app-icon name="calendar" [size]="3" />
+                      {{ task.dueDate | date: 'MMM d' }}
+                      @if (isOverdue(task.dueDate, task.status)) {<span>· Overdue</span>}
+                    </span>
+                  }
+                  @if (assigneeName(task.assigneeId)) {
+                    <span class="flex items-center gap-1 text-[11px] text-fg-muted">
+                      <app-icon name="user-circle" [size]="3" />
+                      {{ assigneeName(task.assigneeId) }}
+                    </span>
+                  }
+                </div>
+
+                <!-- Move buttons -->
+                <div class="mt-3 flex gap-1.5">
+                  @if (prevStatus(task.status); as prev) {
+                    <button type="button" (click)="moveTask(task, prev)"
+                      class="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] text-fg-muted hover:bg-surface-hover">
+                      <app-icon name="chevron-left" [size]="3" />
+                      Back
+                    </button>
+                  }
+                  @if (nextStatus(task.status); as next) {
+                    <button type="button" (click)="moveTask(task, next)"
+                      class="flex items-center gap-1 rounded-lg bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20">
+                      Move
+                      <app-icon name="chevron-right" [size]="3" />
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (colTasks.length === 0) {
+              <div class="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[11px] text-fg-muted">
+                No tasks
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <app-card>
+      <div class="p-8">
+        <app-empty-state icon="briefcase" title="Project not found" description="This project could not be loaded." />
+      </div>
+    </app-card>
+  }
+</div>

@@ -66,6 +66,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
       },
       {
+        path: 'hr/directory',
+        loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent),
+      },
+      {
         path: 'hr/employees',
         loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
       },
@@ -266,6 +270,11 @@ export const routes: Routes = [
         path: 'hr/recruitment/:id',
         loadComponent: () =>
           import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
+      },
+      {
+        path: 'payroll/payslips',
+        loadComponent: () =>
+          import('./modules/payroll/payslips/payslips-admin.component').then((m) => m.PayslipsAdminComponent),
       },
       {
         path: 'payroll/compensation',
@@ -570,6 +579,10 @@ export const routes: Routes = [
       {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
+      },
+      {
+        path: 'projects/:id/board',
+        loadComponent: () => import('./modules/projects/project-board.component').then((m) => m.ProjectBoardComponent),
       },
       {
         path: 'projects/:id',
