@@ -235,6 +235,10 @@ export const routes: Routes = [
           import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
       },
       {
+        path: 'hr/calendar',
+        loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent),
+      },
+      {
         path: 'hr/leave/dashboard',
         loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent),
       },
@@ -262,6 +266,11 @@ export const routes: Routes = [
         path: 'hr/recruitment/:id',
         loadComponent: () =>
           import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
+      },
+      {
+        path: 'payroll/compensation',
+        loadComponent: () =>
+          import('./modules/payroll/compensation/compensation-overview.component').then((m) => m.CompensationOverviewComponent),
       },
       {
         path: 'payroll/dashboard',
@@ -379,6 +388,10 @@ export const routes: Routes = [
       {
         path: 'my-workspace',
         loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
+      },
+      {
+        path: 'my-tasks',
+        loadComponent: () => import('./modules/ess/my-tasks.component').then((m) => m.MyTasksComponent),
       },
       {
         path: 'my-leave',

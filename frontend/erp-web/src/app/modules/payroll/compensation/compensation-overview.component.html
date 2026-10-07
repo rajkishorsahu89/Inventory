@@ -1,0 +1,124 @@
+<div class="space-y-6">
+  <app-page-header title="Compensation Overview" subtitle="Salary analytics and department-wise compensation breakdown." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="10" /></app-card>
+  } @else {
+    <!-- KPI row -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card
+        label="Avg Monthly CTC"
+        [value]="formatInr(avgGross())"
+        hint=""
+        tone="primary"
+        icon="banknote"
+      />
+      <app-stat-card
+        label="Median Monthly CTC"
+        [value]="formatInr(medianGross())"
+        hint=""
+        tone="accent"
+        icon="trending-up"
+      />
+      <app-stat-card
+        label="Total Monthly Payroll"
+        [value]="formatInr(totalMonthlyPayroll())"
+        hint=""
+        tone="success"
+        icon="wallet"
+      />
+      <app-stat-card
+        label="Coverage"
+        [value]="coveragePercent() + '%'"
+        [hint]="coveredCount() + ' of ' + activeCount() + ' active employees'"
+        tone="warning"
+        icon="users"
+      />
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+      <!-- Department breakdown -->
+      <app-card>
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-sm font-semibold text-fg">Department Breakdown</h2>
+          <p class="text-xs text-fg-muted">Average monthly gross by department</p>
+        </div>
+        @if (deptSummaries().length === 0) {
+          <div class="p-6">
+            <app-empty-state icon="building" title="No data" description="No active employees with salary structures found." />
+          </div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (dept of deptSummaries(); track dept.department) {
+              <div class="px-5 py-3">
+                <div class="mb-1 flex items-center justify-between gap-3">
+                  <span class="text-xs font-medium text-fg">{{ dept.department }}</span>
+                  <div class="flex items-center gap-3 text-right">
+                    <span class="text-xs font-bold text-fg">{{ formatInr(dept.avg) }}</span>
+                    <span class="w-7 text-center text-[10px] text-fg-muted">{{ dept.count }}</span>
+                  </div>
+                </div>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary" [style.width.%]="dept.pct"></div>
+                </div>
+                <div class="mt-1 flex justify-between text-[10px] text-fg-muted">
+                  <span>Min {{ formatInr(dept.min) }}</span>
+                  <span>Max {{ formatInr(dept.max) }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Salary range distribution -->
+      <app-card>
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-sm font-semibold text-fg">Salary Distribution</h2>
+          <p class="text-xs text-fg-muted">Monthly gross headcount by range</p>
+        </div>
+        <div class="p-5">
+          @if (activeStructures().length === 0) {
+            <app-empty-state icon="banknote" title="No data" description="No salary structures to display." />
+          } @else {
+            <div class="h-56">
+              <canvas baseChart
+                type="bar"
+                [data]="rangeChartData()"
+                [options]="barOptions"
+              ></canvas>
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Top earners -->
+    <app-card>
+      <div class="border-b border-border px-5 py-4">
+        <h2 class="text-sm font-semibold text-fg">Top Earners</h2>
+        <p class="text-xs text-fg-muted">Top 10 employees by monthly gross CTC</p>
+      </div>
+      @if (topEarners().length === 0) {
+        <div class="p-6">
+          <app-empty-state icon="users" title="No data" description="No active employees with salary structures found." />
+        </div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (emp of topEarners(); track $index) {
+            <div class="flex items-center gap-3 px-5 py-3">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-bold text-primary">
+                {{ $index + 1 }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-xs font-medium text-fg">{{ emp.name }}</p>
+                <p class="truncate text-[10px] text-fg-muted">{{ emp.designation }} · {{ emp.department }}</p>
+              </div>
+              <span class="shrink-0 text-xs font-bold tabular-nums text-fg">{{ formatInr(emp.gross) }}</span>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+</div>
