@@ -619,6 +619,28 @@
       </div>
 
       <div class="space-y-6">
+        @if (announcements().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center gap-2">
+                <span class="flex size-6 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="inbox" [size]="3.5" />
+                </span>
+                <h2 class="text-sm font-semibold text-fg">Announcements</h2>
+              </div>
+              <div class="space-y-3">
+                @for (a of announcements(); track a.id) {
+                  <div class="rounded-xl border border-border px-3.5 py-3">
+                    <p class="text-xs font-semibold text-fg">{{ a.title }}</p>
+                    <p class="mt-0.5 line-clamp-2 text-xs text-fg-muted">{{ a.body }}</p>
+                    <p class="mt-1.5 text-[11px] text-fg-subtle">{{ a.publishedAt | date: 'MMM d, y' }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
         <app-card>
           <div class="p-5">
             <h2 class="mb-4 text-sm font-semibold text-fg">Attendance summary</h2>

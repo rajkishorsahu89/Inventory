@@ -18,6 +18,7 @@ import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
+import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { LeavePolicyService } from '../hr/leave/leave-policy.service';
@@ -101,6 +102,7 @@ interface MonthlyLeaveBar {
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly leavePolicyService = inject(LeavePolicyService);
+  private readonly announcementService = inject(AnnouncementService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   leaveTypeOptions = signal<SelectOption[]>([]);
@@ -176,6 +178,8 @@ export class MyWorkspaceComponent implements OnInit {
   savingCertification = signal(false);
   certificationForm = { name: '', issuingOrganization: '', issuedOn: '', expiresOn: '' };
   deletingCertificationId = signal<string | null>(null);
+
+  announcements = signal<Announcement[]>([]);
 
   surveys = signal<Survey[]>([]);
   surveysAvailable = signal(true);
@@ -425,6 +429,7 @@ export class MyWorkspaceComponent implements OnInit {
         this.refreshSkills(),
         this.refreshCertifications(),
         this.refreshSurveys(),
+        this.refreshAnnouncements(),
         this.refreshLeaveTypes(),
       ]);
     } catch {
@@ -485,6 +490,12 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshSurveys(): Promise<void> {
     this.surveys.set(await this.ess.getMyActiveSurveys());
+  }
+
+  private async refreshAnnouncements(): Promise<void> {
+    try {
+      this.announcements.set(await this.announcementService.getActive());
+    } catch { /* silent — missing announcements don't break the workspace */ }
   }
 
   startSurveyResponse(survey: Survey): void {
