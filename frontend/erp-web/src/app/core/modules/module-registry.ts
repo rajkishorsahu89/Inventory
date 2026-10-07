@@ -101,8 +101,9 @@ export const MODULES: ModuleDef[] = [
     title: 'Benefits',
     icon: 'shield',
     tone: 'accent',
-    homeRoute: '/payroll/benefits',
+    homeRoute: '/payroll/benefits/dashboard',
     navItems: [
+      { routerLink: '/payroll/benefits/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/payroll/benefits', icon: 'shield', label: 'Benefits (PF)' },
       { routerLink: '/payroll/esi', icon: 'shield', label: 'Benefits (ESI)' },
       { routerLink: '/payroll/insurance-plans', icon: 'shield-check', label: 'Insurance Plans' },
