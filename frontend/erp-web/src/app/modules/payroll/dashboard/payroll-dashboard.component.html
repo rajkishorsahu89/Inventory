@@ -53,8 +53,8 @@
       <a routerLink="/payroll/salary-structures">
         <app-stat-card
           label="Employees on payroll"
-          [value]="allStructures().length"
-          hint="with salary structure set"
+          [value]="onPayrollCount()"
+          [hint]="'of ' + totalEmployeeCount() + ' total employees'"
           icon="users"
           tone="primary"
         />
@@ -111,6 +111,47 @@
         }
       </div>
     }
+
+    <!-- Employee & payroll coverage charts -->
+    <div class="mb-6 grid gap-4 lg:grid-cols-2">
+      <!-- Doughnut: employee payroll coverage -->
+      @if (totalEmployeeCount() > 0) {
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Employee payroll coverage</h2>
+          <p class="mb-4 text-xs text-fg-muted">
+            {{ onPayrollCount() }} of {{ activeEmployeeCount() }} active employees have a salary structure.
+          </p>
+          <div class="mb-4 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+              <p class="text-xl font-bold text-fg">{{ totalEmployeeCount() }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">Total</p>
+            </div>
+            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+              <p class="text-xl font-bold text-primary">{{ onPayrollCount() }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">On payroll</p>
+            </div>
+            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+              <p class="text-xl font-bold text-fg-muted">{{ notOnPayrollCount() }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">Not enrolled</p>
+            </div>
+          </div>
+          <div class="h-44">
+            <canvas baseChart [data]="employeeCoverageChartData()" [options]="employeeCoverageChartOptions" type="doughnut"></canvas>
+          </div>
+        </div>
+      }
+
+      <!-- Bar: employees processed per run -->
+      @if (hasRunHistory()) {
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Employees processed per run</h2>
+          <p class="mb-4 text-xs text-fg-muted">Headcount included in each completed payroll run.</p>
+          <div class="h-56">
+            <canvas baseChart [data]="employeesPerRunChartData()" [options]="employeesPerRunChartOptions" type="bar"></canvas>
+          </div>
+        </div>
+      }
+    </div>
 
     <div class="grid gap-5 lg:grid-cols-3">
       <div class="space-y-5 lg:col-span-2">

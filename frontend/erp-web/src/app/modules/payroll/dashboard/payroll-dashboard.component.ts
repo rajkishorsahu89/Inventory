@@ -17,6 +17,7 @@ import { ReimbursementClaim, ReimbursementClaimService } from '../reimbursements
 import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from '../salary-structures/salary-structure.service';
 import { PayrollRunDetail, PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 import { EmployeeTaxDeclaration, TaxDeclarationService } from '../tax-declarations/tax-declaration.service';
+import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -48,9 +49,11 @@ export class PayrollDashboardComponent implements OnInit {
   private readonly salaryStructureService = inject(SalaryStructureService);
   private readonly bonusService = inject(BonusService);
   private readonly taxDeclarationService = inject(TaxDeclarationService);
+  private readonly employeeService = inject(EmployeeService);
 
   loading = signal(true);
 
+  employees = signal<Employee[]>([]);
   runs = signal<PayrollRunSummary[]>([]);
   latestRunDetail = signal<PayrollRunDetail | null>(null);
   pendingLoans = signal<Loan[]>([]);
@@ -106,6 +109,66 @@ export class PayrollDashboardComponent implements OnInit {
 
   pendingReimbursementAmount = computed(() => this.pendingReimbursements().reduce((s, r) => s + r.amount, 0));
 
+  // Employee coverage
+  readonly totalEmployeeCount = computed(() => this.employees().length);
+  readonly activeEmployeeCount = computed(() => this.employees().filter((e) => e.status === 'Active').length);
+  readonly onPayrollCount = computed(() => this.allStructures().length);
+  readonly notOnPayrollCount = computed(() => Math.max(0, this.activeEmployeeCount() - this.onPayrollCount()));
+
+  readonly employeeCoverageChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: ['On payroll', 'Not enrolled', 'Inactive'],
+    datasets: [{
+      data: [
+        this.onPayrollCount(),
+        this.notOnPayrollCount(),
+        this.totalEmployeeCount() - this.activeEmployeeCount(),
+      ],
+      backgroundColor: ['#4f46e5', '#e5e7eb', '#9498b0'],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }],
+  }));
+
+  readonly employeeCoverageChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
+    },
+  };
+
+  // Employees processed per run (last 6 completed)
+  readonly employeesPerRunChartData = computed<ChartData<'bar'>>(() => {
+    const runs = [...this.runs()]
+      .filter((r) => r.status === 'Completed')
+      .sort((a, b) => a.payPeriodYear - b.payPeriodYear || a.payPeriodMonth - b.payPeriodMonth)
+      .slice(-6);
+    return {
+      labels: runs.map((r) => `${this.monthName(r.payPeriodMonth).slice(0, 3)} ${r.payPeriodYear}`),
+      datasets: [{
+        label: 'Employees',
+        data: runs.map((r) => r.employeeCount),
+        backgroundColor: '#7c3aed',
+        borderRadius: 6,
+        maxBarThickness: 36,
+      }],
+    };
+  });
+
+  readonly employeesPerRunChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: (ctx) => ` ${ctx.parsed.y} employees` } },
+    },
+    scales: {
+      y: { ticks: { stepSize: 1 }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
   readonly hasRunHistory = computed(() => this.runs().filter((r) => r.status === 'Completed').length > 0);
   readonly hasCostBreakdown = computed(() => this.latestRunDetail() !== null);
 
@@ -159,7 +222,7 @@ export class PayrollDashboardComponent implements OnInit {
   };
 
   async ngOnInit(): Promise<void> {
-    const [runs, pendingLoans, allLoans, pendingReimbursements, allReimbursements, pendingRevisions, pendingTaxDeclarations, allStructures, allBonuses] =
+    const [runs, pendingLoans, allLoans, pendingReimbursements, allReimbursements, pendingRevisions, pendingTaxDeclarations, allStructures, allBonuses, employees] =
       await Promise.allSettled([
         this.payrollRunService.getAll(),
         this.loanService.getPending(),
@@ -170,6 +233,7 @@ export class PayrollDashboardComponent implements OnInit {
         this.taxDeclarationService.getPending(),
         this.salaryStructureService.getAll(),
         this.bonusService.getAll(),
+        this.employeeService.getAll(),
       ]);
 
     if (runs.status === 'fulfilled') this.runs.set(runs.value);
@@ -181,6 +245,7 @@ export class PayrollDashboardComponent implements OnInit {
     if (pendingTaxDeclarations.status === 'fulfilled') this.pendingTaxDeclarations.set(pendingTaxDeclarations.value);
     if (allStructures.status === 'fulfilled') this.allStructures.set(allStructures.value);
     if (allBonuses.status === 'fulfilled') this.allBonuses.set(allBonuses.value);
+    if (employees.status === 'fulfilled') this.employees.set(employees.value);
 
     const latestCompleted = [...this.runs()]
       .filter((r) => r.status === 'Completed')
