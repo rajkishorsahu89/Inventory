@@ -1,0 +1,8 @@
+namespace ERP.Modules.Crm.Domain.Conversations;
+
+public interface IConversationRepository
+{
+    Task<Conversation?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<Conversation?> GetByExternalIdAsync(Channel channel, string externalId, CancellationToken cancellationToken);
+    void Add(Conversation conversation);
+}

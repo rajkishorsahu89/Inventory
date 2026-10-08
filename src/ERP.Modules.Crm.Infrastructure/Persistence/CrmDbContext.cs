@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Contacts;
+using ERP.Modules.Crm.Domain.Conversations;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,8 @@ public class CrmDbContext : DbContext
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<Opportunity> Opportunities => Set<Opportunity>();
     public DbSet<CrmActivity> Activities => Set<CrmActivity>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,5 +34,7 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<Contact>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Opportunity>().HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<CrmActivity>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<Conversation>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ConversationMessage>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
     }
 }
