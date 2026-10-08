@@ -2,14 +2,17 @@ using ERP.Modules.Crm.Application;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Conversations;
+using ERP.Modules.Crm.Application.InboxSettings;
 using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
+using ERP.Modules.Crm.Domain.InboxSettings;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
+using ERP.Modules.Crm.Infrastructure.Messaging;
 using ERP.Modules.Crm.Infrastructure.Persistence;
 using ERP.Modules.Crm.Infrastructure.Persistence.Repositories;
 using FluentValidation;
@@ -32,12 +35,19 @@ public static class DependencyInjection
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IInboxChannelSettingRepository, InboxChannelSettingRepository>();
 
         services.AddScoped<ILeadReadService, LeadReadService>();
         services.AddScoped<IContactReadService, ContactReadService>();
         services.AddScoped<IOpportunityReadService, OpportunityReadService>();
         services.AddScoped<IActivityReadService, ActivityReadService>();
         services.AddScoped<IConversationReadService, ConversationReadService>();
+        services.AddScoped<IInboxSettingReadService, InboxSettingReadService>();
+
+        services.AddHttpClient<WhatsAppDeliveryService>();
+        services.AddHttpClient<InstagramDeliveryService>();
+        services.AddScoped<EmailDeliveryService>();
+        services.AddScoped<IMessageDeliveryService, MessageDeliveryRouter>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

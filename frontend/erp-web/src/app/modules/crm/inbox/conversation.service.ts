@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../../environments/environment';
+import { API_BASE_URL } from '../../../core/api/api.config';
 
 export interface ConversationDto {
   id: string;
@@ -33,7 +33,7 @@ export interface ConversationDetailDto extends ConversationDto {
 @Injectable({ providedIn: 'root' })
 export class ConversationService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/api/crm/conversations`;
+  private readonly base = `${API_BASE_URL}/api/crm/conversations`;
 
   getAll(): Promise<ConversationDto[]> {
     return firstValueFrom(this.http.get<ConversationDto[]>(this.base));

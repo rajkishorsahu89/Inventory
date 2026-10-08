@@ -590,6 +590,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/inbox/crm-inbox.component').then((m) => m.CrmInboxComponent),
       },
       {
+        path: 'crm/inbox/settings',
+        loadComponent: () => import('./modules/crm/inbox/inbox-settings.component').then((m) => m.InboxSettingsComponent),
+      },
+      {
         path: 'projects/dashboard',
         loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
       },

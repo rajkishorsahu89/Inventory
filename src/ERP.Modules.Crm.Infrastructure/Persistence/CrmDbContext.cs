@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
+using ERP.Modules.Crm.Domain.InboxSettings;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ public class CrmDbContext : DbContext
     public DbSet<CrmActivity> Activities => Set<CrmActivity>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
+    public DbSet<InboxChannelSetting> InboxChannelSettings => Set<InboxChannelSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,5 +38,6 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<CrmActivity>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Conversation>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ConversationMessage>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<InboxChannelSetting>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
     }
 }
