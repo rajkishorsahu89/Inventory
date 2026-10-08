@@ -14,6 +14,7 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
         builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.ExternalId).HasMaxLength(500).IsRequired();
         builder.Property(c => c.ContactName).HasMaxLength(200).IsRequired();
+        builder.Property(c => c.AssignedAgentName).HasMaxLength(200);
 
         builder.HasIndex(c => c.TenantId);
         builder.HasIndex(c => new { c.TenantId, c.Channel, c.ExternalId }).IsUnique();

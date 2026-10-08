@@ -1,4 +1,5 @@
 using ERP.Modules.Crm.Application.Conversations;
+using ERP.Modules.Crm.Application.Conversations.AssignConversation;
 using ERP.Modules.Crm.Application.Conversations.CloseConversation;
 using ERP.Modules.Crm.Application.Conversations.GetConversation;
 using ERP.Modules.Crm.Application.Conversations.GetConversations;
@@ -55,6 +56,14 @@ public class ConversationsController : ControllerBase
     public async Task<IActionResult> Close(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new CloseConversationCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/assign")]
+    [RequirePermission("Lead.Edit")]
+    public async Task<IActionResult> Assign(Guid id, [FromBody] AssignRequest req, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new AssignConversationCommand(id, req.AgentId, req.AgentName), cancellationToken);
         return NoContent();
     }
 }
@@ -237,6 +246,7 @@ public class InboxWebhooksController : ControllerBase
 // ─── Request / response models ─────────────────────────────────────────────
 
 public record SendMessageRequest(string Body);
+public record AssignRequest(Guid? AgentId, string? AgentName);
 
 public record SaveInboxSettingRequest(
     bool IsEnabled,

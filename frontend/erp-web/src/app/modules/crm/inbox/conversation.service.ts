@@ -16,6 +16,8 @@ export interface ConversationDto {
   lastMessageAt: string;
   unreadCount: number;
   lastMessagePreview: string;
+  assignedAgentId?: string;
+  assignedAgentName?: string;
 }
 
 export interface MessageDto {
@@ -52,6 +54,12 @@ export class ConversationService {
   close(conversationId: string): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(`${this.base}/${conversationId}/close`, {}),
+    );
+  }
+
+  assign(conversationId: string, agentId: string | null, agentName: string | null): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(`${this.base}/${conversationId}/assign`, { agentId, agentName }),
     );
   }
 }

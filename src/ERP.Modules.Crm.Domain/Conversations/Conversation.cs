@@ -23,6 +23,9 @@ public class Conversation : Entity
     public DateTime LastMessageAt { get; private set; }
     public int UnreadCount { get; private set; }
 
+    public Guid? AssignedAgentId { get; private set; }
+    public string? AssignedAgentName { get; private set; }
+
     private readonly List<ConversationMessage> _messages = new();
     public IReadOnlyList<ConversationMessage> Messages => _messages;
 
@@ -88,6 +91,18 @@ public class Conversation : Entity
     }
 
     public void Reopen() => Status = ConversationStatus.Open;
+
+    public void Assign(Guid agentId, string agentName)
+    {
+        AssignedAgentId = agentId;
+        AssignedAgentName = agentName;
+    }
+
+    public void Unassign()
+    {
+        AssignedAgentId = null;
+        AssignedAgentName = null;
+    }
 
     public void LinkLead(Guid leadId) => LeadId = leadId;
     public void LinkContact(Guid contactId) => ContactId = contactId;

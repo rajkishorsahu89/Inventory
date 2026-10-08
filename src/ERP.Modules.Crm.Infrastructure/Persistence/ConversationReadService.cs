@@ -23,7 +23,8 @@ public class ConversationReadService : IConversationReadService
                 c.Id, c.Channel.ToString(), c.Status.ToString(),
                 c.ExternalId, c.ContactName, c.LeadId, c.ContactId,
                 c.CreatedAt, c.LastMessageAt, c.UnreadCount,
-                last?.Body ?? string.Empty);
+                last?.Body ?? string.Empty,
+                c.AssignedAgentId, c.AssignedAgentName);
         }).ToList();
     }
 
@@ -43,6 +44,7 @@ public class ConversationReadService : IConversationReadService
         return new ConversationDetailDto(
             c.Id, c.Channel.ToString(), c.Status.ToString(),
             c.ExternalId, c.ContactName, c.LeadId, c.ContactId,
-            c.CreatedAt, c.LastMessageAt, c.UnreadCount, messages);
+            c.CreatedAt, c.LastMessageAt, c.UnreadCount, messages,
+            c.AssignedAgentId, c.AssignedAgentName);
     }
 }

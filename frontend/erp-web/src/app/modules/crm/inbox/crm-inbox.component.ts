@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -8,9 +8,13 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ToastService } from '../../../core/toast/toast.service';
-import { ConversationDto, ConversationDetailDto, MessageDto, ConversationService } from './conversation.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ConversationDto, ConversationDetailDto, ConversationService } from './conversation.service';
+import { InboxRealtimeService } from './inbox-realtime.service';
+import { CannedResponsesService, CannedResponseDto } from './canned-responses.service';
 
 export type ChannelFilter = 'all' | 'WhatsApp' | 'Email' | 'Instagram';
+export type AssignFilter = 'all' | 'mine';
 
 @Component({
   selector: 'app-crm-inbox',
@@ -18,31 +22,55 @@ export type ChannelFilter = 'all' | 'WhatsApp' | 'Email' | 'Instagram';
   imports: [DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
   templateUrl: './crm-inbox.component.html',
 })
-export class CrmInboxComponent implements OnInit {
+export class CrmInboxComponent implements OnInit, OnDestroy {
   private readonly conversationService = inject(ConversationService);
+  private readonly cannedResponsesService = inject(CannedResponsesService);
+  private readonly realtime = inject(InboxRealtimeService);
+  private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
   readonly channelFilter = signal<ChannelFilter>('all');
+  readonly assignFilter = signal<AssignFilter>('all');
   readonly activeId = signal<string | null>(null);
   readonly replyText = signal('');
   readonly loading = signal(true);
   readonly sending = signal(false);
   readonly closing = signal(false);
+  readonly showCanned = signal(false);
+  readonly cannedSearch = signal('');
 
   readonly conversations = signal<ConversationDto[]>([]);
   readonly activeDetail = signal<ConversationDetailDto | null>(null);
   readonly loadingDetail = signal(false);
+  readonly cannedResponses = signal<CannedResponseDto[]>([]);
+
+  readonly currentUserId = computed(() => this.auth.userId() ?? '');
+  readonly currentUserName = computed(() => {
+    const c = this.auth.claims();
+    return c ? ((c['given_name'] as string ?? '') + ' ' + (c['family_name'] as string ?? '')).trim() || 'Me' : 'Me';
+  });
 
   readonly filtered = computed(() => {
+    let list = this.conversations();
     const ch = this.channelFilter();
-    return ch === 'all'
-      ? this.conversations()
-      : this.conversations().filter((c) => c.channel === ch);
+    const af = this.assignFilter();
+    if (ch !== 'all') list = list.filter(c => c.channel === ch);
+    if (af === 'mine') list = list.filter(c => c.assignedAgentId === this.currentUserId());
+    return list;
   });
 
   readonly totalUnread = computed(() =>
     this.conversations().reduce((s, c) => s + c.unreadCount, 0),
   );
+
+  readonly filteredCanned = computed(() => {
+    const q = this.cannedSearch().toLowerCase();
+    const ch = this.activeDetail()?.channel;
+    return this.cannedResponses().filter(r =>
+      (r.channel == null || r.channel === ch) &&
+      (r.title.toLowerCase().includes(q) || r.body.toLowerCase().includes(q))
+    );
+  });
 
   readonly channelTabs: { value: ChannelFilter; label: string }[] = [
     { value: 'all', label: 'All' },
@@ -51,8 +79,44 @@ export class CrmInboxComponent implements OnInit {
     { value: 'Instagram', label: 'Instagram' },
   ];
 
+  private readonly newMessageHandler = (detail: ConversationDetailDto) => {
+    // Update or prepend the conversation in the list
+    this.conversations.update(list => {
+      const idx = list.findIndex(c => c.id === detail.id);
+      const summary: ConversationDto = {
+        id: detail.id, channel: detail.channel, status: detail.status,
+        externalId: detail.externalId, contactName: detail.contactName,
+        leadId: detail.leadId, contactId: detail.contactId,
+        createdAt: detail.createdAt, lastMessageAt: detail.lastMessageAt,
+        unreadCount: this.activeId() === detail.id ? 0 : (idx >= 0 ? list[idx].unreadCount + 1 : 1),
+        lastMessagePreview: detail.messages.at(-1)?.body ?? '',
+        assignedAgentId: detail.assignedAgentId,
+        assignedAgentName: detail.assignedAgentName,
+      };
+      if (idx >= 0) {
+        const updated = [...list];
+        updated.splice(idx, 1);
+        return [summary, ...updated];
+      }
+      return [summary, ...list];
+    });
+
+    // If this conversation is open, append the message live
+    if (this.activeId() === detail.id) {
+      this.activeDetail.set(detail);
+    }
+  };
+
   async ngOnInit(): Promise<void> {
-    await this.loadConversations();
+    const token = this.auth.token();
+    if (token) this.realtime.connect(token);
+    this.realtime.onNewMessage(this.newMessageHandler);
+
+    await Promise.all([this.loadConversations(), this.loadCannedResponses()]);
+  }
+
+  ngOnDestroy(): void {
+    this.realtime.offNewMessage(this.newMessageHandler);
   }
 
   async loadConversations(): Promise<void> {
@@ -70,28 +134,27 @@ export class CrmInboxComponent implements OnInit {
     }
   }
 
+  async loadCannedResponses(): Promise<void> {
+    try {
+      this.cannedResponses.set(await this.cannedResponsesService.getAll());
+    } catch { /* non-critical */ }
+  }
+
   async selectConversation(id: string): Promise<void> {
     this.activeId.set(id);
+    this.showCanned.set(false);
     this.loadingDetail.set(true);
     try {
       const detail = await this.conversationService.getById(id);
       this.activeDetail.set(detail);
-      this.conversations.update((list) =>
-        list.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)),
+      this.conversations.update(list =>
+        list.map(c => c.id === id ? { ...c, unreadCount: 0 } : c),
       );
     } catch {
       this.toast.error('Could not load conversation.');
     } finally {
       this.loadingDetail.set(false);
     }
-  }
-
-  channelOf(c: ConversationDto | ConversationDetailDto): string {
-    return c.channel;
-  }
-
-  channelLabel(ch: string): string {
-    return ch;
   }
 
   channelBgClass(ch: string): string {
@@ -130,6 +193,36 @@ export class CrmInboxComponent implements OnInit {
     }
   }
 
+  insertCanned(body: string): void {
+    this.replyText.set(body);
+    this.showCanned.set(false);
+    this.cannedSearch.set('');
+  }
+
+  async assignToMe(): Promise<void> {
+    const id = this.activeId();
+    if (!id) return;
+    try {
+      await this.conversationService.assign(id, this.currentUserId(), this.currentUserName());
+      this.activeDetail.update(d => d ? { ...d, assignedAgentId: this.currentUserId(), assignedAgentName: this.currentUserName() } : d);
+      this.conversations.update(list => list.map(c => c.id === id ? { ...c, assignedAgentId: this.currentUserId(), assignedAgentName: this.currentUserName() } : c));
+    } catch {
+      this.toast.error('Could not assign conversation.');
+    }
+  }
+
+  async unassign(): Promise<void> {
+    const id = this.activeId();
+    if (!id) return;
+    try {
+      await this.conversationService.assign(id, null, null);
+      this.activeDetail.update(d => d ? { ...d, assignedAgentId: undefined, assignedAgentName: undefined } : d);
+      this.conversations.update(list => list.map(c => c.id === id ? { ...c, assignedAgentId: undefined, assignedAgentName: undefined } : c));
+    } catch {
+      this.toast.error('Could not unassign conversation.');
+    }
+  }
+
   async sendReply(): Promise<void> {
     const body = this.replyText().trim();
     const id = this.activeId();
@@ -139,11 +232,11 @@ export class CrmInboxComponent implements OnInit {
     try {
       const msg = await this.conversationService.sendMessage(id, body);
       this.replyText.set('');
-      this.activeDetail.update((d) =>
+      this.activeDetail.update(d =>
         d ? { ...d, messages: [...d.messages, msg] } : d,
       );
-      this.conversations.update((list) =>
-        list.map((c) => (c.id === id ? { ...c, lastMessagePreview: body, lastMessageAt: msg.sentAt } : c)),
+      this.conversations.update(list =>
+        list.map(c => c.id === id ? { ...c, lastMessagePreview: body, lastMessageAt: msg.sentAt } : c),
       );
     } catch {
       this.toast.error('Could not send message.');
@@ -158,9 +251,9 @@ export class CrmInboxComponent implements OnInit {
     this.closing.set(true);
     try {
       await this.conversationService.close(id);
-      this.activeDetail.update((d) => d ? { ...d, status: 'Closed' } : d);
-      this.conversations.update((list) =>
-        list.map((c) => (c.id === id ? { ...c, status: 'Closed' } : c)),
+      this.activeDetail.update(d => d ? { ...d, status: 'Closed' } : d);
+      this.conversations.update(list =>
+        list.map(c => c.id === id ? { ...c, status: 'Closed' } : c),
       );
       this.toast.success('Conversation closed.');
     } catch {
@@ -173,6 +266,9 @@ export class CrmInboxComponent implements OnInit {
   onReplyKeydown(e: KeyboardEvent): void {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       this.sendReply();
+    }
+    if (e.key === 'Escape') {
+      this.showCanned.set(false);
     }
   }
 }

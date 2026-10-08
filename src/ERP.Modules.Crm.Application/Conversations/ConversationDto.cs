@@ -11,7 +11,9 @@ public record ConversationDto(
     DateTime CreatedAt,
     DateTime LastMessageAt,
     int UnreadCount,
-    string LastMessagePreview);
+    string LastMessagePreview,
+    Guid? AssignedAgentId,
+    string? AssignedAgentName);
 
 public record MessageDto(
     Guid Id,
@@ -31,4 +33,6 @@ public record ConversationDetailDto(
     DateTime CreatedAt,
     DateTime LastMessageAt,
     int UnreadCount,
-    IReadOnlyList<MessageDto> Messages);
+    IReadOnlyList<MessageDto> Messages,
+    Guid? AssignedAgentId,
+    string? AssignedAgentName);

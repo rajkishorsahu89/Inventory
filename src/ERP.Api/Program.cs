@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using ERP.Api;
 using ERP.Api.Authentication;
+using ERP.Api.Hubs;
+using ERP.Modules.Crm.Application.Conversations;
 using ERP.Api.Middleware;
 using ERP.BuildingBlocks.Behaviors;
 using ERP.Infrastructure;
@@ -34,6 +36,7 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Primary auth mechanism: JWT Bearer (§6.6 of the architecture plan), uniform
 // regardless of issuer. Configured here against a symmetric dev-signing key as the
@@ -77,6 +80,15 @@ builder.Services
         // "view/revoke my sessions" is specifically an end-user self-service concept.
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                // SignalR passes the token as a query-string param since WebSocket
+                // connections cannot set Authorization headers.
+                var token = context.Request.Query["access_token"].FirstOrDefault();
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = token;
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 var sessionId = context.Principal?.FindFirst("sid")?.Value;
@@ -211,6 +223,7 @@ builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
 builder.Services.AddProjectsModule(builder.Configuration);
 
+builder.Services.AddScoped<IConversationNotifier, SignalRConversationNotifier>();
 builder.Services.AddScoped<ERP.Api.NewOrgSeeder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
@@ -243,6 +256,7 @@ app.Use(async (ctx, next) =>
         ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
         ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
         ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+        ctx.Response.Headers["Access-Control-Allow-Credentials"] = "true";
         ctx.Response.Headers["Vary"] = "Origin";
 
         if (HttpMethods.IsOptions(ctx.Request.Method))
@@ -282,6 +296,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<CrmInboxHub>("/hubs/crm-inbox");
 
 app.Run();
 

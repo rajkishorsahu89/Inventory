@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Application;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.CannedResponses.GetCannedResponses;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Conversations;
 using ERP.Modules.Crm.Application.InboxSettings;
@@ -7,6 +8,7 @@ using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
 using ERP.Modules.Crm.Domain.Activities;
+using ERP.Modules.Crm.Domain.CannedResponses;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
 using ERP.Modules.Crm.Domain.InboxSettings;
@@ -36,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IInboxChannelSettingRepository, InboxChannelSettingRepository>();
+        services.AddScoped<ICannedResponseRepository, CannedResponseRepository>();
 
         services.AddScoped<ILeadReadService, LeadReadService>();
         services.AddScoped<IContactReadService, ContactReadService>();
