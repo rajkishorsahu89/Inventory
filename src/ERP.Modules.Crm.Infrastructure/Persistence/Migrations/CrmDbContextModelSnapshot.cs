@@ -23,6 +23,21 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ConversationConversationLabel", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("LabelsId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ConversationId", "LabelsId");
+
+                    b.HasIndex("LabelsId");
+
+                    b.ToTable("ConversationLabelAssignments", "crm");
+                });
+
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Activities.CrmActivity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -153,6 +168,55 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.ToTable("Contacts", "crm");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.AssignmentRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AgentPool")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("AgentPool");
+
+                    b.Property<string>("Channel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DirectAgentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DirectAgentName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoundRobinIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Strategy")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("AssignmentRules", "crm");
+                });
+
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.Conversation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -181,6 +245,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("CsatScore")
+                        .HasColumnType("int");
 
                     b.Property<string>("ExternalId")
                         .IsRequired()
@@ -216,24 +283,69 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.ToTable("Conversations", "crm");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.ConversationLabel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ConversationLabels", "crm");
+                });
+
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.ConversationMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AttachmentType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("AttachmentUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("Body")
-                        .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("DeliveryStatus")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("Direction")
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ExternalMessageId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsNote")
+                        .HasColumnType("bit");
 
                     b.Property<string>("SenderName")
                         .IsRequired()
@@ -247,6 +359,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ExternalMessageId")
+                        .HasFilter("[ExternalMessageId] IS NOT NULL");
 
                     b.HasIndex("ConversationId", "SentAt");
 
@@ -322,6 +437,45 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("InboxChannelSettings", "crm");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.InboxSettings.WhatsAppMessageTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BodyText")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("WhatsAppMessageTemplates", "crm");
                 });
 
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Leads.Lead", b =>
@@ -422,6 +576,21 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("Opportunities", "crm");
+                });
+
+            modelBuilder.Entity("ConversationConversationLabel", b =>
+                {
+                    b.HasOne("ERP.Modules.Crm.Domain.Conversations.Conversation", null)
+                        .WithMany()
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ERP.Modules.Crm.Domain.Conversations.ConversationLabel", null)
+                        .WithMany()
+                        .HasForeignKey("LabelsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.ConversationMessage", b =>

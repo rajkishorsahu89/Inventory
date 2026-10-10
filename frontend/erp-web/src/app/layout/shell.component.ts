@@ -14,6 +14,7 @@ import { IconComponent } from '../shared/components/icon.component';
 import { GlobalSearchStore } from '../core/search/global-search.store';
 import { GlobalSearchComponent } from './global-search.component';
 import { GlobalSearchPaletteComponent } from './global-search-palette.component';
+import { InboxStateService } from '../modules/crm/inbox/inbox-state.service';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
@@ -69,6 +70,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     const widthCls = this.sidebarCollapsed() ? 'lg:w-20' : 'lg:w-64';
     return `hidden lg:relative lg:flex ${widthCls} transition-[width] duration-200 ease-out ${base}`;
   });
+
+  readonly inboxState = inject(InboxStateService);
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);

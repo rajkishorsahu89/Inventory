@@ -27,6 +27,46 @@ export class InboxRealtimeService {
     this.hub?.off('NewMessage', handler);
   }
 
+  onConversationUpdated(handler: (summary: ConversationDetailDto) => void): void {
+    this.hub?.on('ConversationUpdated', handler);
+  }
+
+  offConversationUpdated(handler: (summary: ConversationDetailDto) => void): void {
+    this.hub?.off('ConversationUpdated', handler);
+  }
+
+  onConversationAssigned(handler: (summary: ConversationDetailDto) => void): void {
+    this.hub?.on('ConversationAssigned', handler);
+  }
+
+  offConversationAssigned(handler: (summary: ConversationDetailDto) => void): void {
+    this.hub?.off('ConversationAssigned', handler);
+  }
+
+  sendTyping(conversationId: string): void {
+    this.hub?.invoke('StartTyping', conversationId).catch(() => {});
+  }
+
+  sendStopTyping(conversationId: string): void {
+    this.hub?.invoke('StopTyping', conversationId).catch(() => {});
+  }
+
+  onAgentTyping(handler: (data: { conversationId: string; agentName: string }) => void): void {
+    this.hub?.on('AgentTyping', handler);
+  }
+
+  offAgentTyping(handler: (data: { conversationId: string; agentName: string }) => void): void {
+    this.hub?.off('AgentTyping', handler);
+  }
+
+  onAgentStoppedTyping(handler: (data: { conversationId: string }) => void): void {
+    this.hub?.on('AgentStoppedTyping', handler);
+  }
+
+  offAgentStoppedTyping(handler: (data: { conversationId: string }) => void): void {
+    this.hub?.off('AgentStoppedTyping', handler);
+  }
+
   disconnect(): void {
     this.hub?.stop();
     this.hub = null;

@@ -10,5 +10,5 @@ public class GetConversationsQueryHandler : IRequestHandler<GetConversationsQuer
         => _readService = readService;
 
     public Task<IReadOnlyList<ConversationDto>> Handle(GetConversationsQuery request, CancellationToken cancellationToken)
-        => _readService.GetAllAsync(cancellationToken);
+        => _readService.GetAllAsync(request.Search, cancellationToken);
 }

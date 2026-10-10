@@ -19,7 +19,7 @@
 
     <!-- Channel tabs -->
     <div class="flex gap-1 border-b border-border">
-      @for (tab of ['WhatsApp', 'Email', 'Instagram']; track tab) {
+      @for (tab of ['WhatsApp', 'Email', 'Instagram', 'AutoAssign']; track tab) {
         <button
           type="button"
           (click)="activeTab.set($any(tab))"
@@ -28,7 +28,7 @@
           [class.border-primary]="activeTab() === tab"
           [class.text-primary]="activeTab() === tab"
           [class.text-fg-muted]="activeTab() !== tab">
-          {{ tab }}
+          {{ tab === 'AutoAssign' ? 'Auto-Assign' : tab }}
         </button>
       }
     </div>
@@ -273,5 +273,232 @@
       </app-card>
     }
 
+    <!-- ─── Auto-Assignment panel ─────────────────────────────────────────── -->
+    @if (activeTab() === 'AutoAssign') {
+      <div class="mt-4 space-y-4">
+
+        <!-- Header row -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-fg">Auto-Assignment Rules</h2>
+            <p class="mt-0.5 text-xs text-fg-muted">New conversations are assigned to the first matching active rule.</p>
+          </div>
+          <app-button size="md" (click)="openNewRule()">
+            <app-icon name="plus" [size]="3.5" />
+            New Rule
+          </app-button>
+        </div>
+
+
+        <!-- Rules list -->
+        @if (loadingRules()) {
+          <app-skeleton [rows]="3" />
+        } @else if (rules().length === 0 && !showRuleForm()) {
+          <div class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-12 text-center">
+            <app-icon name="user-circle" [size]="8" class="text-fg-subtle" />
+            <p class="text-sm text-fg-muted">No auto-assignment rules yet.</p>
+            <app-button size="md" variant="ghost" (click)="openNewRule()">Create your first rule</app-button>
+          </div>
+        } @else {
+          <div class="space-y-2">
+            @for (rule of rules(); track rule.id) {
+              <app-card>
+                <div class="flex items-center gap-4 p-4">
+                  <!-- Priority badge -->
+                  <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-[11px] font-bold text-fg-muted">
+                    {{ rule.priority }}
+                  </div>
+
+                  <!-- Rule description -->
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <!-- Channel pill -->
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                            [class]="rule.channel === 'WhatsApp' ? 'bg-[#25D366]/10 text-[#25D366]'
+                              : rule.channel === 'Instagram' ? 'bg-[#E1306C]/10 text-[#E1306C]'
+                              : rule.channel === 'Email' ? 'bg-primary/10 text-primary'
+                              : 'bg-surface-hover text-fg-muted'">
+                        {{ rule.channel ?? 'All channels' }}
+                      </span>
+                      <!-- Strategy pill -->
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                            [class]="rule.strategy === 'RoundRobin' ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-surface-hover text-fg-muted'">
+                        {{ rule.strategy === 'RoundRobin' ? 'Round-Robin' : 'Direct' }}
+                      </span>
+                      <!-- Agent(s) -->
+                      @if (rule.strategy === 'Direct' && rule.directAgentName) {
+                        <span class="text-sm font-medium text-fg">→ {{ rule.directAgentName }}</span>
+                      } @else if (rule.strategy === 'RoundRobin') {
+                        <span class="text-sm font-medium text-fg">→ {{ rule.agentPool.map(a => a.agentName).join(', ') }}</span>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Active toggle -->
+                  <button type="button" (click)="toggleRuleActive(rule)"
+                    class="relative shrink-0">
+                    <div class="h-5 w-9 rounded-full transition-colors" [class]="rule.isActive ? 'bg-primary' : 'bg-border'">
+                      <div class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"
+                           [class]="rule.isActive ? 'translate-x-4' : 'translate-x-0.5'"></div>
+                    </div>
+                  </button>
+
+                  <!-- Actions -->
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button type="button" (click)="openEditRule(rule)"
+                      class="rounded-lg p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
+                      <app-icon name="pencil" [size]="3.5" />
+                    </button>
+                    <button type="button" (click)="deleteRule(rule.id)"
+                      class="rounded-lg p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-destructive">
+                      <app-icon name="trash" [size]="3.5" />
+                    </button>
+                  </div>
+                </div>
+              </app-card>
+            }
+          </div>
+        }
+      </div>
+    }
+
   }
 </div>
+
+<!-- ─── Rule Modal ─────────────────────────────────────────────────────────── -->
+@if (showRuleForm() && editingRule(); as rule) {
+  <!-- Backdrop -->
+  <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" (click)="cancelRuleForm()"></div>
+
+  <!-- Dialog -->
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-border bg-surface shadow-2xl"
+         (click)="$event.stopPropagation()">
+
+      <!-- Modal header -->
+      <div class="flex items-center justify-between border-b border-border px-6 py-4">
+        <h3 class="text-sm font-semibold text-fg">{{ rule.id ? 'Edit Rule' : 'New Rule' }}</h3>
+        <button type="button" (click)="cancelRuleForm()"
+          class="flex size-7 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <!-- Modal body -->
+      <div class="space-y-5 px-6 py-5">
+
+        <!-- Channel + Strategy -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Channel</label>
+            <select [ngModel]="rule.channel ?? ''" (ngModelChange)="editingRule.update(r => r ? {...r, channel: $event || null} : r)"
+              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              <option value="" disabled selected>Select channel</option>
+              <option value="">All channels</option>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Email">Email</option>
+              <option value="Instagram">Instagram</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Strategy</label>
+            <select [ngModel]="rule.strategy" (ngModelChange)="editingRule.update(r => r ? {...r, strategy: $event, directAgentId: null, directAgentName: null, agentPool: []} : r)"
+              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              <option value="Direct">Direct — assign to one agent</option>
+              <option value="RoundRobin">Round-Robin — rotate among agents</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Direct: pick one agent -->
+        @if (rule.strategy === 'Direct') {
+          <div>
+            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Assign To</label>
+            <div class="flex flex-wrap gap-2">
+              @for (agent of agents(); track agent.id) {
+                <button type="button" (click)="setDirectAgent(agent)"
+                  class="flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-all"
+                  [class]="rule.directAgentId === agent.id
+                    ? 'border-primary/40 bg-primary/8 text-primary'
+                    : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
+                  <div class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">
+                    {{ agent.name.charAt(0) }}
+                  </div>
+                  {{ agent.name }}
+                  @if (rule.directAgentId === agent.id) {
+                    <app-icon name="check" [size]="3" />
+                  }
+                </button>
+              }
+              @if (agents().length === 0) {
+                <p class="text-[11px] text-fg-subtle">Loading agents…</p>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Round-Robin: pick multiple -->
+        @if (rule.strategy === 'RoundRobin') {
+          <div>
+            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Agent Pool <span class="text-fg-subtle normal-case">(select 2+)</span></label>
+            <div class="flex flex-wrap gap-2">
+              @for (agent of agents(); track agent.id) {
+                <button type="button" (click)="togglePoolAgent(agent)"
+                  class="flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-all"
+                  [class]="(rule.agentPool ?? []).some(a => a.agentId === agent.id)
+                    ? 'border-primary/40 bg-primary/8 text-primary'
+                    : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
+                  <div class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">
+                    {{ agent.name.charAt(0) }}
+                  </div>
+                  {{ agent.name }}
+                  @if ((rule.agentPool ?? []).some(a => a.agentId === agent.id)) {
+                    <app-icon name="check" [size]="3" />
+                  }
+                </button>
+              }
+              @if (agents().length === 0) {
+                <p class="text-[11px] text-fg-subtle">Loading agents…</p>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Run order + active -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Run Order</label>
+            <select [ngModel]="rule.priority"
+              (ngModelChange)="editingRule.update(r => r ? {...r, priority: +$event} : r)"
+              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              @for (i of priorityOptions(); track i) {
+                <option [value]="i">{{ i === 0 ? '1st (highest)' : i === 1 ? '2nd' : i === 2 ? '3rd' : (i + 1) + 'th' }}</option>
+              }
+            </select>
+          </div>
+          <div class="flex items-end pb-0.5">
+            <label class="flex cursor-pointer items-center gap-2 text-sm text-fg">
+              <div class="relative">
+                <input type="checkbox" class="sr-only" [ngModel]="rule.isActive"
+                  (ngModelChange)="editingRule.update(r => r ? {...r, isActive: $event} : r)" />
+                <div class="h-5 w-9 rounded-full transition-colors"
+                     [class]="rule.isActive ? 'bg-primary' : 'bg-border'">
+                  <div class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform"
+                       [class]="rule.isActive ? 'translate-x-4' : 'translate-x-0.5'">
+                  </div>
+                </div>
+              </div>
+              Active
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal footer -->
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="ghost" size="md" (click)="cancelRuleForm()">Cancel</app-button>
+        <app-button size="md" [loading]="savingRule()" (click)="saveRule()">Save Rule</app-button>
+      </div>
+    </div>
+  </div>
+}

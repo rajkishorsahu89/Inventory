@@ -1,0 +1,9 @@
+namespace ERP.Modules.Crm.Application.WhatsAppTemplates;
+
+public record WhatsAppTemplateDto(
+    Guid Id,
+    string Name,
+    string Language,
+    string Category,
+    string BodyText,
+    bool IsActive);

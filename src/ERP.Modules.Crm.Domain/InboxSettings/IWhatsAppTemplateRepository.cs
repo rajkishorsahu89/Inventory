@@ -1,0 +1,9 @@
+namespace ERP.Modules.Crm.Domain.InboxSettings;
+
+public interface IWhatsAppTemplateRepository
+{
+    Task<IReadOnlyList<WhatsAppMessageTemplate>> GetAllAsync(CancellationToken ct);
+    Task<WhatsAppMessageTemplate?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task AddAsync(WhatsAppMessageTemplate template, CancellationToken ct);
+    void Remove(WhatsAppMessageTemplate template);
+}

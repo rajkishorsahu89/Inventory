@@ -1,4 +1,5 @@
 using ERP.Modules.Crm.Domain.Conversations;
+using ERP.Modules.Crm.Domain.InboxSettings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,6 +25,22 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
                .WithOne()
                .HasForeignKey(m => m.ConversationId)
                .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(c => c.Labels)
+               .WithMany()
+               .UsingEntity(j => j.ToTable("ConversationLabelAssignments"));
+    }
+}
+
+public class ConversationLabelConfiguration : IEntityTypeConfiguration<ConversationLabel>
+{
+    public void Configure(EntityTypeBuilder<ConversationLabel> builder)
+    {
+        builder.ToTable("ConversationLabels");
+        builder.HasKey(l => l.Id);
+        builder.Property(l => l.Name).HasMaxLength(50).IsRequired();
+        builder.Property(l => l.Color).HasMaxLength(20).IsRequired();
+        builder.HasIndex(l => l.TenantId);
     }
 }
 
@@ -34,9 +51,28 @@ public class ConversationMessageConfiguration : IEntityTypeConfiguration<Convers
         builder.ToTable("ConversationMessages");
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Direction).HasConversion<string>().HasMaxLength(10);
-        builder.Property(m => m.Body).HasMaxLength(4000).IsRequired();
+        builder.Property(m => m.Body).HasMaxLength(4000).IsRequired(false);
         builder.Property(m => m.SenderName).HasMaxLength(200).IsRequired();
+        builder.Property(m => m.AttachmentUrl).HasMaxLength(2000);
+        builder.Property(m => m.AttachmentType).HasMaxLength(20);
+        builder.Property(m => m.DeliveryStatus).HasConversion<string>().HasMaxLength(10);
+        builder.Property(m => m.ExternalMessageId).HasMaxLength(200);
+        builder.HasIndex(m => m.ExternalMessageId).HasFilter("[ExternalMessageId] IS NOT NULL");
 
         builder.HasIndex(m => new { m.ConversationId, m.SentAt });
+    }
+}
+
+public class WhatsAppMessageTemplateConfiguration : IEntityTypeConfiguration<WhatsAppMessageTemplate>
+{
+    public void Configure(EntityTypeBuilder<WhatsAppMessageTemplate> builder)
+    {
+        builder.ToTable("WhatsAppMessageTemplates");
+        builder.HasKey(t => t.Id);
+        builder.Property(t => t.Name).HasMaxLength(200).IsRequired();
+        builder.Property(t => t.Language).HasMaxLength(20).IsRequired();
+        builder.Property(t => t.Category).HasMaxLength(30).IsRequired();
+        builder.Property(t => t.BodyText).HasMaxLength(2000).IsRequired();
+        builder.HasIndex(t => t.TenantId);
     }
 }

@@ -12,12 +12,18 @@ public class ConversationRepository : IConversationRepository
     public Task<Conversation?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
         => _db.Conversations
               .Include(c => c.Messages)
+              .Include(c => c.Labels)
               .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public Task<Conversation?> GetByExternalIdAsync(Channel channel, string externalId, CancellationToken cancellationToken)
         => _db.Conversations
               .Include(c => c.Messages)
+              .Include(c => c.Labels)
               .FirstOrDefaultAsync(c => c.Channel == channel && c.ExternalId == externalId, cancellationToken);
+
+    public Task<ConversationMessage?> GetMessageByExternalIdAsync(string externalMessageId, CancellationToken cancellationToken)
+        => _db.ConversationMessages
+              .FirstOrDefaultAsync(m => m.ExternalMessageId == externalMessageId, cancellationToken);
 
     public void Add(Conversation conversation) => _db.Conversations.Add(conversation);
 }

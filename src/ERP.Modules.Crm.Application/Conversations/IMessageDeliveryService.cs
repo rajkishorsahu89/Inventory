@@ -5,8 +5,17 @@ namespace ERP.Modules.Crm.Application.Conversations;
 public interface IMessageDeliveryService
 {
     /// <summary>
-    /// Delivers an outbound message to the contact on the given channel.
-    /// No-ops (logs warning) when the channel is not configured or disabled.
+    /// Delivers an outbound message. Returns the channel's external message ID (e.g. WhatsApp wamid)
+    /// so delivery status can be tracked later, or null when unavailable.
     /// </summary>
-    Task DeliverAsync(Channel channel, string recipientExternalId, string body, Guid tenantId, CancellationToken ct);
+    Task<string?> DeliverAsync(
+        Channel channel,
+        string recipientExternalId,
+        string body,
+        Guid tenantId,
+        string? attachmentUrl,
+        string? attachmentType,
+        string? templateName,
+        string? templateLanguage,
+        CancellationToken ct);
 }

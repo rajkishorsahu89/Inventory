@@ -15,22 +15,31 @@ public class InstagramDeliveryService
         _log = log;
     }
 
-    public async Task SendAsync(InboxChannelSetting setting, string recipientIgId, string body, CancellationToken ct)
+    public async Task<string?> SendAsync(InboxChannelSetting setting, string recipientIgId, string body, CancellationToken ct,
+        string? attachmentUrl = null)
     {
         if (string.IsNullOrWhiteSpace(setting.AccessToken))
         {
             _log.LogWarning("Instagram not configured — message not delivered to {IgId}", recipientIgId);
-            return;
+            return null;
         }
 
-        // Instagram Messaging API sends via the page's access token
         var url = $"https://graph.facebook.com/v19.0/me/messages?access_token={setting.AccessToken}";
 
-        var payload = new
-        {
-            recipient = new { id = recipientIgId },
-            message = new { text = body }
-        };
+        object payload = !string.IsNullOrWhiteSpace(attachmentUrl)
+            ? new
+            {
+                recipient = new { id = recipientIgId },
+                message = new
+                {
+                    attachment = new { type = "image", payload = new { url = attachmentUrl, is_reusable = true } }
+                }
+            }
+            : new
+            {
+                recipient = new { id = recipientIgId },
+                message = new { text = body }
+            };
 
         var response = await _http.PostAsJsonAsync(url, payload, ct);
         if (!response.IsSuccessStatusCode)
@@ -38,5 +47,6 @@ public class InstagramDeliveryService
             var err = await response.Content.ReadAsStringAsync(ct);
             _log.LogError("Instagram send failed ({Status}): {Error}", response.StatusCode, err);
         }
+        return null;
     }
 }

@@ -26,8 +26,11 @@ public class CrmDbContext : DbContext
     public DbSet<CrmActivity> Activities => Set<CrmActivity>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
+    public DbSet<ConversationLabel> ConversationLabels => Set<ConversationLabel>();
     public DbSet<InboxChannelSetting> InboxChannelSettings => Set<InboxChannelSetting>();
     public DbSet<CannedResponse> CannedResponses => Set<CannedResponse>();
+    public DbSet<WhatsAppMessageTemplate> WhatsAppMessageTemplates => Set<WhatsAppMessageTemplate>();
+    public DbSet<AssignmentRule> AssignmentRules => Set<AssignmentRule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,7 +43,10 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<CrmActivity>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Conversation>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ConversationMessage>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ConversationLabel>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<InboxChannelSetting>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<CannedResponse>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<WhatsAppMessageTemplate>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AssignmentRule>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
     }
 }

@@ -7,4 +7,6 @@ public record RecordInboundMessageCommand(
     Channel Channel,
     string ExternalId,
     string SenderName,
-    string Body) : IRequest<ConversationDetailDto>;
+    string Body,
+    string? AttachmentUrl = null,
+    string? AttachmentType = null) : IRequest<ConversationDetailDto>;

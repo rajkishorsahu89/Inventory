@@ -14,4 +14,7 @@ public class SignalRConversationNotifier : IConversationNotifier
 
     public Task NotifyConversationUpdatedAsync(Guid tenantId, ConversationDto summary, CancellationToken ct)
         => _hub.Clients.Group($"tenant:{tenantId}").SendAsync("ConversationUpdated", summary, ct);
+
+    public Task NotifyConversationAssignedAsync(Guid tenantId, Guid agentId, ConversationDto summary, CancellationToken ct)
+        => _hub.Clients.Group($"agent:{tenantId}:{agentId}").SendAsync("ConversationAssigned", summary, ct);
 }

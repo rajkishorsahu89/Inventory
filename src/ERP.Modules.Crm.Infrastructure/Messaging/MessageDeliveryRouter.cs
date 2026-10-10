@@ -27,27 +27,26 @@ public class MessageDeliveryRouter : IMessageDeliveryService
         _log = log;
     }
 
-    public async Task DeliverAsync(Channel channel, string recipientExternalId, string body, Guid tenantId, CancellationToken ct)
+    public async Task<string?> DeliverAsync(
+        Channel channel, string recipientExternalId, string body, Guid tenantId,
+        string? attachmentUrl, string? attachmentType,
+        string? templateName, string? templateLanguage,
+        CancellationToken ct)
     {
         var setting = await _settingsRepo.GetByChannelAsync(channel, ct);
 
         if (setting is null || !setting.IsEnabled)
         {
             _log.LogWarning("Channel {Channel} is not configured or disabled — skipping delivery.", channel);
-            return;
+            return null;
         }
 
-        switch (channel)
+        return channel switch
         {
-            case Channel.WhatsApp:
-                await _whatsApp.SendAsync(setting, recipientExternalId, body, ct);
-                break;
-            case Channel.Instagram:
-                await _instagram.SendAsync(setting, recipientExternalId, body, ct);
-                break;
-            case Channel.Email:
-                await _email.SendAsync(setting, recipientExternalId, body, ct);
-                break;
-        }
+            Channel.WhatsApp  => await _whatsApp.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl, attachmentType, templateName, templateLanguage),
+            Channel.Instagram => await _instagram.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl),
+            Channel.Email     => await _email.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl, attachmentType),
+            _                 => null,
+        };
     }
 }

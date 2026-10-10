@@ -37,8 +37,11 @@ public static class DependencyInjection
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
         services.AddScoped<IActivityRepository, ActivityRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IConversationLabelRepository, ConversationLabelRepository>();
+        services.AddScoped<IAssignmentRuleRepository, AssignmentRuleRepository>();
         services.AddScoped<IInboxChannelSettingRepository, InboxChannelSettingRepository>();
         services.AddScoped<ICannedResponseRepository, CannedResponseRepository>();
+        services.AddScoped<IWhatsAppTemplateRepository, WhatsAppTemplateRepository>();
 
         services.AddScoped<ILeadReadService, LeadReadService>();
         services.AddScoped<IContactReadService, ContactReadService>();
@@ -46,17 +49,24 @@ public static class DependencyInjection
         services.AddScoped<IActivityReadService, ActivityReadService>();
         services.AddScoped<IConversationReadService, ConversationReadService>();
         services.AddScoped<IInboxSettingReadService, InboxSettingReadService>();
+        services.AddScoped<IInboxAnalyticsReadService, InboxAnalyticsReadService>();
+        services.AddScoped<ERP.Modules.Crm.Application.Conversations.GetAgentWorkload.IInboxWorkloadReadService, InboxWorkloadReadService>();
 
         services.AddHttpClient<WhatsAppDeliveryService>();
         services.AddHttpClient<InstagramDeliveryService>();
+        services.AddHttpClient<WhatsAppMediaService>();
         services.AddScoped<EmailDeliveryService>();
         services.AddScoped<IMessageDeliveryService, MessageDeliveryRouter>();
+        services.AddScoped<IWhatsAppMediaService, WhatsAppMediaService>();
+        services.AddScoped<IConversationProfileReadService, ConversationProfileReadService>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(CreateLeadCommand).Assembly));
         services.AddValidatorsFromAssembly(typeof(CreateLeadCommand).Assembly);
+
+        services.AddHostedService<SnoozeWakeupService>();
 
         return services;
     }

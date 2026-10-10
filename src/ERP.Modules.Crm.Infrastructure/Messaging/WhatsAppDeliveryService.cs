@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 using ERP.Modules.Crm.Domain.InboxSettings;
 using Microsoft.Extensions.Logging;
 
@@ -15,31 +16,79 @@ public class WhatsAppDeliveryService
         _log = log;
     }
 
-    public async Task SendAsync(InboxChannelSetting setting, string recipientPhone, string body, CancellationToken ct)
+    public async Task<string?> SendAsync(InboxChannelSetting setting, string recipientPhone, string body, CancellationToken ct,
+        string? attachmentUrl = null, string? attachmentType = null,
+        string? templateName = null, string? templateLanguage = null)
     {
         if (string.IsNullOrWhiteSpace(setting.PhoneNumberId) || string.IsNullOrWhiteSpace(setting.AccessToken))
         {
             _log.LogWarning("WhatsApp not configured — message not delivered to {Phone}", recipientPhone);
-            return;
+            return null;
         }
 
-        var url = $"https://graph.facebook.com/v19.0/{setting.PhoneNumberId}/messages";
+        var apiUrl = $"https://graph.facebook.com/v19.0/{setting.PhoneNumberId}/messages";
         _http.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", setting.AccessToken);
 
-        var payload = new
-        {
-            messaging_product = "whatsapp",
-            to = recipientPhone,
-            type = "text",
-            text = new { body }
-        };
+        object payload;
 
-        var response = await _http.PostAsJsonAsync(url, payload, ct);
+        if (!string.IsNullOrWhiteSpace(templateName))
+        {
+            payload = new
+            {
+                messaging_product = "whatsapp",
+                to = recipientPhone,
+                type = "template",
+                template = new
+                {
+                    name = templateName,
+                    language = new { code = templateLanguage ?? "en_US" },
+                    components = Array.Empty<object>()
+                }
+            };
+        }
+        else if (!string.IsNullOrWhiteSpace(attachmentUrl))
+        {
+            var mediaType = attachmentType switch
+            {
+                "image" => "image",
+                "video" => "video",
+                "audio" => "audio",
+                _       => "document",
+            };
+            payload = mediaType switch
+            {
+                "image"    => new { messaging_product = "whatsapp", to = recipientPhone, type = "image",    image    = new { link = attachmentUrl, caption = body } },
+                "video"    => new { messaging_product = "whatsapp", to = recipientPhone, type = "video",    video    = new { link = attachmentUrl, caption = body } },
+                "audio"    => new { messaging_product = "whatsapp", to = recipientPhone, type = "audio",    audio    = new { link = attachmentUrl } },
+                _          => new { messaging_product = "whatsapp", to = recipientPhone, type = "document", document = new { link = attachmentUrl, caption = body } },
+            };
+        }
+        else
+        {
+            payload = new { messaging_product = "whatsapp", to = recipientPhone, type = "text", text = new { body } };
+        }
+
+        var response = await _http.PostAsJsonAsync(apiUrl, payload, ct);
         if (!response.IsSuccessStatusCode)
         {
             var err = await response.Content.ReadAsStringAsync(ct);
             _log.LogError("WhatsApp send failed ({Status}): {Error}", response.StatusCode, err);
+            return null;
+        }
+
+        try
+        {
+            var json = await response.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement
+                .GetProperty("messages")[0]
+                .GetProperty("id")
+                .GetString();
+        }
+        catch
+        {
+            return null;
         }
     }
 }

@@ -290,6 +290,7 @@ if (app.Environment.IsDevelopment())
 // published builds on localhost), not just when ASPNETCORE_ENVIRONMENT=Development.
 app.MapDevTokenEndpoint();
 
+app.UseStaticFiles();
 app.UseMiddleware<ExceptionMiddleware>();
 
 app.UseRateLimiter();

@@ -26,8 +26,14 @@ public class Conversation : Entity
     public Guid? AssignedAgentId { get; private set; }
     public string? AssignedAgentName { get; private set; }
 
+    public int? CsatScore { get; private set; }
+    public DateTime? SnoozeUntil { get; private set; }
+
     private readonly List<ConversationMessage> _messages = new();
     public IReadOnlyList<ConversationMessage> Messages => _messages;
+
+    private readonly List<ConversationLabel> _labels = new();
+    public IReadOnlyList<ConversationLabel> Labels => _labels;
 
     private Conversation() { }
 
@@ -56,28 +62,39 @@ public class Conversation : Entity
         };
     }
 
-    public ConversationMessage AddInbound(string body, string senderName)
+    public ConversationMessage AddInbound(string body, string senderName, string? attachmentUrl = null, string? attachmentType = null)
     {
-        if (string.IsNullOrWhiteSpace(body))
-            throw new DomainException("Message body is required.");
+        if (string.IsNullOrWhiteSpace(body) && string.IsNullOrWhiteSpace(attachmentUrl))
+            throw new DomainException("Message must have a body or an attachment.");
 
-        var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Inbound, body, senderName);
+        var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Inbound, body, senderName, attachmentUrl, attachmentType);
         _messages.Add(msg);
         LastMessageAt = msg.SentAt;
         UnreadCount++;
         if (Status == ConversationStatus.Closed)
             Status = ConversationStatus.Open;
+        SnoozeUntil = null; // inbound reply wakes any snooze
         return msg;
     }
 
-    public ConversationMessage AddOutbound(string body, string agentName)
+    public ConversationMessage AddOutbound(string body, string agentName, string? attachmentUrl = null, string? attachmentType = null)
     {
-        if (string.IsNullOrWhiteSpace(body))
-            throw new DomainException("Message body is required.");
+        if (string.IsNullOrWhiteSpace(body) && string.IsNullOrWhiteSpace(attachmentUrl))
+            throw new DomainException("Message must have a body or an attachment.");
 
-        var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Outbound, body, agentName);
+        var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Outbound, body, agentName, attachmentUrl, attachmentType);
         _messages.Add(msg);
         LastMessageAt = msg.SentAt;
+        return msg;
+    }
+
+    public ConversationMessage AddNote(string body, string agentName)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            throw new DomainException("Note body is required.");
+
+        var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Outbound, body, agentName, isNote: true);
+        _messages.Add(msg);
         return msg;
     }
 
@@ -106,4 +123,31 @@ public class Conversation : Entity
 
     public void LinkLead(Guid leadId) => LeadId = leadId;
     public void LinkContact(Guid contactId) => ContactId = contactId;
+
+    public void AddLabel(ConversationLabel label)
+    {
+        if (!_labels.Any(l => l.Id == label.Id))
+            _labels.Add(label);
+    }
+
+    public void RemoveLabel(Guid labelId)
+    {
+        var label = _labels.FirstOrDefault(l => l.Id == labelId);
+        if (label is not null) _labels.Remove(label);
+    }
+
+    public void RecordCsat(int score)
+    {
+        if (score < 1 || score > 5) throw new DomainException("CSAT score must be between 1 and 5.");
+        CsatScore = score;
+    }
+
+    public void Snooze(DateTime until)
+    {
+        if (Status == ConversationStatus.Closed)
+            throw new DomainException("Cannot snooze a closed conversation.");
+        SnoozeUntil = until.Kind == DateTimeKind.Utc ? until : until.ToUniversalTime();
+    }
+
+    public void Unsnooze() => SnoozeUntil = null;
 }
