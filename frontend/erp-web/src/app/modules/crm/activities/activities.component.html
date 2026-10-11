@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+<div>
   <app-page-header title="Activities" subtitle="All interactions across leads, contacts and opportunities.">
     <app-button (click)="openLogModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -7,10 +7,15 @@
   </app-page-header>
 
   @if (loading()) {
-    <div class="grid gap-4 sm:grid-cols-3">
-      <app-card><app-skeleton [rows]="2" /></app-card>
-      <app-card><app-skeleton [rows]="2" /></app-card>
-      <app-card><app-skeleton [rows]="2" /></app-card>
+    <div class="grid gap-5 lg:grid-cols-[1fr_300px]">
+      <div class="space-y-4">
+        <app-card><app-skeleton [rows]="2" /></app-card>
+        <app-card><app-skeleton [rows]="6" /></app-card>
+      </div>
+      <div class="space-y-4">
+        <app-card><app-skeleton [rows]="3" /></app-card>
+        <app-card><app-skeleton [rows]="4" /></app-card>
+      </div>
     </div>
   } @else {
     <!-- Insight bar -->
@@ -22,141 +27,191 @@
       />
     }
 
-    <!-- Stat cards -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-3">
-      <app-stat-card
-        label="Total activities"
-        [value]="activities().length"
-        hint="{{ callCount() }} call{{ callCount() === 1 ? '' : 's' }}, {{ emailCount() }} email{{ emailCount() === 1 ? '' : 's' }}, {{ meetingCount() }} meeting{{ meetingCount() === 1 ? '' : 's' }}"
-        icon="clipboard-list"
-        tone="primary"
-      />
-      <app-stat-card
-        label="This week"
-        [value]="thisWeekCount()"
-        hint="since start of this week"
-        icon="calendar"
-        tone="success"
-      />
-      <app-stat-card
-        label="Today"
-        [value]="todayCount()"
-        hint="logged today"
-        icon="clock"
-        tone="warning"
-      />
-    </div>
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px] lg:items-start">
 
-    <!-- Charts + breakdown -->
-    @if (hasChartData()) {
-      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+      <!-- LEFT — timeline -->
+      <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
 
-        <!-- Daily trend bar chart -->
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Activity trend — last 7 days</h2>
-          <p class="mb-4 text-xs text-fg-muted">Interactions logged per day across all entities.</p>
-          <div class="h-44">
-            <canvas baseChart [data]="dailyTrendChartData()" [options]="barOptions" type="bar"></canvas>
-          </div>
+        <!-- Type tabs -->
+        <div class="flex overflow-x-auto border-b border-border">
+          @for (type of TYPES; track type) {
+            <button
+              type="button"
+              (click)="typeFilter.set(type)"
+              class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
+              [class.border-b-2]="typeFilter() === type"
+              [class.border-primary]="typeFilter() === type"
+              [class.text-primary]="typeFilter() === type"
+              [class.text-fg-muted]="typeFilter() !== type"
+              [class.hover:text-fg]="typeFilter() !== type"
+            >
+              {{ type }}
+              @if (countForType(type) > 0) {
+                <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
+                  {{ countForType(type) }}
+                </span>
+              }
+            </button>
+          }
         </div>
 
-        <!-- Type breakdown -->
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">By type</h2>
-          <p class="mb-4 text-xs text-fg-muted">Distribution across activity types.</p>
-
-          <!-- Donut chart -->
-          <div class="h-32">
-            <canvas baseChart [data]="typeDonutChartData()" [options]="donutOptions" type="doughnut"></canvas>
-          </div>
-
-          <!-- Progress bars -->
-          <div class="mt-4 space-y-3">
-            @for (row of typeBreakdown(); track row.type) {
-              @if (row.count > 0) {
-                <div>
-                  <div class="mb-1 flex items-center justify-between">
-                    <span class="text-xs font-medium text-fg">{{ row.type }}</span>
-                    <span class="text-xs font-semibold text-fg-muted">{{ row.count }} <span class="text-fg-subtle">({{ row.pct }}%)</span></span>
-                  </div>
-                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-                    <div
-                      [class]="'h-full rounded-full transition-all duration-500 ' + typeBarClasses[row.type]"
-                      [style.width.%]="row.pct"
-                    ></div>
+        <!-- Timeline -->
+        @if (filteredActivities().length === 0) {
+          <app-empty-state
+            icon="clipboard-list"
+            title="No activities yet"
+            description="Log calls, emails and meetings against any lead, contact or opportunity."
+          />
+        } @else {
+          <div class="px-6 py-6">
+            <div class="relative space-y-6">
+              <div class="absolute bottom-3 left-[1.0625rem] top-9 w-px bg-border"></div>
+              @for (activity of filteredActivities(); track activity.id) {
+                <div class="relative flex gap-4">
+                  <span [class]="'relative z-10 flex size-[2.125rem] shrink-0 items-center justify-center rounded-xl ' + activityIconClasses(activity.type)">
+                    <app-icon [name]="activityIcon(activity.type)" [size]="4" />
+                  </span>
+                  <div class="min-w-0 flex-1 pt-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-semibold text-fg">{{ activity.type }}</span>
+                      <a
+                        [routerLink]="entityRoute(activity)"
+                        class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
+                        <app-icon [name]="entityIcon(activity)" [size]="3" />
+                        {{ activity.entityName }}
+                      </a>
+                      <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
+                    </div>
+                    @if (activity.subject) {
+                      <p class="mt-1 text-sm font-medium text-fg">{{ activity.subject }}</p>
+                    }
+                    <p class="mt-0.5 whitespace-pre-line text-sm text-fg-muted">{{ activity.notes }}</p>
                   </div>
                 </div>
               }
-            }
+            </div>
           </div>
-        </div>
-
-      </div>
-    }
-
-    <!-- Tab bar + timeline card -->
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
-
-      <!-- Type tabs -->
-      <div class="flex overflow-x-auto border-b border-border">
-        @for (type of TYPES; track type) {
-          <button
-            type="button"
-            (click)="typeFilter.set(type)"
-            class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
-            [class.border-b-2]="typeFilter() === type"
-            [class.border-primary]="typeFilter() === type"
-            [class.text-primary]="typeFilter() === type"
-            [class.text-fg-muted]="typeFilter() !== type"
-            [class.hover:text-fg]="typeFilter() !== type"
-          >
-            {{ type }}
-            @if (countForType(type) > 0) {
-              <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
-                {{ countForType(type) }}
-              </span>
-            }
-          </button>
         }
       </div>
 
-      <!-- Timeline -->
-      @if (filteredActivities().length === 0) {
-        <app-empty-state
-          icon="clipboard-list"
-          title="No activities yet"
-          description="Log calls, emails and meetings against any lead, contact or opportunity."
-        />
-      } @else {
-        <div class="px-6 py-6">
-          <div class="relative space-y-6">
-            <div class="absolute bottom-3 left-[1.0625rem] top-9 w-px bg-border"></div>
-            @for (activity of filteredActivities(); track activity.id) {
-              <div class="relative flex gap-4">
-                <span [class]="'relative z-10 flex size-[2.125rem] shrink-0 items-center justify-center rounded-xl ' + activityIconClasses(activity.type)">
-                  <app-icon [name]="activityIcon(activity.type)" [size]="4" />
+      <!-- RIGHT SIDEBAR -->
+      <div class="space-y-4">
+
+        <!-- Stat tiles -->
+        <div class="rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+          <div class="border-b border-border px-5 py-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-fg-muted">Overview</p>
+          </div>
+          <div class="divide-y divide-border">
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <app-icon name="clipboard-list" [size]="3.5" />
                 </span>
-                <div class="min-w-0 flex-1 pt-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-semibold text-fg">{{ activity.type }}</span>
-                    <a
-                      [routerLink]="entityRoute(activity)"
-                      class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
-                      <app-icon [name]="entityIcon(activity)" [size]="3" />
-                      {{ activity.entityName }}
-                    </a>
-                    <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
-                  </div>
-                  @if (activity.subject) {
-                    <p class="mt-1 text-sm font-medium text-fg">{{ activity.subject }}</p>
-                  }
-                  <p class="mt-0.5 whitespace-pre-line text-sm text-fg-muted">{{ activity.notes }}</p>
-                </div>
+                <span class="text-sm font-medium text-fg-muted">Total</span>
               </div>
-            }
+              <span class="text-sm font-bold text-fg">{{ activities().length }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                  <app-icon name="calendar" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">This week</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ thisWeekCount() }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                  <app-icon name="clock" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">Today</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ todayCount() }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <app-icon name="device-mobile" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">Calls</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ callCount() }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <app-icon name="inbox" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">Emails</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ emailCount() }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                  <app-icon name="calendar" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">Meetings</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ meetingCount() }}</span>
+            </div>
+            <div class="flex items-center justify-between px-5 py-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <app-icon name="clipboard-list" [size]="3.5" />
+                </span>
+                <span class="text-sm font-medium text-fg-muted">Notes</span>
+              </div>
+              <span class="text-sm font-bold text-fg">{{ noteCount() }}</span>
+            </div>
           </div>
         </div>
-      }
+
+        @if (hasChartData()) {
+          <!-- Daily trend -->
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-xs)]">
+            <h2 class="mb-1 text-sm font-semibold text-fg">Last 7 days</h2>
+            <p class="mb-3 text-xs text-fg-muted">Activity volume per day.</p>
+            <div class="h-36">
+              <canvas baseChart [data]="dailyTrendChartData()" [options]="barOptions" type="bar"></canvas>
+            </div>
+          </div>
+
+          <!-- Type breakdown -->
+          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-xs)]">
+            <h2 class="mb-1 text-sm font-semibold text-fg">By type</h2>
+            <p class="mb-3 text-xs text-fg-muted">Distribution across activity types.</p>
+
+            <div class="h-32">
+              <canvas baseChart [data]="typeDonutChartData()" [options]="donutOptions" type="doughnut"></canvas>
+            </div>
+
+            <div class="mt-4 space-y-3">
+              @for (row of typeBreakdown(); track row.type) {
+                @if (row.count > 0) {
+                  <div>
+                    <div class="mb-1 flex items-center justify-between">
+                      <span class="text-xs font-medium text-fg">{{ row.type }}</span>
+                      <span class="text-xs font-semibold text-fg-muted">
+                        {{ row.count }}&nbsp;<span class="text-fg-subtle">({{ row.pct }}%)</span>
+                      </span>
+                    </div>
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                      <div
+                        [class]="'h-full rounded-full transition-all duration-500 ' + typeBarClasses[row.type]"
+                        [style.width.%]="row.pct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+
+      </div>
     </div>
   }
 </div>
