@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
+import { Contact, ContactService, LogContactActivityRequest } from '../contacts/contact.service';
 import { Lead, LeadService, LogLeadActivityRequest } from '../leads/lead.service';
 import { LogActivityRequest, Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 
 export interface CrmActivity {
   id: string;
-  entityType: 'lead' | 'opportunity';
+  entityType: 'lead' | 'opportunity' | 'contact';
   entityId: string;
   entityName: string;
   type: string;
@@ -18,9 +19,10 @@ export interface CrmActivity {
 export class CrmActivityService {
   private readonly leadService = inject(LeadService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly contactService = inject(ContactService);
 
-  async getAll(leads: Lead[], opportunities: Opportunity[]): Promise<CrmActivity[]> {
-    const [leadResults, oppResults] = await Promise.all([
+  async getAll(leads: Lead[], opportunities: Opportunity[], contacts: Contact[] = []): Promise<CrmActivity[]> {
+    const [leadResults, oppResults, contactResults] = await Promise.all([
       Promise.allSettled(
         leads.map(async (l) => {
           const acts = await this.leadService.getActivities(l.id);
@@ -53,10 +55,26 @@ export class CrmActivityService {
           }));
         }),
       ),
+      Promise.allSettled(
+        contacts.map(async (c) => {
+          const acts = await this.contactService.getActivities(c.id);
+          return acts.filter((a) => a.type !== 'Note').map((a): CrmActivity => ({
+            id: `contact-${a.id}`,
+            entityType: 'contact',
+            entityId: c.id,
+            entityName: `${c.firstName} ${c.lastName}`,
+            type: a.type,
+            notes: a.notes,
+            subject: a.subject,
+            occurredAt: a.occurredAt,
+            createdAt: a.createdAt,
+          }));
+        }),
+      ),
     ]);
 
     const all: CrmActivity[] = [];
-    for (const r of [...leadResults, ...oppResults]) {
+    for (const r of [...leadResults, ...oppResults, ...contactResults]) {
       if (r.status === 'fulfilled') all.push(...r.value);
     }
     return all.sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
@@ -68,5 +86,9 @@ export class CrmActivityService {
 
   logForOpportunity(opportunityId: string, req: LogActivityRequest): Promise<string> {
     return this.opportunityService.logActivity(opportunityId, req);
+  }
+
+  logForContact(contactId: string, req: LogContactActivityRequest): Promise<string> {
+    return this.contactService.logActivity(contactId, req);
   }
 }

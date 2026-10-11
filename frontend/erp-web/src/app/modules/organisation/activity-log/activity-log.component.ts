@@ -93,6 +93,34 @@ export class ActivityLogComponent implements OnInit {
 
   filters = { from: '', to: '', action: '', actorUserId: '' };
 
+  readonly stats = computed(() => {
+    const e = this.entries();
+    return {
+      total: e.length,
+      payroll: e.filter(x => x.action.startsWith('payroll')).length,
+      people: e.filter(x => x.action.startsWith('user') || x.action.startsWith('employee')).length,
+      crm: e.filter(x => x.action.startsWith('lead') || x.action.startsWith('opportunity') || x.action.startsWith('contact')).length,
+    };
+  });
+
+  readonly groupedEntries = computed(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    const map = new Map<string, ActivityLogEntry[]>();
+    for (const e of this.entries()) {
+      const d = new Date(e.occurredAt); d.setHours(0, 0, 0, 0);
+      const key = d.toISOString();
+      const arr = map.get(key) ?? []; arr.push(e); map.set(key, arr);
+    }
+    return [...map.entries()].map(([key, items]) => {
+      const d = new Date(key);
+      const label = d.getTime() === today.getTime() ? 'Today'
+        : d.getTime() === yesterday.getTime() ? 'Yesterday'
+        : d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+      return { date: key, label, entries: items };
+    });
+  });
+
   async ngOnInit(): Promise<void> {
     const [actions, users] = await Promise.all([
       this.activityLogService.getDistinctActions().catch(() => [] as string[]),
@@ -160,5 +188,19 @@ export class ActivityLogComponent implements OnInit {
 
   actionTint(entry: ActivityLogEntry): string {
     return ACTION_TINTS[entry.action] ?? 'bg-surface-hover text-fg-subtle';
+  }
+
+  relativeTime(dateStr: string): string {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60_000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return new Date(dateStr).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  actorInitials(name: string): string {
+    return name.split(' ').map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
   }
 }

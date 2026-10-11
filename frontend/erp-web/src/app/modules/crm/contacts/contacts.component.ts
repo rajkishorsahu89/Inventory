@@ -14,6 +14,8 @@ import { SortableThComponent, SortState } from '../../../shared/components/sorta
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { AddContactModalComponent } from './add-contact-modal.component';
+import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactService } from './contact.service';
 
 type StatusFilter = 'All' | 'Active' | 'Inactive';
@@ -23,7 +25,9 @@ const PAGE_SIZE = 20;
   selector: 'app-contacts',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, RouterLink,
+    AddContactModalComponent, EditContactModalComponent,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './contacts.component.html',
@@ -35,6 +39,8 @@ export class ContactsComponent implements OnInit {
   contacts = signal<Contact[]>([]);
   loading = signal(true);
   togglingId = signal<string | null>(null);
+  addingContact = signal(false);
+  editingContact = signal<Contact | null>(null);
   viewMode = signal<'grid' | 'list'>('grid');
 
   search = signal('');
@@ -115,6 +121,10 @@ export class ContactsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    await this.refresh();
+  }
+
+  async refresh(): Promise<void> {
     this.loading.set(true);
     try {
       this.contacts.set(await this.contactService.getAll());

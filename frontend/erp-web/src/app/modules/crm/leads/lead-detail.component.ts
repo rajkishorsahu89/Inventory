@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -7,12 +7,14 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
+import { EditLeadModalComponent } from './edit-lead-modal.component';
 import { Lead, LeadActivity, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -29,6 +31,15 @@ const ACTIVITY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'Meeting', label: 'Meeting' },
 ];
 
+const PIPELINE_STAGES = [
+  { status: 'New', label: 'New' },
+  { status: 'Contacted', label: 'Contacted' },
+  { status: 'Qualified', label: 'Qualified' },
+  { status: 'Converted', label: 'Converted' },
+];
+
+const STAGE_ORDER = ['New', 'Contacted', 'Qualified', 'Converted'];
+
 function toLocalDateTimeInputValue(date: Date): string {
   const pad = (n: number) => n.toString().padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -38,8 +49,10 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-lead-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, ConvertLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent,
-    EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    DatePipe, FormsModule, RouterLink,
+    ConvertLeadModalComponent, EditLeadModalComponent, ModalComponent,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './lead-detail.component.html',
 })
@@ -50,10 +63,16 @@ export class LeadDetailComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
+  readonly pipelineStages = PIPELINE_STAGES;
   readonly id = this.route.snapshot.paramMap.get('id')!;
 
   loading = signal(true);
   converting = signal(false);
+  editing = signal(false);
+  acting = signal(false);
+  showLogActivity = signal(false);
+  showAddNote = signal(false);
+
   lead = signal<Lead | null>(null);
   activities = signal<LeadActivity[]>([]);
   users = signal<OrgUser[]>([]);
@@ -61,7 +80,25 @@ export class LeadDetailComponent implements OnInit {
 
   readonly ownerOptions = signal<SelectOption[]>([{ value: '', label: 'Unassigned' }]);
 
+  showOwnerPicker = signal(false);
+  ownerSearch = signal('');
+
+  readonly currentOwner = computed(() => {
+    const id = this.lead()?.ownerId;
+    if (!id) return null;
+    return this.ownerOptions().find(o => o.value === id) ?? null;
+  });
+
+  readonly filteredOwners = computed(() => {
+    const q = this.ownerSearch().toLowerCase();
+    return this.ownerOptions()
+      .filter(o => o.value !== '')
+      .filter(o => !q || o.label.toLowerCase().includes(q));
+  });
+
   activeTab = signal<'activities' | 'notes'>('activities');
+  activityTypeTab = signal('All');
+  readonly ACTIVITY_TYPES = ['All', 'Call', 'Email', 'Meeting'];
 
   form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
@@ -71,6 +108,13 @@ export class LeadDetailComponent implements OnInit {
 
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
+  readonly filteredActivityFeedItems = computed(() => {
+    const t = this.activityTypeTab();
+    if (t === 'All') return this.activityFeedItems();
+    return this.activityFeedItems().filter((a) => a.type === t);
+  });
+  readonly activityTypeCount = (type: string) =>
+    type === 'All' ? this.activityFeedItems().length : this.activityFeedItems().filter((a) => a.type === type).length;
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -82,6 +126,23 @@ export class LeadDetailComponent implements OnInit {
 
   canSubmit(): boolean {
     return this.form.notes.trim().length > 0 && (!this.isEmailType() || this.form.subject.trim().length > 0);
+  }
+
+  isPastStage(currentStatus: string, stageStatus: string): boolean {
+    const ci = STAGE_ORDER.indexOf(currentStatus);
+    const si = STAGE_ORDER.indexOf(stageStatus);
+    if (ci === -1) return false;
+    return ci > si;
+  }
+
+  relativeTime(dateStr: string): string {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60_000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
   async refresh(): Promise<void> {
@@ -126,10 +187,39 @@ export class LeadDetailComponent implements OnInit {
     }
   }
 
+  async qualify(): Promise<void> {
+    const lead = this.lead();
+    if (!lead) return;
+    this.acting.set(true);
+    try {
+      await this.leadService.qualify(lead.id);
+      this.toast.success(`${lead.firstName} ${lead.lastName} qualified.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not qualify this lead.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async disqualify(): Promise<void> {
+    const lead = this.lead();
+    if (!lead) return;
+    this.acting.set(true);
+    try {
+      await this.leadService.disqualify(lead.id);
+      this.toast.info(`${lead.firstName} ${lead.lastName} disqualified.`);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not disqualify this lead.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
   async reassign(newOwnerId: string): Promise<void> {
     const lead = this.lead();
     if (!lead) return;
-
     this.reassigning.set(true);
     try {
       await this.leadService.reassign(lead.id, newOwnerId || null);
@@ -144,7 +234,6 @@ export class LeadDetailComponent implements OnInit {
 
   async logActivity(): Promise<void> {
     if (!this.canSubmit()) return;
-
     this.logging.set(true);
     try {
       if (this.isEmailType()) {
@@ -159,11 +248,30 @@ export class LeadDetailComponent implements OnInit {
         this.toast.success('Activity logged.');
       }
       this.form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
+      this.showLogActivity.set(false);
       await this.refresh();
     } catch {
       this.toast.error(this.isEmailType() ? 'Could not send this email.' : 'Could not log this activity.');
     } finally {
       this.logging.set(false);
+    }
+  }
+
+  async pickOwner(userId: string): Promise<void> {
+    this.showOwnerPicker.set(false);
+    this.ownerSearch.set('');
+    await this.reassign(userId);
+  }
+
+  ownerInitials(fullName: string): string {
+    return fullName.split(' ').map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.showOwnerPicker() && !(event.target as Element | null)?.closest?.('[data-owner-picker]')) {
+      this.showOwnerPicker.set(false);
+      this.ownerSearch.set('');
     }
   }
 
@@ -179,6 +287,7 @@ export class LeadDetailComponent implements OnInit {
       });
       this.toast.success('Note saved.');
       this.noteText = '';
+      this.showAddNote.set(false);
       await this.refresh();
     } catch {
       this.toast.error('Could not save this note.');

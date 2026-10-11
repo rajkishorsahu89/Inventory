@@ -13,6 +13,7 @@ import { SelectComponent, SelectOption } from '../../../shared/components/select
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { Contact, ContactService } from '../contacts/contact.service';
 import { Lead, LeadService } from '../leads/lead.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { CrmActivity, CrmActivityService } from './crm-activity.service';
@@ -32,6 +33,7 @@ const ACTIVITY_TYPE_OPTIONS: SelectOption[] = [
 const ENTITY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'lead', label: 'Lead' },
   { value: 'opportunity', label: 'Opportunity' },
+  { value: 'contact', label: 'Contact' },
 ];
 
 @Component({
@@ -47,6 +49,7 @@ const ENTITY_TYPE_OPTIONS: SelectOption[] = [
 export class ActivitiesComponent implements OnInit {
   private readonly leadService = inject(LeadService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly contactService = inject(ContactService);
   private readonly crmActivityService = inject(CrmActivityService);
   private readonly toast = inject(ToastService);
 
@@ -56,6 +59,7 @@ export class ActivitiesComponent implements OnInit {
 
   leads = signal<Lead[]>([]);
   opportunities = signal<Opportunity[]>([]);
+  contacts = signal<Contact[]>([]);
   activities = signal<CrmActivity[]>([]);
 
   typeFilter = signal('All');
@@ -87,6 +91,12 @@ export class ActivitiesComponent implements OnInit {
   readonly callCount = computed(() => this.activities().filter((a) => a.type === 'Call').length);
   readonly emailCount = computed(() => this.activities().filter((a) => a.type === 'Email').length);
   readonly meetingCount = computed(() => this.activities().filter((a) => a.type === 'Meeting').length);
+  readonly noteCount = computed(() => this.activities().filter((a) => a.type === 'Note').length);
+
+  countForType(type: string): number {
+    if (type === 'All') return this.activities().length;
+    return this.activities().filter((a) => a.type === type).length;
+  }
 
   readonly leadOptions = computed(() =>
     this.leads().map((l) => ({ value: l.id, label: `${l.firstName} ${l.lastName} — ${l.company}` })),
@@ -94,9 +104,12 @@ export class ActivitiesComponent implements OnInit {
   readonly opportunityOptions = computed(() =>
     this.opportunities().map((o) => ({ value: o.id, label: o.title })),
   );
+  readonly contactOptions = computed(() =>
+    this.contacts().map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName} — ${c.companyName}` })),
+  );
 
   logForm = {
-    entityType: 'lead' as 'lead' | 'opportunity',
+    entityType: 'lead' as 'lead' | 'opportunity' | 'contact',
     entityId: '',
     type: 'Call',
     notes: '',
@@ -111,13 +124,15 @@ export class ActivitiesComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [leads, opps] = await Promise.all([
+      const [leads, opps, contacts] = await Promise.all([
         this.leadService.getAll(),
         this.opportunityService.getAll(),
+        this.contactService.getAll(),
       ]);
       this.leads.set(leads);
       this.opportunities.set(opps);
-      const acts = await this.crmActivityService.getAll(leads, opps);
+      this.contacts.set(contacts);
+      const acts = await this.crmActivityService.getAll(leads, opps, contacts);
       this.activities.set(acts);
     } finally {
       this.loading.set(false);
@@ -142,6 +157,8 @@ export class ActivitiesComponent implements OnInit {
       const req = { type: this.logForm.type, notes: this.logForm.notes, occurredAt: this.logForm.occurredAt };
       if (this.logForm.entityType === 'lead') {
         await this.crmActivityService.logForLead(this.logForm.entityId, req);
+      } else if (this.logForm.entityType === 'contact') {
+        await this.crmActivityService.logForContact(this.logForm.entityId, req);
       } else {
         await this.crmActivityService.logForOpportunity(this.logForm.entityId, req);
       }
@@ -174,8 +191,14 @@ export class ActivitiesComponent implements OnInit {
   }
 
   entityRoute(activity: CrmActivity): string[] {
-    return activity.entityType === 'lead'
-      ? ['/crm/leads', activity.entityId]
-      : ['/crm/opportunities', activity.entityId];
+    if (activity.entityType === 'lead') return ['/crm/leads', activity.entityId];
+    if (activity.entityType === 'contact') return ['/crm/contacts', activity.entityId];
+    return ['/crm/opportunities', activity.entityId];
+  }
+
+  entityIcon(activity: CrmActivity): IconName {
+    if (activity.entityType === 'lead') return 'user-circle';
+    if (activity.entityType === 'contact') return 'users';
+    return 'banknote';
   }
 }

@@ -6,7 +6,7 @@
       [breadcrumbs]="[{ label: 'Contacts', routerLink: '/crm/contacts' }, { label: contact.firstName + ' ' + contact.lastName }]"
       [title]="contact.firstName + ' ' + contact.lastName"
     >
-      <app-button variant="secondary" [routerLink]="['/crm/contacts', contact.id, 'edit']">
+      <app-button variant="secondary" (click)="editing.set(true)">
         <app-icon name="pencil" [size]="3.5" />
         Edit
       </app-button>
@@ -140,14 +140,39 @@
           </div>
         </div>
 
+        <!-- Type sub-tabs -->
+        <div class="flex overflow-x-auto border-b border-border/60">
+          @for (type of ACTIVITY_TYPES; track type) {
+            <button
+              type="button"
+              (click)="activityTypeTab.set(type)"
+              class="flex shrink-0 items-center gap-1.5 px-4 py-2.5 text-xs font-medium transition-colors"
+              [class.border-b-2]="activityTypeTab() === type"
+              [class.border-primary]="activityTypeTab() === type"
+              [class.text-primary]="activityTypeTab() === type"
+              [class.text-fg-muted]="activityTypeTab() !== type"
+              [class.hover:text-fg]="activityTypeTab() !== type"
+            >
+              {{ type }}
+              @if (activityTypeCount(type) > 0) {
+                <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[10px] font-semibold text-fg-muted">{{ activityTypeCount(type) }}</span>
+              }
+            </button>
+          }
+        </div>
+
         <!-- Activities timeline -->
         @if (activityFeedItems().length === 0) {
           <app-empty-state icon="clipboard-list" title="No activities yet" description="Log a call, email, or meeting to get started." />
+        } @else if (filteredActivityFeedItems().length === 0) {
+          <div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
+            <p class="text-sm text-fg-muted">No {{ activityTypeTab() }} activities yet.</p>
+          </div>
         } @else {
           <div class="px-6 py-5">
             <div class="relative space-y-6">
               <div class="absolute bottom-3 left-[1.0625rem] top-9 w-px bg-border"></div>
-              @for (activity of activityFeedItems(); track activity.id) {
+              @for (activity of filteredActivityFeedItems(); track activity.id) {
                 <div class="relative flex gap-4">
                   <span [class]="'relative z-10 flex size-[2.125rem] shrink-0 items-center justify-center rounded-xl ' + activityIconClasses(activity.type)">
                     <app-icon [name]="activityIcon(activity.type)" [size]="4" />
@@ -207,3 +232,11 @@
     </div>
   }
 </div>
+
+@if (editing() && contact()) {
+  <app-edit-contact-modal
+    [contact]="contact()!"
+    (saved)="editing.set(false); refresh()"
+    (closed)="editing.set(false)"
+  />
+}

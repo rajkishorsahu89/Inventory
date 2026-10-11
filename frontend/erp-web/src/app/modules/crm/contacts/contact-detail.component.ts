@@ -11,6 +11,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactActivity, ContactService } from './contact.service';
 
 const ACTIVITY_TYPE_OPTIONS: SelectOption[] = [
@@ -28,7 +29,8 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-contact-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent,
+    DatePipe, FormsModule, RouterLink, EditContactModalComponent,
+    BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './contact-detail.component.html',
@@ -42,10 +44,13 @@ export class ContactDetailComponent implements OnInit {
   readonly id = this.route.snapshot.paramMap.get('id')!;
 
   loading = signal(true);
+  editing = signal(false);
   contact = signal<Contact | null>(null);
   activities = signal<ContactActivity[]>([]);
 
   activeTab = signal<'activities' | 'notes'>('activities');
+  activityTypeTab = signal('All');
+  readonly ACTIVITY_TYPES = ['All', 'Call', 'Email', 'Meeting'];
 
   form = { type: 'Call', subject: '', notes: '', occurredAt: toLocalDateTimeInputValue(new Date()) };
   logging = signal(false);
@@ -55,6 +60,13 @@ export class ContactDetailComponent implements OnInit {
 
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
+  readonly filteredActivityFeedItems = computed(() => {
+    const t = this.activityTypeTab();
+    if (t === 'All') return this.activityFeedItems();
+    return this.activityFeedItems().filter((a) => a.type === t);
+  });
+  readonly activityTypeCount = (type: string) =>
+    type === 'All' ? this.activityFeedItems().length : this.activityFeedItems().filter((a) => a.type === type).length;
 
   async ngOnInit(): Promise<void> {
     await this.refresh();

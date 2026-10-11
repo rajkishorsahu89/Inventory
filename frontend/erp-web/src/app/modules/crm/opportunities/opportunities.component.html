@@ -178,13 +178,14 @@
               </td>
               <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
-                  <a
-                    [routerLink]="['/crm/opportunities', opportunity.id, 'edit']"
+                  <button
+                    type="button"
+                    (click)="editingOpportunity.set(opportunity)"
                     class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                     aria-label="Edit"
                   >
                     <app-icon name="pencil" [size]="4" />
-                  </a>
+                  </button>
                   @if (isOpen(opportunity)) {
                     <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markLost(opportunity)">Lost</app-button>
                     <app-button variant="secondary" [loading]="actingId() === opportunity.id" (click)="markWon(opportunity)">Won</app-button>
@@ -202,6 +203,14 @@
     </app-card>
   }
 </div>
+
+@if (editingOpportunity(); as opportunity) {
+  <app-edit-opportunity-modal
+    [opportunity]="opportunity"
+    (saved)="editingOpportunity.set(null); refresh()"
+    (closed)="editingOpportunity.set(null)"
+  />
+}
 
 @if (showAddModal()) {
   <app-modal title="New Opportunity" subtitle="Add a deal to the pipeline" icon="banknote" (close)="showAddModal.set(false)">

@@ -107,7 +107,12 @@
             <code class="mt-1 block break-all text-[11px] text-fg">{{ webhookBase }}/whatsapp</code>
           </div>
 
-          <div class="flex justify-end">
+          <div class="flex items-center justify-between">
+            <a routerLink="/crm/inbox/whatsapp-templates"
+               class="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
+              <app-icon name="file-text" [size]="3.5" />
+              Manage message templates
+            </a>
             <app-button size="md" [loading]="saving() === 'WhatsApp'" (click)="save('WhatsApp')">Save</app-button>
           </div>
         </div>

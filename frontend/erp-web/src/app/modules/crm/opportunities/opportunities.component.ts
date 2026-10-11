@@ -18,6 +18,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
+import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
 import { Opportunity, OpportunityService } from './opportunity.service';
 
 const PAGE_SIZE = 20;
@@ -43,8 +44,8 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
-    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent,
-    ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
+    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, EditOpportunityModalComponent,
+    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './opportunities.component.html',
 })
@@ -61,6 +62,7 @@ export class OpportunitiesComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   reassigningId = signal<string | null>(null);
+  editingOpportunity = signal<Opportunity | null>(null);
 
   showAddModal = signal(false);
   addSaving = signal(false);

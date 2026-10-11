@@ -6,54 +6,101 @@
     </app-button>
   </app-page-header>
 
+  <!-- Stats row -->
   @if (!loading() && entries().length > 0) {
-    <div class="mb-5 grid gap-4 sm:grid-cols-1">
-      <app-stat-card label="Entries" [value]="entries().length" icon="clock" tone="primary" />
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <app-stat-card label="Total events" [value]="stats().total" icon="clock" tone="primary" />
+      <app-stat-card label="Payroll" [value]="stats().payroll" icon="wallet" tone="success" />
+      <app-stat-card label="People" [value]="stats().people" icon="users" tone="warning" />
+      <app-stat-card label="CRM" [value]="stats().crm" icon="user-circle" tone="accent" />
     </div>
   }
 
-  <app-card class="mb-5">
-    <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
+  <!-- Filter panel -->
+  <div class="mb-5 rounded-xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+    <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
       <app-input label="From" type="date" [(ngModel)]="filters.from" name="from" />
       <app-input label="To" type="date" [(ngModel)]="filters.to" name="to" />
       <app-select label="Action" [options]="actionOptions()" [(ngModel)]="filters.action" name="action" />
       <app-select label="Teammate" [options]="actorOptions()" [(ngModel)]="filters.actorUserId" name="actorUserId" />
-      <div class="flex items-end gap-2">
-        <app-button [loading]="loading()" (click)="refresh()">Apply</app-button>
-        @if (hasActiveFilters()) {
-          <app-button variant="secondary" (click)="clearFilters()">Clear</app-button>
-        }
-      </div>
     </div>
-  </app-card>
+    <div class="flex items-center gap-2 border-t border-border/50 px-4 py-3">
+      <app-button [loading]="loading()" (click)="refresh()">Apply filters</app-button>
+      @if (hasActiveFilters()) {
+        <app-button variant="secondary" (click)="clearFilters()">Clear</app-button>
+      }
+      @if (!loading() && hasActiveFilters()) {
+        <span class="ml-auto text-xs text-fg-muted">
+          {{ entries().length }} result{{ entries().length === 1 ? '' : 's' }}
+        </span>
+      }
+    </div>
+  </div>
 
-  <app-card>
+  <!-- Timeline -->
+  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-xs)]">
     @if (loading()) {
-      <app-skeleton [rows]="6" />
+      <div class="p-5">
+        <app-skeleton [rows]="6" />
+      </div>
     } @else if (entries().length === 0) {
       <app-empty-state
         icon="clock"
         title="No activity found"
-        [description]="hasActiveFilters() ? 'No entries match these filters.' : 'Sensitive actions — payroll approvals, offboarding, team changes — will show up here as they happen.'"
+        [description]="hasActiveFilters()
+          ? 'No entries match these filters.'
+          : 'Sensitive actions — payroll approvals, offboarding, team changes — will show up here as they happen.'"
       />
     } @else {
-      <div class="divide-y divide-border">
-        @for (entry of entries(); track entry.id) {
-          <div class="flex items-start gap-3 px-5 py-3.5">
-            <span [class]="'flex size-8 shrink-0 items-center justify-center rounded-lg ' + actionTint(entry)">
-              <app-icon [name]="actionIcon(entry)" [size]="4" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="text-sm text-fg">
-                <span class="font-medium">{{ entry.actorName }}</span>
-                {{ actionLabel(entry) }}
-              </p>
-              <p class="mt-0.5 text-xs text-fg-muted">{{ entry.details }}</p>
+      @for (group of groupedEntries(); track group.date; let firstGroup = $first) {
+        <!-- Date group header -->
+        <div class="flex items-center gap-3 bg-surface-hover/60 px-5 py-2.5"
+             [class.border-t]="!firstGroup" [class.border-border]="!firstGroup">
+          <span class="text-[11px] font-bold uppercase tracking-widest text-fg-subtle">{{ group.label }}</span>
+          <div class="flex-1 border-t border-border/40"></div>
+          <span class="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold text-fg-subtle ring-1 ring-border/50">
+            {{ group.entries.length }}
+          </span>
+        </div>
+
+        <!-- Entries -->
+        @for (entry of group.entries; track entry.id; let last = $last) {
+          <div class="relative flex items-start gap-3.5 px-5 py-4 transition-colors hover:bg-surface-hover/40"
+               [class.border-b]="!last" [class.border-border]="!last">
+
+            <!-- Actor initials badge -->
+            <div class="relative mt-0.5 shrink-0">
+              <div class="flex size-8 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                {{ actorInitials(entry.actorName) }}
+              </div>
+              <!-- Action icon overlay -->
+              <span class="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full ring-2 ring-surface"
+                    [class]="actionTint(entry)">
+                <app-icon [name]="actionIcon(entry)" [size]="2.5" />
+              </span>
             </div>
-            <span class="shrink-0 text-xs text-fg-subtle">{{ entry.occurredAt | date: 'MMM d, h:mm a' }}</span>
+
+            <!-- Content -->
+            <div class="min-w-0 flex-1">
+              <p class="text-sm leading-snug text-fg">
+                <span class="font-semibold">{{ entry.actorName }}</span>
+                <span class="text-fg-muted"> {{ actionLabel(entry) }}</span>
+              </p>
+              @if (entry.details) {
+                <p class="mt-1.5 rounded-md border border-border/50 bg-surface-hover px-2.5 py-1.5 text-[11px] leading-relaxed text-fg-muted">
+                  {{ entry.details }}
+                </p>
+              }
+            </div>
+
+            <!-- Timestamp -->
+            <div class="shrink-0 text-right">
+              <p class="text-xs font-medium text-fg-muted">{{ relativeTime(entry.occurredAt) }}</p>
+              <p class="mt-0.5 text-[10px] text-fg-subtle">{{ entry.occurredAt | date: 'h:mm a' }}</p>
+            </div>
           </div>
         }
-      </div>
+      }
     }
-  </app-card>
+  </div>
 </div>

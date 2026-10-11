@@ -1,0 +1,110 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { BadgeComponent } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ToastService } from '../../../core/toast/toast.service';
+import { ConversationService, WhatsAppTemplateDto } from './conversation.service';
+
+const CATEGORY_OPTIONS = ['MARKETING', 'UTILITY', 'AUTHENTICATION'];
+const LANGUAGE_OPTIONS = ['en', 'en_US', 'hi', 'mr', 'gu', 'ta', 'te', 'kn', 'bn', 'pa'];
+
+@Component({
+  selector: 'app-whatsapp-templates',
+  standalone: true,
+  imports: [
+    FormsModule,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    ModalComponent, PageHeaderComponent, SkeletonComponent,
+  ],
+  templateUrl: './whatsapp-templates.component.html',
+})
+export class WhatsAppTemplatesComponent implements OnInit {
+  private readonly conversationService = inject(ConversationService);
+  private readonly toast = inject(ToastService);
+
+  readonly categoryOptions = CATEGORY_OPTIONS;
+  readonly languageOptions = LANGUAGE_OPTIONS;
+
+  loading = signal(true);
+  templates = signal<WhatsAppTemplateDto[]>([]);
+  showAddModal = signal(false);
+  saving = signal(false);
+  deletingId = signal<string | null>(null);
+  error = signal('');
+
+  form = { name: '', language: 'en', category: 'MARKETING', bodyText: '' };
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  async load(): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.templates.set(await this.conversationService.getWhatsAppTemplates());
+    } catch {
+      this.toast.error('Could not load templates.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  openAddModal(): void {
+    this.form = { name: '', language: 'en', category: 'MARKETING', bodyText: '' };
+    this.error.set('');
+    this.showAddModal.set(true);
+  }
+
+  isValid(): boolean {
+    return !!(this.form.name.trim() && this.form.bodyText.trim());
+  }
+
+  async save(): Promise<void> {
+    if (!this.isValid()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await this.conversationService.createWhatsAppTemplate({
+        name: this.form.name.trim(),
+        language: this.form.language,
+        category: this.form.category,
+        bodyText: this.form.bodyText.trim(),
+      });
+      this.toast.success('Template created.');
+      this.showAddModal.set(false);
+      await this.load();
+    } catch {
+      this.error.set('Could not create template — check the details and try again.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async deleteTemplate(template: WhatsAppTemplateDto): Promise<void> {
+    this.deletingId.set(template.id);
+    try {
+      await this.conversationService.deleteWhatsAppTemplate(template.id);
+      this.templates.update((list) => list.filter((t) => t.id !== template.id));
+      this.toast.success(`"${template.name}" deleted.`);
+    } catch {
+      this.toast.error('Could not delete this template.');
+    } finally {
+      this.deletingId.set(null);
+    }
+  }
+
+  categoryTone(category: string): 'primary' | 'success' | 'warning' | 'neutral' {
+    switch (category) {
+      case 'MARKETING': return 'primary';
+      case 'UTILITY': return 'success';
+      case 'AUTHENTICATION': return 'warning';
+      default: return 'neutral';
+    }
+  }
+}

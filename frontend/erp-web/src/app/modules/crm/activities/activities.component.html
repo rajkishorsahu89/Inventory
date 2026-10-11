@@ -1,5 +1,5 @@
 <div class="max-w-5xl">
-  <app-page-header title="Activities" subtitle="All interactions across leads and opportunities.">
+  <app-page-header title="Activities" subtitle="All interactions across leads, contacts and opportunities.">
     <app-button (click)="openLogModal()">
       <app-icon name="plus" [size]="3.5" />
       Log activity
@@ -38,27 +38,38 @@
       />
     </div>
 
-    <!-- Filter pills -->
-    <div class="mb-4 flex flex-wrap gap-2">
-      @for (type of TYPES; track type) {
-        <button
-          type="button"
-          (click)="typeFilter.set(type)"
-          [class]="typeFilter() === type
-            ? 'rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-fg'
-            : 'rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover'">
-          {{ type }}
-        </button>
-      }
-    </div>
-
-    <!-- Timeline -->
+    <!-- Tab bar + timeline card -->
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+
+      <!-- Type tabs -->
+      <div class="flex overflow-x-auto border-b border-border">
+        @for (type of TYPES; track type) {
+          <button
+            type="button"
+            (click)="typeFilter.set(type)"
+            class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
+            [class.border-b-2]="typeFilter() === type"
+            [class.border-primary]="typeFilter() === type"
+            [class.text-primary]="typeFilter() === type"
+            [class.text-fg-muted]="typeFilter() !== type"
+            [class.hover:text-fg]="typeFilter() !== type"
+          >
+            {{ type }}
+            @if (countForType(type) > 0) {
+              <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
+                {{ countForType(type) }}
+              </span>
+            }
+          </button>
+        }
+      </div>
+
+      <!-- Timeline -->
       @if (filteredActivities().length === 0) {
         <app-empty-state
           icon="clipboard-list"
           title="No activities yet"
-          description="Log calls, emails, meetings and notes against any lead or opportunity."
+          description="Log calls, emails and meetings against any lead, contact or opportunity."
         />
       } @else {
         <div class="px-6 py-6">
@@ -75,7 +86,7 @@
                     <a
                       [routerLink]="entityRoute(activity)"
                       class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
-                      <app-icon [name]="activity.entityType === 'lead' ? 'user-circle' : 'banknote'" [size]="3" />
+                      <app-icon [name]="entityIcon(activity)" [size]="3" />
                       {{ activity.entityName }}
                     </a>
                     <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
@@ -115,11 +126,11 @@
         </div>
         <div>
           <label class="mb-1 block text-xs font-medium text-fg">
-            {{ logForm.entityType === 'lead' ? 'Lead' : 'Opportunity' }}
+            {{ logForm.entityType === 'lead' ? 'Lead' : logForm.entityType === 'contact' ? 'Contact' : 'Opportunity' }}
             <span class="text-danger">*</span>
           </label>
           <app-select
-            [options]="logForm.entityType === 'lead' ? leadOptions() : opportunityOptions()"
+            [options]="logForm.entityType === 'lead' ? leadOptions() : logForm.entityType === 'contact' ? contactOptions() : opportunityOptions()"
             [(ngModel)]="logForm.entityId"
             name="entityId"
           />

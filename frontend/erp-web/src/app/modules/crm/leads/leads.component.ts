@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
@@ -19,6 +19,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { AddLeadModalComponent } from './add-lead-modal.component';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
+import { EditLeadModalComponent } from './edit-lead-modal.component';
 import { Lead, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -36,7 +37,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink,
-    AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent,
+    AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, EditLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leads.component.html',
@@ -53,12 +54,22 @@ export class LeadsComponent implements OnInit {
   actingId = signal<string | null>(null);
   reassigningId = signal<string | null>(null);
   addingLead = signal(false);
+  editingLead = signal<Lead | null>(null);
   convertingLead = signal<Lead | null>(null);
   viewMode = signal<'table' | 'grouped'>('table');
   collapsedGroups = signal<Set<string>>(new Set());
 
   selectedIds = signal<Set<string>>(new Set());
   bulkActing = signal(false);
+
+  openPickerLead = signal<Lead | null>(null);
+  ownerPickerSearch = signal('');
+  ownerPickerPos = signal<{ top: number; left: number }>({ top: 0, left: 0 });
+
+  readonly filteredOwnerOptions = computed(() => {
+    const q = this.ownerPickerSearch().toLowerCase();
+    return this.ownerOptions().filter(o => !q || o.label.toLowerCase().includes(q));
+  });
 
   search = signal('');
   mineOnly = signal(false);
@@ -318,6 +329,45 @@ export class LeadsComponent implements OnInit {
 
   clearSelection(): void {
     this.selectedIds.set(new Set());
+  }
+
+  openOwnerPicker(lead: Lead, event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.openPickerLead()?.id === lead.id) {
+      this.openPickerLead.set(null);
+      return;
+    }
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const popupH = 280; // approx height: search bar ~50 + list ~230
+    const popupW = 224; // w-56
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow >= popupH ? rect.bottom + 4 : rect.top - popupH - 4;
+    const left = Math.min(rect.left, window.innerWidth - popupW - 8);
+    this.ownerPickerPos.set({ top, left });
+    this.openPickerLead.set(lead);
+    this.ownerPickerSearch.set('');
+  }
+
+  async pickOwner(userId: string): Promise<void> {
+    const lead = this.openPickerLead();
+    if (!lead) return;
+    this.openPickerLead.set(null);
+    this.ownerPickerSearch.set('');
+    await this.reassign(lead, userId);
+  }
+
+  ownerInitials(name: string): string {
+    return name.split(' ').map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (this.openPickerLead() &&
+        !(event.target as Element | null)?.closest?.('[data-owner-picker-popup]') &&
+        !(event.target as Element | null)?.closest?.('[data-owner-btn]')) {
+      this.openPickerLead.set(null);
+      this.ownerPickerSearch.set('');
+    }
   }
 
   async bulkQualify(): Promise<void> {

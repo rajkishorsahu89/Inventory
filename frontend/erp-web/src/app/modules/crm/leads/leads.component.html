@@ -272,26 +272,33 @@
                 <td>
                   <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
                 </td>
-                <td class="text-fg-muted">
-                  <select
-                    [ngModel]="lead.ownerId ?? ''"
-                    (ngModelChange)="reassign(lead, $event)"
+                <td>
+                  <button type="button" data-owner-btn
+                    (click)="openOwnerPicker(lead, $event)"
                     [disabled]="reassigningId() === lead.id"
-                    [attr.aria-label]="'Owner for ' + lead.firstName + ' ' + lead.lastName"
-                    class="rounded-lg border border-transparent bg-transparent py-1 text-xs text-fg-muted outline-none hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
-                  >
-                    @for (option of ownerOptions(); track option.value) {
-                      <option [value]="option.value">{{ option.label }}</option>
+                    class="flex items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 transition-all hover:border-border hover:bg-surface-hover disabled:opacity-50"
+                    [class.border-border]="openPickerLead()?.id === lead.id"
+                    [class.bg-surface-hover]="openPickerLead()?.id === lead.id">
+                    @if (lead.ownerId) {
+                      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                        {{ ownerInitials(ownerName(lead)) }}
+                      </span>
+                      <span class="text-xs text-fg">{{ ownerName(lead) }}</span>
+                    } @else {
+                      <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-fg-subtle">
+                        <app-icon name="plus" [size]="2.5" />
+                      </span>
+                      <span class="text-xs text-fg-subtle">Assign</span>
                     }
-                  </select>
+                  </button>
                 </td>
                 <td class="text-right">
                   <div class="flex items-center justify-end gap-2">
                     @if (lead.status !== 'Converted') {
-                      <a [routerLink]="['/crm/leads', lead.id, 'edit']"
+                      <button type="button" (click)="editingLead.set(lead)"
                         class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                         <app-icon name="pencil" [size]="4" />
-                      </a>
+                      </button>
                     }
                     @if (lead.status === 'New' || lead.status === 'Contacted') {
                       <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
@@ -358,10 +365,10 @@
                 <!-- Actions -->
                 <div class="flex shrink-0 items-center gap-2">
                   @if (lead.status !== 'Converted') {
-                    <a [routerLink]="['/crm/leads', lead.id, 'edit']"
+                    <button type="button" (click)="editingLead.set(lead)"
                       class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                       <app-icon name="pencil" [size]="3.5" />
-                    </a>
+                    </button>
                   }
                   @if (lead.status === 'New' || lead.status === 'Contacted') {
                     <app-button variant="secondary" [loading]="actingId() === lead.id" (click)="disqualify(lead)">Disqualify</app-button>
@@ -383,10 +390,59 @@
   }
 </div>
 
+<!-- Owner picker popup (fixed to escape overflow:hidden card) -->
+@if (openPickerLead(); as activeLead) {
+  <div class="fixed z-[200] w-56 overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-lg)]"
+       [style.top.px]="ownerPickerPos().top"
+       [style.left.px]="ownerPickerPos().left"
+       data-owner-picker-popup>
+    <div class="border-b border-border/60 p-2">
+      <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-2.5 py-1.5">
+        <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-subtle" />
+        <input type="text" placeholder="Search people…"
+          [ngModel]="ownerPickerSearch()" (ngModelChange)="ownerPickerSearch.set($event)"
+          class="w-full bg-transparent text-[12px] text-fg placeholder:text-fg-subtle focus:outline-none" />
+      </div>
+    </div>
+    <div class="max-h-52 overflow-y-auto py-1">
+      @for (opt of filteredOwnerOptions(); track opt.value) {
+        <button type="button" (click)="pickOwner(opt.value)"
+          class="flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-surface-hover">
+          @if (opt.value === '') {
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-border/60">
+              <app-icon name="x" [size]="3" class="text-fg-subtle" />
+            </span>
+          } @else {
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                  [class]="activeLead.ownerId === opt.value ? 'bg-primary text-white' : 'bg-primary/10 text-primary'">
+              {{ ownerInitials(opt.label) }}
+            </span>
+          }
+          <span class="flex-1 text-left text-fg">{{ opt.label }}</span>
+          @if (activeLead.ownerId === opt.value || (!activeLead.ownerId && opt.value === '')) {
+            <app-icon name="check" [size]="3.5" class="text-primary" />
+          }
+        </button>
+      }
+      @if (filteredOwnerOptions().length === 0) {
+        <p class="px-3 py-3 text-center text-[12px] text-fg-subtle">No people found</p>
+      }
+    </div>
+  </div>
+}
+
 @if (addingLead()) {
   <app-add-lead-modal
     (saved)="addingLead.set(false); refresh()"
     (closed)="addingLead.set(false)"
+  />
+}
+
+@if (editingLead(); as lead) {
+  <app-edit-lead-modal
+    [lead]="lead"
+    (saved)="editingLead.set(null); refresh()"
+    (closed)="editingLead.set(null)"
   />
 }
 

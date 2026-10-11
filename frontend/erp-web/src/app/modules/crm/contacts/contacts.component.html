@@ -1,6 +1,6 @@
 <div class="max-w-6xl">
   <app-page-header title="Contacts" subtitle="Real people at real companies — created directly or converted from a lead.">
-    <app-button routerLink="/crm/contacts/new">
+    <app-button (click)="addingContact.set(true)">
       <app-icon name="plus" [size]="3.5" />
       Add contact
     </app-button>
@@ -66,7 +66,7 @@
   } @else if (contacts().length === 0) {
     <app-card>
       <app-empty-state icon="users" title="No contacts yet" description="Add a contact directly, or convert a qualified lead.">
-        <app-button routerLink="/crm/contacts/new">Add contact</app-button>
+        <app-button (click)="addingContact.set(true)">Add contact</app-button>
       </app-empty-state>
     </app-card>
   } @else if (filteredContacts().length === 0) {
@@ -111,13 +111,11 @@
             </div>
 
             <div class="mt-4 flex items-center justify-between border-t border-border pt-3">
-              <a
-                [routerLink]="['/crm/contacts', contact.id, 'edit']"
+              <button type="button" (click)="editingContact.set(contact)"
                 class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                aria-label="Edit"
-              >
+                aria-label="Edit">
                 <app-icon name="pencil" [size]="3.5" />
-              </a>
+              </button>
               <app-button variant="secondary" [loading]="togglingId() === contact.id" (click)="toggleActive(contact)">
                 {{ contact.isActive ? 'Deactivate' : 'Activate' }}
               </app-button>
@@ -164,13 +162,11 @@
               </td>
               <td class="text-right">
                 <div class="flex items-center justify-end gap-2">
-                  <a
-                    [routerLink]="['/crm/contacts', contact.id, 'edit']"
+                  <button type="button" (click)="editingContact.set(contact)"
                     class="rounded-md p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
-                    aria-label="Edit"
-                  >
+                    aria-label="Edit">
                     <app-icon name="pencil" [size]="4" />
-                  </a>
+                  </button>
                   <app-button variant="secondary" [loading]="togglingId() === contact.id" (click)="toggleActive(contact)">
                     {{ contact.isActive ? 'Deactivate' : 'Activate' }}
                   </app-button>
@@ -184,3 +180,18 @@
     </app-card>
   }
 </div>
+
+@if (addingContact()) {
+  <app-add-contact-modal
+    (saved)="addingContact.set(false); refresh()"
+    (closed)="addingContact.set(false)"
+  />
+}
+
+@if (editingContact(); as contact) {
+  <app-edit-contact-modal
+    [contact]="contact"
+    (saved)="editingContact.set(null); refresh()"
+    (closed)="editingContact.set(null)"
+  />
+}

@@ -1,0 +1,142 @@
+<div>
+  <app-page-header
+    title="WhatsApp Templates"
+    subtitle="Message templates sent through the WhatsApp Business API."
+    [breadcrumbs]="[{ label: 'Inbox', routerLink: '/crm/inbox' }, { label: 'WhatsApp Templates' }]"
+  >
+    <app-button (click)="openAddModal()">
+      <app-icon name="plus" [size]="3.5" />
+      New template
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (_ of [1,2,3]; track $index) {
+        <app-card><app-skeleton [rows]="3" /></app-card>
+      }
+    </div>
+  } @else if (templates().length === 0) {
+    <app-card>
+      <app-empty-state
+        icon="file-text"
+        title="No templates yet"
+        description="Create a WhatsApp message template to use in the inbox."
+      >
+        <app-button (click)="openAddModal()">New template</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      @for (template of templates(); track template.id) {
+        <div class="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-fg">{{ template.name }}</p>
+              <p class="mt-0.5 text-xs text-fg-muted">{{ template.language }}</p>
+            </div>
+            <app-badge [tone]="categoryTone(template.category)">{{ template.category }}</app-badge>
+          </div>
+
+          <!-- Body preview -->
+          <div class="flex-1 px-5 py-4">
+            <p class="whitespace-pre-line text-sm leading-relaxed text-fg-muted">{{ template.bodyText }}</p>
+          </div>
+
+          <!-- Footer -->
+          <div class="flex items-center justify-between border-t border-border px-5 py-3">
+            <app-badge [tone]="template.isActive ? 'success' : 'neutral'">
+              {{ template.isActive ? 'Active' : 'Inactive' }}
+            </app-badge>
+            <button
+              type="button"
+              [disabled]="deletingId() === template.id"
+              (click)="deleteTemplate(template)"
+              class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+              aria-label="Delete template"
+            >
+              <app-icon name="trash" [size]="3.5" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showAddModal()) {
+  <app-modal
+    title="New template"
+    subtitle="Create a WhatsApp Business message template."
+    icon="file-text"
+    (close)="showAddModal.set(false)"
+  >
+    <form (ngSubmit)="save()" class="space-y-4 p-6">
+      <div>
+        <label class="mb-1 block text-xs font-medium text-fg">
+          Template name <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          [(ngModel)]="form.name"
+          name="name"
+          placeholder="e.g. order_confirmation"
+          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+        />
+        <p class="mt-1 text-[11px] text-fg-subtle">Use lowercase letters, numbers and underscores only.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-xs font-medium text-fg">Language</label>
+          <select
+            [(ngModel)]="form.language"
+            name="language"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            @for (lang of languageOptions; track lang) {
+              <option [value]="lang">{{ lang }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label class="mb-1 block text-xs font-medium text-fg">Category</label>
+          <select
+            [(ngModel)]="form.category"
+            name="category"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            @for (cat of categoryOptions; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-fg">
+          Message body <span class="text-danger">*</span>
+        </label>
+        <textarea
+          [(ngModel)]="form.bodyText"
+          name="bodyText"
+          rows="5"
+          placeholder="Hello {{1}}, your order {{2}} has been confirmed."
+          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+        ></textarea>
+        <p class="mt-1 text-[11px] text-fg-subtle">Use &#123;&#123;1&#125;&#125;, &#123;&#123;2&#125;&#125;, … for dynamic variables.</p>
+      </div>
+
+      @if (error()) {
+        <p class="text-sm text-danger">{{ error() }}</p>
+      }
+
+      <div class="flex justify-end gap-3 border-t border-border pt-4">
+        <app-button type="button" variant="secondary" (click)="showAddModal.set(false)">Cancel</app-button>
+        <app-button type="submit" [loading]="saving()" [disabled]="!isValid()">Create template</app-button>
+      </div>
+    </form>
+  </app-modal>
+}

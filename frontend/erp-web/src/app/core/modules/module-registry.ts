@@ -146,6 +146,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/crm/inbox', icon: 'inbox', label: 'Inbox' },
+      { routerLink: '/crm/inbox/whatsapp-templates', icon: 'file-text', label: 'WA Templates' },
       { routerLink: '/crm/reports', icon: 'file-text', label: 'Reports' },
       { routerLink: '/crm/pipeline', icon: 'target', label: 'Pipeline' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads' },

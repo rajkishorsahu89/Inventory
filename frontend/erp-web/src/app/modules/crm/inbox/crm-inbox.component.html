@@ -132,39 +132,41 @@
       </button>
     </div>
 
-    <!-- Status filter -->
-    <div class="flex items-center gap-1 border-b border-border/50 px-3 pb-2.5 overflow-x-auto" style="scrollbar-width:none">
-      @for (s of [['all','All'],['Open','Open'],['Pending','Pending'],['Closed','Closed'],['Snoozed','Snoozed']]; track s[0]) {
-        <button type="button" (click)="statusFilter.set($any(s[0]))"
-          class="shrink-0 rounded-lg px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
-          [class]="statusFilter() === s[0]
-            ? (s[0] === 'Snoozed' ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400' : 'bg-primary/10 text-primary')
-            : 'text-fg-subtle hover:bg-surface-hover hover:text-fg-muted'">
-          {{ s[1] }}
+    <!-- Status + quick-filter bar -->
+    <div class="border-b border-border/50 px-3 py-2 space-y-2">
+      <!-- Status tabs -->
+      <div class="flex items-center gap-1 overflow-x-auto" style="scrollbar-width:none">
+        @for (s of [['all','All'],['Open','Open'],['Pending','Pending'],['Closed','Closed'],['Snoozed','Snoozed']]; track s[0]) {
+          <button type="button" (click)="statusFilter.set($any(s[0]))"
+            class="shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
+            [class]="statusFilter() === s[0]
+              ? (s[0] === 'Snoozed' ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400' : 'bg-primary/10 text-primary')
+              : 'text-fg-subtle hover:bg-surface-hover hover:text-fg-muted'">
+            {{ s[1] }}
+          </button>
+        }
+      </div>
+      <!-- Quick-filter toggles -->
+      <div class="flex items-center gap-1.5">
+        <button type="button"
+          (click)="assignFilter.set(assignFilter() === 'mine' ? 'all' : 'mine')"
+          class="flex h-7 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-all"
+          [class]="assignFilter() === 'mine'
+            ? 'border-primary/40 bg-primary/8 text-primary'
+            : 'border-border text-fg-muted hover:border-border-hover hover:bg-surface-hover hover:text-fg'">
+          <app-icon name="user-circle" [size]="3.5" />
+          Mine
         </button>
-      }
-    </div>
-
-    <!-- Assign + search sub-filters -->
-    <div class="flex items-center gap-1 border-b border-border/50 px-3 pb-2.5">
-      <button
-        (click)="assignFilter.set(assignFilter() === 'mine' ? 'all' : 'mine')"
-        class="flex items-center gap-1.5 rounded-lg px-3 py-0.5 text-[11px] font-medium transition-colors"
-        [class]="assignFilter() === 'mine'
-          ? 'bg-primary/10 text-primary'
-          : 'text-fg-subtle hover:bg-surface-hover hover:text-fg-muted'">
-        <app-icon name="user-circle" [size]="3" />
-        Mine
-      </button>
-      <button
-        (click)="toggleMessageSearch()"
-        class="flex items-center gap-1.5 rounded-lg px-3 py-0.5 text-[11px] font-medium transition-colors"
-        [class]="showMessageSearch()
-          ? 'bg-primary/10 text-primary'
-          : 'text-fg-subtle hover:bg-surface-hover hover:text-fg-muted'">
-        <app-icon name="search" [size]="3" />
-        Search
-      </button>
+        <button type="button"
+          (click)="toggleMessageSearch()"
+          class="flex h-7 items-center gap-1.5 rounded-full border px-3 text-[11px] font-medium transition-all"
+          [class]="showMessageSearch()
+            ? 'border-primary/40 bg-primary/8 text-primary'
+            : 'border-border text-fg-muted hover:border-border-hover hover:bg-surface-hover hover:text-fg'">
+          <app-icon name="search" [size]="3.5" />
+          Search
+        </button>
+      </div>
     </div>
 
     <!-- Label filters -->

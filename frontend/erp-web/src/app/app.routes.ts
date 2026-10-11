@@ -598,6 +598,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/inbox/inbox-settings.component').then((m) => m.InboxSettingsComponent),
       },
       {
+        path: 'crm/inbox/whatsapp-templates',
+        loadComponent: () => import('./modules/crm/inbox/whatsapp-templates.component').then((m) => m.WhatsAppTemplatesComponent),
+      },
+      {
         path: 'projects/dashboard',
         loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
       },

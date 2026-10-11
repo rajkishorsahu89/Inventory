@@ -208,6 +208,18 @@ export class ConversationService {
     );
   }
 
+  createWhatsAppTemplate(req: { name: string; language: string; category: string; bodyText: string }): Promise<WhatsAppTemplateDto> {
+    return firstValueFrom(
+      this.http.post<WhatsAppTemplateDto>(`${API_BASE_URL}/api/crm/whatsapp-templates`, req),
+    );
+  }
+
+  deleteWhatsAppTemplate(id: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${API_BASE_URL}/api/crm/whatsapp-templates/${id}`),
+    );
+  }
+
   getLabels(): Promise<ConversationLabelDto[]> {
     return firstValueFrom(
       this.http.get<ConversationLabelDto[]>(`${API_BASE_URL}/api/crm/inbox/labels`),
