@@ -26,6 +26,17 @@ export interface CreateSequenceRequest {
   steps: { dayOffset: number; subject: string; body: string }[];
 }
 
+export interface SequenceEnrollment {
+  id: string;
+  sequenceId: string;
+  contactType: 'Lead' | 'Contact';
+  contactId: string;
+  status: 'Active' | 'Completed' | 'Paused' | 'Stopped';
+  currentStepIndex: number;
+  enrolledAt: string;
+  completedAt: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EmailSequenceService {
   private readonly http = inject(HttpClient);
@@ -55,7 +66,33 @@ export class EmailSequenceService {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${sequenceId}/steps/${stepId}`));
   }
 
+  reorderSteps(sequenceId: string, stepIds: string[]): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${sequenceId}/steps/reorder`, { stepIds }));
+  }
+
   delete(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
+
+  getEnrollments(sequenceId: string): Promise<SequenceEnrollment[]> {
+    return firstValueFrom(this.http.get<SequenceEnrollment[]>(`${this.baseUrl}/${sequenceId}/enrollments`));
+  }
+
+  enroll(sequenceId: string, contactType: 'Lead' | 'Contact', contactId: string): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/${sequenceId}/enrollments`, { contactType, contactId }));
+  }
+
+  updateEnrollmentStatus(sequenceId: string, enrollmentId: string, status: string): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/${sequenceId}/enrollments/${enrollmentId}`, { status }));
+  }
+
+  unenroll(sequenceId: string, enrollmentId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${sequenceId}/enrollments/${enrollmentId}`));
+  }
+
+  getContactEnrollments(contactType: 'Lead' | 'Contact', contactId: string): Promise<SequenceEnrollment[]> {
+    return firstValueFrom(this.http.get<SequenceEnrollment[]>(`${this.baseUrl}/contact-enrollments`, {
+      params: { contactType, contactId },
+    }));
   }
 }

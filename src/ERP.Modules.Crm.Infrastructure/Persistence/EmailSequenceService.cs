@@ -1,6 +1,7 @@
 using ERP.Modules.Crm.Application.EmailSequences;
 using ERP.Modules.Crm.Domain.EmailSequences;
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
 
 namespace ERP.Modules.Crm.Infrastructure.Persistence;
 
@@ -65,6 +66,18 @@ public class EmailSequenceService : IEmailSequenceService
         if (seq is not null) await _db.SaveChangesAsync(ct);
     }
 
+    public async Task ReorderSteps(Guid sequenceId, IReadOnlyList<Guid> stepIds, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences.Include(s => s.Steps).SingleOrDefaultAsync(s => s.Id == sequenceId, ct)
+            ?? throw new InvalidOperationException("Sequence not found.");
+        for (var i = 0; i < stepIds.Count; i++)
+        {
+            var step = seq.Steps.FirstOrDefault(s => s.Id == stepIds[i]);
+            if (step is not null) step.Update(i * 3, step.Subject, step.Body);
+        }
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task Delete(Guid id, CancellationToken ct)
     {
         var seq = await _db.EmailSequences.FindAsync([id], ct);
@@ -73,7 +86,60 @@ public class EmailSequenceService : IEmailSequenceService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<SequenceEnrollmentDto>> GetEnrollments(Guid sequenceId, CancellationToken ct)
+    {
+        var rows = await _db.SequenceEnrollments
+            .AsNoTracking()
+            .Where(e => e.SequenceId == sequenceId)
+            .OrderByDescending(e => e.EnrolledAt)
+            .ToListAsync(ct);
+        return rows.Select(ToEnrollmentDto).ToList();
+    }
+
+    public async Task<IReadOnlyList<SequenceEnrollmentDto>> GetEnrollmentsForContact(string contactType, Guid contactId, CancellationToken ct)
+    {
+        var rows = await _db.SequenceEnrollments
+            .AsNoTracking()
+            .Where(e => e.ContactType == contactType && e.ContactId == contactId)
+            .OrderByDescending(e => e.EnrolledAt)
+            .ToListAsync(ct);
+        return rows.Select(ToEnrollmentDto).ToList();
+    }
+
+    public async Task<Guid> Enroll(Guid tenantId, Guid sequenceId, string contactType, Guid contactId, CancellationToken ct)
+    {
+        var existing = await _db.SequenceEnrollments
+            .AsNoTracking()
+            .AnyAsync(e => e.SequenceId == sequenceId && e.ContactType == contactType && e.ContactId == contactId && e.Status == "Active", ct);
+        if (existing)
+            throw new InvalidOperationException("Contact is already actively enrolled in this sequence.");
+
+        var enrollment = SequenceEnrollment.Create(tenantId, sequenceId, contactType, contactId);
+        _db.SequenceEnrollments.Add(enrollment);
+        await _db.SaveChangesAsync(ct);
+        return enrollment.Id;
+    }
+
+    public async Task UpdateEnrollmentStatus(Guid enrollmentId, string status, CancellationToken ct)
+    {
+        var enrollment = await _db.SequenceEnrollments.FindAsync([enrollmentId], ct)
+            ?? throw new InvalidOperationException("Enrollment not found.");
+        enrollment.UpdateStatus(status);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task Unenroll(Guid enrollmentId, CancellationToken ct)
+    {
+        var enrollment = await _db.SequenceEnrollments.FindAsync([enrollmentId], ct);
+        if (enrollment is null) return;
+        _db.SequenceEnrollments.Remove(enrollment);
+        await _db.SaveChangesAsync(ct);
+    }
+
     private static EmailSequenceDto ToDto(EmailSequence s) => new(
         s.Id, s.Name, s.Description, s.IsActive, s.CreatedAt, s.UpdatedAt,
         s.Steps.OrderBy(st => st.DayOffset).Select(st => new EmailSequenceStepDto(st.Id, st.DayOffset, st.Subject, st.Body)).ToList());
+
+    private static SequenceEnrollmentDto ToEnrollmentDto(SequenceEnrollment e) => new(
+        e.Id, e.SequenceId, e.ContactType, e.ContactId, e.Status, e.CurrentStepIndex, e.EnrolledAt, e.CompletedAt);
 }

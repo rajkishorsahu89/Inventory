@@ -16,6 +16,7 @@ import { OrgUser, UsersService } from '../../team/users.service';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
 import { Lead, LeadActivity, LeadService } from './lead.service';
+import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   New: 'neutral',
@@ -59,6 +60,7 @@ function toLocalDateTimeInputValue(date: Date): string {
 export class LeadDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly leadService = inject(LeadService);
+  private readonly sequenceService = inject(EmailSequenceService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
 
@@ -106,6 +108,13 @@ export class LeadDetailComponent implements OnInit {
   noteText = '';
   savingNote = signal(false);
 
+  enrollments = signal<SequenceEnrollment[]>([]);
+  sequences = signal<EmailSequence[]>([]);
+  showEnrollModal = signal(false);
+  enrollSequenceId = '';
+  enrolling = signal(false);
+  enrollError = signal('');
+
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
   readonly filteredActivityFeedItems = computed(() => {
@@ -148,14 +157,18 @@ export class LeadDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [lead, activities, users] = await Promise.all([
+      const [lead, activities, users, enrollments, sequences] = await Promise.all([
         this.leadService.getById(this.id),
         this.leadService.getActivities(this.id),
         this.usersService.getAll().catch(() => [] as OrgUser[]),
+        this.sequenceService.getContactEnrollments('Lead', this.id).catch(() => [] as SequenceEnrollment[]),
+        this.sequenceService.getAll().catch(() => [] as EmailSequence[]),
       ]);
       this.lead.set(lead);
       this.activities.set(activities);
       this.users.set(users);
+      this.enrollments.set(enrollments);
+      this.sequences.set(sequences);
       this.ownerOptions.set([
         { value: '', label: 'Unassigned' },
         ...users.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
@@ -163,6 +176,42 @@ export class LeadDetailComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async openEnrollModal(): Promise<void> {
+    this.enrollSequenceId = '';
+    this.enrollError.set('');
+    this.showEnrollModal.set(true);
+  }
+
+  async enrollLead(): Promise<void> {
+    const seqId = this.enrollSequenceId;
+    if (!seqId) { this.enrollError.set('Select a sequence.'); return; }
+    this.enrolling.set(true);
+    try {
+      await this.sequenceService.enroll(seqId, 'Lead', this.id);
+      this.toast.success('Enrolled in sequence.');
+      this.showEnrollModal.set(false);
+      this.enrollments.set(await this.sequenceService.getContactEnrollments('Lead', this.id));
+    } catch {
+      this.enrollError.set('Could not enroll — may already be active in this sequence.');
+    } finally {
+      this.enrolling.set(false);
+    }
+  }
+
+  async unenrollLead(enrollment: SequenceEnrollment): Promise<void> {
+    try {
+      await this.sequenceService.unenroll(enrollment.sequenceId, enrollment.id);
+      this.enrollments.update(list => list.filter(e => e.id !== enrollment.id));
+      this.toast.success('Unenrolled.');
+    } catch {
+      this.toast.error('Could not unenroll.');
+    }
+  }
+
+  enrollmentSequenceName(enrollment: SequenceEnrollment): string {
+    return this.sequences().find(s => s.id === enrollment.sequenceId)?.name ?? 'Unknown sequence';
   }
 
   statusTone(status: string): BadgeTone {

@@ -32,11 +32,17 @@
                 <p class="truncate text-sm font-semibold text-fg">{{ userName(goal.userId) }}</p>
                 <p class="text-xs text-fg-muted">{{ goal.period }} · {{ goal.periodKey }}</p>
               </div>
-              <button type="button" (click)="confirmDelete(goal.id)"
-                [disabled]="deletingId() === goal.id"
-                class="shrink-0 rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-danger disabled:opacity-40">
-                <app-icon name="trash" [size]="4" />
-              </button>
+              <div class="flex shrink-0 items-center gap-1">
+                <button type="button" (click)="openEdit(goal)"
+                  class="rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary">
+                  <app-icon name="pencil" [size]="3.5" />
+                </button>
+                <button type="button" (click)="confirmDelete(goal.id)"
+                  [disabled]="deletingId() === goal.id"
+                  class="rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-danger disabled:opacity-40">
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </div>
             </div>
 
             <!-- Attainment bar -->
@@ -91,36 +97,42 @@
 }
 
 @if (showModal()) {
-  <app-modal title="Add Sales Goal" subtitle="Set a revenue target for a period." icon="flag" (close)="showModal.set(false)">
+  <app-modal [title]="editingGoal() ? 'Edit Sales Goal' : 'Add Sales Goal'" [subtitle]="editingGoal() ? 'Update the target amount for this goal.' : 'Set a revenue target for a period.'" icon="flag" (close)="showModal.set(false)">
     <div class="space-y-4 p-6">
-      <!-- Period type -->
-      <div class="grid gap-3 sm:grid-cols-2">
+      @if (!editingGoal()) {
+        <!-- Period type -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-fg-muted">Period type</label>
+            <select [(ngModel)]="form.period" name="period" (ngModelChange)="onPeriodChange()"
+              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              <option value="Monthly">Monthly</option>
+              <option value="Quarterly">Quarterly</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-fg-muted">Period</label>
+            <input type="text" [(ngModel)]="form.periodKey" name="periodKey" placeholder="e.g. 2026-10 or 2026-Q4"
+              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          </div>
+        </div>
+
+        <!-- Owner -->
         <div>
-          <label class="mb-1 block text-xs font-semibold text-fg-muted">Period type</label>
-          <select [(ngModel)]="form.period" name="period" (ngModelChange)="onPeriodChange()"
+          <label class="mb-1 block text-xs font-semibold text-fg-muted">Owner (leave blank for team goal)</label>
+          <select [(ngModel)]="form.userId" name="userId"
             class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
-            <option value="Monthly">Monthly</option>
-            <option value="Quarterly">Quarterly</option>
+            <option [ngValue]="null">Team (no owner)</option>
+            @for (user of users(); track user.id) {
+              <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
+            }
           </select>
         </div>
-        <div>
-          <label class="mb-1 block text-xs font-semibold text-fg-muted">Period</label>
-          <input type="text" [(ngModel)]="form.periodKey" name="periodKey" placeholder="e.g. 2026-10 or 2026-Q4"
-            class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+      } @else {
+        <div class="rounded-xl border border-border bg-surface-hover/50 px-3.5 py-2.5 text-sm text-fg-muted">
+          {{ editingGoal()!.period }} · {{ editingGoal()!.periodKey }} · {{ userName(editingGoal()!.userId) }}
         </div>
-      </div>
-
-      <!-- Owner -->
-      <div>
-        <label class="mb-1 block text-xs font-semibold text-fg-muted">Owner (leave blank for team goal)</label>
-        <select [(ngModel)]="form.userId" name="userId"
-          class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
-          <option [ngValue]="null">Team (no owner)</option>
-          @for (user of users(); track user.id) {
-            <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
-          }
-        </select>
-      </div>
+      }
 
       <!-- Target amount -->
       <div>
@@ -135,7 +147,7 @@
 
       <div class="flex justify-end gap-2 border-t border-border pt-4">
         <app-button variant="secondary" (click)="showModal.set(false)">Cancel</app-button>
-        <app-button [loading]="saving()" (click)="save()">Save goal</app-button>
+        <app-button [loading]="saving()" (click)="save()">{{ editingGoal() ? 'Update goal' : 'Save goal' }}</app-button>
       </div>
     </div>
   </app-modal>

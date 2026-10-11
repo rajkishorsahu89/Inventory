@@ -1,4 +1,5 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { inject } from '@angular/core';
 import { BadgeComponent } from '../../../shared/components/badge.component';
@@ -10,13 +11,16 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
-import { EmailSequence, EmailSequenceService, SequenceStep } from './email-sequence.service';
+import { EmailSequence, EmailSequenceService, SequenceEnrollment, SequenceStep } from './email-sequence.service';
+
+import { Lead, LeadService } from '../leads/lead.service';
+import { Contact, ContactService } from '../contacts/contact.service';
 
 @Component({
   selector: 'app-crm-sequences',
   standalone: true,
   imports: [
-    FormsModule,
+    DatePipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     ModalComponent, PageHeaderComponent, SkeletonComponent,
   ],
@@ -24,6 +28,8 @@ import { EmailSequence, EmailSequenceService, SequenceStep } from './email-seque
 })
 export class CrmSequencesComponent implements OnInit {
   private readonly sequenceService = inject(EmailSequenceService);
+  private readonly leadService = inject(LeadService);
+  private readonly contactService = inject(ContactService);
   private readonly toast = inject(ToastService);
 
   loading = signal(true);
@@ -46,6 +52,90 @@ export class CrmSequencesComponent implements OnInit {
 
   stepForm = { dayOffset: 0, subject: '', body: '' };
   stepError = signal('');
+
+  // Step drag-and-drop reorder
+  draggedStepId = signal<string | null>(null);
+  dragOverStepId = signal<string | null>(null);
+
+  onDragStart(stepId: string): void {
+    this.draggedStepId.set(stepId);
+  }
+
+  onDragOver(e: DragEvent, stepId: string): void {
+    e.preventDefault();
+    if (this.draggedStepId() !== stepId) this.dragOverStepId.set(stepId);
+  }
+
+  onDragLeave(stepId: string): void {
+    if (this.dragOverStepId() === stepId) this.dragOverStepId.set(null);
+  }
+
+  async onDrop(e: DragEvent, seq: EmailSequence, targetStepId: string): Promise<void> {
+    e.preventDefault();
+    const fromId = this.draggedStepId();
+    this.draggedStepId.set(null);
+    this.dragOverStepId.set(null);
+    if (!fromId || fromId === targetStepId) return;
+    const steps = [...seq.steps].sort((a, b) => a.dayOffset - b.dayOffset);
+    const fromIdx = steps.findIndex(s => s.id === fromId);
+    const toIdx = steps.findIndex(s => s.id === targetStepId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const [moved] = steps.splice(fromIdx, 1);
+    steps.splice(toIdx, 0, moved);
+    try {
+      await this.sequenceService.reorderSteps(seq.id, steps.map(s => s.id));
+      const updated = await this.sequenceService.getById(seq.id);
+      this.sequences.update(list => list.map(s => s.id === seq.id ? updated : s));
+      this.selectedSequence.set(updated);
+    } catch {
+      this.toast.error('Could not reorder steps.');
+    }
+  }
+
+  onDragEnd(): void {
+    this.draggedStepId.set(null);
+    this.dragOverStepId.set(null);
+  }
+
+  // Step body expand/collapse
+  expandedStepIds = signal<Set<string>>(new Set());
+
+  isStepExpanded(stepId: string): boolean {
+    return this.expandedStepIds().has(stepId);
+  }
+
+  toggleStepBody(stepId: string): void {
+    const next = new Set(this.expandedStepIds());
+    if (next.has(stepId)) next.delete(stepId); else next.add(stepId);
+    this.expandedStepIds.set(next);
+  }
+
+  async reorderStep(seq: EmailSequence, step: SequenceStep, direction: 'up' | 'down'): Promise<void> {
+    const steps = [...seq.steps].sort((a, b) => a.dayOffset - b.dayOffset);
+    const idx = steps.findIndex(s => s.id === step.id);
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= steps.length) return;
+    [steps[idx], steps[swapIdx]] = [steps[swapIdx], steps[idx]];
+    try {
+      await this.sequenceService.reorderSteps(seq.id, steps.map(s => s.id));
+      const updated = await this.sequenceService.getById(seq.id);
+      this.sequences.update(list => list.map(s => s.id === seq.id ? updated : s));
+      this.selectedSequence.set(updated);
+    } catch {
+      this.toast.error('Could not reorder steps.');
+    }
+  }
+
+  // Enrollments
+  detailTab = signal<'steps' | 'enrollments'>('steps');
+  enrollments = signal<SequenceEnrollment[]>([]);
+  loadingEnrollments = signal(false);
+  showEnrollModal = signal(false);
+  enrollForm: { contactType: 'Lead' | 'Contact'; contactId: string } = { contactType: 'Lead', contactId: '' };
+  enrollError = signal('');
+  enrolling = signal(false);
+  leads = signal<Lead[]>([]);
+  contacts = signal<Contact[]>([]);
 
   readonly detailSequence = computed(() => {
     if (!this.selectedSequence()) return null;
@@ -122,6 +212,8 @@ export class CrmSequencesComponent implements OnInit {
     if (this.selectedSequence()?.id === seq.id) return;
     this.selectedSequence.set(seq);
     this.saveId(seq.id);
+    this.detailTab.set('steps');
+    this.enrollments.set([]);
   }
 
   openAddStep(): void {
@@ -200,6 +292,95 @@ export class CrmSequencesComponent implements OnInit {
       this.toast.error('Could not update sequence.');
       this.pendingToggleSeq.set(null);
     }
+  }
+
+  async loadEnrollments(sequenceId: string): Promise<void> {
+    this.loadingEnrollments.set(true);
+    try {
+      this.enrollments.set(await this.sequenceService.getEnrollments(sequenceId));
+    } finally {
+      this.loadingEnrollments.set(false);
+    }
+  }
+
+  async switchTab(tab: 'steps' | 'enrollments'): Promise<void> {
+    this.detailTab.set(tab);
+    if (tab === 'enrollments') {
+      const seq = this.selectedSequence();
+      if (seq) {
+        if (this.leads().length === 0 && this.contacts().length === 0) {
+          const [leads, contacts] = await Promise.all([
+            this.leadService.getAll().catch(() => [] as Lead[]),
+            this.contactService.getAll().catch(() => [] as Contact[]),
+          ]);
+          this.leads.set(leads);
+          this.contacts.set(contacts);
+        }
+        await this.loadEnrollments(seq.id);
+      }
+    }
+  }
+
+  async openEnrollModal(): Promise<void> {
+    this.enrollForm = { contactType: 'Lead', contactId: '' };
+    this.enrollError.set('');
+    if (this.leads().length === 0 && this.contacts().length === 0) {
+      const [leads, contacts] = await Promise.all([
+        this.leadService.getAll().catch(() => [] as Lead[]),
+        this.contactService.getAll().catch(() => [] as Contact[]),
+      ]);
+      this.leads.set(leads);
+      this.contacts.set(contacts);
+    }
+    this.showEnrollModal.set(true);
+  }
+
+  async enroll(): Promise<void> {
+    const seq = this.selectedSequence();
+    if (!seq || !this.enrollForm.contactId) { this.enrollError.set('Please select a contact or lead.'); return; }
+    this.enrolling.set(true);
+    try {
+      await this.sequenceService.enroll(seq.id, this.enrollForm.contactType, this.enrollForm.contactId);
+      this.toast.success('Enrolled successfully.');
+      this.showEnrollModal.set(false);
+      await this.loadEnrollments(seq.id);
+    } catch {
+      this.enrollError.set('Could not enroll — they may already be active in this sequence.');
+    } finally {
+      this.enrolling.set(false);
+    }
+  }
+
+  async updateEnrollmentStatus(enrollment: SequenceEnrollment, status: string): Promise<void> {
+    const seq = this.selectedSequence();
+    if (!seq) return;
+    try {
+      await this.sequenceService.updateEnrollmentStatus(seq.id, enrollment.id, status);
+      await this.loadEnrollments(seq.id);
+    } catch {
+      this.toast.error('Could not update status.');
+    }
+  }
+
+  async unenroll(enrollment: SequenceEnrollment): Promise<void> {
+    const seq = this.selectedSequence();
+    if (!seq) return;
+    try {
+      await this.sequenceService.unenroll(seq.id, enrollment.id);
+      this.enrollments.update(list => list.filter(e => e.id !== enrollment.id));
+      this.toast.success('Unenrolled.');
+    } catch {
+      this.toast.error('Could not unenroll.');
+    }
+  }
+
+  enrollmentContactName(enrollment: SequenceEnrollment): string {
+    if (enrollment.contactType === 'Lead') {
+      const lead = this.leads().find(l => l.id === enrollment.contactId);
+      return lead ? `${lead.firstName} ${lead.lastName}` : enrollment.contactId;
+    }
+    const contact = this.contacts().find(c => c.id === enrollment.contactId);
+    return contact ? `${contact.firstName} ${contact.lastName}` : enrollment.contactId;
   }
 
   confirmDeleteSequence(id: string): void {

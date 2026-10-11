@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ToastTone = 'success' | 'error' | 'info';
+export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
 export interface Toast {
   id: number;
@@ -26,6 +26,10 @@ export class ToastService {
 
   error(message: string): void {
     this.show(message, 'error');
+  }
+
+  warning(message: string): void {
+    this.show(message, 'warning');
   }
 
   info(message: string): void {

@@ -60,12 +60,58 @@ public class EmailSequencesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/steps/reorder")]
+    public async Task<IActionResult> ReorderSteps(Guid id, [FromBody] ReorderStepsRequest request, CancellationToken ct)
+    {
+        await _service.ReorderSteps(id, request.StepIds, ct);
+        return NoContent();
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _service.Delete(id, ct);
         return NoContent();
     }
+
+    // ── Enrollment endpoints ────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/enrollments")]
+    public async Task<IActionResult> GetEnrollments(Guid id, CancellationToken ct)
+        => Ok(await _service.GetEnrollments(id, ct));
+
+    [HttpPost("{id:guid}/enrollments")]
+    public async Task<IActionResult> Enroll(Guid id, [FromBody] EnrollRequest request, CancellationToken ct)
+    {
+        try
+        {
+            var enrollmentId = await _service.Enroll(_tenantContext.TenantId, id, request.ContactType, request.ContactId, ct);
+            return Ok(new { id = enrollmentId });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+    }
+
+    [HttpPatch("{id:guid}/enrollments/{enrollmentId:guid}")]
+    public async Task<IActionResult> UpdateEnrollmentStatus(Guid id, Guid enrollmentId, [FromBody] UpdateEnrollmentStatusRequest request, CancellationToken ct)
+    {
+        await _service.UpdateEnrollmentStatus(enrollmentId, request.Status, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/enrollments/{enrollmentId:guid}")]
+    public async Task<IActionResult> Unenroll(Guid id, Guid enrollmentId, CancellationToken ct)
+    {
+        await _service.Unenroll(enrollmentId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("contact-enrollments")]
+    public async Task<IActionResult> GetContactEnrollments([FromQuery] string contactType, [FromQuery] Guid contactId, CancellationToken ct)
+        => Ok(await _service.GetEnrollmentsForContact(contactType, contactId, ct));
 }
 
 public record AddStepRequest(int DayOffset, string Subject, string Body);
+public record ReorderStepsRequest(IReadOnlyList<Guid> StepIds);

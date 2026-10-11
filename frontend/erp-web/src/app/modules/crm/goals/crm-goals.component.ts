@@ -61,6 +61,7 @@ export class CrmGoalsComponent implements OnInit {
   opportunities = signal<Opportunity[]>([]);
   users = signal<OrgUser[]>([]);
   showModal = signal(false);
+  editingGoal = signal<SalesGoal | null>(null);
   showConfirmDelete = signal(false);
   pendingDeleteId = signal<string | null>(null);
   saving = signal(false);
@@ -112,7 +113,15 @@ export class CrmGoalsComponent implements OnInit {
   }
 
   openModal(): void {
+    this.editingGoal.set(null);
     this.form = { userId: null, period: 'Monthly', periodKey: currentMonthKey(), targetAmount: 0 };
+    this.formError.set('');
+    this.showModal.set(true);
+  }
+
+  openEdit(goal: SalesGoal): void {
+    this.editingGoal.set(goal);
+    this.form = { userId: goal.userId, period: goal.period, periodKey: goal.periodKey, targetAmount: goal.targetAmount };
     this.formError.set('');
     this.showModal.set(true);
   }
@@ -124,9 +133,15 @@ export class CrmGoalsComponent implements OnInit {
   async save(): Promise<void> {
     if (this.form.targetAmount <= 0) { this.formError.set('Target amount must be positive.'); return; }
     this.saving.set(true);
+    const editing = this.editingGoal();
     try {
-      await this.goalService.create(this.form);
-      this.toast.success('Goal created.');
+      if (editing) {
+        await this.goalService.update(editing.id, this.form.targetAmount);
+        this.toast.success('Goal updated.');
+      } else {
+        await this.goalService.create(this.form);
+        this.toast.success('Goal created.');
+      }
       this.showModal.set(false);
       this.goals.set(await this.goalService.getAll());
     } catch {

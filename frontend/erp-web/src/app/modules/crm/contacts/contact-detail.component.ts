@@ -7,6 +7,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -14,6 +15,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactActivity, ContactService } from './contact.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
+import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -40,7 +42,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
-    EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    EmptyStateComponent, IconComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
   templateUrl: './contact-detail.component.html',
 })
@@ -48,6 +50,7 @@ export class ContactDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly contactService = inject(ContactService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly sequenceService = inject(EmailSequenceService);
   private readonly toast = inject(ToastService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
@@ -70,6 +73,13 @@ export class ContactDetailComponent implements OnInit {
 
   noteText = '';
   savingNote = signal(false);
+
+  enrollments = signal<SequenceEnrollment[]>([]);
+  sequences = signal<EmailSequence[]>([]);
+  showEnrollModal = signal(false);
+  enrollSequenceId = '';
+  enrolling = signal(false);
+  enrollError = signal('');
 
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
@@ -96,17 +106,57 @@ export class ContactDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [contact, activities, opportunities] = await Promise.all([
+      const [contact, activities, opportunities, enrollments, sequences] = await Promise.all([
         this.contactService.getById(this.id),
         this.contactService.getActivities(this.id),
         this.opportunityService.getAll(),
+        this.sequenceService.getContactEnrollments('Contact', this.id).catch(() => [] as SequenceEnrollment[]),
+        this.sequenceService.getAll().catch(() => [] as EmailSequence[]),
       ]);
       this.contact.set(contact);
       this.activities.set(activities);
       this.opportunities.set(opportunities);
+      this.enrollments.set(enrollments);
+      this.sequences.set(sequences);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async openEnrollModal(): Promise<void> {
+    this.enrollSequenceId = '';
+    this.enrollError.set('');
+    this.showEnrollModal.set(true);
+  }
+
+  async enrollContact(): Promise<void> {
+    const seqId = this.enrollSequenceId;
+    if (!seqId) { this.enrollError.set('Select a sequence.'); return; }
+    this.enrolling.set(true);
+    try {
+      await this.sequenceService.enroll(seqId, 'Contact', this.id);
+      this.toast.success('Enrolled in sequence.');
+      this.showEnrollModal.set(false);
+      this.enrollments.set(await this.sequenceService.getContactEnrollments('Contact', this.id));
+    } catch {
+      this.enrollError.set('Could not enroll — may already be active in this sequence.');
+    } finally {
+      this.enrolling.set(false);
+    }
+  }
+
+  async unenrollContact(enrollment: SequenceEnrollment): Promise<void> {
+    try {
+      await this.sequenceService.unenroll(enrollment.sequenceId, enrollment.id);
+      this.enrollments.update(list => list.filter(e => e.id !== enrollment.id));
+      this.toast.success('Unenrolled.');
+    } catch {
+      this.toast.error('Could not unenroll.');
+    }
+  }
+
+  enrollmentSequenceName(enrollment: SequenceEnrollment): string {
+    return this.sequences().find(s => s.id === enrollment.sequenceId)?.name ?? 'Unknown sequence';
   }
 
   stageTone(stage: string): BadgeTone {

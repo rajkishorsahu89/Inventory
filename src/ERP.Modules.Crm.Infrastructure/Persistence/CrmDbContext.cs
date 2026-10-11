@@ -36,6 +36,7 @@ public class CrmDbContext : DbContext
     public DbSet<SalesGoal> SalesGoals => Set<SalesGoal>();
     public DbSet<EmailSequence> EmailSequences => Set<EmailSequence>();
     public DbSet<EmailSequenceStep> EmailSequenceSteps => Set<EmailSequenceStep>();
+    public DbSet<SequenceEnrollment> SequenceEnrollments => Set<SequenceEnrollment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,5 +56,6 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<AssignmentRule>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<SalesGoal>().HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmailSequence>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SequenceEnrollment>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
     }
 }

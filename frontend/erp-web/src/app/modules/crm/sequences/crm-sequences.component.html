@@ -112,7 +112,25 @@
             </div>
           </div>
 
+          <!-- Tab bar -->
+          <div class="flex gap-1 border-b border-border px-5 pt-1">
+            <button type="button" (click)="switchTab('steps')"
+              [class]="'px-3 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ' +
+                (detailTab() === 'steps' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg')">
+              Steps
+            </button>
+            <button type="button" (click)="switchTab('enrollments')"
+              [class]="'px-3 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ' +
+                (detailTab() === 'enrollments' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg')">
+              Enrollments
+              @if (enrollments().length > 0) {
+                <span class="ml-1.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold text-primary">{{ enrollments().length }}</span>
+              }
+            </button>
+          </div>
+
           <!-- Steps timeline -->
+          @if (detailTab() === 'steps') {
           <div class="p-5">
             @if (seq.steps.length === 0) {
               <div class="rounded-xl border border-dashed border-border py-10">
@@ -126,29 +144,62 @@
 
                 <div class="space-y-3">
                   @for (step of seq.steps; track step.id; let i = $index; let last = $last) {
-                    <div class="relative flex gap-3.5">
+                    <div class="relative flex gap-3.5"
+                      draggable="true"
+                      (dragstart)="onDragStart(step.id)"
+                      (dragover)="onDragOver($event, step.id)"
+                      (dragleave)="onDragLeave(step.id)"
+                      (drop)="onDrop($event, seq, step.id)"
+                      (dragend)="onDragEnd()">
                       <!-- Step number bubble -->
-                      <span class="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white shadow-sm">
+                      <span class="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white shadow-sm"
+                        [class.opacity-30]="draggedStepId() === step.id">
                         {{ i + 1 }}
                       </span>
 
-                      <div class="min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-bg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-sm)]">
+                      <div [class]="'min-w-0 flex-1 overflow-hidden rounded-xl border bg-bg shadow-[var(--shadow-xs)] transition-all ' +
+                        (draggedStepId() === step.id ? 'opacity-40 scale-[0.98] border-border' :
+                         dragOverStepId() === step.id ? 'border-primary shadow-[0_0_0_2px_rgb(var(--color-primary)/0.25)]' :
+                         'border-border hover:shadow-[var(--shadow-sm)]')">
                         <!-- Step header bar -->
                         <div class="flex items-center justify-between gap-2 border-b border-border/60 bg-surface-hover/40 px-3.5 py-2">
-                          <div class="flex items-center gap-2">
-                            <span class="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                          <div class="flex min-w-0 items-center gap-2">
+                            <span class="shrink-0 cursor-grab text-fg-muted active:cursor-grabbing" title="Drag to reorder">
+                              <app-icon name="grip" [size]="3.5" />
+                            </span>
+                            <span class="rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary shrink-0">
                               Day {{ step.dayOffset }}
                             </span>
-                            <app-icon name="mail-open" [size]="3.5" class="text-fg-muted" />
+                            <app-icon name="mail-open" [size]="3.5" class="shrink-0 text-fg-muted" />
                             <p class="truncate text-xs font-semibold text-fg">{{ step.subject }}</p>
                           </div>
-                          <button type="button" (click)="confirmRemoveStep(seq.id, step.id)"
-                            class="shrink-0 rounded-md p-1 text-fg-muted transition-colors hover:bg-danger/10 hover:text-danger">
-                            <app-icon name="trash" [size]="3.5" />
-                          </button>
+                          <div class="flex shrink-0 items-center gap-0.5">
+                            <button type="button" (click)="reorderStep(seq, step, 'up')" [disabled]="i === 0"
+                              class="rounded-md p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-25 disabled:cursor-not-allowed"
+                              title="Move up">
+                              <app-icon name="chevron-up" [size]="3.5" />
+                            </button>
+                            <button type="button" (click)="reorderStep(seq, step, 'down')" [disabled]="last"
+                              class="rounded-md p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-25 disabled:cursor-not-allowed"
+                              title="Move down">
+                              <app-icon name="chevron-down" [size]="3.5" />
+                            </button>
+                            <button type="button" (click)="confirmRemoveStep(seq.id, step.id)"
+                              class="rounded-md p-1 text-fg-muted transition-colors hover:bg-danger/10 hover:text-danger">
+                              <app-icon name="trash" [size]="3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <!-- Body preview -->
-                        <p class="line-clamp-2 whitespace-pre-line px-3.5 py-2.5 text-xs text-fg-muted">{{ step.body }}</p>
+                        <!-- Body preview with expand -->
+                        <div class="px-3.5 py-2.5">
+                          <p [class]="'whitespace-pre-line text-xs text-fg-muted ' + (isStepExpanded(step.id) ? '' : 'line-clamp-2')">{{ step.body }}</p>
+                          @if (step.body.length > 100) {
+                            <button type="button" (click)="toggleStepBody(step.id)"
+                              class="mt-1 text-[10px] font-medium text-primary hover:underline">
+                              {{ isStepExpanded(step.id) ? 'Show less' : 'Show more' }}
+                            </button>
+                          }
+                        </div>
                       </div>
                     </div>
                   }
@@ -166,6 +217,65 @@
               </app-button>
             </div>
           </div>
+          } <!-- end detailTab === 'steps' -->
+
+          <!-- Enrollments tab -->
+          @if (detailTab() === 'enrollments') {
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <p class="text-xs font-semibold text-fg-muted uppercase tracking-wider">
+                {{ enrollments().length }} enrollment{{ enrollments().length !== 1 ? 's' : '' }}
+              </p>
+              <app-button variant="secondary" (click)="openEnrollModal()">
+                <app-icon name="plus" [size]="3.5" />
+                Enroll
+              </app-button>
+            </div>
+
+            @if (loadingEnrollments()) {
+              <app-skeleton [rows]="3" />
+            } @else if (enrollments().length === 0) {
+              <div class="rounded-xl border border-dashed border-border py-10">
+                <app-empty-state icon="mail-open" title="No enrollments yet"
+                  description="Enroll a lead or contact to start their outreach journey." />
+              </div>
+            } @else {
+              <div class="space-y-2">
+                @for (enrollment of enrollments(); track enrollment.id) {
+                  <div class="flex items-center gap-3 rounded-xl border border-border bg-bg px-3.5 py-2.5">
+                    <span [class]="'flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ' +
+                      (enrollment.contactType === 'Lead' ? 'bg-primary/10 text-primary' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400')">
+                      {{ enrollment.contactType === 'Lead' ? 'L' : 'C' }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-sm font-medium text-fg">{{ enrollmentContactName(enrollment) }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ enrollment.contactType }} · Step {{ enrollment.currentStepIndex + 1 }} · enrolled {{ enrollment.enrolledAt | date:'mediumDate' }}</p>
+                    </div>
+                    <app-badge [tone]="enrollment.status === 'Active' ? 'success' : enrollment.status === 'Completed' ? 'primary' : 'neutral'" class="shrink-0">
+                      {{ enrollment.status }}
+                    </app-badge>
+                    @if (enrollment.status === 'Active') {
+                      <button type="button" (click)="updateEnrollmentStatus(enrollment, 'Paused')"
+                        class="rounded-md p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg" title="Pause">
+                        <app-icon name="x-circle" [size]="3.5" />
+                      </button>
+                    } @else if (enrollment.status === 'Paused') {
+                      <button type="button" (click)="updateEnrollmentStatus(enrollment, 'Active')"
+                        class="rounded-md p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary" title="Resume">
+                        <app-icon name="check-circle" [size]="3.5" />
+                      </button>
+                    }
+                    <button type="button" (click)="unenroll(enrollment)"
+                      class="rounded-md p-1 text-fg-muted transition-colors hover:bg-danger/10 hover:text-danger" title="Unenroll">
+                      <app-icon name="trash" [size]="3.5" />
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          } <!-- end detailTab === 'enrollments' -->
+
         </div>
       }
     </div>
@@ -205,6 +315,47 @@
     <div class="flex justify-end gap-2 p-6 pt-2">
       <app-button variant="secondary" (click)="cancelDeleteSequence()">Cancel</app-button>
       <app-button variant="danger" [loading]="deletingId() !== null" (click)="deleteSequence()">Delete sequence</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Enroll modal -->
+@if (showEnrollModal()) {
+  <app-modal title="Enroll in Sequence" subtitle="Choose a lead or contact to enroll in this sequence." icon="mail-open" (close)="showEnrollModal.set(false)">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1 block text-xs font-semibold text-fg-muted">Type</label>
+        <select [(ngModel)]="enrollForm.contactType" name="enrollType" (ngModelChange)="enrollForm.contactId = ''"
+          class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          <option value="Lead">Lead</option>
+          <option value="Contact">Contact</option>
+        </select>
+      </div>
+      <div>
+        <label class="mb-1 block text-xs font-semibold text-fg-muted">
+          {{ enrollForm.contactType === 'Lead' ? 'Lead' : 'Contact' }} <span class="text-danger">*</span>
+        </label>
+        <select [(ngModel)]="enrollForm.contactId" name="enrollContact"
+          class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          <option value="">— select —</option>
+          @if (enrollForm.contactType === 'Lead') {
+            @for (lead of leads(); track lead.id) {
+              <option [value]="lead.id">{{ lead.firstName }} {{ lead.lastName }} ({{ lead.company }})</option>
+            }
+          } @else {
+            @for (contact of contacts(); track contact.id) {
+              <option [value]="contact.id">{{ contact.firstName }} {{ contact.lastName }} ({{ contact.companyName }})</option>
+            }
+          }
+        </select>
+      </div>
+      @if (enrollError()) {
+        <p class="text-sm text-danger">{{ enrollError() }}</p>
+      }
+      <div class="flex justify-end gap-2 border-t border-border pt-4">
+        <app-button variant="secondary" (click)="showEnrollModal.set(false)">Cancel</app-button>
+        <app-button [loading]="enrolling()" (click)="enroll()">Enroll</app-button>
+      </div>
     </div>
   </app-modal>
 }
