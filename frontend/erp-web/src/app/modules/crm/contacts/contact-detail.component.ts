@@ -1,8 +1,8 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BadgeComponent } from '../../../shared/components/badge.component';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -13,6 +13,15 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ToastService } from '../../../core/toast/toast.service';
 import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactActivity, ContactService } from './contact.service';
+import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
+
+const STAGE_TONES: Record<string, BadgeTone> = {
+  Qualification: 'neutral',
+  Proposal: 'primary',
+  Negotiation: 'warning',
+  Won: 'success',
+  Lost: 'danger',
+};
 
 const ACTIVITY_TYPE_OPTIONS: SelectOption[] = [
   { value: 'Call', label: 'Call' },
@@ -29,7 +38,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-contact-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, EditContactModalComponent,
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
   ],
@@ -38,6 +47,7 @@ function toLocalDateTimeInputValue(date: Date): string {
 export class ContactDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly contactService = inject(ContactService);
+  private readonly opportunityService = inject(OpportunityService);
   private readonly toast = inject(ToastService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
@@ -47,6 +57,9 @@ export class ContactDetailComponent implements OnInit {
   editing = signal(false);
   contact = signal<Contact | null>(null);
   activities = signal<ContactActivity[]>([]);
+  opportunities = signal<Opportunity[]>([]);
+
+  readonly linkedOpportunities = computed(() => this.opportunities().filter((o) => o.contactId === this.id));
 
   activeTab = signal<'activities' | 'notes'>('activities');
   activityTypeTab = signal('All');
@@ -83,15 +96,21 @@ export class ContactDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [contact, activities] = await Promise.all([
+      const [contact, activities, opportunities] = await Promise.all([
         this.contactService.getById(this.id),
         this.contactService.getActivities(this.id),
+        this.opportunityService.getAll(),
       ]);
       this.contact.set(contact);
       this.activities.set(activities);
+      this.opportunities.set(opportunities);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  stageTone(stage: string): BadgeTone {
+    return STAGE_TONES[stage] ?? 'neutral';
   }
 
   activityIcon(type: string): IconName {

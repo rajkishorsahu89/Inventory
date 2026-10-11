@@ -16,7 +16,7 @@ const TYPE_ICONS: Record<SearchResultType, IconName> = {
 const TYPE_ROUTES: Record<SearchResultType, (id: string) => string[]> = {
   Employee: (id) => ['/hr/employees', id],
   Lead: (id) => ['/crm/leads', id],
-  Contact: (id) => ['/crm/contacts', id, 'edit'],
+  Contact: (id) => ['/crm/contacts', id],
   Opportunity: (id) => ['/crm/opportunities', id],
 };
 
