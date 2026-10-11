@@ -1,5 +1,11 @@
 <div class="max-w-6xl">
   <app-page-header title="Payroll Dashboard" subtitle="This period's run, at a glance.">
+    <app-ai-summarize-button
+      moduleId="payroll"
+      sectionId="payroll-summary"
+      prompt="Summarise the current payroll position: latest run status, cost overview, pending approvals, and loan/reimbursement activity."
+      [contextData]="aiContext()"
+    />
     <app-button routerLink="/payroll/runs">
       <app-icon name="wallet" [size]="3.5" />
       Payroll runs

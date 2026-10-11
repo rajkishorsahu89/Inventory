@@ -21,6 +21,7 @@ public class PlatformDbContext : DbContext
     }
 
     public DbSet<Organisation> Organisations => Set<Organisation>();
+    public DbSet<AiReportHistory> AiReportHistory => Set<AiReportHistory>();
     public DbSet<OrganisationModule> OrganisationModules => Set<OrganisationModule>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();

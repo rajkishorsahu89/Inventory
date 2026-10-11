@@ -14,6 +14,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { PaginationComponent } from '../../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
@@ -45,7 +46,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
     AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, EditOpportunityModalComponent,
-    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
+    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './opportunities.component.html',
 })
@@ -120,6 +121,32 @@ export class OpportunitiesComponent implements OnInit {
   pagedOpportunities = computed(() => {
     const start = (this.page() - 1) * this.pageSize;
     return this.visibleOpportunities().slice(start, start + this.pageSize);
+  });
+
+  readonly openDealsCount = computed(() =>
+    this.opportunities().filter((o) => o.stage !== 'Won' && o.stage !== 'Lost').length
+  );
+
+  readonly totalPipelineValue = computed(() =>
+    this.opportunities()
+      .filter((o) => o.stage !== 'Won' && o.stage !== 'Lost')
+      .reduce((s, o) => s + o.estimatedValue, 0)
+  );
+
+  readonly pipelineValueFormatted = computed(() => {
+    const v = this.totalPipelineValue();
+    if (v >= 10_000_000) return `₹${(v / 10_000_000).toFixed(1)}Cr`;
+    if (v >= 100_000) return `₹${(v / 100_000).toFixed(1)}L`;
+    return `₹${(v / 1_000).toFixed(0)}K`;
+  });
+
+  readonly wonDealsCount = computed(() =>
+    this.opportunities().filter((o) => o.stage === 'Won').length
+  );
+
+  readonly winRatePct = computed(() => {
+    const closed = this.opportunities().filter((o) => o.stage === 'Won' || o.stage === 'Lost').length;
+    return closed === 0 ? 0 : Math.round((this.wonDealsCount() / closed) * 100);
   });
 
   readonly insightTitle = computed(() => {

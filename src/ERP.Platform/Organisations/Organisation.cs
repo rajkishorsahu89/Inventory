@@ -36,6 +36,15 @@ public class Organisation
     // never asked for it.
     public bool RequireMfaForAllUsers { get; private set; }
 
+    // Opt-in AI feature flag — enables AI-powered reports and section summaries
+    // across all modules. Defaults to false so no org gets AI calls made on its
+    // behalf without an explicit choice by an admin.
+    public bool AiEnabled { get; private set; }
+
+    // Comma-separated list of module IDs that have AI enabled (e.g. "crm,hr").
+    // Null means all modules are enabled (no per-module restriction).
+    public string? AiEnabledModules { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -89,6 +98,24 @@ public class Organisation
     public void SetMfaRequirement(bool required)
     {
         RequireMfaForAllUsers = required;
+    }
+
+    public void SetAiEnabled(bool enabled)
+    {
+        AiEnabled = enabled;
+    }
+
+    public void SetAiEnabledModules(IReadOnlyList<string>? moduleIds)
+    {
+        AiEnabledModules = (moduleIds == null || moduleIds.Count == 0)
+            ? null
+            : string.Join(',', moduleIds.Select(m => m.ToLowerInvariant()));
+    }
+
+    public IReadOnlyList<string> GetAiEnabledModuleIds()
+    {
+        if (string.IsNullOrWhiteSpace(AiEnabledModules)) return [];
+        return AiEnabledModules.Split(',', StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static bool IsKnownTimezone(string timezone)

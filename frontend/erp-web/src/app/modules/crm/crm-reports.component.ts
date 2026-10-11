@@ -2,6 +2,9 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
+import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -45,7 +48,7 @@ const STAGE_COLORS: Record<string, string> = {
   standalone: true,
   imports: [
     CurrencyPipe, BaseChartDirective,
-    CardComponent, EmptyStateComponent, IconComponent,
+    AiReportPanelComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './crm-reports.component.html',
@@ -53,8 +56,10 @@ const STAGE_COLORS: Record<string, string> = {
 export class CrmReportsComponent implements OnInit {
   private readonly leadService = inject(LeadService);
   private readonly opportunityService = inject(OpportunityService);
+  protected readonly aiFeature = inject(AiFeatureService);
 
   loading = signal(true);
+  showAiPanel = signal(false);
   leads = signal<Lead[]>([]);
   opportunities = signal<Opportunity[]>([]);
 

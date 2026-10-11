@@ -27,11 +27,13 @@ public class OrganisationController : ControllerBase
     private readonly IOrganisationComplianceService _complianceService;
     private readonly IOrganisationProfileService _profileService;
     private readonly IOrganisationSecurityPolicyService _securityPolicyService;
+    private readonly IOrganisationAiSettingsService _aiSettingsService;
 
     public OrganisationController(
         IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
         IOrganisationComplianceService complianceService, IOrganisationProfileService profileService,
-        IOrganisationSecurityPolicyService securityPolicyService)
+        IOrganisationSecurityPolicyService securityPolicyService,
+        IOrganisationAiSettingsService aiSettingsService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
@@ -39,6 +41,7 @@ public class OrganisationController : ControllerBase
         _complianceService = complianceService;
         _profileService = profileService;
         _securityPolicyService = securityPolicyService;
+        _aiSettingsService = aiSettingsService;
     }
 
     [HttpGet("subscription")]
@@ -109,6 +112,24 @@ public class OrganisationController : ControllerBase
         await _securityPolicyService.SetMfaRequirement(_tenantContext.TenantId, body.RequireMfaForAllUsers, cancellationToken);
         return NoContent();
     }
+
+    // AI feature toggle — read open (same self-info reasoning as the other GET
+    // endpoints above), write gated on the same admin permission used throughout
+    // this controller.
+    [HttpGet("ai-settings")]
+    public async Task<ActionResult<OrganisationAiSettingsDto>> GetAiSettings(CancellationToken cancellationToken)
+    {
+        var settings = await _aiSettingsService.Get(_tenantContext.TenantId, cancellationToken);
+        return settings is null ? NotFound() : Ok(settings);
+    }
+
+    [HttpPut("ai-settings")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateAiSettings(UpdateAiSettingsRequest body, CancellationToken cancellationToken)
+    {
+        await _aiSettingsService.Update(_tenantContext.TenantId, body.AiEnabled, body.EnabledModules, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress);
@@ -116,3 +137,5 @@ public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? R
 public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale);
 
 public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
+
+public record UpdateAiSettingsRequest(bool AiEnabled, IReadOnlyList<string>? EnabledModules);

@@ -13,6 +13,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AddContactModalComponent } from './add-contact-modal.component';
 import { EditContactModalComponent } from './edit-contact-modal.component';
@@ -26,7 +27,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink,
-    AddContactModalComponent, EditContactModalComponent,
+    AiInsightBarComponent, AddContactModalComponent, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
@@ -57,6 +58,44 @@ export class ContactsComponent implements OnInit {
 
   readonly activeCount = computed(() => this.contacts().filter((c) => c.isActive).length);
   readonly inactiveCount = computed(() => this.contacts().filter((c) => !c.isActive).length);
+
+  readonly thisMonthCount = computed(() => {
+    const start = new Date();
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+    return this.contacts().filter((c) => new Date(c.createdAt) >= start).length;
+  });
+
+  readonly activeRate = computed(() => {
+    const total = this.contacts().length || 1;
+    return Math.round((this.activeCount() / total) * 100);
+  });
+
+  readonly insightTitle = computed(() =>
+    `Contacts Overview · ${this.contacts().length} contact${this.contacts().length !== 1 ? 's' : ''}`
+  );
+
+  readonly insightBody = computed(() => {
+    const month = this.thisMonthCount();
+    return `${this.activeCount()} active · ${this.inactiveCount()} inactive · ${this.activeRate()}% active rate · ${month} added this month`;
+  });
+
+  readonly insightChips = computed(() => [
+    `${this.activeCount()} active`,
+    `${this.activeRate()}% active rate`,
+    `${this.thisMonthCount()} this month`,
+    `${this.inactiveCount()} inactive`,
+  ]);
+
+  readonly topCompanies = computed(() => {
+    const map = new Map<string, number>();
+    for (const c of this.contacts()) map.set(c.companyName, (map.get(c.companyName) ?? 0) + 1);
+    const total = this.contacts().length || 1;
+    return [...map.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([company, count]) => ({ company, count, pct: Math.round((count / total) * 100) }));
+  });
 
   filteredContacts = computed(() => {
     const term = this.search().trim().toLowerCase();

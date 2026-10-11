@@ -5,6 +5,11 @@ import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { unauthorizedInterceptor } from './core/auth/unauthorized.interceptor';
+import { AI_REPORT_PROVIDERS } from './core/ai-report/ai-report.registry';
+import { CrmReportProvider } from './modules/crm/crm-report.provider';
+import { HrReportProvider } from './modules/hr/hr-report.provider';
+import { PayrollReportProvider } from './modules/payroll/payroll-report.provider';
+import { ProjectsReportProvider } from './modules/projects/projects-report.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -12,5 +17,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor, unauthorizedInterceptor])),
     provideCharts(withDefaultRegisterables()),
+    { provide: AI_REPORT_PROVIDERS, useClass: CrmReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: HrReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: PayrollReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: ProjectsReportProvider, multi: true },
   ],
 };

@@ -31,6 +31,38 @@
   </app-page-header>
 
   @if (!loading() && opportunities().length > 0) {
+    <!-- Stat cards -->
+    <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card
+        label="Open deals"
+        [value]="openDealsCount()"
+        hint="active in pipeline"
+        icon="banknote"
+        tone="primary"
+      />
+      <app-stat-card
+        label="Pipeline value"
+        [value]="pipelineValueFormatted()"
+        hint="total open deal value"
+        icon="banknote"
+        tone="success"
+      />
+      <app-stat-card
+        label="Won"
+        [value]="wonDealsCount()"
+        hint="deals closed won"
+        icon="check-circle"
+        tone="success"
+      />
+      <app-stat-card
+        label="Win rate"
+        [value]="winRatePct() + '%'"
+        hint="of closed deals won"
+        icon="star"
+        tone="accent"
+      />
+    </div>
+
     <app-ai-insight-bar
       [title]="insightTitle()"
       [body]="insightBody()"

@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { AiSummarizeButtonComponent } from '../../shared/components/ai-summarize-button.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
@@ -75,7 +76,7 @@ export function formatInr(amount: number): string {
   standalone: true,
   imports: [
     DatePipe, RouterLink,
-    BadgeComponent, CardComponent, EmptyStateComponent,
+    AiSummarizeButtonComponent, BadgeComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './projects-dashboard.component.html',
@@ -200,6 +201,17 @@ export class ProjectsDashboardComponent implements OnInit {
   readonly hasBudgetChart = computed(
     () => this.activeProjects().some((p) => p.budget !== null && p.budget > 0),
   );
+
+  readonly aiContext = computed<Record<string, unknown>>(() => {
+    const projects = this.projects();
+    const byStatus = projects.reduce((acc, p) => ({ ...acc, [p.status]: (acc[p.status] ?? 0) + 1 }), {} as Record<string, number>);
+    const overdue = projects.filter((p) => p.status !== 'Completed' && !!p.endDate && p.endDate < this.today);
+    return {
+      portfolio: { total: projects.length, byStatus, overdue: overdue.length, totalActiveBudget: this.totalBudget(), withBudget: projects.filter((p) => !!p.budget && p.budget > 0).length },
+      activeProjects: this.activeProjects().slice(0, 10).map((p) => ({ name: p.name, endDate: p.endDate, budget: p.budget, memberCount: p.memberIds?.length ?? 0 })),
+      overdueProjects: overdue.map((p) => ({ name: p.name, endDate: p.endDate })),
+    };
+  });
 
   async ngOnInit(): Promise<void> {
     const [projects, users] = await Promise.all([

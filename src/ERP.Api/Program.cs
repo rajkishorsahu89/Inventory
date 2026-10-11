@@ -29,6 +29,12 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Load *.local.json overrides (gitignored — safe for API keys and local secrets)
+builder.Configuration.AddJsonFile(
+    $"appsettings.{builder.Environment.EnvironmentName}.local.json",
+    optional: true,
+    reloadOnChange: true);
+
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<ERP.Platform.Authorization.MfaEnforcementFilter>();
@@ -223,6 +229,7 @@ builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
 builder.Services.AddProjectsModule(builder.Configuration);
 
+builder.Services.AddHttpClient("Anthropic");
 builder.Services.AddScoped<IConversationNotifier, SignalRConversationNotifier>();
 builder.Services.AddScoped<ERP.Api.NewOrgSeeder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();

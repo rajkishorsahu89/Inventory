@@ -1,5 +1,16 @@
 <div class="space-y-6">
-  <app-page-header title="CRM Reports" subtitle="Pipeline health, lead conversion, and deal analytics." />
+  <app-page-header title="CRM Reports" subtitle="Pipeline health, lead conversion, and deal analytics.">
+    @if (aiFeature.isEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" />
+        AI Report
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (showAiPanel()) {
+    <app-ai-report-panel initialModuleId="crm" (closed)="showAiPanel.set(false)" />
+  }
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="8" /></app-card>

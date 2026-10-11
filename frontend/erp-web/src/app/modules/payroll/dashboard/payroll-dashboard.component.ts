@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { AiSummarizeButtonComponent } from '../../../shared/components/ai-summarize-button.component';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -37,8 +38,8 @@ const CHART_PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#7c3aed'];
   selector: 'app-payroll-dashboard',
   standalone: true,
   imports: [
-    CurrencyPipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
+    CurrencyPipe, RouterLink, AiSummarizeButtonComponent, BadgeComponent, ButtonComponent, CardComponent,
+    EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './payroll-dashboard.component.html',
 })
@@ -171,6 +172,21 @@ export class PayrollDashboardComponent implements OnInit {
 
   readonly hasRunHistory = computed(() => this.runs().filter((r) => r.status === 'Completed').length > 0);
   readonly hasCostBreakdown = computed(() => this.latestRunDetail() !== null);
+
+  readonly aiContext = computed<Record<string, unknown>>(() => {
+    const latest = this.latestRun();
+    return {
+      payrollRuns: {
+        total: this.runs().length,
+        byStatus: this.runs().reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {} as Record<string, number>),
+        latest: latest ? { month: latest.payPeriodMonth, year: latest.payPeriodYear, status: latest.status, employeeCount: latest.employeeCount, totalNetPay: latest.totalNetPay } : null,
+      },
+      loans: { total: this.allLoans().length, active: this.activeLoans().length, pending: this.pendingLoans().length, totalOutstandingBalance: this.activeLoanOutstanding() },
+      bonuses: { total: this.allBonuses().length, pending: this.pendingBonuses().length, pendingAmount: this.pendingBonusAmount() },
+      reimbursements: { total: this.allReimbursements().length, pending: this.pendingReimbursements().length, pendingAmount: this.pendingReimbursementAmount() },
+      employees: { total: this.totalEmployeeCount(), active: this.activeEmployeeCount(), onPayroll: this.onPayrollCount() },
+    };
+  });
 
   readonly payrollTrendChartData = computed<ChartData<'bar'>>(() => {
     const runs = [...this.runs()]

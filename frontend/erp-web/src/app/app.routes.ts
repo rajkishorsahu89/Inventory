@@ -498,6 +498,11 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/organisation/activity-log/activity-log.component').then((m) => m.ActivityLogComponent),
       },
       {
+        path: 'organisation/ai-settings',
+        loadComponent: () =>
+          import('./modules/organisation/ai-settings/ai-settings.component').then((m) => m.AiSettingsComponent),
+      },
+      {
         path: 'organisation/biometric-devices',
         loadComponent: () =>
           import('./modules/organisation/biometric-devices/biometric-devices.component').then((m) => m.BiometricDevicesComponent),

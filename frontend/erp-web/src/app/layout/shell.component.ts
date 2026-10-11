@@ -4,12 +4,15 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { AccountService, UserProfile } from '../core/auth/account.service';
+import { AiFeatureService } from '../core/ai-report/ai-feature.service';
+import { AiReportRegistry } from '../core/ai-report/ai-report.registry';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
+import { AiReportPanelComponent } from '../shared/components/ai-report-panel.component';
 import { IconComponent } from '../shared/components/icon.component';
 import { GlobalSearchStore } from '../core/search/global-search.store';
 import { GlobalSearchComponent } from './global-search.component';
@@ -22,13 +25,27 @@ const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, GlobalSearchComponent, GlobalSearchPaletteComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, AiReportPanelComponent, IconComponent, GlobalSearchComponent, GlobalSearchPaletteComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly globalSearch = inject(GlobalSearchStore);
+  protected readonly aiFeature = inject(AiFeatureService);
+  protected readonly aiRegistry = inject(AiReportRegistry);
+
+  showAiPanel = signal(false);
+
+  // True only when the current module has a registered AI provider AND is enabled
+  protected readonly showAiButton = computed(() => {
+    const moduleCode = this.currentModule()?.code ?? '';
+    return (
+      this.aiFeature.isEnabled() &&
+      !!this.aiRegistry.get(moduleCode) &&
+      this.aiFeature.isModuleEnabled(moduleCode)
+    );
+  });
   protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly notificationService = inject(NotificationService);
   private readonly accountService = inject(AccountService);
@@ -88,6 +105,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
+    this.aiFeature.load();
+
     try {
       await this.entitledModules.ensureLoaded();
     } catch {

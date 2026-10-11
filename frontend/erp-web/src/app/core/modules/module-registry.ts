@@ -199,6 +199,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
       ],
     },
     { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile' },
+    { routerLink: '/organisation/ai-settings', icon: 'sparkle', label: 'AI Features' },
     { routerLink: '/organisation/biometric-devices', icon: 'shield-check', label: 'Biometric Devices', requiresModule: 'HR' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR' },
     { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
