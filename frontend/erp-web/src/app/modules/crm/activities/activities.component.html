@@ -13,6 +13,15 @@
       <app-card><app-skeleton [rows]="2" /></app-card>
     </div>
   } @else {
+    <!-- Insight bar -->
+    @if (hasChartData()) {
+      <app-ai-insight-bar
+        [title]="insightTitle()"
+        [body]="insightBody()"
+        [chips]="insightChips()"
+      />
+    }
+
     <!-- Stat cards -->
     <div class="mb-6 grid gap-4 sm:grid-cols-3">
       <app-stat-card
@@ -37,6 +46,53 @@
         tone="warning"
       />
     </div>
+
+    <!-- Charts + breakdown -->
+    @if (hasChartData()) {
+      <div class="mb-6 grid gap-4 lg:grid-cols-3">
+
+        <!-- Daily trend bar chart -->
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Activity trend — last 7 days</h2>
+          <p class="mb-4 text-xs text-fg-muted">Interactions logged per day across all entities.</p>
+          <div class="h-44">
+            <canvas baseChart [data]="dailyTrendChartData()" [options]="barOptions" type="bar"></canvas>
+          </div>
+        </div>
+
+        <!-- Type breakdown -->
+        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">By type</h2>
+          <p class="mb-4 text-xs text-fg-muted">Distribution across activity types.</p>
+
+          <!-- Donut chart -->
+          <div class="h-32">
+            <canvas baseChart [data]="typeDonutChartData()" [options]="donutOptions" type="doughnut"></canvas>
+          </div>
+
+          <!-- Progress bars -->
+          <div class="mt-4 space-y-3">
+            @for (row of typeBreakdown(); track row.type) {
+              @if (row.count > 0) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between">
+                    <span class="text-xs font-medium text-fg">{{ row.type }}</span>
+                    <span class="text-xs font-semibold text-fg-muted">{{ row.count }} <span class="text-fg-subtle">({{ row.pct }}%)</span></span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                    <div
+                      [class]="'h-full rounded-full transition-all duration-500 ' + typeBarClasses[row.type]"
+                      [style.width.%]="row.pct"
+                    ></div>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+
+      </div>
+    }
 
     <!-- Tab bar + timeline card -->
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">

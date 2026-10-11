@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -12,11 +14,19 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { Lead, LeadService } from '../leads/lead.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { CrmActivity, CrmActivityService } from './crm-activity.service';
+
+const TYPE_CHART_COLORS: Record<string, string> = {
+  Call: '#0ea5e9',
+  Email: '#4f46e5',
+  Meeting: '#16a34a',
+  Note: '#d97706',
+};
 
 function toLocalDateTimeInputValue(date: Date): string {
   const pad = (n: number) => n.toString().padStart(2, '0');
@@ -40,8 +50,8 @@ const ENTITY_TYPE_OPTIONS: SelectOption[] = [
   selector: 'app-activities',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, RouterLink, BaseChartDirective,
+    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './activities.component.html',
@@ -97,6 +107,98 @@ export class ActivitiesComponent implements OnInit {
     if (type === 'All') return this.activities().length;
     return this.activities().filter((a) => a.type === type).length;
   }
+
+  readonly hasChartData = computed(() => this.activities().length > 0);
+
+  readonly typeBreakdown = computed(() => {
+    const total = this.activities().length || 1;
+    return ['Call', 'Email', 'Meeting', 'Note'].map((t) => ({
+      type: t,
+      count: this.activities().filter((a) => a.type === t).length,
+      pct: Math.round((this.activities().filter((a) => a.type === t).length / total) * 100),
+    }));
+  });
+
+  readonly typeDonutChartData = computed<ChartData<'doughnut'>>(() => {
+    const rows = this.typeBreakdown().filter((b) => b.count > 0);
+    return {
+      labels: rows.map((b) => b.type),
+      datasets: [{
+        data: rows.map((b) => b.count),
+        backgroundColor: rows.map((b) => TYPE_CHART_COLORS[b.type] ?? '#9498b0'),
+        borderWidth: 0,
+        hoverOffset: 6,
+      }],
+    };
+  });
+
+  readonly dailyTrendChartData = computed<ChartData<'bar'>>(() => {
+    const labels: string[] = [];
+    const values: number[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      d.setHours(0, 0, 0, 0);
+      const next = new Date(d);
+      next.setDate(next.getDate() + 1);
+      labels.push(d.toLocaleDateString('default', { weekday: 'short' }));
+      values.push(this.activities().filter((a) => {
+        const t = new Date(a.occurredAt);
+        return t >= d && t < next;
+      }).length);
+    }
+    return {
+      labels,
+      datasets: [{
+        label: 'Activities',
+        data: values,
+        backgroundColor: '#4f46e5',
+        borderRadius: 6,
+        maxBarThickness: 32,
+      }],
+    };
+  });
+
+  readonly donutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } } },
+  };
+
+  readonly barOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { precision: 0 }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      x: { grid: { display: false } },
+    },
+  };
+
+  readonly insightTitle = computed(() =>
+    `Activity Overview · ${this.activities().length} total interaction${this.activities().length !== 1 ? 's' : ''}`
+  );
+
+  readonly insightBody = computed(() => {
+    const c = this.callCount(), e = this.emailCount(), m = this.meetingCount(), n = this.noteCount();
+    const today = this.todayCount(), week = this.thisWeekCount();
+    return `${c} call${c !== 1 ? 's' : ''} · ${e} email${e !== 1 ? 's' : ''} · ${m} meeting${m !== 1 ? 's' : ''} · ${n} note${n !== 1 ? 's' : ''} — ${today} logged today, ${week} this week`;
+  });
+
+  readonly insightChips = computed(() => [
+    `${this.callCount()} calls`,
+    `${this.emailCount()} emails`,
+    `${this.meetingCount()} meetings`,
+    `${this.thisWeekCount()} this week`,
+  ]);
+
+  readonly typeBarClasses: Record<string, string> = {
+    Call: 'bg-sky-500',
+    Email: 'bg-primary',
+    Meeting: 'bg-emerald-500',
+    Note: 'bg-amber-500',
+  };
 
   readonly leadOptions = computed(() =>
     this.leads().map((l) => ({ value: l.id, label: `${l.firstName} ${l.lastName} — ${l.company}` })),
