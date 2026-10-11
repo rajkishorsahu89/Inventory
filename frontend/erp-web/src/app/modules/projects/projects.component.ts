@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -37,7 +37,7 @@ const PAGE_SIZE = 20;
   selector: 'app-projects',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, RouterLink,
+    DatePipe, FormsModule, RouterLink,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, ModalComponent, PageHeaderComponent, PaginationComponent,
     SkeletonComponent, StatCardComponent, TableToolbarComponent,

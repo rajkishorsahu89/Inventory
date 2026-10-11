@@ -587,6 +587,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/crm/activities/activities.component').then((m) => m.ActivitiesComponent),
       },
       {
+        path: 'crm/goals',
+        loadComponent: () => import('./modules/crm/goals/crm-goals.component').then((m) => m.CrmGoalsComponent),
+      },
+      {
+        path: 'crm/sequences',
+        loadComponent: () => import('./modules/crm/sequences/crm-sequences.component').then((m) => m.CrmSequencesComponent),
+      },
+      {
         path: 'crm/pipeline',
         loadComponent: () => import('./modules/crm/crm-pipeline.component').then((m) => m.CrmPipelineComponent),
       },

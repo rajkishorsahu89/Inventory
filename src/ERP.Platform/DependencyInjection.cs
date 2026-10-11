@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IOrganisationTimeZoneProvider, OrganisationTimeZoneProvider>();
         services.AddScoped<IOrganisationSecurityPolicyService, OrganisationSecurityPolicyService>();
         services.AddScoped<IOrganisationAiSettingsService, OrganisationAiSettingsService>();
+        services.AddScoped<IAiReportHistoryService, AiReportHistoryService>();
         services.AddScoped<SubscriptionService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();

@@ -1,0 +1,79 @@
+using ERP.Modules.Crm.Application.EmailSequences;
+using ERP.Modules.Crm.Domain.EmailSequences;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.Crm.Infrastructure.Persistence;
+
+public class EmailSequenceService : IEmailSequenceService
+{
+    private readonly CrmDbContext _db;
+
+    public EmailSequenceService(CrmDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<EmailSequenceDto>> GetAll(CancellationToken ct)
+    {
+        var sequences = await _db.EmailSequences
+            .AsNoTracking()
+            .Include(s => s.Steps)
+            .OrderByDescending(s => s.CreatedAt)
+            .ToListAsync(ct);
+        return sequences.Select(ToDto).ToList();
+    }
+
+    public async Task<EmailSequenceDto?> GetById(Guid id, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences
+            .AsNoTracking()
+            .Include(s => s.Steps)
+            .SingleOrDefaultAsync(s => s.Id == id, ct);
+        return seq is null ? null : ToDto(seq);
+    }
+
+    public async Task<Guid> Create(Guid tenantId, CreateSequenceRequest request, CancellationToken ct)
+    {
+        var seq = EmailSequence.Create(tenantId, request.Name, request.Description);
+        foreach (var step in request.Steps.OrderBy(s => s.DayOffset))
+            seq.AddStep(step.DayOffset, step.Subject, step.Body);
+        _db.EmailSequences.Add(seq);
+        await _db.SaveChangesAsync(ct);
+        return seq.Id;
+    }
+
+    public async Task Update(Guid id, UpdateSequenceRequest request, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Sequence not found.");
+        seq.Update(request.Name, request.Description, request.IsActive);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task AddStep(Guid sequenceId, int dayOffset, string subject, string body, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences
+            .AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == sequenceId, ct)
+            ?? throw new InvalidOperationException("Sequence not found.");
+        var step = seq.AddStep(dayOffset, subject, body);
+        _db.EmailSequenceSteps.Add(step);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RemoveStep(Guid sequenceId, Guid stepId, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences.Include(s => s.Steps).SingleOrDefaultAsync(s => s.Id == sequenceId, ct);
+        seq?.RemoveStep(stepId);
+        if (seq is not null) await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task Delete(Guid id, CancellationToken ct)
+    {
+        var seq = await _db.EmailSequences.FindAsync([id], ct);
+        if (seq is null) return;
+        _db.EmailSequences.Remove(seq);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static EmailSequenceDto ToDto(EmailSequence s) => new(
+        s.Id, s.Name, s.Description, s.IsActive, s.CreatedAt, s.UpdatedAt,
+        s.Steps.OrderBy(st => st.DayOffset).Select(st => new EmailSequenceStepDto(st.Id, st.DayOffset, st.Subject, st.Body)).ToList());
+}

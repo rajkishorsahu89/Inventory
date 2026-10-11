@@ -260,6 +260,9 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LeadId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("SnoozeUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -366,6 +369,75 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasIndex("ConversationId", "SentAt");
 
                     b.ToTable("ConversationMessages", "crm");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.EmailSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("EmailSequences", "crm");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.EmailSequenceStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DayOffset")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SequenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SequenceId");
+
+                    b.ToTable("EmailSequenceSteps", "crm");
                 });
 
             modelBuilder.Entity("ERP.Modules.Crm.Domain.InboxSettings.InboxChannelSetting", b =>
@@ -578,6 +650,47 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.ToTable("Opportunities", "crm");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.SalesGoals.SalesGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Period")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("PeriodKey")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "PeriodKey");
+
+                    b.ToTable("SalesGoals", "crm");
+                });
+
             modelBuilder.Entity("ConversationConversationLabel", b =>
                 {
                     b.HasOne("ERP.Modules.Crm.Domain.Conversations.Conversation", null)
@@ -602,9 +715,23 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.EmailSequenceStep", b =>
+                {
+                    b.HasOne("ERP.Modules.Crm.Domain.EmailSequences.EmailSequence", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("SequenceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ERP.Modules.Crm.Domain.Conversations.Conversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.EmailSequence", b =>
+                {
+                    b.Navigation("Steps");
                 });
 #pragma warning restore 612, 618
         }

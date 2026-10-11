@@ -1,11 +1,8 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -34,10 +31,9 @@ const RANGE_LIMITS = [20_000, 40_000, 60_000, 80_000, 100_000, Infinity];
   selector: 'app-compensation-overview',
   standalone: true,
   imports: [
-    CurrencyPipe,
     BaseChartDirective,
-    ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    CardComponent, EmptyStateComponent,
+    PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './compensation-overview.component.html',
 })

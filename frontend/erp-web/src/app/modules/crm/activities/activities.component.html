@@ -94,63 +94,122 @@
       </div>
     }
 
-    <!-- Tab bar + timeline card -->
+    <!-- Tab bar + timeline/calendar card -->
     <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
 
-      <!-- Type tabs -->
-      <div class="flex overflow-x-auto border-b border-border">
-        @for (type of TYPES; track type) {
-          <button
-            type="button"
-            (click)="typeFilter.set(type)"
-            class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
-            [class.border-b-2]="typeFilter() === type"
-            [class.border-primary]="typeFilter() === type"
-            [class.text-primary]="typeFilter() === type"
-            [class.text-fg-muted]="typeFilter() !== type"
-            [class.hover:text-fg]="typeFilter() !== type"
-          >
-            {{ type }}
-            @if (countForType(type) > 0) {
-              <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
-                {{ countForType(type) }}
-              </span>
-            }
+      <!-- Header row: type tabs + view toggle -->
+      <div class="flex items-center justify-between border-b border-border pr-4">
+        <div class="flex overflow-x-auto">
+          @for (type of TYPES; track type) {
+            <button
+              type="button"
+              (click)="typeFilter.set(type)"
+              class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
+              [class.border-b-2]="typeFilter() === type"
+              [class.border-primary]="typeFilter() === type"
+              [class.text-primary]="typeFilter() === type"
+              [class.text-fg-muted]="typeFilter() !== type"
+              [class.hover:text-fg]="typeFilter() !== type"
+            >
+              {{ type }}
+              @if (countForType(type) > 0) {
+                <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-semibold text-fg-muted">
+                  {{ countForType(type) }}
+                </span>
+              }
+            </button>
+          }
+        </div>
+        <!-- View mode toggle -->
+        <div class="inline-flex shrink-0 rounded-lg border border-border p-0.5">
+          <button type="button" (click)="viewMode.set('list')"
+            [class]="viewMode() === 'list' ? 'rounded-md bg-surface-hover p-1.5 text-fg' : 'rounded-md p-1.5 text-fg-muted hover:text-fg'"
+            title="List view">
+            <app-icon name="list" [size]="4" />
           </button>
-        }
+          <button type="button" (click)="viewMode.set('calendar')"
+            [class]="viewMode() === 'calendar' ? 'rounded-md bg-surface-hover p-1.5 text-fg' : 'rounded-md p-1.5 text-fg-muted hover:text-fg'"
+            title="Calendar view">
+            <app-icon name="calendar" [size]="4" />
+          </button>
+        </div>
       </div>
 
-      <!-- Timeline -->
-      @if (filteredActivities().length === 0) {
-        <app-empty-state
-          icon="clipboard-list"
-          title="No activities yet"
-          description="Log calls, emails and meetings against any lead, contact or opportunity."
-        />
-      } @else {
-        <div class="px-6 py-6">
-          <div class="relative space-y-6">
-            <div class="absolute bottom-3 left-[1.0625rem] top-9 w-px bg-border"></div>
-            @for (activity of filteredActivities(); track activity.id) {
-              <div class="relative flex gap-4">
-                <span [class]="'relative z-10 flex size-[2.125rem] shrink-0 items-center justify-center rounded-xl ' + activityIconClasses(activity.type)">
-                  <app-icon [name]="activityIcon(activity.type)" [size]="4" />
-                </span>
-                <div class="min-w-0 flex-1 pt-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-semibold text-fg">{{ activity.type }}</span>
-                    <a
-                      [routerLink]="entityRoute(activity)"
-                      class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
-                      <app-icon [name]="entityIcon(activity)" [size]="3" />
-                      {{ activity.entityName }}
-                    </a>
-                    <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
+      @if (viewMode() === 'list') {
+        <!-- Timeline -->
+        @if (filteredActivities().length === 0) {
+          <app-empty-state
+            icon="clipboard-list"
+            title="No activities yet"
+            description="Log calls, emails and meetings against any lead, contact or opportunity."
+          />
+        } @else {
+          <div class="px-6 py-6">
+            <div class="relative space-y-6">
+              <div class="absolute bottom-3 left-[1.0625rem] top-9 w-px bg-border"></div>
+              @for (activity of filteredActivities(); track activity.id) {
+                <div class="relative flex gap-4">
+                  <span [class]="'relative z-10 flex size-[2.125rem] shrink-0 items-center justify-center rounded-xl ' + activityIconClasses(activity.type)">
+                    <app-icon [name]="activityIcon(activity.type)" [size]="4" />
+                  </span>
+                  <div class="min-w-0 flex-1 pt-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-semibold text-fg">{{ activity.type }}</span>
+                      <a
+                        [routerLink]="entityRoute(activity)"
+                        class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
+                        <app-icon [name]="entityIcon(activity)" [size]="3" />
+                        {{ activity.entityName }}
+                      </a>
+                      <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
+                    </div>
+                    @if (activity.subject) {
+                      <p class="mt-1 text-sm font-medium text-fg">{{ activity.subject }}</p>
+                    }
+                    <p class="mt-0.5 whitespace-pre-line text-sm text-fg-muted">{{ activity.notes }}</p>
                   </div>
-                  @if (activity.subject) {
-                    <p class="mt-1 text-sm font-medium text-fg">{{ activity.subject }}</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      } @else {
+        <!-- Calendar view -->
+        <div class="p-4">
+          <!-- Month nav -->
+          <div class="mb-4 flex items-center justify-between">
+            <button type="button" (click)="prevMonth()"
+              class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+              <app-icon name="chevron-left" [size]="4" />
+            </button>
+            <span class="text-sm font-semibold text-fg">{{ calMonthLabel() }}</span>
+            <button type="button" (click)="nextMonth()"
+              class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+              <app-icon name="chevron-right" [size]="4" />
+            </button>
+          </div>
+          <!-- Day headers -->
+          <div class="mb-1 grid grid-cols-7 text-center">
+            @for (day of ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; track day) {
+              <div class="py-1 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{{ day }}</div>
+            }
+          </div>
+          <!-- Day cells -->
+          <div class="grid grid-cols-7 gap-px bg-border rounded-xl overflow-hidden">
+            @for (cell of calDays(); track cell.date.toISOString()) {
+              <div [class]="'min-h-[72px] p-1.5 text-[11px] ' + (cell.inMonth ? 'bg-surface' : 'bg-bg')">
+                <span [class]="'inline-flex size-5 items-center justify-center rounded-full font-medium ' + (cell.date.toDateString() === today.toDateString() ? 'bg-primary text-white' : cell.inMonth ? 'text-fg' : 'text-fg-subtle')">
+                  {{ cell.date.getDate() }}
+                </span>
+                <div class="mt-1 space-y-0.5">
+                  @for (act of cell.activities.slice(0, 3); track act.id) {
+                    <div [class]="'truncate rounded px-1 py-0.5 text-[10px] font-medium ' + activityIconClasses(act.type)">
+                      {{ act.type }}: {{ act.entityName }}
+                    </div>
                   }
-                  <p class="mt-0.5 whitespace-pre-line text-sm text-fg-muted">{{ activity.notes }}</p>
+                  @if (cell.activities.length > 3) {
+                    <div class="px-1 text-[10px] text-fg-muted">+{{ cell.activities.length - 3 }} more</div>
+                  }
                 </div>
               </div>
             }

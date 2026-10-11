@@ -3,7 +3,6 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { BadgeComponent } from '../../../shared/components/badge.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
@@ -54,7 +53,7 @@ interface PlanRow {
   standalone: true,
   imports: [
     CurrencyPipe, DecimalPipe, RouterLink,
-    BadgeComponent, CardComponent, EmptyStateComponent,
+    CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './benefits-dashboard.component.html',

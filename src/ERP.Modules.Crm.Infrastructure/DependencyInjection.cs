@@ -1,5 +1,7 @@
 using ERP.Modules.Crm.Application;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.EmailSequences;
+using ERP.Modules.Crm.Application.SalesGoals;
 using ERP.Modules.Crm.Application.CannedResponses.GetCannedResponses;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Conversations;
@@ -59,6 +61,8 @@ public static class DependencyInjection
         services.AddScoped<IMessageDeliveryService, MessageDeliveryRouter>();
         services.AddScoped<IWhatsAppMediaService, WhatsAppMediaService>();
         services.AddScoped<IConversationProfileReadService, ConversationProfileReadService>();
+        services.AddScoped<ISalesGoalService, SalesGoalService>();
+        services.AddScoped<IEmailSequenceService, EmailSequenceService>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

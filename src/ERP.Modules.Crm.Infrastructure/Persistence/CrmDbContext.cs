@@ -3,9 +3,11 @@ using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.CannedResponses;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
+using ERP.Modules.Crm.Domain.EmailSequences;
 using ERP.Modules.Crm.Domain.InboxSettings;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
+using ERP.Modules.Crm.Domain.SalesGoals;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Crm.Infrastructure.Persistence;
@@ -31,6 +33,9 @@ public class CrmDbContext : DbContext
     public DbSet<CannedResponse> CannedResponses => Set<CannedResponse>();
     public DbSet<WhatsAppMessageTemplate> WhatsAppMessageTemplates => Set<WhatsAppMessageTemplate>();
     public DbSet<AssignmentRule> AssignmentRules => Set<AssignmentRule>();
+    public DbSet<SalesGoal> SalesGoals => Set<SalesGoal>();
+    public DbSet<EmailSequence> EmailSequences => Set<EmailSequence>();
+    public DbSet<EmailSequenceStep> EmailSequenceSteps => Set<EmailSequenceStep>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,5 +53,7 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<CannedResponse>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<WhatsAppMessageTemplate>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AssignmentRule>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SalesGoal>().HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmailSequence>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
     }
 }

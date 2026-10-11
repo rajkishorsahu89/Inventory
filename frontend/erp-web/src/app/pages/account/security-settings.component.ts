@@ -3,9 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconName } from '../../shared/components/icon.component';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
-import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -93,7 +91,7 @@ type MfaViewState =
   selector: 'app-security-settings',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent, InputComponent,
+    DatePipe, FormsModule, ButtonComponent, IconComponent, InputComponent,
     PageHeaderComponent, QrCodeComponent, SkeletonComponent,
   ],
   templateUrl: './security-settings.component.html',

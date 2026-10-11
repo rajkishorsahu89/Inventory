@@ -209,6 +209,28 @@ export class LeadsComponent implements OnInit {
     });
   }
 
+  leadScore(lead: Lead): number {
+    const sourceScore: Record<string, number> = { Referral: 25, Website: 20, ColdCall: 15, Other: 10 };
+    const statusScore: Record<string, number> = { Qualified: 40, Contacted: 25, New: 15, Converted: 20, Unqualified: 5 };
+    const days = Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / 86_400_000);
+    const recency = days < 7 ? 35 : days < 14 ? 28 : days < 30 ? 21 : days < 60 ? 14 : days < 90 ? 7 : 0;
+    return Math.min(100, (sourceScore[lead.source] ?? 10) + (statusScore[lead.status] ?? 10) + recency);
+  }
+
+  scoreClass(score: number): string {
+    if (score >= 81) return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400';
+    if (score >= 61) return 'bg-primary/10 text-primary';
+    if (score >= 31) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400';
+    return 'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400';
+  }
+
+  scoreLabel(score: number): string {
+    if (score >= 81) return 'Hot';
+    if (score >= 61) return 'Warm';
+    if (score >= 31) return 'Cool';
+    return 'Cold';
+  }
+
   private sortValue(lead: Lead, key: string): string | number {
     switch (key) {
       case 'name':
@@ -221,6 +243,8 @@ export class LeadsComponent implements OnInit {
         return lead.source.toLowerCase();
       case 'status':
         return lead.status;
+      case 'score':
+        return this.leadScore(lead);
       default:
         return '';
     }

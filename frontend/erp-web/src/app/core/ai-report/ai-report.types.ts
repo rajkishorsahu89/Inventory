@@ -43,6 +43,7 @@ export interface AiReportRequest {
   prompt: string;
   context: Record<string, unknown>;
   mode: 'report' | 'summary';
+  templateLabel?: string | null;
 }
 
 export interface AiSummarizeRequest {
@@ -50,4 +51,13 @@ export interface AiSummarizeRequest {
   sectionId: string;
   prompt: string;
   context: Record<string, unknown>;
+}
+
+export interface AiReportHistoryItem {
+  id: string;
+  moduleId: string;
+  templateLabel: string | null;
+  prompt: string;
+  reportJson: string;
+  generatedAt: string;
 }

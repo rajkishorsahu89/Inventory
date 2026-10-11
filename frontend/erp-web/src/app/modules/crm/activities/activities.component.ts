@@ -67,6 +67,51 @@ export class ActivitiesComponent implements OnInit {
   logging = signal(false);
   showLogModal = signal(false);
 
+  viewMode = signal<'list' | 'calendar'>('list');
+  calYear = signal(new Date().getFullYear());
+  calMonth = signal(new Date().getMonth()); // 0-indexed
+
+  readonly calMonthLabel = computed(() => {
+    return new Date(this.calYear(), this.calMonth(), 1).toLocaleDateString('default', { month: 'long', year: 'numeric' });
+  });
+
+  readonly calDays = computed(() => {
+    const year = this.calYear();
+    const month = this.calMonth();
+    const firstDow = new Date(year, month, 1).getDay(); // 0=Sun
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const acts = this.activities();
+    const days: { date: Date; inMonth: boolean; activities: CrmActivity[] }[] = [];
+    for (let i = 0; i < firstDow; i++) {
+      const d = new Date(year, month, -(firstDow - 1 - i));
+      days.push({ date: d, inMonth: false, activities: [] });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const date = new Date(year, month, d);
+      const key = date.toDateString();
+      days.push({ date, inMonth: true, activities: acts.filter(a => new Date(a.occurredAt).toDateString() === key) });
+    }
+    while (days.length % 7 !== 0) {
+      const last = days[days.length - 1].date;
+      const next = new Date(last);
+      next.setDate(next.getDate() + 1);
+      days.push({ date: next, inMonth: false, activities: [] });
+    }
+    return days;
+  });
+
+  prevMonth(): void {
+    if (this.calMonth() === 0) { this.calMonth.set(11); this.calYear.update(y => y - 1); }
+    else this.calMonth.update(m => m - 1);
+  }
+
+  nextMonth(): void {
+    if (this.calMonth() === 11) { this.calMonth.set(0); this.calYear.update(y => y + 1); }
+    else this.calMonth.update(m => m + 1);
+  }
+
+  readonly today = new Date();
+
   leads = signal<Lead[]>([]);
   opportunities = signal<Opportunity[]>([]);
   contacts = signal<Contact[]>([]);

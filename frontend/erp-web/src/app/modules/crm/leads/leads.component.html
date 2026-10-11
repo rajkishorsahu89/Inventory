@@ -238,6 +238,7 @@
               <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
               <th appSortableTh="source" [currentSort]="sort()" (sortChange)="onSort($event)">Source</th>
               <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+              <th appSortableTh="score" [currentSort]="sort()" (sortChange)="onSort($event)">Score</th>
               <th>Owner</th>
               <th></th>
             </tr>
@@ -271,6 +272,14 @@
                 </td>
                 <td>
                   <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
+                </td>
+                <td>
+                  <div class="flex items-center gap-1.5">
+                    <span [class]="'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ' + scoreClass(leadScore(lead))">
+                      {{ leadScore(lead) }}
+                    </span>
+                    <span class="hidden text-[11px] text-fg-muted lg:block">{{ scoreLabel(leadScore(lead)) }}</span>
+                  </div>
                 </td>
                 <td>
                   <button type="button" data-owner-btn

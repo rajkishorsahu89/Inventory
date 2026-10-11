@@ -1,13 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { AiReport } from '../../core/ai-report/ai-report.types';
-import { BadgeComponent } from './badge.component';
 import { IconComponent } from './icon.component';
 
 @Component({
   selector: 'app-ai-report-viewer',
   standalone: true,
-  imports: [DatePipe, BadgeComponent, IconComponent],
+  imports: [DatePipe, IconComponent],
   template: `
     @if (report(); as r) {
       <div class="space-y-6">

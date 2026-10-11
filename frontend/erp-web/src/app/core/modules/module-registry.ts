@@ -153,6 +153,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/crm/contacts', icon: 'users', label: 'Contacts' },
       { routerLink: '/crm/opportunities', icon: 'banknote', label: 'Opportunities' },
       { routerLink: '/crm/activities', icon: 'clipboard-list', label: 'Activities' },
+      { routerLink: '/crm/goals', icon: 'flag', label: 'Sales Goals' },
+      { routerLink: '/crm/sequences', icon: 'mail-open', label: 'Sequences' },
     ],
   },
   {

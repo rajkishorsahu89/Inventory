@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
-import { AiReport, AiReportRequest, AiSummary, AiSummarizeRequest } from './ai-report.types';
+import { AiReport, AiReportHistoryItem, AiReportRequest, AiSummary, AiSummarizeRequest } from './ai-report.types';
 
 @Injectable({ providedIn: 'root' })
 export class AiReportService {
@@ -18,6 +18,14 @@ export class AiReportService {
   summarizeSection(request: AiSummarizeRequest): Promise<AiSummary> {
     return firstValueFrom(
       this.http.post<AiSummary>(`${this.baseUrl}/report`, { ...request, mode: 'summary' }),
+    );
+  }
+
+  getHistory(moduleId?: string, limit = 10): Promise<AiReportHistoryItem[]> {
+    const params: Record<string, string> = { limit: String(limit) };
+    if (moduleId) params['moduleId'] = moduleId;
+    return firstValueFrom(
+      this.http.get<AiReportHistoryItem[]>(`${this.baseUrl}/report/history`, { params }),
     );
   }
 }

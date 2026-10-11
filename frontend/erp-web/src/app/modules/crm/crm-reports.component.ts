@@ -43,6 +43,15 @@ const STAGE_COLORS: Record<string, string> = {
   ClosedLost: '#ef4444',
 };
 
+const STAGE_WIN_PROB: Record<string, number> = {
+  Prospecting: 10,
+  Qualification: 25,
+  Proposal: 50,
+  Negotiation: 75,
+  ClosedWon: 100,
+  ClosedLost: 0,
+};
+
 @Component({
   selector: 'app-crm-reports',
   standalone: true,
@@ -60,6 +69,7 @@ export class CrmReportsComponent implements OnInit {
 
   loading = signal(true);
   showAiPanel = signal(false);
+  activeTab = signal<'pipeline' | 'forecast'>('pipeline');
   leads = signal<Lead[]>([]);
   opportunities = signal<Opportunity[]>([]);
 
@@ -144,6 +154,55 @@ export class CrmReportsComponent implements OnInit {
   readonly pipelineValueLabel = computed(() => formatInr(this.totalPipelineValue()));
   readonly wonValueLabel = computed(() => formatInr(this.totalWonValue()));
   readonly avgDealLabel = computed(() => formatInr(this.avgDealSize()));
+
+  // ── Deal Forecasting ─────────────────────────────────────────────────────
+  readonly weightedPipelineValue = computed(() =>
+    this.opportunities().reduce((sum, o) =>
+      sum + o.estimatedValue * ((STAGE_WIN_PROB[o.stage] ?? 0) / 100), 0));
+
+  readonly forecastByMonth = computed(() =>
+    this.months.map((m) => {
+      const opps = this.opportunities().filter((o) => {
+        if (!o.expectedCloseDate) return false;
+        const d = new Date(o.expectedCloseDate);
+        return d.getFullYear() === m.year && d.getMonth() + 1 === m.month;
+      });
+      return {
+        label: m.label,
+        total: opps.reduce((s, o) => s + o.estimatedValue, 0),
+        weighted: opps.reduce((s, o) => s + o.estimatedValue * ((STAGE_WIN_PROB[o.stage] ?? 0) / 100), 0),
+        count: opps.length,
+      };
+    }),
+  );
+
+  readonly forecastChartData = computed<ChartData<'bar'>>(() => ({
+    labels: this.forecastByMonth().map((m) => m.label),
+    datasets: [
+      {
+        label: 'Expected value',
+        data: this.forecastByMonth().map((m) => m.total),
+        backgroundColor: '#4f46e520',
+        borderColor: '#4f46e5',
+        borderWidth: 1.5,
+        borderRadius: 5,
+        maxBarThickness: 28,
+      },
+      {
+        label: 'Weighted forecast',
+        data: this.forecastByMonth().map((m) => m.weighted),
+        backgroundColor: '#16a34a',
+        borderRadius: 5,
+        maxBarThickness: 28,
+      },
+    ],
+  }));
+
+  readonly weightedPipelineLabel = computed(() => formatInr(this.weightedPipelineValue()));
+  readonly forecastCoverageLabel = computed(() => {
+    const total = this.totalPipelineValue();
+    return total === 0 ? '—' : `${Math.round((this.weightedPipelineValue() / total) * 100)}%`;
+  });
 
   readonly barOptions: ChartConfiguration<'bar'>['options'] = {
     responsive: true,

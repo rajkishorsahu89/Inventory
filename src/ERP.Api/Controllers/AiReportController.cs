@@ -1,7 +1,7 @@
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Organisations;
 using Microsoft.AspNetCore.Authorization;
@@ -20,20 +20,26 @@ namespace ERP.Api.Controllers;
 public class AiReportController : ControllerBase
 {
     private readonly IOrganisationAiSettingsService _aiSettingsService;
+    private readonly IAiReportHistoryService _historyService;
     private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUser;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
     private readonly ILogger<AiReportController> _logger;
 
     public AiReportController(
         IOrganisationAiSettingsService aiSettingsService,
+        IAiReportHistoryService historyService,
         ITenantContext tenantContext,
+        ICurrentUserContext currentUser,
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration,
         ILogger<AiReportController> logger)
     {
         _aiSettingsService = aiSettingsService;
+        _historyService = historyService;
         _tenantContext = tenantContext;
+        _currentUser = currentUser;
         _httpClientFactory = httpClientFactory;
         _configuration = configuration;
         _logger = logger;
@@ -122,9 +128,13 @@ public class AiReportController : ControllerBase
             .GetString() ?? "{}";
 
         // Parse the JSON Claude returns
+        string parsedJson;
         try
         {
             var parsed = JsonDocument.Parse(textContent);
+            parsedJson = textContent;
+            if (request.Mode == "report")
+                await TrySaveHistory(request, parsedJson, cancellationToken);
             return Ok(parsed.RootElement);
         }
         catch
@@ -141,6 +151,9 @@ public class AiReportController : ControllerBase
             try
             {
                 var parsed = JsonDocument.Parse(stripped.Trim());
+                parsedJson = stripped.Trim();
+                if (request.Mode == "report")
+                    await TrySaveHistory(request, parsedJson, cancellationToken);
                 return Ok(parsed.RootElement);
             }
             catch
@@ -148,6 +161,33 @@ public class AiReportController : ControllerBase
                 _logger.LogWarning("Could not parse Claude response as JSON for module {ModuleId}", request.ModuleId);
                 return StatusCode(502, new { error = "AI response was not valid JSON." });
             }
+        }
+    }
+
+    [HttpGet("report/history")]
+    public async Task<IActionResult> GetHistory([FromQuery] string? moduleId, [FromQuery] int limit = 10, CancellationToken cancellationToken = default)
+    {
+        limit = Math.Clamp(limit, 1, 50);
+        var items = await _historyService.GetRecent(_tenantContext.TenantId, moduleId, limit, cancellationToken);
+        return Ok(items);
+    }
+
+    private async Task TrySaveHistory(AiReportRequest request, string reportJson, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _historyService.Save(
+                _tenantContext.TenantId,
+                _currentUser.UserId,
+                request.ModuleId,
+                request.TemplateLabel,
+                request.Prompt,
+                reportJson,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to save AI report history for module {ModuleId}", request.ModuleId);
         }
     }
 
@@ -196,4 +236,5 @@ public record AiReportRequest(
     [property: JsonPropertyName("moduleId")] string ModuleId,
     [property: JsonPropertyName("prompt")] string Prompt,
     [property: JsonPropertyName("context")] JsonElement Context,
-    [property: JsonPropertyName("mode")] string Mode);
+    [property: JsonPropertyName("mode")] string Mode,
+    [property: JsonPropertyName("templateLabel")] string? TemplateLabel = null);
