@@ -111,6 +111,39 @@ public class InventoryService : IInventoryService
     private static ProductDto ToDto(Product p)
         => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.IsActive, p.CreatedAt);
 
+    // Stock transfers
+    public async Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct)
+    {
+        var rows = await _db.StockTransfers.AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt).ToListAsync(ct);
+        return rows.Select(t => new StockTransferDto(t.Id, t.ProductId, t.ProductName, t.FromLocation, t.ToLocation, t.Qty, t.Status, t.TransferDate, t.Notes)).ToList();
+    }
+
+    public async Task<Guid> CreateTransfer(Guid tenantId, CreateStockTransferRequest request, CancellationToken ct)
+    {
+        var transfer = StockTransfer.Create(tenantId, request.ProductId, request.ProductName, request.FromLocation, request.ToLocation, request.Qty, request.Notes);
+        _db.StockTransfers.Add(transfer);
+        await _db.SaveChangesAsync(ct);
+        return transfer.Id;
+    }
+
+    public async Task CompleteTransfer(Guid id, CancellationToken ct)
+    {
+        var t = await _db.StockTransfers.FindAsync([id], ct) ?? throw new InvalidOperationException("Transfer not found.");
+        t.Complete();
+        // Record a stock-out at source and stock-in at destination
+        await AdjustStock(t.ProductId, new AdjustStockRequest("Out", t.Qty, $"Transfer to {t.ToLocation}"), ct);
+        await AdjustStock(t.ProductId, new AdjustStockRequest("In", t.Qty, $"Transfer from {t.FromLocation}"), ct);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CancelTransfer(Guid id, CancellationToken ct)
+    {
+        var t = await _db.StockTransfers.FindAsync([id], ct) ?? throw new InvalidOperationException("Transfer not found.");
+        t.Cancel();
+        await _db.SaveChangesAsync(ct);
+    }
+
     // Category master
     public async Task<IReadOnlyList<CategoryDto>> GetCategories(CancellationToken ct)
     {

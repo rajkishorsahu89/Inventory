@@ -96,6 +96,67 @@ public class PurchasingService : IPurchasingService
         => new(p.Id, p.PoNumber, p.SupplierId, p.SupplierName, p.Status, p.OrderDate, p.ExpectedDate, p.Notes,
             p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice)).ToList());
 
+    // RFQs
+    public async Task<IReadOnlyList<PurchaseRfqDto>> GetRfqs(CancellationToken ct)
+    {
+        var rows = await _db.PurchaseRfqs.AsNoTracking().Include(r => r.Lines)
+            .OrderByDescending(r => r.RfqDate).ToListAsync(ct);
+        return rows.Select(ToRfqDto).ToList();
+    }
+
+    public async Task<PurchaseRfqDto?> GetRfq(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRfqs.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, ct);
+        return r is null ? null : ToRfqDto(r);
+    }
+
+    public async Task<Guid> CreateRfq(Guid tenantId, CreateRfqRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.PurchaseRfqs.CountAsync(ct)) + 1;
+        var rfqNumber = $"RFQ-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var rfq = PurchaseRfq.Create(tenantId, rfqNumber, request.SupplierId, request.SupplierName, request.ExpiryDate, request.Notes);
+        foreach (var l in request.Lines) rfq.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        _db.PurchaseRfqs.Add(rfq);
+        await _db.SaveChangesAsync(ct);
+        return rfq.Id;
+    }
+
+    public async Task SendRfq(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRfqs.FindAsync([id], ct) ?? throw new InvalidOperationException("RFQ not found.");
+        r.Send(); await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task MarkRfqReceived(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRfqs.FindAsync([id], ct) ?? throw new InvalidOperationException("RFQ not found.");
+        r.MarkReceived(); await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid> ConvertRfqToOrder(Guid id, CancellationToken ct)
+    {
+        var rfq = await _db.PurchaseRfqs.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, ct)
+            ?? throw new InvalidOperationException("RFQ not found.");
+        var seq = (await _db.PurchaseOrders.CountAsync(ct)) + 1;
+        var poNumber = $"PO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var order = PurchaseOrder.Create(rfq.TenantId, poNumber, rfq.SupplierId, rfq.SupplierName, rfq.ExpiryDate, rfq.Notes);
+        foreach (var l in rfq.Lines) order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice ?? 0);
+        _db.PurchaseOrders.Add(order);
+        rfq.MarkConverted();
+        await _db.SaveChangesAsync(ct);
+        return order.Id;
+    }
+
+    public async Task CancelRfq(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRfqs.FindAsync([id], ct) ?? throw new InvalidOperationException("RFQ not found.");
+        r.Cancel(); await _db.SaveChangesAsync(ct);
+    }
+
+    private static PurchaseRfqDto ToRfqDto(PurchaseRfq r)
+        => new(r.Id, r.RfqNumber, r.SupplierId, r.SupplierName, r.RfqDate, r.ExpiryDate, r.Status, r.Notes,
+            r.Lines.Select(l => new PurchaseRfqLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList());
+
     // Supplier invoices (AP)
     public async Task<IReadOnlyList<SupplierInvoiceDto>> GetInvoices(CancellationToken ct)
     {

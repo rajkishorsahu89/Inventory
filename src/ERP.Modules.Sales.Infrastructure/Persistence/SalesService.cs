@@ -90,6 +90,67 @@ public class SalesService : ISalesService
         await _db.SaveChangesAsync(ct);
     }
 
+    // Quotations
+    public async Task<IReadOnlyList<SalesQuotationDto>> GetQuotations(CancellationToken ct)
+    {
+        var rows = await _db.SalesQuotations.AsNoTracking().Include(q => q.Lines)
+            .OrderByDescending(q => q.QuoteDate).ToListAsync(ct);
+        return rows.Select(ToQuotationDto).ToList();
+    }
+
+    public async Task<SalesQuotationDto?> GetQuotation(Guid id, CancellationToken ct)
+    {
+        var q = await _db.SalesQuotations.AsNoTracking().Include(q => q.Lines).SingleOrDefaultAsync(q => q.Id == id, ct);
+        return q is null ? null : ToQuotationDto(q);
+    }
+
+    public async Task<Guid> CreateQuotation(Guid tenantId, CreateQuotationRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.SalesQuotations.CountAsync(ct)) + 1;
+        var qn = $"QT-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var q = SalesQuotation.Create(tenantId, qn, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.ExpiryDate, request.Notes);
+        foreach (var l in request.Lines) q.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        _db.SalesQuotations.Add(q);
+        await _db.SaveChangesAsync(ct);
+        return q.Id;
+    }
+
+    public async Task SendQuotation(Guid id, CancellationToken ct)
+    {
+        var q = await _db.SalesQuotations.FindAsync([id], ct) ?? throw new InvalidOperationException("Quotation not found.");
+        q.Send(); await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task AcceptQuotation(Guid id, CancellationToken ct)
+    {
+        var q = await _db.SalesQuotations.FindAsync([id], ct) ?? throw new InvalidOperationException("Quotation not found.");
+        q.Accept(); await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectQuotation(Guid id, CancellationToken ct)
+    {
+        var q = await _db.SalesQuotations.FindAsync([id], ct) ?? throw new InvalidOperationException("Quotation not found.");
+        q.Reject(); await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid> ConvertQuotationToOrder(Guid id, CancellationToken ct)
+    {
+        var q = await _db.SalesQuotations.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Quotation not found.");
+        var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
+        var soNumber = $"SO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var order = SalesOrder.Create(q.TenantId, soNumber, q.CustomerName, q.CustomerEmail, q.CustomerPhone, q.Notes);
+        foreach (var l in q.Lines) order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        _db.SalesOrders.Add(order);
+        q.MarkConverted();
+        await _db.SaveChangesAsync(ct);
+        return order.Id;
+    }
+
+    private static SalesQuotationDto ToQuotationDto(SalesQuotation q)
+        => new(q.Id, q.QuoteNumber, q.CustomerName, q.CustomerEmail, q.CustomerPhone, q.QuoteDate, q.ExpiryDate, q.Status, q.Notes,
+            q.Lines.Select(l => new SalesQuotationLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList());
+
     // Customer invoices (AR)
     public async Task<IReadOnlyList<CustomerInvoiceDto>> GetInvoices(CancellationToken ct)
     {

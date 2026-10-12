@@ -208,6 +208,46 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("RfqNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<Guid>("SupplierId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("SupplierName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("RfqDate").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ExpiryDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.HasKey("Id");
+                    b.ToTable("PurchaseRfqs", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("RfqId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<int>("Qty").HasColumnType("int");
+                    b.Property<decimal?>("UnitPrice").HasColumnType("decimal(18,4)");
+                    b.HasKey("Id");
+                    b.HasIndex("RfqId");
+                    b.ToTable("PurchaseRfqLines", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRfq", null)
+                        .WithMany("Lines").HasForeignKey("RfqId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
+                {
+                    b.Navigation("Lines");
+                });
 #pragma warning restore 612, 618
         }
     }

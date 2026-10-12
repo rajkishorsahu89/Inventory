@@ -99,6 +99,28 @@ export interface UpdateCategoryRequest {
   sortOrder: number;
 }
 
+export interface StockTransfer {
+  id: string;
+  productId: string;
+  productName: string;
+  fromLocation: string;
+  toLocation: string;
+  qty: number;
+  status: string;
+  transferDate: string;
+  notes: string | null;
+  createdAt: string;
+}
+export interface CreateStockTransferRequest {
+  productId: string;
+  productName: string;
+  fromLocation: string;
+  toLocation: string;
+  qty: number;
+  transferDate: string;
+  notes: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
   private readonly http = inject(HttpClient);
@@ -160,4 +182,9 @@ export class InventoryService {
   deleteCategory(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/categories/${id}`));
   }
+
+  getTransfers(): Promise<StockTransfer[]> { return firstValueFrom(this.http.get<StockTransfer[]>(`${this.baseUrl}/transfers`)); }
+  createTransfer(r: CreateStockTransferRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/transfers`, r)); }
+  completeTransfer(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/complete`, {})); }
+  cancelTransfer(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/cancel`, {})); }
 }

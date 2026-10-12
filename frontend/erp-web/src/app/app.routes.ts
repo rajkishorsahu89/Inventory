@@ -647,6 +647,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/inventory/inventory-import.component').then((m) => m.InventoryImportComponent),
       },
       {
+        path: 'inventory/transfers',
+        loadComponent: () => import('./modules/inventory/inventory-transfers.component').then((m) => m.InventoryTransfersComponent),
+      },
+      {
         path: 'purchasing/dashboard',
         loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
       },
@@ -665,6 +669,10 @@ export const routes: Routes = [
       {
         path: 'purchasing/invoices',
         loadComponent: () => import('./modules/purchasing/purchasing-invoices.component').then((m) => m.PurchasingInvoicesComponent),
+      },
+      {
+        path: 'purchasing/rfqs',
+        loadComponent: () => import('./modules/purchasing/purchasing-rfq.component').then((m) => m.PurchasingRfqComponent),
       },
       {
         path: 'sales/dashboard',
@@ -687,6 +695,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/sales/sales-invoices.component').then((m) => m.SalesInvoicesComponent),
       },
       {
+        path: 'sales/quotations',
+        loadComponent: () => import('./modules/sales/sales-quotations.component').then((m) => m.SalesQuotationsComponent),
+      },
+      {
         path: 'quality/dashboard',
         loadComponent: () => import('./modules/quality/quality-dashboard.component').then((m) => m.QualityDashboardComponent),
       },
@@ -697,6 +709,10 @@ export const routes: Routes = [
       {
         path: 'quality/reports',
         loadComponent: () => import('./modules/quality/quality-reports.component').then((m) => m.QualityReportsComponent),
+      },
+      {
+        path: 'quality/corrective-actions',
+        loadComponent: () => import('./modules/quality/quality-corrective-actions.component').then((m) => m.QualityCorrectiveActionsComponent),
       },
       {
         path: 'projects',

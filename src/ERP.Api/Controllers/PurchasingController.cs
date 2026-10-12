@@ -98,6 +98,37 @@ public class PurchasingController : ControllerBase
         return NoContent();
     }
 
+    // RFQs
+    [HttpGet("rfqs")]
+    public async Task<IActionResult> GetRfqs(CancellationToken ct) => Ok(await _purchasing.GetRfqs(ct));
+
+    [HttpGet("rfqs/{id:guid}")]
+    public async Task<IActionResult> GetRfq(Guid id, CancellationToken ct)
+    {
+        var r = await _purchasing.GetRfq(id, ct);
+        return r is null ? NotFound() : Ok(r);
+    }
+
+    [HttpPost("rfqs")]
+    public async Task<IActionResult> CreateRfq([FromBody] CreateRfqRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateRfq(_tenant.TenantId, request, ct) });
+
+    [HttpPost("rfqs/{id:guid}/send")]
+    public async Task<IActionResult> SendRfq(Guid id, CancellationToken ct)
+    { await _purchasing.SendRfq(id, ct); return NoContent(); }
+
+    [HttpPost("rfqs/{id:guid}/receive")]
+    public async Task<IActionResult> MarkRfqReceived(Guid id, CancellationToken ct)
+    { await _purchasing.MarkRfqReceived(id, ct); return NoContent(); }
+
+    [HttpPost("rfqs/{id:guid}/convert")]
+    public async Task<IActionResult> ConvertRfqToOrder(Guid id, CancellationToken ct)
+        => Ok(new { id = await _purchasing.ConvertRfqToOrder(id, ct) });
+
+    [HttpPost("rfqs/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelRfq(Guid id, CancellationToken ct)
+    { await _purchasing.CancelRfq(id, ct); return NoContent(); }
+
     // Supplier invoices (AP)
     [HttpGet("invoices")]
     public async Task<IActionResult> GetInvoices(CancellationToken ct) => Ok(await _purchasing.GetInvoices(ct));

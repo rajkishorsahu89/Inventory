@@ -117,6 +117,24 @@ namespace ERP.Modules.Quality.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.CorrectiveAction", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("InspectionId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Description").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("AssignedTo").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("DueDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ClosedAt").HasColumnType("datetime2");
+                    b.Property<string>("ClosingNotes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.HasKey("Id");
+                    b.HasIndex("InspectionId");
+                    b.ToTable("CorrectiveActions", "quality");
+                });
 #pragma warning restore 612, 618
         }
     }

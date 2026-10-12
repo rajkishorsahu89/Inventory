@@ -1,0 +1,87 @@
+<app-page-header title="Stock Transfers" subtitle="Move inventory between locations">
+  <app-button variant="primary" (click)="openCreate()">
+    <app-icon name="plus" size="sm" />New Transfer
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <app-stat-card label="Pending" [value]="totalPending()" tone="warning" />
+  <app-stat-card label="Completed" [value]="totalCompleted()" tone="success" />
+  <app-stat-card label="Cancelled" [value]="totalCancelled()" tone="danger" />
+</div>
+
+<app-table-toolbar [(search)]="search" searchPlaceholder="Search transfers…" />
+
+@if (loading()) {
+  <app-skeleton rows="5" />
+} @else if (filtered().length === 0) {
+  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
+    <app-icon name="arrow-right" size="xl" />
+    <p class="text-sm">No stock transfers found</p>
+  </div>
+} @else {
+  <div class="card overflow-hidden">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50">
+          <th class="px-4 py-3 text-left font-medium text-neutral-500">Product</th>
+          <th class="px-4 py-3 text-left font-medium text-neutral-500">From</th>
+          <th class="px-4 py-3 text-left font-medium text-neutral-500">To</th>
+          <th class="px-4 py-3 text-right font-medium text-neutral-500">Qty</th>
+          <th class="px-4 py-3 text-left font-medium text-neutral-500">Date</th>
+          <th class="px-4 py-3 text-left font-medium text-neutral-500">Status</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of filtered(); track t.id) {
+          <tr class="border-b border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/30">
+            <td class="px-4 py-3">
+              <div class="font-medium">{{ t.productName }}</div>
+              @if (t.notes) { <div class="text-xs text-neutral-400 truncate max-w-xs">{{ t.notes }}</div> }
+            </td>
+            <td class="px-4 py-3 text-neutral-600 dark:text-neutral-400">{{ t.fromLocation }}</td>
+            <td class="px-4 py-3 text-neutral-600 dark:text-neutral-400">
+              <div class="flex items-center gap-1">
+                <app-icon name="arrow-right" size="xs" class="text-neutral-400" />
+                {{ t.toLocation }}
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right font-medium tabular-nums">{{ t.qty }}</td>
+            <td class="px-4 py-3 text-neutral-500 text-xs">{{ t.transferDate | date:'mediumDate' }}</td>
+            <td class="px-4 py-3"><app-badge [tone]="tone(t.status)" [label]="t.status" /></td>
+            <td class="px-4 py-3">
+              @if (t.status === 'Pending') {
+                <div class="flex gap-2 justify-end">
+                  <app-button variant="primary" size="sm" (click)="complete(t)" [loading]="actingId() === t.id">Complete</app-button>
+                  <app-button variant="ghost" size="sm" tone="danger" (click)="cancel(t)" [loading]="actingId() === t.id">Cancel</app-button>
+                </div>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<!-- Create Modal -->
+<app-modal [open]="showModal()" title="New Stock Transfer" (close)="showModal.set(false)">
+  <div class="flex flex-col gap-4">
+    <app-select label="Product *" [(ngModel)]="form.productId" [options]="productOptions()" (ngModelChange)="onProductSelect()" />
+    <div class="grid grid-cols-2 gap-4">
+      <app-input label="From Location *" [(ngModel)]="form.fromLocation" placeholder="e.g. Warehouse A" />
+      <app-input label="To Location *" [(ngModel)]="form.toLocation" placeholder="e.g. Warehouse B" />
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <app-input label="Quantity *" [(ngModel)]="form.qty" type="number" />
+      <app-input label="Transfer Date" [(ngModel)]="form.transferDate" type="date" />
+    </div>
+    <app-input label="Notes" [(ngModel)]="form.notes" placeholder="Optional notes" />
+    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
+  </div>
+  <div actions class="flex gap-3 justify-end">
+    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Transfer</app-button>
+  </div>
+</app-modal>

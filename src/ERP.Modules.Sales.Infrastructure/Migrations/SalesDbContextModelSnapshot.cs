@@ -213,6 +213,47 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SalesQuotation", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("QuoteNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("CustomerName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("CustomerEmail").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("CustomerPhone").HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<DateTime>("QuoteDate").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ExpiryDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.HasKey("Id");
+                    b.ToTable("SalesQuotations", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SalesQuotationLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("QuotationId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<int>("Qty").HasColumnType("int");
+                    b.Property<decimal>("UnitPrice").HasColumnType("decimal(18,4)");
+                    b.HasKey("Id");
+                    b.HasIndex("QuotationId");
+                    b.ToTable("SalesQuotationLines", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SalesQuotationLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Sales.Application.SalesQuotation", null)
+                        .WithMany("Lines").HasForeignKey("QuotationId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SalesQuotation", b =>
+                {
+                    b.Navigation("Lines");
+                });
 #pragma warning restore 612, 618
         }
     }

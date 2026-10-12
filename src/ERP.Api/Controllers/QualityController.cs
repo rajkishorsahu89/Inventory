@@ -40,4 +40,32 @@ public class QualityController : ControllerBase
         await _quality.CloseInspection(id, request, ct);
         return NoContent();
     }
+
+    [HttpGet("corrective-actions")]
+    public async Task<IActionResult> GetCorrectiveActions(CancellationToken ct) => Ok(await _quality.GetCorrectiveActions(ct));
+
+    [HttpPost("corrective-actions")]
+    public async Task<IActionResult> CreateCorrectiveAction([FromBody] CreateCorrectiveActionRequest request, CancellationToken ct)
+        => Ok(new { id = await _quality.CreateCorrectiveAction(_tenant.TenantId, request, ct) });
+
+    [HttpPut("corrective-actions/{id:guid}")]
+    public async Task<IActionResult> UpdateCorrectiveAction(Guid id, [FromBody] UpdateCorrectiveActionRequest request, CancellationToken ct)
+    {
+        await _quality.UpdateCorrectiveAction(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost("corrective-actions/{id:guid}/close")]
+    public async Task<IActionResult> CloseCorrectiveAction(Guid id, [FromBody] CloseCorrectiveActionRequest request, CancellationToken ct)
+    {
+        await _quality.CloseCorrectiveAction(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("corrective-actions/{id:guid}")]
+    public async Task<IActionResult> DeleteCorrectiveAction(Guid id, CancellationToken ct)
+    {
+        await _quality.DeleteCorrectiveAction(id, ct);
+        return NoContent();
+    }
 }

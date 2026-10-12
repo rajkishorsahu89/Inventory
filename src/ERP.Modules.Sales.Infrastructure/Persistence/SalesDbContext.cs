@@ -15,6 +15,8 @@ public class SalesDbContext : DbContext
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<CustomerInvoice> CustomerInvoices => Set<CustomerInvoice>();
+    public DbSet<SalesQuotation> SalesQuotations => Set<SalesQuotation>();
+    public DbSet<SalesQuotationLine> SalesQuotationLines => Set<SalesQuotationLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +67,27 @@ public class SalesDbContext : DbContext
             e.Property(i => i.AmountPaid).HasColumnType("decimal(18,4)");
             e.HasIndex(i => i.SoId);
             e.HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SalesQuotation>(e =>
+        {
+            e.HasKey(q => q.Id);
+            e.Property(q => q.QuoteNumber).HasMaxLength(50).IsRequired();
+            e.Property(q => q.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(q => q.CustomerEmail).HasMaxLength(200);
+            e.Property(q => q.CustomerPhone).HasMaxLength(50);
+            e.Property(q => q.Status).HasMaxLength(30).IsRequired();
+            e.Property(q => q.Notes).HasMaxLength(1000);
+            e.HasMany(q => q.Lines).WithOne().HasForeignKey(l => l.QuotationId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(q => q.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SalesQuotationLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.QuotationId);
         });
     }
 }

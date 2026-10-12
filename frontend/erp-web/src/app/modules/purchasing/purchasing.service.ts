@@ -55,6 +55,27 @@ export interface SupplierInvoice {
 export interface CreateSupplierInvoiceRequest { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordPaymentRequest { amount: number; }
 
+export interface PurchaseRfqLine {
+  id: string;
+  productId: string;
+  productName: string;
+  qty: number;
+  unitPrice: number | null;
+}
+export interface PurchaseRfq {
+  id: string;
+  rfqNumber: string;
+  supplierId: string;
+  supplierName: string;
+  rfqDate: string;
+  expiryDate: string | null;
+  status: string;
+  notes: string | null;
+  lines: PurchaseRfqLine[];
+}
+export interface CreateRfqLineRequest { productId: string; productName: string; qty: number; }
+export interface CreateRfqRequest { supplierId: string; supplierName: string; expiryDate: string | null; notes: string | null; lines: CreateRfqLineRequest[]; }
+
 @Injectable({ providedIn: 'root' })
 export class PurchasingService {
   private readonly http = inject(HttpClient);
@@ -76,4 +97,12 @@ export class PurchasingService {
   getInvoices(): Promise<SupplierInvoice[]> { return firstValueFrom(this.http.get<SupplierInvoice[]>(`${this.base}/invoices`)); }
   createInvoice(r: CreateSupplierInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
   recordPayment(id: string, r: RecordPaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
+
+  getRfqs(): Promise<PurchaseRfq[]> { return firstValueFrom(this.http.get<PurchaseRfq[]>(`${this.base}/rfqs`)); }
+  getRfq(id: string): Promise<PurchaseRfq> { return firstValueFrom(this.http.get<PurchaseRfq>(`${this.base}/rfqs/${id}`)); }
+  createRfq(r: CreateRfqRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/rfqs`, r)); }
+  sendRfq(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/rfqs/${id}/send`, {})); }
+  markRfqReceived(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/rfqs/${id}/receive`, {})); }
+  convertRfqToOrder(id: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/rfqs/${id}/convert`, {})); }
+  cancelRfq(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/rfqs/${id}/cancel`, {})); }
 }

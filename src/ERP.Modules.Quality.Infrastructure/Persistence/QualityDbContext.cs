@@ -13,6 +13,7 @@ public class QualityDbContext : DbContext
 
     public DbSet<QualityInspection> Inspections => Set<QualityInspection>();
     public DbSet<QualityInspectionLine> InspectionLines => Set<QualityInspectionLine>();
+    public DbSet<CorrectiveAction> CorrectiveActions => Set<CorrectiveAction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,18 @@ public class QualityDbContext : DbContext
             e.Property(l => l.Result).HasMaxLength(20).IsRequired();
             e.Property(l => l.Notes).HasMaxLength(500);
             e.HasIndex(l => l.InspectionId);
+        });
+
+        modelBuilder.Entity<CorrectiveAction>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Title).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Description).HasMaxLength(1000);
+            e.Property(c => c.AssignedTo).HasMaxLength(200);
+            e.Property(c => c.Status).HasMaxLength(20).IsRequired();
+            e.Property(c => c.ClosingNotes).HasMaxLength(1000);
+            e.HasIndex(c => c.InspectionId);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         });
     }
 }

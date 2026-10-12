@@ -85,6 +85,37 @@ public class SalesController : ControllerBase
         return NoContent();
     }
 
+    // Quotations
+    [HttpGet("quotations")]
+    public async Task<IActionResult> GetQuotations(CancellationToken ct) => Ok(await _sales.GetQuotations(ct));
+
+    [HttpGet("quotations/{id:guid}")]
+    public async Task<IActionResult> GetQuotation(Guid id, CancellationToken ct)
+    {
+        var q = await _sales.GetQuotation(id, ct);
+        return q is null ? NotFound() : Ok(q);
+    }
+
+    [HttpPost("quotations")]
+    public async Task<IActionResult> CreateQuotation([FromBody] CreateQuotationRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateQuotation(_tenant.TenantId, request, ct) });
+
+    [HttpPost("quotations/{id:guid}/send")]
+    public async Task<IActionResult> SendQuotation(Guid id, CancellationToken ct)
+    { await _sales.SendQuotation(id, ct); return NoContent(); }
+
+    [HttpPost("quotations/{id:guid}/accept")]
+    public async Task<IActionResult> AcceptQuotation(Guid id, CancellationToken ct)
+    { await _sales.AcceptQuotation(id, ct); return NoContent(); }
+
+    [HttpPost("quotations/{id:guid}/reject")]
+    public async Task<IActionResult> RejectQuotation(Guid id, CancellationToken ct)
+    { await _sales.RejectQuotation(id, ct); return NoContent(); }
+
+    [HttpPost("quotations/{id:guid}/convert")]
+    public async Task<IActionResult> ConvertQuotationToOrder(Guid id, CancellationToken ct)
+        => Ok(new { id = await _sales.ConvertQuotationToOrder(id, ct) });
+
     // Customer master
     [HttpGet("customers")]
     public async Task<IActionResult> GetCustomers(CancellationToken ct) => Ok(await _sales.GetCustomers(ct));

@@ -45,6 +45,47 @@ public class QualityService : IQualityService
         await _db.SaveChangesAsync(ct);
     }
 
+    // Corrective Actions
+    public async Task<IReadOnlyList<CorrectiveActionDto>> GetCorrectiveActions(CancellationToken ct)
+    {
+        var rows = await _db.CorrectiveActions.AsNoTracking()
+            .OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToCaDto).ToList();
+    }
+
+    public async Task<Guid> CreateCorrectiveAction(Guid tenantId, CreateCorrectiveActionRequest request, CancellationToken ct)
+    {
+        var ca = CorrectiveAction.Create(tenantId, request.InspectionId, request.Title, request.Description, request.AssignedTo, request.DueDate);
+        _db.CorrectiveActions.Add(ca);
+        await _db.SaveChangesAsync(ct);
+        return ca.Id;
+    }
+
+    public async Task UpdateCorrectiveAction(Guid id, UpdateCorrectiveActionRequest request, CancellationToken ct)
+    {
+        var ca = await _db.CorrectiveActions.FindAsync([id], ct) ?? throw new InvalidOperationException("Corrective action not found.");
+        ca.Update(request.Title, request.Description, request.AssignedTo, request.DueDate, request.Status);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CloseCorrectiveAction(Guid id, CloseCorrectiveActionRequest request, CancellationToken ct)
+    {
+        var ca = await _db.CorrectiveActions.FindAsync([id], ct) ?? throw new InvalidOperationException("Corrective action not found.");
+        ca.Close(request.ClosingNotes);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteCorrectiveAction(Guid id, CancellationToken ct)
+    {
+        var ca = await _db.CorrectiveActions.FindAsync([id], ct);
+        if (ca is null) return;
+        _db.CorrectiveActions.Remove(ca);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static CorrectiveActionDto ToCaDto(CorrectiveAction c)
+        => new(c.Id, c.InspectionId, c.Title, c.Description, c.AssignedTo, c.DueDate, c.Status, c.CreatedAt, c.ClosedAt, c.ClosingNotes);
+
     private static QualityInspectionDto ToDto(QualityInspection i)
         => new(i.Id, i.ReferenceType, i.ReferenceId, i.InspectorName, i.Status, i.CreatedAt, i.InspectedAt, i.Notes,
             i.Lines.Select(l => new QualityLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.Result, l.Notes)).ToList());

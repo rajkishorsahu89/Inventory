@@ -115,6 +115,22 @@ public class InventoryController : ControllerBase
         return NoContent();
     }
 
+    // Stock transfers
+    [HttpGet("transfers")]
+    public async Task<IActionResult> GetTransfers(CancellationToken ct) => Ok(await _service.GetTransfers(ct));
+
+    [HttpPost("transfers")]
+    public async Task<IActionResult> CreateTransfer([FromBody] CreateStockTransferRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.CreateTransfer(_tenant.TenantId, request, ct) });
+
+    [HttpPost("transfers/{id:guid}/complete")]
+    public async Task<IActionResult> CompleteTransfer(Guid id, CancellationToken ct)
+    { await _service.CompleteTransfer(id, ct); return NoContent(); }
+
+    [HttpPost("transfers/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelTransfer(Guid id, CancellationToken ct)
+    { await _service.CancelTransfer(id, ct); return NoContent(); }
+
     // Category master
     [HttpGet("categories")]
     public async Task<IActionResult> GetCategories(CancellationToken ct)

@@ -29,6 +29,22 @@ export interface CreateInspectionRequest { referenceType: string; referenceId: s
 export interface LineResultRequest { lineId: string; result: string; notes: string | null; }
 export interface CloseInspectionRequest { overallResult: string; lineResults: LineResultRequest[]; }
 
+export interface CorrectiveAction {
+  id: string;
+  inspectionId: string;
+  title: string;
+  description: string | null;
+  assignedTo: string | null;
+  dueDate: string | null;
+  status: string;
+  createdAt: string;
+  closedAt: string | null;
+  closingNotes: string | null;
+}
+export interface CreateCorrectiveActionRequest { inspectionId: string; title: string; description: string | null; assignedTo: string | null; dueDate: string | null; }
+export interface UpdateCorrectiveActionRequest { title: string; description: string | null; assignedTo: string | null; dueDate: string | null; status: string; }
+export interface CloseCorrectiveActionRequest { closingNotes: string | null; }
+
 @Injectable({ providedIn: 'root' })
 export class QualityService {
   private readonly http = inject(HttpClient);
@@ -38,4 +54,10 @@ export class QualityService {
   getInspection(id: string): Promise<QualityInspection> { return firstValueFrom(this.http.get<QualityInspection>(`${this.base}/inspections/${id}`)); }
   createInspection(r: CreateInspectionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/inspections`, r)); }
   closeInspection(id: string, r: CloseInspectionRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/inspections/${id}/close`, r)); }
+
+  getCorrectiveActions(): Promise<CorrectiveAction[]> { return firstValueFrom(this.http.get<CorrectiveAction[]>(`${this.base}/corrective-actions`)); }
+  createCorrectiveAction(r: CreateCorrectiveActionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/corrective-actions`, r)); }
+  updateCorrectiveAction(id: string, r: UpdateCorrectiveActionRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/corrective-actions/${id}`, r)); }
+  closeCorrectiveAction(id: string, r: CloseCorrectiveActionRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/corrective-actions/${id}/close`, r)); }
+  deleteCorrectiveAction(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/corrective-actions/${id}`)); }
 }

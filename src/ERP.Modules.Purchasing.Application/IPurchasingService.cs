@@ -16,6 +16,11 @@ public record PurchaseOrderDto(Guid Id, string PoNumber, Guid SupplierId, string
 public record CreatePoLineRequest(Guid ProductId, string ProductName, int OrderedQty, decimal UnitPrice);
 public record CreatePurchaseOrderRequest(Guid SupplierId, string SupplierName, DateTime? ExpectedDate, string? Notes, List<CreatePoLineRequest> Lines);
 
+public record PurchaseRfqLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal? UnitPrice);
+public record PurchaseRfqDto(Guid Id, string RfqNumber, Guid SupplierId, string SupplierName, DateTime RfqDate, DateTime? ExpiryDate, string Status, string? Notes, IReadOnlyList<PurchaseRfqLineDto> Lines);
+public record CreateRfqLineRequest(Guid ProductId, string ProductName, int Qty, decimal? UnitPrice);
+public record CreateRfqRequest(Guid SupplierId, string SupplierName, DateTime? ExpiryDate, string? Notes, List<CreateRfqLineRequest> Lines);
+
 public interface IPurchasingService
 {
     Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct);
@@ -30,6 +35,15 @@ public interface IPurchasingService
     Task ApproveOrder(Guid id, CancellationToken ct);
     Task ReceiveOrder(Guid id, CancellationToken ct);
     Task CancelOrder(Guid id, CancellationToken ct);
+
+    // RFQs
+    Task<IReadOnlyList<PurchaseRfqDto>> GetRfqs(CancellationToken ct);
+    Task<PurchaseRfqDto?> GetRfq(Guid id, CancellationToken ct);
+    Task<Guid> CreateRfq(Guid tenantId, CreateRfqRequest request, CancellationToken ct);
+    Task SendRfq(Guid id, CancellationToken ct);
+    Task MarkRfqReceived(Guid id, CancellationToken ct);
+    Task<Guid> ConvertRfqToOrder(Guid id, CancellationToken ct);
+    Task CancelRfq(Guid id, CancellationToken ct);
 
     // Supplier invoices (AP)
     Task<IReadOnlyList<SupplierInvoiceDto>> GetInvoices(CancellationToken ct);

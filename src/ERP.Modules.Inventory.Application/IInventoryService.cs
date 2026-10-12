@@ -18,6 +18,10 @@ public record CategoryDto(Guid Id, string Name, string? Description, string? Col
 public record CreateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
 public record UpdateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
 
+// Stock transfers
+public record StockTransferDto(Guid Id, Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string Status, DateTime TransferDate, string? Notes);
+public record CreateStockTransferRequest(Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string? Notes);
+
 public interface IInventoryService
 {
     Task<IReadOnlyList<ProductDto>> GetAll(CancellationToken ct);
@@ -28,6 +32,12 @@ public interface IInventoryService
     Task Delete(Guid id, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
     Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct);
+
+    // Stock transfers
+    Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct);
+    Task<Guid> CreateTransfer(Guid tenantId, CreateStockTransferRequest request, CancellationToken ct);
+    Task CompleteTransfer(Guid id, CancellationToken ct);
+    Task CancelTransfer(Guid id, CancellationToken ct);
 
     // Category master
     Task<IReadOnlyList<CategoryDto>> GetCategories(CancellationToken ct);

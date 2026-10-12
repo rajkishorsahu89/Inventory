@@ -56,6 +56,28 @@ export interface CustomerInvoice {
 export interface CreateCustomerInvoiceRequest { soId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordInvoicePaymentRequest { amount: number; }
 
+export interface SalesQuotationLine {
+  id: string;
+  productId: string;
+  productName: string;
+  qty: number;
+  unitPrice: number;
+}
+export interface SalesQuotation {
+  id: string;
+  quoteNumber: string;
+  customerName: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  quoteDate: string;
+  expiryDate: string | null;
+  status: string;
+  notes: string | null;
+  lines: SalesQuotationLine[];
+}
+export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
+export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; }
+
 @Injectable({ providedIn: 'root' })
 export class SalesService {
   private readonly http = inject(HttpClient);
@@ -67,6 +89,14 @@ export class SalesService {
   confirmOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/confirm`, {})); }
   fulfillOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/fulfill`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
+
+  getQuotations(): Promise<SalesQuotation[]> { return firstValueFrom(this.http.get<SalesQuotation[]>(`${this.base}/quotations`)); }
+  getQuotation(id: string): Promise<SalesQuotation> { return firstValueFrom(this.http.get<SalesQuotation>(`${this.base}/quotations/${id}`)); }
+  createQuotation(r: CreateQuotationRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/quotations`, r)); }
+  sendQuotation(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/quotations/${id}/send`, {})); }
+  acceptQuotation(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/quotations/${id}/accept`, {})); }
+  rejectQuotation(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/quotations/${id}/reject`, {})); }
+  convertQuotationToOrder(id: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/quotations/${id}/convert`, {})); }
 
   getCustomers(): Promise<Customer[]> { return firstValueFrom(this.http.get<Customer[]>(`${this.base}/customers`)); }
   createCustomer(r: CreateCustomerRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/customers`, r)); }

@@ -1,0 +1,140 @@
+<app-page-header title="Sales Quotations" subtitle="Manage quotes and convert to orders">
+  <app-button variant="primary" (click)="openCreate()">
+    <app-icon name="plus" size="sm" />New Quotation
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <app-stat-card label="Draft" [value]="totalDraft()" />
+  <app-stat-card label="Sent" [value]="totalSent()" tone="primary" />
+  <app-stat-card label="Accepted" [value]="totalAccepted()" tone="success" />
+  <app-stat-card label="Total Value" [value]="totalValue() | currency" />
+</div>
+
+<app-table-toolbar [(search)]="search" searchPlaceholder="Search quotations…" />
+
+@if (loading()) {
+  <app-skeleton rows="5" />
+} @else if (filtered().length === 0) {
+  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
+    <app-icon name="file-text" size="xl" />
+    <p class="text-sm">No quotations found</p>
+  </div>
+} @else {
+  <div class="flex flex-col gap-3">
+    @for (q of filtered(); track q.id) {
+      <div class="card">
+        <div class="flex items-center gap-3 cursor-pointer" (click)="toggleExpand(q.id)">
+          <app-icon [name]="expandedId() === q.id ? 'chevron-down' : 'chevron-right'" size="sm" class="text-neutral-400" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-sm font-medium">{{ q.quoteNumber }}</span>
+              <app-badge [tone]="tone(q.status)" [label]="q.status" />
+            </div>
+            <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5">
+              {{ q.customerName }}
+              @if (q.customerEmail) { · {{ q.customerEmail }} }
+            </div>
+          </div>
+          <div class="text-right text-sm shrink-0">
+            <div class="font-semibold">{{ quoteTotal(q) | currency }}</div>
+            <div class="text-xs text-neutral-400">{{ q.quoteDate | date:'mediumDate' }}</div>
+          </div>
+          <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
+            @if (q.status === 'Draft') {
+              <app-button variant="ghost" size="sm" (click)="send(q)" [loading]="actingId() === q.id">Send</app-button>
+            }
+            @if (q.status === 'Sent') {
+              <app-button variant="ghost" size="sm" tone="success" (click)="accept(q)" [loading]="actingId() === q.id">Accept</app-button>
+              <app-button variant="ghost" size="sm" tone="danger" (click)="reject(q)" [loading]="actingId() === q.id">Reject</app-button>
+            }
+            @if (q.status === 'Accepted') {
+              <app-button variant="primary" size="sm" (click)="convert(q)" [loading]="actingId() === q.id">Convert to Order</app-button>
+            }
+          </div>
+        </div>
+
+        @if (expandedId() === q.id) {
+          <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-neutral-500">
+                  <th class="py-1 pr-4 font-medium">Product</th>
+                  <th class="py-1 pr-4 font-medium text-right">Qty</th>
+                  <th class="py-1 pr-4 font-medium text-right">Unit Price</th>
+                  <th class="py-1 font-medium text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of q.lines; track l.id) {
+                  <tr class="border-t border-neutral-100 dark:border-neutral-800">
+                    <td class="py-2 pr-4">{{ l.productName }}</td>
+                    <td class="py-2 pr-4 text-right">{{ l.qty }}</td>
+                    <td class="py-2 pr-4 text-right">{{ l.unitPrice | currency }}</td>
+                    <td class="py-2 text-right font-medium">{{ l.qty * l.unitPrice | currency }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="border-t border-neutral-200 dark:border-neutral-700">
+                  <td colspan="3" class="py-2 text-right font-semibold">Total</td>
+                  <td class="py-2 text-right font-bold">{{ quoteTotal(q) | currency }}</td>
+                </tr>
+              </tfoot>
+            </table>
+            @if (q.notes) {
+              <p class="text-xs text-neutral-500 mt-3">{{ q.notes }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+<!-- Create Modal -->
+<app-modal [open]="showModal()" title="New Quotation" (close)="showModal.set(false)">
+  <div class="flex flex-col gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <app-input label="Customer Name *" [(ngModel)]="form.customerName" />
+      <app-input label="Customer Email" [(ngModel)]="form.customerEmail" type="email" />
+      <app-input label="Customer Phone" [(ngModel)]="form.customerPhone" />
+      <app-input label="Expiry Date" [(ngModel)]="form.expiryDate" type="date" />
+    </div>
+    <app-input label="Notes" [(ngModel)]="form.notes" />
+
+    <div class="border-t border-neutral-200 dark:border-neutral-700 pt-4">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-sm font-medium">Line Items</span>
+        <app-button variant="ghost" size="sm" (click)="addLine()">
+          <app-icon name="plus" size="sm" />Add Line
+        </app-button>
+      </div>
+      @for (line of formLines; track $index) {
+        <div class="flex gap-2 items-end mb-2">
+          <div class="flex-1">
+            <app-select label="Product" [(ngModel)]="line.productId" [options]="productOptions()" (ngModelChange)="onProductSelect($index)" />
+          </div>
+          <div class="w-20">
+            <app-input label="Qty" [(ngModel)]="line.qty" type="number" />
+          </div>
+          <div class="w-28">
+            <app-input label="Unit Price" [(ngModel)]="line.unitPrice" type="number" />
+          </div>
+          <app-button variant="ghost" size="sm" tone="danger" (click)="removeLine($index)">
+            <app-icon name="x" size="sm" />
+          </app-button>
+        </div>
+      }
+      @if (formLines.length > 0) {
+        <div class="text-right text-sm font-semibold mt-2">Total: {{ formTotal() | currency }}</div>
+      }
+    </div>
+
+    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
+  </div>
+  <div actions class="flex gap-3 justify-end">
+    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Quotation</app-button>
+  </div>
+</app-modal>

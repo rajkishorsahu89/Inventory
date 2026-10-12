@@ -16,6 +16,12 @@ public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, st
 public record CreateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 public record UpdateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 
+public record SalesQuotationLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record SalesQuotationDto(Guid Id, string QuoteNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime QuoteDate, DateTime? ExpiryDate, string Status, string? Notes, IReadOnlyList<SalesQuotationLineDto> Lines);
+public record CreateQuotationLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record CreateQuotationRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime? ExpiryDate, string? Notes, List<CreateQuotationLineRequest> Lines);
+public record ConvertQuotationToOrderRequest(string? Notes);
+
 public interface ISalesService
 {
     Task<IReadOnlyList<SalesOrderDto>> GetOrders(CancellationToken ct);
@@ -30,6 +36,15 @@ public interface ISalesService
     Task<Guid> CreateCustomer(Guid tenantId, CreateCustomerRequest request, CancellationToken ct);
     Task UpdateCustomer(Guid id, UpdateCustomerRequest request, CancellationToken ct);
     Task DeleteCustomer(Guid id, CancellationToken ct);
+
+    // Quotations
+    Task<IReadOnlyList<SalesQuotationDto>> GetQuotations(CancellationToken ct);
+    Task<SalesQuotationDto?> GetQuotation(Guid id, CancellationToken ct);
+    Task<Guid> CreateQuotation(Guid tenantId, CreateQuotationRequest request, CancellationToken ct);
+    Task SendQuotation(Guid id, CancellationToken ct);
+    Task AcceptQuotation(Guid id, CancellationToken ct);
+    Task RejectQuotation(Guid id, CancellationToken ct);
+    Task<Guid> ConvertQuotationToOrder(Guid id, CancellationToken ct);
 
     // Customer invoices (AR)
     Task<IReadOnlyList<CustomerInvoiceDto>> GetInvoices(CancellationToken ct);
