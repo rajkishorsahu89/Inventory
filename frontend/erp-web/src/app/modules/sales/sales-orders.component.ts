@@ -12,6 +12,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales.service';
+import { InventoryService, Product } from '../inventory/inventory.service';
 
 @Component({
   selector: 'app-sales-orders',
@@ -23,9 +24,11 @@ import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales
 })
 export class SalesOrdersComponent implements OnInit {
   private readonly service = inject(SalesService);
+  private readonly inventoryService = inject(InventoryService);
 
   orders = signal<SalesOrder[]>([]);
   customers = signal<Customer[]>([]);
+  products = signal<Product[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -41,6 +44,15 @@ export class SalesOrdersComponent implements OnInit {
     { value: '', label: '— Type manually or pick a customer —' },
     ...this.customers().filter(c => c.isActive).map(c => ({ value: c.id, label: c.name })),
   ]);
+
+  productOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select product —' },
+    ...this.products().filter(p => p.isActive).map(p => ({
+      value: p.id,
+      label: `${p.name} (${p.currentStock} ${p.unit} · ₹${p.unitPrice})`,
+    })),
+  ]);
+
   formLines: { productId: string; productName: string; qty: number; unitPrice: number }[] = [];
 
   filteredOrders = computed(() => {
@@ -65,8 +77,13 @@ export class SalesOrdersComponent implements OnInit {
   lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
 
   async ngOnInit() {
-    const [, customers] = await Promise.all([this.load(), this.service.getCustomers()]);
+    const [, customers, products] = await Promise.all([
+      this.load(),
+      this.service.getCustomers(),
+      this.inventoryService.getAll(),
+    ]);
     this.customers.set(customers);
+    this.products.set(products);
   }
 
   private async load() {
@@ -93,6 +110,17 @@ export class SalesOrdersComponent implements OnInit {
       this.form.customerName = '';
       this.form.customerEmail = '';
       this.form.customerPhone = '';
+    }
+  }
+
+  pickProduct(i: number, productId: string) {
+    const p = this.products().find(p => p.id === productId);
+    if (p) {
+      this.formLines[i].productName = p.name;
+      this.formLines[i].unitPrice = p.unitPrice;
+    } else {
+      this.formLines[i].productName = '';
+      this.formLines[i].unitPrice = 0;
     }
   }
 
