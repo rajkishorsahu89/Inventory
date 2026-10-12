@@ -9,6 +9,7 @@ import { AiReportRegistry } from '../core/ai-report/ai-report.registry';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
+import { NotificationsHubService } from '../core/notifications/notifications-hub.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
@@ -48,12 +49,14 @@ export class ShellComponent implements OnInit, OnDestroy {
   });
   protected readonly entitledModules = inject(EntitledModulesStore);
   private readonly notificationService = inject(NotificationService);
+  private readonly notificationsHub = inject(NotificationsHubService);
   private readonly accountService = inject(AccountService);
   private readonly organisationProfileService = inject(OrganisationProfileService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly routerSub: Subscription;
   private notificationPoll?: ReturnType<typeof setInterval>;
+  private hubUnsubscribe?: () => void;
 
   private readonly currentUrl = signal(this.router.url);
   protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
@@ -114,7 +117,13 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     await this.refreshUnreadCount();
+    // Poll as fallback; SignalR push will also increment the badge in real-time
     this.notificationPoll = setInterval(() => this.refreshUnreadCount(), NOTIFICATION_POLL_INTERVAL_MS);
+    this.notificationsHub.start().then(() => {
+      this.hubUnsubscribe = this.notificationsHub.onNewNotification(() => {
+        this.unreadCount.update(c => c + 1);
+      });
+    });
 
     // Best-effort — a missing/unreadable profile just keeps the generic building
     // icon in the header instead of breaking the shell.
@@ -135,6 +144,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.routerSub.unsubscribe();
     if (this.notificationPoll) clearInterval(this.notificationPoll);
+    this.hubUnsubscribe?.();
+    this.notificationsHub.stop();
   }
 
   private async refreshUnreadCount(): Promise<void> {

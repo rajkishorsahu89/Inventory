@@ -619,6 +619,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
       },
       {
+        path: 'inventory/products',
+        loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
+      },
+      {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
       },

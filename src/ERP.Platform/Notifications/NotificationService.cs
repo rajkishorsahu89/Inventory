@@ -6,10 +6,12 @@ namespace ERP.Platform.Notifications;
 public class NotificationService : INotificationService
 {
     private readonly PlatformDbContext _db;
+    private readonly INotificationPusher? _pusher;
 
-    public NotificationService(PlatformDbContext db)
+    public NotificationService(PlatformDbContext db, INotificationPusher? pusher = null)
     {
         _db = db;
+        _pusher = pusher;
     }
 
     public async Task Create(
@@ -19,8 +21,15 @@ public class NotificationService : INotificationService
             .AnyAsync(p => p.UserId == userId && p.Category == category, cancellationToken);
         if (muted) return;
 
-        _db.Notifications.Add(Notification.Create(tenantId, userId, title, body, link, category));
+        var notification = Notification.Create(tenantId, userId, title, body, link, category);
+        _db.Notifications.Add(notification);
         await _db.SaveChangesAsync(cancellationToken);
+
+        if (_pusher is not null)
+        {
+            var dto = new NotificationDto(notification.Id, notification.Title, notification.Body, notification.Link, notification.IsRead, notification.CreatedAt);
+            await _pusher.PushAsync(userId, dto, cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken)

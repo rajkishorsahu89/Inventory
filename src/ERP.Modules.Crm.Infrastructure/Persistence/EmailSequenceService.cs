@@ -59,6 +59,15 @@ public class EmailSequenceService : IEmailSequenceService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task UpdateStep(Guid sequenceId, Guid stepId, string subject, string body, CancellationToken ct)
+    {
+        var step = await _db.EmailSequenceSteps
+            .SingleOrDefaultAsync(s => s.Id == stepId && s.SequenceId == sequenceId, ct)
+            ?? throw new InvalidOperationException("Step not found.");
+        step.Update(step.DayOffset, subject, body);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task RemoveStep(Guid sequenceId, Guid stepId, CancellationToken ct)
     {
         var seq = await _db.EmailSequences.Include(s => s.Steps).SingleOrDefaultAsync(s => s.Id == sequenceId, ct);

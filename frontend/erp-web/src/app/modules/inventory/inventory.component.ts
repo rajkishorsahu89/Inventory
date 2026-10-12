@@ -1,0 +1,297 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
+import { ToastService } from '../../core/toast/toast.service';
+import { AdjustStockRequest, CreateProductRequest, InventoryService, Product, StockMovement } from './inventory.service';
+
+const STOCK_STATUS_TONES: Record<string, BadgeTone> = {
+  ok: 'success',
+  low: 'warning',
+  out: 'danger',
+};
+
+const MOVEMENT_TYPE_OPTIONS: SelectOption[] = [
+  { value: 'In', label: 'Stock In (receive)' },
+  { value: 'Out', label: 'Stock Out (issue)' },
+  { value: 'Adjustment', label: 'Adjustment (correction)' },
+];
+
+const UNIT_OPTIONS: SelectOption[] = [
+  { value: 'pcs', label: 'Pieces' },
+  { value: 'kg', label: 'Kilograms' },
+  { value: 'ltr', label: 'Litres' },
+  { value: 'box', label: 'Box' },
+  { value: 'set', label: 'Set' },
+  { value: 'mtr', label: 'Metres' },
+];
+
+@Component({
+  selector: 'app-inventory',
+  standalone: true,
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    BadgeComponent,
+    ButtonComponent,
+    CardComponent,
+    EmptyStateComponent,
+    IconComponent,
+    InputComponent,
+    PageHeaderComponent,
+    SelectComponent,
+    SkeletonComponent,
+    StatCardComponent,
+    TableToolbarComponent,
+  ],
+  templateUrl: './inventory.component.html',
+})
+export class InventoryComponent implements OnInit {
+  private readonly inventoryService = inject(InventoryService);
+  private readonly toast = inject(ToastService);
+
+  readonly movementTypeOptions = MOVEMENT_TYPE_OPTIONS;
+  readonly unitOptions = UNIT_OPTIONS;
+
+  products = signal<Product[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+  search = signal('');
+  readonly categoryFilter = signal('');
+  get categoryFilterValue(): string { return this.categoryFilter(); }
+  set categoryFilterValue(v: string) { this.categoryFilter.set(v); }
+
+  totalCount = computed(() => this.products().length);
+  lowStockCount = computed(() => this.products().filter((p) => p.currentStock > 0 && p.currentStock <= p.reorderLevel).length);
+  outOfStockCount = computed(() => this.products().filter((p) => p.currentStock === 0).length);
+  totalSkus = computed(() => new Set(this.products().map((p) => p.category ?? 'Uncategorized')).size);
+
+  categories = computed(() => {
+    const cats = [...new Set(this.products().map((p) => p.category).filter(Boolean))] as string[];
+    return cats.sort();
+  });
+
+  categoryFilterOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'All categories' },
+    ...this.categories().map((c) => ({ value: c, label: c })),
+  ]);
+
+  filteredProducts = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const cat = this.categoryFilter();
+    return this.products().filter((p) => {
+      if (cat && p.category !== cat) return false;
+      if (!term) return true;
+      return `${p.name} ${p.sku} ${p.category ?? ''} ${p.description ?? ''}`.toLowerCase().includes(term);
+    });
+  });
+
+  // Add product modal
+  showAddModal = signal(false);
+  addSaving = signal(false);
+  addError = signal('');
+  addForm: CreateProductRequest = { name: '', sku: '', category: null, description: null, unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+
+  // Edit product modal
+  editingId = signal<string | null>(null);
+  editSaving = signal(false);
+  editError = signal('');
+  editForm = { name: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+
+  // Stock adjustment panel
+  adjustingProductId = signal<string | null>(null);
+  adjustingProduct = computed(() => this.products().find((p) => p.id === this.adjustingProductId()) ?? null);
+  adjustSaving = signal(false);
+  adjustError = signal('');
+  adjustForm: AdjustStockRequest = { movementType: 'In', quantity: 1, note: null };
+
+  // Movements panel
+  viewingMovementsId = signal<string | null>(null);
+  viewingProduct = computed(() => this.products().find((p) => p.id === this.viewingMovementsId()) ?? null);
+  movements = signal<StockMovement[]>([]);
+  movementsLoading = signal(false);
+
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    this.loading.set(true);
+    try {
+      this.products.set(await this.inventoryService.getAll());
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  stockStatus(product: Product): 'ok' | 'low' | 'out' {
+    if (product.currentStock === 0) return 'out';
+    if (product.currentStock <= product.reorderLevel) return 'low';
+    return 'ok';
+  }
+
+  stockStatusLabel(product: Product): string {
+    const s = this.stockStatus(product);
+    if (s === 'out') return 'Out of stock';
+    if (s === 'low') return 'Low stock';
+    return 'In stock';
+  }
+
+  stockTone(product: Product): BadgeTone {
+    return STOCK_STATUS_TONES[this.stockStatus(product)];
+  }
+
+  // Add
+  openAddModal(): void {
+    this.addForm = { name: '', sku: '', category: null, description: null, unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+    this.addError.set('');
+    this.showAddModal.set(true);
+  }
+
+  closeAddModal(): void {
+    this.showAddModal.set(false);
+  }
+
+  async submitAdd(): Promise<void> {
+    this.addSaving.set(true);
+    this.addError.set('');
+    try {
+      await this.inventoryService.create({
+        ...this.addForm,
+        name: this.addForm.name.trim(),
+        sku: this.addForm.sku.trim(),
+        category: this.addForm.category?.trim() || null,
+        description: this.addForm.description?.trim() || null,
+      });
+      this.showAddModal.set(false);
+      await this.refresh();
+      this.toast.success(`${this.addForm.name} added.`);
+    } catch {
+      this.addError.set('Could not add this product — SKU may already exist.');
+    } finally {
+      this.addSaving.set(false);
+    }
+  }
+
+  // Edit
+  openEditModal(product: Product): void {
+    this.editingId.set(product.id);
+    this.editForm = {
+      name: product.name,
+      category: product.category ?? '',
+      description: product.description ?? '',
+      unitPrice: product.unitPrice,
+      reorderLevel: product.reorderLevel,
+      unit: product.unit,
+    };
+    this.editError.set('');
+  }
+
+  closeEditModal(): void {
+    this.editingId.set(null);
+  }
+
+  async submitEdit(): Promise<void> {
+    const id = this.editingId();
+    if (!id) return;
+    this.editSaving.set(true);
+    this.editError.set('');
+    try {
+      await this.inventoryService.update(id, {
+        name: this.editForm.name.trim(),
+        category: this.editForm.category.trim() || null,
+        description: this.editForm.description.trim() || null,
+        unitPrice: this.editForm.unitPrice,
+        reorderLevel: this.editForm.reorderLevel,
+        unit: this.editForm.unit,
+      });
+      this.editingId.set(null);
+      await this.refresh();
+      this.toast.success('Product updated.');
+    } catch {
+      this.editError.set('Could not update this product.');
+    } finally {
+      this.editSaving.set(false);
+    }
+  }
+
+  // Stock adjustment
+  openAdjust(product: Product): void {
+    this.viewingMovementsId.set(null);
+    this.adjustingProductId.set(product.id);
+    this.adjustForm = { movementType: 'In', quantity: 1, note: null };
+    this.adjustError.set('');
+  }
+
+  closeAdjust(): void {
+    this.adjustingProductId.set(null);
+  }
+
+  async submitAdjust(): Promise<void> {
+    const id = this.adjustingProductId();
+    if (!id) return;
+    this.adjustSaving.set(true);
+    this.adjustError.set('');
+    try {
+      await this.inventoryService.adjustStock(id, {
+        movementType: this.adjustForm.movementType,
+        quantity: this.adjustForm.quantity,
+        note: this.adjustForm.note?.trim() || null,
+      });
+      this.adjustingProductId.set(null);
+      await this.refresh();
+      this.toast.success('Stock adjusted.');
+    } catch {
+      this.adjustError.set('Could not adjust stock.');
+    } finally {
+      this.adjustSaving.set(false);
+    }
+  }
+
+  // Movements history
+  async openMovements(product: Product): Promise<void> {
+    this.adjustingProductId.set(null);
+    this.viewingMovementsId.set(product.id);
+    this.movementsLoading.set(true);
+    this.movements.set([]);
+    try {
+      this.movements.set(await this.inventoryService.getMovements(product.id));
+    } finally {
+      this.movementsLoading.set(false);
+    }
+  }
+
+  closeMovements(): void {
+    this.viewingMovementsId.set(null);
+  }
+
+  movementLabel(type: string): string {
+    return MOVEMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type;
+  }
+
+  // Delete
+  async deleteProduct(product: Product): Promise<void> {
+    if (!confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    this.actingId.set(product.id);
+    try {
+      await this.inventoryService.delete(product.id);
+      await this.refresh();
+      this.toast.info(`${product.name} deleted.`);
+    } catch {
+      this.toast.error('Could not delete this product — it may have stock movements.');
+    } finally {
+      this.actingId.set(null);
+    }
+  }
+}

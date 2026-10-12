@@ -34,6 +34,14 @@ export class CrmSequencesComponent implements OnInit {
 
   loading = signal(true);
   sequences = signal<EmailSequence[]>([]);
+  sequenceFilter = signal('');
+  readonly filteredSequences = computed(() => {
+    const q = this.sequenceFilter().toLowerCase().trim();
+    if (!q) return this.sequences();
+    return this.sequences().filter(s =>
+      s.name.toLowerCase().includes(q) || s.description?.toLowerCase().includes(q)
+    );
+  });
   selectedSequence = signal<EmailSequence | null>(null);
   showCreateModal = signal(false);
   showStepModal = signal(false);
@@ -52,6 +60,33 @@ export class CrmSequencesComponent implements OnInit {
 
   stepForm = { dayOffset: 0, subject: '', body: '' };
   stepError = signal('');
+
+  // Step inline editing
+  editingStepId = signal<string | null>(null);
+  editStepForm = { subject: '', body: '' };
+
+  startEditStep(step: SequenceStep): void {
+    this.editStepForm = { subject: step.subject, body: step.body };
+    this.editingStepId.set(step.id);
+  }
+
+  cancelEditStep(): void {
+    this.editingStepId.set(null);
+  }
+
+  async saveEditStep(seq: EmailSequence, stepId: string): Promise<void> {
+    if (!this.editStepForm.subject.trim() || !this.editStepForm.body.trim()) return;
+    try {
+      await this.sequenceService.updateStep(seq.id, stepId, this.editStepForm.subject, this.editStepForm.body);
+      this.editingStepId.set(null);
+      const updated = await this.sequenceService.getById(seq.id);
+      this.sequences.update(list => list.map(s => s.id === seq.id ? updated : s));
+      this.selectedSequence.set(updated);
+      this.toast.success('Step updated.');
+    } catch {
+      this.toast.error('Could not update step.');
+    }
+  }
 
   // Step drag-and-drop reorder
   draggedStepId = signal<string | null>(null);

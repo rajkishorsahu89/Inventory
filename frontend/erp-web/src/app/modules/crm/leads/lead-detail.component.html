@@ -16,6 +16,12 @@
       [breadcrumbs]="[{ label: 'Leads', routerLink: '/crm/leads' }, { label: lead.firstName + ' ' + lead.lastName }]"
       [title]="lead.firstName + ' ' + lead.lastName"
     >
+      @if (aiFeature.isEnabled()) {
+        <app-button variant="secondary" (click)="loadAiSuggestions()">
+          <app-icon name="sparkle" [size]="3.5" />
+          AI suggestions
+        </app-button>
+      }
       @if (lead.status !== 'Converted') {
         <app-button variant="secondary" (click)="editing.set(true)">
           <app-icon name="pencil" [size]="3.5" />
@@ -23,6 +29,43 @@
         </app-button>
       }
     </app-page-header>
+
+    <!-- AI suggestions panel -->
+    @if (showAiPanel()) {
+      <div class="mb-2 overflow-hidden rounded-2xl border border-primary/30 bg-primary/5 shadow-[var(--shadow-xs)]">
+        <div class="flex items-center justify-between border-b border-primary/15 px-5 py-3">
+          <div class="flex items-center gap-2">
+            <app-icon name="sparkle" [size]="4" class="text-primary" />
+            <span class="text-sm font-semibold text-primary">AI-suggested next actions</span>
+          </div>
+          <button type="button" (click)="showAiPanel.set(false)"
+            class="rounded-md p-1 text-fg-muted hover:bg-black/8 hover:text-fg">
+            <app-icon name="x" [size]="3.5" />
+          </button>
+        </div>
+        @if (aiLoading()) {
+          <div class="px-5 py-6 text-sm text-fg-muted animate-pulse">Generating suggestions…</div>
+        } @else {
+          <div class="px-5 py-4 space-y-3">
+            @if (aiSummary()) {
+              <p class="text-sm text-fg-muted">{{ aiSummary() }}</p>
+            }
+            @if (aiSuggestions().length > 0) {
+              <ul class="space-y-2">
+                @for (action of aiSuggestions(); track $index) {
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary">{{ $index + 1 }}</span>
+                    <span class="text-sm text-fg">{{ action }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-sm text-fg-muted">No suggestions returned.</p>
+            }
+          </div>
+        }
+      </div>
+    }
 
     <!-- 2-column layout -->
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px] lg:items-start">

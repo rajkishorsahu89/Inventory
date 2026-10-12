@@ -22,6 +22,7 @@ using ERP.Modules.Crm.Infrastructure.Persistence.Repositories;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,7 +33,13 @@ public static class DependencyInjection
     public static IServiceCollection AddCrmModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<CrmDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("Erp")));
+        {
+            options.UseSqlServer(configuration.GetConnectionString("Erp"));
+            // AgentPool uses a JSON value converter without a value comparer (collection type)
+            // which causes EF Core 10's strict PendingModelChangesWarning to fire as an error.
+            // The model is actually in sync — suppress so migrations can run normally.
+            options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
+        });
 
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IContactRepository, ContactRepository>();

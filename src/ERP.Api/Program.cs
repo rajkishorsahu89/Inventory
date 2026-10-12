@@ -11,6 +11,7 @@ using ERP.Infrastructure;
 using ERP.Modules.Benefits.Infrastructure;
 using ERP.Modules.Crm.Infrastructure;
 using ERP.Modules.Projects.Infrastructure;
+using ERP.Modules.Inventory.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
@@ -228,9 +229,11 @@ builder.Services.AddBenefitsModule(builder.Configuration);
 builder.Services.AddPayrollModule(builder.Configuration);
 builder.Services.AddCrmModule(builder.Configuration);
 builder.Services.AddProjectsModule(builder.Configuration);
+builder.Services.AddInventoryModule(builder.Configuration);
 
 builder.Services.AddHttpClient("Anthropic");
 builder.Services.AddScoped<IConversationNotifier, SignalRConversationNotifier>();
+builder.Services.AddScoped<ERP.Platform.Notifications.INotificationPusher, ERP.Api.Hubs.SignalRNotificationPusher>();
 builder.Services.AddScoped<ERP.Api.NewOrgSeeder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
@@ -305,6 +308,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<CrmInboxHub>("/hubs/crm-inbox");
+app.MapHub<NotificationsHub>("/hubs/notifications");
 
 app.Run();
 

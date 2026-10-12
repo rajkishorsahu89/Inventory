@@ -36,6 +36,7 @@ public interface IEmailSequenceService
     Task<Guid> Create(Guid tenantId, CreateSequenceRequest request, CancellationToken ct);
     Task Update(Guid id, UpdateSequenceRequest request, CancellationToken ct);
     Task AddStep(Guid sequenceId, int dayOffset, string subject, string body, CancellationToken ct);
+    Task UpdateStep(Guid sequenceId, Guid stepId, string subject, string body, CancellationToken ct);
     Task RemoveStep(Guid sequenceId, Guid stepId, CancellationToken ct);
     Task ReorderSteps(Guid sequenceId, IReadOnlyList<Guid> stepIds, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);

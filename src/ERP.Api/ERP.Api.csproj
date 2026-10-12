@@ -34,6 +34,8 @@
     <ProjectReference Include="..\ERP.Modules.Crm.Infrastructure\ERP.Modules.Crm.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Projects.Application\ERP.Modules.Projects.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Projects.Infrastructure\ERP.Modules.Projects.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Inventory.Application\ERP.Modules.Inventory.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Inventory.Infrastructure\ERP.Modules.Inventory.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

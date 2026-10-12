@@ -440,6 +440,43 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.ToTable("EmailSequenceSteps", "crm");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.SequenceEnrollment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ContactId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContactType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CurrentStepIndex")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EnrolledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SequenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SequenceEnrollments", "crm");
+                });
+
             modelBuilder.Entity("ERP.Modules.Crm.Domain.InboxSettings.InboxChannelSetting", b =>
                 {
                     b.Property<Guid>("Id")
@@ -691,52 +728,6 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.ToTable("SalesGoals", "crm");
                 });
 
-            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.SequenceEnrollment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("SequenceId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ContactType")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
-                    b.Property<Guid>("ContactId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("nvarchar(16)");
-
-                    b.Property<int>("CurrentStepIndex")
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<DateTime>("EnrolledAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SequenceId");
-
-                    b.HasIndex("TenantId");
-
-                    b.HasIndex("ContactType", "ContactId");
-
-                    b.ToTable("SequenceEnrollments", "crm");
-                });
-
             modelBuilder.Entity("ConversationConversationLabel", b =>
                 {
                     b.HasOne("ERP.Modules.Crm.Domain.Conversations.Conversation", null)
@@ -765,15 +756,6 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("ERP.Modules.Crm.Domain.EmailSequences.EmailSequence", null)
                         .WithMany("Steps")
-                        .HasForeignKey("SequenceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Crm.Domain.EmailSequences.SequenceEnrollment", b =>
-                {
-                    b.HasOne("ERP.Modules.Crm.Domain.EmailSequences.EmailSequence", null)
-                        .WithMany()
                         .HasForeignKey("SequenceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

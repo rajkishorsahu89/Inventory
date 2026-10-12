@@ -53,6 +53,13 @@ public class EmailSequencesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/steps/{stepId:guid}")]
+    public async Task<IActionResult> UpdateStep(Guid id, Guid stepId, [FromBody] UpdateStepRequest request, CancellationToken ct)
+    {
+        await _service.UpdateStep(id, stepId, request.Subject, request.Body, ct);
+        return NoContent();
+    }
+
     [HttpDelete("{id:guid}/steps/{stepId:guid}")]
     public async Task<IActionResult> RemoveStep(Guid id, Guid stepId, CancellationToken ct)
     {
@@ -114,4 +121,5 @@ public class EmailSequencesController : ControllerBase
 }
 
 public record AddStepRequest(int DayOffset, string Subject, string Body);
+public record UpdateStepRequest(string Subject, string Body);
 public record ReorderStepsRequest(IReadOnlyList<Guid> StepIds);

@@ -66,6 +66,10 @@ export class EmailSequenceService {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${sequenceId}/steps/${stepId}`));
   }
 
+  updateStep(sequenceId: string, stepId: string, subject: string, body: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${sequenceId}/steps/${stepId}`, { subject, body }));
+  }
+
   reorderSteps(sequenceId: string, stepIds: string[]): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${sequenceId}/steps/reorder`, { stepIds }));
   }

@@ -12,6 +12,8 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { AiFeatureService } from '../../../core/ai-report/ai-feature.service';
+import { AiReportService } from '../../../core/ai-report/ai-report.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
@@ -63,6 +65,8 @@ export class LeadDetailComponent implements OnInit {
   private readonly sequenceService = inject(EmailSequenceService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  readonly aiFeature = inject(AiFeatureService);
+  private readonly aiReport = inject(AiReportService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
   readonly pipelineStages = PIPELINE_STAGES;
@@ -114,6 +118,51 @@ export class LeadDetailComponent implements OnInit {
   enrollSequenceId = '';
   enrolling = signal(false);
   enrollError = signal('');
+
+  // AI next-action suggestions
+  showAiPanel = signal(false);
+  aiLoading = signal(false);
+  aiSuggestions = signal<string[]>([]);
+  aiSummary = signal('');
+
+  async loadAiSuggestions(): Promise<void> {
+    const lead = this.lead();
+    if (!lead) return;
+    this.showAiPanel.set(true);
+    this.aiLoading.set(true);
+    this.aiSuggestions.set([]);
+    this.aiSummary.set('');
+    try {
+      const result = await this.aiReport.generateReport({
+        moduleId: 'crm',
+        templateLabel: 'lead_next_actions',
+        prompt: 'Suggest the most effective next actions to move this lead forward in the pipeline.',
+        context: {
+          lead: {
+            name: `${lead.firstName} ${lead.lastName}`,
+            company: lead.company,
+            status: lead.status,
+            source: lead.source,
+            email: lead.email,
+            phone: lead.phone,
+            createdAt: lead.createdAt,
+          },
+          recentActivities: this.activities().slice(0, 5).map(a => ({
+            type: a.type,
+            subject: a.subject,
+            notes: a.notes,
+            occurredAt: a.occurredAt,
+          })),
+        },
+      });
+      this.aiSuggestions.set(result.recommendations ?? []);
+      this.aiSummary.set(result.summary ?? '');
+    } catch {
+      this.toast.error('Could not generate suggestions — check AI settings.');
+    } finally {
+      this.aiLoading.set(false);
+    }
+  }
 
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));

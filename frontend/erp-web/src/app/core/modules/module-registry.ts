@@ -168,6 +168,16 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/projects', icon: 'briefcase', label: 'All Projects' },
     ],
   },
+  {
+    code: 'INVENTORY',
+    title: 'Inventory',
+    icon: 'package',
+    tone: 'success',
+    homeRoute: '/inventory/products',
+    navItems: [
+      { routerLink: '/inventory/products', icon: 'package', label: 'Products' },
+    ],
+  },
 ];
 
 // Cross-cutting org administration — Users, Departments, Designations, Branches, Holidays.
