@@ -14,71 +14,75 @@
 <div class="grid gap-6 px-6 pb-6 sm:grid-cols-2">
 
   <app-card>
-    <h3 class="mb-1 text-sm font-semibold text-fg">Pass rate</h3>
-    <p class="text-5xl font-bold" [class.text-success]="passRate() >= 70" [class.text-warning]="passRate() > 0 && passRate() < 70" [class.text-fg-muted]="passRate() === 0">
-      {{ passRate() }}%
-    </p>
-    <p class="mt-1 text-xs text-fg-muted">{{ passedCount() }} passed of {{ passedCount() + failedCount() }} closed inspections</p>
+    <div class="p-5">
+      <h3 class="mb-1 text-sm font-semibold text-fg">Pass rate</h3>
+      <p class="text-5xl font-bold" [class.text-success]="passRate() >= 70" [class.text-warning]="passRate() > 0 && passRate() < 70" [class.text-fg-muted]="passRate() === 0">
+        {{ passRate() }}%
+      </p>
+      <p class="mt-1 text-xs text-fg-muted">{{ passedCount() }} passed of {{ passedCount() + failedCount() }} closed inspections</p>
 
-    @if (totalCount() > 0) {
-      <div class="mt-4 overflow-hidden rounded-full bg-surface-hover" style="height:10px">
-        <div class="flex h-full">
-          <div class="bg-success transition-all" [style.width.%]="passedCount() / totalCount() * 100"></div>
-          <div class="bg-warning transition-all" [style.width.%]="pendingCount() / totalCount() * 100"></div>
-          <div class="bg-danger transition-all" [style.width.%]="failedCount() / totalCount() * 100"></div>
+      @if (totalCount() > 0) {
+        <div class="mt-4 overflow-hidden rounded-full bg-surface-hover" style="height:10px">
+          <div class="flex h-full">
+            <div class="bg-success transition-all" [style.width.%]="passedCount() / totalCount() * 100"></div>
+            <div class="bg-warning transition-all" [style.width.%]="pendingCount() / totalCount() * 100"></div>
+            <div class="bg-danger transition-all" [style.width.%]="failedCount() / totalCount() * 100"></div>
+          </div>
         </div>
-      </div>
-      <div class="mt-2 flex gap-4 text-xs text-fg-muted">
-        <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-success"></span> Passed {{ passedCount() }}</span>
-        <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-warning"></span> Pending {{ pendingCount() }}</span>
-        <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-danger"></span> Failed {{ failedCount() }}</span>
-      </div>
-    }
+        <div class="mt-2 flex gap-4 text-xs text-fg-muted">
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-success"></span> Passed {{ passedCount() }}</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-warning"></span> Pending {{ pendingCount() }}</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-danger"></span> Failed {{ failedCount() }}</span>
+        </div>
+      }
+    </div>
   </app-card>
 
   <app-card>
-    <h3 class="mb-3 text-sm font-semibold text-fg">Inspector performance</h3>
-    @if (loading()) {
-      <app-skeleton [rows]="4" />
-    } @else if (inspectorStats().length === 0) {
-      <p class="py-8 text-center text-sm text-fg-muted">No inspections yet.</p>
-    } @else {
-      <div class="space-y-3">
-        @for (stat of inspectorStats(); track stat.name) {
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-sm text-fg">{{ stat.name }}</span>
-              <span class="text-xs text-fg-muted">{{ stat.total }} total</span>
-            </div>
-            <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
-              <div class="flex h-full">
-                <div class="bg-success" [style.width.%]="stat.total > 0 ? stat.passed / stat.total * 100 : 0"></div>
-                <div class="bg-warning" [style.width.%]="stat.total > 0 ? stat.pending / stat.total * 100 : 0"></div>
-                <div class="bg-danger" [style.width.%]="stat.total > 0 ? stat.failed / stat.total * 100 : 0"></div>
+    <div class="p-5">
+      <h3 class="mb-3 text-sm font-semibold text-fg">Inspector performance</h3>
+      @if (loading()) {
+        <app-skeleton [rows]="4" />
+      } @else if (inspectorStats().length === 0) {
+        <p class="py-4 text-center text-sm text-fg-muted">No inspections yet.</p>
+      } @else {
+        <div class="space-y-3">
+          @for (stat of inspectorStats(); track stat.name) {
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm text-fg">{{ stat.name }}</span>
+                <span class="text-xs text-fg-muted">{{ stat.total }} total</span>
+              </div>
+              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                <div class="flex h-full">
+                  <div class="bg-success" [style.width.%]="stat.total > 0 ? stat.passed / stat.total * 100 : 0"></div>
+                  <div class="bg-warning" [style.width.%]="stat.total > 0 ? stat.pending / stat.total * 100 : 0"></div>
+                  <div class="bg-danger" [style.width.%]="stat.total > 0 ? stat.failed / stat.total * 100 : 0"></div>
+                </div>
               </div>
             </div>
-          </div>
-        }
-      </div>
-    }
+          }
+        </div>
+      }
+    </div>
   </app-card>
 
 </div>
 
 <div class="px-6 pb-6">
   <app-card>
-    <div class="mb-3 flex items-center justify-between">
+    <div class="px-5 pt-5 pb-3 flex items-center justify-between">
       <h3 class="text-sm font-semibold text-fg">Recent inspections</h3>
       <app-button variant="ghost" size="md" routerLink="/quality/inspections">View all</app-button>
     </div>
     @if (loading()) {
-      <app-skeleton [rows]="5" />
+      <div class="px-5 pb-5"><app-skeleton [rows]="5" /></div>
     } @else if (recentInspections().length === 0) {
-      <p class="py-8 text-center text-sm text-fg-muted">No inspections yet.</p>
+      <p class="px-5 pb-5 text-center text-sm text-fg-muted">No inspections yet.</p>
     } @else {
-      <div class="divide-y divide-border">
+      <div class="divide-y divide-border border-t border-border">
         @for (i of recentInspections(); track i.id) {
-          <div class="flex items-center justify-between gap-4 py-2.5">
+          <div class="flex items-center justify-between gap-4 px-5 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-fg">{{ i.inspectorName }}</p>
               <p class="text-xs text-fg-muted">{{ i.referenceType }}{{ i.referenceId ? ' · ' + i.referenceId.slice(0,8) + '…' : '' }} · {{ i.lines.length }} line(s)</p>

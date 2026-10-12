@@ -14,33 +14,37 @@
     <div class="grid gap-6 sm:grid-cols-2">
       <!-- Status breakdown -->
       <app-card>
-        <h3 class="mb-4 text-sm font-semibold text-fg">Order status breakdown</h3>
-        <div class="space-y-3">
-          @for (s of statusCounts(); track s.status) {
-            <div>
-              <div class="mb-1 flex items-center justify-between text-xs">
-                <span class="flex items-center gap-2">
-                  <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
-                </span>
-                <span class="text-fg-muted">{{ s.count }} PO{{ s.count !== 1 ? 's' : '' }} ({{ s.pct }}%)</span>
+        <div class="p-5">
+          <h3 class="mb-4 text-sm font-semibold text-fg">Order status breakdown</h3>
+          <div class="space-y-3">
+            @for (s of statusCounts(); track s.status) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="flex items-center gap-2">
+                    <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
+                  </span>
+                  <span class="text-fg-muted">{{ s.count }} PO{{ s.count !== 1 ? 's' : '' }} ({{ s.pct }}%)</span>
+                </div>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="s.pct"></div>
+                </div>
               </div>
-              <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-                <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="s.pct"></div>
-              </div>
-            </div>
-          }
+            }
+          </div>
         </div>
       </app-card>
 
       <!-- Top suppliers -->
       <app-card>
-        <h3 class="mb-4 text-sm font-semibold text-fg">Top suppliers by spend</h3>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">Top suppliers by spend</h3>
+        </div>
         @if (topSuppliers().length === 0) {
-          <p class="text-sm text-fg-muted">No orders yet.</p>
+          <p class="px-5 pb-5 text-sm text-fg-muted">No orders yet.</p>
         } @else {
-          <div class="divide-y divide-border">
+          <div class="divide-y divide-border border-t border-border">
             @for (s of topSuppliers(); track s.name) {
-              <div class="flex items-center justify-between py-2.5">
+              <div class="flex items-center justify-between px-5 py-2.5">
                 <div class="flex items-center gap-2">
                   <span class="flex size-7 items-center justify-center rounded-md bg-accent-bg text-accent">
                     <app-icon name="building" [size]="3.5" />
@@ -60,13 +64,15 @@
 
     <!-- Recent orders -->
     <app-card>
-      <h3 class="mb-4 text-sm font-semibold text-fg">Recent purchase orders</h3>
+      <div class="px-5 pt-5 pb-3">
+        <h3 class="text-sm font-semibold text-fg">Recent purchase orders</h3>
+      </div>
       @if (recentOrders().length === 0) {
-        <p class="text-sm text-fg-muted">No orders yet.</p>
+        <p class="px-5 pb-5 text-sm text-fg-muted">No orders yet.</p>
       } @else {
-        <div class="divide-y divide-border">
+        <div class="divide-y divide-border border-t border-border">
           @for (o of recentOrders(); track o.id) {
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between px-5 py-3">
               <div>
                 <p class="text-sm font-medium text-fg">{{ o.poNumber }} — {{ o.supplierName }}</p>
                 <p class="text-xs text-fg-muted">{{ o.lines.length }} line{{ o.lines.length !== 1 ? 's' : '' }}</p>

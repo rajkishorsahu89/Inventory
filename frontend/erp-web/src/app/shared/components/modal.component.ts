@@ -49,7 +49,9 @@ import { IconComponent, IconName } from './icon.component';
         </div>
 
         <!-- Body -->
-        <ng-content />
+        <div class="px-6 pb-6 pt-5">
+          <ng-content />
+        </div>
       </div>
     </div>
   `,
