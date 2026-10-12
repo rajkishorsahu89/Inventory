@@ -631,6 +631,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/inventory/inventory-categories.component').then((m) => m.InventoryCategoriesComponent),
       },
       {
+        path: 'inventory/reorder',
+        loadComponent: () => import('./modules/inventory/inventory-reorder.component').then((m) => m.InventoryReorderComponent),
+      },
+      {
+        path: 'inventory/batch-adjust',
+        loadComponent: () => import('./modules/inventory/inventory-batch-adjust.component').then((m) => m.InventoryBatchAdjustComponent),
+      },
+      {
         path: 'purchasing/dashboard',
         loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
       },
@@ -647,6 +655,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/purchasing/purchasing-reports.component').then((m) => m.PurchasingReportsComponent),
       },
       {
+        path: 'purchasing/invoices',
+        loadComponent: () => import('./modules/purchasing/purchasing-invoices.component').then((m) => m.PurchasingInvoicesComponent),
+      },
+      {
         path: 'sales/dashboard',
         loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
       },
@@ -661,6 +673,10 @@ export const routes: Routes = [
       {
         path: 'sales/reports',
         loadComponent: () => import('./modules/sales/sales-reports.component').then((m) => m.SalesReportsComponent),
+      },
+      {
+        path: 'sales/invoices',
+        loadComponent: () => import('./modules/sales/sales-invoices.component').then((m) => m.SalesInvoicesComponent),
       },
       {
         path: 'quality/dashboard',

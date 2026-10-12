@@ -39,6 +39,23 @@ export interface Customer {
 export interface CreateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
 export interface UpdateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
 
+export interface CustomerInvoice {
+  id: string;
+  soId: string;
+  soNumber: string;
+  customerName: string;
+  customerEmail: string | null;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  totalAmount: number;
+  amountPaid: number;
+  status: string;
+  notes: string | null;
+}
+export interface CreateCustomerInvoiceRequest { soId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
+export interface RecordInvoicePaymentRequest { amount: number; }
+
 @Injectable({ providedIn: 'root' })
 export class SalesService {
   private readonly http = inject(HttpClient);
@@ -55,4 +72,8 @@ export class SalesService {
   createCustomer(r: CreateCustomerRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/customers`, r)); }
   updateCustomer(id: string, r: UpdateCustomerRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/customers/${id}`, r)); }
   deleteCustomer(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/customers/${id}`)); }
+
+  getInvoices(): Promise<CustomerInvoice[]> { return firstValueFrom(this.http.get<CustomerInvoice[]>(`${this.base}/invoices`)); }
+  createInvoice(r: CreateCustomerInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
+  recordPayment(id: string, r: RecordInvoicePaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
 }

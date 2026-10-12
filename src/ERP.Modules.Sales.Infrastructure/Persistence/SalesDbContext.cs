@@ -14,6 +14,7 @@ public class SalesDbContext : DbContext
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CustomerInvoice> CustomerInvoices => Set<CustomerInvoice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +50,21 @@ public class SalesDbContext : DbContext
             e.Property(c => c.ContactPerson).HasMaxLength(200);
             e.Property(c => c.Address).HasMaxLength(500);
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<CustomerInvoice>(e =>
+        {
+            e.HasKey(i => i.Id);
+            e.Property(i => i.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(i => i.SoNumber).HasMaxLength(50).IsRequired();
+            e.Property(i => i.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(i => i.CustomerEmail).HasMaxLength(200);
+            e.Property(i => i.Status).HasMaxLength(30).IsRequired();
+            e.Property(i => i.Notes).HasMaxLength(1000);
+            e.Property(i => i.TotalAmount).HasColumnType("decimal(18,4)");
+            e.Property(i => i.AmountPaid).HasColumnType("decimal(18,4)");
+            e.HasIndex(i => i.SoId);
+            e.HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         });
     }
 }

@@ -39,6 +39,12 @@
                   Record result
                 </app-button>
               }
+              @if (i.status === 'Failed') {
+                <app-button variant="secondary" size="md" (click)="reInspect(i)">
+                  <app-icon name="refresh" [size]="4" />
+                  Re-inspect
+                </app-button>
+              }
               <app-icon name="chevron-down" [size]="4" class="text-fg-muted" />
             </div>
           </div>
@@ -85,13 +91,12 @@
       </div>
       <div class="space-y-2">
         @for (line of formLines; track $index; let idx = $index) {
-          <div class="grid grid-cols-4 gap-2 rounded-lg border border-border p-2">
-            <div class="col-span-3">
-              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'qln-' + idx" />
-            </div>
-            <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'qlq-' + idx" />
-            <div class="col-span-4 flex justify-end">
-              <app-button variant="ghost" size="md" (click)="removeLine(idx)"><app-icon name="trash" [size]="3.5" /></app-button>
+          <div class="rounded-lg border border-border p-3 space-y-2">
+            <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'qlpid-' + idx" (ngModelChange)="pickProduct(idx, $event)" />
+            <div class="flex items-end gap-2">
+              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'qln-' + idx" class="flex-1" />
+              <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'qlq-' + idx" class="w-24" />
+              <app-button variant="ghost" size="md" (click)="removeLine(idx)" class="mb-0.5"><app-icon name="trash" [size]="3.5" /></app-button>
             </div>
           </div>
         }

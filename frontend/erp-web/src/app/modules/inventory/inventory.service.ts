@@ -51,6 +51,13 @@ export interface AdjustStockRequest {
   note: string | null;
 }
 
+export interface BatchAdjustItem {
+  productId: string;
+  movementType: string;
+  quantity: number;
+  note: string | null;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -99,6 +106,10 @@ export class InventoryService {
 
   adjustStock(id: string, request: AdjustStockRequest): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/products/${id}/stock`, request));
+  }
+
+  batchAdjustStock(items: BatchAdjustItem[]): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/products/batch-adjust`, items));
   }
 
   getMovements(id: string): Promise<StockMovement[]> {

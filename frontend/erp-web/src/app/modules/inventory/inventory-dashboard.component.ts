@@ -7,13 +7,14 @@ import { CardComponent } from '../../shared/components/card.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ButtonComponent } from '../../shared/components/button.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { InventoryService, Product } from './inventory.service';
 
 @Component({
   selector: 'app-inventory-dashboard',
   standalone: true,
   imports: [DecimalPipe, RouterLink, PageHeaderComponent, StatCardComponent, CardComponent,
-    BadgeComponent, SkeletonComponent, ButtonComponent],
+    BadgeComponent, SkeletonComponent, ButtonComponent, IconComponent],
   templateUrl: './inventory-dashboard.component.html',
 })
 export class InventoryDashboardComponent implements OnInit {
@@ -48,6 +49,22 @@ export class InventoryDashboardComponent implements OnInit {
       .filter(p => p.currentStock <= p.reorderLevel)
       .sort((a, b) => a.currentStock - b.currentStock)
       .slice(0, 10)
+  );
+
+  topValueProducts = computed(() =>
+    [...this.products()]
+      .map(p => ({ ...p, bookValue: p.currentStock * p.unitPrice }))
+      .filter(p => p.bookValue > 0)
+      .sort((a, b) => b.bookValue - a.bookValue)
+      .slice(0, 8)
+  );
+
+  inStockValue = computed(() =>
+    this.products().filter(p => p.currentStock > p.reorderLevel).reduce((s, p) => s + p.currentStock * p.unitPrice, 0)
+  );
+
+  atRiskValue = computed(() =>
+    this.products().filter(p => p.currentStock > 0 && p.currentStock <= p.reorderLevel).reduce((s, p) => s + p.currentStock * p.unitPrice, 0)
   );
 
   stockTone(p: Product): BadgeTone {

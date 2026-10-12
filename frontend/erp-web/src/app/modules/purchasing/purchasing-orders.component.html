@@ -98,15 +98,19 @@
       </div>
       <div class="space-y-2">
         @for (line of formLines; track $index; let i = $index) {
-          <div class="grid grid-cols-4 gap-2 rounded-lg border border-border p-2">
-            <div class="col-span-2">
-              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'pln-' + i" />
+          <div class="rounded-lg border border-border p-3 space-y-2">
+            <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'plpid-' + i" (ngModelChange)="pickProduct(i, $event)" />
+            <div class="grid grid-cols-3 gap-2">
+              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'pln-' + i" class="col-span-2" />
+              <app-input label="Qty" type="number" [(ngModel)]="line.orderedQty" [name]="'plq-' + i" />
             </div>
-            <app-input label="Qty" type="number" [(ngModel)]="line.orderedQty" [name]="'plq-' + i" />
-            <app-input label="Unit price" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" />
-            <div class="col-span-4 flex justify-between">
-              <span class="text-xs text-fg-muted">Total: ₹{{ lineTotal(line) | number:'1.0-0' }}</span>
-              <app-button variant="ghost" size="md" (click)="removeLine(i)"><app-icon name="trash" [size]="3.5" /></app-button>
+            <div class="flex items-end gap-2">
+              <app-input label="Unit price (₹)" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" class="flex-1" />
+              <div class="pb-1 text-right">
+                <p class="text-xs text-fg-muted mb-0.5">Line total</p>
+                <p class="text-sm font-semibold text-fg">₹{{ lineTotal(line) | number:'1.0-0' }}</p>
+              </div>
+              <app-button variant="ghost" size="md" (click)="removeLine(i)" class="mb-0.5"><app-icon name="trash" [size]="3.5" /></app-button>
             </div>
           </div>
         }

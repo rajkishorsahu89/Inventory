@@ -1,7 +1,15 @@
 <app-page-header title="Inventory Dashboard" subtitle="Stock health and value at a glance.">
-  <app-button variant="ghost" routerLink="/inventory/products">
-    View products
-  </app-button>
+  <div class="flex items-center gap-2">
+    <app-button variant="ghost" routerLink="/inventory/reorder">
+      <app-icon name="alert-circle" [size]="4" />
+      Reorder
+    </app-button>
+    <app-button variant="ghost" routerLink="/inventory/batch-adjust">
+      <app-icon name="refresh" [size]="4" />
+      Batch Adjust
+    </app-button>
+    <app-button variant="ghost" routerLink="/inventory/products">View products</app-button>
+  </div>
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
@@ -106,4 +114,66 @@
       </div>
     }
   </app-card>
+</div>
+
+<div class="grid gap-6 px-6 pb-6 sm:grid-cols-2">
+
+  <app-card>
+    <h3 class="mb-3 text-sm font-semibold text-fg">Valuation breakdown</h3>
+    @if (loading()) {
+      <app-skeleton [rows]="3" />
+    } @else {
+      <div class="space-y-3">
+        <div class="flex items-center justify-between rounded-lg bg-success-bg p-3">
+          <div>
+            <p class="text-xs font-medium text-fg-muted">In-stock value</p>
+            <p class="text-xs text-fg-muted">Products above reorder level</p>
+          </div>
+          <p class="text-lg font-bold text-success">₹{{ inStockValue() | number:'1.0-0' }}</p>
+        </div>
+        <div class="flex items-center justify-between rounded-lg bg-warning-bg p-3">
+          <div>
+            <p class="text-xs font-medium text-fg-muted">At-risk value</p>
+            <p class="text-xs text-fg-muted">Low-stock products (not yet zero)</p>
+          </div>
+          <p class="text-lg font-bold text-warning">₹{{ atRiskValue() | number:'1.0-0' }}</p>
+        </div>
+        @if ((inStockValue() + atRiskValue()) > 0) {
+          <div class="mt-2 overflow-hidden rounded-full bg-surface-hover" style="height:6px">
+            <div class="flex h-full">
+              <div class="bg-success" [style.width.%]="inStockValue() / (inStockValue() + atRiskValue()) * 100"></div>
+              <div class="bg-warning" [style.width.%]="atRiskValue() / (inStockValue() + atRiskValue()) * 100"></div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+  <app-card>
+    <h3 class="mb-3 text-sm font-semibold text-fg">Top products by value</h3>
+    @if (loading()) {
+      <app-skeleton [rows]="6" />
+    } @else if (topValueProducts().length === 0) {
+      <p class="py-8 text-center text-sm text-fg-muted">No stock value recorded yet.</p>
+    } @else {
+      <div class="space-y-2">
+        @for (p of topValueProducts(); track p.id) {
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="truncate text-sm text-fg">{{ p.name }}</span>
+                <span class="ml-2 shrink-0 text-xs font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</span>
+              </div>
+              <div class="mt-1 overflow-hidden rounded-full bg-surface-hover" style="height:4px">
+                <div class="h-full bg-primary" [style.width.%]="p.bookValue / topValueProducts()[0].bookValue * 100"></div>
+              </div>
+              <p class="mt-0.5 text-xs text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
 </div>

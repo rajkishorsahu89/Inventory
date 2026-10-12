@@ -9,6 +9,7 @@ public record StockMovementDto(Guid Id, Guid ProductId, string MovementType, int
 public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
 public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
+public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
 
 // Category master
 public record CategoryDto(Guid Id, string Name, string? Description, string? Color, int SortOrder, bool IsActive, int ProductCount, DateTime CreatedAt);

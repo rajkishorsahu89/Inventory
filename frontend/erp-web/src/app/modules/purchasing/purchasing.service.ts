@@ -37,6 +37,23 @@ export interface UpdateSupplierRequest { name: string; email: string | null; pho
 export interface CreatePoLineRequest { productId: string; productName: string; orderedQty: number; unitPrice: number; }
 export interface CreatePurchaseOrderRequest { supplierId: string; supplierName: string; expectedDate: string | null; notes: string | null; lines: CreatePoLineRequest[]; }
 
+export interface SupplierInvoice {
+  id: string;
+  poId: string;
+  poNumber: string;
+  supplierId: string;
+  supplierName: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  totalAmount: number;
+  amountPaid: number;
+  status: string;
+  notes: string | null;
+}
+export interface CreateSupplierInvoiceRequest { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
+export interface RecordPaymentRequest { amount: number; }
+
 @Injectable({ providedIn: 'root' })
 export class PurchasingService {
   private readonly http = inject(HttpClient);
@@ -54,4 +71,8 @@ export class PurchasingService {
   approveOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/approve`, {})); }
   receiveOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/receive`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
+
+  getInvoices(): Promise<SupplierInvoice[]> { return firstValueFrom(this.http.get<SupplierInvoice[]>(`${this.base}/invoices`)); }
+  createInvoice(r: CreateSupplierInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
+  recordPayment(id: string, r: RecordPaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
 }

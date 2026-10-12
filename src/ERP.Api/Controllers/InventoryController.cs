@@ -79,6 +79,28 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GetMovements(Guid id, CancellationToken ct)
         => Ok(await _service.GetMovements(id, ct));
 
+    [HttpPost("products/batch-adjust")]
+    public async Task<IActionResult> BatchAdjust([FromBody] List<BatchAdjustItem> items, CancellationToken ct)
+    {
+        foreach (var item in items)
+        {
+            try
+            {
+                await _service.AdjustStock(item.ProductId, new AdjustStockRequest(item.MovementType, item.Quantity, item.Note), ct);
+                var product = await _service.GetById(item.ProductId, ct);
+                if (product is not null && product.CurrentStock <= product.ReorderLevel && item.MovementType != "In")
+                {
+                    var level = product.CurrentStock == 0 ? "out of stock" : $"low ({product.CurrentStock} {product.Unit} left, reorder at {product.ReorderLevel})";
+                    _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                        $"Stock alert: {product.Name}", $"{product.Name} is {level}.",
+                        "/inventory/products", NotificationCategory.LowStock, ct);
+                }
+            }
+            catch { /* skip products that can't be adjusted */ }
+        }
+        return NoContent();
+    }
+
     [HttpDelete("products/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {

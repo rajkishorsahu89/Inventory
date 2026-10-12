@@ -147,6 +147,37 @@ export class SalesOrdersComponent implements OnInit {
     try { await fn(); await this.load(); } catch { } finally { this.actingId.set(null); }
   }
 
+  printingOrder = signal<SalesOrder | null>(null);
+  showPrintModal = signal(false);
+
+  openPrint(order: SalesOrder) {
+    this.printingOrder.set(order);
+    this.showPrintModal.set(true);
+  }
+
+  closePrintModal() { this.showPrintModal.set(false); }
+
+  printInvoice() {
+    const printContents = document.getElementById('invoice-print-area')?.innerHTML;
+    if (!printContents) return;
+    const w = window.open('', '', 'width=800,height=600');
+    if (!w) return;
+    w.document.write(`<html><head><title>Invoice</title>
+      <style>
+        body { font-family: sans-serif; padding: 32px; color: #111; }
+        h1 { font-size: 22px; margin-bottom: 4px; }
+        .meta { font-size: 13px; color: #555; margin-bottom: 24px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        th { text-align: left; font-size: 12px; color: #555; border-bottom: 1px solid #ddd; padding: 6px 4px; }
+        td { font-size: 13px; padding: 8px 4px; border-bottom: 1px solid #eee; }
+        .total { font-size: 15px; font-weight: 600; text-align: right; margin-top: 16px; }
+      </style>
+      </head><body>${printContents}</body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
   confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
   fulfill$ = (id: string) => this.action(id, () => this.service.fulfillOrder(id));
   cancel$ = (id: string) => this.action(id, () => this.service.cancelOrder(id));

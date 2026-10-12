@@ -95,4 +95,46 @@ public class PurchasingService : IPurchasingService
     private static PurchaseOrderDto ToDto(PurchaseOrder p)
         => new(p.Id, p.PoNumber, p.SupplierId, p.SupplierName, p.Status, p.OrderDate, p.ExpectedDate, p.Notes,
             p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice)).ToList());
+
+    // Supplier invoices (AP)
+    public async Task<IReadOnlyList<SupplierInvoiceDto>> GetInvoices(CancellationToken ct)
+    {
+        var rows = await _db.SupplierInvoices.AsNoTracking()
+            .OrderByDescending(i => i.InvoiceDate).ToListAsync(ct);
+        var orders = await _db.PurchaseOrders.AsNoTracking().Select(p => new { p.Id, p.PoNumber }).ToListAsync(ct);
+        var poMap = orders.ToDictionary(p => p.Id, p => p.PoNumber);
+        return rows.Select(i => ToInvoiceDto(i, poMap.GetValueOrDefault(i.PoId, ""))).ToList();
+    }
+
+    public async Task<SupplierInvoiceDto?> GetInvoice(Guid id, CancellationToken ct)
+    {
+        var i = await _db.SupplierInvoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        if (i is null) return null;
+        var po = await _db.PurchaseOrders.AsNoTracking().Select(p => new { p.Id, p.PoNumber }).SingleOrDefaultAsync(p => p.Id == i.PoId, ct);
+        return ToInvoiceDto(i, po?.PoNumber ?? "");
+    }
+
+    public async Task<Guid> CreateInvoice(Guid tenantId, CreateSupplierInvoiceRequest request, CancellationToken ct)
+    {
+        var po = await _db.PurchaseOrders.AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == request.PoId, ct)
+            ?? throw new InvalidOperationException("Purchase order not found.");
+        var seq = (await _db.SupplierInvoices.CountAsync(ct)) + 1;
+        var inv = SupplierInvoice.Create(tenantId, request.PoId, po.SupplierId, po.SupplierName,
+            request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
+        _db.SupplierInvoices.Add(inv);
+        await _db.SaveChangesAsync(ct);
+        return inv.Id;
+    }
+
+    public async Task RecordInvoicePayment(Guid id, RecordPaymentRequest request, CancellationToken ct)
+    {
+        var inv = await _db.SupplierInvoices.FindAsync([id], ct) ?? throw new InvalidOperationException("Invoice not found.");
+        inv.RecordPayment(request.Amount);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static SupplierInvoiceDto ToInvoiceDto(SupplierInvoice i, string poNumber)
+        => new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
+            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
 }

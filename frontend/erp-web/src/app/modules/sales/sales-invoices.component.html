@@ -1,0 +1,85 @@
+<app-page-header title="Customer Invoices">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />
+    New Invoice
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Unpaid" [value]="unpaidCount()" icon="alert-circle" tone="warning" />
+  <app-stat-card label="Partial" [value]="partialCount()" icon="clock" tone="accent" />
+  <app-stat-card label="Paid" [value]="paidCount()" icon="check-circle" tone="success" />
+  <app-stat-card label="Receivable" [value]="'₹' + (totalReceivable() | number:'1.0-0')" icon="trending-up" tone="success" />
+</div>
+
+<div class="px-6 pb-6">
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search invoice# or customer…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filteredInvoices().length === 0) {
+    <p class="py-12 text-center text-sm text-fg-muted">No invoices found.</p>
+  } @else {
+    <div class="divide-y divide-border rounded-xl border border-border">
+      @for (inv of filteredInvoices(); track inv.id) {
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-fg">{{ inv.invoiceNumber }}</span>
+              <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
+            </div>
+            <p class="text-xs text-fg-muted">
+              {{ inv.customerName }} · {{ inv.soNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}
+              @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
+            </p>
+            <div class="mt-1 flex items-center gap-3 text-xs">
+              <span class="text-fg">Total: <strong>₹{{ inv.totalAmount | number:'1.0-0' }}</strong></span>
+              <span class="text-success">Received: ₹{{ inv.amountPaid | number:'1.0-0' }}</span>
+              @if (inv.totalAmount - inv.amountPaid > 0) {
+                <span class="text-warning">Pending: ₹{{ (inv.totalAmount - inv.amountPaid) | number:'1.0-0' }}</span>
+              }
+            </div>
+          </div>
+          @if (inv.status !== 'Paid') {
+            <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
+              <app-icon name="banknote" [size]="4" />
+              Record receipt
+            </app-button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal title="New Customer Invoice" (close)="closeModal()">
+    <div class="grid gap-3">
+      <app-select label="Sales Order (Fulfilled) *" [options]="soOptions()" [(ngModel)]="form.soId" name="invSo" (ngModelChange)="onSoSelected($event)" />
+      <div class="grid grid-cols-2 gap-3">
+        <app-input label="Invoice number *" [(ngModel)]="form.invoiceNumber" name="invNum" />
+        <app-input label="Invoice date *" type="date" [(ngModel)]="form.invoiceDate" name="invDate" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <app-input label="Due date" type="date" [(ngModel)]="form.dueDate" name="invDue" />
+        <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
+      </div>
+      <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" />
+    </div>
+    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submit()">Create Invoice</app-button>
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showPayModal()) {
+  <app-modal title="Record payment receipt" (close)="closePayModal()">
+    <app-input label="Amount received (₹)" type="number" [(ngModel)]="payForm.amount" name="payAmt" />
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submitPay()">Save</app-button>
+      <app-button variant="ghost" (click)="closePayModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}

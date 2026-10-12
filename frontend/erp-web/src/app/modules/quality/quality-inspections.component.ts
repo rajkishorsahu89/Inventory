@@ -13,6 +13,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
 import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.service';
+import { InventoryService, Product } from '../inventory/inventory.service';
 
 @Component({
   selector: 'app-quality-inspections',
@@ -24,8 +25,10 @@ import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.servi
 export class QualityInspectionsComponent implements OnInit {
   private readonly service = inject(QualityService);
   private readonly purchasingService = inject(PurchasingService);
+  private readonly inventoryService = inject(InventoryService);
 
   inspections = signal<QualityInspection[]>([]);
+  products = signal<Product[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -52,6 +55,14 @@ export class QualityInspectionsComponent implements OnInit {
     ...this.approvedPOs().map(po => ({ value: po.id, label: `${po.poNumber} · ${po.supplierName}` })),
   ]);
 
+  productOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select product —' },
+    ...this.products().filter(p => p.isActive).map(p => ({
+      value: p.id,
+      label: `${p.name} (${p.currentStock} ${p.unit})`,
+    })),
+  ]);
+
   filteredInspections = computed(() => {
     const q = this.search().toLowerCase();
     return this.inspections().filter(i =>
@@ -72,8 +83,13 @@ export class QualityInspectionsComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const [, pos] = await Promise.all([this.load(), this.purchasingService.getOrders()]);
+    const [, pos, products] = await Promise.all([
+      this.load(),
+      this.purchasingService.getOrders(),
+      this.inventoryService.getAll(),
+    ]);
     this.approvedPOs.set(pos.filter(po => po.status === 'Approved'));
+    this.products.set(products);
   }
 
   private async load() {
@@ -93,6 +109,11 @@ export class QualityInspectionsComponent implements OnInit {
   closeModal() { this.showModal.set(false); }
   addLine() { this.formLines.push({ productId: '', productName: '', qty: 1 }); }
   removeLine(i: number) { this.formLines.splice(i, 1); }
+
+  pickProduct(i: number, productId: string) {
+    const p = this.products().find(p => p.id === productId);
+    this.formLines[i].productName = p ? p.name : '';
+  }
 
   async submit() {
     if (!this.form.inspectorName.trim()) { this.modalError.set('Inspector name is required.'); return; }
@@ -134,5 +155,17 @@ export class QualityInspectionsComponent implements OnInit {
       });
       await this.load(); this.closeCloseModal();
     } catch { } finally { this.saving.set(false); }
+  }
+
+  reInspect(inspection: QualityInspection) {
+    this.form = {
+      referenceType: inspection.referenceType,
+      referenceId: inspection.referenceId ?? '',
+      inspectorName: inspection.inspectorName,
+      notes: `Re-inspection of failed ${inspection.referenceType} inspection`,
+    };
+    this.formLines = inspection.lines.map(l => ({ productId: l.productId, productName: l.productName, qty: l.qty }));
+    this.modalError.set('');
+    this.showModal.set(true);
   }
 }

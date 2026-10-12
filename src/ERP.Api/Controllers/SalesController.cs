@@ -106,4 +106,26 @@ public class SalesController : ControllerBase
         await _sales.DeleteCustomer(id, ct);
         return NoContent();
     }
+
+    // Customer invoices (AR)
+    [HttpGet("invoices")]
+    public async Task<IActionResult> GetInvoices(CancellationToken ct) => Ok(await _sales.GetInvoices(ct));
+
+    [HttpGet("invoices/{id:guid}")]
+    public async Task<IActionResult> GetInvoice(Guid id, CancellationToken ct)
+    {
+        var inv = await _sales.GetInvoice(id, ct);
+        return inv is null ? NotFound() : Ok(inv);
+    }
+
+    [HttpPost("invoices")]
+    public async Task<IActionResult> CreateInvoice([FromBody] CreateCustomerInvoiceRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateInvoice(_tenant.TenantId, request, ct) });
+
+    [HttpPost("invoices/{id:guid}/pay")]
+    public async Task<IActionResult> RecordPayment(Guid id, [FromBody] RecordInvoicePaymentRequest request, CancellationToken ct)
+    {
+        await _sales.RecordInvoicePayment(id, request, ct);
+        return NoContent();
+    }
 }

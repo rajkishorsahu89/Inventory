@@ -1,6 +1,11 @@
 namespace ERP.Modules.Purchasing.Application;
 
 public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson);
+
+public record SupplierInvoiceDto(Guid Id, Guid PoId, string PoNumber, Guid SupplierId, string SupplierName,
+    string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes);
+public record CreateSupplierInvoiceRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
+public record RecordPaymentRequest(decimal Amount);
 public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson);
 public record UpdateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson);
 
@@ -25,4 +30,10 @@ public interface IPurchasingService
     Task ApproveOrder(Guid id, CancellationToken ct);
     Task ReceiveOrder(Guid id, CancellationToken ct);
     Task CancelOrder(Guid id, CancellationToken ct);
+
+    // Supplier invoices (AP)
+    Task<IReadOnlyList<SupplierInvoiceDto>> GetInvoices(CancellationToken ct);
+    Task<SupplierInvoiceDto?> GetInvoice(Guid id, CancellationToken ct);
+    Task<Guid> CreateInvoice(Guid tenantId, CreateSupplierInvoiceRequest request, CancellationToken ct);
+    Task RecordInvoicePayment(Guid id, RecordPaymentRequest request, CancellationToken ct);
 }

@@ -14,6 +14,7 @@ public class PurchasingDbContext : DbContext
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<SupplierInvoice> SupplierInvoices => Set<SupplierInvoice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +47,19 @@ public class PurchasingDbContext : DbContext
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.PurchaseOrderId);
+        });
+
+        modelBuilder.Entity<SupplierInvoice>(e =>
+        {
+            e.HasKey(i => i.Id);
+            e.Property(i => i.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(i => i.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(i => i.Status).HasMaxLength(30).IsRequired();
+            e.Property(i => i.Notes).HasMaxLength(1000);
+            e.Property(i => i.TotalAmount).HasColumnType("decimal(18,4)");
+            e.Property(i => i.AmountPaid).HasColumnType("decimal(18,4)");
+            e.HasIndex(i => i.PoId);
+            e.HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         });
     }
 }

@@ -89,4 +89,41 @@ public class SalesService : ISalesService
         _db.Customers.Remove(customer);
         await _db.SaveChangesAsync(ct);
     }
+
+    // Customer invoices (AR)
+    public async Task<IReadOnlyList<CustomerInvoiceDto>> GetInvoices(CancellationToken ct)
+    {
+        var rows = await _db.CustomerInvoices.AsNoTracking()
+            .OrderByDescending(i => i.InvoiceDate).ToListAsync(ct);
+        return rows.Select(ToInvoiceDto).ToList();
+    }
+
+    public async Task<CustomerInvoiceDto?> GetInvoice(Guid id, CancellationToken ct)
+    {
+        var i = await _db.CustomerInvoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        return i is null ? null : ToInvoiceDto(i);
+    }
+
+    public async Task<Guid> CreateInvoice(Guid tenantId, CreateCustomerInvoiceRequest request, CancellationToken ct)
+    {
+        var so = await _db.SalesOrders.AsNoTracking()
+            .SingleOrDefaultAsync(o => o.Id == request.SoId, ct)
+            ?? throw new InvalidOperationException("Sales order not found.");
+        var inv = CustomerInvoice.Create(tenantId, request.SoId, so.SoNumber, so.CustomerName, so.CustomerEmail,
+            request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
+        _db.CustomerInvoices.Add(inv);
+        await _db.SaveChangesAsync(ct);
+        return inv.Id;
+    }
+
+    public async Task RecordInvoicePayment(Guid id, RecordInvoicePaymentRequest request, CancellationToken ct)
+    {
+        var inv = await _db.CustomerInvoices.FindAsync([id], ct) ?? throw new InvalidOperationException("Invoice not found.");
+        inv.RecordPayment(request.Amount);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static CustomerInvoiceDto ToInvoiceDto(CustomerInvoice i)
+        => new(i.Id, i.SoId, i.SoNumber, i.CustomerName, i.CustomerEmail, i.InvoiceNumber,
+            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
 }

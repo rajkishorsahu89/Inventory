@@ -13,6 +13,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { BadgeTone } from '../../shared/components/badge.component';
 import { PurchasingService, PurchaseOrder, Supplier, CreatePoLineRequest } from './purchasing.service';
+import { InventoryService, Product } from '../inventory/inventory.service';
 
 @Component({
   selector: 'app-purchasing-orders',
@@ -24,9 +25,11 @@ import { PurchasingService, PurchaseOrder, Supplier, CreatePoLineRequest } from 
 })
 export class PurchasingOrdersComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  private readonly inventoryService = inject(InventoryService);
 
   orders = signal<PurchaseOrder[]>([]);
   suppliers = signal<Supplier[]>([]);
+  products = signal<Product[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -47,6 +50,14 @@ export class PurchasingOrdersComponent implements OnInit {
     return this.suppliers().find(s => s.id === this.form.supplierId)?.name ?? '';
   }
 
+  productOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select product —' },
+    ...this.products().filter(p => p.isActive).map(p => ({
+      value: p.id,
+      label: `${p.name} (${p.currentStock} ${p.unit} · ₹${p.unitPrice})`,
+    })),
+  ]);
+
   filteredOrders = computed(() => {
     const q = this.search().toLowerCase();
     return this.orders().filter(o =>
@@ -62,7 +73,10 @@ export class PurchasingOrdersComponent implements OnInit {
     return ({ Draft: 'neutral', Submitted: 'warning', Approved: 'primary', Received: 'success', Cancelled: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
   }
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const [, products] = await Promise.all([this.load(), this.inventoryService.getAll()]);
+    this.products.set(products);
+  }
 
   private async load() {
     this.loading.set(true);
@@ -84,6 +98,17 @@ export class PurchasingOrdersComponent implements OnInit {
   closeModal() { this.showModal.set(false); }
   addLine() { this.formLines.push({ productId: '', productName: '', orderedQty: 1, unitPrice: 0 }); }
   removeLine(i: number) { this.formLines.splice(i, 1); }
+
+  pickProduct(i: number, productId: string) {
+    const p = this.products().find(p => p.id === productId);
+    if (p) {
+      this.formLines[i].productName = p.name;
+      this.formLines[i].unitPrice = p.unitPrice;
+    } else {
+      this.formLines[i].productName = '';
+      this.formLines[i].unitPrice = 0;
+    }
+  }
 
   lineTotal(line: typeof this.formLines[0]) { return line.orderedQty * line.unitPrice; }
   orderTotal(o: PurchaseOrder) { return o.lines.reduce((s, l) => s + l.orderedQty * l.unitPrice, 0); }

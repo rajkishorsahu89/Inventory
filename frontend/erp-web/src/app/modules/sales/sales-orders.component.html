@@ -43,6 +43,12 @@
                 </app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
               }
+              @if (o.status === 'Fulfilled') {
+                <app-button variant="ghost" size="md" (click)="openPrint(o)">
+                  <app-icon name="file-text" [size]="4" />
+                  Invoice
+                </app-button>
+              }
               <app-icon name="chevron-down" [size]="4" class="text-fg-muted" />
             </div>
           </div>
@@ -79,6 +85,62 @@
     </div>
   }
 </div>
+
+@if (showPrintModal() && printingOrder()) {
+  <app-modal title="Invoice Preview" (close)="closePrintModal()">
+    <div id="invoice-print-area" class="text-sm">
+      <div class="flex items-start justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-fg">TAX INVOICE</h1>
+          <p class="text-xs text-fg-muted mt-1">Invoice for {{ printingOrder()!.soNumber }}</p>
+        </div>
+        <div class="text-right text-xs text-fg-muted">
+          <p>Date: {{ printingOrder()!.orderDate | date:'dd MMM yyyy' }}</p>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-lg bg-surface-hover p-3">
+        <p class="text-xs font-medium text-fg-muted uppercase tracking-wide mb-1">Bill To</p>
+        <p class="font-semibold text-fg">{{ printingOrder()!.customerName }}</p>
+        @if (printingOrder()!.customerEmail) { <p class="text-xs text-fg-muted">{{ printingOrder()!.customerEmail }}</p> }
+        @if (printingOrder()!.customerPhone) { <p class="text-xs text-fg-muted">{{ printingOrder()!.customerPhone }}</p> }
+      </div>
+
+      <table class="mt-4 w-full text-xs">
+        <thead>
+          <tr class="border-b border-border text-left text-fg-muted">
+            <th class="pb-2 font-medium">Item</th>
+            <th class="pb-2 font-medium text-right">Qty</th>
+            <th class="pb-2 font-medium text-right">Unit Price</th>
+            <th class="pb-2 font-medium text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of printingOrder()!.lines; track l.id) {
+            <tr class="border-b border-border">
+              <td class="py-2 text-fg">{{ l.productName }}</td>
+              <td class="py-2 text-right">{{ l.qty }}</td>
+              <td class="py-2 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
+              <td class="py-2 text-right font-medium">₹{{ (l.qty * l.unitPrice) | number:'1.0-0' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="mt-3 flex justify-end">
+        <div class="text-right">
+          <p class="text-xs text-fg-muted">Subtotal</p>
+          <p class="text-lg font-bold text-fg">₹{{ orderTotal(printingOrder()!) | number:'1.0-0' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 flex gap-2">
+      <app-button (click)="printInvoice()"><app-icon name="file-text" [size]="4" /> Print</app-button>
+      <app-button variant="ghost" (click)="closePrintModal()">Close</app-button>
+    </div>
+  </app-modal>
+}
 
 @if (showModal()) {
   <app-modal title="New Sales Order" (close)="closeModal()">

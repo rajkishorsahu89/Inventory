@@ -97,4 +97,26 @@ public class PurchasingController : ControllerBase
         await _purchasing.CancelOrder(id, ct);
         return NoContent();
     }
+
+    // Supplier invoices (AP)
+    [HttpGet("invoices")]
+    public async Task<IActionResult> GetInvoices(CancellationToken ct) => Ok(await _purchasing.GetInvoices(ct));
+
+    [HttpGet("invoices/{id:guid}")]
+    public async Task<IActionResult> GetInvoice(Guid id, CancellationToken ct)
+    {
+        var inv = await _purchasing.GetInvoice(id, ct);
+        return inv is null ? NotFound() : Ok(inv);
+    }
+
+    [HttpPost("invoices")]
+    public async Task<IActionResult> CreateInvoice([FromBody] CreateSupplierInvoiceRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateInvoice(_tenant.TenantId, request, ct) });
+
+    [HttpPost("invoices/{id:guid}/pay")]
+    public async Task<IActionResult> RecordPayment(Guid id, [FromBody] RecordPaymentRequest request, CancellationToken ct)
+    {
+        await _purchasing.RecordInvoicePayment(id, request, ct);
+        return NoContent();
+    }
 }
