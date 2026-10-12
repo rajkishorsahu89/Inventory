@@ -228,6 +228,39 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/quality/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
+  {
+    code: 'FINANCE',
+    title: 'Finance',
+    icon: 'wallet',
+    tone: 'success',
+    homeRoute: '/finance/accounts',
+    navItems: [
+      { routerLink: '/finance/accounts', icon: 'wallet', label: 'Chart of Accounts' },
+      { routerLink: '/finance/journal', icon: 'file-text', label: 'Journal Entries' },
+    ],
+  },
+  {
+    code: 'PRODUCTION',
+    title: 'Manufacturing',
+    icon: 'settings',
+    tone: 'accent',
+    homeRoute: '/production/bom',
+    navItems: [
+      { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials' },
+      { routerLink: '/production/work-orders', icon: 'settings', label: 'Work Orders' },
+    ],
+  },
+  {
+    code: 'ASSETS',
+    title: 'Asset Management',
+    icon: 'briefcase',
+    tone: 'warning',
+    homeRoute: '/assets',
+    navItems: [
+      { routerLink: '/assets', icon: 'briefcase', label: 'Assets' },
+      { routerLink: '/assets/depreciation', icon: 'trending-up', label: 'Depreciation' },
+    ],
+  },
 ];
 
 // Cross-cutting org administration — Users, Departments, Designations, Branches, Holidays.

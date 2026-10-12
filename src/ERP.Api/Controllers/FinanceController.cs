@@ -1,0 +1,71 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Finance.Application;
+using ERP.Platform.Authorization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ERP.Api.Controllers;
+
+[ApiController]
+[Route("api/finance")]
+[Authorize]
+[RequireModule("FINANCE")]
+public class FinanceController : ControllerBase
+{
+    private readonly IFinanceService _finance;
+    private readonly ITenantContext _tenant;
+
+    public FinanceController(IFinanceService finance, ITenantContext tenant)
+    {
+        _finance = finance;
+        _tenant = tenant;
+    }
+
+    // ── Chart of Accounts ─────────────────────────────────────────────────────
+
+    [HttpGet("accounts")]
+    public async Task<IActionResult> GetAccounts(CancellationToken ct)
+        => Ok(await _finance.GetAccounts(ct));
+
+    [HttpPost("accounts")]
+    public async Task<IActionResult> CreateAccount([FromBody] CreateAccountRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateAccount(_tenant.TenantId, request, ct) });
+
+    [HttpPut("accounts/{id:guid}")]
+    public async Task<IActionResult> UpdateAccount(Guid id, [FromBody] UpdateAccountRequest request, CancellationToken ct)
+    {
+        await _finance.UpdateAccount(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost("accounts/{id:guid}/toggle")]
+    public async Task<IActionResult> ToggleAccount(Guid id, CancellationToken ct)
+    {
+        await _finance.ToggleAccount(id, ct);
+        return NoContent();
+    }
+
+    // ── Journal Entries ───────────────────────────────────────────────────────
+
+    [HttpGet("journal-entries")]
+    public async Task<IActionResult> GetJournalEntries(CancellationToken ct)
+        => Ok(await _finance.GetJournalEntries(ct));
+
+    [HttpGet("journal-entries/{id:guid}")]
+    public async Task<IActionResult> GetJournalEntry(Guid id, CancellationToken ct)
+    {
+        var entry = await _finance.GetJournalEntry(id, ct);
+        return entry is null ? NotFound() : Ok(entry);
+    }
+
+    [HttpPost("journal-entries")]
+    public async Task<IActionResult> CreateJournalEntry([FromBody] CreateJournalEntryRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateJournalEntry(_tenant.TenantId, request, ct) });
+
+    [HttpPost("journal-entries/{id:guid}/post")]
+    public async Task<IActionResult> PostJournalEntry(Guid id, CancellationToken ct)
+    {
+        await _finance.PostJournalEntry(id, ct);
+        return NoContent();
+    }
+}

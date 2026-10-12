@@ -715,6 +715,30 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/quality/quality-corrective-actions.component').then((m) => m.QualityCorrectiveActionsComponent),
       },
       {
+        path: 'finance/accounts',
+        loadComponent: () => import('./modules/finance/finance-accounts.component').then((m) => m.FinanceAccountsComponent),
+      },
+      {
+        path: 'finance/journal',
+        loadComponent: () => import('./modules/finance/finance-journal.component').then((m) => m.FinanceJournalComponent),
+      },
+      {
+        path: 'production/bom',
+        loadComponent: () => import('./modules/production/production-bom.component').then((m) => m.ProductionBomComponent),
+      },
+      {
+        path: 'production/work-orders',
+        loadComponent: () => import('./modules/production/production-work-orders.component').then((m) => m.ProductionWorkOrdersComponent),
+      },
+      {
+        path: 'assets',
+        loadComponent: () => import('./modules/assets/assets.component').then((m) => m.AssetsComponent),
+      },
+      {
+        path: 'assets/depreciation',
+        loadComponent: () => import('./modules/assets/asset-depreciation.component').then((m) => m.AssetDepreciationComponent),
+      },
+      {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
       },

@@ -1,0 +1,76 @@
+<div class="max-w-4xl">
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (!asset()) {
+    <app-empty-state icon="package" title="Asset not found" description="The requested asset could not be loaded." />
+  } @else {
+    <app-page-header [title]="asset()!.name" [subtitle]="asset()!.assetCode + ' · Depreciation schedule'">
+      <app-button (click)="submitDepreciation()">
+        <app-icon name="plus" [size]="3.5" />
+        Record depreciation
+      </app-button>
+    </app-page-header>
+
+    <!-- Asset summary -->
+    <div class="mb-5 grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Purchase cost" [value]="'₹' + (asset()!.purchaseCost | number:'1.0-0')" icon="tag" tone="primary" />
+      <app-stat-card label="Current value" [value]="'₹' + (asset()!.currentValue | number:'1.0-0')" icon="trending-up" tone="accent" />
+      <app-stat-card label="Total depreciated" [value]="'₹' + (totalDepreciated() | number:'1.0-0')" icon="trending-down" tone="warning" />
+      <app-stat-card label="Useful life" [value]="asset()!.usefulLifeYears + ' yrs'" icon="clock" tone="neutral" />
+    </div>
+
+    <!-- Record depreciation panel -->
+    <app-card class="mb-5">
+      <div class="px-5 py-4">
+        <p class="mb-3 text-sm font-medium text-fg">Record depreciation</p>
+        <div class="grid gap-3 sm:grid-cols-4">
+          <app-input label="Year" type="number" [(ngModel)]="form.periodYear" name="depYear" />
+          <app-select label="Month" [options]="monthOptions" [(ngModel)]="monthValue" name="depMonth" />
+          <app-input label="Amount (₹) *" type="number" [(ngModel)]="form.amount" name="depAmount" />
+          <app-input label="Notes (optional)" [(ngModel)]="form.notes" name="depNotes" />
+        </div>
+        <p class="mt-1.5 text-xs text-fg-muted">
+          {{ depreciationLabel(asset()!.depreciationMethod) }} · Suggested monthly: ₹{{ suggestedMonthlyDepreciation() | number:'1.0-2' }}
+        </p>
+        @if (error()) {
+          <p class="mt-2 text-sm text-danger">{{ error() }}</p>
+        }
+        <div class="mt-3">
+          <app-button [loading]="saving()" (click)="submitDepreciation()">Record</app-button>
+        </div>
+      </div>
+    </app-card>
+
+    <!-- Depreciation history -->
+    <app-card>
+      @if (depreciations().length === 0) {
+        <app-empty-state icon="trending-down" title="No depreciation records" description="Record the first depreciation entry above." />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover">
+                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Period</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Amount</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Closing value</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Notes</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Recorded</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (dep of depreciations(); track dep.id) {
+                <tr class="hover:bg-surface-hover">
+                  <td class="px-4 py-3 font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-danger">−₹{{ dep.amount | number:'1.0-2' }}</td>
+                  <td class="px-4 py-3 text-right text-fg">₹{{ dep.closingValue | number:'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-fg-muted">{{ dep.notes ?? '—' }}</td>
+                  <td class="px-4 py-3 text-fg-muted">{{ dep.recordedAt | date:'dd MMM yyyy' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-card>
+  }
+</div>

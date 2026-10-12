@@ -53,11 +53,7 @@ interface Celebration {
 // Not built yet — shown greyed-out and non-clickable rather than left off entirely,
 // so the module roadmap is honest about what's real today vs. planned, instead of
 // either hiding the gap or faking a page that goes nowhere.
-const COMING_SOON_MODULES: ComingSoonModule[] = [
-  { icon: 'building', title: 'Assets' },
-  { icon: 'settings', title: 'Manufacturing' },
-  { icon: 'wallet', title: 'Accounting' },
-];
+const COMING_SOON_MODULES: ComingSoonModule[] = [];
 
 // A lens onto Organization settings, not an entitlement-gated module — always
 // shown alongside the real modules, same as organizationSection itself, just

@@ -1,0 +1,148 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { ModalComponent } from '../../shared/components/modal.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { FinanceService, JournalEntryDto, AccountDto } from './finance.service';
+
+@Component({
+  selector: 'app-finance-journal',
+  standalone: true,
+  imports: [FormsModule, CurrencyPipe, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+  templateUrl: './finance-journal.component.html',
+})
+export class FinanceJournalComponent implements OnInit {
+  private readonly service = inject(FinanceService);
+
+  entries = signal<JournalEntryDto[]>([]);
+  accounts = signal<AccountDto[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+  expandedId = signal<string | null>(null);
+  search = signal('');
+
+  showModal = signal(false);
+  saving = signal(false);
+  modalError = signal('');
+
+  form = { entryDate: '', description: '', reference: '' };
+  formLines: { accountId: string; accountCode: string; accountName: string; description: string; debit: number; credit: number }[] = [];
+
+  accountOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select account —' },
+    ...this.accounts().filter(a => a.isActive).map(a => ({ value: a.id, label: `${a.accountCode} · ${a.name}` })),
+  ]);
+
+  filtered = computed(() => {
+    const q = this.search().toLowerCase();
+    return this.entries().filter(e =>
+      !q || e.entryNumber.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || e.status.toLowerCase().includes(q)
+    );
+  });
+
+  totalEntries = computed(() => this.entries().length);
+  postedEntries = computed(() => this.entries().filter(e => e.status === 'Posted').length);
+  draftEntries = computed(() => this.entries().filter(e => e.status === 'Draft').length);
+  totalPostedAmount = computed(() =>
+    this.entries().filter(e => e.status === 'Posted').reduce((s, e) => s + e.totalDebit, 0)
+  );
+
+  lineDebitTotal = computed(() => this.formLines.reduce((s, l) => s + (l.debit || 0), 0));
+  lineCreditTotal = computed(() => this.formLines.reduce((s, l) => s + (l.credit || 0), 0));
+  lineBalance = computed(() => Math.abs(this.lineDebitTotal() - this.lineCreditTotal()));
+  isBalanced = computed(() => this.formLines.length > 0 && this.lineBalance() < 0.0001);
+
+  async ngOnInit() {
+    const [entries, accounts] = await Promise.all([
+      this.service.getJournalEntries(),
+      this.service.getAccounts(),
+    ]);
+    this.entries.set(entries);
+    this.accounts.set(accounts);
+    this.loading.set(false);
+  }
+
+  openCreate() {
+    const today = new Date().toISOString().slice(0, 10);
+    this.form = { entryDate: today, description: '', reference: '' };
+    this.formLines = [
+      { accountId: '', accountCode: '', accountName: '', description: '', debit: 0, credit: 0 },
+      { accountId: '', accountCode: '', accountName: '', description: '', debit: 0, credit: 0 },
+    ];
+    this.modalError.set('');
+    this.showModal.set(true);
+  }
+
+  addLine() {
+    this.formLines.push({ accountId: '', accountCode: '', accountName: '', description: '', debit: 0, credit: 0 });
+  }
+
+  removeLine(i: number) {
+    if (this.formLines.length > 1) this.formLines.splice(i, 1);
+  }
+
+  onAccountSelect(i: number) {
+    const a = this.accounts().find(x => x.id === this.formLines[i].accountId);
+    if (a) {
+      this.formLines[i].accountCode = a.accountCode;
+      this.formLines[i].accountName = a.name;
+    }
+  }
+
+  async saveCreate() {
+    if (!this.form.description.trim()) { this.modalError.set('Description is required.'); return; }
+    if (!this.form.entryDate) { this.modalError.set('Entry date is required.'); return; }
+    if (this.formLines.length === 0 || this.formLines.some(l => !l.accountId)) { this.modalError.set('All lines must have an account selected.'); return; }
+    if (!this.isBalanced()) { this.modalError.set(`Entry is not balanced. Difference: ${this.lineBalance().toFixed(2)}`); return; }
+    this.saving.set(true);
+    this.modalError.set('');
+    try {
+      await this.service.createJournalEntry({
+        entryDate: this.form.entryDate,
+        description: this.form.description,
+        reference: this.form.reference || null,
+        lines: this.formLines.map(l => ({
+          accountId: l.accountId,
+          accountCode: l.accountCode,
+          accountName: l.accountName,
+          description: l.description || null,
+          debit: l.debit || 0,
+          credit: l.credit || 0,
+        })),
+      });
+      this.entries.set(await this.service.getJournalEntries());
+      this.showModal.set(false);
+    } catch { this.modalError.set('Failed to create journal entry.'); }
+    this.saving.set(false);
+  }
+
+  async post(entry: JournalEntryDto) {
+    if (!confirm(`Post journal entry ${entry.entryNumber}? This cannot be undone.`)) return;
+    this.actingId.set(entry.id);
+    try {
+      await this.service.postJournalEntry(entry.id);
+      this.entries.set(await this.service.getJournalEntries());
+      this.accounts.set(await this.service.getAccounts());
+    } catch { alert('Failed to post journal entry.'); }
+    this.actingId.set(null);
+  }
+
+  toggleExpand(id: string) {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  tone(status: string): BadgeTone {
+    if (status === 'Posted') return 'success';
+    if (status === 'Draft') return 'neutral';
+    return 'neutral';
+  }
+}
