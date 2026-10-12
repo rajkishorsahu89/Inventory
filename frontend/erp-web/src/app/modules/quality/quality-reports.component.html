@@ -1,0 +1,169 @@
+<app-page-header title="Quality Reports" subtitle="Pass rates, inspector performance, and product defects.">
+  @if (aiFeature.isModuleEnabled('quality')) {
+    <app-button variant="ghost" (click)="showAiPanel.set(true)">
+      <app-icon name="sparkle" [size]="3.5" />
+      AI Report
+    </app-button>
+  }
+</app-page-header>
+
+<!-- Tabs -->
+<div class="flex gap-1 px-6 pb-2">
+  @for (tab of [['overview','Overview'],['inspector','By Inspector'],['product','By Product']] as tabs; track tab[0]) {
+    <button
+      class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+      [class.bg-surface-hover]="activeTab() !== tab[0]"
+      [class.text-fg-muted]="activeTab() !== tab[0]"
+      [class.bg-primary]="activeTab() === tab[0]"
+      [class.text-white]="activeTab() === tab[0]"
+      (click)="activeTab.set($any(tab[0]))"
+    >{{ tab[1] }}</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="8" /></div>
+} @else {
+
+  <!-- Overview tab -->
+  @if (activeTab() === 'overview') {
+    <div class="grid grid-cols-2 gap-4 px-6 pb-4 sm:grid-cols-4">
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Total inspections</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ totalCount() }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Pass rate</p>
+        <p class="mt-1 text-2xl font-bold" [class.text-success]="passRate() >= 70" [class.text-warning]="passRate() < 70">{{ passRate() }}%</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Passed</p>
+        <p class="mt-1 text-2xl font-bold text-success">{{ passedCount() }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Failed</p>
+        <p class="mt-1 text-2xl font-bold text-danger">{{ failedCount() }}</p>
+      </div>
+    </div>
+
+    @if (totalCount() > 0) {
+      <div class="px-6 pb-4">
+        <div class="overflow-hidden rounded-full bg-surface-hover" style="height:10px">
+          <div class="flex h-full">
+            <div class="bg-success transition-all" [style.width.%]="passedCount() / totalCount() * 100"></div>
+            <div class="bg-warning transition-all" [style.width.%]="pendingCount() / totalCount() * 100"></div>
+            <div class="bg-danger transition-all" [style.width.%]="failedCount() / totalCount() * 100"></div>
+          </div>
+        </div>
+        <div class="mt-2 flex gap-4 text-xs text-fg-muted">
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-success"></span> Passed {{ passedCount() }}</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-warning"></span> Pending {{ pendingCount() }}</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-danger"></span> Failed {{ failedCount() }}</span>
+        </div>
+      </div>
+    }
+
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">Inspections by type</h3>
+        </div>
+        @if (byType().length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No inspections yet.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (t of byType(); track t.type) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between text-sm">
+                  <span class="font-medium text-fg">{{ t.type }}</span>
+                  <span class="text-xs text-fg-muted">{{ t.total }} total · {{ t.passed }} passed · {{ t.failed }} failed</span>
+                </div>
+                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                  <div class="flex h-full">
+                    <div class="bg-success" [style.width.%]="t.passed / t.total * 100"></div>
+                    <div class="bg-warning" [style.width.%]="t.pending / t.total * 100"></div>
+                    <div class="bg-danger" [style.width.%]="t.failed / t.total * 100"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+  <!-- Inspector tab -->
+  @if (activeTab() === 'inspector') {
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">Inspector performance</h3>
+        </div>
+        @if (inspectorStats().length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No inspections yet.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (s of inspectorStats(); track s.name) {
+              <div class="px-5 py-3">
+                <div class="mb-1 flex items-center justify-between">
+                  <span class="text-sm font-medium text-fg">{{ s.name }}</span>
+                  <div class="flex items-center gap-4 text-xs">
+                    <span class="text-fg-muted">{{ s.total }} inspections</span>
+                    <span class="font-semibold" [class.text-success]="s.passRate >= 70" [class.text-warning]="s.passRate < 70">{{ s.passRate }}% pass</span>
+                  </div>
+                </div>
+                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                  <div class="flex h-full">
+                    <div class="bg-success" [style.width.%]="s.passed / s.total * 100"></div>
+                    <div class="bg-warning" [style.width.%]="s.pending / s.total * 100"></div>
+                    <div class="bg-danger" [style.width.%]="s.failed / s.total * 100"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+  <!-- Product tab -->
+  @if (activeTab() === 'product') {
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">Products by fail rate (top 10)</h3>
+        </div>
+        @if (productStats().length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No inspection lines yet.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (p of productStats(); track p.name; let i = $index) {
+              <div class="px-5 py-2.5">
+                <div class="mb-1 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
+                    <span class="text-sm font-medium text-fg">{{ p.name }}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-sm font-semibold" [class.text-danger]="p.failRate > 20" [class.text-warning]="p.failRate > 0 && p.failRate <= 20" [class.text-success]="p.failRate === 0">{{ p.failRate }}% fail</span>
+                    <span class="ml-3 text-xs text-fg-muted">{{ p.failed }}/{{ p.total }} lines</span>
+                  </div>
+                </div>
+                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:4px">
+                  <div class="h-full bg-danger transition-all" [style.width.%]="p.failRate"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+}
+
+@if (showAiPanel()) {
+  <app-ai-report-panel moduleId="quality" (close)="showAiPanel.set(false)" />
+}

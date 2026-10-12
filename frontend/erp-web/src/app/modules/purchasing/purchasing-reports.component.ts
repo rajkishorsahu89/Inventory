@@ -1,61 +1,80 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
+import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { PurchasingService, PurchaseOrder, SupplierInvoice } from './purchasing.service';
 
 @Component({
   selector: 'app-purchasing-reports',
   standalone: true,
-  imports: [AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent],
-  template: `
-    <div class="max-w-4xl">
-      <app-page-header title="Purchasing Reports" subtitle="AI-generated insights on procurement spend and supplier performance.">
-        @if (aiFeature.isModuleEnabled('purchasing')) {
-          <app-button (click)="showAiPanel.set(true)">
-            <app-icon name="sparkle" [size]="3.5" />
-            Generate AI report
-          </app-button>
-        }
-      </app-page-header>
-
-      @if (!aiFeature.isModuleEnabled('purchasing')) {
-        <app-card>
-          <div class="flex flex-col items-center gap-3 py-12 text-center">
-            <app-icon name="sparkle" [size]="8" class="text-fg-muted" />
-            <p class="text-sm font-medium text-fg">AI reports not enabled</p>
-            <p class="max-w-sm text-sm text-fg-muted">Enable AI features for the Purchasing module in Organisation Settings → AI Features.</p>
-          </div>
-        </app-card>
-      } @else {
-        <app-card>
-          <div class="flex flex-col items-center gap-4 py-16 text-center">
-            <span class="flex size-14 items-center justify-center rounded-2xl bg-accent-bg text-accent">
-              <app-icon name="sparkle" [size]="7" />
-            </span>
-            <div>
-              <p class="text-base font-semibold text-fg">AI-powered purchasing insights</p>
-              <p class="mt-1 max-w-sm text-sm text-fg-muted">
-                Generate reports on spend analysis, supplier performance, PO pipeline health, and cost optimisation opportunities.
-              </p>
-            </div>
-            <app-button (click)="showAiPanel.set(true)">
-              <app-icon name="sparkle" [size]="3.5" />
-              Generate report
-            </app-button>
-          </div>
-        </app-card>
-      }
-    </div>
-
-    @if (showAiPanel()) {
-      <app-ai-report-panel moduleId="purchasing" (close)="showAiPanel.set(false)" />
-    }
-  `,
+  imports: [DecimalPipe, DatePipe, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  templateUrl: './purchasing-reports.component.html',
 })
-export class PurchasingReportsComponent {
+export class PurchasingReportsComponent implements OnInit {
+  private readonly service = inject(PurchasingService);
   protected readonly aiFeature = inject(AiFeatureService);
-  readonly showAiPanel = signal(false);
+
+  orders = signal<PurchaseOrder[]>([]);
+  invoices = signal<SupplierInvoice[]>([]);
+  loading = signal(true);
+  activeTab = signal<'spend' | 'suppliers' | 'pipeline'>('spend');
+  showAiPanel = signal(false);
+
+  // --- spend summary ---
+  totalSpend = computed(() => this.invoices().filter(i => i.status === 'Paid').reduce((s, i) => s + i.totalAmount, 0));
+  outstanding = computed(() => this.invoices().reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0));
+  totalOrders = computed(() => this.orders().length);
+  receivedOrders = computed(() => this.orders().filter(o => o.status === 'Received').length);
+
+  // --- top suppliers by spend ---
+  topSuppliers = computed(() => {
+    const map = new Map<string, { name: string; spend: number; count: number }>();
+    for (const i of this.invoices()) {
+      const e = map.get(i.supplierId) ?? { name: i.supplierName, spend: 0, count: 0 };
+      e.spend += i.totalAmount;
+      e.count++;
+      map.set(i.supplierId, e);
+    }
+    return [...map.values()].sort((a, b) => b.spend - a.spend).slice(0, 10);
+  });
+
+  maxSupplierSpend = computed(() => Math.max(...this.topSuppliers().map(s => s.spend), 1));
+
+  // --- monthly spend ---
+  monthlySpend = computed(() => {
+    const map = new Map<string, number>();
+    for (const i of this.invoices()) {
+      const key = i.invoiceDate.slice(0, 7);
+      map.set(key, (map.get(key) ?? 0) + i.totalAmount);
+    }
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-6);
+  });
+
+  maxMonthlySpend = computed(() => Math.max(...this.monthlySpend().map(m => m[1]), 1));
+
+  // --- pipeline ---
+  statusCounts = computed(() => {
+    const statuses = ['Draft', 'Submitted', 'Approved', 'Received', 'Cancelled'];
+    const total = this.orders().length || 1;
+    return statuses.map(s => ({
+      status: s,
+      count: this.orders().filter(o => o.status === s).length,
+      pct: Math.round(this.orders().filter(o => o.status === s).length / total * 100),
+    })).filter(s => s.count > 0);
+  });
+
+  async ngOnInit() {
+    this.loading.set(true);
+    try {
+      const [orders, invoices] = await Promise.all([this.service.getOrders(), this.service.getInvoices()]);
+      this.orders.set(orders);
+      this.invoices.set(invoices);
+    } finally { this.loading.set(false); }
+  }
 }

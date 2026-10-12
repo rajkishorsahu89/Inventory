@@ -12,12 +12,12 @@ public class PurchasingService : IPurchasingService
     public async Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct)
     {
         var rows = await _db.Suppliers.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.Name).ToListAsync(ct);
-        return rows.Select(s => new SupplierDto(s.Id, s.Name, s.Email, s.Phone, s.ContactPerson)).ToList();
+        return rows.Select(s => new SupplierDto(s.Id, s.Name, s.Email, s.Phone, s.ContactPerson, s.Address)).ToList();
     }
 
     public async Task<Guid> CreateSupplier(Guid tenantId, CreateSupplierRequest request, CancellationToken ct)
     {
-        var s = Supplier.Create(tenantId, request.Name, request.Email, request.Phone, request.ContactPerson);
+        var s = Supplier.Create(tenantId, request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
         _db.Suppliers.Add(s);
         await _db.SaveChangesAsync(ct);
         return s.Id;
@@ -26,7 +26,7 @@ public class PurchasingService : IPurchasingService
     public async Task UpdateSupplier(Guid id, UpdateSupplierRequest request, CancellationToken ct)
     {
         var s = await _db.Suppliers.FindAsync([id], ct) ?? throw new InvalidOperationException("Supplier not found.");
-        s.Update(request.Name, request.Email, request.Phone, request.ContactPerson);
+        s.Update(request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
         await _db.SaveChangesAsync(ct);
     }
 

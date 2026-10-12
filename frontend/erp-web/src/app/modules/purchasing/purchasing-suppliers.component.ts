@@ -31,7 +31,7 @@ export class PurchasingSuppliersComponent implements OnInit {
   saving = signal(false);
   error = signal('');
 
-  form = { name: '', email: '', phone: '', contactPerson: '' };
+  form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
 
   filteredSuppliers = computed(() => {
     const q = this.search().toLowerCase();
@@ -51,14 +51,14 @@ export class PurchasingSuppliersComponent implements OnInit {
 
   openAdd() {
     this.editingId.set(null);
-    this.form = { name: '', email: '', phone: '', contactPerson: '' };
+    this.form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
     this.error.set('');
     this.showModal.set(true);
   }
 
   openEdit(s: Supplier) {
     this.editingId.set(s.id);
-    this.form = { name: s.name, email: s.email ?? '', phone: s.phone ?? '', contactPerson: s.contactPerson ?? '' };
+    this.form = { name: s.name, email: s.email ?? '', phone: s.phone ?? '', contactPerson: s.contactPerson ?? '', address: s.address ?? '' };
     this.error.set('');
     this.showModal.set(true);
   }
@@ -69,7 +69,7 @@ export class PurchasingSuppliersComponent implements OnInit {
     if (!this.form.name.trim()) { this.error.set('Name is required.'); return; }
     this.saving.set(true);
     try {
-      const payload = { name: this.form.name, email: this.form.email || null, phone: this.form.phone || null, contactPerson: this.form.contactPerson || null };
+      const payload = { name: this.form.name, email: this.form.email || null, phone: this.form.phone || null, contactPerson: this.form.contactPerson || null, address: this.form.address || null };
       if (this.editingId()) {
         await this.service.updateSupplier(this.editingId()!, payload);
       } else {

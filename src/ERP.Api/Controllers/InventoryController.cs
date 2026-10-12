@@ -79,6 +79,13 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> GetMovements(Guid id, CancellationToken ct)
         => Ok(await _service.GetMovements(id, ct));
 
+    [HttpPost("products/import")]
+    public async Task<IActionResult> ImportProducts([FromBody] List<BulkImportProductRequest> items, CancellationToken ct)
+    {
+        var result = await _service.BulkImport(_tenant.TenantId, items, ct);
+        return Ok(result);
+    }
+
     [HttpPost("products/batch-adjust")]
     public async Task<IActionResult> BatchAdjust([FromBody] List<BatchAdjustItem> items, CancellationToken ct)
     {

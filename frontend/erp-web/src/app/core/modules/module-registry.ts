@@ -180,6 +180,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/inventory/categories', icon: 'grid', label: 'Categories' },
       { routerLink: '/inventory/reorder', icon: 'alert-circle', label: 'Reorder Suggestions' },
       { routerLink: '/inventory/batch-adjust', icon: 'refresh', label: 'Batch Adjust' },
+      { routerLink: '/inventory/import', icon: 'arrow-up', label: 'Import Products' },
+      { routerLink: '/inventory/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {
@@ -219,6 +221,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/quality/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/quality/inspections', icon: 'check-circle', label: 'Inspections' },
+      { routerLink: '/quality/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
 ];

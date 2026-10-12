@@ -9,6 +9,7 @@ export interface Supplier {
   email: string | null;
   phone: string | null;
   contactPerson: string | null;
+  address: string | null;
 }
 
 export interface PoLine {
@@ -32,8 +33,8 @@ export interface PurchaseOrder {
   lines: PoLine[];
 }
 
-export interface CreateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; }
-export interface UpdateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; }
+export interface CreateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
+export interface UpdateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
 export interface CreatePoLineRequest { productId: string; productName: string; orderedQty: number; unitPrice: number; }
 export interface CreatePurchaseOrderRequest { supplierId: string; supplierName: string; expectedDate: string | null; notes: string | null; lines: CreatePoLineRequest[]; }
 

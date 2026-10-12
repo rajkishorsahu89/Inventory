@@ -1,13 +1,13 @@
 namespace ERP.Modules.Purchasing.Application;
 
-public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson);
+public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 
 public record SupplierInvoiceDto(Guid Id, Guid PoId, string PoNumber, Guid SupplierId, string SupplierName,
     string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes);
 public record CreateSupplierInvoiceRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
 public record RecordPaymentRequest(decimal Amount);
-public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson);
-public record UpdateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson);
+public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
+public record UpdateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 
 public record PurchaseOrderLineDto(Guid Id, Guid ProductId, string ProductName, int OrderedQty, int ReceivedQty, decimal UnitPrice);
 public record PurchaseOrderDto(Guid Id, string PoNumber, Guid SupplierId, string SupplierName, string Status,

@@ -58,6 +58,22 @@ export interface BatchAdjustItem {
   note: string | null;
 }
 
+export interface BulkImportProductRequest {
+  name: string;
+  sku: string;
+  category: string | null;
+  unitPrice: number;
+  reorderLevel: number;
+  unit: string;
+  initialStock: number;
+}
+
+export interface BulkImportResult {
+  created: number;
+  skipped: number;
+  errors: string[];
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -110,6 +126,10 @@ export class InventoryService {
 
   batchAdjustStock(items: BatchAdjustItem[]): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/products/batch-adjust`, items));
+  }
+
+  bulkImport(items: BulkImportProductRequest[]): Promise<BulkImportResult> {
+    return firstValueFrom(this.http.post<BulkImportResult>(`${this.baseUrl}/products/import`, items));
   }
 
   getMovements(id: string): Promise<StockMovement[]> {

@@ -1,0 +1,167 @@
+<app-page-header title="Inventory Reports" subtitle="Stock health, valuation, and category breakdown.">
+  <div class="flex items-center gap-2">
+    @if (aiFeature.isModuleEnabled('inventory')) {
+      <app-button variant="ghost" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" />
+        AI Report
+      </app-button>
+    }
+  </div>
+</app-page-header>
+
+<!-- Tabs -->
+<div class="flex gap-1 px-6 pb-2">
+  @for (tab of [['overview','Overview'],['value','Valuation'],['movement','Needs Attention']] as tabs; track tab[0]) {
+    <button
+      class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+      [class.bg-surface-hover]="activeTab() !== tab[0]"
+      [class.text-fg-muted]="activeTab() !== tab[0]"
+      [class.bg-primary]="activeTab() === tab[0]"
+      [class.text-white]="activeTab() === tab[0]"
+      (click)="activeTab.set($any(tab[0]))"
+    >{{ tab[1] }}</button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="8" /></div>
+} @else {
+
+  <!-- Overview tab -->
+  @if (activeTab() === 'overview') {
+    <div class="grid grid-cols-2 gap-4 px-6 pb-4 sm:grid-cols-4">
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Total products</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ totalProducts() }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">In stock</p>
+        <p class="mt-1 text-2xl font-bold text-success">{{ inStockCount() }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Low stock</p>
+        <p class="mt-1 text-2xl font-bold text-warning">{{ lowStockCount() }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Out of stock</p>
+        <p class="mt-1 text-2xl font-bold text-danger">{{ outOfStockCount() }}</p>
+      </div>
+    </div>
+
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-fg">By category</h3>
+          <span class="text-xs text-fg-muted">Total value: ₹{{ totalValue() | number:'1.0-0' }}</span>
+        </div>
+        @if (categoryBreakdown().length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No products yet.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (cat of categoryBreakdown(); track cat.name) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between text-sm">
+                  <span class="text-fg font-medium">{{ cat.name }}</span>
+                  <div class="flex items-center gap-4 text-xs">
+                    <span class="text-fg-muted">{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
+                    <span class="font-semibold text-fg">₹{{ cat.value | number:'1.0-0' }}</span>
+                  </div>
+                </div>
+                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                  <div class="h-full bg-primary transition-all" [style.width.%]="cat.value / maxCatValue() * 100"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+  <!-- Valuation tab -->
+  @if (activeTab() === 'value') {
+    <div class="grid gap-4 px-6 pb-4 sm:grid-cols-3">
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Total stock value</p>
+        <p class="mt-1 text-2xl font-bold text-fg">₹{{ totalValue() | number:'1.0-0' }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">Avg value per SKU</p>
+        <p class="mt-1 text-2xl font-bold text-fg">₹{{ (totalProducts() > 0 ? totalValue() / totalProducts() : 0) | number:'1.0-0' }}</p>
+      </div>
+      <div class="rounded-2xl border border-border bg-surface p-4">
+        <p class="text-xs text-fg-muted">At-risk value (low stock)</p>
+        <p class="mt-1 text-2xl font-bold text-warning">₹{{ atRiskValue() | number:'1.0-0' }}</p>
+      </div>
+    </div>
+
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">Top 10 products by book value</h3>
+        </div>
+        @if (topByValue().length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No products with stock.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (p of topByValue(); track p.id; let i = $index) {
+              <div class="px-5 py-2.5">
+                <div class="mb-1 flex items-center justify-between">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 text-xs text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
+                    <span class="truncate text-sm text-fg">{{ p.name }}</span>
+                  </div>
+                  <div class="shrink-0 text-right ml-4">
+                    <p class="text-sm font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</p>
+                    <p class="text-xs text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+                  </div>
+                </div>
+                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:4px">
+                  <div class="h-full bg-accent transition-all" [style.width.%]="p.bookValue / maxBookValue() * 100"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+  <!-- Needs Attention tab -->
+  @if (activeTab() === 'movement') {
+    <div class="px-6 pb-6">
+      <app-card>
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-fg">Products needing reorder</h3>
+          <span class="text-xs text-fg-muted">{{ needsAttention().length }} product{{ needsAttention().length !== 1 ? 's' : '' }}</span>
+        </div>
+        @if (needsAttention().length === 0) {
+          <div class="flex flex-col items-center gap-2 px-5 py-12 text-center">
+            <app-icon name="check-circle" [size]="10" class="text-success" />
+            <p class="text-sm font-medium text-fg">All products are well stocked.</p>
+          </div>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (p of needsAttention(); track p.id) {
+              <div class="flex items-center justify-between gap-4 px-5 py-2.5">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-medium text-fg">{{ p.name }}</p>
+                  <p class="text-xs text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
+                  <app-badge [tone]="stockTone(p)">{{ stockLabel(p) }}</app-badge>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+  }
+
+}
+
+@if (showAiPanel()) {
+  <app-ai-report-panel moduleId="inventory" (close)="showAiPanel.set(false)" />
+}

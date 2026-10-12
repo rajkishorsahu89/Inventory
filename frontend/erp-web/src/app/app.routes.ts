@@ -639,6 +639,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/inventory/inventory-batch-adjust.component').then((m) => m.InventoryBatchAdjustComponent),
       },
       {
+        path: 'inventory/reports',
+        loadComponent: () => import('./modules/inventory/inventory-reports.component').then((m) => m.InventoryReportsComponent),
+      },
+      {
+        path: 'inventory/import',
+        loadComponent: () => import('./modules/inventory/inventory-import.component').then((m) => m.InventoryImportComponent),
+      },
+      {
         path: 'purchasing/dashboard',
         loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
       },
@@ -685,6 +693,10 @@ export const routes: Routes = [
       {
         path: 'quality/inspections',
         loadComponent: () => import('./modules/quality/quality-inspections.component').then((m) => m.QualityInspectionsComponent),
+      },
+      {
+        path: 'quality/reports',
+        loadComponent: () => import('./modules/quality/quality-reports.component').then((m) => m.QualityReportsComponent),
       },
       {
         path: 'projects',

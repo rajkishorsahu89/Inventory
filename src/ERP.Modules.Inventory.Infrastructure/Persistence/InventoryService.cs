@@ -71,6 +71,43 @@ public class InventoryService : IInventoryService
         return rows.Select(m => new StockMovementDto(m.Id, m.ProductId, m.MovementType, m.Quantity, m.Note, m.OccurredAt)).ToList();
     }
 
+    public async Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct)
+    {
+        var existingSkus = await _db.Products.AsNoTracking()
+            .Where(p => p.TenantId == tenantId)
+            .Select(p => p.Sku.ToUpper())
+            .ToListAsync(ct);
+        var skuSet = new HashSet<string>(existingSkus, StringComparer.OrdinalIgnoreCase);
+
+        int created = 0, skipped = 0;
+        var errors = new List<string>();
+
+        foreach (var item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Sku))
+            {
+                errors.Add($"Row skipped: Name and SKU are required (got Name='{item.Name}', SKU='{item.Sku}').");
+                skipped++;
+                continue;
+            }
+            if (skuSet.Contains(item.Sku))
+            {
+                skipped++;
+                continue;
+            }
+            var product = Product.Create(tenantId, item.Name, item.Sku, item.Category, null, item.UnitPrice, item.ReorderLevel, item.Unit);
+            _db.Products.Add(product);
+            if (item.InitialStock > 0)
+                _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", item.InitialStock, "Import"));
+            product.AdjustStock(item.InitialStock);
+            skuSet.Add(item.Sku);
+            created++;
+        }
+
+        if (created > 0) await _db.SaveChangesAsync(ct);
+        return new BulkImportResult(created, skipped, errors);
+    }
+
     private static ProductDto ToDto(Product p)
         => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.IsActive, p.CreatedAt);
 

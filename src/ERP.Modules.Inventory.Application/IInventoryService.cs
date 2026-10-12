@@ -10,6 +10,8 @@ public record CreateProductRequest(string Name, string Sku, string? Category, st
 public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
 public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
+public record BulkImportProductRequest(string Name, string Sku, string? Category, decimal UnitPrice, int ReorderLevel, string Unit, int InitialStock);
+public record BulkImportResult(int Created, int Skipped, List<string> Errors);
 
 // Category master
 public record CategoryDto(Guid Id, string Name, string? Description, string? Color, int SortOrder, bool IsActive, int ProductCount, DateTime CreatedAt);
@@ -25,6 +27,7 @@ public interface IInventoryService
     Task AdjustStock(Guid id, AdjustStockRequest request, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
+    Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct);
 
     // Category master
     Task<IReadOnlyList<CategoryDto>> GetCategories(CancellationToken ct);
