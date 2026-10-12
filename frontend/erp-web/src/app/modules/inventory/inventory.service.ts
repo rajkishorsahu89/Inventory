@@ -51,6 +51,31 @@ export interface AdjustStockRequest {
   note: string | null;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  productCount: number;
+  createdAt: string;
+}
+
+export interface CreateCategoryRequest {
+  name: string;
+  description: string | null;
+  color: string | null;
+  sortOrder: number;
+}
+
+export interface UpdateCategoryRequest {
+  name: string;
+  description: string | null;
+  color: string | null;
+  sortOrder: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
   private readonly http = inject(HttpClient);
@@ -82,5 +107,26 @@ export class InventoryService {
 
   delete(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/products/${id}`));
+  }
+
+  // Categories
+  getCategories(): Promise<Category[]> {
+    return firstValueFrom(this.http.get<Category[]>(`${this.baseUrl}/categories`));
+  }
+
+  createCategory(request: CreateCategoryRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/categories`, request));
+  }
+
+  updateCategory(id: string, request: UpdateCategoryRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/categories/${id}`, request));
+  }
+
+  toggleCategory(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/categories/${id}/toggle`, {}));
+  }
+
+  deleteCategory(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/categories/${id}`));
   }
 }

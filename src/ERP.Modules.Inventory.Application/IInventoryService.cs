@@ -10,6 +10,11 @@ public record CreateProductRequest(string Name, string Sku, string? Category, st
 public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
 
+// Category master
+public record CategoryDto(Guid Id, string Name, string? Description, string? Color, int SortOrder, bool IsActive, int ProductCount, DateTime CreatedAt);
+public record CreateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
+public record UpdateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
+
 public interface IInventoryService
 {
     Task<IReadOnlyList<ProductDto>> GetAll(CancellationToken ct);
@@ -19,4 +24,11 @@ public interface IInventoryService
     Task AdjustStock(Guid id, AdjustStockRequest request, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
+
+    // Category master
+    Task<IReadOnlyList<CategoryDto>> GetCategories(CancellationToken ct);
+    Task<Guid> CreateCategory(Guid tenantId, CreateCategoryRequest request, CancellationToken ct);
+    Task UpdateCategory(Guid id, UpdateCategoryRequest request, CancellationToken ct);
+    Task ToggleCategoryActive(Guid id, CancellationToken ct);
+    Task DeleteCategory(Guid id, CancellationToken ct);
 }

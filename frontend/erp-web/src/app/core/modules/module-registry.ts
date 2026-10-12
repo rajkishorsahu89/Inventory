@@ -176,6 +176,7 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/inventory/products',
     navItems: [
       { routerLink: '/inventory/products', icon: 'package', label: 'Products' },
+      { routerLink: '/inventory/categories', icon: 'grid', label: 'Categories' },
     ],
   },
   {

@@ -73,4 +73,64 @@ public class InventoryService : IInventoryService
 
     private static ProductDto ToDto(Product p)
         => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.IsActive, p.CreatedAt);
+
+    // Category master
+    public async Task<IReadOnlyList<CategoryDto>> GetCategories(CancellationToken ct)
+    {
+        var categories = await _db.ProductCategories.AsNoTracking()
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .ToListAsync(ct);
+
+        var productCounts = await _db.Products.AsNoTracking()
+            .Where(p => p.Category != null)
+            .GroupBy(p => p.Category!)
+            .Select(g => new { Name = g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+
+        var countMap = productCounts.ToDictionary(x => x.Name, x => x.Count, StringComparer.OrdinalIgnoreCase);
+
+        return categories.Select(c => new CategoryDto(
+            c.Id, c.Name, c.Description, c.Color, c.SortOrder, c.IsActive,
+            countMap.GetValueOrDefault(c.Name, 0), c.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateCategory(Guid tenantId, CreateCategoryRequest request, CancellationToken ct)
+    {
+        var category = ProductCategory.Create(tenantId, request.Name, request.Description, request.Color, request.SortOrder);
+        _db.ProductCategories.Add(category);
+        await _db.SaveChangesAsync(ct);
+        return category.Id;
+    }
+
+    public async Task UpdateCategory(Guid id, UpdateCategoryRequest request, CancellationToken ct)
+    {
+        var category = await _db.ProductCategories.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Category not found.");
+        var oldName = category.Name;
+        category.Update(request.Name, request.Description, request.Color, request.SortOrder);
+        // Keep product Category strings in sync if name changed
+        if (!string.Equals(oldName, request.Name, StringComparison.OrdinalIgnoreCase))
+        {
+            var affected = await _db.Products.Where(p => p.Category == oldName).ToListAsync(ct);
+            foreach (var p in affected)
+                p.Update(p.Name, request.Name, p.Description, p.UnitPrice, p.ReorderLevel, p.Unit);
+        }
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ToggleCategoryActive(Guid id, CancellationToken ct)
+    {
+        var category = await _db.ProductCategories.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Category not found.");
+        category.SetActive(!category.IsActive);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteCategory(Guid id, CancellationToken ct)
+    {
+        var category = await _db.ProductCategories.FindAsync([id], ct);
+        if (category is null) return;
+        _db.ProductCategories.Remove(category);
+        await _db.SaveChangesAsync(ct);
+    }
 }

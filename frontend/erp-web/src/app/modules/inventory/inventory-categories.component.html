@@ -1,0 +1,115 @@
+<app-page-header title="Product Categories">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />
+    New category
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+  <app-stat-card label="Inactive" [value]="inactiveCount()" icon="x-circle" tone="warning" />
+  <app-stat-card label="Total categories" [value]="categories().length" icon="grid" tone="primary" />
+  <app-stat-card label="Products assigned" [value]="totalProducts()" icon="package" tone="accent" />
+</div>
+
+<div class="px-6 pb-6">
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search categories…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filteredCategories().length === 0) {
+    <p class="py-12 text-center text-sm text-fg-muted">No categories found. Create your first category to organise products.</p>
+  } @else {
+    <div class="divide-y divide-border rounded-xl border border-border">
+      @for (cat of filteredCategories(); track cat.id) {
+        <div class="flex items-center gap-4 px-4 py-3.5">
+          <!-- Color swatch -->
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-xl"
+               [style.background-color]="cat.color ?? '#64748b'">
+            <app-icon name="grid" [size]="4" class="text-white" />
+          </div>
+
+          <!-- Name + meta -->
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-fg">{{ cat.name }}</span>
+              <app-badge [tone]="statusTone(cat)">{{ cat.isActive ? 'Active' : 'Inactive' }}</app-badge>
+            </div>
+            <p class="text-xs text-fg-muted">
+              {{ cat.productCount }} product{{ cat.productCount !== 1 ? 's' : '' }}
+              @if (cat.description) { · {{ cat.description }} }
+              · Order: {{ cat.sortOrder }}
+            </p>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-1.5">
+            <app-button variant="ghost" size="md" (click)="openEdit(cat)">
+              <app-icon name="edit" [size]="4" />
+            </app-button>
+            <app-button variant="ghost" size="md" [loading]="actingId() === cat.id" (click)="toggle(cat.id)"
+                        [title]="cat.isActive ? 'Deactivate' : 'Activate'">
+              <app-icon [name]="cat.isActive ? 'x-circle' : 'check-circle'" [size]="4" />
+            </app-button>
+            <app-button variant="ghost" size="md" [loading]="actingId() === cat.id" (click)="remove(cat.id)"
+                        [disabled]="cat.productCount > 0">
+              <app-icon name="trash" [size]="4" class="text-danger" />
+            </app-button>
+          </div>
+        </div>
+      }
+    </div>
+    <p class="mt-3 text-xs text-fg-muted">Categories with assigned products cannot be deleted. Deactivate them instead.</p>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal [title]="modalTitle" (close)="closeModal()">
+    <div class="grid gap-3">
+      <app-input label="Name *" [(ngModel)]="form.name" name="catName" placeholder="e.g. Electronics" />
+      <app-input label="Description" [(ngModel)]="form.description" name="catDesc" placeholder="Optional description" />
+      <app-input label="Sort order" type="number" [(ngModel)]="form.sortOrder" name="catSort" />
+    </div>
+
+    <!-- Color picker -->
+    <div class="mt-3">
+      <p class="mb-2 text-xs font-medium text-fg-muted">Colour</p>
+      <div class="flex flex-wrap gap-2">
+        @for (preset of colorPresets; track preset.value) {
+          <button type="button"
+                  class="size-7 rounded-lg ring-offset-2 transition-all hover:scale-110"
+                  [style.background-color]="preset.value"
+                  [class.ring-2]="form.color === preset.value"
+                  [class.ring-primary]="form.color === preset.value"
+                  [title]="preset.label"
+                  (click)="selectColor(preset.value)">
+          </button>
+        }
+        <!-- Custom hex input -->
+        <div class="flex items-center gap-1.5 rounded-lg border border-border px-2">
+          <div class="size-4 rounded" [style.background-color]="form.color"></div>
+          <input type="text" [(ngModel)]="form.color" name="catColor" maxlength="7"
+                 class="w-20 bg-transparent text-xs text-fg outline-none" placeholder="#3b82f6" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="mt-3 flex items-center gap-2 rounded-lg border border-border p-3">
+      <div class="flex size-9 shrink-0 items-center justify-center rounded-xl"
+           [style.background-color]="form.color">
+        <app-icon name="grid" [size]="4" class="text-white" />
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-fg">{{ form.name || 'Category name' }}</p>
+        <p class="text-xs text-fg-muted">{{ form.description || 'No description' }}</p>
+      </div>
+    </div>
+
+    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submit()">{{ editingId() ? 'Save changes' : 'Create category' }}</app-button>
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}

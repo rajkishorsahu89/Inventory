@@ -63,4 +63,37 @@ public class InventoryController : ControllerBase
         await _service.Delete(id, ct);
         return NoContent();
     }
+
+    // Category master
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories(CancellationToken ct)
+        => Ok(await _service.GetCategories(ct));
+
+    [HttpPost("categories")]
+    public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryRequest request, CancellationToken ct)
+    {
+        var id = await _service.CreateCategory(_tenant.TenantId, request, ct);
+        return Ok(new { id });
+    }
+
+    [HttpPut("categories/{id:guid}")]
+    public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] UpdateCategoryRequest request, CancellationToken ct)
+    {
+        await _service.UpdateCategory(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost("categories/{id:guid}/toggle")]
+    public async Task<IActionResult> ToggleCategoryActive(Guid id, CancellationToken ct)
+    {
+        await _service.ToggleCategoryActive(id, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("categories/{id:guid}")]
+    public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteCategory(id, ct);
+        return NoContent();
+    }
 }
