@@ -13,6 +13,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
+import { ModalComponent } from '../../shared/components/modal.component';
 import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, StockMovement } from './inventory.service';
 
 const STOCK_STATUS_TONES: Record<string, BadgeTone> = {
@@ -49,6 +50,7 @@ const UNIT_OPTIONS: SelectOption[] = [
     EmptyStateComponent,
     IconComponent,
     InputComponent,
+    ModalComponent,
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,

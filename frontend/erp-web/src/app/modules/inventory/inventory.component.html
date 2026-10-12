@@ -150,49 +150,39 @@
 
 <!-- Add product modal -->
 @if (showAddModal()) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-overlay sm:items-center" (click)="closeAddModal()">
-    <div class="w-full max-w-lg rounded-2xl border border-border bg-bg p-6 shadow-xl sm:m-4" (click)="$event.stopPropagation()">
-      <h2 class="mb-4 text-base font-semibold text-fg">Add product</h2>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <app-input label="Product name" [required]="true" [(ngModel)]="addForm.name" name="addName" class="sm:col-span-2" />
-        <app-input label="SKU" [required]="true" [(ngModel)]="addForm.sku" name="addSku" />
-        <app-select label="Unit" [options]="unitOptions" [(ngModel)]="addForm.unit" name="addUnit" />
-        <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="addForm.category" name="addCategory" />
-        <app-input label="Unit price (₹)" type="number" [(ngModel)]="addForm.unitPrice" name="addPrice" />
-        <app-input label="Reorder level" type="number" [(ngModel)]="addForm.reorderLevel" name="addReorder" />
-        <app-input label="Description (optional)" [(ngModel)]="addForm.description" name="addDesc" class="sm:col-span-2" />
-      </div>
-      @if (addError()) {
-        <p class="mt-3 text-sm text-danger">{{ addError() }}</p>
-      }
-      <div class="mt-5 flex justify-end gap-2">
-        <app-button variant="ghost" (click)="closeAddModal()">Cancel</app-button>
-        <app-button [loading]="addSaving()" (click)="submitAdd()">Add product</app-button>
-      </div>
+  <app-modal title="Add product" (close)="closeAddModal()">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Product name *" [(ngModel)]="addForm.name" name="addName" class="sm:col-span-2" />
+      <app-input label="SKU *" [(ngModel)]="addForm.sku" name="addSku" />
+      <app-select label="Unit" [options]="unitOptions" [(ngModel)]="addForm.unit" name="addUnit" />
+      <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="addForm.category" name="addCategory" />
+      <app-input label="Unit price (₹)" type="number" [(ngModel)]="addForm.unitPrice" name="addPrice" />
+      <app-input label="Reorder level" type="number" [(ngModel)]="addForm.reorderLevel" name="addReorder" />
+      <app-input label="Description (optional)" [(ngModel)]="addForm.description" name="addDesc" class="sm:col-span-2" />
     </div>
-  </div>
+    @if (addError()) { <p class="mt-2 text-sm text-danger">{{ addError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="addSaving()" (click)="submitAdd()">Add product</app-button>
+      <app-button variant="ghost" (click)="closeAddModal()">Cancel</app-button>
+    </div>
+  </app-modal>
 }
 
 <!-- Edit product modal -->
 @if (editingId()) {
-  <div class="fixed inset-0 z-50 flex items-end justify-center bg-overlay sm:items-center" (click)="closeEditModal()">
-    <div class="w-full max-w-lg rounded-2xl border border-border bg-bg p-6 shadow-xl sm:m-4" (click)="$event.stopPropagation()">
-      <h2 class="mb-4 text-base font-semibold text-fg">Edit product</h2>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <app-input label="Product name" [required]="true" [(ngModel)]="editForm.name" name="editName" class="sm:col-span-2" />
-        <app-select label="Unit" [options]="unitOptions" [(ngModel)]="editForm.unit" name="editUnit" />
-        <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="editForm.category" name="editCategory" />
-        <app-input label="Unit price (₹)" type="number" [(ngModel)]="editForm.unitPrice" name="editPrice" />
-        <app-input label="Reorder level" type="number" [(ngModel)]="editForm.reorderLevel" name="editReorder" />
-        <app-input label="Description (optional)" [(ngModel)]="editForm.description" name="editDesc" class="sm:col-span-2" />
-      </div>
-      @if (editError()) {
-        <p class="mt-3 text-sm text-danger">{{ editError() }}</p>
-      }
-      <div class="mt-5 flex justify-end gap-2">
-        <app-button variant="ghost" (click)="closeEditModal()">Cancel</app-button>
-        <app-button [loading]="editSaving()" (click)="submitEdit()">Save changes</app-button>
-      </div>
+  <app-modal title="Edit product" (close)="closeEditModal()">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Product name *" [(ngModel)]="editForm.name" name="editName" class="sm:col-span-2" />
+      <app-select label="Unit" [options]="unitOptions" [(ngModel)]="editForm.unit" name="editUnit" />
+      <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="editForm.category" name="editCategory" />
+      <app-input label="Unit price (₹)" type="number" [(ngModel)]="editForm.unitPrice" name="editPrice" />
+      <app-input label="Reorder level" type="number" [(ngModel)]="editForm.reorderLevel" name="editReorder" />
+      <app-input label="Description (optional)" [(ngModel)]="editForm.description" name="editDesc" class="sm:col-span-2" />
     </div>
-  </div>
+    @if (editError()) { <p class="mt-2 text-sm text-danger">{{ editError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="editSaving()" (click)="submitEdit()">Save changes</app-button>
+      <app-button variant="ghost" (click)="closeEditModal()">Cancel</app-button>
+    </div>
+  </app-modal>
 }
