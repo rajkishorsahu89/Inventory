@@ -6,10 +6,10 @@
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
-  <app-stat-card label="Draft" [value]="draftCount()" tone="primary" />
-  <app-stat-card label="Confirmed" [value]="confirmedCount()" tone="accent" />
-  <app-stat-card label="Fulfilled" [value]="fulfilledCount()" tone="success" />
-  <app-stat-card label="Revenue fulfilled" [value]="'₹' + (totalRevenue() | number:'1.0-0')" tone="success" />
+  <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
+  <app-stat-card label="Confirmed" [value]="confirmedCount()" icon="check-circle" tone="accent" />
+  <app-stat-card label="Fulfilled" [value]="fulfilledCount()" icon="truck" tone="success" />
+  <app-stat-card label="Revenue fulfilled" [value]="'₹' + (totalRevenue() | number:'1.0-0')" icon="trending-up" tone="success" />
 </div>
 
 <div class="px-6 pb-6">

@@ -184,10 +184,12 @@ export const MODULES: ModuleDef[] = [
     title: 'Purchasing',
     icon: 'shopping-cart',
     tone: 'accent',
-    homeRoute: '/purchasing/orders',
+    homeRoute: '/purchasing/dashboard',
     navItems: [
+      { routerLink: '/purchasing/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/purchasing/suppliers', icon: 'building', label: 'Suppliers' },
       { routerLink: '/purchasing/orders', icon: 'shopping-cart', label: 'Purchase Orders' },
+      { routerLink: '/purchasing/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {
@@ -195,9 +197,12 @@ export const MODULES: ModuleDef[] = [
     title: 'Sales',
     icon: 'trending-up',
     tone: 'success',
-    homeRoute: '/sales/orders',
+    homeRoute: '/sales/dashboard',
     navItems: [
+      { routerLink: '/sales/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/sales/customers', icon: 'users', label: 'Customers' },
       { routerLink: '/sales/orders', icon: 'file-text', label: 'Sales Orders' },
+      { routerLink: '/sales/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {

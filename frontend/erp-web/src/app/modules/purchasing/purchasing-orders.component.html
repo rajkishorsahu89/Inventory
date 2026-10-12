@@ -6,10 +6,10 @@
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
-  <app-stat-card label="Draft" [value]="draftCount()" tone="primary" />
-  <app-stat-card label="Awaiting approval" [value]="pendingApprovalCount()" tone="warning" />
-  <app-stat-card label="To receive" [value]="toReceiveCount()" tone="accent" />
-  <app-stat-card label="Total orders" [value]="orders().length" tone="success" />
+  <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
+  <app-stat-card label="Awaiting approval" [value]="pendingApprovalCount()" icon="clock" tone="warning" />
+  <app-stat-card label="To receive" [value]="toReceiveCount()" icon="truck" tone="accent" />
+  <app-stat-card label="Total orders" [value]="orders().length" icon="shopping-cart" tone="success" />
 </div>
 
 <div class="px-6 pb-6">

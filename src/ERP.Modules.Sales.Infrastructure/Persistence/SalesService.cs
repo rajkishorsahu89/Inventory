@@ -58,4 +58,35 @@ public class SalesService : ISalesService
     private static SalesOrderDto ToDto(SalesOrder o)
         => new(o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone, o.Status, o.OrderDate, o.Notes,
             o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList());
+
+    // Customer master
+    public async Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct)
+    {
+        var rows = await _db.Customers.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct);
+        return rows.Select(c => new CustomerDto(c.Id, c.Name, c.Email, c.Phone, c.ContactPerson, c.Address, c.IsActive, c.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateCustomer(Guid tenantId, CreateCustomerRequest request, CancellationToken ct)
+    {
+        var customer = Customer.Create(tenantId, request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
+        _db.Customers.Add(customer);
+        await _db.SaveChangesAsync(ct);
+        return customer.Id;
+    }
+
+    public async Task UpdateCustomer(Guid id, UpdateCustomerRequest request, CancellationToken ct)
+    {
+        var customer = await _db.Customers.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Customer not found.");
+        customer.Update(request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteCustomer(Guid id, CancellationToken ct)
+    {
+        var customer = await _db.Customers.FindAsync([id], ct);
+        if (customer is null) return;
+        _db.Customers.Remove(customer);
+        await _db.SaveChangesAsync(ct);
+    }
 }

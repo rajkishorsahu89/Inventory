@@ -12,6 +12,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
+import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.service';
 
 @Component({
   selector: 'app-quality-inspections',
@@ -22,6 +23,7 @@ import { QualityService, QualityInspection, CreateQualityLineRequest } from './q
 })
 export class QualityInspectionsComponent implements OnInit {
   private readonly service = inject(QualityService);
+  private readonly purchasingService = inject(PurchasingService);
 
   inspections = signal<QualityInspection[]>([]);
   loading = signal(true);
@@ -40,9 +42,15 @@ export class QualityInspectionsComponent implements OnInit {
   closingId = signal<string | null>(null);
   closeForm = { overallResult: 'Passed', lineResults: [] as { lineId: string; result: string; notes: string }[] };
 
+  approvedPOs = signal<PurchaseOrder[]>([]);
   referenceTypeOptions: SelectOption[] = [{ value: 'General', label: 'General' }, { value: 'PO', label: 'Purchase Order' }];
   resultOptions: SelectOption[] = [{ value: 'Passed', label: 'Passed' }, { value: 'Failed', label: 'Failed' }];
   lineResultOptions: SelectOption[] = [{ value: 'Pass', label: 'Pass' }, { value: 'Fail', label: 'Fail' }];
+
+  poOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select PO —' },
+    ...this.approvedPOs().map(po => ({ value: po.id, label: `${po.poNumber} · ${po.supplierName}` })),
+  ]);
 
   filteredInspections = computed(() => {
     const q = this.search().toLowerCase();
@@ -63,7 +71,10 @@ export class QualityInspectionsComponent implements OnInit {
     return ({ Pass: 'success', Fail: 'danger', Pending: 'neutral' } as Record<string, BadgeTone>)[result] ?? 'neutral';
   }
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const [, pos] = await Promise.all([this.load(), this.purchasingService.getOrders()]);
+    this.approvedPOs.set(pos.filter(po => po.status === 'Approved'));
+  }
 
   private async load() {
     this.loading.set(true);

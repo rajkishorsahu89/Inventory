@@ -627,6 +627,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/inventory/inventory-categories.component').then((m) => m.InventoryCategoriesComponent),
       },
       {
+        path: 'purchasing/dashboard',
+        loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
+      },
+      {
         path: 'purchasing/suppliers',
         loadComponent: () => import('./modules/purchasing/purchasing-suppliers.component').then((m) => m.PurchasingSuppliersComponent),
       },
@@ -635,8 +639,24 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/purchasing/purchasing-orders.component').then((m) => m.PurchasingOrdersComponent),
       },
       {
+        path: 'purchasing/reports',
+        loadComponent: () => import('./modules/purchasing/purchasing-reports.component').then((m) => m.PurchasingReportsComponent),
+      },
+      {
+        path: 'sales/dashboard',
+        loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
+      },
+      {
         path: 'sales/orders',
         loadComponent: () => import('./modules/sales/sales-orders.component').then((m) => m.SalesOrdersComponent),
+      },
+      {
+        path: 'sales/customers',
+        loadComponent: () => import('./modules/sales/sales-customers.component').then((m) => m.SalesCustomersComponent),
+      },
+      {
+        path: 'sales/reports',
+        loadComponent: () => import('./modules/sales/sales-reports.component').then((m) => m.SalesReportsComponent),
       },
       {
         path: 'quality/inspections',

@@ -157,7 +157,7 @@
         <app-input label="Product name" [required]="true" [(ngModel)]="addForm.name" name="addName" class="sm:col-span-2" />
         <app-input label="SKU" [required]="true" [(ngModel)]="addForm.sku" name="addSku" />
         <app-select label="Unit" [options]="unitOptions" [(ngModel)]="addForm.unit" name="addUnit" />
-        <app-input label="Category" [(ngModel)]="addForm.category" name="addCategory" placeholder="e.g. Electronics" />
+        <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="addForm.category" name="addCategory" />
         <app-input label="Unit price (₹)" type="number" [(ngModel)]="addForm.unitPrice" name="addPrice" />
         <app-input label="Reorder level" type="number" [(ngModel)]="addForm.reorderLevel" name="addReorder" />
         <app-input label="Description (optional)" [(ngModel)]="addForm.description" name="addDesc" class="sm:col-span-2" />
@@ -181,7 +181,7 @@
       <div class="grid gap-3 sm:grid-cols-2">
         <app-input label="Product name" [required]="true" [(ngModel)]="editForm.name" name="editName" class="sm:col-span-2" />
         <app-select label="Unit" [options]="unitOptions" [(ngModel)]="editForm.unit" name="editUnit" />
-        <app-input label="Category" [(ngModel)]="editForm.category" name="editCategory" placeholder="e.g. Electronics" />
+        <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="editForm.category" name="editCategory" />
         <app-input label="Unit price (₹)" type="number" [(ngModel)]="editForm.unitPrice" name="editPrice" />
         <app-input label="Reorder level" type="number" [(ngModel)]="editForm.reorderLevel" name="editReorder" />
         <app-input label="Description (optional)" [(ngModel)]="editForm.description" name="editDesc" class="sm:col-span-2" />

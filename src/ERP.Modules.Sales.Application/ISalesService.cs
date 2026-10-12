@@ -6,6 +6,11 @@ public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, strin
 public record CreateSoLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
 public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines);
 
+// Customer master
+public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, bool IsActive, DateTime CreatedAt);
+public record CreateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
+public record UpdateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
+
 public interface ISalesService
 {
     Task<IReadOnlyList<SalesOrderDto>> GetOrders(CancellationToken ct);
@@ -14,4 +19,10 @@ public interface ISalesService
     Task ConfirmOrder(Guid id, CancellationToken ct);
     Task FulfillOrder(Guid id, CancellationToken ct);
     Task CancelOrder(Guid id, CancellationToken ct);
+
+    // Customer master
+    Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct);
+    Task<Guid> CreateCustomer(Guid tenantId, CreateCustomerRequest request, CancellationToken ct);
+    Task UpdateCustomer(Guid id, UpdateCustomerRequest request, CancellationToken ct);
+    Task DeleteCustomer(Guid id, CancellationToken ct);
 }

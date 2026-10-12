@@ -13,6 +13,7 @@ public class SalesDbContext : DbContext
 
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<Customer> Customers => Set<Customer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +38,17 @@ public class SalesDbContext : DbContext
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.SalesOrderId);
+        });
+
+        modelBuilder.Entity<Customer>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Email).HasMaxLength(200);
+            e.Property(c => c.Phone).HasMaxLength(50);
+            e.Property(c => c.ContactPerson).HasMaxLength(200);
+            e.Property(c => c.Address).HasMaxLength(500);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         });
     }
 }

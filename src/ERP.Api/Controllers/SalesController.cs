@@ -69,4 +69,26 @@ public class SalesController : ControllerBase
         await _sales.CancelOrder(id, ct);
         return NoContent();
     }
+
+    // Customer master
+    [HttpGet("customers")]
+    public async Task<IActionResult> GetCustomers(CancellationToken ct) => Ok(await _sales.GetCustomers(ct));
+
+    [HttpPost("customers")]
+    public async Task<IActionResult> CreateCustomer([FromBody] CreateCustomerRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateCustomer(_tenant.TenantId, request, ct) });
+
+    [HttpPut("customers/{id:guid}")]
+    public async Task<IActionResult> UpdateCustomer(Guid id, [FromBody] UpdateCustomerRequest request, CancellationToken ct)
+    {
+        await _sales.UpdateCustomer(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("customers/{id:guid}")]
+    public async Task<IActionResult> DeleteCustomer(Guid id, CancellationToken ct)
+    {
+        await _sales.DeleteCustomer(id, ct);
+        return NoContent();
+    }
 }

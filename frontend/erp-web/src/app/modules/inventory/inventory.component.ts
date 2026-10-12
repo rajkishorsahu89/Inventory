@@ -13,7 +13,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { AdjustStockRequest, CreateProductRequest, InventoryService, Product, StockMovement } from './inventory.service';
+import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, StockMovement } from './inventory.service';
 
 const STOCK_STATUS_TONES: Record<string, BadgeTone> = {
   ok: 'success',
@@ -65,6 +65,7 @@ export class InventoryComponent implements OnInit {
   readonly unitOptions = UNIT_OPTIONS;
 
   products = signal<Product[]>([]);
+  allCategories = signal<Category[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
@@ -87,6 +88,11 @@ export class InventoryComponent implements OnInit {
     ...this.categories().map((c) => ({ value: c, label: c })),
   ]);
 
+  activeCategoryOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— No category —' },
+    ...this.allCategories().filter(c => c.isActive).map(c => ({ value: c.name, label: c.name })),
+  ]);
+
   filteredProducts = computed(() => {
     const term = this.search().trim().toLowerCase();
     const cat = this.categoryFilter();
@@ -101,7 +107,7 @@ export class InventoryComponent implements OnInit {
   showAddModal = signal(false);
   addSaving = signal(false);
   addError = signal('');
-  addForm: CreateProductRequest = { name: '', sku: '', category: null, description: null, unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+  addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
 
   // Edit product modal
   editingId = signal<string | null>(null);
@@ -123,7 +129,8 @@ export class InventoryComponent implements OnInit {
   movementsLoading = signal(false);
 
   async ngOnInit(): Promise<void> {
-    await this.refresh();
+    const [, cats] = await Promise.all([this.refresh(), this.inventoryService.getCategories()]);
+    this.allCategories.set(cats);
   }
 
   async refresh(): Promise<void> {
@@ -154,7 +161,7 @@ export class InventoryComponent implements OnInit {
 
   // Add
   openAddModal(): void {
-    this.addForm = { name: '', sku: '', category: null, description: null, unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+    this.addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
     this.addError.set('');
     this.showAddModal.set(true);
   }
@@ -168,11 +175,13 @@ export class InventoryComponent implements OnInit {
     this.addError.set('');
     try {
       await this.inventoryService.create({
-        ...this.addForm,
         name: this.addForm.name.trim(),
         sku: this.addForm.sku.trim(),
-        category: this.addForm.category?.trim() || null,
-        description: this.addForm.description?.trim() || null,
+        category: this.addForm.category.trim() || null,
+        description: this.addForm.description.trim() || null,
+        unitPrice: this.addForm.unitPrice,
+        reorderLevel: this.addForm.reorderLevel,
+        unit: this.addForm.unit,
       });
       this.showAddModal.set(false);
       await this.refresh();

@@ -16,5 +16,6 @@ public enum NotificationCategory
     GrievanceDecision,
     SalaryRevisionDecision,
     SurveyPublished,
-    Announcement
+    Announcement,
+    LowStock
 }

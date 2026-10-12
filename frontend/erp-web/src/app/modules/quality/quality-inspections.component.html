@@ -6,10 +6,10 @@
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
-  <app-stat-card label="Pending" [value]="pendingCount()" tone="warning" />
-  <app-stat-card label="Passed" [value]="passedCount()" tone="success" />
-  <app-stat-card label="Failed" [value]="failedCount()" tone="accent" />
-  <app-stat-card label="Total" [value]="inspections().length" tone="primary" />
+  <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" tone="warning" />
+  <app-stat-card label="Passed" [value]="passedCount()" icon="check-circle" tone="success" />
+  <app-stat-card label="Failed" [value]="failedCount()" icon="x-circle" tone="accent" />
+  <app-stat-card label="Total" [value]="inspections().length" icon="clipboard-check" tone="primary" />
 </div>
 
 <div class="px-6 pb-6">
@@ -70,7 +70,7 @@
     <div class="grid gap-3">
       <app-select label="Reference type" [options]="referenceTypeOptions" [(ngModel)]="form.referenceType" name="qRefType" />
       @if (form.referenceType === 'PO') {
-        <app-input label="PO reference (optional)" [(ngModel)]="form.referenceId" name="qRefId" />
+        <app-select label="Purchase Order" [options]="poOptions()" [(ngModel)]="form.referenceId" name="qRefId" />
       }
       <app-input label="Inspector name *" [(ngModel)]="form.inspectorName" name="qInspector" />
       <app-input label="Notes" [(ngModel)]="form.notes" name="qNotes" />

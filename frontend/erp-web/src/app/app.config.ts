@@ -10,6 +10,8 @@ import { CrmReportProvider } from './modules/crm/crm-report.provider';
 import { HrReportProvider } from './modules/hr/hr-report.provider';
 import { PayrollReportProvider } from './modules/payroll/payroll-report.provider';
 import { ProjectsReportProvider } from './modules/projects/projects-report.provider';
+import { PurchasingReportProvider } from './modules/purchasing/purchasing-report.provider';
+import { SalesReportProvider } from './modules/sales/sales-report.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -21,5 +23,7 @@ export const appConfig: ApplicationConfig = {
     { provide: AI_REPORT_PROVIDERS, useClass: HrReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: PayrollReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: ProjectsReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: PurchasingReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: SalesReportProvider, multi: true },
   ],
 };

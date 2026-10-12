@@ -26,6 +26,19 @@ export interface SalesOrder {
 export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
 export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; }
 
+export interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  contactPerson: string | null;
+  address: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+export interface CreateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
+export interface UpdateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
+
 @Injectable({ providedIn: 'root' })
 export class SalesService {
   private readonly http = inject(HttpClient);
@@ -37,4 +50,9 @@ export class SalesService {
   confirmOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/confirm`, {})); }
   fulfillOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/fulfill`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
+
+  getCustomers(): Promise<Customer[]> { return firstValueFrom(this.http.get<Customer[]>(`${this.base}/customers`)); }
+  createCustomer(r: CreateCustomerRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/customers`, r)); }
+  updateCustomer(id: string, r: UpdateCustomerRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/customers/${id}`, r)); }
+  deleteCustomer(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/customers/${id}`)); }
 }

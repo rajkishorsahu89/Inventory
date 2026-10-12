@@ -1,6 +1,8 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,11 +16,15 @@ public class InventoryController : ControllerBase
 {
     private readonly IInventoryService _service;
     private readonly ITenantContext _tenant;
+    private readonly ICurrentUserContext _currentUser;
+    private readonly INotificationService _notifications;
 
-    public InventoryController(IInventoryService service, ITenantContext tenant)
+    public InventoryController(IInventoryService service, ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications)
     {
         _service = service;
         _tenant = tenant;
+        _currentUser = currentUser;
+        _notifications = notifications;
     }
 
     [HttpGet("products")]
@@ -50,6 +56,22 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> AdjustStock(Guid id, [FromBody] AdjustStockRequest request, CancellationToken ct)
     {
         await _service.AdjustStock(id, request, ct);
+
+        // Push low-stock notification if stock dropped at or below reorder level
+        var product = await _service.GetById(id, ct);
+        if (product is not null && product.CurrentStock <= product.ReorderLevel && request.MovementType != "In")
+        {
+            var level = product.CurrentStock == 0 ? "out of stock" : $"low ({product.CurrentStock} {product.Unit} left, reorder at {product.ReorderLevel})";
+            _ = _notifications.Create(
+                _tenant.TenantId,
+                _currentUser.UserId,
+                $"Stock alert: {product.Name}",
+                $"{product.Name} is {level}.",
+                "/inventory/products",
+                NotificationCategory.LowStock,
+                ct);
+        }
+
         return NoContent();
     }
 
