@@ -105,6 +105,41 @@
     }
   </div>
 
+  <!-- Operational module KPIs -->
+  @if (hasOperationalModules()) {
+    <div>
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-fg">Operations</h2>
+      </div>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        @if (hasInventoryModule()) {
+          <a routerLink="/inventory/products">
+            <app-stat-card label="Products" [value]="invTotalProducts() ?? '—'" icon="package" tone="success"
+              [trend]="invLowStock() !== null && invLowStock()! > 0 ? { text: invLowStock() + ' low stock', tone: 'warning' } : { text: 'All stocked', tone: 'up' }" />
+          </a>
+        }
+        @if (hasSalesModule()) {
+          <a routerLink="/sales/orders">
+            <app-stat-card label="Open orders" [value]="salesOpenOrders() ?? '—'" icon="trending-up" tone="primary"
+              [trend]="salesMonthlyRevenue() !== null ? { text: 'This month: ' + formatCurrency(salesMonthlyRevenue()!), tone: 'up' } : null" />
+          </a>
+        }
+        @if (hasPurchasingModule()) {
+          <a routerLink="/purchasing/orders">
+            <app-stat-card label="Pending POs" [value]="posPending() ?? '—'" icon="shopping-cart" tone="accent"
+              [trend]="posUnpaidInvoices() !== null ? { text: posUnpaidInvoices() + ' unpaid invoices', tone: posUnpaidInvoices()! > 0 ? 'warning' : 'flat' } : null" />
+          </a>
+        }
+        @if (hasQualityModule()) {
+          <a routerLink="/quality/inspections">
+            <app-stat-card label="Open inspections" [value]="qualityOpenInspections() ?? '—'" icon="check-circle" tone="warning"
+              [trend]="qualityFailRate() !== null ? { text: qualityFailRate() + '% closed', tone: 'flat' } : null" />
+          </a>
+        }
+      </div>
+    </div>
+  }
+
   <!-- Insight cards: new joiners · celebrations · review cycle · projects -->
   <div class="grid gap-4" [class]="hasProjectsModule() ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
 

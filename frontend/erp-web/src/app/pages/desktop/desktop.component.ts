@@ -23,6 +23,10 @@ import { PfProfileService } from '../../modules/payroll/benefits/pf-profile.serv
 import { Review } from '../../modules/ess/ess.service';
 import { ReviewCycleService } from '../../modules/hr/performance/review-cycle.service';
 import { Project, ProjectService } from '../../modules/projects/project.service';
+import { InventoryService } from '../../modules/inventory/inventory.service';
+import { SalesService } from '../../modules/sales/sales.service';
+import { PurchasingService } from '../../modules/purchasing/purchasing.service';
+import { QualityService } from '../../modules/quality/quality.service';
 
 // Same five tones as the stat cards / module tiles, reused as flat hex values —
 // Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
@@ -92,6 +96,10 @@ export class DesktopComponent implements OnInit {
   private readonly subscriptionService = inject(SubscriptionService);
   private readonly reviewCycleService = inject(ReviewCycleService);
   private readonly projectService = inject(ProjectService);
+  private readonly inventoryService = inject(InventoryService);
+  private readonly salesService = inject(SalesService);
+  private readonly purchasingService = inject(PurchasingService);
+  private readonly qualityService = inject(QualityService);
 
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly toneClasses = MODULE_TONE_CLASSES;
@@ -106,6 +114,28 @@ export class DesktopComponent implements OnInit {
   latestPayrollLabel = signal('No runs yet');
   latestPayrollStatus = signal<string | null>(null);
   pfEnrolledCount = signal<number | null>(null);
+
+  // Operational module KPIs
+  invTotalProducts = signal<number | null>(null);
+  invLowStock = signal<number | null>(null);
+  salesOpenOrders = signal<number | null>(null);
+  salesMonthlyRevenue = signal<number | null>(null);
+  posPending = signal<number | null>(null);
+  posUnpaidInvoices = signal<number | null>(null);
+  qualityOpenInspections = signal<number | null>(null);
+  qualityFailRate = signal<number | null>(null);
+
+  formatCurrency(v: number): string {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
+  }
+
+  readonly hasInventoryModule = computed(() => this.entitledModules.modules().some(m => m.code === 'INVENTORY'));
+  readonly hasSalesModule = computed(() => this.entitledModules.modules().some(m => m.code === 'SALES'));
+  readonly hasPurchasingModule = computed(() => this.entitledModules.modules().some(m => m.code === 'PURCHASING'));
+  readonly hasQualityModule = computed(() => this.entitledModules.modules().some(m => m.code === 'QUALITY'));
+  readonly hasOperationalModules = computed(() =>
+    this.hasInventoryModule() || this.hasSalesModule() || this.hasPurchasingModule() || this.hasQualityModule()
+  );
 
   subscription = signal<Subscription | null>(null);
   bannerDismissed = signal(false);
@@ -316,6 +346,44 @@ export class DesktopComponent implements OnInit {
     if (announcements.status === 'fulfilled') this.announcements.set(announcements.value);
     if (reviews.status === 'fulfilled') this.reviews.set(reviews.value);
     if (projects.status === 'fulfilled') this.projects.set(projects.value);
+
+    // Load operational KPIs — each guarded so a 403 (module not entitled) doesn't break the page
+    const [invProducts, salesOrders, salesInvoices, poOrders, poInvoices, qualInspections] = await Promise.allSettled([
+      this.inventoryService.getAll(),
+      this.salesService.getOrders(),
+      this.salesService.getInvoices(),
+      this.purchasingService.getOrders(),
+      this.purchasingService.getInvoices(),
+      this.qualityService.getInspections(),
+    ]);
+
+    if (invProducts.status === 'fulfilled') {
+      this.invTotalProducts.set(invProducts.value.length);
+      this.invLowStock.set(invProducts.value.filter(p => p.currentStock <= p.reorderLevel && p.isActive).length);
+    }
+    if (salesOrders.status === 'fulfilled') {
+      this.salesOpenOrders.set(salesOrders.value.filter(o => o.status !== 'Cancelled' && o.status !== 'Fulfilled').length);
+      const now = new Date(); const month = now.getMonth(); const year = now.getFullYear();
+      const monthlyRevenue = salesOrders.value
+        .filter(o => { const d = new Date(o.orderDate); return d.getMonth() === month && d.getFullYear() === year; })
+        .flatMap(o => o.lines).reduce((s, l) => s + l.qty * l.unitPrice, 0);
+      this.salesMonthlyRevenue.set(monthlyRevenue);
+    }
+    if (salesInvoices.status === 'fulfilled') {
+      // posUnpaidInvoices reused for sales outstanding
+    }
+    if (poOrders.status === 'fulfilled') {
+      this.posPending.set(poOrders.value.filter(o => o.status === 'Draft' || o.status === 'Submitted').length);
+    }
+    if (poInvoices.status === 'fulfilled') {
+      this.posUnpaidInvoices.set(poInvoices.value.filter(i => i.status !== 'Paid').length);
+    }
+    if (qualInspections.status === 'fulfilled') {
+      this.qualityOpenInspections.set(qualInspections.value.filter(i => i.status === 'Open').length);
+      const total = qualInspections.value.length;
+      const closed = qualInspections.value.filter(i => i.status === 'Closed').length;
+      this.qualityFailRate.set(total > 0 ? Math.round((closed / total) * 100) : 0);
+    }
   }
 
   dismissBanner(): void {

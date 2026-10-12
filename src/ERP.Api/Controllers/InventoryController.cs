@@ -125,7 +125,17 @@ public class InventoryController : ControllerBase
 
     [HttpPost("transfers/{id:guid}/complete")]
     public async Task<IActionResult> CompleteTransfer(Guid id, CancellationToken ct)
-    { await _service.CompleteTransfer(id, ct); return NoContent(); }
+    {
+        var transfers = await _service.GetTransfers(ct);
+        var t = transfers.FirstOrDefault(x => x.Id == id);
+        await _service.CompleteTransfer(id, ct);
+        if (t is not null)
+            _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                $"Stock transfer completed",
+                $"{t.Qty} × {t.ProductName} moved from {t.FromLocation} to {t.ToLocation}.",
+                "/inventory/transfers", NotificationCategory.StockTransferCompleted, ct);
+        return NoContent();
+    }
 
     [HttpPost("transfers/{id:guid}/cancel")]
     public async Task<IActionResult> CancelTransfer(Guid id, CancellationToken ct)

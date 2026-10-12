@@ -40,7 +40,14 @@ public class SalesController : ControllerBase
 
     [HttpPost("orders")]
     public async Task<IActionResult> CreateOrder([FromBody] CreateSalesOrderRequest request, CancellationToken ct)
-        => Ok(new { id = await _sales.CreateOrder(_tenant.TenantId, request, ct) });
+    {
+        var id = await _sales.CreateOrder(_tenant.TenantId, request, ct);
+        _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+            $"New sales order from {request.CustomerName}",
+            $"SO created for {request.CustomerName} with {request.Lines.Count} line(s).",
+            "/sales/orders", NotificationCategory.NewSalesOrder, ct);
+        return Ok(new { id });
+    }
 
     [HttpPost("orders/{id:guid}/confirm")]
     public async Task<IActionResult> Confirm(Guid id, CancellationToken ct)
@@ -106,7 +113,16 @@ public class SalesController : ControllerBase
 
     [HttpPost("quotations/{id:guid}/accept")]
     public async Task<IActionResult> AcceptQuotation(Guid id, CancellationToken ct)
-    { await _sales.AcceptQuotation(id, ct); return NoContent(); }
+    {
+        var q = await _sales.GetQuotation(id, ct);
+        await _sales.AcceptQuotation(id, ct);
+        if (q is not null)
+            _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                $"Quotation accepted: {q.QuoteNumber}",
+                $"{q.CustomerName} accepted quotation {q.QuoteNumber}.",
+                "/sales/quotations", NotificationCategory.QuotationAccepted, ct);
+        return NoContent();
+    }
 
     [HttpPost("quotations/{id:guid}/reject")]
     public async Task<IActionResult> RejectQuotation(Guid id, CancellationToken ct)

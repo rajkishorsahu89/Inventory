@@ -1,7 +1,9 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Purchasing.Application;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,10 +18,14 @@ public class PurchasingController : ControllerBase
     private readonly IPurchasingService _purchasing;
     private readonly IInventoryService _inventory;
     private readonly ITenantContext _tenant;
+    private readonly ICurrentUserContext _currentUser;
+    private readonly INotificationService _notifications;
 
-    public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, ITenantContext tenant)
+    public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, ITenantContext tenant,
+        ICurrentUserContext currentUser, INotificationService notifications)
     {
         _purchasing = purchasing; _inventory = inventory; _tenant = tenant;
+        _currentUser = currentUser; _notifications = notifications;
     }
 
     [HttpGet("suppliers")]
@@ -67,7 +73,13 @@ public class PurchasingController : ControllerBase
     [HttpPost("orders/{id:guid}/approve")]
     public async Task<IActionResult> Approve(Guid id, CancellationToken ct)
     {
+        var order = await _purchasing.GetOrder(id, ct);
         await _purchasing.ApproveOrder(id, ct);
+        if (order is not null)
+            _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                $"PO approved: {order.PoNumber}",
+                $"Purchase order {order.PoNumber} from {order.SupplierName} has been approved.",
+                "/purchasing/orders", NotificationCategory.PurchaseOrderApproved, ct);
         return NoContent();
     }
 
@@ -119,7 +131,16 @@ public class PurchasingController : ControllerBase
 
     [HttpPost("rfqs/{id:guid}/receive")]
     public async Task<IActionResult> MarkRfqReceived(Guid id, CancellationToken ct)
-    { await _purchasing.MarkRfqReceived(id, ct); return NoContent(); }
+    {
+        var rfq = await _purchasing.GetRfq(id, ct);
+        await _purchasing.MarkRfqReceived(id, ct);
+        if (rfq is not null)
+            _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                $"RFQ response received: {rfq.RfqNumber}",
+                $"Supplier {rfq.SupplierName} responded to {rfq.RfqNumber}.",
+                "/purchasing/rfqs", NotificationCategory.RfqReceived, ct);
+        return NoContent();
+    }
 
     [HttpPost("rfqs/{id:guid}/convert")]
     public async Task<IActionResult> ConvertRfqToOrder(Guid id, CancellationToken ct)

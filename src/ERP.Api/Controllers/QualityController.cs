@@ -1,6 +1,8 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Quality.Application;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -14,10 +16,14 @@ public class QualityController : ControllerBase
 {
     private readonly IQualityService _quality;
     private readonly ITenantContext _tenant;
+    private readonly ICurrentUserContext _currentUser;
+    private readonly INotificationService _notifications;
 
-    public QualityController(IQualityService quality, ITenantContext tenant)
+    public QualityController(IQualityService quality, ITenantContext tenant,
+        ICurrentUserContext currentUser, INotificationService notifications)
     {
         _quality = quality; _tenant = tenant;
+        _currentUser = currentUser; _notifications = notifications;
     }
 
     [HttpGet("inspections")]
@@ -38,6 +44,11 @@ public class QualityController : ControllerBase
     public async Task<IActionResult> CloseInspection(Guid id, [FromBody] CloseInspectionRequest request, CancellationToken ct)
     {
         await _quality.CloseInspection(id, request, ct);
+        if (request.OverallResult == "Failed")
+            _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                "Inspection failed",
+                $"An inspection has been closed with result: Failed. A corrective action may be required.",
+                "/quality/corrective-actions", NotificationCategory.InspectionFailed, ct);
         return NoContent();
     }
 

@@ -17,5 +17,14 @@ public enum NotificationCategory
     SalaryRevisionDecision,
     SurveyPublished,
     Announcement,
-    LowStock
+    LowStock,
+    NewSalesOrder,
+    QuotationAccepted,
+    PurchaseOrderApproved,
+    RfqReceived,
+    StockTransferCompleted,
+    InspectionFailed,
+    CorrectiveActionOverdue,
+    WorkOrderCompleted,
+    AssetDueForDepreciation
 }
