@@ -11,10 +11,10 @@
     <app-skeleton [rows]="5" />
   } @else if (needsReorder().length === 0) {
     <app-card>
-      <div class="py-12 text-center">
-        <app-icon name="check-circle" [size]="10" class="mx-auto mb-3 text-success" />
+      <div class="py-12 flex flex-col items-center gap-2">
+        <app-icon name="check-circle" [size]="10" class="text-success" />
         <p class="text-sm font-medium text-fg">All products are sufficiently stocked.</p>
-        <p class="text-xs text-fg-muted mt-1">No reorders needed right now.</p>
+        <p class="text-xs text-fg-muted">No reorders needed right now.</p>
       </div>
     </app-card>
   } @else {
