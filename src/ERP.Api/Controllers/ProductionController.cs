@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Inventory.Application;
 using ERP.Modules.Production.Application;
 using ERP.Platform.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -13,11 +14,13 @@ namespace ERP.Api.Controllers;
 public class ProductionController : ControllerBase
 {
     private readonly IProductionService _production;
+    private readonly IInventoryService _inventory;
     private readonly ITenantContext _tenant;
 
-    public ProductionController(IProductionService production, ITenantContext tenant)
+    public ProductionController(IProductionService production, IInventoryService inventory, ITenantContext tenant)
     {
         _production = production;
+        _inventory = inventory;
         _tenant = tenant;
     }
 
@@ -70,7 +73,23 @@ public class ProductionController : ControllerBase
     [HttpPost("work-orders/{id:guid}/complete")]
     public async Task<IActionResult> CompleteWorkOrder(Guid id, [FromBody] CompleteWorkOrderRequest request, CancellationToken ct)
     {
+        var wo = await _production.GetWorkOrder(id, ct);
         await _production.CompleteWorkOrder(id, request, ct);
+
+        // Deduct consumed components from inventory (best-effort — skip if product not found)
+        if (wo is not null)
+        {
+            foreach (var line in wo.Lines)
+            {
+                try
+                {
+                    await _inventory.AdjustStock(line.ComponentProductId,
+                        new AdjustStockRequest("Out", line.RequiredQty, $"Consumed by work order {wo.WoNumber}"), ct);
+                }
+                catch { /* component may not exist in inventory — skip */ }
+            }
+        }
+
         return NoContent();
     }
 

@@ -140,6 +140,35 @@
     </div>
   }
 
+  <!-- Finance / Manufacturing / Assets KPIs -->
+  @if (hasFinancialModules()) {
+    <div>
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-fg">Finance &amp; Assets</h2>
+      </div>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @if (hasFinanceModule()) {
+          <a routerLink="/finance/accounts">
+            <app-stat-card label="Active accounts" [value]="financeAccountCount() ?? '—'" icon="wallet" tone="success"
+              [trend]="financeNetEquity() !== null ? { text: 'Net equity: ' + formatCurrency(financeNetEquity()!), tone: financeNetEquity()! >= 0 ? 'up' : 'down' } : null" />
+          </a>
+        }
+        @if (hasProductionModule()) {
+          <a routerLink="/production/work-orders">
+            <app-stat-card label="Open work orders" [value]="prodOpenWOs() ?? '—'" icon="settings" tone="accent"
+              [trend]="prodInProgressWOs() !== null ? { text: prodInProgressWOs() + ' in progress', tone: prodInProgressWOs()! > 0 ? 'up' : 'flat' } : null" />
+          </a>
+        }
+        @if (hasAssetsModule()) {
+          <a routerLink="/assets">
+            <app-stat-card label="Active assets" [value]="assetCount() ?? '—'" icon="briefcase" tone="warning"
+              [trend]="assetNetBookValue() !== null ? { text: 'NBV: ' + formatCurrency(assetNetBookValue()!), tone: 'flat' } : null" />
+          </a>
+        }
+      </div>
+    </div>
+  }
+
   <!-- Insight cards: new joiners · celebrations · review cycle · projects -->
   <div class="grid gap-4" [class]="hasProjectsModule() ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
 

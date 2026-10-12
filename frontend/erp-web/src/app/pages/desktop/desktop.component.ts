@@ -27,6 +27,9 @@ import { InventoryService } from '../../modules/inventory/inventory.service';
 import { SalesService } from '../../modules/sales/sales.service';
 import { PurchasingService } from '../../modules/purchasing/purchasing.service';
 import { QualityService } from '../../modules/quality/quality.service';
+import { FinanceService } from '../../modules/finance/finance.service';
+import { ProductionService } from '../../modules/production/production.service';
+import { AssetsService } from '../../modules/assets/assets.service';
 
 // Same five tones as the stat cards / module tiles, reused as flat hex values —
 // Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
@@ -96,6 +99,9 @@ export class DesktopComponent implements OnInit {
   private readonly salesService = inject(SalesService);
   private readonly purchasingService = inject(PurchasingService);
   private readonly qualityService = inject(QualityService);
+  private readonly financeService = inject(FinanceService);
+  private readonly productionService = inject(ProductionService);
+  private readonly assetsService = inject(AssetsService);
 
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly toneClasses = MODULE_TONE_CLASSES;
@@ -121,6 +127,14 @@ export class DesktopComponent implements OnInit {
   qualityOpenInspections = signal<number | null>(null);
   qualityFailRate = signal<number | null>(null);
 
+  // Finance / Production / Assets KPIs
+  financeAccountCount = signal<number | null>(null);
+  financeNetEquity = signal<number | null>(null);
+  prodOpenWOs = signal<number | null>(null);
+  prodInProgressWOs = signal<number | null>(null);
+  assetCount = signal<number | null>(null);
+  assetNetBookValue = signal<number | null>(null);
+
   formatCurrency(v: number): string {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
   }
@@ -132,6 +146,10 @@ export class DesktopComponent implements OnInit {
   readonly hasOperationalModules = computed(() =>
     this.hasInventoryModule() || this.hasSalesModule() || this.hasPurchasingModule() || this.hasQualityModule()
   );
+  readonly hasFinanceModule = computed(() => this.entitledModules.modules().some(m => m.code === 'FINANCE'));
+  readonly hasProductionModule = computed(() => this.entitledModules.modules().some(m => m.code === 'PRODUCTION'));
+  readonly hasAssetsModule = computed(() => this.entitledModules.modules().some(m => m.code === 'ASSETS'));
+  readonly hasFinancialModules = computed(() => this.hasFinanceModule() || this.hasProductionModule() || this.hasAssetsModule());
 
   subscription = signal<Subscription | null>(null);
   bannerDismissed = signal(false);
@@ -379,6 +397,29 @@ export class DesktopComponent implements OnInit {
       const total = qualInspections.value.length;
       const closed = qualInspections.value.filter(i => i.status === 'Closed').length;
       this.qualityFailRate.set(total > 0 ? Math.round((closed / total) * 100) : 0);
+    }
+
+    // Finance / Production / Assets KPIs — each guarded against 403 (module not entitled)
+    const [financeAccounts, prodWorkOrders, assetsList] = await Promise.allSettled([
+      this.financeService.getAccounts(),
+      this.productionService.getWorkOrders(),
+      this.assetsService.getAssets(),
+    ]);
+
+    if (financeAccounts.status === 'fulfilled') {
+      this.financeAccountCount.set(financeAccounts.value.filter(a => a.isActive).length);
+      const assetBal = financeAccounts.value.filter(a => a.type === 'Asset').reduce((s, a) => s + a.balance, 0);
+      const liabBal = financeAccounts.value.filter(a => a.type === 'Liability').reduce((s, a) => s + a.balance, 0);
+      this.financeNetEquity.set(assetBal - liabBal);
+    }
+    if (prodWorkOrders.status === 'fulfilled') {
+      this.prodOpenWOs.set(prodWorkOrders.value.filter(w => w.status === 'Draft' || w.status === 'InProgress').length);
+      this.prodInProgressWOs.set(prodWorkOrders.value.filter(w => w.status === 'InProgress').length);
+    }
+    if (assetsList.status === 'fulfilled') {
+      const active = assetsList.value.filter(a => a.status === 'Active');
+      this.assetCount.set(active.length);
+      this.assetNetBookValue.set(active.reduce((s, a) => s + a.currentValue, 0));
     }
   }
 
