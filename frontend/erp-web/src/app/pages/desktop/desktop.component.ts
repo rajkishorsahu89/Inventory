@@ -52,10 +52,6 @@ interface Celebration {
 const COMING_SOON_MODULES: ComingSoonModule[] = [
   { icon: 'building', title: 'Assets' },
   { icon: 'settings', title: 'Manufacturing' },
-  { icon: 'file-text', title: 'Buying' },
-  { icon: 'clipboard-list', title: 'Selling' },
-  { icon: 'inbox', title: 'Stock' },
-  { icon: 'shield-check', title: 'Quality' },
   { icon: 'wallet', title: 'Accounting' },
 ];
 
