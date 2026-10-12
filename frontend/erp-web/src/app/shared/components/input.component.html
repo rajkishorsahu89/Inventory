@@ -7,12 +7,22 @@
       }
     </span>
   }
-  <input
-    [type]="type()"
-    [placeholder]="placeholder()"
-    [value]="value"
-    (input)="onInput($event)"
-    (blur)="onTouched()"
-    class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-  />
+  @if (multiline()) {
+    <textarea
+      [placeholder]="placeholder()"
+      [rows]="rows()"
+      (input)="onInput($event)"
+      (blur)="onTouched()"
+      class="w-full resize-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+    >{{ value }}</textarea>
+  } @else {
+    <input
+      [type]="type()"
+      [placeholder]="placeholder()"
+      [value]="value"
+      (input)="onInput($event)"
+      (blur)="onTouched()"
+      class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+    />
+  }
 </label>

@@ -70,7 +70,7 @@
       <app-input label="Email" [(ngModel)]="form.email" name="custEmail" />
       <app-input label="Phone" [(ngModel)]="form.phone" name="custPhone" />
       <app-input label="Contact person" [(ngModel)]="form.contactPerson" name="custContact" />
-      <app-input label="Address" [(ngModel)]="form.address" name="custAddr" />
+      <app-input label="Address" [(ngModel)]="form.address" name="custAddr" [multiline]="true" [rows]="3" class="sm:col-span-2" />
     </div>
     @if (modalError()) {
       <p class="mt-3 text-sm text-danger">{{ modalError() }}</p>
