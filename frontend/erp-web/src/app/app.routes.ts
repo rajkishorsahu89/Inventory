@@ -619,6 +619,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
       },
       {
+        path: 'inventory/dashboard',
+        loadComponent: () => import('./modules/inventory/inventory-dashboard.component').then((m) => m.InventoryDashboardComponent),
+      },
+      {
         path: 'inventory/products',
         loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
@@ -657,6 +661,10 @@ export const routes: Routes = [
       {
         path: 'sales/reports',
         loadComponent: () => import('./modules/sales/sales-reports.component').then((m) => m.SalesReportsComponent),
+      },
+      {
+        path: 'quality/dashboard',
+        loadComponent: () => import('./modules/quality/quality-dashboard.component').then((m) => m.QualityDashboardComponent),
       },
       {
         path: 'quality/inspections',

@@ -1,0 +1,109 @@
+<app-page-header title="Inventory Dashboard" subtitle="Stock health and value at a glance.">
+  <app-button variant="ghost" routerLink="/inventory/products">
+    View products
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Total products" [value]="totalProducts()" icon="package" tone="primary" />
+  <app-stat-card label="In stock" [value]="inStockCount()" icon="check-circle" tone="success" />
+  <app-stat-card label="Low stock" [value]="lowStockCount()" icon="alert-circle" tone="warning" />
+  <app-stat-card label="Out of stock" [value]="outOfStockCount()" icon="x-circle" tone="warning" />
+</div>
+
+<div class="grid gap-6 px-6 pb-6 sm:grid-cols-2">
+
+  <app-card>
+    <h3 class="mb-1 text-sm font-semibold text-fg">Inventory value</h3>
+    <p class="text-3xl font-bold text-fg">₹{{ totalValue() | number:'1.0-0' }}</p>
+    <p class="mt-1 text-xs text-fg-muted">Current stock × unit price across all products</p>
+
+    @if (!loading()) {
+      <div class="mt-4">
+        <div class="mb-2 grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-lg bg-success-bg p-3">
+            <p class="text-lg font-bold text-success">{{ inStockCount() }}</p>
+            <p class="text-xs text-fg-muted">In stock</p>
+          </div>
+          <div class="rounded-lg bg-warning-bg p-3">
+            <p class="text-lg font-bold text-warning">{{ lowStockCount() }}</p>
+            <p class="text-xs text-fg-muted">Low stock</p>
+          </div>
+          <div class="rounded-lg bg-danger-bg p-3">
+            <p class="text-lg font-bold text-danger">{{ outOfStockCount() }}</p>
+            <p class="text-xs text-fg-muted">Out of stock</p>
+          </div>
+        </div>
+        @if (totalProducts() > 0) {
+          <div class="mt-3 overflow-hidden rounded-full bg-surface-hover" style="height:8px">
+            <div class="flex h-full">
+              <div class="bg-success" [style.width.%]="inStockCount() / totalProducts() * 100"></div>
+              <div class="bg-warning" [style.width.%]="lowStockCount() / totalProducts() * 100"></div>
+              <div class="bg-danger" [style.width.%]="outOfStockCount() / totalProducts() * 100"></div>
+            </div>
+          </div>
+          <div class="mt-1 flex justify-between text-xs text-fg-muted">
+            <span>{{ (inStockCount() / totalProducts() * 100) | number:'1.0-0' }}% healthy</span>
+            <span>{{ totalProducts() }} total SKUs</span>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+  <app-card>
+    <h3 class="mb-3 text-sm font-semibold text-fg">By category</h3>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (categoryBreakdown().length === 0) {
+      <p class="py-8 text-center text-sm text-fg-muted">No products yet.</p>
+    } @else {
+      <div class="space-y-2">
+        @for (cat of categoryBreakdown(); track cat.name) {
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="truncate text-sm text-fg">{{ cat.name }}</span>
+                <span class="ml-2 shrink-0 text-xs text-fg-muted">{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
+              </div>
+              <div class="mt-1 overflow-hidden rounded-full bg-surface-hover" style="height:4px">
+                <div class="h-full bg-primary" [style.width.%]="cat.count / totalProducts() * 100"></div>
+              </div>
+            </div>
+            <span class="shrink-0 text-xs font-medium text-fg-muted">₹{{ cat.value | number:'1.0-0' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+</div>
+
+<div class="px-6 pb-6">
+  <app-card>
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-fg">Needs attention</h3>
+      <app-button variant="ghost" size="md" routerLink="/inventory/products">View all</app-button>
+    </div>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (needsAttention().length === 0) {
+      <p class="py-8 text-center text-sm text-fg-muted">All products have healthy stock levels.</p>
+    } @else {
+      <div class="divide-y divide-border">
+        @for (p of needsAttention(); track p.id) {
+          <div class="flex items-center justify-between gap-4 py-2.5">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-fg">{{ p.name }}</p>
+              <p class="text-xs text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
+              <app-badge [tone]="stockTone(p)">{{ stockLabel(p) }}</app-badge>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

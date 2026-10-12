@@ -173,8 +173,9 @@ export const MODULES: ModuleDef[] = [
     title: 'Inventory',
     icon: 'package',
     tone: 'success',
-    homeRoute: '/inventory/products',
+    homeRoute: '/inventory/dashboard',
     navItems: [
+      { routerLink: '/inventory/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/inventory/products', icon: 'package', label: 'Products' },
       { routerLink: '/inventory/categories', icon: 'grid', label: 'Categories' },
     ],
@@ -210,8 +211,9 @@ export const MODULES: ModuleDef[] = [
     title: 'Quality',
     icon: 'check-circle',
     tone: 'primary',
-    homeRoute: '/quality/inspections',
+    homeRoute: '/quality/dashboard',
     navItems: [
+      { routerLink: '/quality/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/quality/inspections', icon: 'check-circle', label: 'Inspections' },
     ],
   },

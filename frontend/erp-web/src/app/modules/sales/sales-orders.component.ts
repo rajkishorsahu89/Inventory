@@ -6,17 +6,18 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
-import { SalesService, SalesOrder, CreateSoLineRequest } from './sales.service';
+import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales.service';
 
 @Component({
   selector: 'app-sales-orders',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
-    TableToolbarComponent, ButtonComponent, InputComponent,
+    TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
     BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './sales-orders.component.html',
 })
@@ -24,6 +25,7 @@ export class SalesOrdersComponent implements OnInit {
   private readonly service = inject(SalesService);
 
   orders = signal<SalesOrder[]>([]);
+  customers = signal<Customer[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -33,7 +35,12 @@ export class SalesOrdersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
-  form = { customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+
+  customerOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Type manually or pick a customer —' },
+    ...this.customers().filter(c => c.isActive).map(c => ({ value: c.id, label: c.name })),
+  ]);
   formLines: { productId: string; productName: string; qty: number; unitPrice: number }[] = [];
 
   filteredOrders = computed(() => {
@@ -57,7 +64,10 @@ export class SalesOrdersComponent implements OnInit {
   orderTotal(o: SalesOrder) { return o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
   lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    const [, customers] = await Promise.all([this.load(), this.service.getCustomers()]);
+    this.customers.set(customers);
+  }
 
   private async load() {
     this.loading.set(true);
@@ -67,10 +77,23 @@ export class SalesOrdersComponent implements OnInit {
   toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
 
   openAdd() {
-    this.form = { customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '' };
     this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0 }];
     this.modalError.set('');
     this.showModal.set(true);
+  }
+
+  pickCustomer(id: string) {
+    const c = this.customers().find(c => c.id === id);
+    if (c) {
+      this.form.customerName = c.name;
+      this.form.customerEmail = c.email ?? '';
+      this.form.customerPhone = c.phone ?? '';
+    } else {
+      this.form.customerName = '';
+      this.form.customerEmail = '';
+      this.form.customerPhone = '';
+    }
   }
 
   closeModal() { this.showModal.set(false); }

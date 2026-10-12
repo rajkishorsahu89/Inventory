@@ -1,7 +1,9 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Sales.Application;
 using ERP.Platform.Authorization;
+using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,10 +18,14 @@ public class SalesController : ControllerBase
     private readonly ISalesService _sales;
     private readonly IInventoryService _inventory;
     private readonly ITenantContext _tenant;
+    private readonly ICurrentUserContext _currentUser;
+    private readonly INotificationService _notifications;
 
-    public SalesController(ISalesService sales, IInventoryService inventory, ITenantContext tenant)
+    public SalesController(ISalesService sales, IInventoryService inventory, ITenantContext tenant,
+        ICurrentUserContext currentUser, INotificationService notifications)
     {
         _sales = sales; _inventory = inventory; _tenant = tenant;
+        _currentUser = currentUser; _notifications = notifications;
     }
 
     [HttpGet("orders")]
@@ -49,12 +55,21 @@ public class SalesController : ControllerBase
         var order = await _sales.GetOrder(id, ct);
         if (order is null) return NotFound();
 
-        // Create stock-out movement for each line
+        // Create stock-out movement for each line and check low-stock
         foreach (var line in order.Lines)
         {
             try
             {
                 await _inventory.AdjustStock(line.ProductId, new AdjustStockRequest("Out", line.Qty, $"Fulfilled via {order.SoNumber}"), ct);
+                var product = await _inventory.GetById(line.ProductId, ct);
+                if (product is not null && product.CurrentStock <= product.ReorderLevel)
+                {
+                    var level = product.CurrentStock == 0 ? "out of stock" : $"low ({product.CurrentStock} {product.Unit} left, reorder at {product.ReorderLevel})";
+                    _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                        $"Stock alert: {product.Name}",
+                        $"{product.Name} is {level} after fulfilling {order.SoNumber}.",
+                        "/inventory/products", NotificationCategory.LowStock, ct);
+                }
             }
             catch { /* product may not exist in inventory — skip */ }
         }
