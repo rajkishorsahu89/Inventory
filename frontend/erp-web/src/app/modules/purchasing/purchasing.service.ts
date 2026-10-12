@@ -1,0 +1,57 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../../core/api/api.config';
+
+export interface Supplier {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  contactPerson: string | null;
+}
+
+export interface PoLine {
+  id: string;
+  productId: string;
+  productName: string;
+  orderedQty: number;
+  receivedQty: number;
+  unitPrice: number;
+}
+
+export interface PurchaseOrder {
+  id: string;
+  poNumber: string;
+  supplierId: string;
+  supplierName: string;
+  status: string;
+  orderDate: string;
+  expectedDate: string | null;
+  notes: string | null;
+  lines: PoLine[];
+}
+
+export interface CreateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; }
+export interface UpdateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; }
+export interface CreatePoLineRequest { productId: string; productName: string; orderedQty: number; unitPrice: number; }
+export interface CreatePurchaseOrderRequest { supplierId: string; supplierName: string; expectedDate: string | null; notes: string | null; lines: CreatePoLineRequest[]; }
+
+@Injectable({ providedIn: 'root' })
+export class PurchasingService {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${API_BASE_URL}/api/purchasing`;
+
+  getSuppliers(): Promise<Supplier[]> { return firstValueFrom(this.http.get<Supplier[]>(`${this.base}/suppliers`)); }
+  createSupplier(r: CreateSupplierRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/suppliers`, r)); }
+  updateSupplier(id: string, r: UpdateSupplierRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/suppliers/${id}`, r)); }
+  deleteSupplier(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/suppliers/${id}`)); }
+
+  getOrders(): Promise<PurchaseOrder[]> { return firstValueFrom(this.http.get<PurchaseOrder[]>(`${this.base}/orders`)); }
+  getOrder(id: string): Promise<PurchaseOrder> { return firstValueFrom(this.http.get<PurchaseOrder>(`${this.base}/orders/${id}`)); }
+  createOrder(r: CreatePurchaseOrderRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/orders`, r)); }
+  submitOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/submit`, {})); }
+  approveOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/approve`, {})); }
+  receiveOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/receive`, {})); }
+  cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
+}

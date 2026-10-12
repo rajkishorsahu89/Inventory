@@ -1,0 +1,58 @@
+<app-page-header title="Suppliers">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />
+    Add supplier
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Total suppliers" [value]="suppliers().length" tone="primary" />
+</div>
+
+<div class="px-6 pb-6">
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search suppliers…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filteredSuppliers().length === 0) {
+    <p class="py-12 text-center text-sm text-fg-muted">No suppliers found.</p>
+  } @else {
+    <div class="divide-y divide-border rounded-xl border border-border">
+      @for (s of filteredSuppliers(); track s.id) {
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div>
+            <p class="text-sm font-semibold text-fg">{{ s.name }}</p>
+            <p class="text-xs text-fg-muted">{{ s.email ?? '—' }} · {{ s.phone ?? '—' }}</p>
+            @if (s.contactPerson) {
+              <p class="text-xs text-fg-muted">Contact: {{ s.contactPerson }}</p>
+            }
+          </div>
+          <div class="flex items-center gap-1.5">
+            <app-button variant="ghost" size="md" (click)="openEdit(s)">
+              <app-icon name="edit" [size]="3.5" />
+            </app-button>
+            <app-button variant="ghost" size="md" [loading]="actingId() === s.id" (click)="deleteSupplier(s)">
+              <app-icon name="trash" [size]="3.5" />
+            </app-button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal [title]="editingId() ? 'Edit supplier' : 'Add supplier'" (close)="closeModal()">
+    <div class="grid gap-3">
+      <app-input label="Supplier name *" [(ngModel)]="form.name" name="supplierName" />
+      <app-input label="Email" type="email" [(ngModel)]="form.email" name="supplierEmail" />
+      <app-input label="Phone" [(ngModel)]="form.phone" name="supplierPhone" />
+      <app-input label="Contact person" [(ngModel)]="form.contactPerson" name="supplierContact" />
+    </div>
+    @if (error()) { <p class="mt-2 text-sm text-danger">{{ error() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submit()">Save</app-button>
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}

@@ -1,0 +1,130 @@
+<app-page-header title="Quality Inspections">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />
+    New inspection
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Pending" [value]="pendingCount()" tone="warning" />
+  <app-stat-card label="Passed" [value]="passedCount()" tone="success" />
+  <app-stat-card label="Failed" [value]="failedCount()" tone="accent" />
+  <app-stat-card label="Total" [value]="inspections().length" tone="primary" />
+</div>
+
+<div class="px-6 pb-6">
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search inspector or type…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filteredInspections().length === 0) {
+    <p class="py-12 text-center text-sm text-fg-muted">No inspections found.</p>
+  } @else {
+    <div class="divide-y divide-border rounded-xl border border-border">
+      @for (i of filteredInspections(); track i.id) {
+        <div>
+          <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(i.id)">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-fg">{{ i.referenceType }}</span>
+                @if (i.referenceId) { <span class="text-xs text-fg-muted">#{{ i.referenceId }}</span> }
+                <app-badge [tone]="statusTone(i.status)">{{ i.status }}</app-badge>
+              </div>
+              <p class="text-xs text-fg-muted">Inspector: {{ i.inspectorName }} · {{ i.createdAt | date:'dd MMM yyyy' }} · {{ i.lines.length }} item(s)</p>
+            </div>
+            <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+              @if (i.status === 'Pending') {
+                <app-button size="md" (click)="openClose(i)">
+                  <app-icon name="clipboard-check" [size]="4" />
+                  Record result
+                </app-button>
+              }
+              <app-icon name="chevron-down" [size]="4" class="text-fg-muted" />
+            </div>
+          </div>
+
+          @if (expandedId() === i.id) {
+            <div class="border-t border-border bg-surface-hover px-4 py-3">
+              @if (i.notes) { <p class="mb-2 text-xs text-fg-muted">{{ i.notes }}</p> }
+              <div class="space-y-1">
+                @for (l of i.lines; track l.id) {
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-fg">{{ l.productName }} × {{ l.qty }}</span>
+                    <div class="flex items-center gap-2">
+                      <app-badge [tone]="lineTone(l.result)">{{ l.result }}</app-badge>
+                      @if (l.notes) { <span class="text-fg-muted">{{ l.notes }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal title="New Inspection" (close)="closeModal()">
+    <div class="grid gap-3">
+      <app-select label="Reference type" [options]="referenceTypeOptions" [(ngModel)]="form.referenceType" name="qRefType" />
+      @if (form.referenceType === 'PO') {
+        <app-input label="PO reference (optional)" [(ngModel)]="form.referenceId" name="qRefId" />
+      }
+      <app-input label="Inspector name *" [(ngModel)]="form.inspectorName" name="qInspector" />
+      <app-input label="Notes" [(ngModel)]="form.notes" name="qNotes" />
+    </div>
+
+    <div class="mt-4">
+      <div class="mb-2 flex items-center justify-between">
+        <p class="text-sm font-medium text-fg">Items to inspect</p>
+        <app-button variant="ghost" size="md" (click)="addLine()">
+          <app-icon name="plus" [size]="3.5" /> Add item
+        </app-button>
+      </div>
+      <div class="space-y-2">
+        @for (line of formLines; track $index; let idx = $index) {
+          <div class="grid grid-cols-4 gap-2 rounded-lg border border-border p-2">
+            <div class="col-span-3">
+              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'qln-' + idx" />
+            </div>
+            <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'qlq-' + idx" />
+            <div class="col-span-4 flex justify-end">
+              <app-button variant="ghost" size="md" (click)="removeLine(idx)"><app-icon name="trash" [size]="3.5" /></app-button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submit()">Create</app-button>
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showCloseModal() && closingInspection()) {
+  <app-modal title="Record inspection result" (close)="closeCloseModal()">
+    <div class="mb-3">
+      <app-select label="Overall result" [options]="resultOptions" [(ngModel)]="closeForm.overallResult" name="qOverall" />
+    </div>
+    <div class="space-y-2">
+      @for (lr of closeForm.lineResults; track lr.lineId; let idx = $index) {
+        <div class="rounded-lg border border-border p-3">
+          <p class="mb-2 text-xs font-medium text-fg">{{ closingInspection()!.lines[idx]?.productName }} × {{ closingInspection()!.lines[idx]?.qty }}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <app-select label="Result" [options]="lineResultOptions" [(ngModel)]="lr.result" [name]="'qlr-' + idx" />
+            <app-input label="Notes" [(ngModel)]="lr.notes" [name]="'qln-' + idx" />
+          </div>
+        </div>
+      }
+    </div>
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submitClose()">Save result</app-button>
+      <app-button variant="ghost" (click)="closeCloseModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}

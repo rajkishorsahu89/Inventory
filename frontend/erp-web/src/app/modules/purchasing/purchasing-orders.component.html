@@ -1,0 +1,122 @@
+<app-page-header title="Purchase Orders">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />
+    New PO
+  </app-button>
+</app-page-header>
+
+<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+  <app-stat-card label="Draft" [value]="draftCount()" tone="primary" />
+  <app-stat-card label="Awaiting approval" [value]="pendingApprovalCount()" tone="warning" />
+  <app-stat-card label="To receive" [value]="toReceiveCount()" tone="accent" />
+  <app-stat-card label="Total orders" [value]="orders().length" tone="success" />
+</div>
+
+<div class="px-6 pb-6">
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search PO# or supplier…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filteredOrders().length === 0) {
+    <p class="py-12 text-center text-sm text-fg-muted">No purchase orders found.</p>
+  } @else {
+    <div class="divide-y divide-border rounded-xl border border-border">
+      @for (o of filteredOrders(); track o.id) {
+        <div>
+          <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(o.id)">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-fg">{{ o.poNumber }}</span>
+                <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
+              </div>
+              <p class="text-xs text-fg-muted">{{ o.supplierName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · ₹{{ orderTotal(o) | number:'1.0-0' }}</p>
+            </div>
+            <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+              @if (o.status === 'Draft') {
+                <app-button variant="secondary" size="md" [loading]="actingId() === o.id" (click)="submit$(o.id)">Submit</app-button>
+                <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
+              }
+              @if (o.status === 'Submitted') {
+                <app-button size="md" [loading]="actingId() === o.id" (click)="approve$(o.id)">Approve</app-button>
+                <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
+              }
+              @if (o.status === 'Approved') {
+                <app-button size="md" [loading]="actingId() === o.id" (click)="receive$(o.id)">
+                  <app-icon name="truck" [size]="4" />
+                  Receive
+                </app-button>
+              }
+              <app-icon name="chevron-down" [size]="4" class="text-fg-muted" />
+            </div>
+          </div>
+
+          @if (expandedId() === o.id) {
+            <div class="border-t border-border bg-surface-hover px-4 py-3">
+              @if (o.notes) { <p class="mb-2 text-xs text-fg-muted">{{ o.notes }}</p> }
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-left text-fg-muted">
+                    <th class="pb-1 font-medium">Product</th>
+                    <th class="pb-1 font-medium text-right">Qty</th>
+                    <th class="pb-1 font-medium text-right">Unit Price</th>
+                    <th class="pb-1 font-medium text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (l of o.lines; track l.id) {
+                    <tr>
+                      <td class="py-1 text-fg">{{ l.productName }}</td>
+                      <td class="py-1 text-right">{{ l.orderedQty }}</td>
+                      <td class="py-1 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
+                      <td class="py-1 text-right font-medium">₹{{ (l.orderedQty * l.unitPrice) | number:'1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal title="New Purchase Order" (close)="closeModal()">
+    <div class="grid gap-3">
+      <app-select label="Supplier *" [options]="supplierOptions" [(ngModel)]="form.supplierId" name="poSupplier" />
+      <app-input label="Expected delivery date" type="date" [(ngModel)]="form.expectedDate" name="poExpected" />
+      <app-input label="Notes" [(ngModel)]="form.notes" name="poNotes" />
+    </div>
+
+    <div class="mt-4">
+      <div class="mb-2 flex items-center justify-between">
+        <p class="text-sm font-medium text-fg">Lines</p>
+        <app-button variant="ghost" size="md" (click)="addLine()">
+          <app-icon name="plus" [size]="3.5" /> Add line
+        </app-button>
+      </div>
+      <div class="space-y-2">
+        @for (line of formLines; track $index; let i = $index) {
+          <div class="grid grid-cols-4 gap-2 rounded-lg border border-border p-2">
+            <div class="col-span-2">
+              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'pln-' + i" />
+            </div>
+            <app-input label="Qty" type="number" [(ngModel)]="line.orderedQty" [name]="'plq-' + i" />
+            <app-input label="Unit price" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" />
+            <div class="col-span-4 flex justify-between">
+              <span class="text-xs text-fg-muted">Total: ₹{{ lineTotal(line) | number:'1.0-0' }}</span>
+              <app-button variant="ghost" size="md" (click)="removeLine(i)"><app-icon name="trash" [size]="3.5" /></app-button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="submit()">Create PO</app-button>
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}

@@ -1,0 +1,51 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Purchasing.Application;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.Purchasing.Infrastructure.Persistence;
+
+public class PurchasingDbContext : DbContext
+{
+    private readonly ITenantContext _tenantContext;
+
+    public PurchasingDbContext(DbContextOptions<PurchasingDbContext> options, ITenantContext tenantContext) : base(options)
+        => _tenantContext = tenantContext;
+
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("purchasing");
+
+        modelBuilder.Entity<Supplier>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Name).HasMaxLength(200).IsRequired();
+            e.Property(s => s.Email).HasMaxLength(200);
+            e.Property(s => s.Phone).HasMaxLength(50);
+            e.Property(s => s.ContactPerson).HasMaxLength(200);
+            e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseOrder>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.PoNumber).HasMaxLength(50).IsRequired();
+            e.Property(p => p.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(p => p.Status).HasMaxLength(30).IsRequired();
+            e.Property(p => p.Notes).HasMaxLength(1000);
+            e.HasMany(p => p.Lines).WithOne().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseOrderLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.PurchaseOrderId);
+        });
+    }
+}

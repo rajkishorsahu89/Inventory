@@ -1,0 +1,127 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { ModalComponent } from '../../shared/components/modal.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
+
+@Component({
+  selector: 'app-quality-inspections',
+  standalone: true,
+  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+  templateUrl: './quality-inspections.component.html',
+})
+export class QualityInspectionsComponent implements OnInit {
+  private readonly service = inject(QualityService);
+
+  inspections = signal<QualityInspection[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+  expandedId = signal<string | null>(null);
+  search = signal('');
+
+  showModal = signal(false);
+  showCloseModal = signal(false);
+  saving = signal(false);
+  modalError = signal('');
+
+  form = { referenceType: 'General', referenceId: '', inspectorName: '', notes: '' };
+  formLines: { productId: string; productName: string; qty: number }[] = [];
+
+  closingId = signal<string | null>(null);
+  closeForm = { overallResult: 'Passed', lineResults: [] as { lineId: string; result: string; notes: string }[] };
+
+  referenceTypeOptions: SelectOption[] = [{ value: 'General', label: 'General' }, { value: 'PO', label: 'Purchase Order' }];
+  resultOptions: SelectOption[] = [{ value: 'Passed', label: 'Passed' }, { value: 'Failed', label: 'Failed' }];
+  lineResultOptions: SelectOption[] = [{ value: 'Pass', label: 'Pass' }, { value: 'Fail', label: 'Fail' }];
+
+  filteredInspections = computed(() => {
+    const q = this.search().toLowerCase();
+    return this.inspections().filter(i =>
+      !q || i.inspectorName.toLowerCase().includes(q) || i.referenceType.toLowerCase().includes(q)
+    );
+  });
+
+  pendingCount = computed(() => this.inspections().filter(i => i.status === 'Pending').length);
+  passedCount = computed(() => this.inspections().filter(i => i.status === 'Passed').length);
+  failedCount = computed(() => this.inspections().filter(i => i.status === 'Failed').length);
+
+  statusTone(status: string): BadgeTone {
+    return ({ Pending: 'warning', Passed: 'success', Failed: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
+  }
+
+  lineTone(result: string): BadgeTone {
+    return ({ Pass: 'success', Fail: 'danger', Pending: 'neutral' } as Record<string, BadgeTone>)[result] ?? 'neutral';
+  }
+
+  async ngOnInit() { await this.load(); }
+
+  private async load() {
+    this.loading.set(true);
+    try { this.inspections.set(await this.service.getInspections()); } finally { this.loading.set(false); }
+  }
+
+  toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
+
+  openAdd() {
+    this.form = { referenceType: 'General', referenceId: '', inspectorName: '', notes: '' };
+    this.formLines = [{ productId: '', productName: '', qty: 1 }];
+    this.modalError.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal() { this.showModal.set(false); }
+  addLine() { this.formLines.push({ productId: '', productName: '', qty: 1 }); }
+  removeLine(i: number) { this.formLines.splice(i, 1); }
+
+  async submit() {
+    if (!this.form.inspectorName.trim()) { this.modalError.set('Inspector name is required.'); return; }
+    if (this.formLines.length === 0) { this.modalError.set('Add at least one line.'); return; }
+    this.saving.set(true);
+    try {
+      await this.service.createInspection({
+        referenceType: this.form.referenceType,
+        referenceId: this.form.referenceId || null,
+        inspectorName: this.form.inspectorName,
+        notes: this.form.notes || null,
+        lines: this.formLines as CreateQualityLineRequest[],
+      });
+      await this.load(); this.closeModal();
+    } catch { this.modalError.set('Failed to create inspection.'); } finally { this.saving.set(false); }
+  }
+
+  openClose(inspection: QualityInspection) {
+    this.closingId.set(inspection.id);
+    this.closeForm = {
+      overallResult: 'Passed',
+      lineResults: inspection.lines.map(l => ({ lineId: l.id, result: 'Pass', notes: '' })),
+    };
+    this.showCloseModal.set(true);
+  }
+
+  closeCloseModal() { this.showCloseModal.set(false); this.closingId.set(null); }
+
+  closingInspection = computed(() => this.inspections().find(i => i.id === this.closingId()) ?? null);
+
+  async submitClose() {
+    const id = this.closingId();
+    if (!id) return;
+    this.saving.set(true);
+    try {
+      await this.service.closeInspection(id, {
+        overallResult: this.closeForm.overallResult,
+        lineResults: this.closeForm.lineResults.map(l => ({ lineId: l.lineId, result: l.result, notes: l.notes || null })),
+      });
+      await this.load(); this.closeCloseModal();
+    } catch { } finally { this.saving.set(false); }
+  }
+}

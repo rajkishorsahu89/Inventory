@@ -623,6 +623,22 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {
+        path: 'purchasing/suppliers',
+        loadComponent: () => import('./modules/purchasing/purchasing-suppliers.component').then((m) => m.PurchasingSuppliersComponent),
+      },
+      {
+        path: 'purchasing/orders',
+        loadComponent: () => import('./modules/purchasing/purchasing-orders.component').then((m) => m.PurchasingOrdersComponent),
+      },
+      {
+        path: 'sales/orders',
+        loadComponent: () => import('./modules/sales/sales-orders.component').then((m) => m.SalesOrdersComponent),
+      },
+      {
+        path: 'quality/inspections',
+        loadComponent: () => import('./modules/quality/quality-inspections.component').then((m) => m.QualityInspectionsComponent),
+      },
+      {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
       },

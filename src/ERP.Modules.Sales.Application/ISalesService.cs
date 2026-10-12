@@ -1,0 +1,17 @@
+namespace ERP.Modules.Sales.Application;
+
+public record SalesOrderLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone,
+    string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines);
+public record CreateSoLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines);
+
+public interface ISalesService
+{
+    Task<IReadOnlyList<SalesOrderDto>> GetOrders(CancellationToken ct);
+    Task<SalesOrderDto?> GetOrder(Guid id, CancellationToken ct);
+    Task<Guid> CreateOrder(Guid tenantId, CreateSalesOrderRequest request, CancellationToken ct);
+    Task ConfirmOrder(Guid id, CancellationToken ct);
+    Task FulfillOrder(Guid id, CancellationToken ct);
+    Task CancelOrder(Guid id, CancellationToken ct);
+}

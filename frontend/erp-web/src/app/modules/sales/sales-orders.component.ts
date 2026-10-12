@@ -1,0 +1,102 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DecimalPipe, DatePipe } from '@angular/common';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { ModalComponent } from '../../shared/components/modal.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { SalesService, SalesOrder, CreateSoLineRequest } from './sales.service';
+
+@Component({
+  selector: 'app-sales-orders',
+  standalone: true,
+  imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
+    TableToolbarComponent, ButtonComponent, InputComponent,
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+  templateUrl: './sales-orders.component.html',
+})
+export class SalesOrdersComponent implements OnInit {
+  private readonly service = inject(SalesService);
+
+  orders = signal<SalesOrder[]>([]);
+  loading = signal(true);
+  actingId = signal<string | null>(null);
+  expandedId = signal<string | null>(null);
+  search = signal('');
+
+  showModal = signal(false);
+  saving = signal(false);
+  modalError = signal('');
+
+  form = { customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+  formLines: { productId: string; productName: string; qty: number; unitPrice: number }[] = [];
+
+  filteredOrders = computed(() => {
+    const q = this.search().toLowerCase();
+    return this.orders().filter(o =>
+      !q || o.soNumber.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q)
+    );
+  });
+
+  draftCount = computed(() => this.orders().filter(o => o.status === 'Draft').length);
+  confirmedCount = computed(() => this.orders().filter(o => o.status === 'Confirmed').length);
+  fulfilledCount = computed(() => this.orders().filter(o => o.status === 'Fulfilled').length);
+  totalRevenue = computed(() => this.orders()
+    .filter(o => o.status === 'Fulfilled')
+    .reduce((s, o) => s + o.lines.reduce((ls, l) => ls + l.qty * l.unitPrice, 0), 0));
+
+  statusTone(status: string): BadgeTone {
+    return ({ Draft: 'neutral', Confirmed: 'primary', Fulfilled: 'success', Cancelled: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
+  }
+
+  orderTotal(o: SalesOrder) { return o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
+
+  async ngOnInit() { await this.load(); }
+
+  private async load() {
+    this.loading.set(true);
+    try { this.orders.set(await this.service.getOrders()); } finally { this.loading.set(false); }
+  }
+
+  toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
+
+  openAdd() {
+    this.form = { customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+    this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0 }];
+    this.modalError.set('');
+    this.showModal.set(true);
+  }
+
+  closeModal() { this.showModal.set(false); }
+  addLine() { this.formLines.push({ productId: '', productName: '', qty: 1, unitPrice: 0 }); }
+  removeLine(i: number) { this.formLines.splice(i, 1); }
+
+  async submit() {
+    if (!this.form.customerName.trim()) { this.modalError.set('Customer name is required.'); return; }
+    if (this.formLines.length === 0) { this.modalError.set('Add at least one line.'); return; }
+    this.saving.set(true);
+    try {
+      await this.service.createOrder({
+        customerName: this.form.customerName, customerEmail: this.form.customerEmail || null,
+        customerPhone: this.form.customerPhone || null, notes: this.form.notes || null,
+        lines: this.formLines as CreateSoLineRequest[],
+      });
+      await this.load(); this.closeModal();
+    } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }
+  }
+
+  async action(id: string, fn: () => Promise<void>) {
+    this.actingId.set(id);
+    try { await fn(); await this.load(); } catch { } finally { this.actingId.set(null); }
+  }
+
+  confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
+  fulfill$ = (id: string) => this.action(id, () => this.service.fulfillOrder(id));
+  cancel$ = (id: string) => this.action(id, () => this.service.cancelOrder(id));
+}

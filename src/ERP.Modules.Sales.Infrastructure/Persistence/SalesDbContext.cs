@@ -1,0 +1,42 @@
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Sales.Application;
+using Microsoft.EntityFrameworkCore;
+
+namespace ERP.Modules.Sales.Infrastructure.Persistence;
+
+public class SalesDbContext : DbContext
+{
+    private readonly ITenantContext _tenantContext;
+
+    public SalesDbContext(DbContextOptions<SalesDbContext> options, ITenantContext tenantContext) : base(options)
+        => _tenantContext = tenantContext;
+
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("sales");
+
+        modelBuilder.Entity<SalesOrder>(e =>
+        {
+            e.HasKey(o => o.Id);
+            e.Property(o => o.SoNumber).HasMaxLength(50).IsRequired();
+            e.Property(o => o.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(o => o.CustomerEmail).HasMaxLength(200);
+            e.Property(o => o.CustomerPhone).HasMaxLength(50);
+            e.Property(o => o.Status).HasMaxLength(30).IsRequired();
+            e.Property(o => o.Notes).HasMaxLength(1000);
+            e.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.SalesOrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SalesOrderLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.SalesOrderId);
+        });
+    }
+}

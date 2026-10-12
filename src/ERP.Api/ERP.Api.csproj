@@ -36,6 +36,12 @@
     <ProjectReference Include="..\ERP.Modules.Projects.Infrastructure\ERP.Modules.Projects.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Inventory.Application\ERP.Modules.Inventory.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Inventory.Infrastructure\ERP.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Purchasing.Application\ERP.Modules.Purchasing.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Purchasing.Infrastructure\ERP.Modules.Purchasing.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Sales.Application\ERP.Modules.Sales.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Sales.Infrastructure\ERP.Modules.Sales.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Quality.Application\ERP.Modules.Quality.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Quality.Infrastructure\ERP.Modules.Quality.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

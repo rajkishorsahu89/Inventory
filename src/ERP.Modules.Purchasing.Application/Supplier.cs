@@ -1,0 +1,28 @@
+using ERP.BuildingBlocks.Domain;
+
+namespace ERP.Modules.Purchasing.Application;
+
+public class Supplier : Entity
+{
+    public string Name { get; private set; } = null!;
+    public string? Email { get; private set; }
+    public string? Phone { get; private set; }
+    public string? ContactPerson { get; private set; }
+    public bool IsActive { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private Supplier() { }
+
+    public static Supplier Create(Guid tenantId, string name, string? email, string? phone, string? contactPerson)
+        => new()
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, Name = name.Trim(),
+            Email = email?.Trim(), Phone = phone?.Trim(), ContactPerson = contactPerson?.Trim(),
+            IsActive = true, CreatedAt = DateTime.UtcNow,
+        };
+
+    public void Update(string name, string? email, string? phone, string? contactPerson)
+    {
+        Name = name.Trim(); Email = email?.Trim(); Phone = phone?.Trim(); ContactPerson = contactPerson?.Trim();
+    }
+}
