@@ -739,6 +739,30 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/assets/asset-depreciation.component').then((m) => m.AssetDepreciationComponent),
       },
       {
+        path: 'finance/dashboard',
+        loadComponent: () => import('./modules/finance/finance-dashboard.component').then((m) => m.FinanceDashboardComponent),
+      },
+      {
+        path: 'finance/reports',
+        loadComponent: () => import('./modules/finance/finance-reports.component').then((m) => m.FinanceReportsComponent),
+      },
+      {
+        path: 'production/dashboard',
+        loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
+      },
+      {
+        path: 'production/reports',
+        loadComponent: () => import('./modules/production/production-reports.component').then((m) => m.ProductionReportsComponent),
+      },
+      {
+        path: 'assets/dashboard',
+        loadComponent: () => import('./modules/assets/assets-dashboard.component').then((m) => m.AssetsDashboardComponent),
+      },
+      {
+        path: 'assets/reports',
+        loadComponent: () => import('./modules/assets/asset-reports.component').then((m) => m.AssetReportsComponent),
+      },
+      {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
       },

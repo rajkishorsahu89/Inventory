@@ -1,0 +1,212 @@
+<div class="max-w-6xl">
+  <app-page-header title="Production Reports" subtitle="Efficiency metrics and output analysis.">
+    <a routerLink="/production/dashboard" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
+      <app-icon name="chevron-left" [size]="3.5" />
+      Dashboard
+    </a>
+  </app-page-header>
+
+  <!-- Tab bar -->
+  <div class="mb-6 flex gap-1 rounded-xl border border-border/70 bg-surface-hover/40 p-1 w-fit">
+    <button
+      type="button"
+      (click)="activeTab.set('efficiency')"
+      [class]="activeTab() === 'efficiency'
+        ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-sm'
+        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg'"
+    >
+      Efficiency
+    </button>
+    <button
+      type="button"
+      (click)="activeTab.set('output')"
+      [class]="activeTab() === 'output'
+        ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-sm'
+        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg'"
+    >
+      Output
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    </div>
+  } @else {
+
+    <!-- ── Efficiency tab ──────────────────────────────────────────────────── -->
+    @if (activeTab() === 'efficiency') {
+      <!-- Stat cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <app-stat-card
+          label="Total Work Orders"
+          [value]="totalWOs()"
+          hint="{{ completedWOs().length }} completed"
+          icon="clipboard-list"
+          tone="primary"
+        />
+        <app-stat-card
+          label="Completion Rate"
+          [value]="completionRate() + '%'"
+          hint="of non-draft orders"
+          icon="check-circle"
+          tone="success"
+        />
+        <app-stat-card
+          label="Avg Efficiency"
+          [value]="avgEfficiency() + '%'"
+          hint="actual ÷ planned qty"
+          icon="trending-up"
+          tone="accent"
+        />
+        <app-stat-card
+          label="On-time Rate"
+          [value]="onTimeRate() + '%'"
+          hint="completed before end date"
+          icon="clock"
+          tone="warning"
+        />
+      </div>
+
+      @if (completedRows().length > 0) {
+        <!-- Efficiency chart -->
+        <div class="mb-6 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Efficiency per Work Order</h2>
+          <p class="mb-4 text-xs text-fg-muted">
+            Last {{ minOf(completedRows().length, 10) }} completed work orders.
+            <span class="text-success">Green ≥ 100%</span> ·
+            <span class="text-primary">Blue ≥ 80%</span> ·
+            <span class="text-warning">Orange &lt; 80%</span>
+          </p>
+          <div class="h-56">
+            <canvas baseChart [data]="efficiencyChartData()" [options]="efficiencyChartOptions" type="bar"></canvas>
+          </div>
+        </div>
+
+        <!-- Efficiency table -->
+        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Completed Work Orders</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border/70 bg-surface-hover/50">
+                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">WO #</th>
+                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Planned Qty</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Actual Qty</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Efficiency %</th>
+                  <th class="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-fg-muted">On Time</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/50">
+                @for (row of completedRows(); track row.id) {
+                  <tr class="transition-colors hover:bg-surface-hover/40">
+                    <td class="px-5 py-3 font-mono text-xs text-fg-muted">{{ row.woNumber }}</td>
+                    <td class="px-5 py-3 font-medium text-fg">{{ row.productName }}</td>
+                    <td class="px-5 py-3 text-right text-fg">{{ row.plannedQty | number }}</td>
+                    <td class="px-5 py-3 text-right text-fg">{{ row.actualQty | number }}</td>
+                    <td class="px-5 py-3 text-right">
+                      <span [class]="row.efficiency >= 100 ? 'font-semibold text-success' : row.efficiency >= 80 ? 'font-semibold text-primary' : 'font-semibold text-warning'">
+                        {{ row.efficiency }}%
+                      </span>
+                    </td>
+                    <td class="px-5 py-3 text-center">
+                      @if (row.onTime) {
+                        <span class="inline-flex items-center gap-1 text-success">
+                          <app-icon name="check-circle" [size]="3.5" />
+                          <span class="text-xs">Yes</span>
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center gap-1 text-danger">
+                          <app-icon name="x-circle" [size]="3.5" />
+                          <span class="text-xs">No</span>
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @else {
+        <app-empty-state icon="trending-up" title="No completed work orders" description="Efficiency data will appear once work orders are completed." />
+      }
+    }
+
+    <!-- ── Output tab ─────────────────────────────────────────────────────── -->
+    @if (activeTab() === 'output') {
+      <!-- Stat cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <app-stat-card
+          label="Unique Products Produced"
+          [value]="uniqueProducts()"
+          hint="distinct product names"
+          icon="grid"
+          tone="primary"
+        />
+        <app-stat-card
+          label="Total Units Planned"
+          [value]="totalPlanned()"
+          hint="across completed WOs"
+          icon="archive"
+          tone="accent"
+        />
+        <app-stat-card
+          label="Total Units Actual"
+          [value]="totalActual()"
+          hint="actual produced output"
+          icon="check-circle"
+          tone="success"
+        />
+      </div>
+
+      @if (productOutput().length > 0) {
+        <!-- Output chart -->
+        <div class="mb-6 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-sm font-semibold text-fg">Actual Output by Product</h2>
+          <p class="mb-4 text-xs text-fg-muted">Top {{ minOf(productOutput().length, 8) }} products by total actual output.</p>
+          <div class="h-56">
+            <canvas baseChart [data]="outputChartData()" [options]="outputChartOptions" type="bar"></canvas>
+          </div>
+        </div>
+
+        <!-- Output table -->
+        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Output by Product</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border/70 bg-surface-hover/50">
+                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Total Planned</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Total Actual</th>
+                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">WO Count</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/50">
+                @for (row of productOutput(); track row.productName) {
+                  <tr class="transition-colors hover:bg-surface-hover/40">
+                    <td class="px-5 py-3 font-medium text-fg">{{ row.productName }}</td>
+                    <td class="px-5 py-3 text-right text-fg">{{ row.planned | number }}</td>
+                    <td class="px-5 py-3 text-right text-fg">{{ row.actual | number }}</td>
+                    <td class="px-5 py-3 text-right text-fg-muted">{{ row.count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      } @else {
+        <app-empty-state icon="archive" title="No output data" description="Product output data will appear once work orders are completed." />
+      }
+    }
+  }
+</div>

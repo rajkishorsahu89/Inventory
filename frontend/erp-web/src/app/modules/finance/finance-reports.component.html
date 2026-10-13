@@ -1,0 +1,178 @@
+<div class="max-w-6xl">
+  <app-page-header title="Finance Reports" subtitle="Profit &amp; Loss and Balance Sheet." />
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      @for (n of [1, 2, 3]; track n) {
+        <app-card><app-skeleton [rows]="3" /></app-card>
+      }
+    </div>
+  } @else {
+    <!-- Tab bar -->
+    <div class="mb-6 flex gap-1 rounded-xl border border-border/70 bg-surface-hover p-1 w-fit">
+      <button
+        type="button"
+        (click)="activeTab.set('pl')"
+        [class]="activeTab() === 'pl'
+          ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-[var(--shadow-xs)] transition-all'
+          : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-all hover:text-fg'"
+      >
+        Profit &amp; Loss
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('bs')"
+        [class]="activeTab() === 'bs'
+          ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-[var(--shadow-xs)] transition-all'
+          : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-all hover:text-fg'"
+      >
+        Balance Sheet
+      </button>
+    </div>
+
+    <!-- ── P&L Tab ─────────────────────────────────────────────────────── -->
+    @if (activeTab() === 'pl') {
+      <!-- P&L stat cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <app-stat-card
+          label="Total Revenue"
+          [value]="formatAmount(revenue())"
+          icon="trending-up"
+          tone="success"
+          [trend]="null"
+        />
+        <app-stat-card
+          label="Total Expenses"
+          [value]="formatAmount(expenses())"
+          icon="banknote"
+          tone="warning"
+          [trend]="null"
+        />
+        <app-stat-card
+          label="Net Income"
+          [value]="formatAmount(netIncome())"
+          icon="wallet"
+          [tone]="netIncomeTone()"
+          [trend]="{ text: netIncome() >= 0 ? 'Profitable' : 'Loss', tone: netIncome() >= 0 ? 'up' : 'warning' }"
+        />
+      </div>
+
+      <!-- Revenue vs Expenses bar chart -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Revenue vs Expenses</h2>
+        <p class="mb-4 text-xs text-fg-muted">Posted entries — last 6 months.</p>
+        <div class="h-64">
+          <canvas baseChart [data]="monthlyPLChartData()" [options]="plBarOptions" type="bar"></canvas>
+        </div>
+      </div>
+    }
+
+    <!-- ── Balance Sheet Tab ───────────────────────────────────────────── -->
+    @if (activeTab() === 'bs') {
+      <!-- Balance check banner -->
+      @if (accounts().length > 0) {
+        <div
+          [class]="isBalanced()
+            ? 'mb-5 flex items-center gap-2 rounded-xl border border-success/20 bg-success-bg px-4 py-2.5 text-sm font-medium text-success'
+            : 'mb-5 flex items-center gap-2 rounded-xl border border-warning/20 bg-warning-bg px-4 py-2.5 text-sm font-medium text-warning'"
+        >
+          <app-icon [name]="isBalanced() ? 'check-circle' : 'alert-circle'" [size]="4" />
+          @if (isBalanced()) {
+            Balance sheet is balanced — Assets equal Liabilities + Equity.
+          } @else {
+            Balance sheet is out of balance by {{ formatAmount(totalAssets() - totalLiabilitiesAndEquity()) }}.
+          }
+        </div>
+      }
+
+      <!-- Two-column table -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <!-- Assets column -->
+        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border/70 px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Assets</h2>
+            <p class="text-xs text-fg-muted">{{ assetAccounts().length }} account{{ assetAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (assetAccounts().length === 0) {
+              <p class="px-5 py-6 text-sm text-fg-muted">No asset accounts found.</p>
+            } @else {
+              @for (account of assetAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-xs text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-sm font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border/70 bg-surface-hover px-5 py-3">
+            <span class="text-sm font-semibold text-fg">Total Assets</span>
+            <span class="text-sm font-bold text-fg">{{ formatAmount(totalAssets()) }}</span>
+          </div>
+        </div>
+
+        <!-- Liabilities + Equity column -->
+        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+          <!-- Liabilities section -->
+          <div class="border-b border-border/70 px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Liabilities</h2>
+            <p class="text-xs text-fg-muted">{{ liabilityAccounts().length }} account{{ liabilityAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (liabilityAccounts().length === 0) {
+              <p class="px-5 py-4 text-sm text-fg-muted">No liability accounts found.</p>
+            } @else {
+              @for (account of liabilityAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-xs text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-sm font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border/70 bg-surface-hover px-5 py-3">
+            <span class="text-xs font-semibold text-fg-muted">Total Liabilities</span>
+            <span class="text-sm font-semibold text-fg">{{ formatAmount(totalLiabilities()) }}</span>
+          </div>
+
+          <!-- Equity section -->
+          <div class="border-b border-t border-border/70 px-5 py-4">
+            <h2 class="text-sm font-semibold text-fg">Equity</h2>
+            <p class="text-xs text-fg-muted">{{ equityAccounts().length }} account{{ equityAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (equityAccounts().length === 0) {
+              <p class="px-5 py-4 text-sm text-fg-muted">No equity accounts found.</p>
+            } @else {
+              @for (account of equityAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-sm font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-xs text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-sm font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border/70 bg-surface-hover px-5 py-3">
+            <span class="text-xs font-semibold text-fg-muted">Total Equity</span>
+            <span class="text-sm font-semibold text-fg">{{ formatAmount(totalEquity()) }}</span>
+          </div>
+
+          <!-- Grand total -->
+          <div class="flex items-center justify-between border-t border-border/70 bg-surface-hover px-5 py-3">
+            <span class="text-sm font-bold text-fg">Total Liabilities + Equity</span>
+            <span class="text-sm font-bold text-fg">{{ formatAmount(totalLiabilitiesAndEquity()) }}</span>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

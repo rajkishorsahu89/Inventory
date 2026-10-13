@@ -233,10 +233,12 @@ export const MODULES: ModuleDef[] = [
     title: 'Finance',
     icon: 'wallet',
     tone: 'success',
-    homeRoute: '/finance/accounts',
+    homeRoute: '/finance/dashboard',
     navItems: [
+      { routerLink: '/finance/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/finance/accounts', icon: 'wallet', label: 'Chart of Accounts' },
       { routerLink: '/finance/journal', icon: 'file-text', label: 'Journal Entries' },
+      { routerLink: '/finance/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {
@@ -244,10 +246,12 @@ export const MODULES: ModuleDef[] = [
     title: 'Manufacturing',
     icon: 'settings',
     tone: 'accent',
-    homeRoute: '/production/bom',
+    homeRoute: '/production/dashboard',
     navItems: [
+      { routerLink: '/production/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials' },
       { routerLink: '/production/work-orders', icon: 'settings', label: 'Work Orders' },
+      { routerLink: '/production/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {
@@ -255,10 +259,12 @@ export const MODULES: ModuleDef[] = [
     title: 'Asset Management',
     icon: 'briefcase',
     tone: 'warning',
-    homeRoute: '/assets',
+    homeRoute: '/assets/dashboard',
     navItems: [
+      { routerLink: '/assets/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/assets', icon: 'briefcase', label: 'Assets' },
       { routerLink: '/assets/depreciation', icon: 'trending-up', label: 'Depreciation' },
+      { routerLink: '/assets/reports', icon: 'file-text', label: 'Reports' },
     ],
   },
 ];

@@ -1,0 +1,211 @@
+<div class="space-y-6">
+  <app-page-header title="Asset Reports" subtitle="Value analysis and depreciation insights across your fixed asset portfolio." />
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (i of [1,2,3,4]; track i) {
+        <app-card><app-skeleton [rows]="2" /></app-card>
+      }
+    </div>
+  } @else if (assets().length === 0) {
+    <app-card>
+      <div class="p-10">
+        <app-empty-state icon="file-text" title="No asset data" description="Add assets to generate reports." />
+      </div>
+    </app-card>
+  } @else {
+    <!-- Tab nav -->
+    <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+      <button type="button"
+        (click)="activeTab.set('value')"
+        [class]="activeTab() === 'value'
+          ? 'rounded-lg bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary'
+          : 'rounded-lg px-4 py-1.5 text-xs font-medium text-fg-muted hover:text-fg'">
+        Asset Value
+      </button>
+      <button type="button"
+        (click)="activeTab.set('depreciation')"
+        [class]="activeTab() === 'depreciation'
+          ? 'rounded-lg bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary'
+          : 'rounded-lg px-4 py-1.5 text-xs font-medium text-fg-muted hover:text-fg'">
+        Depreciation
+      </button>
+    </div>
+
+    <!-- ── Asset Value Tab ─────────────────────────────────────────────────── -->
+    @if (activeTab() === 'value') {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <app-stat-card
+          label="Total Assets"
+          [value]="activeAssets().length"
+          icon="box"
+          tone="primary"
+          hint="Active assets only"
+        />
+        <app-stat-card
+          label="Total Purchase Cost"
+          [value]="formatAmount(totalPurchaseCost())"
+          icon="banknote"
+          tone="primary"
+          hint="Active assets"
+        />
+        <app-stat-card
+          label="Net Book Value"
+          [value]="formatAmount(totalNetBookValue())"
+          icon="trending-up"
+          tone="success"
+          hint="Current value"
+        />
+        <app-stat-card
+          label="Depreciation Rate"
+          [value]="depreciationRatePct() + '%'"
+          icon="archive"
+          tone="warning"
+          hint="Accumulated / purchase cost"
+        />
+      </div>
+
+      <!-- Side-by-side bar chart: purchase cost vs current value per category -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-4 text-sm font-semibold text-fg">Purchase Cost vs Current Value by Category</h2>
+        @if (topCategories().length === 0) {
+          <app-empty-state icon="box" title="No category data" description="" />
+        } @else {
+          <div class="h-64">
+            <canvas baseChart [data]="valueCategoryChartData()" [options]="groupedBarOptions" type="bar"></canvas>
+          </div>
+        }
+      </div>
+
+      <!-- Category summary table -->
+      <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border/70 px-5 py-4">
+          <h2 class="text-sm font-semibold text-fg">Value by Category</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-border text-left text-fg-muted">
+                <th class="px-5 py-2.5 font-semibold">Category</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Count</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Purchase Cost</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Current Value</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Depreciated</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Avg Depr %</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of categorySummaries(); track row.category) {
+                <tr class="border-b border-border/50 last:border-0 hover:bg-surface-hover">
+                  <td class="px-5 py-2.5 font-medium text-fg">{{ row.category }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg-muted">{{ row.count }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg">{{ formatAmount(row.totalPurchaseCost) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg">{{ formatAmount(row.totalCurrentValue) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg-muted">{{ formatAmount(row.totalDepreciated) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums">
+                    <app-badge [tone]="depreciationTone(row.avgDepreciationPct)">{{ row.avgDepreciationPct }}%</app-badge>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-border">
+                <td class="px-5 pt-2.5 pb-3 font-semibold text-fg">Total</td>
+                <td class="px-5 pt-2.5 pb-3 text-right tabular-nums font-semibold text-fg">{{ activeAssets().length }}</td>
+                <td class="px-5 pt-2.5 pb-3 text-right tabular-nums font-semibold text-fg">{{ formatAmount(totalPurchaseCost()) }}</td>
+                <td class="px-5 pt-2.5 pb-3 text-right tabular-nums font-semibold text-fg">{{ formatAmount(totalNetBookValue()) }}</td>
+                <td class="px-5 pt-2.5 pb-3 text-right tabular-nums font-semibold text-fg">{{ formatAmount(totalDepreciated()) }}</td>
+                <td class="px-5 pt-2.5 pb-3 text-right tabular-nums font-semibold text-primary">{{ depreciationRatePct() }}%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- ── Depreciation Tab ────────────────────────────────────────────────── -->
+    @if (activeTab() === 'depreciation') {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <app-stat-card
+          label=">50% Depreciated"
+          [value]="assetsOver50PctDepreciated()"
+          icon="trending-up"
+          tone="warning"
+          hint="Active assets"
+        />
+        <app-stat-card
+          label="Fully Depreciated"
+          [value]="assetsFullyDepreciated()"
+          icon="archive"
+          tone="primary"
+          hint="Current value ≤ 0"
+        />
+        <app-stat-card
+          label="Under 1 Year Old"
+          [value]="assetsUnder1YearOld()"
+          icon="calendar"
+          tone="success"
+          hint="Recently purchased"
+        />
+        <app-stat-card
+          label="Avg Useful Life"
+          [value]="avgUsefulLife() + ' yrs'"
+          icon="clock"
+          tone="primary"
+          hint="Active assets"
+        />
+      </div>
+
+      <!-- Top 10 accumulated depreciation bar chart -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Top 10 Assets by Accumulated Depreciation</h2>
+        <p class="mb-4 text-xs text-fg-muted">Sorted by highest accumulated depreciation amount (purchase cost minus current value).</p>
+        @if (topDepreciatedAssets().length === 0) {
+          <app-empty-state icon="trending-up" title="No depreciation data" description="" />
+        } @else {
+          <div class="h-64">
+            <canvas baseChart [data]="depreciationBarData()" [options]="singleBarOptions" type="bar"></canvas>
+          </div>
+        }
+      </div>
+
+      <!-- Depreciation detail table -->
+      <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border/70 px-5 py-4">
+          <h2 class="text-sm font-semibold text-fg">Asset Depreciation Detail</h2>
+          <p class="mt-0.5 text-xs text-fg-muted">All active assets sorted by % depreciated (highest first).</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-border text-left text-fg-muted">
+                <th class="px-5 py-2.5 font-semibold">Code</th>
+                <th class="px-5 py-2.5 font-semibold">Name</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Purchase Cost</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Current Value</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Accumulated Depr</th>
+                <th class="px-5 py-2.5 text-right font-semibold">% Depr</th>
+                <th class="px-5 py-2.5 text-right font-semibold">Yrs Remaining</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of depreciationTableRows(); track row.id) {
+                <tr class="border-b border-border/50 last:border-0 hover:bg-surface-hover">
+                  <td class="px-5 py-2.5 font-mono font-medium text-fg">{{ row.assetCode }}</td>
+                  <td class="px-5 py-2.5 font-medium text-fg">{{ row.name }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg">{{ formatAmount(row.purchaseCost) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg">{{ formatAmount(row.currentValue) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg-muted">{{ formatAmount(row.accumulated) }}</td>
+                  <td class="px-5 py-2.5 text-right tabular-nums">
+                    <app-badge [tone]="depreciationTone(row.pctDepreciated)">{{ row.pctDepreciated }}%</app-badge>
+                  </td>
+                  <td class="px-5 py-2.5 text-right tabular-nums text-fg-muted">{{ row.yearsRemaining }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

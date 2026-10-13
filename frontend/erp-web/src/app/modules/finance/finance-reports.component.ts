@@ -1,0 +1,188 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
+import { IconComponent } from '../../shared/components/icon.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { BadgeComponent } from '../../shared/components/badge.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { CardComponent } from '../../shared/components/card.component';
+import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
+
+@Component({
+  selector: 'app-finance-reports',
+  standalone: true,
+  imports: [
+    DatePipe,
+    RouterLink,
+    BaseChartDirective,
+    IconComponent,
+    StatCardComponent,
+    BadgeComponent,
+    PageHeaderComponent,
+    SkeletonComponent,
+    CardComponent,
+  ],
+  templateUrl: './finance-reports.component.html',
+})
+export class FinanceReportsComponent implements OnInit {
+  private readonly financeService = inject(FinanceService);
+
+  loading = signal(true);
+  accounts = signal<AccountDto[]>([]);
+  journalEntries = signal<JournalEntryDto[]>([]);
+
+  activeTab = signal<'pl' | 'bs'>('pl');
+
+  // ── Shared derived state ──────────────────────────────────────────────────
+
+  postedEntries = computed(() => this.journalEntries().filter((e) => e.status === 'Posted'));
+
+  private accountTypeMap = computed(() => {
+    const map = new Map<string, string>();
+    for (const account of this.accounts()) {
+      map.set(account.id, account.type);
+    }
+    return map;
+  });
+
+  // ── P&L ──────────────────────────────────────────────────────────────────
+
+  revenue = computed(() => {
+    const typeMap = this.accountTypeMap();
+    let total = 0;
+    for (const entry of this.postedEntries()) {
+      for (const line of entry.lines) {
+        if (typeMap.get(line.accountId) === 'Revenue') {
+          total += line.credit - line.debit;
+        }
+      }
+    }
+    return total;
+  });
+
+  expenses = computed(() => {
+    const typeMap = this.accountTypeMap();
+    let total = 0;
+    for (const entry of this.postedEntries()) {
+      for (const line of entry.lines) {
+        if (typeMap.get(line.accountId) === 'Expense') {
+          total += line.debit - line.credit;
+        }
+      }
+    }
+    return total;
+  });
+
+  netIncome = computed(() => this.revenue() - this.expenses());
+
+  monthlyPLChartData = computed<ChartData<'bar'>>(() => {
+    const now = new Date();
+    const typeMap = this.accountTypeMap();
+    const months: string[] = [];
+    const revenueData: number[] = [];
+    const expenseData: number[] = [];
+
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push(d.toLocaleString('default', { month: 'short' }));
+
+      let rev = 0;
+      let exp = 0;
+      const monthEntries = this.postedEntries().filter((e) => {
+        const date = new Date(e.entryDate);
+        return date.getFullYear() === d.getFullYear() && date.getMonth() === d.getMonth();
+      });
+
+      for (const entry of monthEntries) {
+        for (const line of entry.lines) {
+          const type = typeMap.get(line.accountId);
+          if (type === 'Revenue') rev += line.credit - line.debit;
+          if (type === 'Expense') exp += line.debit - line.credit;
+        }
+      }
+
+      revenueData.push(Math.max(0, rev));
+      expenseData.push(Math.max(0, exp));
+    }
+
+    return {
+      labels: months,
+      datasets: [
+        {
+          label: 'Revenue',
+          data: revenueData,
+          backgroundColor: '#16a34a',
+          borderRadius: 6,
+          maxBarThickness: 32,
+        },
+        {
+          label: 'Expenses',
+          data: expenseData,
+          backgroundColor: '#d97706',
+          borderRadius: 6,
+          maxBarThickness: 32,
+        },
+      ],
+    };
+  });
+
+  readonly plBarOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
+      tooltip: {
+        callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` },
+      },
+    },
+    scales: {
+      y: {
+        ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` },
+        grid: { color: 'rgba(148,152,176,0.15)' },
+      },
+      x: { grid: { display: false } },
+    },
+  };
+
+  // ── Balance Sheet ─────────────────────────────────────────────────────────
+
+  assetAccounts = computed(() => this.accounts().filter((a) => a.type === 'Asset'));
+  liabilityAccounts = computed(() => this.accounts().filter((a) => a.type === 'Liability'));
+  equityAccounts = computed(() => this.accounts().filter((a) => a.type === 'Equity'));
+
+  totalAssets = computed(() => this.assetAccounts().reduce((s, a) => s + a.balance, 0));
+  totalLiabilities = computed(() => this.liabilityAccounts().reduce((s, a) => s + a.balance, 0));
+  totalEquity = computed(() => this.equityAccounts().reduce((s, a) => s + a.balance, 0));
+  totalLiabilitiesAndEquity = computed(() => this.totalLiabilities() + this.totalEquity());
+
+  isBalanced = computed(
+    () => Math.abs(this.totalAssets() - this.totalLiabilitiesAndEquity()) < 0.01,
+  );
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  formatAmount(v: number): string {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(v);
+  }
+
+  netIncomeTone(): 'success' | 'warning' | 'primary' {
+    return this.netIncome() >= 0 ? 'success' : 'warning';
+  }
+
+  async ngOnInit(): Promise<void> {
+    const [accounts, entries] = await Promise.allSettled([
+      this.financeService.getAccounts(),
+      this.financeService.getJournalEntries(),
+    ]);
+    if (accounts.status === 'fulfilled') this.accounts.set(accounts.value);
+    if (entries.status === 'fulfilled') this.journalEntries.set(entries.value);
+    this.loading.set(false);
+  }
+}

@@ -1,0 +1,126 @@
+<div class="max-w-6xl">
+  <app-page-header title="Finance Dashboard" subtitle="Accounts and journal overview." />
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      @for (n of [1, 2, 3, 4]; track n) {
+        <app-card><app-skeleton [rows]="2" /></app-card>
+      }
+    </div>
+  } @else {
+    <!-- KPI stat cards -->
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card
+        label="Total Accounts"
+        [value]="totalAccounts()"
+        icon="file-text"
+        tone="primary"
+        [trend]="{ text: draftEntries().length + ' draft entr' + (draftEntries().length === 1 ? 'y' : 'ies'), tone: 'warning' }"
+      />
+      <app-stat-card
+        label="Total Assets"
+        [value]="formatAmount(assetBalance())"
+        icon="wallet"
+        tone="success"
+        [trend]="null"
+      />
+      <app-stat-card
+        label="Total Liabilities"
+        [value]="formatAmount(liabilityBalance())"
+        icon="banknote"
+        tone="warning"
+        [trend]="null"
+      />
+      <app-stat-card
+        label="Net Equity"
+        [value]="formatAmount(netEquity())"
+        icon="trending-up"
+        tone="primary"
+        [trend]="{ text: netEquity() >= 0 ? 'Positive' : 'Negative', tone: netEquity() >= 0 ? 'up' : 'warning' }"
+      />
+    </div>
+
+    <!-- Charts row -->
+    <div class="mb-6 grid gap-4 lg:grid-cols-5">
+      <!-- Doughnut: account balance by type -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Balance by Account Type</h2>
+        <p class="mb-4 text-xs text-fg-muted">{{ totalAccounts() }} account{{ totalAccounts() === 1 ? '' : 's' }} total.</p>
+        <div class="h-56">
+          <canvas baseChart [data]="accountBalanceByTypeChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+        </div>
+      </div>
+
+      <!-- Bar: monthly debit totals for posted entries -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-3">
+        <h2 class="mb-1 text-sm font-semibold text-fg">Monthly Journal Debits</h2>
+        <p class="mb-4 text-xs text-fg-muted">Posted entries — last 6 months.</p>
+        <div class="h-56">
+          <canvas baseChart [data]="monthlyDebitChartData()" [options]="barOptions" type="bar"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick-access navigation -->
+    <div class="mb-6 flex flex-wrap gap-3">
+      <a
+        routerLink="/finance/accounts"
+        class="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-4 py-2.5 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
+      >
+        <app-icon name="file-text" [size]="4" />
+        Chart of Accounts
+      </a>
+      <a
+        routerLink="/finance/journal"
+        class="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-4 py-2.5 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
+      >
+        <app-icon name="clipboard-list" [size]="4" />
+        Journal Entries
+      </a>
+    </div>
+
+    <!-- Recent Journal Entries table -->
+    <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border/70 px-5 py-4">
+        <h2 class="text-sm font-semibold text-fg">Recent Journal Entries</h2>
+        <p class="text-xs text-fg-muted">
+          {{ postedEntries().length }} posted · {{ draftEntries().length }} draft
+        </p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-border/50 bg-surface-hover">
+              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Entry #</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Date</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Description</th>
+              <th class="px-5 py-3 text-right text-xs font-semibold text-fg-muted">Debit</th>
+              <th class="px-5 py-3 text-right text-xs font-semibold text-fg-muted">Credit</th>
+              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (recentPostedEntries().length === 0) {
+              <tr>
+                <td colspan="6" class="px-5 py-8 text-center text-sm text-fg-muted">No posted entries yet.</td>
+              </tr>
+            } @else {
+              @for (entry of recentPostedEntries(); track entry.id) {
+                <tr class="border-b border-border/50 transition-colors last:border-0 hover:bg-surface-hover">
+                  <td class="px-5 py-3 text-sm font-medium text-fg">{{ entry.entryNumber }}</td>
+                  <td class="px-5 py-3 text-sm text-fg-muted">{{ entry.entryDate | date: 'dd MMM yyyy' }}</td>
+                  <td class="px-5 py-3 text-sm text-fg">{{ entry.description }}</td>
+                  <td class="px-5 py-3 text-right text-sm text-fg">{{ formatAmount(entry.totalDebit) }}</td>
+                  <td class="px-5 py-3 text-right text-sm text-fg">{{ formatAmount(entry.totalCredit) }}</td>
+                  <td class="px-5 py-3">
+                    <app-badge [tone]="entryStatusTone(entry.status)">{{ entry.status }}</app-badge>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
