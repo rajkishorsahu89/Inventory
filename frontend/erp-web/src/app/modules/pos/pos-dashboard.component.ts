@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -12,11 +11,12 @@ import { PosDashboardDto, PosService } from './pos.service';
 @Component({
   selector: 'app-pos-dashboard',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './pos-dashboard.component.html',
 })
 export class PosDashboardComponent implements OnInit {
   private readonly posService = inject(PosService);
+  readonly router = inject(Router);
 
   loading = signal(true);
   dashboard = signal<PosDashboardDto | null>(null);

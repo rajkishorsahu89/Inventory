@@ -1,11 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { IconComponent } from '../../shared/components/icon.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -15,12 +12,9 @@ import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
   selector: 'app-finance-reports',
   standalone: true,
   imports: [
-    DatePipe,
-    RouterLink,
     BaseChartDirective,
     IconComponent,
     StatCardComponent,
-    BadgeComponent,
     PageHeaderComponent,
     SkeletonComponent,
     CardComponent,

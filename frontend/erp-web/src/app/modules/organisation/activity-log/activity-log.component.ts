@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
-import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
@@ -75,7 +74,7 @@ const ACTION_TINTS: Record<string, string> = {
   selector: 'app-activity-log',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, ButtonComponent, EmptyStateComponent, IconComponent,
     InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './activity-log.component.html',

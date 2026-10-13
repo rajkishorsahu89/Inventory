@@ -17,7 +17,7 @@ import { PosSaleDetailDto, PosSaleSummaryDto, PosService } from './pos.service';
 const PAYMENT_TONES: Record<string, BadgeTone> = {
   Cash: 'success',
   Card: 'primary',
-  UPI: 'accent',
+  UPI: 'primary',
   NetBanking: 'neutral',
 };
 

@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -47,7 +47,7 @@ interface DayDetail {
   standalone: true,
   imports: [
     DatePipe,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
   ],
   templateUrl: './hr-calendar.component.html',

@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -37,7 +37,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, RouterLink,
-    BadgeComponent, ButtonComponent, EmptyStateComponent,
+    ButtonComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
   ],
   templateUrl: './crm-pipeline.component.html',

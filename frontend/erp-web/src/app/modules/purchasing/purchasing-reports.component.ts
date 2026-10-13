@@ -1,8 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { DecimalPipe, DatePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -13,7 +12,7 @@ import { PurchasingService, PurchaseOrder, SupplierInvoice } from './purchasing.
 @Component({
   selector: 'app-purchasing-reports',
   standalone: true,
-  imports: [DecimalPipe, DatePipe, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './purchasing-reports.component.html',
 })
 export class PurchasingReportsComponent implements OnInit {

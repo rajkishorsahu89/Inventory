@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OrganisationDocument, OrganisationDocumentService } from '../../../core/documents/organisation-document.service';
-import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
@@ -21,7 +20,7 @@ const CATEGORY_OPTIONS: { value: string; label: string }[] = [
 @Component({
   selector: 'app-organisation-documents',
   standalone: true,
-  imports: [DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [DatePipe, FormsModule, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './organisation-documents.component.html',
 })
 export class OrganisationDocumentsComponent implements OnInit {

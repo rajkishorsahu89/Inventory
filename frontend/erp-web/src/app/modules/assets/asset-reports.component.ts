@@ -4,7 +4,6 @@ import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
-import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
@@ -25,7 +24,7 @@ interface CategorySummary {
   selector: 'app-asset-reports',
   standalone: true,
   imports: [
-    BadgeComponent, CardComponent, EmptyStateComponent, IconComponent,
+    BadgeComponent, CardComponent, EmptyStateComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './asset-reports.component.html',

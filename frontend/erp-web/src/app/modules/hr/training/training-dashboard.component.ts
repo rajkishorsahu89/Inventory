@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -23,7 +23,7 @@ function parseDateOnly(value: string): Date {
   selector: 'app-training-dashboard',
   standalone: true,
   imports: [
-    DatePipe, DecimalPipe, RouterLink,
+    DatePipe, RouterLink,
     ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],

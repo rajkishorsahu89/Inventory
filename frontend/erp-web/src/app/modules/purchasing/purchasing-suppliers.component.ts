@@ -5,7 +5,6 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { InputComponent } from '../../shared/components/input.component';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -15,7 +14,7 @@ import { PurchasingService, Supplier } from './purchasing.service';
   selector: 'app-purchasing-suppliers',
   standalone: true,
   imports: [FormsModule, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    ButtonComponent, InputComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './purchasing-suppliers.component.html',
 })
 export class PurchasingSuppliersComponent implements OnInit {

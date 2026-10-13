@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -40,7 +40,7 @@ function todayIso(): string {
   standalone: true,
   imports: [
     DatePipe, RouterLink,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './leave-dashboard.component.html',

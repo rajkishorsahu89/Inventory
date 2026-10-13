@@ -28,7 +28,6 @@ const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String
     DatePipe,
     DecimalPipe,
     FormsModule,
-    BadgeComponent,
     ButtonComponent,
     CardComponent,
     EmptyStateComponent,

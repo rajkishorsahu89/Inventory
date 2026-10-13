@@ -5,8 +5,6 @@ import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
-import { CardComponent } from '../../../shared/components/card.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConversationDto, ConversationDetailDto, ConversationService, ConversationProfileDto, WhatsAppTemplateDto, ConversationLabelDto, AgentDto, MessageSearchResultDto, AgentWorkloadDto } from './conversation.service';
@@ -21,7 +19,7 @@ export type StatusFilter = 'all' | 'Open' | 'Pending' | 'Closed' | 'Snoozed';
 @Component({
   selector: 'app-crm-inbox',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, SkeletonComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ButtonComponent, IconComponent, SkeletonComponent],
   templateUrl: './crm-inbox.component.html',
 })
 export class CrmInboxComponent implements OnInit, OnDestroy {

@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -27,7 +26,7 @@ const COLOR_PRESETS = [
 @Component({
   selector: 'app-inventory-categories',
   standalone: true,
-  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './inventory-categories.component.html',
 })

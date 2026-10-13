@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -22,7 +21,7 @@ const MOVEMENT_TYPE_OPTIONS: SelectOption[] = [
 @Component({
   selector: 'app-inventory-batch-adjust',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, PageHeaderComponent, ButtonComponent, InputComponent,
+  imports: [FormsModule, PageHeaderComponent, ButtonComponent, InputComponent,
     SelectComponent, BadgeComponent, SkeletonComponent, IconComponent, CardComponent],
   templateUrl: './inventory-batch-adjust.component.html',
 })

@@ -2,12 +2,9 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BadgeComponent } from '../../../shared/components/badge.component';
-import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
-import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -29,8 +26,8 @@ const PERIOD_OPTIONS: { value: PeriodFilter; label: string }[] = [
   selector: 'app-hr-onboarding',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+    DatePipe, FormsModule, RouterLink, CardComponent, EmptyStateComponent,
+    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './hr-onboarding.component.html',
 })

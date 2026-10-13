@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -16,7 +16,7 @@ import { FinanceService, AccountDto } from './finance.service';
 @Component({
   selector: 'app-finance-accounts',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, CurrencyPipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './finance-accounts.component.html',
 })

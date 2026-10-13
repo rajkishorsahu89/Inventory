@@ -12,7 +12,6 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
-import { TabsComponent } from '../../shared/components/tabs.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import {
@@ -53,7 +52,6 @@ type Tab = 'list' | 'detail' | 'variance';
     SelectComponent,
     SkeletonComponent,
     StatCardComponent,
-    TabsComponent,
     TableToolbarComponent,
   ],
   templateUrl: './finance-budget.component.html',

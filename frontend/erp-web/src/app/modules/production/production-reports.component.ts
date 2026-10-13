@@ -1,9 +1,8 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -30,10 +29,8 @@ interface ProductOutputRow {
   selector: 'app-production-reports',
   standalone: true,
   imports: [
-    DatePipe,
     DecimalPipe,
     RouterLink,
-    BadgeComponent,
     CardComponent,
     EmptyStateComponent,
     IconComponent,

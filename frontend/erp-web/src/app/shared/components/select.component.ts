@@ -10,6 +10,7 @@ export interface SelectOption {
 @Component({
   selector: 'app-select',
   standalone: true,
+  host: { class: 'block' },
   imports: [IconComponent],
   template: `
     <label class="block">

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -18,7 +17,7 @@ const CHART_PALETTE = ['#4f46e5', '#16a34a', '#7c3aed', '#d97706', '#0ea5e9', '#
   selector: 'app-assets-dashboard',
   standalone: true,
   imports: [
-    DatePipe, RouterLink,
+    RouterLink,
     BadgeComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],

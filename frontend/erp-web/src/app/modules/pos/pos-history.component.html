@@ -9,11 +9,11 @@
 
   <app-card>
     @if (loading()) {
-      <app-skeleton [rows]="5" />
+      <div class="p-5"><app-skeleton [rows]="5" /></div>
     } @else if (sales().length === 0) {
-      <app-empty-state icon="shopping-cart" title="No sales yet" description="Complete a sale at the terminal to see it here." />
+      <div class="p-5"><app-empty-state icon="shopping-cart" title="No sales yet" description="Complete a sale at the terminal to see it here." /></div>
     } @else if (filteredSales().length === 0) {
-      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+      <div class="p-5"><app-empty-state icon="search" title="No matches" description="Try a different search term." /></div>
     } @else {
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

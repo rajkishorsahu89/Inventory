@@ -1,15 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
-import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
-import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AiFeatureService } from '../../../core/ai-report/ai-feature.service';
@@ -52,10 +51,10 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-lead-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, RouterLink,
+    DatePipe, FormsModule,
     ConvertLeadModalComponent, EditLeadModalComponent, ModalComponent,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    BadgeComponent, ButtonComponent, CardComponent,
+    IconComponent, PageHeaderComponent, SkeletonComponent,
   ],
   templateUrl: './lead-detail.component.html',
 })

@@ -1,8 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
-import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -13,7 +12,7 @@ import { QualityInspection, QualityService } from './quality.service';
 @Component({
   selector: 'app-quality-reports',
   standalone: true,
-  imports: [DatePipe, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './quality-reports.component.html',
 })
 export class QualityReportsComponent implements OnInit {

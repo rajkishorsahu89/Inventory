@@ -1,10 +1,8 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
-import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -23,8 +21,8 @@ function formatInr(n: number): string {
   selector: 'app-payroll-analytics',
   standalone: true,
   imports: [
-    CurrencyPipe, BaseChartDirective,
-    CardComponent, EmptyStateComponent, IconComponent,
+    BaseChartDirective,
+    CardComponent, EmptyStateComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './payroll-analytics.component.html',

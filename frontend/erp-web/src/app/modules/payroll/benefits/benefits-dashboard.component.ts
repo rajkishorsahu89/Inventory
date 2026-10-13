@@ -1,4 +1,3 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -52,7 +51,7 @@ interface PlanRow {
   selector: 'app-benefits-dashboard',
   standalone: true,
   imports: [
-    CurrencyPipe, DecimalPipe, RouterLink,
+    RouterLink,
     CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],

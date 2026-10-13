@@ -1,11 +1,10 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
-import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -33,8 +32,8 @@ function formatInr(n: number): string {
   selector: 'app-payroll-reports',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, DecimalPipe, BaseChartDirective,
-    AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent,
+    CurrencyPipe, DatePipe, BaseChartDirective,
+    AiReportPanelComponent, BadgeComponent, ButtonComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './payroll-reports.component.html',

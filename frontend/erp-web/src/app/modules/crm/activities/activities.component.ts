@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -51,7 +50,7 @@ const ENTITY_TYPE_OPTIONS: SelectOption[] = [
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink, BaseChartDirective,
-    AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    AiInsightBarComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './activities.component.html',

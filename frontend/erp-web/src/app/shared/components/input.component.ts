@@ -4,6 +4,7 @@ import { Component, forwardRef, input } from '@angular/core';
 @Component({
   selector: 'app-input',
   standalone: true,
+  host: { class: 'block' },
   templateUrl: './input.component.html',
   providers: [
     {

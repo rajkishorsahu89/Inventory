@@ -1,7 +1,6 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -9,7 +8,6 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
-import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { OrgUser, UsersService } from '../../team/users.service';
@@ -43,9 +41,9 @@ function oppInPeriod(opp: Opportunity, periodKey: string, period: string): boole
   selector: 'app-crm-goals',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    ModalComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
+    CurrencyPipe, FormsModule,
+    ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    ModalComponent, PageHeaderComponent, SkeletonComponent,
   ],
   templateUrl: './crm-goals.component.html',
 })

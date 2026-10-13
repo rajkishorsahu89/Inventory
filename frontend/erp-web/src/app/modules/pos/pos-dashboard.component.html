@@ -1,11 +1,9 @@
 <div class="max-w-5xl">
   <app-page-header title="POS Dashboard" subtitle="Point of Sale — today's activity and running totals.">
-    <a routerLink="/pos/sell">
-      <app-button>
-        <app-icon name="shopping-cart" [size]="3.5" />
-        New sale
-      </app-button>
-    </a>
+    <app-button (click)="router.navigate(['/pos/sell'])">
+      <app-icon name="shopping-cart" [size]="3.5" />
+      New sale
+    </app-button>
   </app-page-header>
 
   @if (loading()) {
@@ -21,22 +19,32 @@
     </div>
 
     <app-card>
-      <div class="flex items-center justify-between">
-        <p class="font-semibold text-fg">Quick actions</p>
+      <div class="p-5">
+      <p class="font-semibold text-fg">Quick actions</p>
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        <button
+          class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+          (click)="router.navigate(['/pos/sell'])">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="shopping-cart" [size]="5" />
+          </div>
+          <div>
+            <p class="font-medium text-fg">New sale</p>
+            <p class="text-xs text-fg-muted">Start a new transaction</p>
+          </div>
+        </button>
+        <button
+          class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+          (click)="router.navigate(['/pos/history'])">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
+            <app-icon name="clock" [size]="5" />
+          </div>
+          <div>
+            <p class="font-medium text-fg">Sales history</p>
+            <p class="text-xs text-fg-muted">View all transactions</p>
+          </div>
+        </button>
       </div>
-      <div class="mt-4 flex flex-wrap gap-3">
-        <a routerLink="/pos/sell">
-          <app-button variant="primary">
-            <app-icon name="shopping-cart" [size]="3.5" />
-            New sale
-          </app-button>
-        </a>
-        <a routerLink="/pos/history">
-          <app-button variant="ghost">
-            <app-icon name="clock" [size]="3.5" />
-            Sales history
-          </app-button>
-        </a>
       </div>
     </app-card>
   }

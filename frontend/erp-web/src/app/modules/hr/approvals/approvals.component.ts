@@ -1,7 +1,6 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -30,8 +29,8 @@ const REIMBURSEMENT_CATEGORY_LABELS: Record<string, string> = {
   selector: 'app-approvals',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, DecimalPipe, FormsModule,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule,
+    ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './approvals.component.html',

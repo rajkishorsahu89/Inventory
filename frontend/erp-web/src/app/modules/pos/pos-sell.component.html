@@ -2,122 +2,142 @@
   <app-page-header title="New Sale" subtitle="Build a cart, then complete the sale." />
 
   <div class="grid gap-6 lg:grid-cols-5">
-    <!-- Cart entry -->
+    <!-- Left: cart entry -->
     <div class="lg:col-span-3 flex flex-col gap-4">
       <app-card>
-        <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Add item</p>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <app-input label="Product name *" [(ngModel)]="newLine.productName" placeholder="e.g. Coca Cola 500ml" />
-          <app-input label="Product code" [(ngModel)]="newLine.productCode" placeholder="e.g. BVCC-500" />
-          <app-input label="Qty *" type="number" [(ngModel)]="newLine.quantity" />
-          <app-input label="Unit price (₹) *" type="number" [(ngModel)]="newLine.unitPrice" />
-          <app-input label="Discount %" type="number" [(ngModel)]="newLine.discountPct" />
-        </div>
-        @if (error()) { <p class="mt-2 text-sm text-danger">{{ error() }}</p> }
-        <div class="mt-3">
-          <app-button (click)="addLine()">
-            <app-icon name="plus" [size]="3.5" />
-            Add to cart
-          </app-button>
+        <div class="p-5">
+          <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Add item</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+              <app-input label="Product name *" [(ngModel)]="newLine.productName" placeholder="e.g. Coca Cola 500ml" />
+            </div>
+            <app-input label="Product code" [(ngModel)]="newLine.productCode" placeholder="e.g. BVCC-500" />
+            <app-input label="Qty *" type="number" [(ngModel)]="newLine.quantity" />
+            <app-input label="Unit price (₹) *" type="number" [(ngModel)]="newLine.unitPrice" />
+            <app-input label="Discount %" type="number" [(ngModel)]="newLine.discountPct" />
+          </div>
+          @if (error()) { <p class="mt-2 text-sm text-danger">{{ error() }}</p> }
+          <div class="mt-3">
+            <app-button (click)="addLine()">
+              <app-icon name="plus" [size]="3.5" />
+              Add to cart
+            </app-button>
+          </div>
         </div>
       </app-card>
 
       <app-card>
-        <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Cart ({{ cart().length }} items)</p>
-        @if (cart().length === 0) {
-          <p class="text-sm text-fg-muted">No items yet. Add items above.</p>
-        } @else {
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-border bg-surface-hover">
-                  <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Item</th>
-                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Qty</th>
-                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Price</th>
-                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Disc%</th>
-                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Total</th>
-                  <th class="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border">
-                @for (line of cart(); track $index) {
-                  <tr>
-                    <td class="px-3 py-2">
-                      <p class="font-medium text-fg">{{ line.productName }}</p>
-                      <p class="text-xs text-fg-muted">{{ line.productCode }}</p>
-                    </td>
-                    <td class="px-3 py-2 text-right text-fg">{{ line.quantity }}</td>
-                    <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
-                    <td class="px-3 py-2 text-right text-fg-muted">{{ line.discountPct }}%</td>
-                    <td class="px-3 py-2 text-right font-semibold text-fg">
-                      ₹{{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-2' }}
-                    </td>
-                    <td class="px-3 py-2 text-right">
-                      <app-button variant="ghost" size="md" (click)="removeLine($index)">
-                        <app-icon name="trash" [size]="3.5" />
-                      </app-button>
-                    </td>
+        <div class="p-5">
+          <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Cart ({{ cart().length }} items)</p>
+          @if (cart().length === 0) {
+            <p class="text-sm text-fg-muted">No items yet. Add items above.</p>
+          } @else {
+            <div class="overflow-x-auto -mx-5">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border bg-surface-hover">
+                    <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Item</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Qty</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Price</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Disc%</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Total</th>
+                    <th class="px-3 py-2"></th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (line of cart(); track $index) {
+                    <tr>
+                      <td class="px-5 py-2">
+                        <p class="font-medium text-fg">{{ line.productName }}</p>
+                        <p class="text-xs text-fg-muted">{{ line.productCode }}</p>
+                      </td>
+                      <td class="px-3 py-2 text-right text-fg">{{ line.quantity }}</td>
+                      <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
+                      <td class="px-3 py-2 text-right text-fg-muted">{{ line.discountPct }}%</td>
+                      <td class="px-3 py-2 text-right font-semibold text-fg">
+                        ₹{{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-2' }}
+                      </td>
+                      <td class="px-3 py-2 text-right">
+                        <app-button variant="ghost" size="md" (click)="removeLine($index)">
+                          <app-icon name="trash" [size]="3.5" />
+                        </app-button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
       </app-card>
     </div>
 
-    <!-- Payment panel -->
-    <div class="lg:col-span-2 flex flex-col gap-4">
+    <!-- Right: order summary panel (sticky) -->
+    <div class="lg:col-span-2 lg:sticky lg:top-6 lg:self-start">
       <app-card>
-        <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Customer (optional)</p>
-        <div class="flex flex-col gap-3">
-          <app-input label="Customer name" [(ngModel)]="customerName" />
-          <app-input label="Phone" [(ngModel)]="customerPhone" />
-        </div>
-      </app-card>
-
-      <app-card>
-        <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Payment</p>
-        <div class="flex flex-col gap-3">
-          <app-select label="Payment method" [options]="paymentOptions" [(ngModel)]="paymentValue" />
-          <app-input label="Discount (₹)" type="number" [(ngModel)]="discountAmount" />
-          <app-input label="Tax %" type="number" [(ngModel)]="taxPct" />
-          <app-input label="Notes" [(ngModel)]="notes" placeholder="Optional note…" />
-        </div>
-      </app-card>
-
-      <app-card>
-        <div class="flex flex-col gap-2 text-sm">
-          <div class="flex justify-between">
-            <span class="text-fg-muted">Sub-total</span>
-            <span class="font-medium text-fg">₹{{ subTotal() | number:'1.0-2' }}</span>
-          </div>
-          @if (discountAmount > 0) {
-            <div class="flex justify-between">
-              <span class="text-fg-muted">Discount</span>
-              <span class="font-medium text-danger">−₹{{ discountAmount | number:'1.0-2' }}</span>
+        <div class="p-5 flex flex-col gap-4">
+          <!-- Customer -->
+          <div>
+            <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Customer (optional)</p>
+            <div class="flex flex-col gap-3">
+              <app-input label="Customer name" [(ngModel)]="customerName" />
+              <app-input label="Phone" [(ngModel)]="customerPhone" />
             </div>
-          }
-          @if (taxPct > 0) {
-            <div class="flex justify-between">
-              <span class="text-fg-muted">Tax ({{ taxPct }}%)</span>
-              <span class="font-medium text-fg">₹{{ taxAmount() | number:'1.0-2' }}</span>
-            </div>
-          }
-          <div class="flex justify-between border-t border-border pt-2 text-base">
-            <span class="font-semibold text-fg">Total</span>
-            <span class="text-xl font-bold text-fg">₹{{ grandTotal() | number:'1.0-2' }}</span>
           </div>
-        </div>
-        @if (success()) {
-          <p class="mt-3 text-sm text-success">{{ success() }}</p>
-        }
-        <div class="mt-4 flex gap-2">
-          <app-button variant="primary" [loading]="saving()" (click)="completeSale()">
-            <app-icon name="check-circle" [size]="3.5" />
-            Complete sale
-          </app-button>
-          <app-button variant="ghost" (click)="clearCart()">Clear</app-button>
+
+          <hr class="border-border" />
+
+          <!-- Payment -->
+          <div>
+            <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Payment</p>
+            <div class="flex flex-col gap-3">
+              <app-select label="Method" [options]="paymentOptions" [(ngModel)]="paymentValue" />
+              <div class="grid grid-cols-2 gap-3">
+                <app-input label="Discount (₹)" type="number" [(ngModel)]="discountAmount" />
+                <app-input label="Tax %" type="number" [(ngModel)]="taxPct" />
+              </div>
+              <app-input label="Notes" [(ngModel)]="notes" placeholder="Optional note…" />
+            </div>
+          </div>
+
+          <hr class="border-border" />
+
+          <!-- Totals -->
+          <div class="flex flex-col gap-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-fg-muted">Sub-total</span>
+              <span class="font-medium text-fg">₹{{ subTotal() | number:'1.0-2' }}</span>
+            </div>
+            @if (discountAmount > 0) {
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Discount</span>
+                <span class="font-medium text-danger">−₹{{ discountAmount | number:'1.0-2' }}</span>
+              </div>
+            }
+            @if (taxPct > 0) {
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Tax ({{ taxPct }}%)</span>
+                <span class="font-medium text-fg">₹{{ taxAmount() | number:'1.0-2' }}</span>
+              </div>
+            }
+            <div class="flex items-baseline justify-between border-t border-border pt-2">
+              <span class="text-base font-semibold text-fg">Total</span>
+              <span class="text-xl font-bold text-fg">₹{{ grandTotal() | number:'1.0-2' }}</span>
+            </div>
+          </div>
+
+          @if (success()) {
+            <p class="text-sm text-success">{{ success() }}</p>
+          }
+
+          <!-- Actions -->
+          <div class="flex gap-2">
+            <app-button variant="primary" [loading]="saving()" (click)="completeSale()" [fullWidth]="true">
+              <app-icon name="check-circle" [size]="3.5" />
+              Complete sale
+            </app-button>
+            <app-button variant="ghost" (click)="clearCart()">Clear</app-button>
+          </div>
         </div>
       </app-card>
     </div>

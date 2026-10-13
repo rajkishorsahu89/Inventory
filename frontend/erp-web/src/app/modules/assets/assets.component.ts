@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -51,7 +51,6 @@ const DISPOSAL_METHOD_OPTIONS: SelectOption[] = [
   selector: 'app-assets',
   standalone: true,
   imports: [
-    DatePipe,
     DecimalPipe,
     FormsModule,
     BadgeComponent,

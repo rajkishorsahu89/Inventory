@@ -7,7 +7,6 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
-import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -42,7 +41,7 @@ function todayIso(): string {
   imports: [
     DatePipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent,
+    IconComponent, PageHeaderComponent,
     SelectComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './my-leave.component.html',

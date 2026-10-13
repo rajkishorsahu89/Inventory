@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -25,7 +25,6 @@ const STATUS_COLORS = ['#9498b0', '#4f46e5', '#16a34a', '#d97706'];
   selector: 'app-production-dashboard',
   standalone: true,
   imports: [
-    DatePipe,
     DecimalPipe,
     RouterLink,
     BadgeComponent,
