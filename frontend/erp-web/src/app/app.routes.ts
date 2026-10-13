@@ -680,6 +680,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/purchasing/purchasing-rfq.component').then((m) => m.PurchasingRfqComponent),
       },
       {
+        path: 'purchasing/grn',
+        loadComponent: () => import('./modules/purchasing/purchasing-grn.component').then((m) => m.PurchasingGrnComponent),
+      },
+      {
         path: 'sales/dashboard',
         loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
       },
@@ -786,6 +790,10 @@ export const routes: Routes = [
       {
         path: 'pos/reports',
         loadComponent: () => import('./modules/pos/pos-reports.component').then((m) => m.PosReportsComponent),
+      },
+      {
+        path: 'pos/gst-report',
+        loadComponent: () => import('./modules/pos/pos-gst-report.component').then((m) => m.PosGstReportComponent),
       },
       {
         path: 'projects',

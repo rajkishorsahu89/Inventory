@@ -17,6 +17,8 @@ public class PurchasingDbContext : DbContext
     public DbSet<SupplierInvoice> SupplierInvoices => Set<SupplierInvoice>();
     public DbSet<PurchaseRfq> PurchaseRfqs => Set<PurchaseRfq>();
     public DbSet<PurchaseRfqLine> PurchaseRfqLines => Set<PurchaseRfqLine>();
+    public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
+    public DbSet<GrnLine> GrnLines => Set<GrnLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +83,26 @@ public class PurchasingDbContext : DbContext
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.RfqId);
+        });
+
+        modelBuilder.Entity<GoodsReceiptNote>(e =>
+        {
+            e.HasKey(g => g.Id);
+            e.Property(g => g.GrnNumber).HasMaxLength(50).IsRequired();
+            e.Property(g => g.PoNumber).HasMaxLength(50).IsRequired();
+            e.Property(g => g.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(g => g.Status).HasMaxLength(30).IsRequired();
+            e.Property(g => g.Notes).HasMaxLength(1000);
+            e.HasMany(g => g.Lines).WithOne().HasForeignKey(l => l.GrnId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<GrnLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.GrnId);
         });
     }
 }

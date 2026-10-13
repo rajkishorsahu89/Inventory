@@ -171,4 +171,46 @@ public class PurchasingController : ControllerBase
         await _purchasing.RecordInvoicePayment(id, request, ct);
         return NoContent();
     }
+
+    // GRN
+    [HttpGet("grns")]
+    public async Task<IActionResult> GetGrns(CancellationToken ct) => Ok(await _purchasing.GetGrns(ct));
+
+    [HttpGet("grns/{id:guid}")]
+    public async Task<IActionResult> GetGrn(Guid id, CancellationToken ct)
+    {
+        var grn = await _purchasing.GetGrn(id, ct);
+        return grn is null ? NotFound() : Ok(grn);
+    }
+
+    [HttpPost("grns")]
+    public async Task<IActionResult> CreateGrn([FromBody] CreateGrnRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateGrn(_tenant.TenantId, request, ct) });
+
+    [HttpPost("grns/{id:guid}/confirm")]
+    public async Task<IActionResult> ConfirmGrn(Guid id, CancellationToken ct)
+    {
+        var grn = await _purchasing.GetGrn(id, ct);
+        if (grn is null) return NotFound();
+
+        // Adjust inventory stock for each line
+        foreach (var line in grn.Lines)
+        {
+            try
+            {
+                await _inventory.AdjustStock(line.ProductId, new AdjustStockRequest("In", line.ReceivedQty, $"GRN {grn.GrnNumber}"), ct);
+            }
+            catch { /* product may not exist in inventory — skip */ }
+        }
+
+        await _purchasing.ConfirmGrn(id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("orders/{id:guid}/match")]
+    public async Task<IActionResult> GetThreeWayMatch(Guid id, CancellationToken ct)
+    {
+        var match = await _purchasing.GetThreeWayMatch(id, ct);
+        return match is null ? NotFound() : Ok(match);
+    }
 }

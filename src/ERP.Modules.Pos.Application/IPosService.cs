@@ -38,6 +38,13 @@ public record PosReportsDto(
     IReadOnlyList<PosHourlySalesDto> SalesByHour,
     IReadOnlyList<PosDayOfWeekSalesDto> SalesByDayOfWeek);
 
+// ── GST & Loyalty DTOs ───────────────────────────────────────────────────────
+
+public record GstPeriodRowDto(string Period, int InvoiceCount, decimal TaxableAmount, decimal CgstAmount, decimal SgstAmount, decimal TotalGst);
+public record GstSummaryDto(int Year, IReadOnlyList<GstPeriodRowDto> Rows, decimal TotalTaxable, decimal TotalCgst, decimal TotalSgst, decimal TotalGst);
+
+public record CustomerLoyaltyDto(string Name, int TotalOrders, decimal TotalSpend, DateTime? LastPurchase, string Tier);
+
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, Guid? ProductId = null);
@@ -60,5 +67,7 @@ public interface IPosService
     Task VoidSale(Guid id, CancellationToken ct);
     Task<Guid> ReturnSale(Guid tenantId, CreateReturnRequest request, CancellationToken ct);
     Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct);
+    Task<CustomerLoyaltyDto?> GetCustomerLoyalty(string name, CancellationToken ct);
+    Task<GstSummaryDto> GetGstSummary(int? year, CancellationToken ct);
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
 }

@@ -1,0 +1,99 @@
+<div class="max-w-5xl">
+  <app-page-header title="GST Filing Summary" subtitle="Monthly CGST/SGST breakdown for filing GSTR-1 and GSTR-3B.">
+    <div class="flex items-center gap-2">
+      <app-select [options]="yearOptions" [(ngModel)]="selectedYear" name="year" class="w-28" />
+      <app-button (click)="load()">
+        <app-icon name="refresh" [size]="3.5" />
+        Load
+      </app-button>
+      @if (summary()?.rows?.length) {
+        <app-button variant="ghost" (click)="exportCsv()">
+          <app-icon name="download" [size]="3.5" />
+          CSV
+        </app-button>
+      }
+    </div>
+  </app-page-header>
+
+  @if (summary(); as s) {
+    <!-- Summary tiles -->
+    <div class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-card>
+        <div class="p-4 text-center">
+          <p class="text-xs text-fg-subtle uppercase tracking-wide">Taxable Value</p>
+          <p class="mt-1 text-xl font-bold text-fg">₹{{ s.totalTaxable | number:'1.0-0' }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-4 text-center">
+          <p class="text-xs text-fg-subtle uppercase tracking-wide">CGST</p>
+          <p class="mt-1 text-xl font-bold text-fg">₹{{ s.totalCgst | number:'1.0-0' }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-4 text-center">
+          <p class="text-xs text-fg-subtle uppercase tracking-wide">SGST</p>
+          <p class="mt-1 text-xl font-bold text-fg">₹{{ s.totalSgst | number:'1.0-0' }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-4 text-center">
+          <p class="text-xs text-fg-subtle uppercase tracking-wide">Total GST</p>
+          <p class="mt-1 text-xl font-bold text-primary">₹{{ s.totalGst | number:'1.0-0' }}</p>
+        </div>
+      </app-card>
+    </div>
+
+    <app-card>
+      @if (loading()) {
+        <div class="p-5"><app-skeleton [rows]="6" /></div>
+      } @else if (s.rows.length === 0) {
+        <div class="p-8 text-center text-sm text-fg-muted">No completed sales with tax found for {{ s.year }}.</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover">
+                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">Month</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">Invoices</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">Taxable Value</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">CGST</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">SGST</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">Total GST</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (row of s.rows; track row.period) {
+                <tr class="hover:bg-surface-hover">
+                  <td class="px-4 py-3 font-medium text-fg">{{ monthLabel(row.period) }}</td>
+                  <td class="px-4 py-3 text-right text-fg-muted">{{ row.invoiceCount }}</td>
+                  <td class="px-4 py-3 text-right text-fg">₹{{ row.taxableAmount | number:'1.0-2' }}</td>
+                  <td class="px-4 py-3 text-right text-fg">₹{{ row.cgstAmount | number:'1.0-2' }}</td>
+                  <td class="px-4 py-3 text-right text-fg">₹{{ row.sgstAmount | number:'1.0-2' }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ row.totalGst | number:'1.0-2' }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-border bg-surface-hover font-semibold">
+                <td class="px-4 py-3 text-fg">Total ({{ s.year }})</td>
+                <td class="px-4 py-3 text-right text-fg-muted">{{ totalInvoiceCount(s) }}</td>
+                <td class="px-4 py-3 text-right text-fg">₹{{ s.totalTaxable | number:'1.0-2' }}</td>
+                <td class="px-4 py-3 text-right text-fg">₹{{ s.totalCgst | number:'1.0-2' }}</td>
+                <td class="px-4 py-3 text-right text-fg">₹{{ s.totalSgst | number:'1.0-2' }}</td>
+                <td class="px-4 py-3 text-right text-primary">₹{{ s.totalGst | number:'1.0-2' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </app-card>
+
+    <p class="mt-4 text-xs text-fg-subtle">
+      Note: CGST and SGST amounts are estimated at 50% each of the total tax recorded at the time of sale.
+      IGST transactions are not separately tracked at this time.
+    </p>
+  } @else if (loading()) {
+    <app-card><div class="p-5"><app-skeleton [rows]="8" /></div></app-card>
+  }
+</div>

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -8,8 +9,9 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { ComplianceProfileService } from '../organisation/compliance-profile/compliance-profile.service';
-import { CreatePosSaleLineRequest, PosCustomerDto, PosProductDto, PosService } from './pos.service';
+import { ComplianceProfileService, OrganisationComplianceProfile } from '../organisation/compliance-profile/compliance-profile.service';
+import { OrganisationProfile, OrganisationProfileService } from '../organisation/organisation-profile/organisation-profile.service';
+import { CreatePosSaleLineRequest, CustomerLoyaltyDto, PosCustomerDto, PosProductDto, PosService, PosSaleDetailDto } from './pos.service';
 
 interface CartLine {
   productId?: string;
@@ -35,7 +37,7 @@ const GST_TYPE_OPTIONS: SelectOption[] = [
 @Component({
   selector: 'app-pos-sell',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent],
   templateUrl: './pos-sell.component.html',
 })
 export class PosSellComponent implements OnInit {
@@ -43,8 +45,13 @@ export class PosSellComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly elRef = inject(ElementRef);
   private readonly complianceService = inject(ComplianceProfileService);
+  private readonly profileService = inject(OrganisationProfileService);
 
   @ViewChild('productInput') productInputEl?: ElementRef<HTMLInputElement>;
+
+  orgProfile: OrganisationProfile | null = null;
+  orgCompliance: OrganisationComplianceProfile | null = null;
+  lastSale = signal<PosSaleDetailDto | null>(null);
 
   readonly paymentOptions = PAYMENT_OPTIONS;
   readonly gstTypeOptions = GST_TYPE_OPTIONS;
@@ -84,6 +91,7 @@ export class PosSellComponent implements OnInit {
   customerPhone = '';
   customerAddress = '';
   notes = '';
+  customerLoyalty = signal<CustomerLoyaltyDto | null>(null);
 
   private _discountAmount = signal(0);
   get discountAmount(): number { return this._discountAmount(); }
@@ -114,13 +122,16 @@ export class PosSellComponent implements OnInit {
   shortfall = computed(() => Math.max(0, this.grandTotal() - this._cashTendered()));
 
   async ngOnInit(): Promise<void> {
-    const [products, customers, compliance] = await Promise.all([
+    const [products, customers, compliance, profile] = await Promise.all([
       this.posService.getProducts().catch(() => []),
       this.posService.getCustomers().catch(() => []),
       this.complianceService.get().catch(() => null),
+      this.profileService.get().catch(() => null),
     ]);
     this.products.set(products);
     this.customers.set(customers);
+    this.orgCompliance = compliance;
+    this.orgProfile = profile;
     if (compliance?.defaultGstPct != null) this.taxPct = compliance.defaultGstPct;
   }
 
@@ -175,6 +186,7 @@ export class PosSellComponent implements OnInit {
     this.customerSearch.set(val);
     this.customerName = val;
     this.showCustomerDropdown.set(val.length > 0);
+    if (!val) this.customerLoyalty.set(null);
   }
 
   selectCustomer(c: PosCustomerDto): void {
@@ -183,6 +195,7 @@ export class PosSellComponent implements OnInit {
     this.customerAddress = c.address ?? '';
     this.customerSearch.set(c.name);
     this.showCustomerDropdown.set(false);
+    this.posService.getCustomerLoyalty(c.name).then(l => this.customerLoyalty.set(l));
   }
 
   updateLineQty(index: number, qty: number): void {
@@ -225,9 +238,95 @@ export class PosSellComponent implements OnInit {
     this.notes = '';
     this.error.set('');
     this.success.set('');
+    this.lastSale.set(null);
+    this.customerLoyalty.set(null);
     this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
     this.productSearch.set('');
     this.customerSearch.set('');
+    if (this.orgCompliance?.defaultGstPct != null) this.taxPct = this.orgCompliance.defaultGstPct;
+  }
+
+  printLastReceipt(): void {
+    const d = this.lastSale();
+    if (!d) return;
+    const orgName = this.orgProfile?.name ?? 'Organisation';
+    const compliance = this.orgCompliance;
+
+    const lines = d.lines.map(l => `
+      <tr>
+        <td>${l.productName}${l.productCode ? `<br/><small>${l.productCode}</small>` : ''}</td>
+        <td class="num">${l.quantity}</td>
+        <td class="num">₹${l.unitPrice.toFixed(2)}</td>
+        <td class="num">${l.discountPct}%</td>
+        <td class="num">₹${l.lineTotal.toFixed(2)}</td>
+      </tr>`).join('');
+
+    let gstRows = '';
+    if (d.taxAmount > 0) {
+      const half = (d.taxAmount / 2).toFixed(2);
+      gstRows = `<tr><td>CGST</td><td>₹${half}</td></tr><tr><td>SGST</td><td>₹${half}</td></tr>`;
+    }
+    const receiptTitle = compliance?.gstin ? 'Tax Invoice' : 'Sale Receipt';
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+<title>${receiptTitle} ${d.receiptNumber}</title>
+<style>
+  body{font-family:Arial,sans-serif;font-size:12px;margin:32px;color:#111;max-width:720px}
+  .org-header{border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+  .org-name{font-size:20px;font-weight:700;margin:0 0 4px}
+  .org-addr{color:#555;font-size:11px;line-height:1.5}
+  .org-ids{text-align:right;font-size:11px}
+  .org-ids div{margin-bottom:2px}
+  .receipt-title{font-size:14px;font-weight:600;margin:0 0 12px}
+  .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;background:#f8f8f8;padding:10px 12px;border-radius:4px}
+  .label{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.04em;display:block}
+  .val{font-weight:600}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px}
+  th{font-size:10px;text-transform:uppercase;color:#666;padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
+  td{padding:6px;border-bottom:1px solid #f0f0f0;vertical-align:top}
+  .num{text-align:right}
+  .totals{margin-left:auto;width:240px;border-collapse:collapse}
+  .totals td{padding:3px 6px;border:none}
+  .totals td:first-child{color:#666}
+  .totals td:last-child{text-align:right}
+  .total-row td{font-weight:700;font-size:14px;border-top:2px solid #111;padding-top:6px}
+  .thanks{text-align:center;color:#666;margin-top:24px;font-style:italic;border-top:1px solid #eee;padding-top:12px}
+  @media print{body{margin:0}}
+</style></head><body>
+<div class="org-header">
+  <div><p class="org-name">${orgName}</p>
+    ${compliance?.registeredAddress ? `<div class="org-addr">${compliance.registeredAddress.replace(/\n/g, '<br/>')}</div>` : ''}
+  </div>
+  <div class="org-ids">
+    ${compliance?.gstin ? `<div><span class="label">GSTIN</span> <span class="val">${compliance.gstin}</span></div>` : ''}
+    ${compliance?.pan   ? `<div><span class="label">PAN</span> <span class="val">${compliance.pan}</span></div>` : ''}
+  </div>
+</div>
+<p class="receipt-title">${receiptTitle}</p>
+<div class="meta">
+  <div><span class="label">Receipt #</span><span class="val">${d.receiptNumber}</span></div>
+  <div><span class="label">Date</span><span class="val">${new Date(d.saleDate).toLocaleString('en-IN')}</span></div>
+  <div><span class="label">Payment</span><span class="val">${d.paymentMethod}</span></div>
+  ${d.customerName ? `<div><span class="label">Customer</span><span class="val">${d.customerName}</span></div>` : ''}
+  ${d.customerPhone ? `<div><span class="label">Phone</span><span class="val">${d.customerPhone}</span></div>` : ''}
+</div>
+<table>
+  <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Disc%</th><th class="num">Total</th></tr></thead>
+  <tbody>${lines}</tbody>
+</table>
+<table class="totals"><tbody>
+  <tr><td>Sub-total</td><td>₹${d.subTotal.toFixed(2)}</td></tr>
+  ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−₹${d.discountAmount.toFixed(2)}</td></tr>` : ''}
+  ${gstRows}
+  ${d.taxAmount > 0 ? `<tr><td><em>Total GST</em></td><td><em>₹${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
+  <tr class="total-row"><td>Total</td><td>₹${d.totalAmount.toFixed(2)}</td></tr>
+</tbody></table>
+<p class="thanks">Thank you for your purchase!</p>
+<script>window.onload=()=>window.print()<\/script>
+</body></html>`;
+
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
   }
 
   async completeSale(): Promise<void> {
@@ -259,7 +358,12 @@ export class PosSellComponent implements OnInit {
 
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
       this.toast.success('Sale completed!');
+      const saleDetail = await this.posService.getSale(result.id).catch(() => null);
+      this.lastSale.set(saleDetail);
       this.clearCart();
+      // Restore lastSale after clearCart resets it (clearCart clears success too so we reset)
+      this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
+      if (saleDetail) this.lastSale.set(saleDetail);
       this.posService.getCustomers().then(c => this.customers.set(c)).catch(() => {});
     } catch {
       this.error.set('Could not record sale. Please try again.');

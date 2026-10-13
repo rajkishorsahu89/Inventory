@@ -198,4 +198,93 @@ public class PurchasingService : IPurchasingService
     private static SupplierInvoiceDto ToInvoiceDto(SupplierInvoice i, string poNumber)
         => new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
             i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
+
+    // GRN
+    public async Task<IReadOnlyList<GrnDto>> GetGrns(CancellationToken ct)
+    {
+        var rows = await _db.GoodsReceiptNotes.AsNoTracking().Include(g => g.Lines)
+            .OrderByDescending(g => g.ReceivedDate).ToListAsync(ct);
+        return rows.Select(ToGrnDto).ToList();
+    }
+
+    public async Task<GrnDto?> GetGrn(Guid id, CancellationToken ct)
+    {
+        var g = await _db.GoodsReceiptNotes.AsNoTracking().Include(g => g.Lines)
+            .SingleOrDefaultAsync(g => g.Id == id, ct);
+        return g is null ? null : ToGrnDto(g);
+    }
+
+    public async Task<Guid> CreateGrn(Guid tenantId, CreateGrnRequest request, CancellationToken ct)
+    {
+        var order = await _db.PurchaseOrders.Include(p => p.Lines)
+            .SingleOrDefaultAsync(p => p.Id == request.PurchaseOrderId, ct)
+            ?? throw new InvalidOperationException("Purchase order not found.");
+
+        var seq = (await _db.GoodsReceiptNotes.CountAsync(ct)) + 1;
+        var grnNumber = $"GRN-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var grn = GoodsReceiptNote.Create(tenantId, grnNumber, order.Id, order.PoNumber,
+            order.SupplierId, order.SupplierName, request.ReceivedDate, request.Notes);
+
+        foreach (var l in request.Lines)
+            grn.AddLine(tenantId, l.PoLineId, l.ProductId, l.ProductName, l.ReceivedQty, l.UnitPrice);
+
+        _db.GoodsReceiptNotes.Add(grn);
+        await _db.SaveChangesAsync(ct);
+        return grn.Id;
+    }
+
+    public async Task ConfirmGrn(Guid id, CancellationToken ct)
+    {
+        var grn = await _db.GoodsReceiptNotes.Include(g => g.Lines)
+            .SingleOrDefaultAsync(g => g.Id == id, ct)
+            ?? throw new InvalidOperationException("GRN not found.");
+
+        grn.Confirm();
+
+        var order = await _db.PurchaseOrders.Include(p => p.Lines)
+            .SingleOrDefaultAsync(p => p.Id == grn.PurchaseOrderId, ct);
+
+        if (order is not null)
+        {
+            foreach (var grnLine in grn.Lines)
+            {
+                var poLine = order.Lines.SingleOrDefault(l => l.Id == grnLine.PoLineId);
+                if (poLine is not null)
+                    poLine.MarkReceived(poLine.ReceivedQty + grnLine.ReceivedQty);
+            }
+
+            var allReceived = order.Lines.All(l => l.ReceivedQty >= l.OrderedQty);
+            if (allReceived) order.Receive();
+            else if (order.Status == "Approved") order.PartiallyReceive();
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<ThreeWayMatchDto?> GetThreeWayMatch(Guid poId, CancellationToken ct)
+    {
+        var order = await _db.PurchaseOrders.AsNoTracking().Include(p => p.Lines)
+            .SingleOrDefaultAsync(p => p.Id == poId, ct);
+        if (order is null) return null;
+
+        var grns = await _db.GoodsReceiptNotes.AsNoTracking().Include(g => g.Lines)
+            .Where(g => g.PurchaseOrderId == poId && g.Status == "Confirmed").ToListAsync(ct);
+
+        var invoices = await _db.SupplierInvoices.AsNoTracking()
+            .Where(i => i.PoId == poId).ToListAsync(ct);
+
+        var poValue = order.Lines.Sum(l => l.OrderedQty * l.UnitPrice);
+        var grnValue = grns.Sum(g => g.Lines.Sum(l => l.ReceivedQty * l.UnitPrice));
+        var invoiceValue = invoices.Sum(i => i.TotalAmount);
+        var variance = Math.Round(invoiceValue - grnValue, 2);
+        var isMatched = grnValue > 0 && Math.Abs(variance) <= grnValue * 0.01m;
+
+        return new ThreeWayMatchDto(order.PoNumber, Math.Round(poValue, 2), Math.Round(grnValue, 2), Math.Round(invoiceValue, 2), isMatched, variance);
+    }
+
+    private static GrnDto ToGrnDto(GoodsReceiptNote g)
+        => new(g.Id, g.GrnNumber, g.PurchaseOrderId, g.PoNumber, g.SupplierId, g.SupplierName,
+            g.ReceivedDate, g.Status, g.Notes,
+            g.Lines.Select(l => new GrnLineDto(l.Id, l.PoLineId, l.ProductId, l.ProductName, l.ReceivedQty, l.UnitPrice, l.ReceivedQty * l.UnitPrice)).ToList(),
+            g.Lines.Sum(l => l.ReceivedQty * l.UnitPrice));
 }

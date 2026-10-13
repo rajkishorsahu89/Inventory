@@ -21,6 +21,12 @@ public record PurchaseRfqDto(Guid Id, string RfqNumber, Guid SupplierId, string 
 public record CreateRfqLineRequest(Guid ProductId, string ProductName, int Qty, decimal? UnitPrice);
 public record CreateRfqRequest(Guid SupplierId, string SupplierName, DateTime? ExpiryDate, string? Notes, List<CreateRfqLineRequest> Lines);
 
+public record GrnLineDto(Guid Id, Guid PoLineId, Guid ProductId, string ProductName, int ReceivedQty, decimal UnitPrice, decimal LineTotal);
+public record GrnDto(Guid Id, string GrnNumber, Guid PurchaseOrderId, string PoNumber, Guid SupplierId, string SupplierName, DateTime ReceivedDate, string Status, string? Notes, IReadOnlyList<GrnLineDto> Lines, decimal TotalValue);
+public record CreateGrnLineRequest(Guid PoLineId, Guid ProductId, string ProductName, int ReceivedQty, decimal UnitPrice);
+public record CreateGrnRequest(Guid PurchaseOrderId, DateTime? ReceivedDate, string? Notes, List<CreateGrnLineRequest> Lines);
+public record ThreeWayMatchDto(string PoNumber, decimal PoValue, decimal GrnValue, decimal InvoiceValue, bool IsMatched, decimal Variance);
+
 public interface IPurchasingService
 {
     Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct);
@@ -50,4 +56,11 @@ public interface IPurchasingService
     Task<SupplierInvoiceDto?> GetInvoice(Guid id, CancellationToken ct);
     Task<Guid> CreateInvoice(Guid tenantId, CreateSupplierInvoiceRequest request, CancellationToken ct);
     Task RecordInvoicePayment(Guid id, RecordPaymentRequest request, CancellationToken ct);
+
+    // GRN
+    Task<IReadOnlyList<GrnDto>> GetGrns(CancellationToken ct);
+    Task<GrnDto?> GetGrn(Guid id, CancellationToken ct);
+    Task<Guid> CreateGrn(Guid tenantId, CreateGrnRequest request, CancellationToken ct);
+    Task ConfirmGrn(Guid id, CancellationToken ct);
+    Task<ThreeWayMatchDto?> GetThreeWayMatch(Guid poId, CancellationToken ct);
 }

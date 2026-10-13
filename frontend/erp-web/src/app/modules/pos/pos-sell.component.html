@@ -159,6 +159,18 @@
               </div>
               <app-input label="Phone" [(ngModel)]="customerPhone" />
               <app-input label="Address" [(ngModel)]="customerAddress" [multiline]="true" [rows]="2" />
+              @if (customerLoyalty(); as loyalty) {
+                <div class="flex items-center justify-between rounded-xl border border-border bg-surface-hover px-3 py-2">
+                  <div class="flex items-center gap-2">
+                    <app-icon name="star" [size]="3.5" />
+                    <span class="text-xs font-semibold" [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#64748b' : '#ea580c'">{{ loyalty.tier }}</span>
+                    <span class="text-xs text-fg-muted">· {{ loyalty.totalOrders }} orders · ₹{{ loyalty.totalSpend | number:'1.0-0' }} spent</span>
+                  </div>
+                  @if (loyalty.lastPurchase) {
+                    <span class="text-xs text-fg-subtle">Last: {{ loyalty.lastPurchase | date:'dd MMM' }}</span>
+                  }
+                </div>
+              }
             </div>
           </div>
 
@@ -242,7 +254,15 @@
           </div>
 
           @if (success()) {
-            <p class="rounded-lg bg-success-bg px-3 py-2 text-sm font-medium text-success">{{ success() }}</p>
+            <div class="flex flex-col gap-2">
+              <p class="rounded-lg bg-success-bg px-3 py-2 text-sm font-medium text-success">{{ success() }}</p>
+              @if (lastSale()) {
+                <app-button variant="ghost" (click)="printLastReceipt()">
+                  <app-icon name="printer" [size]="3.5" />
+                  Print Receipt
+                </app-button>
+              }
+            </div>
           }
 
           <!-- Actions -->

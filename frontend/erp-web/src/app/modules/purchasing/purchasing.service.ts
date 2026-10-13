@@ -76,6 +76,42 @@ export interface PurchaseRfq {
 export interface CreateRfqLineRequest { productId: string; productName: string; qty: number; }
 export interface CreateRfqRequest { supplierId: string; supplierName: string; expiryDate: string | null; notes: string | null; lines: CreateRfqLineRequest[]; }
 
+export interface GrnLine {
+  id: string;
+  poLineId: string;
+  productId: string;
+  productName: string;
+  receivedQty: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface Grn {
+  id: string;
+  grnNumber: string;
+  purchaseOrderId: string;
+  poNumber: string;
+  supplierId: string;
+  supplierName: string;
+  receivedDate: string;
+  status: string;
+  notes: string | null;
+  lines: GrnLine[];
+  totalValue: number;
+}
+
+export interface CreateGrnLineRequest { poLineId: string; productId: string; productName: string; receivedQty: number; unitPrice: number; }
+export interface CreateGrnRequest { purchaseOrderId: string; receivedDate: string | null; notes: string | null; lines: CreateGrnLineRequest[]; }
+
+export interface ThreeWayMatch {
+  poNumber: string;
+  poValue: number;
+  grnValue: number;
+  invoiceValue: number;
+  isMatched: boolean;
+  variance: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PurchasingService {
   private readonly http = inject(HttpClient);
@@ -105,4 +141,10 @@ export class PurchasingService {
   markRfqReceived(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/rfqs/${id}/receive`, {})); }
   convertRfqToOrder(id: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/rfqs/${id}/convert`, {})); }
   cancelRfq(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/rfqs/${id}/cancel`, {})); }
+
+  getGrns(): Promise<Grn[]> { return firstValueFrom(this.http.get<Grn[]>(`${this.base}/grns`)); }
+  getGrn(id: string): Promise<Grn> { return firstValueFrom(this.http.get<Grn>(`${this.base}/grns/${id}`)); }
+  createGrn(r: CreateGrnRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/grns`, r)); }
+  confirmGrn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/grns/${id}/confirm`, {})); }
+  getThreeWayMatch(poId: string): Promise<ThreeWayMatch> { return firstValueFrom(this.http.get<ThreeWayMatch>(`${this.base}/orders/${poId}/match`)); }
 }

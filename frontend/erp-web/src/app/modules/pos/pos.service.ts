@@ -116,6 +116,32 @@ export interface CreatePosSaleRequest {
 export interface ReturnLineRequest { saleLineId: string; returnQty: number; }
 export interface CreateReturnRequest { lines: ReturnLineRequest[]; reason: string; }
 
+export interface CustomerLoyaltyDto {
+  name: string;
+  totalOrders: number;
+  totalSpend: number;
+  lastPurchase: string | null;
+  tier: 'Bronze' | 'Silver' | 'Gold';
+}
+
+export interface GstPeriodRowDto {
+  period: string;
+  invoiceCount: number;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  totalGst: number;
+}
+
+export interface GstSummaryDto {
+  year: number;
+  rows: GstPeriodRowDto[];
+  totalTaxable: number;
+  totalCgst: number;
+  totalSgst: number;
+  totalGst: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PosService {
   private readonly http = inject(HttpClient);
@@ -144,5 +170,13 @@ export class PosService {
     if (params.from) p['from'] = params.from;
     if (params.to) p['to'] = params.to;
     return firstValueFrom(this.http.get<PosReportsDto>(`${this.base}/reports`, { params: p }));
+  }
+  getGstSummary(year?: number): Promise<GstSummaryDto> {
+    const p: Record<string, string> = year ? { year: String(year) } : {};
+    return firstValueFrom(this.http.get<GstSummaryDto>(`${this.base}/reports/gst`, { params: p }));
+  }
+  getCustomerLoyalty(name: string): Promise<CustomerLoyaltyDto | null> {
+    return firstValueFrom(this.http.get<CustomerLoyaltyDto>(`${this.base}/customers/loyalty`, { params: { name } }))
+      .catch(() => null);
   }
 }

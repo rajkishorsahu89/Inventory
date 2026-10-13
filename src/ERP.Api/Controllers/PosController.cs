@@ -117,6 +117,18 @@ public class PosController : ControllerBase
         CancellationToken ct = default)
         => Ok(await _pos.GetReports(days, from, to, ct));
 
+    [HttpGet("reports/gst")]
+    public async Task<IActionResult> GetGstSummary([FromQuery] int? year, CancellationToken ct)
+        => Ok(await _pos.GetGstSummary(year, ct));
+
+    [HttpGet("customers/loyalty")]
+    public async Task<IActionResult> GetCustomerLoyalty([FromQuery] string? name, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return BadRequest("name is required");
+        var loyalty = await _pos.GetCustomerLoyalty(name, ct);
+        return loyalty is null ? NotFound() : Ok(loyalty);
+    }
+
     [HttpGet("customers")]
     public async Task<IActionResult> GetCustomers(CancellationToken ct)
     {

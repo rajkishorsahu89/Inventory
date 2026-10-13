@@ -151,6 +151,59 @@ public class PosService : IPosService
             .ToList();
     }
 
+    public async Task<CustomerLoyaltyDto?> GetCustomerLoyalty(string name, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var sales = await _db.Sales.AsNoTracking()
+            .Where(s => s.CustomerName == name && s.Status == "Completed")
+            .OrderByDescending(s => s.SaleDate)
+            .ToListAsync(ct);
+        if (sales.Count == 0) return null;
+
+        var totalOrders = sales.Count;
+        var totalSpend = sales.Sum(s => s.TotalAmount);
+        var lastPurchase = sales.Max(s => (DateTime?)s.SaleDate);
+
+        var tier = totalOrders >= 20 || totalSpend >= 50000 ? "Gold"
+            : totalOrders >= 5 || totalSpend >= 5000 ? "Silver"
+            : "Bronze";
+
+        return new CustomerLoyaltyDto(name, totalOrders, totalSpend, lastPurchase, tier);
+    }
+
+    public async Task<GstSummaryDto> GetGstSummary(int? year, CancellationToken ct)
+    {
+        var targetYear = year ?? DateTime.UtcNow.Year;
+        var from = new DateTime(targetYear, 1, 1);
+        var to = from.AddYears(1);
+
+        var sales = await _db.Sales.AsNoTracking()
+            .Where(s => s.Status == "Completed" && s.SaleDate >= from && s.SaleDate < to)
+            .ToListAsync(ct);
+
+        var rows = sales
+            .GroupBy(s => s.SaleDate.Month)
+            .OrderBy(g => g.Key)
+            .Select(g =>
+            {
+                var totalGst = g.Sum(s => s.TaxAmount);
+                var taxable = g.Sum(s => s.SubTotal - s.DiscountAmount);
+                return new GstPeriodRowDto(
+                    $"{targetYear}-{g.Key:D2}",
+                    g.Count(),
+                    Math.Round(taxable, 2),
+                    Math.Round(totalGst / 2, 2),
+                    Math.Round(totalGst / 2, 2),
+                    Math.Round(totalGst, 2));
+            }).ToList();
+
+        return new GstSummaryDto(targetYear, rows,
+            Math.Round(rows.Sum(r => r.TaxableAmount), 2),
+            Math.Round(rows.Sum(r => r.CgstAmount), 2),
+            Math.Round(rows.Sum(r => r.SgstAmount), 2),
+            Math.Round(rows.Sum(r => r.TotalGst), 2));
+    }
+
     public async Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct)
     {
         var cutoff = from?.Date ?? DateTime.UtcNow.Date.AddDays(-(days ?? 30) + 1);

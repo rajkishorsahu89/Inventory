@@ -28,6 +28,7 @@ public class PurchaseOrder : Entity
 
     public void Submit() { if (Status == "Draft") Status = "Submitted"; }
     public void Approve() { if (Status == "Submitted") Status = "Approved"; }
+    public void PartiallyReceive() { if (Status == "Approved") Status = "PartiallyReceived"; }
     public void Receive() { if (Status is "Approved" or "PartiallyReceived") Status = "Received"; }
     public void Cancel() { if (Status is "Draft" or "Submitted") Status = "Cancelled"; }
 }

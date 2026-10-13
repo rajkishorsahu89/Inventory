@@ -198,6 +198,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/purchasing/orders', icon: 'shopping-cart', label: 'Purchase Orders' },
       { routerLink: '/purchasing/invoices', icon: 'file-text', label: 'Supplier Invoices' },
       { routerLink: '/purchasing/rfqs', icon: 'clipboard-list', label: 'RFQs' },
+      { routerLink: '/purchasing/grn', icon: 'truck', label: 'GRN' },
       { routerLink: '/purchasing/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
@@ -267,6 +268,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/pos/sell', icon: 'shopping-cart', label: 'New Sale' },
       { routerLink: '/pos/history', icon: 'clock', label: 'Sales History' },
       { routerLink: '/pos/reports', icon: 'bar-chart', label: 'Reports' },
+      { routerLink: '/pos/gst-report', icon: 'file-text', label: 'GST Summary' },
     ],
   },
   {
