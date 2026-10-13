@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -11,7 +11,8 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.EnsureSchema(name: "pos");
+            migrationBuilder.EnsureSchema(
+                name: "pos");
 
             migrationBuilder.CreateTable(
                 name: "Sales",
@@ -66,6 +67,18 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_SaleLines_SaleId",
+                schema: "pos",
+                table: "SaleLines",
+                column: "SaleId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SaleLines_TenantId",
+                schema: "pos",
+                table: "SaleLines",
+                column: "TenantId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Sales_TenantId_ReceiptNumber",
                 schema: "pos",
                 table: "Sales",
@@ -77,25 +90,18 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
                 schema: "pos",
                 table: "Sales",
                 columns: new[] { "TenantId", "SaleDate" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SaleLines_SaleId",
-                schema: "pos",
-                table: "SaleLines",
-                column: "SaleId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SaleLines_TenantId",
-                schema: "pos",
-                table: "SaleLines",
-                column: "TenantId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "SaleLines", schema: "pos");
-            migrationBuilder.DropTable(name: "Sales", schema: "pos");
+            migrationBuilder.DropTable(
+                name: "SaleLines",
+                schema: "pos");
+
+            migrationBuilder.DropTable(
+                name: "Sales",
+                schema: "pos");
         }
     }
 }

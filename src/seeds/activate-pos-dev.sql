@@ -10,8 +10,8 @@ IF NOT EXISTS (
       AND ModuleCode = 'POS'
 )
 BEGIN
-    INSERT INTO [platform].[OrganisationModules] (Id, OrganisationId, ModuleCode, IsActive, ActivatedAt)
-    VALUES (NEWID(), '76D26B10-DE16-41D1-96C5-F9BF44226BDF', 'POS', 1, GETUTCDATE());
+    INSERT INTO [platform].[OrganisationModules] (Id, OrganisationId, ModuleCode, IsActive)
+    VALUES (NEWID(), '76D26B10-DE16-41D1-96C5-F9BF44226BDF', 'POS', 1);
     PRINT 'POS module activated for acme dev org.';
 END
 ELSE

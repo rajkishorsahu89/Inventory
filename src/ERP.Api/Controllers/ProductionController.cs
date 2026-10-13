@@ -84,7 +84,7 @@ public class ProductionController : ControllerBase
                 try
                 {
                     await _inventory.AdjustStock(line.ComponentProductId,
-                        new AdjustStockRequest("Out", line.RequiredQty, $"Consumed by work order {wo.WoNumber}"), ct);
+                        new AdjustStockRequest("Out", (int)line.RequiredQty, $"Consumed by work order {wo.WoNumber}"), ct);
                 }
                 catch { /* component may not exist in inventory — skip */ }
             }

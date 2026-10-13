@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -55,10 +55,10 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Budgets_TenantId",
+                name: "IX_BudgetLines_BudgetId",
                 schema: "finance",
-                table: "Budgets",
-                column: "TenantId");
+                table: "BudgetLines",
+                column: "BudgetId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_BudgetLines_TenantId_BudgetId_AccountId_Month",
@@ -66,13 +66,24 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                 table: "BudgetLines",
                 columns: new[] { "TenantId", "BudgetId", "AccountId", "Month" },
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Budgets_TenantId",
+                schema: "finance",
+                table: "Budgets",
+                column: "TenantId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "BudgetLines", schema: "finance");
-            migrationBuilder.DropTable(name: "Budgets", schema: "finance");
+            migrationBuilder.DropTable(
+                name: "BudgetLines",
+                schema: "finance");
+
+            migrationBuilder.DropTable(
+                name: "Budgets",
+                schema: "finance");
         }
     }
 }
