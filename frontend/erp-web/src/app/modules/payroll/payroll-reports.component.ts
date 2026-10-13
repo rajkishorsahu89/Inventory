@@ -10,7 +10,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
-import { AiFeatureService } from '../../core/ai/ai-feature.service';
+import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { PayrollRunService, PayrollRunSummary } from './runs/payroll-run.service';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
