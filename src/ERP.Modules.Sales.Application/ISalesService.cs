@@ -4,7 +4,7 @@ public record SalesOrderLineDto(Guid Id, Guid ProductId, string ProductName, int
 
 public record CustomerInvoiceDto(Guid Id, Guid SoId, string SoNumber, string CustomerName, string? CustomerEmail,
     string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes);
-public record CreateCustomerInvoiceRequest(Guid SoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
+public record CreateCustomerInvoiceRequest(Guid SoId, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
 public record RecordInvoicePaymentRequest(decimal Amount);
 public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone,
     string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines);

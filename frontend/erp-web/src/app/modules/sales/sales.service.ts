@@ -53,7 +53,7 @@ export interface CustomerInvoice {
   status: string;
   notes: string | null;
 }
-export interface CreateCustomerInvoiceRequest { soId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
+export interface CreateCustomerInvoiceRequest { soId: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordInvoicePaymentRequest { amount: number; }
 
 export interface SalesQuotationLine {
@@ -106,4 +106,6 @@ export class SalesService {
   getInvoices(): Promise<CustomerInvoice[]> { return firstValueFrom(this.http.get<CustomerInvoice[]>(`${this.base}/invoices`)); }
   createInvoice(r: CreateCustomerInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
   recordPayment(id: string, r: RecordInvoicePaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
+  getInvoicePdfUrl(id: string): string { return `${this.base}/invoices/${id}/pdf`; }
+  emailInvoice(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/email`, {})); }
 }

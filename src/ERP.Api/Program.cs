@@ -251,6 +251,8 @@ builder.Services.AddScoped<ERP.Platform.Notifications.INotificationPusher, ERP.A
 builder.Services.AddScoped<ERP.Api.NewOrgSeeder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
+builder.Services.AddScoped<ERP.Api.Documents.InvoicePdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.InvoiceEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.OfferLetterPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();

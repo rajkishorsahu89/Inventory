@@ -170,8 +170,10 @@ public class SalesService : ISalesService
         var so = await _db.SalesOrders.AsNoTracking()
             .SingleOrDefaultAsync(o => o.Id == request.SoId, ct)
             ?? throw new InvalidOperationException("Sales order not found.");
+        var seq = (await _db.CustomerInvoices.CountAsync(ct)) + 1;
+        var invoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var inv = CustomerInvoice.Create(tenantId, request.SoId, so.SoNumber, so.CustomerName, so.CustomerEmail,
-            request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
+            invoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
         _db.CustomerInvoices.Add(inv);
         await _db.SaveChangesAsync(ct);
         return inv.Id;

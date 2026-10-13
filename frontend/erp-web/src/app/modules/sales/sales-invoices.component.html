@@ -13,6 +13,9 @@
 </div>
 
 <div class="px-6 pb-6">
+  @if (emailSuccess()) {
+    <p class="mb-3 rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted">{{ emailSuccess() }}</p>
+  }
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search invoice# or customer…" />
 
   @if (loading()) {
@@ -40,12 +43,22 @@
               }
             </div>
           </div>
-          @if (inv.status !== 'Paid') {
-            <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
-              <app-icon name="banknote" [size]="4" />
-              Record receipt
+          <div class="flex shrink-0 items-center gap-2">
+            <app-button variant="ghost" size="md" (click)="printInvoice(inv)" title="Download PDF">
+              <app-icon name="printer" [size]="4" />
             </app-button>
-          }
+            @if (inv.customerEmail) {
+              <app-button variant="ghost" size="md" [loading]="emailingId() === inv.id" (click)="sendEmail(inv)" title="Email invoice">
+                <app-icon name="mail" [size]="4" />
+              </app-button>
+            }
+            @if (inv.status !== 'Paid') {
+              <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
+                <app-icon name="banknote" [size]="4" />
+                Record receipt
+              </app-button>
+            }
+          </div>
         </div>
       }
     </div>
@@ -56,14 +69,12 @@
   <app-modal title="New Customer Invoice" (close)="closeModal()">
     <div class="grid gap-3">
       <app-select label="Sales Order (Fulfilled) *" [options]="soOptions()" [(ngModel)]="form.soId" name="invSo" (ngModelChange)="onSoSelected($event)" />
+      <p class="text-xs text-fg-muted">Invoice number will be auto-generated (e.g. INV-20261013-0001).</p>
       <div class="grid grid-cols-2 gap-3">
-        <app-input label="Invoice number *" [(ngModel)]="form.invoiceNumber" name="invNum" />
         <app-input label="Invoice date *" type="date" [(ngModel)]="form.invoiceDate" name="invDate" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
         <app-input label="Due date" type="date" [(ngModel)]="form.dueDate" name="invDue" />
-        <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
       </div>
+      <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
       <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" />
     </div>
     @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }

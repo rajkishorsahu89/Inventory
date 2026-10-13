@@ -35,9 +35,11 @@ export class SalesInvoicesComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
-  form = { soId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
+  form = { soId: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
   payForm = { amount: 0 };
   payingId = signal<string | null>(null);
+  emailingId = signal<string | null>(null);
+  emailSuccess = signal<string | null>(null);
 
   soOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select fulfilled SO —' },
@@ -71,7 +73,7 @@ export class SalesInvoicesComponent implements OnInit {
   }
 
   openAdd() {
-    this.form = { soId: '', invoiceNumber: '', invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '', totalAmount: 0, notes: '' };
+    this.form = { soId: '', invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '', totalAmount: 0, notes: '' };
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -88,13 +90,11 @@ export class SalesInvoicesComponent implements OnInit {
 
   async submit() {
     if (!this.form.soId) { this.modalError.set('Select a sales order.'); return; }
-    if (!this.form.invoiceNumber.trim()) { this.modalError.set('Invoice number is required.'); return; }
     if (!this.form.invoiceDate) { this.modalError.set('Invoice date is required.'); return; }
     this.saving.set(true);
     try {
       await this.service.createInvoice({
         soId: this.form.soId,
-        invoiceNumber: this.form.invoiceNumber,
         invoiceDate: this.form.invoiceDate,
         dueDate: this.form.dueDate || null,
         totalAmount: this.form.totalAmount,
@@ -102,6 +102,24 @@ export class SalesInvoicesComponent implements OnInit {
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create invoice.'); } finally { this.saving.set(false); }
+  }
+
+  printInvoice(inv: CustomerInvoice) {
+    window.open(this.service.getInvoicePdfUrl(inv.id), '_blank');
+  }
+
+  async sendEmail(inv: CustomerInvoice) {
+    if (!inv.customerEmail) { this.emailSuccess.set(`No email address for ${inv.customerName}.`); return; }
+    this.emailingId.set(inv.id);
+    this.emailSuccess.set(null);
+    try {
+      await this.service.emailInvoice(inv.id);
+      this.emailSuccess.set(`Invoice ${inv.invoiceNumber} sent to ${inv.customerEmail}.`);
+    } catch {
+      this.emailSuccess.set(`Failed to send email for ${inv.invoiceNumber}.`);
+    } finally {
+      this.emailingId.set(null);
+    }
   }
 
   openPay(invoice: CustomerInvoice) {

@@ -1,3 +1,4 @@
+using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
@@ -20,12 +21,16 @@ public class SalesController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly InvoicePdfBuilder _invoicePdf;
+    private readonly InvoiceEmailSender _invoiceEmail;
 
     public SalesController(ISalesService sales, IInventoryService inventory, ITenantContext tenant,
-        ICurrentUserContext currentUser, INotificationService notifications)
+        ICurrentUserContext currentUser, INotificationService notifications,
+        InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail)
     {
         _sales = sales; _inventory = inventory; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
+        _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
     }
 
     [HttpGet("orders")]
@@ -174,5 +179,28 @@ public class SalesController : ControllerBase
     {
         await _sales.RecordInvoicePayment(id, request, ct);
         return NoContent();
+    }
+
+    [HttpGet("invoices/{id:guid}/pdf")]
+    public async Task<IActionResult> GetInvoicePdf(Guid id, CancellationToken ct)
+    {
+        var result = await _invoicePdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, invoiceNumber, _) = result.Value;
+        return File(pdf, "application/pdf", $"{invoiceNumber}.pdf");
+    }
+
+    [HttpPost("invoices/{id:guid}/email")]
+    public async Task<IActionResult> EmailInvoice(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _invoiceEmail.Send(id, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 }
