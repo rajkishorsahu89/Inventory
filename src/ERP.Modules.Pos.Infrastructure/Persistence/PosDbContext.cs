@@ -27,6 +27,7 @@ public class PosDbContext : DbContext
             e.Property(s => s.ReceiptNumber).HasMaxLength(20).IsRequired();
             e.Property(s => s.CustomerName).HasMaxLength(200);
             e.Property(s => s.CustomerPhone).HasMaxLength(20);
+            e.Property(s => s.CustomerAddress).HasMaxLength(500);
             e.Property(s => s.SubTotal).HasColumnType("decimal(18,4)");
             e.Property(s => s.DiscountAmount).HasColumnType("decimal(18,4)");
             e.Property(s => s.TaxAmount).HasColumnType("decimal(18,4)");

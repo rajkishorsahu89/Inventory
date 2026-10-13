@@ -71,7 +71,13 @@
             <app-badge class="ml-1" [tone]="statusTone(d.status)">{{ d.status }}</app-badge>
           </div>
           @if (d.customerName) {
-            <div><span class="text-fg-muted">Customer:</span> <span class="text-fg ml-1">{{ d.customerName }} {{ d.customerPhone ?? '' }}</span></div>
+            <div><span class="text-fg-muted">Customer:</span> <span class="text-fg ml-1">{{ d.customerName }}</span></div>
+          }
+          @if (d.customerPhone) {
+            <div><span class="text-fg-muted">Phone:</span> <span class="text-fg ml-1">{{ d.customerPhone }}</span></div>
+          }
+          @if (d.customerAddress) {
+            <div class="sm:col-span-2"><span class="text-fg-muted">Address:</span> <span class="text-fg ml-1">{{ d.customerAddress }}</span></div>
           }
         </div>
 
@@ -116,24 +122,26 @@
           </div>
         </div>
 
-        @if (d.status !== 'Voided') {
-          <div class="flex gap-2 justify-end border-t border-border pt-3">
+        <div class="flex items-center justify-between border-t border-border pt-3">
+          <app-button variant="ghost" (click)="printReceipt(d)">
+            <app-icon name="printer" [size]="3.5" />
+            Print / Save PDF
+          </app-button>
+          <div class="flex gap-2">
             <app-button variant="ghost" (click)="showDetail.set(false)">Close</app-button>
-            @if (voidingId() === d.id) {
-              <app-button variant="ghost" (click)="voidingId.set(null)">Cancel</app-button>
-              <app-button variant="primary" [loading]="voidSaving()" (click)="voidSale()">Confirm void</app-button>
-            } @else {
-              <app-button variant="ghost" (click)="voidingId.set(d.id)">
-                <app-icon name="x-circle" [size]="3.5" />
-                Void sale
-              </app-button>
+            @if (d.status !== 'Voided') {
+              @if (voidingId() === d.id) {
+                <app-button variant="ghost" (click)="voidingId.set(null)">Cancel</app-button>
+                <app-button variant="primary" [loading]="voidSaving()" (click)="voidSale()">Confirm void</app-button>
+              } @else {
+                <app-button variant="ghost" (click)="voidingId.set(d.id)">
+                  <app-icon name="x-circle" [size]="3.5" />
+                  Void sale
+                </app-button>
+              }
             }
           </div>
-        } @else {
-          <div class="flex justify-end">
-            <app-button variant="ghost" (click)="showDetail.set(false)">Close</app-button>
-          </div>
-        }
+        </div>
       </div>
     }
   </app-modal>

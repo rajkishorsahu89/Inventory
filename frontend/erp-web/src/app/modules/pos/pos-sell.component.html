@@ -8,10 +8,41 @@
         <div class="p-5">
           <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Add item</p>
           <div class="grid gap-3 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-              <app-input label="Product name *" [(ngModel)]="newLine.productName" placeholder="e.g. Coca Cola 500ml" />
+            <!-- Product search with autocomplete dropdown -->
+            <div class="sm:col-span-2 relative">
+              <label class="block">
+                <span class="mb-1 block text-xs font-medium text-fg">Product name *</span>
+                <input
+                  type="text"
+                  [value]="productSearch()"
+                  (input)="onProductSearchInput($any($event.target).value)"
+                  (focus)="showProductDropdown.set(products().length > 0)"
+                  placeholder="Search by name or SKU…"
+                  autocomplete="off"
+                  class="w-full rounded-xl border border-border bg-surface-hover py-1.5 px-3 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+                />
+              </label>
+              @if (showProductDropdown() && filteredProducts().length > 0) {
+                <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+                  @for (p of filteredProducts(); track p.id) {
+                    <button
+                      type="button"
+                      class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                      (mousedown)="$event.preventDefault(); selectProduct(p)">
+                      <div>
+                        <p class="font-medium text-fg">{{ p.name }}</p>
+                        <p class="text-xs text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
+                      </div>
+                      <div class="text-right">
+                        <p class="text-xs font-semibold text-fg">₹{{ p.unitPrice | number:'1.0-2' }}</p>
+                        <p class="text-xs text-fg-muted">Stock: {{ p.currentStock }}</p>
+                      </div>
+                    </button>
+                  }
+                </div>
+              }
             </div>
-            <app-input label="Product code" [(ngModel)]="newLine.productCode" placeholder="e.g. BVCC-500" />
+            <app-input label="Product code / SKU" [(ngModel)]="newLine.productCode" placeholder="e.g. BVCC-500" />
             <app-input label="Qty *" type="number" [(ngModel)]="newLine.quantity" />
             <app-input label="Unit price (₹) *" type="number" [(ngModel)]="newLine.unitPrice" />
             <app-input label="Discount %" type="number" [(ngModel)]="newLine.discountPct" />
@@ -80,8 +111,36 @@
           <div>
             <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Customer (optional)</p>
             <div class="flex flex-col gap-3">
-              <app-input label="Customer name" [(ngModel)]="customerName" />
+              <!-- Customer name autocomplete -->
+              <div class="relative">
+                <label class="block">
+                  <span class="mb-1 block text-xs font-medium text-fg">Customer name</span>
+                  <input
+                    type="text"
+                    [value]="customerSearch()"
+                    (input)="onCustomerSearchInput($any($event.target).value)"
+                    (focus)="showCustomerDropdown.set(customers().length > 0)"
+                    placeholder="Search or enter name…"
+                    autocomplete="off"
+                    class="w-full rounded-xl border border-border bg-surface-hover py-1.5 px-3 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+                  />
+                </label>
+                @if (showCustomerDropdown() && filteredCustomers().length > 0) {
+                  <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+                    @for (c of filteredCustomers(); track c.name) {
+                      <button
+                        type="button"
+                        class="flex w-full flex-col px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                        (mousedown)="$event.preventDefault(); selectCustomer(c)">
+                        <p class="font-medium text-fg">{{ c.name }}</p>
+                        <p class="text-xs text-fg-muted">{{ c.phone ?? '' }}{{ c.phone && c.address ? ' · ' : '' }}{{ c.address ?? '' }}</p>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
               <app-input label="Phone" [(ngModel)]="customerPhone" />
+              <app-input label="Address" [(ngModel)]="customerAddress" />
             </div>
           </div>
 

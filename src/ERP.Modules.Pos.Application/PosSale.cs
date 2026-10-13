@@ -8,6 +8,7 @@ public class PosSale
     public DateTime SaleDate { get; private set; }
     public string? CustomerName { get; private set; }
     public string? CustomerPhone { get; private set; }
+    public string? CustomerAddress { get; private set; }
     public decimal SubTotal { get; private set; }
     public decimal DiscountAmount { get; private set; }
     public decimal TaxAmount { get; private set; }
@@ -21,7 +22,7 @@ public class PosSale
     private PosSale() { }
 
     public static PosSale Create(Guid tenantId, string receiptNumber, DateTime saleDate,
-        string? customerName, string? customerPhone,
+        string? customerName, string? customerPhone, string? customerAddress,
         decimal subTotal, decimal discountAmount, decimal taxAmount,
         string paymentMethod, string? notes)
     {
@@ -34,6 +35,7 @@ public class PosSale
             SaleDate = saleDate,
             CustomerName = customerName,
             CustomerPhone = customerPhone,
+            CustomerAddress = customerAddress,
             SubTotal = subTotal,
             DiscountAmount = discountAmount,
             TaxAmount = taxAmount,

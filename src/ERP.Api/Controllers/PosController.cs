@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Inventory.Application;
 using ERP.Modules.Pos.Application;
 using ERP.Platform.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -14,11 +15,23 @@ public class PosController : ControllerBase
 {
     private readonly IPosService _pos;
     private readonly ITenantContext _tenant;
+    private readonly IInventoryService _inventory;
 
-    public PosController(IPosService pos, ITenantContext tenant)
+    public PosController(IPosService pos, ITenantContext tenant, IInventoryService inventory)
     {
         _pos = pos;
         _tenant = tenant;
+        _inventory = inventory;
+    }
+
+    [HttpGet("products")]
+    public async Task<IActionResult> GetProducts(CancellationToken ct)
+    {
+        var products = await _inventory.GetAll(ct);
+        return Ok(products
+            .Where(p => p.IsActive)
+            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, p.Unit })
+            .OrderBy(p => p.Name));
     }
 
     [HttpGet("dashboard")]
@@ -46,4 +59,8 @@ public class PosController : ControllerBase
         await _pos.VoidSale(id, ct);
         return NoContent();
     }
+
+    [HttpGet("customers")]
+    public async Task<IActionResult> GetCustomers(CancellationToken ct)
+        => Ok(await _pos.GetCustomers(ct));
 }

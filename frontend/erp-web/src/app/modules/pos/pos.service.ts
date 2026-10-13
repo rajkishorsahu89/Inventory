@@ -40,6 +40,7 @@ export interface PosSaleDetailDto {
   saleDate: string;
   customerName: string | null;
   customerPhone: string | null;
+  customerAddress: string | null;
   subTotal: number;
   discountAmount: number;
   taxAmount: number;
@@ -49,6 +50,21 @@ export interface PosSaleDetailDto {
   notes: string | null;
   createdAt: string;
   lines: PosSaleLineDto[];
+}
+
+export interface PosCustomerDto {
+  name: string;
+  phone: string | null;
+  address: string | null;
+}
+
+export interface PosProductDto {
+  id: string;
+  name: string;
+  sku: string;
+  unitPrice: number;
+  currentStock: number;
+  unit: string;
 }
 
 export interface CreatePosSaleLineRequest {
@@ -63,6 +79,7 @@ export interface CreatePosSaleRequest {
   saleDate: string;
   customerName: string | null;
   customerPhone: string | null;
+  customerAddress: string | null;
   discountAmount: number;
   taxAmount: number;
   paymentMethod: string;
@@ -75,6 +92,8 @@ export class PosService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/api/pos`;
 
+  getProducts(): Promise<PosProductDto[]> { return firstValueFrom(this.http.get<PosProductDto[]>(`${this.base}/products`)); }
+  getCustomers(): Promise<PosCustomerDto[]> { return firstValueFrom(this.http.get<PosCustomerDto[]>(`${this.base}/customers`)); }
   getDashboard(): Promise<PosDashboardDto> { return firstValueFrom(this.http.get<PosDashboardDto>(`${this.base}/dashboard`)); }
   getSales(year?: number, month?: number): Promise<PosSaleSummaryDto[]> {
     const params: Record<string, string> = {};

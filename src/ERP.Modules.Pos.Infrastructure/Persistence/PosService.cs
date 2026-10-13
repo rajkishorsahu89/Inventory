@@ -53,7 +53,7 @@ public class PosService : IPosService
         var receiptNumber = $"POS-{seq:D8}";
         var subTotal = request.Lines.Sum(l => l.Quantity * l.UnitPrice * (1 - l.DiscountPct / 100m));
         var sale = PosSale.Create(tenantId, receiptNumber, request.SaleDate,
-            request.CustomerName, request.CustomerPhone,
+            request.CustomerName, request.CustomerPhone, request.CustomerAddress,
             subTotal, request.DiscountAmount, request.TaxAmount,
             request.PaymentMethod, request.Notes);
         foreach (var l in request.Lines)
@@ -71,8 +71,23 @@ public class PosService : IPosService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct)
+    {
+        var rows = await _db.Sales.AsNoTracking()
+            .Where(s => s.CustomerName != null)
+            .Select(s => new { s.CustomerName, s.CustomerPhone, s.CustomerAddress })
+            .Distinct()
+            .OrderBy(s => s.CustomerName)
+            .ToListAsync(ct);
+
+        return rows
+            .GroupBy(r => r.CustomerName)
+            .Select(g => new PosCustomerDto(g.Key!, g.First().CustomerPhone, g.First().CustomerAddress))
+            .ToList();
+    }
+
     private static PosSaleDetailDto ToDetailDto(PosSale s)
-        => new(s.Id, s.ReceiptNumber, s.SaleDate, s.CustomerName, s.CustomerPhone,
+        => new(s.Id, s.ReceiptNumber, s.SaleDate, s.CustomerName, s.CustomerPhone, s.CustomerAddress,
             s.SubTotal, s.DiscountAmount, s.TaxAmount, s.TotalAmount,
             s.PaymentMethod, s.Status, s.Notes, s.CreatedAt,
             s.Lines.Select(l => new PosSaleLineDto(l.Id, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct, l.LineTotal)).ToList());
