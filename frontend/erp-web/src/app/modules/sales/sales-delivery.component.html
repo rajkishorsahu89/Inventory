@@ -6,12 +6,12 @@
   <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
 } @else {
   <div class="grid grid-cols-3 gap-4 px-6 pb-4">
-    <app-stat-card label="Pending" [value]="pendingCount()" />
-    <app-stat-card label="Dispatched" [value]="dispatchedCount()" tone="primary" />
-    <app-stat-card label="Delivered" [value]="deliveredCount()" tone="success" />
+    <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" />
+    <app-stat-card label="Dispatched" [value]="dispatchedCount()" icon="truck" tone="primary" />
+    <app-stat-card label="Delivered" [value]="deliveredCount()" icon="check-circle" tone="success" />
   </div>
 
-  <app-table-toolbar [search]="search()" (searchChange)="search.set($event)" placeholder="Search deliveries…" />
+  <app-table-toolbar [(searchValue)]="search" [searchPlaceholder]="'Search deliveries…'" />
 
   <div class="overflow-x-auto px-6 pb-6">
     <table class="w-full text-sm">
@@ -38,12 +38,12 @@
             <td class="px-3 py-3">
               <div class="flex gap-1">
                 @if (d.status === 'Pending') {
-                  <app-button size="sm" variant="ghost" (click)="openDispatch(d)">Dispatch</app-button>
-                  <app-button size="sm" variant="ghost" tone="error" (click)="cancel(d.id)" [disabled]="actingId() === d.id">Cancel</app-button>
+                  <app-button variant="ghost" (click)="openDispatch(d)">Dispatch</app-button>
+                  <app-button variant="danger" (click)="cancel(d.id)" [disabled]="actingId() === d.id">Cancel</app-button>
                 }
                 @if (d.status === 'Dispatched') {
-                  <app-button size="sm" variant="ghost" tone="success" (click)="deliver(d.id)" [disabled]="actingId() === d.id">Mark Delivered</app-button>
-                  <app-button size="sm" variant="ghost" tone="error" (click)="cancel(d.id)" [disabled]="actingId() === d.id">Cancel</app-button>
+                  <app-button variant="ghost" (click)="deliver(d.id)" [disabled]="actingId() === d.id">Mark Delivered</app-button>
+                  <app-button variant="danger" (click)="cancel(d.id)" [disabled]="actingId() === d.id">Cancel</app-button>
                 }
               </div>
             </td>

@@ -50,7 +50,7 @@ export class SalesCustomerStatementComponent implements OnInit {
 
   statusTone(s: string): BadgeTone {
     if (s === 'Paid') return 'success';
-    if (s === 'Overdue') return 'error';
+    if (s === 'Overdue') return 'danger';
     return 'warning';
   }
 }

@@ -6,12 +6,12 @@
   <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
 } @else {
   <div class="grid grid-cols-3 gap-4 px-6 pb-4">
-    <app-stat-card label="Draft" [value]="draftCount()" />
-    <app-stat-card label="Approved" [value]="approvedCount()" tone="primary" />
-    <app-stat-card label="Total Paid (₹)" [value]="totalPaid() | number:'1.0-0'" tone="success" />
+    <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" />
+    <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="primary" />
+    <app-stat-card label="Total Paid (₹)" [value]="(totalPaid() | number:'1.0-0') || '0'" icon="banknote" tone="success" />
   </div>
 
-  <app-table-toolbar [search]="search()" (searchChange)="search.set($event)" placeholder="Search commissions…" />
+  <app-table-toolbar [(searchValue)]="search" [searchPlaceholder]="'Search commissions…'" />
 
   <div class="overflow-x-auto px-6 pb-6">
     <table class="w-full text-sm">
@@ -38,10 +38,10 @@
             <td class="px-3 py-3">
               <div class="flex gap-1">
                 @if (c.status === 'Draft') {
-                  <app-button size="sm" variant="ghost" (click)="approve(c.id)" [disabled]="actingId() === c.id">Approve</app-button>
+                  <app-button variant="ghost" (click)="approve(c.id)" [disabled]="actingId() === c.id">Approve</app-button>
                 }
                 @if (c.status === 'Approved') {
-                  <app-button size="sm" variant="ghost" tone="success" (click)="pay(c.id)" [disabled]="actingId() === c.id">Mark Paid</app-button>
+                  <app-button variant="ghost" (click)="pay(c.id)" [disabled]="actingId() === c.id">Mark Paid</app-button>
                 }
               </div>
             </td>
