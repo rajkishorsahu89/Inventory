@@ -11,7 +11,7 @@
 
 <!-- Tabs -->
 <div class="flex gap-1 px-6 pb-2">
-  @for (tab of [['spend','Spend'],['suppliers','Suppliers'],['pipeline','Pipeline']]; track tab[0]) {
+  @for (tab of [['spend','Spend'],['suppliers','Suppliers'],['pipeline','Pipeline'],['aging','AP Aging']]; track tab[0]) {
     <button
       class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
       [class.bg-surface-hover]="activeTab() !== tab[0]"
@@ -133,6 +133,54 @@
           }
         </div>
       </app-card>
+    </div>
+  }
+
+  <!-- AP Aging tab -->
+  @if (activeTab() === 'aging') {
+    <div class="px-6 pb-6">
+      @if (!apAging()) {
+        <p class="text-sm text-fg-muted">No data available.</p>
+      } @else {
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-xs text-fg-muted">As of {{ apAging()!.asOf | slice:0:10 }}</p>
+          <p class="text-sm font-semibold text-fg">Grand total: ₹{{ apAging()!.grandTotal | number:'1.0-0' }}</p>
+        </div>
+        <app-card>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border text-left text-xs text-fg-muted">
+                  <th class="px-4 py-3 font-medium">Aging Bucket</th>
+                  <th class="px-4 py-3 font-medium text-right">Invoice Count</th>
+                  <th class="px-4 py-3 font-medium text-right">Outstanding</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (b of apAging()!.buckets; track b.bucket) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-medium text-fg">{{ b.bucket }}</td>
+                    <td class="px-4 py-3 text-right text-fg-muted">{{ b.count }}</td>
+                    <td class="px-4 py-3 text-right font-semibold"
+                        [class.text-success]="b.bucket === 'Current'"
+                        [class.text-warning]="b.bucket === '1–30 days' || b.bucket === '31–60 days'"
+                        [class.text-error]="b.bucket === '61–90 days' || b.bucket === '90+ days'">
+                      ₹{{ b.totalOutstanding | number:'1.0-0' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="border-t-2 border-border font-semibold">
+                  <td class="px-4 py-3 text-fg">Total</td>
+                  <td class="px-4 py-3 text-right text-fg">{{ agingTotalCount() }}</td>
+                  <td class="px-4 py-3 text-right text-fg">₹{{ apAging()!.grandTotal | number:'1.0-0' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </app-card>
+      }
     </div>
   }
 

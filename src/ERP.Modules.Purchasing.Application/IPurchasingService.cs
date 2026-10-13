@@ -63,4 +63,10 @@ public interface IPurchasingService
     Task<Guid> CreateGrn(Guid tenantId, CreateGrnRequest request, CancellationToken ct);
     Task ConfirmGrn(Guid id, CancellationToken ct);
     Task<ThreeWayMatchDto?> GetThreeWayMatch(Guid poId, CancellationToken ct);
+
+    // AP Aging
+    Task<ApAgingDto> GetApAging(CancellationToken ct);
 }
+
+public record ApAgingBucketDto(string Bucket, int Count, decimal TotalOutstanding);
+public record ApAgingDto(DateTime AsOf, IReadOnlyList<ApAgingBucketDto> Buckets, decimal GrandTotal);

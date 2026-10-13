@@ -51,4 +51,38 @@ public interface ISalesService
     Task<CustomerInvoiceDto?> GetInvoice(Guid id, CancellationToken ct);
     Task<Guid> CreateInvoice(Guid tenantId, CreateCustomerInvoiceRequest request, CancellationToken ct);
     Task RecordInvoicePayment(Guid id, RecordInvoicePaymentRequest request, CancellationToken ct);
+    Task<CustomerStatementDto?> GetCustomerStatement(Guid customerId, CancellationToken ct);
+
+    // Delivery
+    Task<IReadOnlyList<DeliveryDto>> GetDeliveries(CancellationToken ct);
+    Task<DeliveryDto?> GetDelivery(Guid id, CancellationToken ct);
+    Task<Guid> CreateDelivery(Guid tenantId, CreateDeliveryRequest request, CancellationToken ct);
+    Task DispatchDelivery(Guid id, string? trackingNumber, CancellationToken ct);
+    Task DeliverDelivery(Guid id, CancellationToken ct);
+    Task CancelDelivery(Guid id, CancellationToken ct);
+
+    // Commissions
+    Task<IReadOnlyList<SalesCommissionDto>> GetCommissions(CancellationToken ct);
+    Task<Guid> CreateCommission(Guid tenantId, CreateSalesCommissionRequest request, CancellationToken ct);
+    Task ApproveCommission(Guid id, CancellationToken ct);
+    Task PayCommission(Guid id, CancellationToken ct);
 }
+
+// Customer statement
+public record CustomerStatementLineDto(string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate,
+    decimal TotalAmount, decimal AmountPaid, decimal Balance, string Status);
+public record CustomerStatementDto(Guid CustomerId, string CustomerName, decimal TotalInvoiced,
+    decimal TotalPaid, decimal TotalOutstanding, IReadOnlyList<CustomerStatementLineDto> Lines);
+
+// Delivery
+public record DeliveryDto(Guid Id, string DeliveryNumber, Guid SoId, string SoNumber, string CustomerName,
+    string? DeliveryAddress, DateTime ScheduledDate, DateTime? ActualDate, string Status,
+    string? TrackingNumber, string? Notes, DateTime CreatedAt);
+public record CreateDeliveryRequest(Guid SoId, DateTime ScheduledDate, string? DeliveryAddress, string? TrackingNumber, string? Notes);
+public record DispatchRequest(string? TrackingNumber);
+
+// Commissions
+public record SalesCommissionDto(Guid Id, string SalesPerson, DateTime PeriodFrom, DateTime PeriodTo,
+    decimal TotalSales, decimal CommissionRate, decimal CommissionAmount, string Status, string? Notes, DateTime CreatedAt);
+public record CreateSalesCommissionRequest(string SalesPerson, DateTime PeriodFrom, DateTime PeriodTo,
+    decimal TotalSales, decimal CommissionRate, string? Notes);

@@ -1,0 +1,78 @@
+<app-page-header title="Sales Commissions" subtitle="Track and approve commissions by salesperson and period.">
+  <app-button (click)="openModal()">+ New Commission</app-button>
+</app-page-header>
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
+} @else {
+  <div class="grid grid-cols-3 gap-4 px-6 pb-4">
+    <app-stat-card label="Draft" [value]="draftCount()" />
+    <app-stat-card label="Approved" [value]="approvedCount()" tone="primary" />
+    <app-stat-card label="Total Paid (₹)" [value]="totalPaid() | number:'1.0-0'" tone="success" />
+  </div>
+
+  <app-table-toolbar [search]="search()" (searchChange)="search.set($event)" placeholder="Search commissions…" />
+
+  <div class="overflow-x-auto px-6 pb-6">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b border-border text-left text-xs text-fg-muted">
+          <th class="px-3 py-3 font-medium">Sales Person</th>
+          <th class="px-3 py-3 font-medium">Period</th>
+          <th class="px-3 py-3 font-medium text-right">Total Sales</th>
+          <th class="px-3 py-3 font-medium text-right">Rate %</th>
+          <th class="px-3 py-3 font-medium text-right">Commission</th>
+          <th class="px-3 py-3 font-medium">Status</th>
+          <th class="px-3 py-3 font-medium">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (c of filtered(); track c.id) {
+          <tr class="hover:bg-surface-hover">
+            <td class="px-3 py-3 font-medium text-fg">{{ c.salesPerson }}</td>
+            <td class="px-3 py-3 text-fg-muted">{{ c.periodFrom | date:'dd MMM' }} – {{ c.periodTo | date:'dd MMM yyyy' }}</td>
+            <td class="px-3 py-3 text-right text-fg">₹{{ c.totalSales | number:'1.0-0' }}</td>
+            <td class="px-3 py-3 text-right text-fg-muted">{{ c.commissionRate }}%</td>
+            <td class="px-3 py-3 text-right font-semibold text-fg">₹{{ c.commissionAmount | number:'1.2-2' }}</td>
+            <td class="px-3 py-3"><app-badge [tone]="statusTone(c.status)">{{ c.status }}</app-badge></td>
+            <td class="px-3 py-3">
+              <div class="flex gap-1">
+                @if (c.status === 'Draft') {
+                  <app-button size="sm" variant="ghost" (click)="approve(c.id)" [disabled]="actingId() === c.id">Approve</app-button>
+                }
+                @if (c.status === 'Approved') {
+                  <app-button size="sm" variant="ghost" tone="success" (click)="pay(c.id)" [disabled]="actingId() === c.id">Mark Paid</app-button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+        @empty {
+          <tr><td colspan="7" class="px-3 py-8 text-center text-sm text-fg-muted">No commissions found.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<!-- New Commission Modal -->
+<app-modal [open]="showModal()" title="New Commission" (close)="showModal.set(false)">
+  <div class="space-y-3 p-4">
+    <app-input label="Sales Person" [(ngModel)]="form.salesPerson" />
+    <div class="grid grid-cols-2 gap-3">
+      <app-input label="Period From" type="date" [(ngModel)]="form.periodFrom" />
+      <app-input label="Period To" type="date" [(ngModel)]="form.periodTo" />
+    </div>
+    <app-input label="Total Sales (₹)" type="number" [(ngModel)]="form.totalSales" />
+    <app-input label="Commission Rate (%)" type="number" [(ngModel)]="form.commissionRate" />
+    @if (previewAmount() > 0) {
+      <p class="text-sm text-fg-muted">Commission amount: <span class="font-semibold text-fg">₹{{ previewAmount() | number:'1.2-2' }}</span></p>
+    }
+    <app-input label="Notes" [(ngModel)]="form.notes" />
+    @if (modalError()) { <p class="text-sm text-error">{{ modalError() }}</p> }
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+      <app-button (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create' }}</app-button>
+    </div>
+  </div>
+</app-modal>

@@ -104,8 +104,18 @@ export class SalesInvoicesComponent implements OnInit {
     } catch { this.modalError.set('Failed to create invoice.'); } finally { this.saving.set(false); }
   }
 
-  printInvoice(inv: CustomerInvoice) {
-    window.open(this.service.getInvoicePdfUrl(inv.id), '_blank');
+  async printInvoice(inv: CustomerInvoice) {
+    try {
+      const blob = await this.service.downloadInvoicePdf(inv.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${inv.invoiceNumber}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      this.emailSuccess.set(`Could not download PDF for ${inv.invoiceNumber}.`);
+    }
   }
 
   async sendEmail(inv: CustomerInvoice) {

@@ -708,6 +708,18 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/sales/sales-quotations.component').then((m) => m.SalesQuotationsComponent),
       },
       {
+        path: 'sales/delivery',
+        loadComponent: () => import('./modules/sales/sales-delivery.component').then((m) => m.SalesDeliveryComponent),
+      },
+      {
+        path: 'sales/commissions',
+        loadComponent: () => import('./modules/sales/sales-commissions.component').then((m) => m.SalesCommissionsComponent),
+      },
+      {
+        path: 'sales/customer-statement',
+        loadComponent: () => import('./modules/sales/sales-customer-statement.component').then((m) => m.SalesCustomerStatementComponent),
+      },
+      {
         path: 'quality/dashboard',
         loadComponent: () => import('./modules/quality/quality-dashboard.component').then((m) => m.QualityDashboardComponent),
       },

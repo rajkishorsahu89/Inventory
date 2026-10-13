@@ -213,4 +213,7 @@ public class PurchasingController : ControllerBase
         var match = await _purchasing.GetThreeWayMatch(id, ct);
         return match is null ? NotFound() : Ok(match);
     }
+
+    [HttpGet("reports/ap-aging")]
+    public async Task<IActionResult> GetApAging(CancellationToken ct) => Ok(await _purchasing.GetApAging(ct));
 }

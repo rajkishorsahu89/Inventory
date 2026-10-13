@@ -287,4 +287,44 @@ public class PurchasingService : IPurchasingService
             g.ReceivedDate, g.Status, g.Notes,
             g.Lines.Select(l => new GrnLineDto(l.Id, l.PoLineId, l.ProductId, l.ProductName, l.ReceivedQty, l.UnitPrice, l.ReceivedQty * l.UnitPrice)).ToList(),
             g.Lines.Sum(l => l.ReceivedQty * l.UnitPrice));
+
+    public async Task<ApAgingDto> GetApAging(CancellationToken ct)
+    {
+        var today = DateTime.UtcNow.Date;
+        var invoices = await _db.SupplierInvoices.AsNoTracking()
+            .Where(i => i.Status != "Paid")
+            .ToListAsync(ct);
+
+        var buckets = new Dictionary<string, (int Count, decimal Total)>
+        {
+            ["Current"] = (0, 0),
+            ["1–30 days"] = (0, 0),
+            ["31–60 days"] = (0, 0),
+            ["61–90 days"] = (0, 0),
+            ["90+ days"] = (0, 0),
+        };
+
+        foreach (var inv in invoices)
+        {
+            var outstanding = inv.TotalAmount - inv.AmountPaid;
+            if (outstanding <= 0) continue;
+
+            string bucket;
+            if (!inv.DueDate.HasValue || inv.DueDate.Value.Date >= today)
+                bucket = "Current";
+            else
+            {
+                var days = (today - inv.DueDate.Value.Date).Days;
+                bucket = days <= 30 ? "1–30 days" : days <= 60 ? "31–60 days" : days <= 90 ? "61–90 days" : "90+ days";
+            }
+
+            var (count, total) = buckets[bucket];
+            buckets[bucket] = (count + 1, total + outstanding);
+        }
+
+        var result = buckets
+            .Select(kv => new ApAgingBucketDto(kv.Key, kv.Value.Count, kv.Value.Total))
+            .ToList();
+        return new ApAgingDto(DateTime.UtcNow, result, result.Sum(b => b.TotalOutstanding));
+    }
 }

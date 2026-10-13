@@ -1,0 +1,79 @@
+<app-page-header title="Customer Statement" subtitle="View invoice history and balances for a customer." />
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+} @else {
+  <div class="px-6 pb-6 space-y-4">
+    <div class="flex items-end gap-3">
+      <div class="w-72">
+        <app-select label="Customer" [options]="customerOptions()" [(ngModel)]="selectedCustomerId" (ngModelChange)="selectedCustomerId.set($event)" />
+      </div>
+      <app-button (click)="loadStatement()" [disabled]="!selectedCustomerId() || loadingStatement()">
+        {{ loadingStatement() ? 'Loading…' : 'Load Statement' }}
+      </app-button>
+    </div>
+
+    @if (error()) {
+      <p class="text-sm text-error">{{ error() }}</p>
+    }
+
+    @if (loadingStatement()) {
+      <app-skeleton [rows]="6" />
+    }
+
+    @if (statement()) {
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-border bg-surface p-4">
+          <p class="text-xs text-fg-muted">Total invoiced</p>
+          <p class="mt-1 text-2xl font-bold text-fg">₹{{ statement()!.totalInvoiced | number:'1.0-0' }}</p>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface p-4">
+          <p class="text-xs text-fg-muted">Total paid</p>
+          <p class="mt-1 text-2xl font-bold text-success">₹{{ statement()!.totalPaid | number:'1.0-0' }}</p>
+        </div>
+        <div class="rounded-2xl border border-border bg-surface p-4">
+          <p class="text-xs text-fg-muted">Outstanding</p>
+          <p class="mt-1 text-2xl font-bold text-warning">₹{{ statement()!.totalOutstanding | number:'1.0-0' }}</p>
+        </div>
+      </div>
+
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-sm font-semibold text-fg">{{ statement()!.customerName }} — Invoice History</h3>
+        </div>
+        @if (statement()!.lines.length === 0) {
+          <p class="px-5 pb-5 text-sm text-fg-muted">No invoices found.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border text-left text-xs text-fg-muted">
+                  <th class="px-4 py-3 font-medium">Invoice #</th>
+                  <th class="px-4 py-3 font-medium">Date</th>
+                  <th class="px-4 py-3 font-medium">Due Date</th>
+                  <th class="px-4 py-3 font-medium text-right">Amount</th>
+                  <th class="px-4 py-3 font-medium text-right">Paid</th>
+                  <th class="px-4 py-3 font-medium text-right">Balance</th>
+                  <th class="px-4 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (line of statement()!.lines; track line.invoiceNumber) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-medium text-fg">{{ line.invoiceNumber }}</td>
+                    <td class="px-4 py-3 text-fg-muted">{{ line.invoiceDate | date:'dd MMM yyyy' }}</td>
+                    <td class="px-4 py-3 text-fg-muted">{{ line.dueDate ? (line.dueDate | date:'dd MMM yyyy') : '—' }}</td>
+                    <td class="px-4 py-3 text-right text-fg">₹{{ line.totalAmount | number:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right text-success">₹{{ line.amountPaid | number:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right font-semibold" [class.text-warning]="line.balance > 0" [class.text-fg]="line.balance === 0">₹{{ line.balance | number:'1.0-0' }}</td>
+                    <td class="px-4 py-3"><app-badge [tone]="statusTone(line.status)">{{ line.status }}</app-badge></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+  </div>
+}

@@ -254,6 +254,43 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.Delivery", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("DeliveryNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<Guid>("SoId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("SoNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("CustomerName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("DeliveryAddress").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime>("ScheduledDate").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ActualDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("TrackingNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("SoId");
+                    b.ToTable("Deliveries", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SalesCommission", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("SalesPerson").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("PeriodFrom").HasColumnType("datetime2");
+                    b.Property<DateTime>("PeriodTo").HasColumnType("datetime2");
+                    b.Property<decimal>("TotalSales").HasColumnType("decimal(18,4)");
+                    b.Property<decimal>("CommissionRate").HasColumnType("decimal(5,2)");
+                    b.Property<decimal>("CommissionAmount").HasColumnType("decimal(18,4)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("SalesCommissions", "sales");
+                });
 #pragma warning restore 612, 618
         }
     }

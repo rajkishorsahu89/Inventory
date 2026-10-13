@@ -189,4 +189,106 @@ public class SalesService : ISalesService
     private static CustomerInvoiceDto ToInvoiceDto(CustomerInvoice i)
         => new(i.Id, i.SoId, i.SoNumber, i.CustomerName, i.CustomerEmail, i.InvoiceNumber,
             i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
+
+    public async Task<CustomerStatementDto?> GetCustomerStatement(Guid customerId, CancellationToken ct)
+    {
+        var customer = await _db.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == customerId, ct);
+        if (customer is null) return null;
+        var invoices = await _db.CustomerInvoices.AsNoTracking()
+            .Where(i => i.CustomerName == customer.Name)
+            .OrderByDescending(i => i.InvoiceDate)
+            .ToListAsync(ct);
+        var lines = invoices.Select(i => new CustomerStatementLineDto(
+            i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid,
+            i.TotalAmount - i.AmountPaid, i.Status)).ToList();
+        return new CustomerStatementDto(customer.Id, customer.Name,
+            invoices.Sum(i => i.TotalAmount), invoices.Sum(i => i.AmountPaid),
+            invoices.Sum(i => i.TotalAmount - i.AmountPaid), lines);
+    }
+
+    // Deliveries
+    public async Task<IReadOnlyList<DeliveryDto>> GetDeliveries(CancellationToken ct)
+    {
+        var rows = await _db.Deliveries.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToDeliveryDto).ToList();
+    }
+
+    public async Task<DeliveryDto?> GetDelivery(Guid id, CancellationToken ct)
+    {
+        var d = await _db.Deliveries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        return d is null ? null : ToDeliveryDto(d);
+    }
+
+    public async Task<Guid> CreateDelivery(Guid tenantId, CreateDeliveryRequest request, CancellationToken ct)
+    {
+        var so = await _db.SalesOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == request.SoId, ct)
+            ?? throw new InvalidOperationException("Sales order not found.");
+        var seq = (await _db.Deliveries.CountAsync(ct)) + 1;
+        var dn = $"DEL-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var d = Delivery.Create(tenantId, dn, so.Id, so.SoNumber, so.CustomerName,
+            request.DeliveryAddress, request.ScheduledDate, request.TrackingNumber, request.Notes);
+        _db.Deliveries.Add(d);
+        await _db.SaveChangesAsync(ct);
+        return d.Id;
+    }
+
+    public async Task DispatchDelivery(Guid id, string? trackingNumber, CancellationToken ct)
+    {
+        var d = await _db.Deliveries.FindAsync([id], ct) ?? throw new InvalidOperationException("Delivery not found.");
+        d.Dispatch(trackingNumber);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeliverDelivery(Guid id, CancellationToken ct)
+    {
+        var d = await _db.Deliveries.FindAsync([id], ct) ?? throw new InvalidOperationException("Delivery not found.");
+        d.MarkDelivered();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CancelDelivery(Guid id, CancellationToken ct)
+    {
+        var d = await _db.Deliveries.FindAsync([id], ct) ?? throw new InvalidOperationException("Delivery not found.");
+        d.Cancel();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static DeliveryDto ToDeliveryDto(Delivery d)
+        => new(d.Id, d.DeliveryNumber, d.SoId, d.SoNumber, d.CustomerName,
+            d.DeliveryAddress, d.ScheduledDate, d.ActualDate, d.Status,
+            d.TrackingNumber, d.Notes, d.CreatedAt);
+
+    // Commissions
+    public async Task<IReadOnlyList<SalesCommissionDto>> GetCommissions(CancellationToken ct)
+    {
+        var rows = await _db.SalesCommissions.AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToCommissionDto).ToList();
+    }
+
+    public async Task<Guid> CreateCommission(Guid tenantId, CreateSalesCommissionRequest request, CancellationToken ct)
+    {
+        var c = SalesCommission.Create(tenantId, request.SalesPerson, request.PeriodFrom, request.PeriodTo,
+            request.TotalSales, request.CommissionRate, request.Notes);
+        _db.SalesCommissions.Add(c);
+        await _db.SaveChangesAsync(ct);
+        return c.Id;
+    }
+
+    public async Task ApproveCommission(Guid id, CancellationToken ct)
+    {
+        var c = await _db.SalesCommissions.FindAsync([id], ct) ?? throw new InvalidOperationException("Commission not found.");
+        c.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task PayCommission(Guid id, CancellationToken ct)
+    {
+        var c = await _db.SalesCommissions.FindAsync([id], ct) ?? throw new InvalidOperationException("Commission not found.");
+        c.MarkPaid();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static SalesCommissionDto ToCommissionDto(SalesCommission c)
+        => new(c.Id, c.SalesPerson, c.PeriodFrom, c.PeriodTo, c.TotalSales,
+            c.CommissionRate, c.CommissionAmount, c.Status, c.Notes, c.CreatedAt);
 }

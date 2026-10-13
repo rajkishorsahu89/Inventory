@@ -55,6 +55,8 @@ export interface CustomerInvoice {
 }
 export interface CreateCustomerInvoiceRequest { soId: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordInvoicePaymentRequest { amount: number; }
+export interface CustomerStatementLine { invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; amountPaid: number; balance: number; status: string; }
+export interface CustomerStatement { customerId: string; customerName: string; totalInvoiced: number; totalPaid: number; totalOutstanding: number; lines: CustomerStatementLine[]; }
 
 export interface SalesQuotationLine {
   id: string;
@@ -77,6 +79,37 @@ export interface SalesQuotation {
 }
 export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
 export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; }
+
+export interface Delivery {
+  id: string;
+  deliveryNumber: string;
+  soId: string;
+  soNumber: string;
+  customerName: string;
+  deliveryAddress: string | null;
+  scheduledDate: string;
+  actualDate: string | null;
+  status: string;
+  trackingNumber: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+export interface CreateDeliveryRequest { soId: string; scheduledDate: string; deliveryAddress: string | null; trackingNumber: string | null; notes: string | null; }
+export interface DispatchDeliveryRequest { trackingNumber: string | null; }
+
+export interface SalesCommission {
+  id: string;
+  salesPerson: string;
+  periodFrom: string;
+  periodTo: string;
+  totalSales: number;
+  commissionRate: number;
+  commissionAmount: number;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+}
+export interface CreateSalesCommissionRequest { salesPerson: string; periodFrom: string; periodTo: string; totalSales: number; commissionRate: number; notes: string | null; }
 
 @Injectable({ providedIn: 'root' })
 export class SalesService {
@@ -106,6 +139,18 @@ export class SalesService {
   getInvoices(): Promise<CustomerInvoice[]> { return firstValueFrom(this.http.get<CustomerInvoice[]>(`${this.base}/invoices`)); }
   createInvoice(r: CreateCustomerInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
   recordPayment(id: string, r: RecordInvoicePaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
-  getInvoicePdfUrl(id: string): string { return `${this.base}/invoices/${id}/pdf`; }
+  downloadInvoicePdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/invoices/${id}/pdf`, { responseType: 'blob' })); }
   emailInvoice(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/email`, {})); }
+  getCustomerStatement(customerId: string): Promise<CustomerStatement> { return firstValueFrom(this.http.get<CustomerStatement>(`${this.base}/customers/${customerId}/statement`)); }
+
+  getDeliveries(): Promise<Delivery[]> { return firstValueFrom(this.http.get<Delivery[]>(`${this.base}/deliveries`)); }
+  createDelivery(r: CreateDeliveryRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/deliveries`, r)); }
+  dispatchDelivery(id: string, r: DispatchDeliveryRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/dispatch`, r)); }
+  deliverDelivery(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/deliver`, {})); }
+  cancelDelivery(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/cancel`, {})); }
+
+  getCommissions(): Promise<SalesCommission[]> { return firstValueFrom(this.http.get<SalesCommission[]>(`${this.base}/commissions`)); }
+  createCommission(r: CreateSalesCommissionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/commissions`, r)); }
+  approveCommission(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/commissions/${id}/approve`, {})); }
+  payCommission(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/commissions/${id}/pay`, {})); }
 }

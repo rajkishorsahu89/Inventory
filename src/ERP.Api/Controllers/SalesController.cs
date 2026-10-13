@@ -181,6 +181,71 @@ public class SalesController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("customers/{id:guid}/statement")]
+    public async Task<IActionResult> GetCustomerStatement(Guid id, CancellationToken ct)
+    {
+        var stmt = await _sales.GetCustomerStatement(id, ct);
+        return stmt is null ? NotFound() : Ok(stmt);
+    }
+
+    // Delivery
+    [HttpGet("deliveries")]
+    public async Task<IActionResult> GetDeliveries(CancellationToken ct) => Ok(await _sales.GetDeliveries(ct));
+
+    [HttpGet("deliveries/{id:guid}")]
+    public async Task<IActionResult> GetDelivery(Guid id, CancellationToken ct)
+    {
+        var d = await _sales.GetDelivery(id, ct);
+        return d is null ? NotFound() : Ok(d);
+    }
+
+    [HttpPost("deliveries")]
+    public async Task<IActionResult> CreateDelivery([FromBody] CreateDeliveryRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateDelivery(_tenant.TenantId, request, ct) });
+
+    [HttpPost("deliveries/{id:guid}/dispatch")]
+    public async Task<IActionResult> DispatchDelivery(Guid id, [FromBody] DispatchRequest request, CancellationToken ct)
+    {
+        await _sales.DispatchDelivery(id, request.TrackingNumber, ct);
+        return NoContent();
+    }
+
+    [HttpPost("deliveries/{id:guid}/deliver")]
+    public async Task<IActionResult> DeliverDelivery(Guid id, CancellationToken ct)
+    {
+        await _sales.DeliverDelivery(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("deliveries/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelDelivery(Guid id, CancellationToken ct)
+    {
+        await _sales.CancelDelivery(id, ct);
+        return NoContent();
+    }
+
+    // Commissions
+    [HttpGet("commissions")]
+    public async Task<IActionResult> GetCommissions(CancellationToken ct) => Ok(await _sales.GetCommissions(ct));
+
+    [HttpPost("commissions")]
+    public async Task<IActionResult> CreateCommission([FromBody] CreateSalesCommissionRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateCommission(_tenant.TenantId, request, ct) });
+
+    [HttpPost("commissions/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveCommission(Guid id, CancellationToken ct)
+    {
+        await _sales.ApproveCommission(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("commissions/{id:guid}/pay")]
+    public async Task<IActionResult> PayCommission(Guid id, CancellationToken ct)
+    {
+        await _sales.PayCommission(id, ct);
+        return NoContent();
+    }
+
     [HttpGet("invoices/{id:guid}/pdf")]
     public async Task<IActionResult> GetInvoicePdf(Guid id, CancellationToken ct)
     {

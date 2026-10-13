@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, SlicePipe } from '@angular/common';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -7,12 +7,12 @@ import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
-import { PurchasingService, PurchaseOrder, SupplierInvoice } from './purchasing.service';
+import { PurchasingService, PurchaseOrder, SupplierInvoice, ApAging } from './purchasing.service';
 
 @Component({
   selector: 'app-purchasing-reports',
   standalone: true,
-  imports: [DecimalPipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, SlicePipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './purchasing-reports.component.html',
 })
 export class PurchasingReportsComponent implements OnInit {
@@ -21,8 +21,9 @@ export class PurchasingReportsComponent implements OnInit {
 
   orders = signal<PurchaseOrder[]>([]);
   invoices = signal<SupplierInvoice[]>([]);
+  apAging = signal<ApAging | null>(null);
   loading = signal(true);
-  activeTab = signal<'spend' | 'suppliers' | 'pipeline'>('spend');
+  activeTab = signal<'spend' | 'suppliers' | 'pipeline' | 'aging'>('spend');
   showAiPanel = signal(false);
 
   // --- spend summary ---
@@ -57,6 +58,9 @@ export class PurchasingReportsComponent implements OnInit {
 
   maxMonthlySpend = computed(() => Math.max(...this.monthlySpend().map(m => m[1]), 1));
 
+  // --- AP aging ---
+  agingTotalCount = computed(() => this.apAging()?.buckets.reduce((s, b) => s + b.count, 0) ?? 0);
+
   // --- pipeline ---
   statusCounts = computed(() => {
     const statuses = ['Draft', 'Submitted', 'Approved', 'Received', 'Cancelled'];
@@ -71,9 +75,12 @@ export class PurchasingReportsComponent implements OnInit {
   async ngOnInit() {
     this.loading.set(true);
     try {
-      const [orders, invoices] = await Promise.all([this.service.getOrders(), this.service.getInvoices()]);
+      const [orders, invoices, aging] = await Promise.all([
+        this.service.getOrders(), this.service.getInvoices(), this.service.getApAging(),
+      ]);
       this.orders.set(orders);
       this.invoices.set(invoices);
+      this.apAging.set(aging);
     } finally { this.loading.set(false); }
   }
 }

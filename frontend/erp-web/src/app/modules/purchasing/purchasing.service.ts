@@ -111,6 +111,8 @@ export interface ThreeWayMatch {
   isMatched: boolean;
   variance: number;
 }
+export interface ApAgingBucket { bucket: string; count: number; totalOutstanding: number; }
+export interface ApAging { asOf: string; buckets: ApAgingBucket[]; grandTotal: number; }
 
 @Injectable({ providedIn: 'root' })
 export class PurchasingService {
@@ -147,4 +149,5 @@ export class PurchasingService {
   createGrn(r: CreateGrnRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/grns`, r)); }
   confirmGrn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/grns/${id}/confirm`, {})); }
   getThreeWayMatch(poId: string): Promise<ThreeWayMatch> { return firstValueFrom(this.http.get<ThreeWayMatch>(`${this.base}/orders/${poId}/match`)); }
+  getApAging(): Promise<ApAging> { return firstValueFrom(this.http.get<ApAging>(`${this.base}/reports/ap-aging`)); }
 }
