@@ -58,7 +58,8 @@
 }
 
 <!-- New Delivery Modal -->
-<app-modal [open]="showModal()" title="New Delivery" (close)="showModal.set(false)">
+@if (showModal()) {
+<app-modal title="New Delivery" (close)="showModal.set(false)">
   <div class="space-y-3 p-4">
     <app-select label="Fulfilled SO" [options]="soOptions()" [(ngModel)]="form.soId" (ngModelChange)="form.soId = $event" />
     <app-input label="Scheduled Date" type="date" [(ngModel)]="form.scheduledDate" />
@@ -72,9 +73,11 @@
     </div>
   </div>
 </app-modal>
+}
 
 <!-- Dispatch Modal -->
-<app-modal [open]="showDispatchModal()" title="Dispatch Delivery" (close)="showDispatchModal.set(false)">
+@if (showDispatchModal()) {
+<app-modal title="Dispatch Delivery" (close)="showDispatchModal.set(false)">
   <div class="space-y-3 p-4">
     <app-input label="Tracking Number (optional)" [(ngModel)]="dispatchForm.trackingNumber" />
     @if (modalError()) { <p class="text-sm text-error">{{ modalError() }}</p> }
@@ -84,3 +87,4 @@
     </div>
   </div>
 </app-modal>
+}

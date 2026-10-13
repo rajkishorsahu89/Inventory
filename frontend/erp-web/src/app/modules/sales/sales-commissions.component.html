@@ -56,7 +56,8 @@
 }
 
 <!-- New Commission Modal -->
-<app-modal [open]="showModal()" title="New Commission" (close)="showModal.set(false)">
+@if (showModal()) {
+<app-modal title="New Commission" (close)="showModal.set(false)">
   <div class="space-y-3 p-4">
     <app-input label="Sales Person" [(ngModel)]="form.salesPerson" />
     <div class="grid grid-cols-2 gap-3">
@@ -76,3 +77,4 @@
     </div>
   </div>
 </app-modal>
+}

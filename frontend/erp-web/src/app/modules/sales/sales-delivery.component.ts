@@ -129,7 +129,7 @@ export class SalesDeliveryComponent implements OnInit {
   statusTone(s: string): BadgeTone {
     if (s === 'Delivered') return 'success';
     if (s === 'Dispatched') return 'primary';
-    if (s === 'Cancelled') return 'error';
+    if (s === 'Cancelled') return 'danger';
     return 'neutral';
   }
 }
