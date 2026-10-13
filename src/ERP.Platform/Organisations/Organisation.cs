@@ -18,6 +18,7 @@ public class Organisation
     public string? Pan { get; private set; }
     public string? Tan { get; private set; }
     public string? RegisteredAddress { get; private set; }
+    public decimal? DefaultGstPct { get; private set; }
 
     // Branding/display settings — all optional, set via UpdateProfile, same
     // "not required on day one" treatment as the compliance fields above. Nothing
@@ -68,16 +69,19 @@ public class Organisation
             CreatedAt = DateTime.UtcNow
         };
 
-    public void UpdateComplianceProfile(string? pan, string? tan, string? registeredAddress)
+    public void UpdateComplianceProfile(string? pan, string? tan, string? registeredAddress, decimal? defaultGstPct = null)
     {
         if (!PanValidator.IsValid(pan))
             throw new DomainException("PAN must be in the format AAAAA9999A.");
         if (!TanValidator.IsValid(tan))
             throw new DomainException("TAN must be in the format AAAA99999A.");
+        if (defaultGstPct is < 0 or > 100)
+            throw new DomainException("Default GST % must be between 0 and 100.");
 
         Pan = string.IsNullOrWhiteSpace(pan) ? null : PanValidator.Normalize(pan);
         Tan = string.IsNullOrWhiteSpace(tan) ? null : TanValidator.Normalize(tan);
         RegisteredAddress = registeredAddress;
+        DefaultGstPct = defaultGstPct;
     }
 
     public void UpdateProfile(string name, string? logoUrl, string? timezone, string? locale)

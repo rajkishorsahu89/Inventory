@@ -784,6 +784,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/pos/pos-history.component').then((m) => m.PosHistoryComponent),
       },
       {
+        path: 'pos/reports',
+        loadComponent: () => import('./modules/pos/pos-reports.component').then((m) => m.PosReportsComponent),
+      },
+      {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
       },

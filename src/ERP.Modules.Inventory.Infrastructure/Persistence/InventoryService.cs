@@ -45,7 +45,7 @@ public class InventoryService : IInventoryService
             ?? throw new InvalidOperationException("Product not found.");
 
         var tenantId = product.TenantId;
-        var delta = request.MovementType == "Out" ? -Math.Abs(request.Quantity) : Math.Abs(request.Quantity);
+        var delta = request.MovementType is "Out" or "Sale" ? -Math.Abs(request.Quantity) : Math.Abs(request.Quantity);
         product.AdjustStock(delta);
 
         var movement = StockMovement.Create(tenantId, id, request.MovementType, request.Quantity, request.Note);

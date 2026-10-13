@@ -266,6 +266,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/pos/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/pos/sell', icon: 'shopping-cart', label: 'New Sale' },
       { routerLink: '/pos/history', icon: 'clock', label: 'Sales History' },
+      { routerLink: '/pos/reports', icon: 'bar-chart', label: 'Reports' },
     ],
   },
   {

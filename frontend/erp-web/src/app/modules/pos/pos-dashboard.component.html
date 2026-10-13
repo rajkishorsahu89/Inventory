@@ -1,5 +1,5 @@
 <div class="max-w-5xl">
-  <app-page-header title="POS Dashboard" subtitle="Point of Sale — today's activity and running totals.">
+  <app-page-header title="POS Dashboard" subtitle="Today's activity and performance at a glance.">
     <app-button (click)="router.navigate(['/pos/sell'])">
       <app-icon name="shopping-cart" [size]="3.5" />
       New sale
@@ -7,45 +7,187 @@
   </app-page-header>
 
   @if (loading()) {
-    <app-card><app-skeleton [rows]="4" /></app-card>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+      @for (_ of [1,2,3,4,5,6]; track $index) {
+        <app-card><div class="p-5"><app-skeleton [rows]="2" /></div></app-card>
+      }
+    </div>
+    <app-card><div class="p-5"><app-skeleton [rows]="5" /></div></app-card>
+
   } @else if (dashboard(); as d) {
-    <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+    <!-- ── Stat cards ─────────────────────────────────────────────────────── -->
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <app-stat-card label="Sales today" [value]="d.totalSalesToday" icon="shopping-cart" tone="primary" />
-      <app-stat-card label="Revenue today" [value]="'₹' + d.revenuToday.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="banknote" tone="accent" />
-      <app-stat-card label="Sales this month" [value]="d.totalSalesThisMonth" icon="calendar" tone="success" />
-      <app-stat-card label="Revenue this month" [value]="'₹' + d.revenueThisMonth.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="trending-up" tone="accent" />
-      <app-stat-card label="Total transactions" [value]="d.totalTransactions" icon="file-text" tone="primary" />
-      <app-stat-card label="All-time revenue" [value]="'₹' + d.allTimeRevenue.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="wallet" tone="success" />
+      <app-stat-card label="Revenue today" [value]="formatInr(d.revenuToday)" icon="banknote" tone="accent" />
+      <app-stat-card label="Avg sale today" [value]="formatInr(d.avgSaleToday)" icon="trending-up" tone="success" />
+      <app-stat-card label="Sales this month" [value]="d.totalSalesThisMonth" icon="calendar" tone="primary" />
+      <app-stat-card label="Revenue this month" [value]="formatInr(d.revenueThisMonth)" icon="wallet" tone="accent" />
+      <app-stat-card label="All-time revenue" [value]="formatInr(d.allTimeRevenue)" icon="bar-chart" tone="success" />
     </div>
 
-    <app-card>
-      <div class="p-5">
-      <p class="font-semibold text-fg">Quick actions</p>
-      <div class="mt-4 grid gap-3 sm:grid-cols-2">
-        <button
-          class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
-          (click)="router.navigate(['/pos/sell'])">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-            <app-icon name="shopping-cart" [size]="5" />
+    <!-- ── Row 1: 7-day chart + today's payment breakdown ────────────────── -->
+    <div class="grid gap-6 lg:grid-cols-3 mb-6">
+
+      <div class="lg:col-span-2">
+        <app-card>
+          <div class="p-5">
+            <p class="mb-4 text-sm font-semibold text-fg">Last 7 Days Revenue</p>
+            @if (last7DaysBars().every(b => b.revenue === 0)) {
+              <p class="text-sm text-fg-muted">No sales in the last 7 days.</p>
+            } @else {
+              <div class="overflow-x-auto pt-8">
+                <div class="flex items-end gap-2 h-24 min-w-full">
+                  @for (bar of last7DaysBars(); track bar.date) {
+                    <div class="relative group flex-1 min-w-[20px]">
+                      <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                        {{ formatDate(bar.date) }}<br/>{{ formatInr(bar.revenue) }} · {{ bar.count }} sales
+                      </div>
+                      <div class="w-full rounded-t transition-colors"
+                        [class]="bar.revenue > 0 ? 'bg-primary/80 hover:bg-primary' : 'bg-surface-hover'"
+                        [style.height.px]="barPx(bar.revenue, maxLast7Revenue())">
+                      </div>
+                    </div>
+                  }
+                </div>
+                <div class="flex gap-2 mt-1 min-w-full">
+                  @for (bar of last7DaysBars(); track bar.date) {
+                    <div class="flex-1 min-w-[20px] flex justify-center">
+                      <span class="text-[9px] text-fg-muted">{{ formatDateShort(bar.date) }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
           </div>
-          <div>
-            <p class="font-medium text-fg">New sale</p>
-            <p class="text-xs text-fg-muted">Start a new transaction</p>
-          </div>
-        </button>
-        <button
-          class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
-          (click)="router.navigate(['/pos/history'])">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
-            <app-icon name="clock" [size]="5" />
-          </div>
-          <div>
-            <p class="font-medium text-fg">Sales history</p>
-            <p class="text-xs text-fg-muted">View all transactions</p>
-          </div>
-        </button>
+        </app-card>
       </div>
+
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">Today by Payment</p>
+          @if (d.todayByPayment.length === 0) {
+            <p class="text-sm text-fg-muted">No sales today.</p>
+          } @else {
+            <div class="flex flex-col gap-3">
+              @for (row of d.todayByPayment; track row.method) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <span class="font-medium text-fg">{{ row.method }}</span>
+                    <span class="text-fg-muted">{{ formatInr(row.revenue) }}</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-surface-hover overflow-hidden">
+                    <div class="h-full rounded-full bg-primary transition-all duration-500"
+                      [style.width.%]="barPct(row.revenue, maxTodayPayRevenue())">
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+
+    </div>
+
+    <!-- ── Recent transactions ────────────────────────────────────────────── -->
+    <app-card class="mb-6">
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-sm font-semibold text-fg">Recent Transactions</p>
+          <button
+            type="button"
+            (click)="router.navigate(['/pos/history'])"
+            class="text-xs font-medium text-primary hover:underline">
+            View all
+          </button>
+        </div>
+        @if (d.recentSales.length === 0) {
+          <p class="text-sm text-fg-muted">No transactions yet.</p>
+        } @else {
+          <div class="overflow-x-auto -mx-5">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover">
+                  <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Receipt</th>
+                  <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Customer</th>
+                  <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Payment</th>
+                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Amount</th>
+                  <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Time</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (s of d.recentSales; track s.receiptNumber) {
+                  <tr class="hover:bg-surface-hover cursor-pointer"
+                    (click)="router.navigate(['/pos/history'])">
+                    <td class="px-5 py-2 font-mono text-xs text-fg-muted">{{ s.receiptNumber }}</td>
+                    <td class="px-3 py-2 text-fg">{{ s.customerName ?? '—' }}</td>
+                    <td class="px-3 py-2">
+                      <span class="rounded-full bg-surface-hover px-2 py-0.5 text-xs text-fg-muted">{{ s.paymentMethod }}</span>
+                    </td>
+                    <td class="px-3 py-2 text-right font-semibold text-fg tabular-nums">{{ formatInr(s.totalAmount) }}</td>
+                    <td class="px-3 py-2 text-right text-xs text-fg-muted">{{ formatTime(s.saleDate) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       </div>
     </app-card>
+
+    <!-- ── Quick actions ──────────────────────────────────────────────────── -->
+    <app-card>
+      <div class="p-5">
+        <p class="font-semibold text-fg mb-4">Quick Actions</p>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+            (click)="router.navigate(['/pos/sell'])">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+              <app-icon name="shopping-cart" [size]="5" />
+            </div>
+            <div>
+              <p class="font-medium text-fg text-sm">New sale</p>
+              <p class="text-xs text-fg-muted">Start a transaction</p>
+            </div>
+          </button>
+          <button
+            class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+            (click)="router.navigate(['/pos/history'])">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
+              <app-icon name="clock" [size]="5" />
+            </div>
+            <div>
+              <p class="font-medium text-fg text-sm">Sales history</p>
+              <p class="text-xs text-fg-muted">All transactions</p>
+            </div>
+          </button>
+          <button
+            class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+            (click)="router.navigate(['/pos/reports'])">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+              <app-icon name="bar-chart" [size]="5" />
+            </div>
+            <div>
+              <p class="font-medium text-fg text-sm">Reports</p>
+              <p class="text-xs text-fg-muted">Insights & trends</p>
+            </div>
+          </button>
+          <button
+            class="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+            (click)="router.navigate(['/pos/customers'])">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+              <app-icon name="users" [size]="5" />
+            </div>
+            <div>
+              <p class="font-medium text-fg text-sm">Customers</p>
+              <p class="text-xs text-fg-muted">Manage customers</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </app-card>
+
   }
 </div>

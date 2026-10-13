@@ -8,9 +8,11 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ToastService } from '../../core/toast/toast.service';
+import { ComplianceProfileService } from '../organisation/compliance-profile/compliance-profile.service';
 import { CreatePosSaleLineRequest, PosCustomerDto, PosProductDto, PosService } from './pos.service';
 
 interface CartLine {
+  productId?: string;
   productCode: string;
   productName: string;
   quantity: number;
@@ -35,6 +37,7 @@ export class PosSellComponent implements OnInit {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
   private readonly elRef = inject(ElementRef);
+  private readonly complianceService = inject(ComplianceProfileService);
 
   readonly paymentOptions = PAYMENT_OPTIONS;
 
@@ -70,33 +73,39 @@ export class PosSellComponent implements OnInit {
   success = signal('');
 
   // New line form
-  newLine = { productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
+  newLine = { productId: undefined as string | undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
 
   // Sale details
   customerName = '';
   customerPhone = '';
   customerAddress = '';
-  discountAmount = 0;
-  taxPct = 0;
-  paymentMethod = 'Cash';
+
+  private _discountAmount = signal(0);
+  get discountAmount(): number { return this._discountAmount(); }
+  set discountAmount(v: number) { this._discountAmount.set(Number(v) || 0); }
+
+  private _taxPct = signal(0);
+  get taxPct(): number { return this._taxPct(); }
+  set taxPct(v: number) { this._taxPct.set(Number(v) || 0); }
+
   paymentMethodStr = signal('Cash');
   get paymentValue(): string { return this.paymentMethodStr(); }
   set paymentValue(v: string) { this.paymentMethodStr.set(v); }
   notes = '';
 
   subTotal = computed(() => this.cart().reduce((s, l) => s + l.quantity * l.unitPrice * (1 - l.discountPct / 100), 0));
-  taxAmount = computed(() => (this.subTotal() - this.discountAmount) * (this.taxPct / 100));
-  grandTotal = computed(() => this.subTotal() - this.discountAmount + this.taxAmount());
+  taxAmount = computed(() => (this.subTotal() - this._discountAmount()) * (this._taxPct() / 100));
+  grandTotal = computed(() => this.subTotal() - this._discountAmount() + this.taxAmount());
 
   async ngOnInit(): Promise<void> {
-    try {
-      const [products, customers] = await Promise.all([
-        this.posService.getProducts().catch(() => []),
-        this.posService.getCustomers().catch(() => []),
-      ]);
-      this.products.set(products);
-      this.customers.set(customers);
-    } catch { /* manual entry still works */ }
+    const [products, customers, compliance] = await Promise.all([
+      this.posService.getProducts().catch(() => []),
+      this.posService.getCustomers().catch(() => []),
+      this.complianceService.get().catch(() => null),
+    ]);
+    this.products.set(products);
+    this.customers.set(customers);
+    if (compliance?.defaultGstPct != null) this.taxPct = compliance.defaultGstPct;
   }
 
   onProductSearchInput(val: string): void {
@@ -106,6 +115,7 @@ export class PosSellComponent implements OnInit {
   }
 
   selectProduct(p: PosProductDto): void {
+    this.newLine.productId = p.id;
     this.newLine.productName = p.name;
     this.newLine.productCode = p.sku;
     this.newLine.unitPrice = p.unitPrice;
@@ -141,13 +151,14 @@ export class PosSellComponent implements OnInit {
     }
     this.error.set('');
     this.cart.update((c) => [...c, {
+      productId: this.newLine.productId,
       productCode: this.newLine.productCode.trim() || `ITEM-${c.length + 1}`,
       productName: this.newLine.productName.trim(),
       quantity: this.newLine.quantity || 1,
       unitPrice: this.newLine.unitPrice,
       discountPct: this.newLine.discountPct || 0,
     }]);
-    this.newLine = { productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
+    this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
     this.productSearch.set('');
     this.showProductDropdown.set(false);
   }
@@ -166,7 +177,7 @@ export class PosSellComponent implements OnInit {
     this.notes = '';
     this.error.set('');
     this.success.set('');
-    this.newLine = { productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
+    this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
     this.productSearch.set('');
     this.customerSearch.set('');
   }
@@ -181,6 +192,7 @@ export class PosSellComponent implements OnInit {
     this.success.set('');
     try {
       const lines: CreatePosSaleLineRequest[] = this.cart().map((l) => ({
+        productId: l.productId ?? null,
         productCode: l.productCode,
         productName: l.productName,
         quantity: l.quantity,
@@ -203,6 +215,8 @@ export class PosSellComponent implements OnInit {
       this.success.set(`Sale recorded — receipt #${result.id.substring(0, 8).toUpperCase()}`);
       this.toast.success('Sale completed!');
       this.clearCart();
+      // Refresh customer list so the just-saved customer appears in future autocomplete
+      this.posService.getCustomers().then(c => this.customers.set(c)).catch(() => {});
     } catch {
       this.error.set('Could not record sale. Please try again.');
     } finally {

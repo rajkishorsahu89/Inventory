@@ -68,10 +68,10 @@
         @if (switcherOpen()) {
           <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
 
-          <div class="absolute left-0 top-full z-50 mt-2 w-64 animate-fade-in-up overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-[var(--shadow-raised)]">
+          <div class="absolute left-0 top-full z-50 mt-2 w-64 animate-fade-in-up rounded-2xl border border-border bg-surface-raised shadow-[var(--shadow-raised)] flex flex-col" style="max-height: calc(100vh - 80px)">
 
-            <!-- Desktop shortcut -->
-            <div class="px-3 pt-3 pb-2">
+            <!-- Desktop shortcut (fixed top) -->
+            <div class="shrink-0 px-3 pt-3 pb-2">
               <button
                 type="button"
                 (click)="goToDesktop()"
@@ -84,10 +84,10 @@
               </button>
             </div>
 
-            <div class="mx-3 h-px bg-border"></div>
+            <div class="shrink-0 mx-3 h-px bg-border"></div>
 
-            <!-- Module grid -->
-            <div class="px-3 pt-2.5 pb-1">
+            <!-- Module grid (scrollable) -->
+            <div class="min-h-0 overflow-y-auto px-3 pt-2.5 pb-1 scrollbar-thin-light">
               <p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-fg-subtle">Modules</p>
               <div class="grid grid-cols-2 gap-1.5">
                 @for (m of entitledModules.modules(); track m.code) {
@@ -108,10 +108,10 @@
               </div>
             </div>
 
-            <div class="mx-3 mt-1 h-px bg-border"></div>
+            <div class="shrink-0 mx-3 mt-1 h-px bg-border"></div>
 
-            <!-- Organization -->
-            <div class="px-3 py-2">
+            <!-- Organization (fixed bottom) -->
+            <div class="shrink-0 px-3 py-2">
               <button
                 type="button"
                 (click)="goToOrganization()"

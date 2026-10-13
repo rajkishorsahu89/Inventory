@@ -70,7 +70,7 @@ public class OrganisationController : ControllerBase
     [RequirePermission("Organisation.ManageComplianceProfile")]
     public async Task<IActionResult> UpdateComplianceProfile(UpdateComplianceProfileRequest body, CancellationToken cancellationToken)
     {
-        await _complianceService.Update(_tenantContext.TenantId, body.Pan, body.Tan, body.RegisteredAddress, cancellationToken);
+        await _complianceService.Update(_tenantContext.TenantId, body.Pan, body.Tan, body.RegisteredAddress, body.DefaultGstPct, cancellationToken);
         return NoContent();
     }
 
@@ -132,7 +132,7 @@ public class OrganisationController : ControllerBase
     }
 }
 
-public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress);
+public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress, decimal? DefaultGstPct);
 
 public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale);
 

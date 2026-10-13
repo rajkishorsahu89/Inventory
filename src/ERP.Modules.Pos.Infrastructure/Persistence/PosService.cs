@@ -14,18 +14,47 @@ public class PosService : IPosService
         var now = DateTime.UtcNow;
         var todayStart = now.Date;
         var monthStart = new DateTime(now.Year, now.Month, 1);
+        var last7Start = todayStart.AddDays(-6);
 
         var sales = await _db.Sales.AsNoTracking()
             .Where(s => s.Status == "Completed")
             .ToListAsync(ct);
 
+        var todaySales = sales.Where(s => s.SaleDate.Date == todayStart).ToList();
+        var revenueToday = todaySales.Sum(s => s.TotalAmount);
+        var avgSaleToday = todaySales.Count > 0 ? revenueToday / todaySales.Count : 0m;
+
+        var last7Days = sales
+            .Where(s => s.SaleDate.Date >= last7Start)
+            .GroupBy(s => s.SaleDate.Date)
+            .Select(g => new PosDailyBarDto(g.Key.ToString("yyyy-MM-dd"), g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderBy(d => d.Date)
+            .ToList();
+
+        var recentSales = await _db.Sales.AsNoTracking()
+            .Where(s => s.Status == "Completed")
+            .OrderByDescending(s => s.SaleDate).ThenByDescending(s => s.CreatedAt)
+            .Take(5)
+            .Select(s => new PosRecentSaleDto(s.ReceiptNumber, s.CustomerName, s.TotalAmount, s.PaymentMethod, s.SaleDate))
+            .ToListAsync(ct);
+
+        var todayByPayment = todaySales
+            .GroupBy(s => s.PaymentMethod)
+            .Select(g => new PosTodayPaymentDto(g.Key, g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderByDescending(p => p.Revenue)
+            .ToList();
+
         return new PosDashboardDto(
-            TotalSalesToday: sales.Count(s => s.SaleDate >= todayStart),
-            RevenuToday: sales.Where(s => s.SaleDate >= todayStart).Sum(s => s.TotalAmount),
+            TotalSalesToday: todaySales.Count,
+            RevenuToday: revenueToday,
             TotalSalesThisMonth: sales.Count(s => s.SaleDate >= monthStart),
             RevenueThisMonth: sales.Where(s => s.SaleDate >= monthStart).Sum(s => s.TotalAmount),
             TotalTransactions: sales.Count,
-            AllTimeRevenue: sales.Sum(s => s.TotalAmount));
+            AllTimeRevenue: sales.Sum(s => s.TotalAmount),
+            AvgSaleToday: avgSaleToday,
+            Last7Days: last7Days,
+            RecentSales: recentSales,
+            TodayByPayment: todayByPayment);
     }
 
     public async Task<IReadOnlyList<PosSaleSummaryDto>> GetSales(int? year, int? month, CancellationToken ct)
@@ -75,15 +104,97 @@ public class PosService : IPosService
     {
         var rows = await _db.Sales.AsNoTracking()
             .Where(s => s.CustomerName != null)
+            .OrderByDescending(s => s.CreatedAt)
             .Select(s => new { s.CustomerName, s.CustomerPhone, s.CustomerAddress })
-            .Distinct()
-            .OrderBy(s => s.CustomerName)
             .ToListAsync(ct);
 
         return rows
             .GroupBy(r => r.CustomerName)
-            .Select(g => new PosCustomerDto(g.Key!, g.First().CustomerPhone, g.First().CustomerAddress))
+            .Select(g =>
+            {
+                var best = g.FirstOrDefault(r => r.CustomerAddress != null) ?? g.First();
+                return new PosCustomerDto(g.Key!, best.CustomerPhone, best.CustomerAddress);
+            })
+            .OrderBy(c => c.Name)
             .ToList();
+    }
+
+    public async Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct)
+    {
+        var cutoff = from?.Date ?? DateTime.UtcNow.Date.AddDays(-(days ?? 30) + 1);
+        var endDate = to?.Date.AddDays(1) ?? DateTime.UtcNow.Date.AddDays(1);
+        var periodDays = (endDate - cutoff).TotalDays;
+
+        var sales = await _db.Sales.AsNoTracking()
+            .Where(s => s.Status == "Completed" && s.SaleDate >= cutoff && s.SaleDate < endDate)
+            .Include(s => s.Lines)
+            .ToListAsync(ct);
+
+        var prevCutoff = cutoff.AddDays(-periodDays);
+        var prevRevenue = await _db.Sales.AsNoTracking()
+            .Where(s => s.Status == "Completed" && s.SaleDate >= prevCutoff && s.SaleDate < cutoff)
+            .SumAsync(s => (decimal?)s.TotalAmount, ct) ?? 0m;
+
+        var voidedCount = await _db.Sales.AsNoTracking()
+            .Where(s => s.Status == "Voided" && s.SaleDate >= cutoff && s.SaleDate < endDate)
+            .CountAsync(ct);
+
+        var totalSales = sales.Count;
+        var totalRevenue = sales.Sum(s => s.TotalAmount);
+        var avgSale = totalSales > 0 ? totalRevenue / totalSales : 0m;
+        var totalItems = sales.Sum(s => s.Lines.Sum(l => l.Quantity));
+        var avgItems = totalSales > 0 ? Math.Round((decimal)totalItems / totalSales, 1) : 0m;
+        var growthPct = prevRevenue > 0 ? Math.Round((totalRevenue - prevRevenue) / prevRevenue * 100, 1) : 0m;
+
+        var dailySales = sales
+            .GroupBy(s => s.SaleDate.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new PosDailySalesDto(g.Key.ToString("yyyy-MM-dd"), g.Count(), g.Sum(s => s.TotalAmount)))
+            .ToList();
+
+        var paymentBreakdown = sales
+            .GroupBy(s => s.PaymentMethod)
+            .Select(g => new PosPaymentBreakdownDto(g.Key, g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderByDescending(p => p.Revenue)
+            .ToList();
+
+        var topPayment = paymentBreakdown.FirstOrDefault()?.Method ?? "—";
+
+        var topProducts = sales
+            .SelectMany(s => s.Lines)
+            .GroupBy(l => new { l.ProductCode, l.ProductName })
+            .Select(g => new PosTopProductDto(g.Key.ProductName, g.Key.ProductCode, g.Sum(l => l.Quantity), g.Sum(l => l.LineTotal)))
+            .OrderByDescending(p => p.TotalRevenue)
+            .Take(10)
+            .ToList();
+
+        var topCustomers = sales
+            .Where(s => s.CustomerName != null)
+            .GroupBy(s => s.CustomerName!)
+            .Select(g => new PosTopCustomerDto(g.Key, g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderByDescending(c => c.TotalRevenue)
+            .Take(10)
+            .ToList();
+
+        var salesByHour = sales
+            .GroupBy(s => s.SaleDate.Hour)
+            .Select(g => new PosHourlySalesDto(g.Key, g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderBy(h => h.Hour)
+            .ToList();
+
+        var peakHour = salesByHour.Count > 0 ? salesByHour.OrderByDescending(h => h.Count).First().Hour : -1;
+
+        string[] dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var salesByDow = sales
+            .GroupBy(s => (int)s.SaleDate.DayOfWeek)
+            .Select(g => new PosDayOfWeekSalesDto(dayNames[g.Key], g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderBy(d => Array.IndexOf(dayNames, d.Day))
+            .ToList();
+
+        return new PosReportsDto(totalSales, totalRevenue, avgSale, topPayment,
+            avgItems, peakHour, voidedCount, growthPct,
+            dailySales, paymentBreakdown, topProducts, topCustomers,
+            salesByHour, salesByDow);
     }
 
     private static PosSaleDetailDto ToDetailDto(PosSale s)

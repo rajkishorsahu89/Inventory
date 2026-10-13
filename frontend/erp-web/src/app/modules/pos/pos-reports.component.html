@@ -1,0 +1,288 @@
+<div class="max-w-6xl">
+  <app-page-header title="POS Reports" subtitle="Sales performance, trends, and insights." />
+
+  <!-- Period selector -->
+  <div class="mb-6 flex flex-wrap items-center gap-2">
+    @for (p of periodOptions; track p.days) {
+      <button
+        type="button"
+        (click)="selectPeriod(p.days)"
+        [class]="selectedDays() === p.days && !showCustom()
+          ? 'rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white shadow-sm'
+          : 'rounded-lg border border-border bg-surface px-4 py-1.5 text-sm font-medium text-fg hover:bg-surface-hover'">
+        {{ p.label }}
+      </button>
+    }
+    <button
+      type="button"
+      (click)="toggleCustom()"
+      [class]="showCustom()
+        ? 'rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white shadow-sm'
+        : 'rounded-lg border border-border bg-surface px-4 py-1.5 text-sm font-medium text-fg hover:bg-surface-hover'">
+      Custom range
+    </button>
+    @if (showCustom()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="date" [value]="customFrom()" (change)="setCustomFrom($event)"
+          class="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary" />
+        <span class="text-xs text-fg-muted">to</span>
+        <input type="date" [value]="customTo()" (change)="setCustomTo($event)"
+          class="rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary" />
+        <button type="button" (click)="applyCustom()"
+          class="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-hover">
+          Apply
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+      @for (_ of [1,2,3,4,5,6]; track $index) {
+        <app-card><div class="p-5"><app-skeleton [rows]="2" /></div></app-card>
+      }
+    </div>
+    <app-card><div class="p-5"><app-skeleton [rows]="6" /></div></app-card>
+
+  } @else if (data(); as d) {
+
+    <!-- ── Stat cards ─────────────────────────────────────────────────────── -->
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <app-stat-card label="Total Sales" [value]="d.totalSales" icon="shopping-cart" tone="primary" />
+      <app-stat-card label="Total Revenue" [value]="formatInr(d.totalRevenue)" icon="banknote" tone="success" />
+      <app-stat-card label="Avg Sale Value" [value]="formatInr(d.avgSaleValue)" icon="trending-up" tone="accent" />
+      <app-stat-card label="Avg Items / Sale" [value]="d.avgItemsPerSale.toFixed(1)" icon="package" tone="primary" />
+      <app-stat-card label="Top Payment" [value]="d.topPaymentMethod" icon="wallet" tone="warning" />
+
+      <!-- Revenue growth card — custom coloring for positive/negative -->
+      <app-card>
+        <div class="p-4 flex items-center gap-3">
+          <div class="flex size-10 shrink-0 items-center justify-center rounded-xl"
+            [class]="growthPositive()
+              ? 'bg-success-bg text-success'
+              : 'bg-danger-bg text-danger'">
+            <app-icon [name]="growthPositive() ? 'arrow-up' : 'arrow-down'" [size]="5" />
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-fg-muted uppercase tracking-wide mb-0.5">Revenue Growth</p>
+            <p class="text-2xl font-bold tabular-nums"
+              [class]="growthPositive() ? 'text-success' : 'text-danger'">
+              {{ growthLabel() }}
+            </p>
+            <p class="text-[11px] text-fg-muted">vs prev {{ periodLabel() }}</p>
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- ── Row 1: Daily revenue + payment breakdown ───────────────────────── -->
+    <div class="grid gap-6 lg:grid-cols-3 mb-6">
+
+      <div class="lg:col-span-2">
+        <app-card>
+          <div class="p-5">
+            <p class="mb-4 text-sm font-semibold text-fg">Daily Revenue</p>
+            @if (d.dailySales.length === 0) {
+              <p class="text-sm text-fg-muted">No sales in this period.</p>
+            } @else {
+              <div class="overflow-x-auto pt-10">
+                <div class="flex items-end justify-center gap-1 h-32 min-w-full">
+                  @for (row of d.dailySales; track row.date) {
+                    <div class="relative group flex-1 min-w-[10px] max-w-[56px]">
+                      <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                        {{ formatDate(row.date) }}<br/>{{ formatInr(row.revenue) }} · {{ row.count }} sales
+                      </div>
+                      <div class="w-full rounded-t bg-primary/80 hover:bg-primary transition-colors"
+                        [style.height.px]="barPx(row.revenue, maxDailyRevenue())">
+                      </div>
+                    </div>
+                  }
+                </div>
+                @if (d.dailySales.length <= 14) {
+                  <div class="flex justify-center gap-1 mt-1 min-w-full">
+                    @for (row of d.dailySales; track row.date) {
+                      <div class="flex-1 min-w-[10px] max-w-[56px] flex justify-center">
+                        <span class="text-[9px] text-fg-muted -rotate-45 origin-top whitespace-nowrap block">{{ formatDate(row.date) }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">By Payment Method</p>
+          @if (d.paymentBreakdown.length === 0) {
+            <p class="text-sm text-fg-muted">No data.</p>
+          } @else {
+            <div class="flex flex-col gap-3">
+              @for (row of d.paymentBreakdown; track row.method) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <span class="font-medium text-fg">{{ row.method }}</span>
+                    <span class="text-fg-muted">{{ formatInr(row.revenue) }} · {{ row.count }}</span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-surface-hover overflow-hidden">
+                    <div class="h-full rounded-full bg-primary transition-all duration-500"
+                      [style.width.%]="barPct(row.revenue, maxPaymentRevenue())">
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+
+    </div>
+
+    <!-- ── Row 2: Sales by hour + sales by day of week ────────────────────── -->
+    <div class="grid gap-6 lg:grid-cols-2 mb-6">
+
+      <!-- Sales by hour -->
+      <app-card>
+        <div class="p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <p class="text-sm font-semibold text-fg">Sales by Hour</p>
+            @if (d.peakHour >= 0) {
+              <span class="text-xs text-fg-muted">Peak: <span class="font-medium text-fg">{{ peakHourLabel() }}</span></span>
+            }
+          </div>
+          <div class="overflow-x-auto pt-8">
+            <div class="flex items-end gap-[2px] h-24 min-w-full" style="min-width: 280px">
+              @for (bar of hourlyBars(); track bar.hour) {
+                <div class="relative group flex-1 min-w-[8px]">
+                  @if (bar.count > 0) {
+                    <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                      {{ fmtHour(bar.hour) }}<br/>{{ bar.count }} sales · {{ formatInr(bar.revenue) }}
+                    </div>
+                  }
+                  <div class="w-full rounded-t transition-colors"
+                    [class]="bar.count > 0 ? 'bg-accent/70 hover:bg-accent' : 'bg-surface-hover'"
+                    [style.height.px]="barPx(bar.count, maxHourlyCount(), 96)">
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="flex mt-1 min-w-full" style="min-width: 280px">
+              @for (bar of hourlyBars(); track bar.hour) {
+                <div class="flex-1 min-w-[8px] flex justify-center">
+                  @if (bar.hour % 6 === 0) {
+                    <span class="text-[9px] text-fg-muted whitespace-nowrap">{{ fmtHour(bar.hour) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </app-card>
+
+      <!-- Sales by day of week -->
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">Sales by Day of Week</p>
+          <div class="flex flex-col gap-2.5">
+            @for (bar of dowBars(); track bar.day) {
+              <div>
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <span class="w-8 font-medium text-fg">{{ bar.day }}</span>
+                  <span class="text-fg-muted">{{ bar.count }} sales · {{ formatInr(bar.revenue) }}</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-surface-hover overflow-hidden">
+                  <div class="h-full rounded-full bg-success transition-all duration-500"
+                    [style.width.%]="barPct(bar.count, maxDowCount())">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+
+    </div>
+
+    <!-- ── Row 3: Top products + top customers ────────────────────────────── -->
+    <div class="grid gap-6 lg:grid-cols-2">
+
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">Top Products</p>
+          @if (d.topProducts.length === 0) {
+            <p class="text-sm text-fg-muted">No sales in this period.</p>
+          } @else {
+            <div class="overflow-x-auto -mx-5">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border bg-surface-hover">
+                    <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">#</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Product</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Qty</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (p of d.topProducts; track p.productCode; let i = $index) {
+                    <tr class="hover:bg-surface-hover">
+                      <td class="px-5 py-2 text-fg-muted text-xs">{{ i + 1 }}</td>
+                      <td class="px-3 py-2">
+                        <p class="font-medium text-fg">{{ p.productName }}</p>
+                        <p class="text-xs text-fg-muted">{{ p.productCode }}</p>
+                      </td>
+                      <td class="px-3 py-2 text-right text-fg tabular-nums">{{ p.totalQty | number }}</td>
+                      <td class="px-3 py-2 text-right font-semibold text-fg tabular-nums">{{ formatInr(p.totalRevenue) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-sm font-semibold text-fg">Top Customers</p>
+          @if (d.topCustomers.length === 0) {
+            <p class="text-sm text-fg-muted">No customer sales in this period.</p>
+          } @else {
+            <div class="overflow-x-auto -mx-5">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-border bg-surface-hover">
+                    <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">#</th>
+                    <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Customer</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Orders</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Revenue</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (c of d.topCustomers; track c.customerName; let i = $index) {
+                    <tr class="hover:bg-surface-hover">
+                      <td class="px-5 py-2 text-fg-muted text-xs">{{ i + 1 }}</td>
+                      <td class="px-3 py-2 font-medium text-fg">{{ c.customerName }}</td>
+                      <td class="px-3 py-2 text-right text-fg tabular-nums">{{ c.totalOrders }}</td>
+                      <td class="px-3 py-2 text-right font-semibold text-fg tabular-nums">{{ formatInr(c.totalRevenue) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </app-card>
+
+    </div>
+
+    <!-- ── Footer summary ─────────────────────────────────────────────────── -->
+    @if (d.totalVoided > 0) {
+      <p class="mt-4 text-xs text-fg-muted text-center">
+        {{ d.totalVoided }} voided {{ d.totalVoided === 1 ? 'transaction' : 'transactions' }} excluded from this report.
+      </p>
+    }
+
+  }
+</div>

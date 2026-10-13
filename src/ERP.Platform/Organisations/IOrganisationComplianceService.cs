@@ -10,5 +10,5 @@ public interface IOrganisationComplianceService
 {
     Task<OrganisationComplianceProfileDto?> Get(Guid organisationId, CancellationToken cancellationToken);
 
-    Task Update(Guid organisationId, string? pan, string? tan, string? registeredAddress, CancellationToken cancellationToken);
+    Task Update(Guid organisationId, string? pan, string? tan, string? registeredAddress, decimal? defaultGstPct, CancellationToken cancellationToken);
 }

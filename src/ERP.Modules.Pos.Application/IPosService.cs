@@ -1,16 +1,46 @@
 namespace ERP.Modules.Pos.Application;
 
-// ── DTOs ─────────────────────────────────────────────────────────────────────
+// ── Core sale DTOs ────────────────────────────────────────────────────────────
 
 public record PosSaleLineDto(Guid Id, string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, decimal LineTotal);
 public record PosSaleSummaryDto(Guid Id, string ReceiptNumber, DateTime SaleDate, string? CustomerName, string? CustomerPhone, decimal TotalAmount, string PaymentMethod, string Status, DateTime CreatedAt);
 public record PosSaleDetailDto(Guid Id, string ReceiptNumber, DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal SubTotal, decimal DiscountAmount, decimal TaxAmount, decimal TotalAmount, string PaymentMethod, string Status, string? Notes, DateTime CreatedAt, IReadOnlyList<PosSaleLineDto> Lines);
 
-public record PosDashboardDto(int TotalSalesToday, decimal RevenuToday, int TotalSalesThisMonth, decimal RevenueThisMonth, int TotalTransactions, decimal AllTimeRevenue);
+// ── Dashboard DTOs ────────────────────────────────────────────────────────────
+
+public record PosDailyBarDto(string Date, int Count, decimal Revenue);
+public record PosRecentSaleDto(string ReceiptNumber, string? CustomerName, decimal TotalAmount, string PaymentMethod, DateTime SaleDate);
+public record PosTodayPaymentDto(string Method, int Count, decimal Revenue);
+public record PosDashboardDto(
+    int TotalSalesToday, decimal RevenuToday,
+    int TotalSalesThisMonth, decimal RevenueThisMonth,
+    int TotalTransactions, decimal AllTimeRevenue,
+    decimal AvgSaleToday,
+    IReadOnlyList<PosDailyBarDto> Last7Days,
+    IReadOnlyList<PosRecentSaleDto> RecentSales,
+    IReadOnlyList<PosTodayPaymentDto> TodayByPayment);
+
+// ── Report DTOs ───────────────────────────────────────────────────────────────
+
+public record PosDailySalesDto(string Date, int Count, decimal Revenue);
+public record PosPaymentBreakdownDto(string Method, int Count, decimal Revenue);
+public record PosTopProductDto(string ProductName, string ProductCode, int TotalQty, decimal TotalRevenue);
+public record PosTopCustomerDto(string CustomerName, int TotalOrders, decimal TotalRevenue);
+public record PosHourlySalesDto(int Hour, int Count, decimal Revenue);
+public record PosDayOfWeekSalesDto(string Day, int Count, decimal Revenue);
+public record PosReportsDto(
+    int TotalSales, decimal TotalRevenue, decimal AvgSaleValue, string TopPaymentMethod,
+    decimal AvgItemsPerSale, int PeakHour, int TotalVoided, decimal RevenueGrowthPct,
+    IReadOnlyList<PosDailySalesDto> DailySales,
+    IReadOnlyList<PosPaymentBreakdownDto> PaymentBreakdown,
+    IReadOnlyList<PosTopProductDto> TopProducts,
+    IReadOnlyList<PosTopCustomerDto> TopCustomers,
+    IReadOnlyList<PosHourlySalesDto> SalesByHour,
+    IReadOnlyList<PosDayOfWeekSalesDto> SalesByDayOfWeek);
 
 // ── Requests ─────────────────────────────────────────────────────────────────
 
-public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct);
+public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, Guid? ProductId = null);
 public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines);
 
 // ── Interface ─────────────────────────────────────────────────────────────────
@@ -25,4 +55,5 @@ public interface IPosService
     Task<Guid> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct);
     Task VoidSale(Guid id, CancellationToken ct);
     Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct);
+    Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
 }

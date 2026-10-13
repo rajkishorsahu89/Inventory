@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
 
+export interface PosDailyBarDto { date: string; count: number; revenue: number; }
+export interface PosRecentSaleDto { receiptNumber: string; customerName: string | null; totalAmount: number; paymentMethod: string; saleDate: string; }
+export interface PosTodayPaymentDto { method: string; count: number; revenue: number; }
 export interface PosDashboardDto {
   totalSalesToday: number;
   revenuToday: number;
@@ -10,6 +13,10 @@ export interface PosDashboardDto {
   revenueThisMonth: number;
   totalTransactions: number;
   allTimeRevenue: number;
+  avgSaleToday: number;
+  last7Days: PosDailyBarDto[];
+  recentSales: PosRecentSaleDto[];
+  todayByPayment: PosTodayPaymentDto[];
 }
 
 export interface PosSaleSummaryDto {
@@ -67,12 +74,30 @@ export interface PosProductDto {
   unit: string;
 }
 
+export interface PosDailySalesDto { date: string; count: number; revenue: number; }
+export interface PosPaymentBreakdownDto { method: string; count: number; revenue: number; }
+export interface PosTopProductDto { productName: string; productCode: string; totalQty: number; totalRevenue: number; }
+export interface PosTopCustomerDto { customerName: string; totalOrders: number; totalRevenue: number; }
+export interface PosHourlySalesDto { hour: number; count: number; revenue: number; }
+export interface PosDayOfWeekSalesDto { day: string; count: number; revenue: number; }
+export interface PosReportsDto {
+  totalSales: number; totalRevenue: number; avgSaleValue: number; topPaymentMethod: string;
+  avgItemsPerSale: number; peakHour: number; totalVoided: number; revenueGrowthPct: number;
+  dailySales: PosDailySalesDto[];
+  paymentBreakdown: PosPaymentBreakdownDto[];
+  topProducts: PosTopProductDto[];
+  topCustomers: PosTopCustomerDto[];
+  salesByHour: PosHourlySalesDto[];
+  salesByDayOfWeek: PosDayOfWeekSalesDto[];
+}
+
 export interface CreatePosSaleLineRequest {
   productCode: string;
   productName: string;
   quantity: number;
   unitPrice: number;
   discountPct: number;
+  productId?: string | null;
 }
 
 export interface CreatePosSaleRequest {
@@ -104,4 +129,11 @@ export class PosService {
   getSale(id: string): Promise<PosSaleDetailDto> { return firstValueFrom(this.http.get<PosSaleDetailDto>(`${this.base}/sales/${id}`)); }
   createSale(r: CreatePosSaleRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/sales`, r)); }
   voidSale(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/sales/${id}/void`, {})); }
+  getReports(params: { days?: number; from?: string; to?: string } = {}): Promise<PosReportsDto> {
+    const p: Record<string, string> = {};
+    if (params.days) p['days'] = String(params.days);
+    if (params.from) p['from'] = params.from;
+    if (params.to) p['to'] = params.to;
+    return firstValueFrom(this.http.get<PosReportsDto>(`${this.base}/reports`, { params: p }));
+  }
 }

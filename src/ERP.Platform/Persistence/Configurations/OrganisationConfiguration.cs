@@ -14,5 +14,6 @@ public class OrganisationConfiguration : IEntityTypeConfiguration<Organisation>
         builder.Property(o => o.Pan).HasMaxLength(10);
         builder.Property(o => o.Tan).HasMaxLength(10);
         builder.Property(o => o.RegisteredAddress).HasMaxLength(500);
+        builder.Property(o => o.DefaultGstPct).HasColumnType("decimal(5,2)");
     }
 }

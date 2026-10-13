@@ -14,6 +14,7 @@ export interface OrganisationComplianceProfile {
   authorizedSignatory: string | null;
   authorizedSignatoryDesignation: string | null;
   registeredAddress: string | null;
+  defaultGstPct: number | null;
 }
 
 export interface UpdateComplianceProfileRequest {
@@ -26,6 +27,7 @@ export interface UpdateComplianceProfileRequest {
   authorizedSignatory: string | null;
   authorizedSignatoryDesignation: string | null;
   registeredAddress: string | null;
+  defaultGstPct: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -41,7 +43,7 @@ export class ComplianceProfileService {
         logoUrl: null, pan: null, tan: null, cin: null, gstin: null,
         pfEstablishmentCode: null, esiEmployerCode: null,
         authorizedSignatory: null, authorizedSignatoryDesignation: null,
-        registeredAddress: null,
+        registeredAddress: null, defaultGstPct: null,
       };
     }
   }

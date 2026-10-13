@@ -39,6 +39,7 @@ export class ComplianceProfileComponent implements OnInit {
     authorizedSignatory: '',
     authorizedSignatoryDesignation: '',
     registeredAddress: '',
+    defaultGstPct: null as number | null,
   };
 
   async ngOnInit(): Promise<void> {
@@ -56,6 +57,7 @@ export class ComplianceProfileComponent implements OnInit {
         authorizedSignatory: profile.authorizedSignatory ?? '',
         authorizedSignatoryDesignation: profile.authorizedSignatoryDesignation ?? '',
         registeredAddress: profile.registeredAddress ?? '',
+        defaultGstPct: profile.defaultGstPct ?? null,
       };
     } finally {
       this.loading.set(false);
@@ -111,6 +113,7 @@ export class ComplianceProfileComponent implements OnInit {
         authorizedSignatory: this.form.authorizedSignatory.trim() || null,
         authorizedSignatoryDesignation: this.form.authorizedSignatoryDesignation.trim() || null,
         registeredAddress: this.form.registeredAddress.trim() || null,
+        defaultGstPct: this.form.defaultGstPct,
       });
       this.toast.success('Compliance profile saved.');
     } catch (err) {
