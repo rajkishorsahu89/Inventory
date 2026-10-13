@@ -18,6 +18,7 @@ using ERP.Modules.Quality.Infrastructure;
 using ERP.Modules.Finance.Infrastructure;
 using ERP.Modules.Production.Infrastructure;
 using ERP.Modules.Assets.Infrastructure;
+using ERP.Modules.Pos.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
@@ -242,6 +243,7 @@ builder.Services.AddQualityModule(builder.Configuration);
 builder.Services.AddFinanceModule(builder.Configuration);
 builder.Services.AddProductionModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
+builder.Services.AddPosModule(builder.Configuration);
 
 builder.Services.AddHttpClient("Anthropic");
 builder.Services.AddScoped<IConversationNotifier, SignalRConversationNotifier>();

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -17,7 +17,7 @@ import { InventoryService, Product } from '../inventory/inventory.service';
 @Component({
   selector: 'app-purchasing-rfq',
   standalone: true,
-  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, CurrencyPipe, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './purchasing-rfq.component.html',
 })

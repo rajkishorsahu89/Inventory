@@ -15,8 +15,8 @@
     <div class="mb-5 grid gap-4 sm:grid-cols-4">
       <app-stat-card label="Purchase cost" [value]="'₹' + (asset()!.purchaseCost | number:'1.0-0')" icon="tag" tone="primary" />
       <app-stat-card label="Current value" [value]="'₹' + (asset()!.currentValue | number:'1.0-0')" icon="trending-up" tone="accent" />
-      <app-stat-card label="Total depreciated" [value]="'₹' + (totalDepreciated() | number:'1.0-0')" icon="trending-down" tone="warning" />
-      <app-stat-card label="Useful life" [value]="asset()!.usefulLifeYears + ' yrs'" icon="clock" tone="neutral" />
+      <app-stat-card label="Total depreciated" [value]="'₹' + (totalDepreciated() | number:'1.0-0')" icon="arrow-down" tone="warning" />
+      <app-stat-card label="Useful life" [value]="asset()!.usefulLifeYears + ' yrs'" icon="clock" tone="primary" />
     </div>
 
     <!-- Record depreciation panel -->
@@ -44,7 +44,7 @@
     <!-- Depreciation history -->
     <app-card>
       @if (depreciations().length === 0) {
-        <app-empty-state icon="trending-down" title="No depreciation records" description="Record the first depreciation entry above." />
+        <app-empty-state icon="arrow-down" title="No depreciation records" description="Record the first depreciation entry above." />
       } @else {
         <div class="overflow-x-auto">
           <table class="w-full text-sm">

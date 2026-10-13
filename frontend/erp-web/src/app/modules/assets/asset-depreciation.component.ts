@@ -10,6 +10,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { Asset, AssetDepreciation, AssetsService } from './assets.service';
 
@@ -36,6 +37,7 @@ const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
+    StatCardComponent,
   ],
   templateUrl: './asset-depreciation.component.html',
 })

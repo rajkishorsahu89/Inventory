@@ -1,62 +1,61 @@
 <app-page-header title="Chart of Accounts" subtitle="Manage your account structure">
   <app-button variant="primary" (click)="openCreate()">
-    <app-icon name="plus" size="sm" />New Account
+    <app-icon name="plus" [size]="3.5" />New Account
   </app-button>
 </app-page-header>
 
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <app-stat-card label="Total Accounts" [value]="totalAccounts()" />
-  <app-stat-card label="Active" [value]="activeAccounts()" tone="success" />
-  <app-stat-card label="Total Assets" [value]="totalAssets() | currency" tone="primary" />
-  <app-stat-card label="Total Liabilities" [value]="totalLiabilities() | currency" tone="danger" />
+  <app-stat-card label="Total Accounts" [value]="totalAccounts()" icon="clipboard-list" tone="primary" />
+  <app-stat-card label="Active" [value]="activeAccounts()" icon="check-circle" tone="success" />
+  <app-stat-card label="Total Assets" [value]="totalAssets().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="trending-up" tone="success" />
+  <app-stat-card label="Total Liabilities" [value]="totalLiabilities().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="banknote" tone="warning" />
 </div>
 
 <div class="flex gap-3 mb-4">
   <div class="flex-1">
-    <app-table-toolbar [(search)]="search" searchPlaceholder="Search accounts…" />
+    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search accounts…" />
   </div>
   <app-select [(ngModel)]="typeFilter" [options]="typeFilterOptions" />
 </div>
 
 @if (loading()) {
-  <app-skeleton rows="5" />
+  <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
-    <app-icon name="book-open" size="xl" />
+  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+    <app-icon name="book-open" [size]="6" />
     <p class="text-sm">No accounts found</p>
   </div>
 } @else {
-  <div class="card overflow-hidden">
+  <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50">
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Code</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Name</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Type</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Description</th>
-          <th class="px-4 py-3 text-right font-medium text-neutral-500">Balance</th>
-          <th class="px-4 py-3 text-center font-medium text-neutral-500">Active</th>
+        <tr class="border-b border-border bg-surface-hover">
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Code</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Name</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Type</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Description</th>
+          <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Balance</th>
+          <th class="px-4 py-3 text-center font-medium text-fg-muted text-xs uppercase tracking-wide">Active</th>
           <th class="px-4 py-3"></th>
         </tr>
       </thead>
-      <tbody>
+      <tbody class="divide-y divide-border">
         @for (a of filtered(); track a.id) {
-          <tr class="border-b border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/30"
-              [class.opacity-50]="!a.isActive">
-            <td class="px-4 py-3 font-mono text-sm font-medium">{{ a.accountCode }}</td>
-            <td class="px-4 py-3 font-medium">{{ a.name }}</td>
-            <td class="px-4 py-3"><app-badge [tone]="tone(a.type)" [label]="a.type" /></td>
-            <td class="px-4 py-3 text-neutral-500 text-xs max-w-xs truncate">{{ a.description ?? '—' }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ a.balance | currency }}</td>
+          <tr class="hover:bg-surface-hover" [class.opacity-50]="!a.isActive">
+            <td class="px-4 py-3 font-mono text-sm font-medium text-fg">{{ a.accountCode }}</td>
+            <td class="px-4 py-3 font-medium text-fg">{{ a.name }}</td>
+            <td class="px-4 py-3"><app-badge [tone]="tone(a.type)">{{ a.type }}</app-badge></td>
+            <td class="px-4 py-3 text-fg-muted text-xs max-w-xs truncate">{{ a.description ?? '—' }}</td>
+            <td class="px-4 py-3 text-right font-mono text-fg">{{ a.balance | currency:'INR':'symbol':'1.0-0' }}</td>
             <td class="px-4 py-3 text-center">
-              <app-button variant="ghost" size="sm" [tone]="a.isActive ? 'success' : 'neutral'"
+              <app-button variant="ghost"
                 (click)="toggle(a)" [loading]="actingId() === a.id">
                 {{ a.isActive ? 'Yes' : 'No' }}
               </app-button>
             </td>
             <td class="px-4 py-3">
               <div class="flex gap-2 justify-end">
-                <app-button variant="ghost" size="sm" (click)="openEdit(a)">Edit</app-button>
+                <app-button variant="ghost" (click)="openEdit(a)">Edit</app-button>
               </div>
             </td>
           </tr>
@@ -66,36 +65,38 @@
   </div>
 }
 
-<!-- Create Modal -->
-<app-modal [open]="showModal()" title="New Account" (close)="showModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <app-input label="Account Code *" [(ngModel)]="form.accountCode" placeholder="e.g. 1001" />
-      <app-select label="Type *" [(ngModel)]="form.type" [options]="typeOptions" />
+@if (showModal()) {
+  <app-modal title="New Account" (close)="showModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <app-input label="Account Code *" [(ngModel)]="form.accountCode" placeholder="e.g. 1001" />
+        <app-select label="Type *" [(ngModel)]="form.type" [options]="typeOptions" />
+      </div>
+      <app-input label="Name *" [(ngModel)]="form.name" placeholder="e.g. Cash and Cash Equivalents" />
+      <app-input label="Description" [(ngModel)]="form.description" placeholder="Optional description" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Account</app-button>
+      </div>
     </div>
-    <app-input label="Name *" [(ngModel)]="form.name" placeholder="e.g. Cash and Cash Equivalents" />
-    <app-input label="Description" [(ngModel)]="form.description" placeholder="Optional description" />
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Account</app-button>
-  </div>
-</app-modal>
+  </app-modal>
+}
 
-<!-- Edit Modal -->
-<app-modal [open]="showEditModal()" title="Edit Account" (close)="showEditModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <app-input label="Account Code *" [(ngModel)]="editForm.accountCode" />
-      <app-select label="Type *" [(ngModel)]="editForm.type" [options]="typeOptions" />
+@if (showEditModal()) {
+  <app-modal title="Edit Account" (close)="showEditModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <app-input label="Account Code *" [(ngModel)]="editForm.accountCode" />
+        <app-select label="Type *" [(ngModel)]="editForm.type" [options]="typeOptions" />
+      </div>
+      <app-input label="Name *" [(ngModel)]="editForm.name" />
+      <app-input label="Description" [(ngModel)]="editForm.description" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showEditModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveEdit()">Save Changes</app-button>
+      </div>
     </div>
-    <app-input label="Name *" [(ngModel)]="editForm.name" />
-    <app-input label="Description" [(ngModel)]="editForm.description" />
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showEditModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveEdit()">Save Changes</app-button>
-  </div>
-</app-modal>
+  </app-modal>
+}

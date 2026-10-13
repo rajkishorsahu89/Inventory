@@ -122,6 +122,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/reimbursements', icon: 'inbox', label: 'Reimbursements' },
       { routerLink: '/payroll/bonuses', icon: 'star', label: 'Bonuses' },
       { routerLink: '/payroll/gratuity', icon: 'award', label: 'Gratuity Liability' },
+      { routerLink: '/payroll/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
   {
@@ -238,6 +239,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/finance/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/finance/accounts', icon: 'wallet', label: 'Chart of Accounts' },
       { routerLink: '/finance/journal', icon: 'file-text', label: 'Journal Entries' },
+      { routerLink: '/finance/budget', icon: 'target', label: 'Budget vs Actual' },
       { routerLink: '/finance/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
@@ -252,6 +254,18 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials' },
       { routerLink: '/production/work-orders', icon: 'settings', label: 'Work Orders' },
       { routerLink: '/production/reports', icon: 'trending-up', label: 'Reports' },
+    ],
+  },
+  {
+    code: 'POS',
+    title: 'Point of Sale',
+    icon: 'shopping-cart',
+    tone: 'success',
+    homeRoute: '/pos/dashboard',
+    navItems: [
+      { routerLink: '/pos/dashboard', icon: 'home', label: 'Dashboard' },
+      { routerLink: '/pos/sell', icon: 'shopping-cart', label: 'New Sale' },
+      { routerLink: '/pos/history', icon: 'clock', label: 'Sales History' },
     ],
   },
   {

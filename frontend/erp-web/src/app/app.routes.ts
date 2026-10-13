@@ -395,6 +395,11 @@ export const routes: Routes = [
           import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
       },
       {
+        path: 'payroll/reports',
+        loadComponent: () =>
+          import('./modules/payroll/payroll-reports.component').then((m) => m.PayrollReportsComponent),
+      },
+      {
         path: 'payroll/insurance-plans',
         loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
       },
@@ -747,6 +752,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/finance/finance-reports.component').then((m) => m.FinanceReportsComponent),
       },
       {
+        path: 'finance/budget',
+        loadComponent: () => import('./modules/finance/finance-budget.component').then((m) => m.FinanceBudgetComponent),
+      },
+      {
         path: 'production/dashboard',
         loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
       },
@@ -761,6 +770,18 @@ export const routes: Routes = [
       {
         path: 'assets/reports',
         loadComponent: () => import('./modules/assets/asset-reports.component').then((m) => m.AssetReportsComponent),
+      },
+      {
+        path: 'pos/dashboard',
+        loadComponent: () => import('./modules/pos/pos-dashboard.component').then((m) => m.PosDashboardComponent),
+      },
+      {
+        path: 'pos/sell',
+        loadComponent: () => import('./modules/pos/pos-sell.component').then((m) => m.PosSellComponent),
+      },
+      {
+        path: 'pos/history',
+        loadComponent: () => import('./modules/pos/pos-history.component').then((m) => m.PosHistoryComponent),
       },
       {
         path: 'projects',

@@ -1,65 +1,65 @@
 <app-page-header title="Corrective Actions" subtitle="Track and resolve quality issues">
   <app-button variant="primary" (click)="openCreate()">
-    <app-icon name="plus" size="sm" />New Action
+    <app-icon name="plus" [size]="3.5" />New Action
   </app-button>
 </app-page-header>
 
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <app-stat-card label="Open" [value]="totalOpen()" tone="warning" />
-  <app-stat-card label="In Progress" [value]="totalInProgress()" tone="primary" />
-  <app-stat-card label="Closed" [value]="totalClosed()" tone="success" />
-  <app-stat-card label="Overdue" [value]="overdue()" tone="danger" />
+  <app-stat-card label="Open" [value]="totalOpen()" icon="alert-circle" tone="warning" />
+  <app-stat-card label="In Progress" [value]="totalInProgress()" icon="clock" tone="primary" />
+  <app-stat-card label="Closed" [value]="totalClosed()" icon="check-circle" tone="success" />
+  <app-stat-card label="Overdue" [value]="overdue()" icon="x-circle" tone="warning" />
 </div>
 
-<app-table-toolbar [(search)]="search" searchPlaceholder="Search actions…" />
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search actions…" />
 
 @if (loading()) {
-  <app-skeleton rows="5" />
+  <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
-    <app-icon name="check-circle" size="xl" />
+  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+    <app-icon name="check-circle" [size]="6" />
     <p class="text-sm">No corrective actions found</p>
   </div>
 } @else {
-  <div class="card overflow-hidden">
+  <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50">
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Title</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Assigned To</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Due Date</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Status</th>
-          <th class="px-4 py-3 text-left font-medium text-neutral-500">Created</th>
+        <tr class="border-b border-border bg-surface-hover">
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Title</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Assigned To</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Due Date</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
+          <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Created</th>
           <th class="px-4 py-3"></th>
         </tr>
       </thead>
-      <tbody>
+      <tbody class="divide-y divide-border">
         @for (a of filtered(); track a.id) {
-          <tr class="border-b border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/30"
-              [class.bg-red-50]="isOverdue(a)" [class.dark:bg-red-900/10]="isOverdue(a)">
-            <td class="px-4 py-3 font-medium">
+          <tr class="hover:bg-surface-hover">
+            <td class="px-4 py-3 font-medium text-fg">
               {{ a.title }}
               @if (isOverdue(a)) {
-                <span class="ml-2 text-xs text-red-500 font-normal">overdue</span>
+                <span class="ml-2 text-xs text-danger font-normal">overdue</span>
               }
               @if (a.description) {
-                <div class="text-xs text-neutral-400 mt-0.5 truncate max-w-xs">{{ a.description }}</div>
+                <div class="text-xs text-fg-muted mt-0.5 truncate max-w-xs">{{ a.description }}</div>
               }
             </td>
-            <td class="px-4 py-3 text-neutral-600 dark:text-neutral-400">{{ a.assignedTo ?? '—' }}</td>
-            <td class="px-4 py-3 text-neutral-600 dark:text-neutral-400">
+            <td class="px-4 py-3 text-fg-muted">{{ a.assignedTo ?? '—' }}</td>
+            <td class="px-4 py-3 text-fg-muted">
               @if (a.dueDate) { {{ a.dueDate | date:'mediumDate' }} } @else { — }
             </td>
-            <td class="px-4 py-3"><app-badge [tone]="tone(a.status)" [label]="a.status === 'InProgress' ? 'In Progress' : a.status" /></td>
-            <td class="px-4 py-3 text-neutral-500 text-xs">{{ a.createdAt | date:'mediumDate' }}</td>
+            <td class="px-4 py-3">
+              <app-badge [tone]="tone(a.status)">{{ a.status === 'InProgress' ? 'In Progress' : a.status }}</app-badge>
+            </td>
+            <td class="px-4 py-3 text-fg-muted text-xs">{{ a.createdAt | date:'mediumDate' }}</td>
             <td class="px-4 py-3">
               <div class="flex gap-2 justify-end">
                 @if (a.status !== 'Closed') {
-                  <app-button variant="ghost" size="sm" (click)="openEdit(a)">Edit</app-button>
-                  <app-button variant="ghost" size="sm" (click)="openClose(a)">Close</app-button>
+                  <app-button variant="ghost" (click)="openEdit(a)">Edit</app-button>
+                  <app-button variant="ghost" (click)="openClose(a)">Close</app-button>
                 }
-                <app-button variant="ghost" size="sm" tone="danger" (click)="deleteAction(a)"
-                  [loading]="actingId() === a.id">Delete</app-button>
+                <app-button variant="ghost" (click)="deleteAction(a)" [loading]="actingId() === a.id">Delete</app-button>
               </div>
             </td>
           </tr>
@@ -69,47 +69,50 @@
   </div>
 }
 
-<!-- Create Modal -->
-<app-modal [open]="showModal()" title="New Corrective Action" (close)="showModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <app-input label="Title *" [(ngModel)]="form.title" placeholder="Describe the issue to resolve" />
-    <app-input label="Description" [(ngModel)]="form.description" placeholder="Additional details" />
-    <app-select label="Linked Inspection" [(ngModel)]="form.inspectionId" [options]="inspectionOptions()" />
-    <app-input label="Assigned To" [(ngModel)]="form.assignedTo" placeholder="Team member name" />
-    <app-input label="Due Date" [(ngModel)]="form.dueDate" type="date" />
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create</app-button>
-  </div>
-</app-modal>
+@if (showModal()) {
+  <app-modal title="New Corrective Action" (close)="showModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <app-input label="Title *" [(ngModel)]="form.title" placeholder="Describe the issue to resolve" />
+      <app-input label="Description" [(ngModel)]="form.description" placeholder="Additional details" />
+      <app-select label="Linked Inspection" [(ngModel)]="form.inspectionId" [options]="inspectionOptions()" />
+      <app-input label="Assigned To" [(ngModel)]="form.assignedTo" placeholder="Team member name" />
+      <app-input label="Due Date" [(ngModel)]="form.dueDate" type="date" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
 
-<!-- Edit Modal -->
-<app-modal [open]="showEditModal()" title="Edit Corrective Action" (close)="showEditModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <app-input label="Title *" [(ngModel)]="editForm.title" />
-    <app-input label="Description" [(ngModel)]="editForm.description" />
-    <app-input label="Assigned To" [(ngModel)]="editForm.assignedTo" />
-    <app-input label="Due Date" [(ngModel)]="editForm.dueDate" type="date" />
-    <app-select label="Status" [(ngModel)]="editForm.status" [options]="statusOptions" />
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showEditModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveEdit()">Save</app-button>
-  </div>
-</app-modal>
+@if (showEditModal()) {
+  <app-modal title="Edit Corrective Action" (close)="showEditModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <app-input label="Title *" [(ngModel)]="editForm.title" />
+      <app-input label="Description" [(ngModel)]="editForm.description" />
+      <app-input label="Assigned To" [(ngModel)]="editForm.assignedTo" />
+      <app-input label="Due Date" [(ngModel)]="editForm.dueDate" type="date" />
+      <app-select label="Status" [(ngModel)]="editForm.status" [options]="statusOptions" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showEditModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveEdit()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
 
-<!-- Close Modal -->
-<app-modal [open]="showCloseModal()" title="Close Corrective Action" (close)="showCloseModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <p class="text-sm text-neutral-600 dark:text-neutral-400">Document the resolution before closing.</p>
-    <app-input label="Closing Notes" [(ngModel)]="closeForm.closingNotes" placeholder="How was this resolved?" />
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showCloseModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveClose()">Close Action</app-button>
-  </div>
-</app-modal>
+@if (showCloseModal()) {
+  <app-modal title="Close Corrective Action" (close)="showCloseModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <p class="text-sm text-fg-muted">Document the resolution before closing.</p>
+      <app-input label="Closing Notes" [(ngModel)]="closeForm.closingNotes" placeholder="How was this resolved?" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showCloseModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveClose()">Close Action</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

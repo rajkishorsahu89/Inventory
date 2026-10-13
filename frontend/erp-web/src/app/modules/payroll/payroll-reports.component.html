@@ -1,0 +1,142 @@
+<app-page-header title="Payroll Reports" subtitle="Payroll cost trends and run history">
+  @if (aiFeature.isModuleEnabled('payroll')) {
+    <app-button variant="ghost" (click)="showAiPanel.set(!showAiPanel())">
+      <app-icon name="sparkle" [size]="3.5" />AI Report
+    </app-button>
+  }
+</app-page-header>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel module="payroll" (close)="showAiPanel.set(false)" class="mb-6 block" />
+}
+
+@if (loading()) {
+  <app-skeleton [rows]="6" />
+} @else {
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <app-stat-card label="Completed Runs" [value]="totalRuns()" icon="clipboard-list" tone="primary" />
+  <app-stat-card label="Total Net Pay" [value]="totalNetPayLabel()" icon="banknote" tone="success" />
+  <app-stat-card label="Avg per Run" [value]="avgNetPayLabel()" icon="trending-up" tone="accent" />
+  <app-stat-card label="Avg Employees" [value]="avgEmployeesPerRun()" icon="users" tone="warning" />
+</div>
+
+<!-- Tab bar -->
+<div class="flex gap-1 mb-6 border-b border-border">
+  <button class="px-4 py-2 text-sm font-medium transition-colors"
+    [class.border-b-2]="activeTab() === 'overview'"
+    [class.border-primary]="activeTab() === 'overview'"
+    [class.text-primary]="activeTab() === 'overview'"
+    [class.text-fg-muted]="activeTab() !== 'overview'"
+    (click)="activeTab.set('overview')">Overview</button>
+  <button class="px-4 py-2 text-sm font-medium transition-colors"
+    [class.border-b-2]="activeTab() === 'history'"
+    [class.border-primary]="activeTab() === 'history'"
+    [class.text-primary]="activeTab() === 'history'"
+    [class.text-fg-muted]="activeTab() !== 'history'"
+    (click)="activeTab.set('history')">Run History</button>
+</div>
+
+<!-- Overview tab -->
+@if (activeTab() === 'overview') {
+  @if (completedRuns().length === 0) {
+    <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+      <app-icon name="banknote" [size]="6" />
+      <p class="text-sm">No completed payroll runs yet</p>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Monthly trend chart -->
+      <div class="lg:col-span-2 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h3 class="text-sm font-semibold text-fg mb-4">Monthly Payroll Trend</h3>
+        <div class="h-64">
+          <canvas baseChart [data]="monthlyTrendData()" type="bar" [options]="trendChartOptions"></canvas>
+        </div>
+      </div>
+
+      <!-- Run type breakdown -->
+      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h3 class="text-sm font-semibold text-fg mb-4">By Run Type</h3>
+        <div class="flex flex-col gap-3">
+          @for (row of runTypeBreakdown(); track row.type) {
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-fg">{{ row.type }}</span>
+                <span class="text-fg-muted">{{ row.count }} run{{ row.count === 1 ? '' : 's' }}</span>
+              </div>
+              <div class="h-2 rounded-full bg-surface-hover overflow-hidden">
+                <div class="h-full rounded-full bg-primary transition-all"
+                  [style.width.%]="(row.total / maxTypeTotal()) * 100"></div>
+              </div>
+              <div class="text-xs text-fg-muted mt-0.5">{{ row.total | currency:'INR':'symbol':'1.0-0' }}</div>
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Status breakdown -->
+    <div class="mt-6 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <div class="px-5 py-4 border-b border-border">
+        <h3 class="text-sm font-semibold text-fg">Run Status Summary</h3>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover">
+            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
+            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Count</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (row of statusBreakdown(); track row.status) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3"><app-badge [tone]="tone(row.status)">{{ row.status }}</app-badge></td>
+              <td class="px-4 py-3 text-right font-medium text-fg">{{ row.count }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+<!-- History tab -->
+@if (activeTab() === 'history') {
+  @if (sortedRuns().length === 0) {
+    <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+      <app-icon name="file-text" [size]="6" />
+      <p class="text-sm">No payroll runs yet</p>
+    </div>
+  } @else {
+    <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover">
+            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Period</th>
+            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Type</th>
+            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
+            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Employees</th>
+            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Net Pay</th>
+            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Run Date</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (r of sortedRuns(); track r.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-medium text-fg">{{ monthLabel(r.payPeriodMonth, r.payPeriodYear) }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ r.runType }}</td>
+              <td class="px-4 py-3"><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
+              <td class="px-4 py-3 text-right tabular-nums text-fg">{{ r.employeeCount }}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-medium text-fg">{{ r.totalNetPay | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td class="px-4 py-3 text-fg-muted text-xs">{{ r.runDate | date:'mediumDate' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+}

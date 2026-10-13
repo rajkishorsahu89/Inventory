@@ -1,67 +1,67 @@
 <app-page-header title="Bills of Materials" subtitle="Define component recipes for manufactured products">
   <app-button variant="primary" (click)="openCreate()">
-    <app-icon name="plus" size="sm" />New BOM
+    <app-icon name="plus" [size]="3.5" />New BOM
   </app-button>
 </app-page-header>
 
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <app-stat-card label="Total BOMs" [value]="totalBoms()" />
-  <app-stat-card label="Active" [value]="totalActive()" tone="success" />
+  <app-stat-card label="Total BOMs" [value]="totalBoms()" icon="clipboard-list" tone="primary" />
+  <app-stat-card label="Active" [value]="totalActive()" icon="check-circle" tone="success" />
 </div>
 
-<app-table-toolbar [(search)]="search" searchPlaceholder="Search BOMs…" />
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search BOMs…" />
 
 @if (loading()) {
-  <app-skeleton rows="5" />
+  <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
-    <app-icon name="layers" size="xl" />
+  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+    <app-icon name="clipboard-list" [size]="6" />
     <p class="text-sm">No bills of materials found</p>
   </div>
 } @else {
   <div class="flex flex-col gap-3">
     @for (bom of filtered(); track bom.id) {
-      <div class="card">
+      <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-3 cursor-pointer" (click)="toggleExpand(bom.id)">
-          <app-icon [name]="expandedId() === bom.id ? 'chevron-down' : 'chevron-right'" size="sm" class="text-neutral-400" />
+          <app-icon [name]="expandedId() === bom.id ? 'chevron-down' : 'chevron-right'" [size]="3.5" class="text-fg-muted" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-sm font-medium">{{ bom.bomNumber }}</span>
-              <app-badge [tone]="tone(bom.isActive)" [label]="bom.isActive ? 'Active' : 'Inactive'" />
+              <span class="font-mono text-sm font-medium text-fg">{{ bom.bomNumber }}</span>
+              <app-badge [tone]="tone(bom.isActive)">{{ bom.isActive ? 'Active' : 'Inactive' }}</app-badge>
             </div>
-            <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5">
+            <div class="text-sm text-fg-muted mt-0.5">
               {{ bom.productName }} · Output: {{ bom.outputQty }} {{ bom.unit }}
             </div>
           </div>
           <div class="text-right text-sm shrink-0">
-            <div class="font-medium">{{ bom.lines.length }} component{{ bom.lines.length === 1 ? '' : 's' }}</div>
-            <div class="text-xs text-neutral-400">{{ bom.createdAt | date:'mediumDate' }}</div>
+            <div class="font-medium text-fg">{{ bom.lines.length }} component{{ bom.lines.length === 1 ? '' : 's' }}</div>
+            <div class="text-xs text-fg-muted">{{ bom.createdAt | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
-            <app-button variant="ghost" size="sm" [tone]="bom.isActive ? 'danger' : undefined" (click)="toggle(bom)" [loading]="actingId() === bom.id">
+            <app-button variant="ghost" (click)="toggle(bom)" [loading]="actingId() === bom.id">
               {{ bom.isActive ? 'Deactivate' : 'Activate' }}
             </app-button>
           </div>
         </div>
 
         @if (expandedId() === bom.id) {
-          <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+          <div class="mt-4 pt-4 border-t border-border">
             <table class="w-full text-sm">
               <thead>
-                <tr class="text-left text-neutral-500">
-                  <th class="py-1 pr-4 font-medium">Component</th>
-                  <th class="py-1 pr-4 font-medium text-right">Qty</th>
-                  <th class="py-1 pr-4 font-medium">Unit</th>
-                  <th class="py-1 font-medium">Notes</th>
+                <tr class="text-left text-fg-muted">
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Component</th>
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide text-right">Qty</th>
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Unit</th>
+                  <th class="py-1 font-medium text-xs uppercase tracking-wide">Notes</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody class="divide-y divide-border">
                 @for (line of bom.lines; track line.id) {
-                  <tr class="border-t border-neutral-100 dark:border-neutral-800">
-                    <td class="py-2 pr-4">{{ line.componentName }}</td>
-                    <td class="py-2 pr-4 text-right">{{ line.qty }}</td>
-                    <td class="py-2 pr-4">{{ line.unit }}</td>
-                    <td class="py-2 text-neutral-500">{{ line.notes ?? '—' }}</td>
+                  <tr>
+                    <td class="py-2 pr-4 text-fg">{{ line.componentName }}</td>
+                    <td class="py-2 pr-4 text-right text-fg">{{ line.qty }}</td>
+                    <td class="py-2 pr-4 text-fg">{{ line.unit }}</td>
+                    <td class="py-2 text-fg-muted">{{ line.notes ?? '—' }}</td>
                   </tr>
                 }
               </tbody>
@@ -73,46 +73,47 @@
   </div>
 }
 
-<!-- Create Modal -->
-<app-modal [open]="showModal()" title="New Bill of Materials" (close)="showModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="md:col-span-2">
-        <app-input label="Product Name *" [(ngModel)]="form.productName" />
+@if (showModal()) {
+  <app-modal title="New Bill of Materials" (close)="showModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2">
+          <app-input label="Product Name *" [(ngModel)]="form.productName" />
+        </div>
+        <app-input label="Output Qty *" [(ngModel)]="form.outputQty" type="number" />
       </div>
-      <app-input label="Output Qty *" [(ngModel)]="form.outputQty" type="number" />
-    </div>
-    <app-input label="Unit (e.g. pcs, kg)" [(ngModel)]="form.unit" />
+      <app-input label="Unit (e.g. pcs, kg)" [(ngModel)]="form.unit" />
 
-    <div class="border-t border-neutral-200 dark:border-neutral-700 pt-4">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-medium">Components</span>
-        <app-button variant="ghost" size="sm" (click)="addLine()">
-          <app-icon name="plus" size="sm" />Add Component
-        </app-button>
-      </div>
-      @for (line of formLines; track $index) {
-        <div class="flex gap-2 items-end mb-2">
-          <div class="flex-1">
-            <app-input label="Component Name *" [(ngModel)]="line.componentName" />
-          </div>
-          <div class="w-24">
-            <app-input label="Qty" [(ngModel)]="line.qty" type="number" />
-          </div>
-          <div class="w-24">
-            <app-input label="Unit" [(ngModel)]="line.unit" />
-          </div>
-          <app-button variant="ghost" size="sm" tone="danger" (click)="removeLine($index)">
-            <app-icon name="x" size="sm" />
+      <div class="border-t border-border pt-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium text-fg">Components</span>
+          <app-button variant="ghost" (click)="addLine()">
+            <app-icon name="plus" [size]="3.5" />Add Component
           </app-button>
         </div>
-      }
-    </div>
+        @for (line of formLines; track $index) {
+          <div class="flex gap-2 items-end mb-2">
+            <div class="flex-1">
+              <app-input label="Component Name *" [(ngModel)]="line.componentName" />
+            </div>
+            <div class="w-24">
+              <app-input label="Qty" [(ngModel)]="line.qty" type="number" />
+            </div>
+            <div class="w-24">
+              <app-input label="Unit" [(ngModel)]="line.unit" />
+            </div>
+            <app-button variant="ghost" (click)="removeLine($index)">
+              <app-icon name="x" [size]="3.5" />
+            </app-button>
+          </div>
+        }
+      </div>
 
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create BOM</app-button>
-  </div>
-</app-modal>
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create BOM</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

@@ -89,6 +89,81 @@ public class FinanceService : IFinanceService
         await _db.SaveChangesAsync(ct);
     }
 
+    // ── Budgets ───────────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<BudgetSummaryDto>> GetBudgets(CancellationToken ct)
+    {
+        var rows = await _db.Budgets.AsNoTracking().Include(b => b.Lines)
+            .OrderByDescending(b => b.Year).ThenBy(b => b.Name)
+            .ToListAsync(ct);
+        return rows.Select(b => new BudgetSummaryDto(
+            b.Id, b.Name, b.Year, b.CreatedAt,
+            b.Lines.Count, b.Lines.Sum(l => l.Amount))).ToList();
+    }
+
+    public async Task<Guid> CreateBudget(Guid tenantId, CreateBudgetRequest request, CancellationToken ct)
+    {
+        var budget = Budget.Create(tenantId, request.Name, request.Year);
+        _db.Budgets.Add(budget);
+        await _db.SaveChangesAsync(ct);
+        return budget.Id;
+    }
+
+    public async Task<BudgetDetailDto?> GetBudget(Guid id, CancellationToken ct)
+    {
+        var budget = await _db.Budgets.AsNoTracking().Include(b => b.Lines)
+            .SingleOrDefaultAsync(b => b.Id == id, ct);
+        if (budget is null) return null;
+        return new BudgetDetailDto(budget.Id, budget.Name, budget.Year, budget.CreatedAt,
+            budget.Lines.OrderBy(l => l.Month).ThenBy(l => l.AccountCode)
+                .Select(l => new BudgetLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Month, l.Amount))
+                .ToList());
+    }
+
+    public async Task UpsertBudgetLines(Guid id, Guid tenantId, List<UpsertBudgetLineRequest> lines, CancellationToken ct)
+    {
+        var budget = await _db.Budgets.Include(b => b.Lines)
+            .SingleOrDefaultAsync(b => b.Id == id, ct)
+            ?? throw new InvalidOperationException("Budget not found.");
+        foreach (var l in lines)
+            budget.SetLine(tenantId, l.AccountId, l.AccountCode, l.AccountName, l.AccountType, l.Month, l.Amount);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<BudgetVarianceDto?> GetBudgetVariance(Guid id, CancellationToken ct)
+    {
+        var budget = await _db.Budgets.AsNoTracking().Include(b => b.Lines)
+            .SingleOrDefaultAsync(b => b.Id == id, ct);
+        if (budget is null) return null;
+
+        // Load posted journal entry lines for the budget year
+        var startDate = new DateTime(budget.Year, 1, 1);
+        var endDate = new DateTime(budget.Year, 12, 31);
+        var journalLines = await _db.JournalEntryLines.AsNoTracking()
+            .Join(_db.JournalEntries.Where(j => j.Status == "Posted" && j.EntryDate >= startDate && j.EntryDate <= endDate),
+                l => l.JournalEntryId, j => j.Id, (l, j) => new { l.AccountId, l.AccountCode, l.AccountName, l.Debit, l.Credit, j.EntryDate })
+            .ToListAsync(ct);
+
+        // Build actual by accountId + month
+        var actuals = journalLines
+            .GroupBy(l => new { l.AccountId, Month = l.EntryDate.Month })
+            .ToDictionary(g => g.Key, g => g.Sum(l => l.Debit - l.Credit));
+
+        var varianceLines = budget.Lines
+            .OrderBy(l => l.Month).ThenBy(l => l.AccountCode)
+            .Select(l =>
+            {
+                var key = new { l.AccountId, Month = l.Month };
+                var actual = actuals.TryGetValue(key, out var v) ? v : 0m;
+                return new BudgetVarianceLineDto(
+                    l.AccountId, l.AccountCode, l.AccountName, l.AccountType,
+                    l.Month, l.Amount, actual, l.Amount - actual);
+            })
+            .ToList();
+
+        return new BudgetVarianceDto(budget.Id, budget.Name, budget.Year, varianceLines);
+    }
+
     // ── Mappers ───────────────────────────────────────────────────────────────
 
     private static AccountDto ToDto(Account a)

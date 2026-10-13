@@ -150,7 +150,7 @@
         @if (hasFinanceModule()) {
           <a routerLink="/finance/accounts">
             <app-stat-card label="Active accounts" [value]="financeAccountCount() ?? '—'" icon="wallet" tone="success"
-              [trend]="financeNetEquity() !== null ? { text: 'Net equity: ' + formatCurrency(financeNetEquity()!), tone: financeNetEquity()! >= 0 ? 'up' : 'down' } : null" />
+              [trend]="financeNetEquity() !== null ? { text: 'Net equity: ' + formatCurrency(financeNetEquity()!), tone: financeNetEquity()! >= 0 ? 'up' : 'warning' } : null" />
           </a>
         }
         @if (hasProductionModule()) {

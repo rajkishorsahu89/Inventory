@@ -68,4 +68,35 @@ public class FinanceController : ControllerBase
         await _finance.PostJournalEntry(id, ct);
         return NoContent();
     }
+
+    // ── Budgets ───────────────────────────────────────────────────────────────
+
+    [HttpGet("budgets")]
+    public async Task<IActionResult> GetBudgets(CancellationToken ct)
+        => Ok(await _finance.GetBudgets(ct));
+
+    [HttpPost("budgets")]
+    public async Task<IActionResult> CreateBudget([FromBody] CreateBudgetRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateBudget(_tenant.TenantId, request, ct) });
+
+    [HttpGet("budgets/{id:guid}")]
+    public async Task<IActionResult> GetBudget(Guid id, CancellationToken ct)
+    {
+        var budget = await _finance.GetBudget(id, ct);
+        return budget is null ? NotFound() : Ok(budget);
+    }
+
+    [HttpPut("budgets/{id:guid}/lines")]
+    public async Task<IActionResult> UpsertBudgetLines(Guid id, [FromBody] List<UpsertBudgetLineRequest> lines, CancellationToken ct)
+    {
+        await _finance.UpsertBudgetLines(id, _tenant.TenantId, lines, ct);
+        return NoContent();
+    }
+
+    [HttpGet("budgets/{id:guid}/variance")]
+    public async Task<IActionResult> GetBudgetVariance(Guid id, CancellationToken ct)
+    {
+        var variance = await _finance.GetBudgetVariance(id, ct);
+        return variance is null ? NotFound() : Ok(variance);
+    }
 }

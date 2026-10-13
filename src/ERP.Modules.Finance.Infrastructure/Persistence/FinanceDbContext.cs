@@ -17,6 +17,8 @@ public class FinanceDbContext : DbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
+    public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -59,6 +61,26 @@ public class FinanceDbContext : DbContext
             e.Property(l => l.Credit).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.JournalEntryId);
             e.HasIndex(l => l.TenantId);
+            e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<Budget>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.Property(b => b.Name).HasMaxLength(200).IsRequired();
+            e.HasMany(b => b.Lines).WithOne().HasForeignKey(l => l.BudgetId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(b => b.TenantId);
+            e.HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<BudgetLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.AccountCode).HasMaxLength(20).IsRequired();
+            e.Property(l => l.AccountName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.AccountType).HasMaxLength(20).IsRequired();
+            e.Property(l => l.Amount).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => new { l.TenantId, l.BudgetId, l.AccountId, l.Month }).IsUnique();
             e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         });
     }

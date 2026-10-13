@@ -67,6 +67,60 @@ export interface CreateJournalEntryRequest {
   lines: CreateJournalLineRequest[];
 }
 
+export interface BudgetSummaryDto {
+  id: string;
+  name: string;
+  year: number;
+  createdAt: string;
+  lineCount: number;
+  totalBudget: number;
+}
+
+export interface BudgetLineDto {
+  id: string;
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  month: number;
+  amount: number;
+}
+
+export interface BudgetDetailDto {
+  id: string;
+  name: string;
+  year: number;
+  createdAt: string;
+  lines: BudgetLineDto[];
+}
+
+export interface BudgetVarianceLineDto {
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  month: number;
+  budgeted: number;
+  actual: number;
+  variance: number;
+}
+
+export interface BudgetVarianceDto {
+  budgetId: string;
+  budgetName: string;
+  year: number;
+  lines: BudgetVarianceLineDto[];
+}
+
+export interface UpsertBudgetLineRequest {
+  accountId: string;
+  accountCode: string;
+  accountName: string;
+  accountType: string;
+  month: number;
+  amount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FinanceService {
   private readonly http = inject(HttpClient);
@@ -81,4 +135,10 @@ export class FinanceService {
   getJournalEntry(id: string): Promise<JournalEntryDto> { return firstValueFrom(this.http.get<JournalEntryDto>(`${this.base}/journal-entries/${id}`)); }
   createJournalEntry(r: CreateJournalEntryRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/journal-entries`, r)); }
   postJournalEntry(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/journal-entries/${id}/post`, {})); }
+
+  getBudgets(): Promise<BudgetSummaryDto[]> { return firstValueFrom(this.http.get<BudgetSummaryDto[]>(`${this.base}/budgets`)); }
+  createBudget(r: { name: string; year: number }): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/budgets`, r)); }
+  getBudget(id: string): Promise<BudgetDetailDto> { return firstValueFrom(this.http.get<BudgetDetailDto>(`${this.base}/budgets/${id}`)); }
+  upsertBudgetLines(id: string, lines: UpsertBudgetLineRequest[]): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/budgets/${id}/lines`, lines)); }
+  getBudgetVariance(id: string): Promise<BudgetVarianceDto> { return firstValueFrom(this.http.get<BudgetVarianceDto>(`${this.base}/budgets/${id}/variance`)); }
 }

@@ -16,6 +16,20 @@ public record UpdateAccountRequest(string AccountCode, string Name, string Type,
 public record CreateJournalEntryLineRequest(Guid AccountId, string AccountCode, string AccountName, string? Description, decimal Debit, decimal Credit);
 public record CreateJournalEntryRequest(DateTime EntryDate, string Description, string? Reference, List<CreateJournalEntryLineRequest> Lines);
 
+public record CreateBudgetRequest(string Name, int Year);
+public record UpsertBudgetLineRequest(Guid AccountId, string AccountCode, string AccountName, string AccountType, int Month, decimal Amount);
+
+// ── Budget DTOs ───────────────────────────────────────────────────────────────
+
+public record BudgetSummaryDto(Guid Id, string Name, int Year, DateTime CreatedAt, int LineCount, decimal TotalBudget);
+public record BudgetLineDto(Guid Id, Guid AccountId, string AccountCode, string AccountName, string AccountType, int Month, decimal Amount);
+public record BudgetDetailDto(Guid Id, string Name, int Year, DateTime CreatedAt, IReadOnlyList<BudgetLineDto> Lines);
+
+public record BudgetVarianceLineDto(
+    Guid AccountId, string AccountCode, string AccountName, string AccountType,
+    int Month, decimal Budgeted, decimal Actual, decimal Variance);
+public record BudgetVarianceDto(Guid BudgetId, string BudgetName, int Year, IReadOnlyList<BudgetVarianceLineDto> Lines);
+
 // ── Interface ─────────────────────────────────────────────────────────────────
 
 public interface IFinanceService
@@ -29,4 +43,10 @@ public interface IFinanceService
     Task<JournalEntryDto?> GetJournalEntry(Guid id, CancellationToken ct);
     Task<Guid> CreateJournalEntry(Guid tenantId, CreateJournalEntryRequest request, CancellationToken ct);
     Task PostJournalEntry(Guid id, CancellationToken ct);
+
+    Task<IReadOnlyList<BudgetSummaryDto>> GetBudgets(CancellationToken ct);
+    Task<Guid> CreateBudget(Guid tenantId, CreateBudgetRequest request, CancellationToken ct);
+    Task<BudgetDetailDto?> GetBudget(Guid id, CancellationToken ct);
+    Task UpsertBudgetLines(Guid id, Guid tenantId, List<UpsertBudgetLineRequest> lines, CancellationToken ct);
+    Task<BudgetVarianceDto?> GetBudgetVariance(Guid id, CancellationToken ct);
 }

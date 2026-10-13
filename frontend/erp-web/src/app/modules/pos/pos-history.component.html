@@ -1,0 +1,140 @@
+<div class="max-w-6xl">
+  <app-page-header title="Sales History" subtitle="All recorded POS transactions." />
+
+  @if (!loading() && sales().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by receipt, customer, payment…" [(searchValue)]="search" [resultCount]="filteredSales().length">
+      <app-select [options]="monthOptions" [(ngModel)]="filterMonth" name="monthFilter" class="w-36" />
+    </app-table-toolbar>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (sales().length === 0) {
+      <app-empty-state icon="shopping-cart" title="No sales yet" description="Complete a sale at the terminal to see it here." />
+    } @else if (filteredSales().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-border bg-surface-hover">
+              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Receipt</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Date</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Customer</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Payment</th>
+              <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Total</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Status</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (sale of filteredSales(); track sale.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-4 py-3 font-mono text-xs text-fg-muted">{{ sale.receiptNumber }}</td>
+                <td class="px-4 py-3 text-fg-muted">{{ sale.saleDate | date:'dd MMM yyyy' }}</td>
+                <td class="px-4 py-3 text-fg">{{ sale.customerName ?? '—' }}</td>
+                <td class="px-4 py-3">
+                  <app-badge [tone]="paymentTone(sale.paymentMethod)">{{ sale.paymentMethod }}</app-badge>
+                </td>
+                <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ sale.totalAmount | number:'1.0-2' }}</td>
+                <td class="px-4 py-3">
+                  <app-badge [tone]="statusTone(sale.status)">{{ sale.status }}</app-badge>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <app-button variant="ghost" size="md" (click)="openDetail(sale)">
+                    <app-icon name="file-text" [size]="3.5" />
+                    View
+                  </app-button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+</div>
+
+<!-- Sale detail modal -->
+@if (showDetail()) {
+  <app-modal title="Sale Detail" (close)="showDetail.set(false)">
+    @if (loadingDetail()) {
+      <app-skeleton [rows]="4" />
+    } @else if (detail(); as d) {
+      <div class="flex flex-col gap-4">
+        <div class="grid gap-2 sm:grid-cols-2 text-sm">
+          <div><span class="text-fg-muted">Receipt:</span> <span class="font-mono font-medium text-fg ml-1">{{ d.receiptNumber }}</span></div>
+          <div><span class="text-fg-muted">Date:</span> <span class="text-fg ml-1">{{ d.saleDate | date:'dd MMM yyyy HH:mm' }}</span></div>
+          <div><span class="text-fg-muted">Payment:</span> <span class="text-fg ml-1">{{ d.paymentMethod }}</span></div>
+          <div><span class="text-fg-muted">Status:</span>
+            <app-badge class="ml-1" [tone]="statusTone(d.status)">{{ d.status }}</app-badge>
+          </div>
+          @if (d.customerName) {
+            <div><span class="text-fg-muted">Customer:</span> <span class="text-fg ml-1">{{ d.customerName }} {{ d.customerPhone ?? '' }}</span></div>
+          }
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover">
+                <th class="px-3 py-2 text-left text-xs text-fg-subtle uppercase">Item</th>
+                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Qty</th>
+                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Price</th>
+                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Disc%</th>
+                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (line of d.lines; track line.id) {
+                <tr>
+                  <td class="px-3 py-2">
+                    <p class="font-medium text-fg">{{ line.productName }}</p>
+                    <p class="text-xs text-fg-muted">{{ line.productCode }}</p>
+                  </td>
+                  <td class="px-3 py-2 text-right text-fg">{{ line.quantity }}</td>
+                  <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
+                  <td class="px-3 py-2 text-right text-fg-muted">{{ line.discountPct }}%</td>
+                  <td class="px-3 py-2 text-right font-semibold text-fg">₹{{ line.lineTotal | number:'1.0-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-col gap-1 text-sm border-t border-border pt-3">
+          <div class="flex justify-between"><span class="text-fg-muted">Sub-total</span><span class="text-fg">₹{{ d.subTotal | number:'1.0-2' }}</span></div>
+          @if (d.discountAmount > 0) {
+            <div class="flex justify-between"><span class="text-fg-muted">Discount</span><span class="text-danger">−₹{{ d.discountAmount | number:'1.0-2' }}</span></div>
+          }
+          @if (d.taxAmount > 0) {
+            <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">₹{{ d.taxAmount | number:'1.0-2' }}</span></div>
+          }
+          <div class="flex justify-between text-base font-semibold">
+            <span class="text-fg">Total</span><span class="text-fg">₹{{ d.totalAmount | number:'1.0-2' }}</span>
+          </div>
+        </div>
+
+        @if (d.status !== 'Voided') {
+          <div class="flex gap-2 justify-end border-t border-border pt-3">
+            <app-button variant="ghost" (click)="showDetail.set(false)">Close</app-button>
+            @if (voidingId() === d.id) {
+              <app-button variant="ghost" (click)="voidingId.set(null)">Cancel</app-button>
+              <app-button variant="primary" [loading]="voidSaving()" (click)="voidSale()">Confirm void</app-button>
+            } @else {
+              <app-button variant="ghost" (click)="voidingId.set(d.id)">
+                <app-icon name="x-circle" [size]="3.5" />
+                Void sale
+              </app-button>
+            }
+          </div>
+        } @else {
+          <div class="flex justify-end">
+            <app-button variant="ghost" (click)="showDetail.set(false)">Close</app-button>
+          </div>
+        }
+      </div>
+    }
+  </app-modal>
+}

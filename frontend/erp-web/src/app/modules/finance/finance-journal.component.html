@@ -1,84 +1,84 @@
 <app-page-header title="Journal Entries" subtitle="Record double-entry transactions">
   <app-button variant="primary" (click)="openCreate()">
-    <app-icon name="plus" size="sm" />New Entry
+    <app-icon name="plus" [size]="3.5" />New Entry
   </app-button>
 </app-page-header>
 
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <app-stat-card label="Total Entries" [value]="totalEntries()" />
-  <app-stat-card label="Posted" [value]="postedEntries()" tone="success" />
-  <app-stat-card label="Draft" [value]="draftEntries()" tone="neutral" />
-  <app-stat-card label="Posted Amount" [value]="totalPostedAmount() | currency" tone="primary" />
+  <app-stat-card label="Total Entries" [value]="totalEntries()" icon="file-text" tone="primary" />
+  <app-stat-card label="Posted" [value]="postedEntries()" icon="check-circle" tone="success" />
+  <app-stat-card label="Draft" [value]="draftEntries()" icon="pencil" tone="accent" />
+  <app-stat-card label="Posted Amount" [value]="totalPostedAmount().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="banknote" tone="success" />
 </div>
 
-<app-table-toolbar [(search)]="search" searchPlaceholder="Search entries…" />
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search entries…" />
 
 @if (loading()) {
-  <app-skeleton rows="5" />
+  <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
-    <app-icon name="book" size="xl" />
+  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+    <app-icon name="book-open" [size]="6" />
     <p class="text-sm">No journal entries found</p>
   </div>
 } @else {
   <div class="flex flex-col gap-3">
     @for (e of filtered(); track e.id) {
-      <div class="card">
+      <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-3 cursor-pointer" (click)="toggleExpand(e.id)">
-          <app-icon [name]="expandedId() === e.id ? 'chevron-down' : 'chevron-right'" size="sm" class="text-neutral-400" />
+          <app-icon [name]="expandedId() === e.id ? 'chevron-down' : 'chevron-right'" [size]="3.5" class="text-fg-muted" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-sm font-medium">{{ e.entryNumber }}</span>
-              <app-badge [tone]="tone(e.status)" [label]="e.status" />
+              <span class="font-mono text-sm font-medium text-fg">{{ e.entryNumber }}</span>
+              <app-badge [tone]="tone(e.status)">{{ e.status }}</app-badge>
               @if (e.reference) {
-                <span class="text-xs text-neutral-400">Ref: {{ e.reference }}</span>
+                <span class="text-xs text-fg-muted">Ref: {{ e.reference }}</span>
               }
             </div>
-            <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5 truncate">{{ e.description }}</div>
+            <div class="text-sm text-fg-muted mt-0.5 truncate">{{ e.description }}</div>
           </div>
           <div class="text-right text-sm shrink-0">
-            <div class="font-semibold">{{ e.totalDebit | currency }}</div>
-            <div class="text-xs text-neutral-400">{{ e.entryDate | date:'mediumDate' }}</div>
+            <div class="font-semibold text-fg">{{ e.totalDebit | currency:'INR':'symbol':'1.0-0' }}</div>
+            <div class="text-xs text-fg-muted">{{ e.entryDate | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (e.status === 'Draft') {
-              <app-button variant="primary" size="sm" (click)="post(e)" [loading]="actingId() === e.id">Post</app-button>
+              <app-button variant="primary" (click)="post(e)" [loading]="actingId() === e.id">Post</app-button>
             }
           </div>
         </div>
 
         @if (expandedId() === e.id) {
-          <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+          <div class="mt-4 pt-4 border-t border-border">
             <table class="w-full text-sm">
               <thead>
-                <tr class="text-left text-neutral-500">
-                  <th class="py-1 pr-4 font-medium">Account Code</th>
-                  <th class="py-1 pr-4 font-medium">Account Name</th>
-                  <th class="py-1 pr-4 font-medium">Description</th>
-                  <th class="py-1 pr-4 font-medium text-right">Debit</th>
-                  <th class="py-1 font-medium text-right">Credit</th>
+                <tr class="text-left text-fg-muted">
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Account Code</th>
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Account Name</th>
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Description</th>
+                  <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide text-right">Debit</th>
+                  <th class="py-1 font-medium text-xs uppercase tracking-wide text-right">Credit</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody class="divide-y divide-border">
                 @for (l of e.lines; track l.id) {
-                  <tr class="border-t border-neutral-100 dark:border-neutral-800">
-                    <td class="py-2 pr-4 font-mono text-xs">{{ l.accountCode }}</td>
-                    <td class="py-2 pr-4">{{ l.accountName }}</td>
-                    <td class="py-2 pr-4 text-neutral-500 text-xs">{{ l.description ?? '—' }}</td>
-                    <td class="py-2 pr-4 text-right font-mono">
-                      @if (l.debit > 0) { {{ l.debit | currency }} } @else { — }
+                  <tr>
+                    <td class="py-2 pr-4 font-mono text-xs text-fg">{{ l.accountCode }}</td>
+                    <td class="py-2 pr-4 text-fg">{{ l.accountName }}</td>
+                    <td class="py-2 pr-4 text-fg-muted text-xs">{{ l.description ?? '—' }}</td>
+                    <td class="py-2 pr-4 text-right font-mono text-fg">
+                      @if (l.debit > 0) { {{ l.debit | currency:'INR':'symbol':'1.0-0' }} } @else { — }
                     </td>
-                    <td class="py-2 text-right font-mono">
-                      @if (l.credit > 0) { {{ l.credit | currency }} } @else { — }
+                    <td class="py-2 text-right font-mono text-fg">
+                      @if (l.credit > 0) { {{ l.credit | currency:'INR':'symbol':'1.0-0' }} } @else { — }
                     </td>
                   </tr>
                 }
               </tbody>
               <tfoot>
-                <tr class="border-t border-neutral-200 dark:border-neutral-700">
-                  <td colspan="3" class="py-2 text-right font-semibold">Totals</td>
-                  <td class="py-2 pr-4 text-right font-bold font-mono">{{ e.totalDebit | currency }}</td>
-                  <td class="py-2 text-right font-bold font-mono">{{ e.totalCredit | currency }}</td>
+                <tr class="border-t border-border">
+                  <td colspan="3" class="py-2 text-right font-semibold text-fg">Totals</td>
+                  <td class="py-2 pr-4 text-right font-bold font-mono text-fg">{{ e.totalDebit | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="py-2 text-right font-bold font-mono text-fg">{{ e.totalCredit | currency:'INR':'symbol':'1.0-0' }}</td>
                 </tr>
               </tfoot>
             </table>
@@ -89,66 +89,67 @@
   </div>
 }
 
-<!-- Create Modal -->
-<app-modal [open]="showModal()" title="New Journal Entry" (close)="showModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <app-input label="Entry Date *" [(ngModel)]="form.entryDate" type="date" />
-      <app-input label="Reference" [(ngModel)]="form.reference" placeholder="Invoice #, PO #, etc." />
-    </div>
-    <app-input label="Description *" [(ngModel)]="form.description" placeholder="Describe this transaction" />
-
-    <div class="border-t border-neutral-200 dark:border-neutral-700 pt-4">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm font-medium">Journal Lines</span>
-        <app-button variant="ghost" size="sm" (click)="addLine()">
-          <app-icon name="plus" size="sm" />Add Line
-        </app-button>
+@if (showModal()) {
+  <app-modal title="New Journal Entry" (close)="showModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <app-input label="Entry Date *" [(ngModel)]="form.entryDate" type="date" />
+        <app-input label="Reference" [(ngModel)]="form.reference" placeholder="Invoice #, PO #, etc." />
       </div>
+      <app-input label="Description *" [(ngModel)]="form.description" placeholder="Describe this transaction" />
 
-      @for (line of formLines; track $index) {
-        <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-3 mb-2">
-          <div class="flex gap-2 items-end mb-2">
-            <div class="flex-1">
-              <app-select label="Account" [(ngModel)]="line.accountId" [options]="accountOptions()" (ngModelChange)="onAccountSelect($index)" />
+      <div class="border-t border-border pt-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium text-fg">Journal Lines</span>
+          <app-button variant="ghost" (click)="addLine()">
+            <app-icon name="plus" [size]="3.5" />Add Line
+          </app-button>
+        </div>
+
+        @for (line of formLines; track $index) {
+          <div class="border border-border rounded-xl p-3 mb-2">
+            <div class="flex gap-2 items-end mb-2">
+              <div class="flex-1">
+                <app-select label="Account" [(ngModel)]="line.accountId" [options]="accountOptions()" (ngModelChange)="onAccountSelect($index)" />
+              </div>
+              @if (formLines.length > 1) {
+                <app-button variant="ghost" (click)="removeLine($index)">
+                  <app-icon name="x" [size]="3.5" />
+                </app-button>
+              }
             </div>
-            @if (formLines.length > 1) {
-              <app-button variant="ghost" size="sm" tone="danger" (click)="removeLine($index)">
-                <app-icon name="x" size="sm" />
-              </app-button>
+            <div class="grid grid-cols-3 gap-2">
+              <app-input label="Description" [(ngModel)]="line.description" placeholder="Optional" />
+              <app-input label="Debit" [(ngModel)]="line.debit" type="number" placeholder="0.00" />
+              <app-input label="Credit" [(ngModel)]="line.credit" type="number" placeholder="0.00" />
+            </div>
+          </div>
+        }
+
+        @if (formLines.length > 0) {
+          <div class="flex justify-end gap-8 text-sm mt-2 px-3">
+            <div>
+              <span class="text-fg-muted">Total Debit: </span>
+              <span class="font-semibold font-mono text-fg">{{ lineDebitTotal() | currency:'INR':'symbol':'1.0-0' }}</span>
+            </div>
+            <div>
+              <span class="text-fg-muted">Total Credit: </span>
+              <span class="font-semibold font-mono text-fg">{{ lineCreditTotal() | currency:'INR':'symbol':'1.0-0' }}</span>
+            </div>
+            @if (lineBalance() > 0.0001) {
+              <span class="text-danger font-medium">Unbalanced by {{ lineBalance() | currency:'INR':'symbol':'1.0-0' }}</span>
+            } @else if (formLines.length > 0) {
+              <span class="text-success font-medium">Balanced</span>
             }
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <app-input label="Description" [(ngModel)]="line.description" placeholder="Optional" />
-            <app-input label="Debit" [(ngModel)]="line.debit" type="number" placeholder="0.00" />
-            <app-input label="Credit" [(ngModel)]="line.credit" type="number" placeholder="0.00" />
-          </div>
-        </div>
-      }
+        }
+      </div>
 
-      @if (formLines.length > 0) {
-        <div class="flex justify-end gap-8 text-sm mt-2 px-3">
-          <div>
-            <span class="text-neutral-500">Total Debit: </span>
-            <span class="font-semibold font-mono">{{ lineDebitTotal() | currency }}</span>
-          </div>
-          <div>
-            <span class="text-neutral-500">Total Credit: </span>
-            <span class="font-semibold font-mono">{{ lineCreditTotal() | currency }}</span>
-          </div>
-          @if (lineBalance() > 0.0001) {
-            <span class="text-red-500 font-medium">Unbalanced by {{ lineBalance() | currency }}</span>
-          } @else if (formLines.length > 0) {
-            <span class="text-green-600 font-medium">Balanced</span>
-          }
-        </div>
-      }
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Entry</app-button>
+      </div>
     </div>
-
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Entry</app-button>
-  </div>
-</app-modal>
+  </app-modal>
+}

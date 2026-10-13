@@ -1,0 +1,43 @@
+<div class="max-w-5xl">
+  <app-page-header title="POS Dashboard" subtitle="Point of Sale — today's activity and running totals.">
+    <a routerLink="/pos/sell">
+      <app-button>
+        <app-icon name="shopping-cart" [size]="3.5" />
+        New sale
+      </app-button>
+    </a>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else if (dashboard(); as d) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <app-stat-card label="Sales today" [value]="d.totalSalesToday" icon="shopping-cart" tone="primary" />
+      <app-stat-card label="Revenue today" [value]="'₹' + d.revenuToday.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="banknote" tone="accent" />
+      <app-stat-card label="Sales this month" [value]="d.totalSalesThisMonth" icon="calendar" tone="success" />
+      <app-stat-card label="Revenue this month" [value]="'₹' + d.revenueThisMonth.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="trending-up" tone="accent" />
+      <app-stat-card label="Total transactions" [value]="d.totalTransactions" icon="file-text" tone="primary" />
+      <app-stat-card label="All-time revenue" [value]="'₹' + d.allTimeRevenue.toLocaleString('en-IN', {maximumFractionDigits:0})" icon="wallet" tone="success" />
+    </div>
+
+    <app-card>
+      <div class="flex items-center justify-between">
+        <p class="font-semibold text-fg">Quick actions</p>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <a routerLink="/pos/sell">
+          <app-button variant="primary">
+            <app-icon name="shopping-cart" [size]="3.5" />
+            New sale
+          </app-button>
+        </a>
+        <a routerLink="/pos/history">
+          <app-button variant="ghost">
+            <app-icon name="clock" [size]="3.5" />
+            Sales history
+          </app-button>
+        </a>
+      </div>
+    </app-card>
+  }
+</div>

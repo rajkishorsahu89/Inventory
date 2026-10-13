@@ -40,6 +40,13 @@ const DEPRECIATION_METHOD_OPTIONS: SelectOption[] = [
 
 const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String(i + 1), label: m }));
 
+const DISPOSAL_METHOD_OPTIONS: SelectOption[] = [
+  { value: 'Sold', label: 'Sold' },
+  { value: 'Scrapped', label: 'Scrapped' },
+  { value: 'Donated', label: 'Donated' },
+  { value: 'Written Off', label: 'Written Off' },
+];
+
 @Component({
   selector: 'app-assets',
   standalone: true,
@@ -116,6 +123,14 @@ export class AssetsComponent implements OnInit {
     usefulLifeYears: 5, depreciationMethod: 'StraightLine',
     location: '', assignedTo: '', status: 'Active', notes: '',
   };
+
+  // Dispose modal
+  showDisposeModal = signal(false);
+  disposeTarget = signal<Asset | null>(null);
+  disposeSaving = signal(false);
+  disposeError = signal('');
+  readonly disposalMethodOptions = DISPOSAL_METHOD_OPTIONS;
+  disposeForm = { method: 'Scrapped', saleProceeds: 0, notes: '' };
 
   // Depreciation panel
   depreciatingAssetId = signal<string | null>(null);
@@ -259,17 +274,46 @@ export class AssetsComponent implements OnInit {
   }
 
   // Dispose
-  async disposeAsset(asset: Asset): Promise<void> {
-    if (!confirm(`Mark "${asset.name}" as Disposed? This cannot be undone.`)) return;
-    this.actingId.set(asset.id);
+  openDispose(asset: Asset): void {
+    this.disposeTarget.set(asset);
+    this.disposeForm = { method: 'Scrapped', saleProceeds: 0, notes: '' };
+    this.disposeError.set('');
+    this.showDisposeModal.set(true);
+  }
+
+  async submitDispose(): Promise<void> {
+    const asset = this.disposeTarget();
+    if (!asset) return;
+    this.disposeSaving.set(true);
+    this.disposeError.set('');
     try {
-      await this.assetsService.disposeAsset(asset.id);
+      const disposalNote = [
+        `[Disposed: ${this.disposeForm.method}]`,
+        this.disposeForm.method === 'Sold' && this.disposeForm.saleProceeds > 0
+          ? `Sale proceeds: ₹${this.disposeForm.saleProceeds.toLocaleString('en-IN')}`
+          : null,
+        this.disposeForm.notes || null,
+      ].filter(Boolean).join(' — ');
+
+      await this.assetsService.updateAsset(asset.id, {
+        name: asset.name,
+        category: asset.category,
+        purchaseDate: asset.purchaseDate,
+        purchaseCost: asset.purchaseCost,
+        usefulLifeYears: asset.usefulLifeYears,
+        depreciationMethod: asset.depreciationMethod,
+        location: asset.location,
+        assignedTo: asset.assignedTo,
+        status: 'Disposed',
+        notes: asset.notes ? `${asset.notes}\n${disposalNote}` : disposalNote,
+      });
+      this.showDisposeModal.set(false);
       await this.refresh();
-      this.toast.info(`${asset.name} marked as disposed.`);
+      this.toast.info(`${asset.name} disposed (${this.disposeForm.method}).`);
     } catch {
-      this.toast.error('Could not dispose asset.');
+      this.disposeError.set('Could not dispose asset. Please try again.');
     } finally {
-      this.actingId.set(null);
+      this.disposeSaving.set(false);
     }
   }
 

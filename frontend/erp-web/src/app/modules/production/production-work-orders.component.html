@@ -1,63 +1,63 @@
 <app-page-header title="Work Orders" subtitle="Track production runs and material consumption">
   <app-button variant="primary" (click)="openCreate()">
-    <app-icon name="plus" size="sm" />New Work Order
+    <app-icon name="plus" [size]="3.5" />New Work Order
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <app-stat-card label="Draft" [value]="totalDraft()" />
-  <app-stat-card label="In Progress" [value]="totalInProgress()" tone="primary" />
-  <app-stat-card label="Completed" [value]="totalCompleted()" tone="success" />
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <app-stat-card label="Draft" [value]="totalDraft()" icon="file-text" tone="accent" />
+  <app-stat-card label="In Progress" [value]="totalInProgress()" icon="clock" tone="primary" />
+  <app-stat-card label="Completed" [value]="totalCompleted()" icon="check-circle" tone="success" />
 </div>
 
-<app-table-toolbar [(search)]="search" searchPlaceholder="Search work orders…">
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search work orders…">
   <app-select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" [options]="statusOptions" />
 </app-table-toolbar>
 
 @if (loading()) {
-  <app-skeleton rows="5" />
+  <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-neutral-400">
-    <app-icon name="settings" size="xl" />
+  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+    <app-icon name="settings" [size]="6" />
     <p class="text-sm">No work orders found</p>
   </div>
 } @else {
   <div class="flex flex-col gap-3">
     @for (wo of filtered(); track wo.id) {
-      <div class="card">
+      <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-3 cursor-pointer" (click)="toggleExpand(wo.id)">
-          <app-icon [name]="expandedId() === wo.id ? 'chevron-down' : 'chevron-right'" size="sm" class="text-neutral-400" />
+          <app-icon [name]="expandedId() === wo.id ? 'chevron-down' : 'chevron-right'" [size]="3.5" class="text-fg-muted" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-mono text-sm font-medium">{{ wo.woNumber }}</span>
-              <app-badge [tone]="tone(wo.status)" [label]="statusLabel(wo.status)" />
+              <span class="font-mono text-sm font-medium text-fg">{{ wo.woNumber }}</span>
+              <app-badge [tone]="tone(wo.status)">{{ statusLabel(wo.status) }}</app-badge>
             </div>
-            <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-0.5">
+            <div class="text-sm text-fg-muted mt-0.5">
               {{ wo.productName }} · BOM: {{ wo.bomNumber }} · Qty: {{ wo.plannedQty }}
               @if (wo.actualQty != null) { (Actual: {{ wo.actualQty }}) }
             </div>
           </div>
           <div class="text-right text-sm shrink-0">
-            <div class="font-medium">{{ wo.plannedStartDate | date:'mediumDate' }}</div>
-            <div class="text-xs text-neutral-400">→ {{ wo.plannedEndDate | date:'mediumDate' }}</div>
+            <div class="font-medium text-fg">{{ wo.plannedStartDate | date:'mediumDate' }}</div>
+            <div class="text-xs text-fg-muted">→ {{ wo.plannedEndDate | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (wo.status === 'Draft') {
-              <app-button variant="ghost" size="sm" tone="primary" (click)="start(wo)" [loading]="actingId() === wo.id">Start</app-button>
-              <app-button variant="ghost" size="sm" tone="danger" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
+              <app-button variant="ghost" (click)="start(wo)" [loading]="actingId() === wo.id">Start</app-button>
+              <app-button variant="ghost" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
             @if (wo.status === 'InProgress') {
-              <app-button variant="primary" size="sm" (click)="openComplete(wo)">Complete</app-button>
-              <app-button variant="ghost" size="sm" tone="danger" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
+              <app-button variant="primary" (click)="openComplete(wo)">Complete</app-button>
+              <app-button variant="ghost" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
           </div>
         </div>
 
         @if (expandedId() === wo.id) {
-          <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+          <div class="mt-4 pt-4 border-t border-border">
             <table class="w-full text-sm">
               <thead>
-                <tr class="text-left text-neutral-500">
+                <tr class="text-left text-fg-muted">
                   <th class="py-1 pr-4 font-medium">Component</th>
                   <th class="py-1 pr-4 font-medium text-right">Required Qty</th>
                   <th class="py-1 font-medium text-right">Issued Qty</th>
@@ -65,19 +65,19 @@
               </thead>
               <tbody>
                 @for (line of wo.lines; track line.id) {
-                  <tr class="border-t border-neutral-100 dark:border-neutral-800">
-                    <td class="py-2 pr-4">{{ line.componentName }}</td>
-                    <td class="py-2 pr-4 text-right">{{ line.requiredQty }}</td>
-                    <td class="py-2 text-right">{{ line.issuedQty }}</td>
+                  <tr class="border-t border-border">
+                    <td class="py-2 pr-4 text-fg">{{ line.componentName }}</td>
+                    <td class="py-2 pr-4 text-right text-fg">{{ line.requiredQty }}</td>
+                    <td class="py-2 text-right text-fg">{{ line.issuedQty }}</td>
                   </tr>
                 }
               </tbody>
             </table>
             @if (wo.notes) {
-              <p class="text-xs text-neutral-500 mt-3">{{ wo.notes }}</p>
+              <p class="text-xs text-fg-muted mt-3">{{ wo.notes }}</p>
             }
             @if (wo.actualCompletionDate) {
-              <p class="text-xs text-neutral-500 mt-1">Completed: {{ wo.actualCompletionDate | date:'medium' }}</p>
+              <p class="text-xs text-fg-muted mt-1">Completed: {{ wo.actualCompletionDate | date:'medium' }}</p>
             }
           </div>
         }
@@ -86,33 +86,35 @@
   </div>
 }
 
-<!-- Create Modal -->
-<app-modal [open]="showModal()" title="New Work Order" (close)="showModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <app-select label="Bill of Materials *" [(ngModel)]="form.bomId" [options]="bomOptions()" />
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <app-input label="Planned Qty *" [(ngModel)]="form.plannedQty" type="number" />
-      <app-input label="Start Date *" [(ngModel)]="form.plannedStartDate" type="date" />
-      <app-input label="End Date *" [(ngModel)]="form.plannedEndDate" type="date" />
+@if (showModal()) {
+  <app-modal title="New Work Order" (close)="showModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <app-select label="Bill of Materials *" [(ngModel)]="form.bomId" [options]="bomOptions()" />
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <app-input label="Planned Qty *" [(ngModel)]="form.plannedQty" type="number" />
+        <app-input label="Start Date *" [(ngModel)]="form.plannedStartDate" type="date" />
+        <app-input label="End Date *" [(ngModel)]="form.plannedEndDate" type="date" />
+      </div>
+      <app-input label="Notes" [(ngModel)]="form.notes" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Work Order</app-button>
+      </div>
     </div>
-    <app-input label="Notes" [(ngModel)]="form.notes" />
+  </app-modal>
+}
 
-    @if (modalError()) { <p class="text-sm text-red-500">{{ modalError() }}</p> }
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Work Order</app-button>
-  </div>
-</app-modal>
-
-<!-- Complete Modal -->
-<app-modal [open]="showCompleteModal()" title="Complete Work Order" (close)="showCompleteModal.set(false)">
-  <div class="flex flex-col gap-4">
-    <p class="text-sm text-neutral-600 dark:text-neutral-400">Enter the actual quantity produced to complete this work order.</p>
-    <app-input label="Actual Qty *" [(ngModel)]="completingActualQty" type="number" />
-  </div>
-  <div actions class="flex gap-3 justify-end">
-    <app-button variant="ghost" (click)="showCompleteModal.set(false)">Cancel</app-button>
-    <app-button variant="primary" [loading]="saving()" (click)="saveComplete()">Complete</app-button>
-  </div>
-</app-modal>
+@if (showCompleteModal()) {
+  <app-modal title="Complete Work Order" (close)="showCompleteModal.set(false)">
+    <div class="flex flex-col gap-4">
+      <p class="text-sm text-fg-muted">Enter the actual quantity produced to complete this work order.</p>
+      <app-input label="Actual Qty *" [(ngModel)]="completingActualQty" type="number" />
+      @if (modalError()) { <p class="text-sm text-danger">{{ modalError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showCompleteModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveComplete()">Complete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

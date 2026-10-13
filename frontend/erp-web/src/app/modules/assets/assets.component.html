@@ -9,7 +9,7 @@
   <div class="mb-5 grid gap-4 sm:grid-cols-3">
     <app-stat-card label="Total assets" [value]="totalCount()" icon="package" tone="primary" />
     <app-stat-card label="Total current value" [value]="'₹' + (totalValue() | number:'1.0-0')" icon="trending-up" tone="accent" />
-    <app-stat-card label="Under maintenance" [value]="underMaintenanceCount()" icon="tool" tone="warning" />
+    <app-stat-card label="Under maintenance" [value]="underMaintenanceCount()" icon="settings" tone="warning" />
   </div>
 
   @if (!loading() && assets().length > 0) {
@@ -62,15 +62,15 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center justify-end gap-1.5">
                     <app-button variant="ghost" size="md" (click)="openDepreciationPanel(asset)" title="Record depreciation">
-                      <app-icon name="trending-down" [size]="3.5" />
+                      <app-icon name="arrow-down" [size]="3.5" />
                       Depreciate
                     </app-button>
                     <app-button variant="ghost" size="md" (click)="openEditModal(asset)" title="Edit">
                       <app-icon name="edit" [size]="3.5" />
                     </app-button>
                     @if (asset.status !== 'Disposed') {
-                      <app-button variant="ghost" size="md" [loading]="actingId() === asset.id" (click)="disposeAsset(asset)" title="Mark as disposed">
-                        <app-icon name="trash-2" [size]="3.5" />
+                      <app-button variant="ghost" size="md" (click)="openDispose(asset)" title="Dispose asset">
+                        <app-icon name="trash" [size]="3.5" />
                       </app-button>
                     }
                   </div>
@@ -161,6 +161,30 @@
     <div class="mt-4 flex gap-2">
       <app-button [loading]="addSaving()" (click)="submitAdd()">Add asset</app-button>
       <app-button variant="ghost" (click)="closeAddModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Dispose asset modal -->
+@if (showDisposeModal()) {
+  <app-modal title="Dispose Asset" (close)="showDisposeModal.set(false)">
+    <div class="flex flex-col gap-4">
+      @if (disposeTarget(); as asset) {
+        <p class="text-sm text-fg-muted">
+          You are about to mark <span class="font-medium text-fg">{{ asset.name }}</span> ({{ asset.assetCode }}) as disposed.
+          Current value: <span class="font-medium text-fg">₹{{ asset.currentValue | number:'1.0-0' }}</span>
+        </p>
+      }
+      <app-select label="Disposal Method *" [options]="disposalMethodOptions" [(ngModel)]="disposeForm.method" />
+      @if (disposeForm.method === 'Sold') {
+        <app-input label="Sale Proceeds (₹)" type="number" [(ngModel)]="disposeForm.saleProceeds" />
+      }
+      <app-input label="Notes (optional)" [(ngModel)]="disposeForm.notes" placeholder="Reason, buyer details, etc." />
+      @if (disposeError()) { <p class="text-sm text-danger">{{ disposeError() }}</p> }
+      <div class="flex gap-3 justify-end">
+        <app-button variant="ghost" (click)="showDisposeModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="disposeSaving()" (click)="submitDispose()">Confirm Disposal</app-button>
+      </div>
     </div>
   </app-modal>
 }
