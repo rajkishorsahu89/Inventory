@@ -33,7 +33,7 @@ public class PosController : ControllerBase
         var products = await _inventory.GetAll(ct);
         return Ok(products
             .Where(p => p.IsActive)
-            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, p.Unit })
+            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel, p.Unit })
             .OrderBy(p => p.Name));
     }
 
@@ -55,23 +55,22 @@ public class PosController : ControllerBase
     [HttpPost("sales")]
     public async Task<IActionResult> CreateSale([FromBody] CreatePosSaleRequest request, CancellationToken ct)
     {
-        var id = await _pos.CreateSale(_tenant.TenantId, request, ct);
+        var result = await _pos.CreateSale(_tenant.TenantId, request, ct);
 
-        // Best-effort: deduct inventory for lines that have a known product ID (autocomplete selections).
-        // Failures do not roll back the recorded sale.
+        // Best-effort: deduct inventory for lines with a known product ID
         foreach (var line in request.Lines.Where(l => l.ProductId.HasValue))
         {
             try
             {
                 await _inventory.AdjustStock(
                     line.ProductId!.Value,
-                    new AdjustStockRequest("Sale", line.Quantity, $"POS sale {id:N}"),
+                    new AdjustStockRequest("Sale", line.Quantity, $"POS sale {result.Id:N}"),
                     ct);
             }
             catch { /* best-effort */ }
         }
 
-        return Ok(new { id });
+        return Ok(new { id = result.Id, receiptNumber = result.ReceiptNumber });
     }
 
     [HttpPost("sales/{id:guid}/void")]
@@ -79,6 +78,35 @@ public class PosController : ControllerBase
     {
         await _pos.VoidSale(id, ct);
         return NoContent();
+    }
+
+    [HttpPost("sales/{id:guid}/return")]
+    public async Task<IActionResult> ReturnSale(Guid id, [FromBody] ReturnSaleApiRequest request, CancellationToken ct)
+    {
+        var createRequest = new CreateReturnRequest(
+            id,
+            request.Lines.Select(l => new ReturnLineRequest(l.SaleLineId, l.ReturnQty)).ToList(),
+            request.Reason ?? string.Empty);
+
+        var returnId = await _pos.ReturnSale(_tenant.TenantId, createRequest, ct);
+
+        // Best-effort: restore inventory for returned items (look up by SKU)
+        var original = await _pos.GetSale(id, ct);
+        if (original is not null)
+        {
+            var allProducts = await _inventory.GetAll(ct);
+            var skuMap = allProducts.ToDictionary(p => p.Sku, StringComparer.OrdinalIgnoreCase);
+            foreach (var rl in request.Lines)
+            {
+                var origLine = original.Lines.FirstOrDefault(l => l.Id == rl.SaleLineId);
+                if (origLine is null) continue;
+                if (!skuMap.TryGetValue(origLine.ProductCode, out var prod)) continue;
+                try { await _inventory.AdjustStock(prod.Id, new AdjustStockRequest("Return", rl.ReturnQty, $"POS return {returnId:N}"), ct); }
+                catch { /* best-effort */ }
+            }
+        }
+
+        return Ok(new { id = returnId });
     }
 
     [HttpGet("reports")]
@@ -96,7 +124,6 @@ public class PosController : ControllerBase
             await _pos.GetCustomers(ct),
             await _sales.GetCustomers(ct).ContinueWith(t => t.IsCompletedSuccessfully ? t.Result : (IReadOnlyList<CustomerDto>)[]));
 
-        // Merge: Sales-module customers take precedence (richer data); POS-only customers fill the rest
         var merged = salesCustomers
             .Select(c => new PosCustomerDto(c.Name, c.Phone, c.Address))
             .ToList();
@@ -109,3 +136,6 @@ public class PosController : ControllerBase
         return Ok(merged.OrderBy(c => c.Name));
     }
 }
+
+public record ReturnSaleApiRequest(List<ReturnLineDtoApi> Lines, string? Reason);
+public record ReturnLineDtoApi(Guid SaleLineId, int ReturnQty);

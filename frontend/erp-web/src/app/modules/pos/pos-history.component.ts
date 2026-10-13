@@ -6,6 +6,7 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { InputComponent } from '../../shared/components/input.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
@@ -14,13 +15,10 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { ToastService } from '../../core/toast/toast.service';
 import { ComplianceProfileService, OrganisationComplianceProfile } from '../organisation/compliance-profile/compliance-profile.service';
 import { OrganisationProfile, OrganisationProfileService } from '../organisation/organisation-profile/organisation-profile.service';
-import { PosSaleDetailDto, PosSaleSummaryDto, PosService } from './pos.service';
+import { PosSaleDetailDto, PosSaleLineDto, PosSaleSummaryDto, PosService } from './pos.service';
 
 const PAYMENT_TONES: Record<string, BadgeTone> = {
-  Cash: 'success',
-  Card: 'primary',
-  UPI: 'primary',
-  NetBanking: 'neutral',
+  Cash: 'success', Card: 'primary', UPI: 'primary', NetBanking: 'neutral',
 };
 
 const MONTH_OPTIONS: SelectOption[] = [
@@ -35,7 +33,7 @@ const MONTH_OPTIONS: SelectOption[] = [
   imports: [
     DatePipe, DecimalPipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, ModalComponent, PageHeaderComponent, SelectComponent,
+    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent,
     SkeletonComponent, TableToolbarComponent,
   ],
   templateUrl: './pos-history.component.html',
@@ -65,7 +63,7 @@ export class PosHistoryComponent implements OnInit {
     return this.sales().filter((s) => {
       if (month && new Date(s.saleDate).getMonth() + 1 !== month) return false;
       if (!term) return true;
-      return `${s.receiptNumber} ${s.customerName ?? ''} ${s.paymentMethod}`.toLowerCase().includes(term);
+      return `${s.receiptNumber} ${s.customerName ?? ''} ${s.paymentMethod} ${s.status}`.toLowerCase().includes(term);
     });
   });
 
@@ -77,6 +75,12 @@ export class PosHistoryComponent implements OnInit {
   // Void confirmation
   voidingId = signal<string | null>(null);
   voidSaving = signal(false);
+
+  // Return flow
+  returnMode = signal(false);
+  returnQtys = signal<Record<string, number>>({});
+  returnReason = '';
+  returnSaving = signal(false);
 
   async ngOnInit(): Promise<void> {
     const [, profile, compliance] = await Promise.all([
@@ -90,21 +94,17 @@ export class PosHistoryComponent implements OnInit {
 
   async refresh(): Promise<void> {
     this.loading.set(true);
-    try {
-      this.sales.set(await this.posService.getSales());
-    } finally {
-      this.loading.set(false);
-    }
+    try { this.sales.set(await this.posService.getSales()); }
+    finally { this.loading.set(false); }
   }
 
   async openDetail(sale: PosSaleSummaryDto): Promise<void> {
     this.showDetail.set(true);
+    this.returnMode.set(false);
+    this.voidingId.set(null);
     this.loadingDetail.set(true);
-    try {
-      this.detail.set(await this.posService.getSale(sale.id));
-    } finally {
-      this.loadingDetail.set(false);
-    }
+    try { this.detail.set(await this.posService.getSale(sale.id)); }
+    finally { this.loadingDetail.set(false); }
   }
 
   async voidSale(): Promise<void> {
@@ -120,7 +120,56 @@ export class PosHistoryComponent implements OnInit {
     } catch {
       this.toast.error('Could not void sale.');
     } finally {
-      this.voidSaving.set(false);
+      this.voidSaving.set(false); }
+  }
+
+  startReturn(): void {
+    const d = this.detail();
+    if (!d) return;
+    const qtys: Record<string, number> = {};
+    d.lines.forEach(l => qtys[l.id] = l.quantity);
+    this.returnQtys.set(qtys);
+    this.returnReason = '';
+    this.returnMode.set(true);
+  }
+
+  cancelReturn(): void {
+    this.returnMode.set(false);
+  }
+
+  getReturnQty(lineId: string): number { return this.returnQtys()[lineId] ?? 0; }
+
+  setReturnQty(lineId: string, val: number, maxQty: number): void {
+    const n = Math.min(maxQty, Math.max(0, Math.round(Number(val) || 0)));
+    this.returnQtys.update(q => ({ ...q, [lineId]: n }));
+  }
+
+  returnTotal(): number {
+    const d = this.detail();
+    if (!d) return 0;
+    const qtys = this.returnQtys();
+    return d.lines.reduce((sum, l) => sum + (qtys[l.id] ?? 0) * l.unitPrice * (1 - l.discountPct / 100), 0);
+  }
+
+  async processReturn(): Promise<void> {
+    const d = this.detail();
+    if (!d) return;
+    const qtys = this.returnQtys();
+    const lines = d.lines
+      .filter(l => (qtys[l.id] ?? 0) > 0)
+      .map(l => ({ saleLineId: l.id, returnQty: qtys[l.id] }));
+    if (lines.length === 0) { this.toast.error('Select at least one item to return.'); return; }
+    this.returnSaving.set(true);
+    try {
+      await this.posService.returnSale(d.id, { lines, reason: this.returnReason.trim() });
+      this.returnMode.set(false);
+      this.showDetail.set(false);
+      await this.refresh();
+      this.toast.success('Return processed.');
+    } catch {
+      this.toast.error('Could not process return.');
+    } finally {
+      this.returnSaving.set(false);
     }
   }
 
@@ -128,13 +177,6 @@ export class PosHistoryComponent implements OnInit {
     const org = this.orgProfile;
     const compliance = this.orgCompliance;
     const orgName = org?.name ?? 'Organisation';
-
-    const orgMeta = [
-      compliance?.registeredAddress ? `<div class="org-addr">${compliance.registeredAddress.replace(/\n/g, '<br/>')}</div>` : '',
-      compliance?.gstin ? `<div><span class="label">GSTIN:</span> <span class="val">${compliance.gstin}</span></div>` : '',
-      compliance?.tan   ? `<div><span class="label">TAN:</span> <span class="val">${compliance.tan}</span></div>` : '',
-      compliance?.pan   ? `<div><span class="label">PAN:</span> <span class="val">${compliance.pan}</span></div>` : '',
-    ].filter(Boolean).join('');
 
     const lines = d.lines.map(l => `
       <tr>
@@ -145,8 +187,20 @@ export class PosHistoryComponent implements OnInit {
         <td class="num">₹${l.lineTotal.toFixed(2)}</td>
       </tr>`).join('');
 
+    // GST breakdown (CGST + SGST assumed for retail POS; intra-state default)
+    let gstRows = '';
+    if (d.taxAmount > 0) {
+      const half = (d.taxAmount / 2).toFixed(2);
+      gstRows = `
+        <tr><td>CGST</td><td>₹${half}</td></tr>
+        <tr><td>SGST</td><td>₹${half}</td></tr>`;
+    }
+
+    const isReturn = d.status === 'Return';
+    const receiptTitle = isReturn ? 'Credit Note / Return' : (compliance?.gstin ? 'Tax Invoice' : 'Sale Receipt');
+
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-<title>Receipt ${d.receiptNumber}</title>
+<title>${receiptTitle} ${d.receiptNumber}</title>
 <style>
   body { font-family: Arial, sans-serif; font-size: 12px; margin: 32px; color: #111; max-width: 720px; }
   .org-header { border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
@@ -162,12 +216,14 @@ export class PosHistoryComponent implements OnInit {
   th { font-size: 10px; text-transform: uppercase; color: #666; padding: 5px 6px; border-bottom: 1px solid #ddd; text-align: left; }
   td { padding: 6px 6px; border-bottom: 1px solid #f0f0f0; vertical-align: top; }
   .num { text-align: right; }
-  .totals { margin-left: auto; width: 220px; border-collapse: collapse; }
+  .totals { margin-left: auto; width: 240px; border-collapse: collapse; }
   .totals td { padding: 3px 6px; border: none; }
   .totals td:first-child { color: #666; }
   .totals td:last-child { text-align: right; }
   .total-row td { font-weight: 700; font-size: 14px; border-top: 2px solid #111; padding-top: 6px; }
-  .voided { background: #fee2e2; color: #b91c1c; padding: 6px 12px; font-weight: 700; display: inline-block; margin-bottom: 12px; border-radius: 4px; }
+  .status-badge { padding: 4px 10px; font-weight: 700; display: inline-block; margin-bottom: 12px; border-radius: 4px; font-size: 11px; }
+  .voided { background: #fee2e2; color: #b91c1c; }
+  .returned { background: #fef3c7; color: #92400e; }
   .thanks { text-align: center; color: #666; margin-top: 24px; font-style: italic; border-top: 1px solid #eee; padding-top: 12px; }
   @media print { body { margin: 0; } }
 </style></head><body>
@@ -177,12 +233,12 @@ export class PosHistoryComponent implements OnInit {
     ${compliance?.registeredAddress ? `<div class="org-addr">${compliance.registeredAddress.replace(/\n/g, '<br/>')}</div>` : ''}
   </div>
   <div class="org-ids">
-    ${compliance?.gstin ? `<div><span class="label">GSTIN</span><span class="val">${compliance.gstin}</span></div>` : ''}
-    ${compliance?.tan   ? `<div><span class="label">TAN</span><span class="val">${compliance.tan}</span></div>` : ''}
-    ${compliance?.pan   ? `<div><span class="label">PAN</span><span class="val">${compliance.pan}</span></div>` : ''}
+    ${compliance?.gstin ? `<div><span class="label">GSTIN</span> <span class="val">${compliance.gstin}</span></div>` : ''}
+    ${compliance?.tan   ? `<div><span class="label">TAN</span> <span class="val">${compliance.tan}</span></div>` : ''}
+    ${compliance?.pan   ? `<div><span class="label">PAN</span> <span class="val">${compliance.pan}</span></div>` : ''}
   </div>
 </div>
-<p class="receipt-title">Sale Receipt</p>
+<p class="receipt-title">${receiptTitle}</p>
 <div class="meta">
   <div><span class="label">Receipt #</span><span class="val">${d.receiptNumber}</span></div>
   <div><span class="label">Date</span><span class="val">${new Date(d.saleDate).toLocaleString('en-IN')}</span></div>
@@ -190,9 +246,9 @@ export class PosHistoryComponent implements OnInit {
   ${d.customerName ? `<div><span class="label">Customer</span><span class="val">${d.customerName}</span></div>` : ''}
   ${d.customerPhone ? `<div><span class="label">Phone</span><span class="val">${d.customerPhone}</span></div>` : ''}
   ${d.customerAddress ? `<div style="grid-column:span 3"><span class="label">Bill To</span><span class="val">${d.customerAddress.replace(/\n/g, ', ')}</span></div>` : ''}
-  <div><span class="label">Status</span><span class="val">${d.status}</span></div>
 </div>
-${d.status === 'Voided' ? '<div class="voided">VOIDED</div>' : ''}
+${d.status === 'Voided' ? '<div class="status-badge voided">VOIDED</div>' : ''}
+${d.status === 'Return' ? '<div class="status-badge returned">CREDIT NOTE / RETURN</div>' : ''}
 <table>
   <thead><tr>
     <th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Disc%</th><th class="num">Total</th>
@@ -203,12 +259,13 @@ ${d.status === 'Voided' ? '<div class="voided">VOIDED</div>' : ''}
   <tbody>
     <tr><td>Sub-total</td><td>₹${d.subTotal.toFixed(2)}</td></tr>
     ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−₹${d.discountAmount.toFixed(2)}</td></tr>` : ''}
-    ${d.taxAmount > 0 ? `<tr><td>Tax</td><td>₹${d.taxAmount.toFixed(2)}</td></tr>` : ''}
+    ${gstRows}
+    ${d.taxAmount > 0 ? `<tr><td style="color:#666"><em>Total GST</em></td><td><em>₹${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
     <tr class="total-row"><td>Total</td><td>₹${d.totalAmount.toFixed(2)}</td></tr>
   </tbody>
 </table>
 ${d.notes ? `<p style="font-size:11px;color:#555"><strong>Notes:</strong> ${d.notes}</p>` : ''}
-<p class="thanks">Thank you for your purchase!</p>
+<p class="thanks">${isReturn ? 'Return processed. Refund will be issued via original payment method.' : 'Thank you for your purchase!'}</p>
 <script>window.onload = () => window.print();<\/script>
 </body></html>`;
 
@@ -216,15 +273,17 @@ ${d.notes ? `<p style="font-size:11px;color:#555"><strong>Notes:</strong> ${d.no
     if (w) { w.document.write(html); w.document.close(); }
   }
 
-  paymentTone(method: string): BadgeTone {
-    return PAYMENT_TONES[method] ?? 'neutral';
+  closeDetail(): void {
+    this.showDetail.set(false);
+    this.returnMode.set(false);
+    this.voidingId.set(null);
   }
+
+  paymentTone(method: string): BadgeTone { return PAYMENT_TONES[method] ?? 'neutral'; }
 
   statusTone(status: string): BadgeTone {
-    return status === 'Completed' ? 'success' : 'danger';
-  }
-
-  monthFilterOptions(): SelectOption[] {
-    return MONTH_OPTIONS;
+    if (status === 'Completed') return 'success';
+    if (status === 'Return') return 'warning';
+    return 'danger';
   }
 }

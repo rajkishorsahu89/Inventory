@@ -54,6 +54,7 @@ public class PosSale
     }
 
     public void Void() => Status = "Voided";
+    public void MarkAsReturn() => Status = "Return";
 }
 
 public class PosSaleLine

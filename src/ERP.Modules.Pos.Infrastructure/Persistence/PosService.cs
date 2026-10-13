@@ -76,10 +76,9 @@ public class PosService : IPosService
         return sale is null ? null : ToDetailDto(sale);
     }
 
-    public async Task<Guid> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct)
+    public async Task<CreateSaleResult> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct)
     {
-        var seq = (await _db.Sales.CountAsync(ct)) + 1;
-        var receiptNumber = $"POS-{seq:D8}";
+        var receiptNumber = await GenerateReceiptNumber("POS", ct);
         var subTotal = request.Lines.Sum(l => l.Quantity * l.UnitPrice * (1 - l.DiscountPct / 100m));
         var sale = PosSale.Create(tenantId, receiptNumber, request.SaleDate,
             request.CustomerName, request.CustomerPhone, request.CustomerAddress,
@@ -89,7 +88,7 @@ public class PosService : IPosService
             sale.AddLine(tenantId, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct);
         _db.Sales.Add(sale);
         await _db.SaveChangesAsync(ct);
-        return sale.Id;
+        return new CreateSaleResult(sale.Id, sale.ReceiptNumber);
     }
 
     public async Task VoidSale(Guid id, CancellationToken ct)
@@ -98,6 +97,39 @@ public class PosService : IPosService
             ?? throw new InvalidOperationException("Sale not found.");
         sale.Void();
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid> ReturnSale(Guid tenantId, CreateReturnRequest request, CancellationToken ct)
+    {
+        var original = await _db.Sales.AsNoTracking().Include(s => s.Lines)
+            .SingleOrDefaultAsync(s => s.Id == request.OriginalSaleId, ct)
+            ?? throw new InvalidOperationException("Sale not found.");
+
+        if (original.Status is "Voided" or "Return")
+            throw new InvalidOperationException("Cannot return a voided or already-returned sale.");
+
+        var receiptNumber = await GenerateReceiptNumber("RTN", ct);
+        var returnLines = request.Lines
+            .Select(rl =>
+            {
+                var l = original.Lines.Single(line => line.Id == rl.SaleLineId);
+                return (l.ProductCode, l.ProductName, rl.ReturnQty, l.UnitPrice, l.DiscountPct);
+            })
+            .ToList();
+
+        var subTotal = returnLines.Sum(l => l.ReturnQty * l.UnitPrice * (1 - l.DiscountPct / 100m));
+        var returnSale = PosSale.Create(tenantId, receiptNumber, DateTime.UtcNow,
+            original.CustomerName, original.CustomerPhone, original.CustomerAddress,
+            subTotal, 0, 0, original.PaymentMethod,
+            $"Return of {original.ReceiptNumber}. {request.Reason}".TrimEnd('.', ' '));
+        returnSale.MarkAsReturn();
+
+        foreach (var (code, name, qty, price, disc) in returnLines)
+            returnSale.AddLine(tenantId, code, name, qty, price, disc);
+
+        _db.Sales.Add(returnSale);
+        await _db.SaveChangesAsync(ct);
+        return returnSale.Id;
     }
 
     public async Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct)
@@ -195,6 +227,17 @@ public class PosService : IPosService
             avgItems, peakHour, voidedCount, growthPct,
             dailySales, paymentBreakdown, topProducts, topCustomers,
             salesByHour, salesByDow);
+    }
+
+    // Indian financial year prefix (Apr–Mar) + per-FY sequence counter
+    private async Task<string> GenerateReceiptNumber(string prefix, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var fyStart = now.Month >= 4 ? now.Year : now.Year - 1;
+        var fyLabel = $"{fyStart % 100:D2}-{(fyStart + 1) % 100:D2}";
+        var fyStartDate = new DateTime(fyStart, 4, 1);
+        var seq = await _db.Sales.CountAsync(s => s.SaleDate >= fyStartDate, ct) + 1;
+        return $"{prefix}/{fyLabel}/{seq:D5}";
     }
 
     private static PosSaleDetailDto ToDetailDto(PosSale s)

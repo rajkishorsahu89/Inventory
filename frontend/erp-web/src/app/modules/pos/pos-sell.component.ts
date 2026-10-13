@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed, HostListener, ElementRef } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -27,6 +27,11 @@ const PAYMENT_OPTIONS: SelectOption[] = [
   { value: 'NetBanking', label: 'Net Banking' },
 ];
 
+const GST_TYPE_OPTIONS: SelectOption[] = [
+  { value: 'CGST_SGST', label: 'Intra-state (CGST + SGST)' },
+  { value: 'IGST', label: 'Inter-state (IGST)' },
+];
+
 @Component({
   selector: 'app-pos-sell',
   standalone: true,
@@ -39,9 +44,11 @@ export class PosSellComponent implements OnInit {
   private readonly elRef = inject(ElementRef);
   private readonly complianceService = inject(ComplianceProfileService);
 
-  readonly paymentOptions = PAYMENT_OPTIONS;
+  @ViewChild('productInput') productInputEl?: ElementRef<HTMLInputElement>;
 
-  // Product catalog
+  readonly paymentOptions = PAYMENT_OPTIONS;
+  readonly gstTypeOptions = GST_TYPE_OPTIONS;
+
   products = signal<PosProductDto[]>([]);
   productSearch = signal('');
   showProductDropdown = signal(false);
@@ -54,7 +61,6 @@ export class PosSellComponent implements OnInit {
       .slice(0, 10);
   });
 
-  // Customer lookup
   customers = signal<PosCustomerDto[]>([]);
   customerSearch = signal('');
   showCustomerDropdown = signal(false);
@@ -72,13 +78,12 @@ export class PosSellComponent implements OnInit {
   error = signal('');
   success = signal('');
 
-  // New line form
   newLine = { productId: undefined as string | undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
 
-  // Sale details
   customerName = '';
   customerPhone = '';
   customerAddress = '';
+  notes = '';
 
   private _discountAmount = signal(0);
   get discountAmount(): number { return this._discountAmount(); }
@@ -91,11 +96,22 @@ export class PosSellComponent implements OnInit {
   paymentMethodStr = signal('Cash');
   get paymentValue(): string { return this.paymentMethodStr(); }
   set paymentValue(v: string) { this.paymentMethodStr.set(v); }
-  notes = '';
+
+  gstTypeStr = signal('CGST_SGST');
+  get gstType(): string { return this.gstTypeStr(); }
+  set gstType(v: string) { this.gstTypeStr.set(v); }
+
+  private _cashTendered = signal(0);
+  get cashTendered(): number { return this._cashTendered(); }
+  set cashTendered(v: number) { this._cashTendered.set(Number(v) || 0); }
 
   subTotal = computed(() => this.cart().reduce((s, l) => s + l.quantity * l.unitPrice * (1 - l.discountPct / 100), 0));
   taxAmount = computed(() => (this.subTotal() - this._discountAmount()) * (this._taxPct() / 100));
   grandTotal = computed(() => this.subTotal() - this._discountAmount() + this.taxAmount());
+  cgstAmount = computed(() => this.taxAmount() / 2);
+  sgstAmount = computed(() => this.taxAmount() / 2);
+  changeAmount = computed(() => Math.max(0, this._cashTendered() - this.grandTotal()));
+  shortfall = computed(() => Math.max(0, this.grandTotal() - this._cashTendered()));
 
   async ngOnInit(): Promise<void> {
     const [products, customers, compliance] = await Promise.all([
@@ -106,6 +122,36 @@ export class PosSellComponent implements OnInit {
     this.products.set(products);
     this.customers.set(customers);
     if (compliance?.defaultGstPct != null) this.taxPct = compliance.defaultGstPct;
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeyDown(e: KeyboardEvent): void {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      if (e.key === 'Escape') { this.showProductDropdown.set(false); this.showCustomerDropdown.set(false); }
+      return;
+    }
+    if (e.key === 'F2') { e.preventDefault(); this.focusProductSearch(); }
+    if (e.key === 'F9') { e.preventDefault(); this.completeSale(); }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocClick(e: MouseEvent): void {
+    if (!this.elRef.nativeElement.contains(e.target)) {
+      this.showProductDropdown.set(false);
+    }
+  }
+
+  focusProductSearch(): void {
+    this.productInputEl?.nativeElement.focus();
+  }
+
+  isLowStock(p: PosProductDto): boolean {
+    return p.currentStock > 0 && p.currentStock <= (p.reorderLevel || 5);
+  }
+
+  isOutOfStock(p: PosProductDto): boolean {
+    return p.currentStock <= 0;
   }
 
   onProductSearchInput(val: string): void {
@@ -121,6 +167,8 @@ export class PosSellComponent implements OnInit {
     this.newLine.unitPrice = p.unitPrice;
     this.productSearch.set(p.name);
     this.showProductDropdown.set(false);
+    if (this.isOutOfStock(p)) this.toast.warning(`"${p.name}" is out of stock.`);
+    else if (this.isLowStock(p)) this.toast.warning(`Low stock: only ${p.currentStock} ${p.unit} remaining.`);
   }
 
   onCustomerSearchInput(val: string): void {
@@ -137,11 +185,9 @@ export class PosSellComponent implements OnInit {
     this.showCustomerDropdown.set(false);
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocClick(e: MouseEvent): void {
-    if (!this.elRef.nativeElement.contains(e.target)) {
-      this.showProductDropdown.set(false);
-    }
+  updateLineQty(index: number, qty: number): void {
+    const n = Math.max(1, Math.round(Number(qty) || 1));
+    this.cart.update(c => c.map((l, i) => i === index ? { ...l, quantity: n } : l));
   }
 
   addLine(): void {
@@ -161,6 +207,7 @@ export class PosSellComponent implements OnInit {
     this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
     this.productSearch.set('');
     this.showProductDropdown.set(false);
+    this.focusProductSearch();
   }
 
   removeLine(index: number): void {
@@ -174,6 +221,7 @@ export class PosSellComponent implements OnInit {
     this.customerAddress = '';
     this.discountAmount = 0;
     this.taxPct = 0;
+    this.cashTendered = 0;
     this.notes = '';
     this.error.set('');
     this.success.set('');
@@ -183,10 +231,7 @@ export class PosSellComponent implements OnInit {
   }
 
   async completeSale(): Promise<void> {
-    if (this.cart().length === 0) {
-      this.error.set('Add at least one item.');
-      return;
-    }
+    if (this.cart().length === 0) { this.error.set('Add at least one item.'); return; }
     this.saving.set(true);
     this.error.set('');
     this.success.set('');
@@ -212,10 +257,9 @@ export class PosSellComponent implements OnInit {
         lines,
       });
 
-      this.success.set(`Sale recorded — receipt #${result.id.substring(0, 8).toUpperCase()}`);
+      this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
       this.toast.success('Sale completed!');
       this.clearCart();
-      // Refresh customer list so the just-saved customer appears in future autocomplete
       this.posService.getCustomers().then(c => this.customers.set(c)).catch(() => {});
     } catch {
       this.error.set('Could not record sale. Please try again.');

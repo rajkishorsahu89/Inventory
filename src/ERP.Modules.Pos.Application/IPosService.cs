@@ -42,6 +42,10 @@ public record PosReportsDto(
 
 public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, Guid? ProductId = null);
 public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines);
+public record CreateSaleResult(Guid Id, string ReceiptNumber);
+
+public record ReturnLineRequest(Guid SaleLineId, int ReturnQty);
+public record CreateReturnRequest(Guid OriginalSaleId, List<ReturnLineRequest> Lines, string Reason);
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 
@@ -52,8 +56,9 @@ public interface IPosService
     Task<PosDashboardDto> GetDashboard(CancellationToken ct);
     Task<IReadOnlyList<PosSaleSummaryDto>> GetSales(int? year, int? month, CancellationToken ct);
     Task<PosSaleDetailDto?> GetSale(Guid id, CancellationToken ct);
-    Task<Guid> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct);
+    Task<CreateSaleResult> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct);
     Task VoidSale(Guid id, CancellationToken ct);
+    Task<Guid> ReturnSale(Guid tenantId, CreateReturnRequest request, CancellationToken ct);
     Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct);
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
 }

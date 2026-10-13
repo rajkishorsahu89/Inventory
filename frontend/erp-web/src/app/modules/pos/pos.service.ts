@@ -71,6 +71,7 @@ export interface PosProductDto {
   sku: string;
   unitPrice: number;
   currentStock: number;
+  reorderLevel: number;
   unit: string;
 }
 
@@ -112,6 +113,9 @@ export interface CreatePosSaleRequest {
   lines: CreatePosSaleLineRequest[];
 }
 
+export interface ReturnLineRequest { saleLineId: string; returnQty: number; }
+export interface CreateReturnRequest { lines: ReturnLineRequest[]; reason: string; }
+
 @Injectable({ providedIn: 'root' })
 export class PosService {
   private readonly http = inject(HttpClient);
@@ -127,8 +131,13 @@ export class PosService {
     return firstValueFrom(this.http.get<PosSaleSummaryDto[]>(`${this.base}/sales`, { params }));
   }
   getSale(id: string): Promise<PosSaleDetailDto> { return firstValueFrom(this.http.get<PosSaleDetailDto>(`${this.base}/sales/${id}`)); }
-  createSale(r: CreatePosSaleRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/sales`, r)); }
+  createSale(r: CreatePosSaleRequest): Promise<{ id: string; receiptNumber: string }> {
+    return firstValueFrom(this.http.post<{ id: string; receiptNumber: string }>(`${this.base}/sales`, r));
+  }
   voidSale(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/sales/${id}/void`, {})); }
+  returnSale(id: string, r: CreateReturnRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/sales/${id}/return`, r));
+  }
   getReports(params: { days?: number; from?: string; to?: string } = {}): Promise<PosReportsDto> {
     const p: Record<string, string> = {};
     if (params.days) p['days'] = String(params.days);
