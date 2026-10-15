@@ -688,6 +688,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/purchasing/purchasing-debit-notes.component').then((m) => m.PurchasingDebitNotesComponent),
       },
       {
+        path: 'purchasing/requisitions',
+        loadComponent: () => import('./modules/purchasing/purchasing-requisitions.component').then((m) => m.PurchasingRequisitionsComponent),
+      },
+      {
         path: 'sales/dashboard',
         loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
       },
@@ -792,6 +796,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/finance/finance-gst-report.component').then((m) => m.FinanceGstReportComponent),
       },
       {
+        path: 'finance/expense-claims',
+        loadComponent: () => import('./modules/finance/finance-expense-claims.component').then((m) => m.FinanceExpenseClaimsComponent),
+      },
+      {
         path: 'production/dashboard',
         loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
       },
@@ -830,6 +838,10 @@ export const routes: Routes = [
       {
         path: 'projects',
         loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
+      },
+      {
+        path: 'projects/time-tracking',
+        loadComponent: () => import('./modules/projects/project-time-tracking.component').then((m) => m.ProjectTimeTrackingComponent),
       },
       {
         path: 'projects/:id/board',

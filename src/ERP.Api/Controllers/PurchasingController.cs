@@ -232,4 +232,35 @@ public class PurchasingController : ControllerBase
         await _purchasing.ApproveDebitNote(id, ct);
         return NoContent();
     }
+
+    // ── Purchase Requisitions ─────────────────────────────────────────────────
+
+    [HttpGet("requisitions")]
+    public async Task<IActionResult> GetRequisitions(CancellationToken ct) => Ok(await _purchasing.GetRequisitions(ct));
+
+    [HttpGet("requisitions/{id:guid}")]
+    public async Task<IActionResult> GetRequisition(Guid id, CancellationToken ct)
+    {
+        var r = await _purchasing.GetRequisition(id, ct);
+        return r is null ? NotFound() : Ok(r);
+    }
+
+    [HttpPost("requisitions")]
+    public async Task<IActionResult> CreateRequisition([FromBody] CreateRequisitionRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateRequisition(_tenant.TenantId, request, ct) });
+
+    [HttpPost("requisitions/{id:guid}/submit")]
+    public async Task<IActionResult> SubmitRequisition(Guid id, CancellationToken ct) { await _purchasing.SubmitRequisition(id, ct); return NoContent(); }
+
+    [HttpPost("requisitions/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveRequisition(Guid id, CancellationToken ct) { await _purchasing.ApproveRequisition(id, ct); return NoContent(); }
+
+    [HttpPost("requisitions/{id:guid}/reject")]
+    public async Task<IActionResult> RejectRequisition(Guid id, [FromBody] RejectRequisitionRequest request, CancellationToken ct) { await _purchasing.RejectRequisition(id, request.Reason, ct); return NoContent(); }
+
+    [HttpPost("requisitions/{id:guid}/convert")]
+    public async Task<IActionResult> ConvertRequisitionToPo(Guid id, CancellationToken ct)
+        => Ok(new { poId = await _purchasing.ConvertRequisitionToPo(id, ct) });
 }
+
+public record RejectRequisitionRequest(string Reason);

@@ -222,4 +222,55 @@ public class FinanceService : IFinanceService
         line.Unreconcile();
         await _db.SaveChangesAsync(ct);
     }
+
+    // ── Expense Claims ────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<ExpenseClaimDto>> GetExpenseClaims(CancellationToken ct)
+    {
+        var rows = await _db.ExpenseClaims.Include(c => c.Lines).AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToExpenseDto).ToList();
+    }
+
+    public async Task<Guid> CreateExpenseClaim(Guid tenantId, CreateExpenseClaimRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.ExpenseClaims.CountAsync(ct)) + 1;
+        var claim = ExpenseClaim.Create(tenantId, $"EXP-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}", request.EmployeeName, request.Department, request.Notes);
+        foreach (var l in request.Lines)
+            claim.AddLine(tenantId, l.Category, l.Description, l.Amount, l.ExpenseDate);
+        _db.ExpenseClaims.Add(claim);
+        await _db.SaveChangesAsync(ct);
+        return claim.Id;
+    }
+
+    public async Task SubmitExpenseClaim(Guid id, CancellationToken ct)
+    {
+        var c = await _db.ExpenseClaims.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new InvalidOperationException("Claim not found.");
+        c.Submit();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ApproveExpenseClaim(Guid id, CancellationToken ct)
+    {
+        var c = await _db.ExpenseClaims.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new InvalidOperationException("Claim not found.");
+        c.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectExpenseClaim(Guid id, string reason, CancellationToken ct)
+    {
+        var c = await _db.ExpenseClaims.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new InvalidOperationException("Claim not found.");
+        c.Reject(reason);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ReimburseExpenseClaim(Guid id, CancellationToken ct)
+    {
+        var c = await _db.ExpenseClaims.SingleOrDefaultAsync(c => c.Id == id, ct) ?? throw new InvalidOperationException("Claim not found.");
+        c.Reimburse();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static ExpenseClaimDto ToExpenseDto(ExpenseClaim c)
+        => new(c.Id, c.ClaimNumber, c.EmployeeName, c.Department, c.SubmittedAt, c.TotalAmount, c.Status, c.Notes, c.RejectionReason, c.CreatedAt,
+            c.Lines.Select(l => new ExpenseClaimLineDto(l.Id, l.Category, l.Description, l.Amount, l.ExpenseDate)).ToList());
 }

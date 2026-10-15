@@ -254,6 +254,25 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
                 {
                     b.Navigation("Members");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Projects.Application.TimeEntry", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ProjectId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProjectName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("EmployeeName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<DateTime>("EntryDate").HasColumnType("datetime2");
+                    b.Property<decimal>("Hours").HasColumnType("decimal(6,2)");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<bool>("IsBillable").HasColumnType("bit");
+                    b.Property<decimal?>("BillingRate").HasColumnType("decimal(18,4)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("ProjectId");
+                    b.ToTable("TimeEntries", "projects");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -21,6 +21,8 @@ public class FinanceDbContext : DbContext
     public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();
     public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
     public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
+    public DbSet<ExpenseClaim> ExpenseClaims => Set<ExpenseClaim>();
+    public DbSet<ExpenseClaimLine> ExpenseClaimLines => Set<ExpenseClaimLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -105,5 +107,29 @@ public class FinanceDbContext : DbContext
             e.HasIndex(l => l.BankAccountId);
             e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         });
+
+        modelBuilder.Entity<ExpenseClaim>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.ClaimNumber).HasMaxLength(50).IsRequired();
+            e.Property(c => c.EmployeeName).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Department).HasMaxLength(200).IsRequired();
+            e.Property(c => c.TotalAmount).HasColumnType("decimal(18,4)");
+            e.Property(c => c.Status).HasMaxLength(30).IsRequired();
+            e.Property(c => c.Notes).HasMaxLength(1000);
+            e.Property(c => c.RejectionReason).HasMaxLength(500);
+            e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ExpenseClaimId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ExpenseClaimLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Category).HasMaxLength(50).IsRequired();
+            e.Property(l => l.Description).HasMaxLength(500).IsRequired();
+            e.Property(l => l.Amount).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.ExpenseClaimId);
+        });
     }
 }
+

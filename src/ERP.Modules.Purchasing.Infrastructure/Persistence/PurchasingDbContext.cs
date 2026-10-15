@@ -20,6 +20,8 @@ public class PurchasingDbContext : DbContext
     public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
     public DbSet<GrnLine> GrnLines => Set<GrnLine>();
     public DbSet<DebitNote> DebitNotes => Set<DebitNote>();
+    public DbSet<PurchaseRequisition> PurchaseRequisitions => Set<PurchaseRequisition>();
+    public DbSet<PurchaseRequisitionLine> PurchaseRequisitionLines => Set<PurchaseRequisitionLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -116,6 +118,28 @@ public class PurchasingDbContext : DbContext
             e.Property(d => d.Reason).HasMaxLength(1000).IsRequired();
             e.Property(d => d.Status).HasMaxLength(30).IsRequired();
             e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseRequisition>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.ReqNumber).HasMaxLength(50).IsRequired();
+            e.Property(r => r.RequestedBy).HasMaxLength(200).IsRequired();
+            e.Property(r => r.Department).HasMaxLength(200).IsRequired();
+            e.Property(r => r.Status).HasMaxLength(30).IsRequired();
+            e.Property(r => r.Notes).HasMaxLength(1000);
+            e.Property(r => r.RejectionReason).HasMaxLength(500);
+            e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RequisitionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseRequisitionLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.EstimatedUnitPrice).HasColumnType("decimal(18,4)");
+            e.Property(l => l.Notes).HasMaxLength(500);
+            e.HasIndex(l => l.RequisitionId);
         });
     }
 }

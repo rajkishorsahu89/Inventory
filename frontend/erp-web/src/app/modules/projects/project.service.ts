@@ -198,4 +198,15 @@ export class ProjectService {
   deleteNote(projectId: string, noteId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${projectId}/notes/${noteId}`));
   }
+
+  getTimeEntries(projectId: string): Promise<TimeEntryDto[]> { return firstValueFrom(this.http.get<TimeEntryDto[]>(`${this.baseUrl}/${projectId}/time-entries`)); }
+  getAllTimeEntries(): Promise<TimeEntryDto[]> { return firstValueFrom(this.http.get<TimeEntryDto[]>(`${this.baseUrl}/time-entries`)); }
+  logTime(projectId: string, r: LogTimeRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/${projectId}/time-entries`, r)); }
+  approveTimeEntry(entryId: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/time-entries/${entryId}/approve`, {})); }
+  deleteTimeEntry(entryId: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/time-entries/${entryId}`)); }
+  getBillingSummary(projectId: string): Promise<ProjectBillingSummary> { return firstValueFrom(this.http.get<ProjectBillingSummary>(`${this.baseUrl}/${projectId}/billing-summary`)); }
 }
+
+export interface TimeEntryDto { id: string; projectId: string; projectName: string; employeeName: string; entryDate: string; hours: number; description: string; isBillable: boolean; billingRate: number | null; status: string; billableAmount: number; createdAt: string; }
+export interface LogTimeRequest { projectId: string; projectName: string; employeeName: string; entryDate: string; hours: number; description: string; isBillable: boolean; billingRate: number | null; }
+export interface ProjectBillingSummary { projectId: string; projectName: string; totalHours: number; billableHours: number; billableAmount: number; entryCount: number; }

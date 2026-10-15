@@ -361,4 +361,77 @@ public class PurchasingService : IPurchasingService
         dn.Approve();
         await _db.SaveChangesAsync(ct);
     }
+
+    // ── Purchase Requisitions ─────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<RequisitionDto>> GetRequisitions(CancellationToken ct)
+    {
+        var rows = await _db.PurchaseRequisitions.Include(r => r.Lines).AsNoTracking().OrderByDescending(r => r.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToRequisitionDto).ToList();
+    }
+
+    public async Task<RequisitionDto?> GetRequisition(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRequisitions.Include(r => r.Lines).AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
+        return r is null ? null : ToRequisitionDto(r);
+    }
+
+    public async Task<Guid> CreateRequisition(Guid tenantId, CreateRequisitionRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.PurchaseRequisitions.CountAsync(ct)) + 1;
+        var req = PurchaseRequisition.Create(tenantId, $"PR-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}", request.RequestedBy, request.Department, request.Notes);
+        foreach (var l in request.Lines)
+            req.AddLine(tenantId, l.ProductId, l.ProductName, l.Qty, l.EstimatedUnitPrice, l.Notes);
+        _db.PurchaseRequisitions.Add(req);
+        await _db.SaveChangesAsync(ct);
+        return req.Id;
+    }
+
+    public async Task SubmitRequisition(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRequisitions.SingleOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidOperationException("Requisition not found.");
+        r.Submit();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ApproveRequisition(Guid id, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRequisitions.SingleOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidOperationException("Requisition not found.");
+        r.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectRequisition(Guid id, string reason, CancellationToken ct)
+    {
+        var r = await _db.PurchaseRequisitions.SingleOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidOperationException("Requisition not found.");
+        r.Reject(reason);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid> ConvertRequisitionToPo(Guid id, CancellationToken ct)
+    {
+        var req = await _db.PurchaseRequisitions.Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, ct)
+            ?? throw new InvalidOperationException("Requisition not found.");
+        if (req.Status != "Approved") throw new InvalidOperationException("Only approved requisitions can be converted.");
+
+        var supplier = await _db.Suppliers.AsNoTracking().FirstOrDefaultAsync(ct);
+        var supplierId = supplier?.Id ?? Guid.NewGuid();
+        var supplierName = supplier?.Name ?? "TBD";
+
+        var seq = (await _db.PurchaseOrders.CountAsync(ct)) + 1;
+        var po = PurchaseOrder.Create(req.TenantId, $"PO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}", supplierId, supplierName, null, null);
+        foreach (var l in req.Lines)
+            po.AddLine(l.ProductId ?? Guid.NewGuid(), l.ProductName, l.Qty, l.EstimatedUnitPrice);
+        _db.PurchaseOrders.Add(po);
+        req.MarkConverted();
+        await _db.SaveChangesAsync(ct);
+        return po.Id;
+    }
+
+    private static RequisitionDto ToRequisitionDto(PurchaseRequisition r)
+    {
+        var lines = r.Lines.Select(l => new RequisitionLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.EstimatedUnitPrice, l.Notes)).ToList();
+        var total = lines.Sum(l => l.Qty * l.EstimatedUnitPrice);
+        return new RequisitionDto(r.Id, r.ReqNumber, r.RequestedBy, r.Department, r.RequestDate, r.Status, r.Notes, r.RejectionReason, total, r.CreatedAt, lines);
+    }
 }

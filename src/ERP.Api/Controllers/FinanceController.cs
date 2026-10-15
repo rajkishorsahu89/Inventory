@@ -130,4 +130,27 @@ public class FinanceController : ControllerBase
         await _finance.UnreconcileLine(id, ct);
         return NoContent();
     }
+
+    // ── Expense Claims ────────────────────────────────────────────────────────
+
+    [HttpGet("expense-claims")]
+    public async Task<IActionResult> GetExpenseClaims(CancellationToken ct) => Ok(await _finance.GetExpenseClaims(ct));
+
+    [HttpPost("expense-claims")]
+    public async Task<IActionResult> CreateExpenseClaim([FromBody] CreateExpenseClaimRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateExpenseClaim(_tenant.TenantId, request, ct) });
+
+    [HttpPost("expense-claims/{id:guid}/submit")]
+    public async Task<IActionResult> SubmitExpenseClaim(Guid id, CancellationToken ct) { await _finance.SubmitExpenseClaim(id, ct); return NoContent(); }
+
+    [HttpPost("expense-claims/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveExpenseClaim(Guid id, CancellationToken ct) { await _finance.ApproveExpenseClaim(id, ct); return NoContent(); }
+
+    [HttpPost("expense-claims/{id:guid}/reject")]
+    public async Task<IActionResult> RejectExpenseClaim(Guid id, [FromBody] RejectExpenseRequest request, CancellationToken ct) { await _finance.RejectExpenseClaim(id, request.Reason, ct); return NoContent(); }
+
+    [HttpPost("expense-claims/{id:guid}/reimburse")]
+    public async Task<IActionResult> ReimburseExpenseClaim(Guid id, CancellationToken ct) { await _finance.ReimburseExpenseClaim(id, ct); return NoContent(); }
 }
+
+public record RejectExpenseRequest(string Reason);

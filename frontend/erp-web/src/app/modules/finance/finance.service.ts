@@ -148,9 +148,21 @@ export class FinanceService {
   addStatementLine(bankAccountId: string, r: AddStatementLineRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/bank-accounts/${bankAccountId}/lines`, r)); }
   reconcileLine(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/bank-lines/${id}/reconcile`, {})); }
   unreconcileLine(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/bank-lines/${id}/unreconcile`, {})); }
+
+  getExpenseClaims(): Promise<ExpenseClaimDto[]> { return firstValueFrom(this.http.get<ExpenseClaimDto[]>(`${this.base}/expense-claims`)); }
+  createExpenseClaim(r: CreateExpenseClaimRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/expense-claims`, r)); }
+  submitExpenseClaim(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/submit`, {})); }
+  approveExpenseClaim(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/approve`, {})); }
+  rejectExpenseClaim(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/reject`, { reason })); }
+  reimburseExpenseClaim(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/reimburse`, {})); }
 }
 
 export interface BankAccount { id: string; accountName: string; accountNumber: string; bankName: string; openingBalance: number; createdAt: string; }
 export interface CreateBankAccountRequest { accountName: string; accountNumber: string; bankName: string; openingBalance: number; }
 export interface BankStatementLine { id: string; bankAccountId: string; transactionDate: string; description: string; amount: number; isReconciled: boolean; reference: string | null; createdAt: string; }
 export interface AddStatementLineRequest { transactionDate: string; description: string; amount: number; reference: string | null; }
+
+export interface ExpenseClaimLineDto { id: string; category: string; description: string; amount: number; expenseDate: string; }
+export interface ExpenseClaimDto { id: string; claimNumber: string; employeeName: string; department: string; submittedAt: string; totalAmount: number; status: string; notes: string | null; rejectionReason: string | null; createdAt: string; lines: ExpenseClaimLineDto[]; }
+export interface CreateExpenseLineRequest { category: string; description: string; amount: number; expenseDate: string; }
+export interface CreateExpenseClaimRequest { employeeName: string; department: string; notes: string | null; lines: CreateExpenseLineRequest[]; }

@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Projects.Application;
 using ERP.Modules.Projects.Application.Milestones.CompleteMilestone;
 using ERP.Modules.Projects.Application.Milestones.CreateMilestone;
 using ERP.Modules.Projects.Application.Milestones.GetMilestones;
@@ -40,8 +41,15 @@ namespace ERP.Api.Controllers.Projects;
 public class ProjectsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IProjectTimeService _timeService;
+    private readonly ITenantContext _tenant;
 
-    public ProjectsController(IMediator mediator) => _mediator = mediator;
+    public ProjectsController(IMediator mediator, IProjectTimeService timeService, ITenantContext tenant)
+    {
+        _mediator = mediator;
+        _timeService = timeService;
+        _tenant = tenant;
+    }
 
     [HttpGet]
     [RequirePermission("Project.View")]
@@ -225,6 +233,44 @@ public class ProjectsController : ControllerBase
     {
         await _mediator.Send(new DeleteNoteCommand(id, noteId), cancellationToken);
         return NoContent();
+    }
+
+    // ── Time Entries ──────────────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/time-entries")]
+    public async Task<IActionResult> GetTimeEntries(Guid id, CancellationToken cancellationToken)
+        => Ok(await _timeService.GetEntries(id, cancellationToken));
+
+    [HttpGet("time-entries")]
+    public async Task<IActionResult> GetAllTimeEntries(CancellationToken cancellationToken)
+        => Ok(await _timeService.GetAllEntries(cancellationToken));
+
+    [HttpPost("{id:guid}/time-entries")]
+    public async Task<IActionResult> LogTime(Guid id, [FromBody] LogTimeRequest request, CancellationToken cancellationToken)
+    {
+        var entryId = await _timeService.LogTime(_tenant.TenantId, request with { ProjectId = id }, cancellationToken);
+        return Ok(new { id = entryId });
+    }
+
+    [HttpPost("time-entries/{entryId:guid}/approve")]
+    public async Task<IActionResult> ApproveTimeEntry(Guid entryId, CancellationToken cancellationToken)
+    {
+        await _timeService.ApproveEntry(entryId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("time-entries/{entryId:guid}")]
+    public async Task<IActionResult> DeleteTimeEntry(Guid entryId, CancellationToken cancellationToken)
+    {
+        await _timeService.DeleteEntry(entryId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/billing-summary")]
+    public async Task<IActionResult> GetBillingSummary(Guid id, CancellationToken cancellationToken)
+    {
+        var summary = await _timeService.GetBillingSummary(id, cancellationToken);
+        return summary is null ? NotFound() : Ok(summary);
     }
 }
 

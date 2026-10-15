@@ -154,6 +154,14 @@ export class PurchasingService {
   getDebitNotes(): Promise<DebitNote[]> { return firstValueFrom(this.http.get<DebitNote[]>(`${this.base}/debit-notes`)); }
   createDebitNote(r: CreateDebitNoteRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/debit-notes`, r)); }
   approveDebitNote(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/debit-notes/${id}/approve`, {})); }
+
+  getRequisitions(): Promise<RequisitionDto[]> { return firstValueFrom(this.http.get<RequisitionDto[]>(`${this.base}/requisitions`)); }
+  getRequisition(id: string): Promise<RequisitionDto> { return firstValueFrom(this.http.get<RequisitionDto>(`${this.base}/requisitions/${id}`)); }
+  createRequisition(r: CreateRequisitionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/requisitions`, r)); }
+  submitRequisition(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/requisitions/${id}/submit`, {})); }
+  approveRequisition(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/requisitions/${id}/approve`, {})); }
+  rejectRequisition(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/requisitions/${id}/reject`, { reason })); }
+  convertRequisitionToPo(id: string): Promise<{ poId: string }> { return firstValueFrom(this.http.post<{ poId: string }>(`${this.base}/requisitions/${id}/convert`, {})); }
 }
 
 export interface DebitNote {
@@ -169,3 +177,8 @@ export interface DebitNote {
   createdAt: string;
 }
 export interface CreateDebitNoteRequest { invoiceId: string | null; supplierName: string; debitNoteDate: string; amount: number; reason: string; }
+
+export interface RequisitionLineDto { id: string; productId: string | null; productName: string; qty: number; estimatedUnitPrice: number; notes: string | null; }
+export interface RequisitionDto { id: string; reqNumber: string; requestedBy: string; department: string; requestDate: string; status: string; notes: string | null; rejectionReason: string | null; totalEstimated: number; createdAt: string; lines: RequisitionLineDto[]; }
+export interface CreateRequisitionLineRequest { productId: string | null; productName: string; qty: number; estimatedUnitPrice: number; notes: string | null; }
+export interface CreateRequisitionRequest { requestedBy: string; department: string; notes: string | null; lines: CreateRequisitionLineRequest[]; }

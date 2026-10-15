@@ -57,9 +57,23 @@ public interface IFinanceService
     Task<Guid> AddStatementLine(Guid tenantId, Guid bankAccountId, AddStatementLineRequest request, CancellationToken ct);
     Task ReconcileLine(Guid id, CancellationToken ct);
     Task UnreconcileLine(Guid id, CancellationToken ct);
+
+    // Expense Claims
+    Task<IReadOnlyList<ExpenseClaimDto>> GetExpenseClaims(CancellationToken ct);
+    Task<Guid> CreateExpenseClaim(Guid tenantId, CreateExpenseClaimRequest request, CancellationToken ct);
+    Task SubmitExpenseClaim(Guid id, CancellationToken ct);
+    Task ApproveExpenseClaim(Guid id, CancellationToken ct);
+    Task RejectExpenseClaim(Guid id, string reason, CancellationToken ct);
+    Task ReimburseExpenseClaim(Guid id, CancellationToken ct);
 }
 
 public record BankAccountDto(Guid Id, string AccountName, string AccountNumber, string BankName, decimal OpeningBalance, DateTime CreatedAt);
 public record CreateBankAccountRequest(string AccountName, string AccountNumber, string BankName, decimal OpeningBalance);
 public record BankStatementLineDto(Guid Id, Guid BankAccountId, DateTime TransactionDate, string Description, decimal Amount, bool IsReconciled, string? Reference, DateTime CreatedAt);
 public record AddStatementLineRequest(DateTime TransactionDate, string Description, decimal Amount, string? Reference);
+
+// Expense Claims
+public record ExpenseClaimDto(Guid Id, string ClaimNumber, string EmployeeName, string Department, DateTime SubmittedAt, decimal TotalAmount, string Status, string? Notes, string? RejectionReason, DateTime CreatedAt, IReadOnlyList<ExpenseClaimLineDto> Lines);
+public record ExpenseClaimLineDto(Guid Id, string Category, string Description, decimal Amount, DateTime ExpenseDate);
+public record CreateExpenseClaimRequest(string EmployeeName, string Department, string? Notes, List<CreateExpenseLineRequest> Lines);
+public record CreateExpenseLineRequest(string Category, string Description, decimal Amount, DateTime ExpenseDate);

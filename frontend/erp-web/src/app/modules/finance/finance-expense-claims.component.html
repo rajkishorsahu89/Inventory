@@ -1,0 +1,173 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Expense Claims</h1>
+      <p class="page-subtitle">Submit and manage employee expense reimbursements</p>
+    </div>
+    <app-button variant="primary" size="md" (click)="openModal()">+ New Claim</app-button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">Loading expense claims…</div>
+  } @else {
+    <div class="stats-row">
+      <app-stat-card label="Draft" [value]="draftCount()" tone="neutral" />
+      <app-stat-card label="Submitted" [value]="submittedCount()" tone="primary" />
+      <app-stat-card label="Approved" [value]="approvedCount()" tone="success" />
+      <app-stat-card label="Total Amount" [value]="totalAmount() | currency" tone="neutral" />
+    </div>
+
+    <app-table-toolbar [(searchValue)]="search" placeholder="Search claims…" />
+
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Claim #</th><th>Employee</th><th>Department</th><th>Date</th><th>Amount</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of filtered(); track c.id) {
+            <tr>
+              <td><button class="link-btn" (click)="viewDetail(c)">{{ c.claimNumber }}</button></td>
+              <td>{{ c.employeeName }}</td>
+              <td>{{ c.department }}</td>
+              <td>{{ c.submittedAt | date:'mediumDate' }}</td>
+              <td>{{ c.totalAmount | currency }}</td>
+              <td><app-badge [label]="c.status" [tone]="tone(c.status)" /></td>
+              <td class="actions-cell">
+                @if (c.status === 'Draft') {
+                  <app-button size="md" variant="primary" [disabled]="actingId() === c.id" (click)="submit(c.id)">Submit</app-button>
+                }
+                @if (c.status === 'Submitted') {
+                  <app-button size="md" variant="primary" [disabled]="actingId() === c.id" (click)="approve(c.id)">Approve</app-button>
+                  <app-button size="md" variant="danger" [disabled]="actingId() === c.id" (click)="startReject(c.id)">Reject</app-button>
+                }
+                @if (c.status === 'Approved') {
+                  <app-button size="md" variant="primary" [disabled]="actingId() === c.id" (click)="reimburse(c.id)">Reimburse</app-button>
+                }
+              </td>
+            </tr>
+          }
+          @empty {
+            <tr><td colspan="7" class="empty-row">No expense claims found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal title="New Expense Claim" (close)="showModal.set(false)">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Employee Name</label>
+        <input class="form-input" [(ngModel)]="form.employeeName" placeholder="John Doe" />
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        <input class="form-input" [(ngModel)]="form.department" placeholder="Sales" />
+      </div>
+      <div class="form-group form-group--full">
+        <label>Notes</label>
+        <textarea class="form-input" [(ngModel)]="form.notes" rows="2"></textarea>
+      </div>
+    </div>
+
+    <div class="section-divider">
+      <span>Expense Lines</span>
+      <app-button size="md" (click)="addLine()">+ Add Line</app-button>
+    </div>
+
+    @for (line of lines; track $index) {
+      <div class="line-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select class="form-input" [(ngModel)]="line.category">
+            <option value="">Select…</option>
+            <option>Travel</option>
+            <option>Meals</option>
+            <option>Accommodation</option>
+            <option>Office Supplies</option>
+            <option>Entertainment</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input class="form-input" [(ngModel)]="line.description" />
+        </div>
+        <div class="form-group">
+          <label>Amount</label>
+          <input class="form-input" type="number" min="0" step="0.01" [(ngModel)]="line.amount" />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input class="form-input" type="date" [(ngModel)]="line.expenseDate" />
+        </div>
+        <app-button size="md" variant="danger" (click)="removeLine($index)">Remove</app-button>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="error-msg">{{ error() }}</p>
+    }
+
+    <div class="modal-actions">
+      <app-button size="md" (click)="showModal.set(false)">Cancel</app-button>
+      <app-button size="md" variant="primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Create Claim' }}</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showDetail() && selected()) {
+  <app-modal [title]="selected()!.claimNumber" (close)="showDetail.set(false)">
+    <div class="detail-grid">
+      <div><span class="detail-label">Employee</span><span>{{ selected()!.employeeName }}</span></div>
+      <div><span class="detail-label">Department</span><span>{{ selected()!.department }}</span></div>
+      <div><span class="detail-label">Status</span><app-badge [label]="selected()!.status" [tone]="tone(selected()!.status)" /></div>
+      <div><span class="detail-label">Total</span><span>{{ selected()!.totalAmount | currency }}</span></div>
+    </div>
+
+    @if (selected()!.rejectionReason) {
+      <p class="rejection-note">Rejection reason: {{ selected()!.rejectionReason }}</p>
+    }
+
+    <table class="data-table" style="margin-top:1rem">
+      <thead><tr><th>Category</th><th>Description</th><th>Date</th><th>Amount</th></tr></thead>
+      <tbody>
+        @for (l of selected()!.lines; track l.id) {
+          <tr><td>{{ l.category }}</td><td>{{ l.description }}</td><td>{{ l.expenseDate | date:'mediumDate' }}</td><td>{{ l.amount | currency }}</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="modal-actions" style="margin-top:1rem">
+      @if (selected()!.status === 'Draft') {
+        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="submit(selected()!.id)">Submit</app-button>
+      }
+      @if (selected()!.status === 'Submitted') {
+        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="approve(selected()!.id)">Approve</app-button>
+        <app-button size="md" variant="danger" [disabled]="actingId() === selected()!.id" (click)="startReject(selected()!.id)">Reject</app-button>
+      }
+      @if (selected()!.status === 'Approved') {
+        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="reimburse(selected()!.id)">Reimburse</app-button>
+      }
+      <app-button size="md" (click)="showDetail.set(false)">Close</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (rejectId()) {
+  <app-modal title="Reject Expense Claim" (close)="rejectId.set(null)">
+    <div class="form-group">
+      <label>Rejection Reason</label>
+      <textarea class="form-input" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" rows="3"></textarea>
+    </div>
+    <div class="modal-actions">
+      <app-button size="md" (click)="rejectId.set(null)">Cancel</app-button>
+      <app-button size="md" variant="danger" [disabled]="!rejectReason() || actingId() !== null" (click)="confirmReject()">Reject</app-button>
+    </div>
+  </app-modal>
+}

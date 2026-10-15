@@ -167,6 +167,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/projects/dashboard', icon: 'home', label: 'Dashboard' },
       { routerLink: '/projects', icon: 'briefcase', label: 'All Projects' },
+      { routerLink: '/projects/time-tracking', icon: 'clock', label: 'Time Tracking' },
     ],
   },
   {
@@ -200,6 +201,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/purchasing/rfqs', icon: 'clipboard-list', label: 'RFQs' },
       { routerLink: '/purchasing/grn', icon: 'truck', label: 'GRN' },
       { routerLink: '/purchasing/debit-notes', icon: 'file-minus', label: 'Debit Notes' },
+      { routerLink: '/purchasing/requisitions', icon: 'clipboard-check', label: 'Requisitions' },
       { routerLink: '/purchasing/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },
@@ -249,6 +251,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/finance/budget', icon: 'target', label: 'Budget vs Actual' },
       { routerLink: '/finance/bank-reconciliation', icon: 'banknote', label: 'Bank Reconciliation' },
       { routerLink: '/finance/gst-returns', icon: 'percent', label: 'GST Returns' },
+      { routerLink: '/finance/expense-claims', icon: 'receipt', label: 'Expense Claims' },
       { routerLink: '/finance/reports', icon: 'trending-up', label: 'Reports' },
     ],
   },

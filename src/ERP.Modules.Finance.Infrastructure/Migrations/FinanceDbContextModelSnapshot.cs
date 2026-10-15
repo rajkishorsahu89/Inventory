@@ -297,6 +297,43 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                     b.HasOne("ERP.Modules.Finance.Application.BankAccount", null)
                         .WithMany().HasForeignKey("BankAccountId").OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaim", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ClaimNumber").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("EmployeeName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Department").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<DateTime>("SubmittedAt").HasColumnType("datetime2");
+                    b.Property<decimal>("TotalAmount").HasColumnType("decimal(18,2)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("ExpenseClaims", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ExpenseClaimId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Category").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<decimal>("Amount").HasColumnType("decimal(18,2)");
+                    b.Property<DateTime>("ExpenseDate").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("ExpenseClaimId");
+                    b.ToTable("ExpenseClaimLines", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Finance.Application.ExpenseClaim", null)
+                        .WithMany().HasForeignKey("ExpenseClaimId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

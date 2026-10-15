@@ -307,6 +307,43 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.HasKey("Id");
                     b.ToTable("DebitNotes", "purchasing");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisition", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ReqNumber").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("RequestedBy").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Department").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<DateTime>("RequestDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("PurchaseRequisitions", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("RequisitionId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid?>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<int>("Qty").HasColumnType("int");
+                    b.Property<decimal>("EstimatedUnitPrice").HasColumnType("decimal(18,2)");
+                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.HasKey("Id");
+                    b.HasIndex("RequisitionId");
+                    b.ToTable("PurchaseRequisitionLines", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRequisition", null)
+                        .WithMany().HasForeignKey("RequisitionId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

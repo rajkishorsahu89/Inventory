@@ -71,6 +71,15 @@ public interface IPurchasingService
     Task<IReadOnlyList<DebitNoteDto>> GetDebitNotes(CancellationToken ct);
     Task<Guid> CreateDebitNote(Guid tenantId, CreateDebitNoteRequest request, CancellationToken ct);
     Task ApproveDebitNote(Guid id, CancellationToken ct);
+
+    // Purchase Requisitions
+    Task<IReadOnlyList<RequisitionDto>> GetRequisitions(CancellationToken ct);
+    Task<RequisitionDto?> GetRequisition(Guid id, CancellationToken ct);
+    Task<Guid> CreateRequisition(Guid tenantId, CreateRequisitionRequest request, CancellationToken ct);
+    Task SubmitRequisition(Guid id, CancellationToken ct);
+    Task ApproveRequisition(Guid id, CancellationToken ct);
+    Task RejectRequisition(Guid id, string reason, CancellationToken ct);
+    Task<Guid> ConvertRequisitionToPo(Guid id, CancellationToken ct);
 }
 
 public record ApAgingBucketDto(string Bucket, int Count, decimal TotalOutstanding);
@@ -79,3 +88,9 @@ public record ApAgingDto(DateTime AsOf, IReadOnlyList<ApAgingBucketDto> Buckets,
 public record DebitNoteDto(Guid Id, string DebitNoteNumber, Guid? InvoiceId, string? InvoiceNumber,
     string SupplierName, DateTime DebitNoteDate, decimal Amount, string Reason, string Status, DateTime CreatedAt);
 public record CreateDebitNoteRequest(Guid? InvoiceId, string SupplierName, DateTime DebitNoteDate, decimal Amount, string Reason);
+
+// Purchase Requisitions
+public record RequisitionLineDto(Guid Id, Guid? ProductId, string ProductName, int Qty, decimal EstimatedUnitPrice, string? Notes);
+public record RequisitionDto(Guid Id, string ReqNumber, string RequestedBy, string Department, DateTime RequestDate, string Status, string? Notes, string? RejectionReason, decimal TotalEstimated, DateTime CreatedAt, IReadOnlyList<RequisitionLineDto> Lines);
+public record CreateRequisitionLineRequest(Guid? ProductId, string ProductName, int Qty, decimal EstimatedUnitPrice, string? Notes);
+public record CreateRequisitionRequest(string RequestedBy, string Department, string? Notes, List<CreateRequisitionLineRequest> Lines);

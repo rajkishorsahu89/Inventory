@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<ITaskCommentReadService, TaskCommentReadService>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IProjectTimeService, ProjectTimeService>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(CreateProjectCommand).Assembly));
