@@ -327,4 +327,38 @@ public class PurchasingService : IPurchasingService
             .ToList();
         return new ApAgingDto(DateTime.UtcNow, result, result.Sum(b => b.TotalOutstanding));
     }
+
+    // ── Debit Notes ───────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<DebitNoteDto>> GetDebitNotes(CancellationToken ct)
+    {
+        var rows = await _db.DebitNotes.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync(ct);
+        return rows.Select(d => new DebitNoteDto(d.Id, d.DebitNoteNumber, d.InvoiceId, d.InvoiceNumber,
+            d.SupplierName, d.DebitNoteDate, d.Amount, d.Reason, d.Status, d.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateDebitNote(Guid tenantId, CreateDebitNoteRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.DebitNotes.CountAsync(ct)) + 1;
+        var number = $"DN-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        string? invoiceNumber = null;
+        if (request.InvoiceId.HasValue)
+        {
+            var invoice = await _db.SupplierInvoices.SingleOrDefaultAsync(i => i.Id == request.InvoiceId.Value, ct);
+            invoiceNumber = invoice?.InvoiceNumber;
+        }
+        var dn = DebitNote.Create(tenantId, number, request.InvoiceId, invoiceNumber, request.SupplierName,
+            request.DebitNoteDate, request.Amount, request.Reason);
+        _db.DebitNotes.Add(dn);
+        await _db.SaveChangesAsync(ct);
+        return dn.Id;
+    }
+
+    public async Task ApproveDebitNote(Guid id, CancellationToken ct)
+    {
+        var dn = await _db.DebitNotes.SingleOrDefaultAsync(d => d.Id == id, ct)
+            ?? throw new InvalidOperationException("Debit note not found.");
+        dn.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
 }

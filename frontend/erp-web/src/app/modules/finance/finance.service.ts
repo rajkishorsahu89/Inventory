@@ -141,4 +141,16 @@ export class FinanceService {
   getBudget(id: string): Promise<BudgetDetailDto> { return firstValueFrom(this.http.get<BudgetDetailDto>(`${this.base}/budgets/${id}`)); }
   upsertBudgetLines(id: string, lines: UpsertBudgetLineRequest[]): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/budgets/${id}/lines`, lines)); }
   getBudgetVariance(id: string): Promise<BudgetVarianceDto> { return firstValueFrom(this.http.get<BudgetVarianceDto>(`${this.base}/budgets/${id}/variance`)); }
+
+  getBankAccounts(): Promise<BankAccount[]> { return firstValueFrom(this.http.get<BankAccount[]>(`${this.base}/bank-accounts`)); }
+  createBankAccount(r: CreateBankAccountRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/bank-accounts`, r)); }
+  getStatementLines(bankAccountId: string): Promise<BankStatementLine[]> { return firstValueFrom(this.http.get<BankStatementLine[]>(`${this.base}/bank-accounts/${bankAccountId}/lines`)); }
+  addStatementLine(bankAccountId: string, r: AddStatementLineRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/bank-accounts/${bankAccountId}/lines`, r)); }
+  reconcileLine(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/bank-lines/${id}/reconcile`, {})); }
+  unreconcileLine(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/bank-lines/${id}/unreconcile`, {})); }
 }
+
+export interface BankAccount { id: string; accountName: string; accountNumber: string; bankName: string; openingBalance: number; createdAt: string; }
+export interface CreateBankAccountRequest { accountName: string; accountNumber: string; bankName: string; openingBalance: number; }
+export interface BankStatementLine { id: string; bankAccountId: string; transactionDate: string; description: string; amount: number; isReconciled: boolean; reference: string | null; createdAt: string; }
+export interface AddStatementLineRequest { transactionDate: string; description: string; amount: number; reference: string | null; }

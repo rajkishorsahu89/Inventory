@@ -173,4 +173,53 @@ public class FinanceService : IFinanceService
         => new(j.Id, j.EntryNumber, j.EntryDate, j.Description, j.Reference, j.Status,
             j.TotalDebit, j.TotalCredit, j.CreatedAt,
             j.Lines.Select(l => new JournalEntryLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)).ToList());
+
+    // ── Bank Reconciliation ───────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<BankAccountDto>> GetBankAccounts(CancellationToken ct)
+    {
+        var rows = await _db.BankAccounts.AsNoTracking().OrderBy(b => b.AccountName).ToListAsync(ct);
+        return rows.Select(b => new BankAccountDto(b.Id, b.AccountName, b.AccountNumber, b.BankName, b.OpeningBalance, b.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateBankAccount(Guid tenantId, CreateBankAccountRequest request, CancellationToken ct)
+    {
+        var account = BankAccount.Create(tenantId, request.AccountName, request.AccountNumber, request.BankName, request.OpeningBalance);
+        _db.BankAccounts.Add(account);
+        await _db.SaveChangesAsync(ct);
+        return account.Id;
+    }
+
+    public async Task<IReadOnlyList<BankStatementLineDto>> GetStatementLines(Guid bankAccountId, CancellationToken ct)
+    {
+        var rows = await _db.BankStatementLines.AsNoTracking()
+            .Where(l => l.BankAccountId == bankAccountId)
+            .OrderByDescending(l => l.TransactionDate)
+            .ToListAsync(ct);
+        return rows.Select(l => new BankStatementLineDto(l.Id, l.BankAccountId, l.TransactionDate, l.Description, l.Amount, l.IsReconciled, l.Reference, l.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> AddStatementLine(Guid tenantId, Guid bankAccountId, AddStatementLineRequest request, CancellationToken ct)
+    {
+        var line = BankStatementLine.Create(tenantId, bankAccountId, request.TransactionDate, request.Description, request.Amount, request.Reference);
+        _db.BankStatementLines.Add(line);
+        await _db.SaveChangesAsync(ct);
+        return line.Id;
+    }
+
+    public async Task ReconcileLine(Guid id, CancellationToken ct)
+    {
+        var line = await _db.BankStatementLines.SingleOrDefaultAsync(l => l.Id == id, ct)
+            ?? throw new InvalidOperationException("Statement line not found.");
+        line.Reconcile();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task UnreconcileLine(Guid id, CancellationToken ct)
+    {
+        var line = await _db.BankStatementLines.SingleOrDefaultAsync(l => l.Id == id, ct)
+            ?? throw new InvalidOperationException("Statement line not found.");
+        line.Unreconcile();
+        await _db.SaveChangesAsync(ct);
+    }
 }

@@ -291,4 +291,134 @@ public class SalesService : ISalesService
     private static SalesCommissionDto ToCommissionDto(SalesCommission c)
         => new(c.Id, c.SalesPerson, c.PeriodFrom, c.PeriodTo, c.TotalSales,
             c.CommissionRate, c.CommissionAmount, c.Status, c.Notes, c.CreatedAt);
+
+    // ── Credit Notes ─────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<CreditNoteDto>> GetCreditNotes(CancellationToken ct)
+    {
+        var rows = await _db.CreditNotes.AsNoTracking().OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToCreditNoteDto).ToList();
+    }
+
+    public async Task<Guid> CreateCreditNote(Guid tenantId, CreateCreditNoteRequest request, CancellationToken ct)
+    {
+        var invoice = await _db.CustomerInvoices.SingleOrDefaultAsync(i => i.Id == request.InvoiceId, ct)
+            ?? throw new InvalidOperationException("Invoice not found.");
+        var seq = (await _db.CreditNotes.CountAsync(ct)) + 1;
+        var number = $"CN-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var cn = CreditNote.Create(tenantId, number, invoice.Id, invoice.InvoiceNumber,
+            invoice.CustomerName, request.CreditNoteDate, request.Amount, request.Reason);
+        _db.CreditNotes.Add(cn);
+        await _db.SaveChangesAsync(ct);
+        return cn.Id;
+    }
+
+    public async Task ApproveCreditNote(Guid id, CancellationToken ct)
+    {
+        var cn = await _db.CreditNotes.SingleOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new InvalidOperationException("Credit note not found.");
+        cn.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static CreditNoteDto ToCreditNoteDto(CreditNote c)
+        => new(c.Id, c.CreditNoteNumber, c.InvoiceId, c.InvoiceNumber, c.CustomerName,
+            c.CreditNoteDate, c.Amount, c.Reason, c.Status, c.CreatedAt);
+
+    // ── Support Tickets ───────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SupportTicketDto>> GetTickets(CancellationToken ct)
+    {
+        var rows = await _db.SupportTickets.AsNoTracking().OrderByDescending(t => t.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToTicketDto).ToList();
+    }
+
+    public async Task<SupportTicketDetailDto?> GetTicket(Guid id, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct);
+        if (t is null) return null;
+        var comments = await _db.TicketComments.AsNoTracking()
+            .Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).ToListAsync(ct);
+        return new SupportTicketDetailDto(t.Id, t.TicketNumber, t.CustomerName, t.Subject,
+            t.Description, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt,
+            comments.Select(c => new TicketCommentDto(c.Id, c.Author, c.Content, c.CreatedAt)).ToList());
+    }
+
+    public async Task<Guid> CreateTicket(Guid tenantId, CreateTicketRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.SupportTickets.CountAsync(ct)) + 1;
+        var number = $"TKT-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var ticket = SupportTicket.Create(tenantId, number, request.CustomerName, request.Subject, request.Description, request.Priority);
+        _db.SupportTickets.Add(ticket);
+        await _db.SaveChangesAsync(ct);
+        return ticket.Id;
+    }
+
+    public async Task AssignTicket(Guid id, string assignedTo, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        t.Assign(assignedTo);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ResolveTicket(Guid id, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        t.Resolve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CloseTicket(Guid id, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        t.Close();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ReopenTicket(Guid id, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        t.Reopen();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task AddComment(Guid tenantId, Guid ticketId, string author, string content, CancellationToken ct)
+    {
+        var comment = TicketComment.Create(tenantId, ticketId, author, content);
+        _db.TicketComments.Add(comment);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── GST Summary ───────────────────────────────────────────────────────────
+
+    public async Task<GstSummaryDto> GetGstSummary(int year, int month, CancellationToken ct)
+    {
+        var from = new DateTime(year, month, 1);
+        var to = from.AddMonths(1);
+
+        var salesInvoices = await _db.CustomerInvoices.AsNoTracking()
+            .Where(i => i.InvoiceDate >= from && i.InvoiceDate < to)
+            .ToListAsync(ct);
+
+        var totalSales = salesInvoices.Sum(i => i.TotalAmount);
+        // GST-inclusive at 18%: taxable = amount / 1.18
+        var taxableOut = salesInvoices.Sum(i => Math.Round(i.TotalAmount / 1.18m, 2));
+        var outputTax = Math.Round(totalSales - taxableOut, 2);
+        var cgst = Math.Round(outputTax / 2, 2);
+        var sgst = outputTax - cgst;
+
+        var outputLines = new List<GstMonthLineDto>
+        {
+            new($"{year:D4}-{month:D2}", taxableOut, 0, cgst, sgst),
+        };
+
+        return new GstSummaryDto(year, month, totalSales, 0, outputTax, 0, outputTax, outputLines, new List<GstMonthLineDto>());
+    }
+
+    private static SupportTicketDto ToTicketDto(SupportTicket t)
+        => new(t.Id, t.TicketNumber, t.CustomerName, t.Subject, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt);
 }

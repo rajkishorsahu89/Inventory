@@ -1,0 +1,134 @@
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">Bank Reconciliation</h1>
+    <app-button variant="primary" (click)="openAccountModal()">Add Bank Account</app-button>
+  </div>
+
+  @if (loading()) {
+    <p class="loading-text">Loading…</p>
+  } @else {
+    <div class="bank-layout">
+      <!-- Account list -->
+      <div class="account-list">
+        <h3>Accounts</h3>
+        @for (acc of accounts(); track acc.id) {
+          <div class="account-card" [class.selected]="selectedAccount()?.id === acc.id" (click)="selectAccount(acc)">
+            <div class="account-name">{{ acc.accountName }}</div>
+            <div class="account-meta">{{ acc.bankName }} · {{ acc.accountNumber }}</div>
+          </div>
+        } @empty {
+          <p class="empty-text">No accounts yet.</p>
+        }
+      </div>
+
+      <!-- Statement lines -->
+      <div class="statement-panel">
+        @if (selectedAccount()) {
+          <div class="panel-header">
+            <h3>{{ selectedAccount()!.accountName }}</h3>
+            <app-button variant="primary" (click)="openLineModal()">Add Transaction</app-button>
+          </div>
+
+          <div class="stat-row">
+            <app-stat-card label="Reconciled" [value]="reconciledCount()" icon="check-circle" />
+            <app-stat-card label="Unreconciled" [value]="unreconciledCount()" icon="clock" />
+            <app-stat-card label="Unreconciled Balance" [value]="(unreconciledBalance() | currency:'INR':'symbol':'1.2-2') ?? '0'" icon="banknote" />
+          </div>
+
+          @if (loadingLines()) {
+            <p class="loading-text">Loading transactions…</p>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr>
+                  <th>Date</th><th>Description</th><th>Reference</th>
+                  <th class="num">Amount</th><th>Status</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                  @for (l of lines(); track l.id) {
+                    <tr [class.reconciled-row]="l.isReconciled">
+                      <td>{{ l.transactionDate | date:'dd MMM yyyy' }}</td>
+                      <td>{{ l.description }}</td>
+                      <td>{{ l.reference ?? '—' }}</td>
+                      <td class="num" [class.credit]="l.amount > 0" [class.debit]="l.amount < 0">
+                        {{ l.amount | currency:'INR':'symbol':'1.2-2' }}
+                      </td>
+                      <td><app-badge [tone]="lineTone(l)">{{ l.isReconciled ? 'Reconciled' : 'Pending' }}</app-badge></td>
+                      <td>
+                        <app-button size="md" [loading]="actingId() === l.id" (click)="toggleReconcile(l)">
+                          {{ l.isReconciled ? 'Unreconcile' : 'Reconcile' }}
+                        </app-button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="6" class="empty-row">No transactions yet.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else {
+          <div class="no-selection">
+            <p>Select a bank account to view transactions.</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (showAccountModal()) {
+  <app-modal title="Add Bank Account" (closed)="showAccountModal.set(false)">
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Account Name</label>
+        <input type="text" [(ngModel)]="accountForm.accountName" class="form-input" />
+      </div>
+      <div class="form-field">
+        <label>Account Number</label>
+        <input type="text" [(ngModel)]="accountForm.accountNumber" class="form-input" />
+      </div>
+      <div class="form-field">
+        <label>Bank Name</label>
+        <input type="text" [(ngModel)]="accountForm.bankName" class="form-input" />
+      </div>
+      <div class="form-field">
+        <label>Opening Balance</label>
+        <input type="number" [(ngModel)]="accountForm.openingBalance" class="form-input" step="0.01" />
+      </div>
+    </div>
+    @if (error()) { <p class="form-error">{{ error() }}</p> }
+    <div slot="footer" class="modal-footer">
+      <app-button variant="ghost" (click)="showAccountModal.set(false)">Cancel</app-button>
+      <app-button variant="primary" [loading]="saving()" (click)="saveAccount()">Create</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showLineModal()) {
+  <app-modal title="Add Transaction" (closed)="showLineModal.set(false)">
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Date</label>
+        <input type="date" [(ngModel)]="lineForm.transactionDate" class="form-input" />
+      </div>
+      <div class="form-field">
+        <label>Amount (positive = credit, negative = debit)</label>
+        <input type="number" [(ngModel)]="lineForm.amount" class="form-input" step="0.01" />
+      </div>
+      <div class="form-field full">
+        <label>Description</label>
+        <input type="text" [(ngModel)]="lineForm.description" class="form-input" />
+      </div>
+      <div class="form-field full">
+        <label>Reference (optional)</label>
+        <input type="text" [(ngModel)]="lineForm.reference" class="form-input" />
+      </div>
+    </div>
+    @if (error()) { <p class="form-error">{{ error() }}</p> }
+    <div slot="footer" class="modal-footer">
+      <app-button variant="ghost" (click)="showLineModal.set(false)">Cancel</app-button>
+      <app-button variant="primary" [loading]="saving()" (click)="saveLine()">Add</app-button>
+    </div>
+  </app-modal>
+}

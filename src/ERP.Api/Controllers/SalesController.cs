@@ -268,4 +268,77 @@ public class SalesController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    // ── Credit Notes ──────────────────────────────────────────────────────────
+
+    [HttpGet("credit-notes")]
+    public async Task<IActionResult> GetCreditNotes(CancellationToken ct) => Ok(await _sales.GetCreditNotes(ct));
+
+    [HttpPost("credit-notes")]
+    public async Task<IActionResult> CreateCreditNote([FromBody] CreateCreditNoteRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateCreditNote(_tenant.TenantId, request, ct) });
+
+    [HttpPost("credit-notes/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveCreditNote(Guid id, CancellationToken ct)
+    {
+        await _sales.ApproveCreditNote(id, ct);
+        return NoContent();
+    }
+
+    // ── Support Tickets ───────────────────────────────────────────────────────
+
+    [HttpGet("tickets")]
+    public async Task<IActionResult> GetTickets(CancellationToken ct) => Ok(await _sales.GetTickets(ct));
+
+    [HttpGet("tickets/{id:guid}")]
+    public async Task<IActionResult> GetTicket(Guid id, CancellationToken ct)
+    {
+        var ticket = await _sales.GetTicket(id, ct);
+        return ticket is null ? NotFound() : Ok(ticket);
+    }
+
+    [HttpPost("tickets")]
+    public async Task<IActionResult> CreateTicket([FromBody] CreateTicketRequest request, CancellationToken ct)
+        => Ok(new { id = await _sales.CreateTicket(_tenant.TenantId, request, ct) });
+
+    [HttpPost("tickets/{id:guid}/assign")]
+    public async Task<IActionResult> AssignTicket(Guid id, [FromBody] AssignTicketRequest request, CancellationToken ct)
+    {
+        await _sales.AssignTicket(id, request.AssignedTo, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/resolve")]
+    public async Task<IActionResult> ResolveTicket(Guid id, CancellationToken ct)
+    {
+        await _sales.ResolveTicket(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/close")]
+    public async Task<IActionResult> CloseTicket(Guid id, CancellationToken ct)
+    {
+        await _sales.CloseTicket(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/reopen")]
+    public async Task<IActionResult> ReopenTicket(Guid id, CancellationToken ct)
+    {
+        await _sales.ReopenTicket(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/comments")]
+    public async Task<IActionResult> AddComment(Guid id, [FromBody] AddCommentRequest request, CancellationToken ct)
+    {
+        await _sales.AddComment(_tenant.TenantId, id, request.Author, request.Content, ct);
+        return NoContent();
+    }
+
+    // ── GST Summary ───────────────────────────────────────────────────────────
+
+    [HttpGet("gst-summary")]
+    public async Task<IActionResult> GetGstSummary([FromQuery] int year, [FromQuery] int month, CancellationToken ct)
+        => Ok(await _sales.GetGstSummary(year, month, ct));
 }

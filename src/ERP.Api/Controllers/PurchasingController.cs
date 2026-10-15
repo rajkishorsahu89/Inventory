@@ -216,4 +216,20 @@ public class PurchasingController : ControllerBase
 
     [HttpGet("reports/ap-aging")]
     public async Task<IActionResult> GetApAging(CancellationToken ct) => Ok(await _purchasing.GetApAging(ct));
+
+    // ── Debit Notes ───────────────────────────────────────────────────────────
+
+    [HttpGet("debit-notes")]
+    public async Task<IActionResult> GetDebitNotes(CancellationToken ct) => Ok(await _purchasing.GetDebitNotes(ct));
+
+    [HttpPost("debit-notes")]
+    public async Task<IActionResult> CreateDebitNote([FromBody] CreateDebitNoteRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateDebitNote(_tenant.TenantId, request, ct) });
+
+    [HttpPost("debit-notes/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveDebitNote(Guid id, CancellationToken ct)
+    {
+        await _purchasing.ApproveDebitNote(id, ct);
+        return NoContent();
+    }
 }

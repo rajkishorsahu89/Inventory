@@ -291,6 +291,61 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                     b.HasKey("Id");
                     b.ToTable("SalesCommissions", "sales");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.CreditNote", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("CreditNoteNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<Guid>("InvoiceId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("InvoiceNumber").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("CustomerName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("CreditNoteDate").HasColumnType("datetime2");
+                    b.Property<decimal>("Amount").HasColumnType("decimal(18,4)");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("InvoiceId");
+                    b.ToTable("CreditNotes", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.SupportTicket", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("TicketNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("CustomerName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Subject").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(4000).HasColumnType("nvarchar(4000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Priority").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("AssignedTo").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ResolvedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("TenantId");
+                    b.ToTable("SupportTickets", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.TicketComment", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TicketId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Author").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Content").IsRequired().HasMaxLength(4000).HasColumnType("nvarchar(4000)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("TicketId");
+                    b.ToTable("TicketComments", "sales");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.TicketComment", b =>
+                {
+                    b.HasOne("ERP.Modules.Sales.Application.SupportTicket", null)
+                        .WithMany().HasForeignKey("TicketId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

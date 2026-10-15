@@ -49,4 +49,17 @@ public interface IFinanceService
     Task<BudgetDetailDto?> GetBudget(Guid id, CancellationToken ct);
     Task UpsertBudgetLines(Guid id, Guid tenantId, List<UpsertBudgetLineRequest> lines, CancellationToken ct);
     Task<BudgetVarianceDto?> GetBudgetVariance(Guid id, CancellationToken ct);
+
+    // Bank Reconciliation
+    Task<IReadOnlyList<BankAccountDto>> GetBankAccounts(CancellationToken ct);
+    Task<Guid> CreateBankAccount(Guid tenantId, CreateBankAccountRequest request, CancellationToken ct);
+    Task<IReadOnlyList<BankStatementLineDto>> GetStatementLines(Guid bankAccountId, CancellationToken ct);
+    Task<Guid> AddStatementLine(Guid tenantId, Guid bankAccountId, AddStatementLineRequest request, CancellationToken ct);
+    Task ReconcileLine(Guid id, CancellationToken ct);
+    Task UnreconcileLine(Guid id, CancellationToken ct);
 }
+
+public record BankAccountDto(Guid Id, string AccountName, string AccountNumber, string BankName, decimal OpeningBalance, DateTime CreatedAt);
+public record CreateBankAccountRequest(string AccountName, string AccountNumber, string BankName, decimal OpeningBalance);
+public record BankStatementLineDto(Guid Id, Guid BankAccountId, DateTime TransactionDate, string Description, decimal Amount, bool IsReconciled, string? Reference, DateTime CreatedAt);
+public record AddStatementLineRequest(DateTime TransactionDate, string Description, decimal Amount, string? Reference);

@@ -150,4 +150,22 @@ export class PurchasingService {
   confirmGrn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/grns/${id}/confirm`, {})); }
   getThreeWayMatch(poId: string): Promise<ThreeWayMatch> { return firstValueFrom(this.http.get<ThreeWayMatch>(`${this.base}/orders/${poId}/match`)); }
   getApAging(): Promise<ApAging> { return firstValueFrom(this.http.get<ApAging>(`${this.base}/reports/ap-aging`)); }
+
+  getDebitNotes(): Promise<DebitNote[]> { return firstValueFrom(this.http.get<DebitNote[]>(`${this.base}/debit-notes`)); }
+  createDebitNote(r: CreateDebitNoteRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/debit-notes`, r)); }
+  approveDebitNote(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/debit-notes/${id}/approve`, {})); }
 }
+
+export interface DebitNote {
+  id: string;
+  debitNoteNumber: string;
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  supplierName: string;
+  debitNoteDate: string;
+  amount: number;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
+export interface CreateDebitNoteRequest { invoiceId: string | null; supplierName: string; debitNoteDate: string; amount: number; reason: string; }

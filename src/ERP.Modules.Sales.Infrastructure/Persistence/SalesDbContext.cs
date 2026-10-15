@@ -19,6 +19,9 @@ public class SalesDbContext : DbContext
     public DbSet<SalesQuotationLine> SalesQuotationLines => Set<SalesQuotationLine>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
     public DbSet<SalesCommission> SalesCommissions => Set<SalesCommission>();
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<TicketComment> TicketComments => Set<TicketComment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -115,6 +118,42 @@ public class SalesDbContext : DbContext
             e.Property(c => c.CommissionAmount).HasColumnType("decimal(18,4)");
             e.Property(c => c.Status).HasMaxLength(30).IsRequired();
             e.Property(c => c.Notes).HasMaxLength(1000);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<CreditNote>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.CreditNoteNumber).HasMaxLength(50).IsRequired();
+            e.Property(c => c.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(c => c.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Amount).HasColumnType("decimal(18,4)");
+            e.Property(c => c.Reason).HasMaxLength(1000).IsRequired();
+            e.Property(c => c.Status).HasMaxLength(30).IsRequired();
+            e.HasIndex(c => c.InvoiceId);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SupportTicket>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.TicketNumber).HasMaxLength(50).IsRequired();
+            e.Property(t => t.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(t => t.Subject).HasMaxLength(500).IsRequired();
+            e.Property(t => t.Description).HasMaxLength(4000).IsRequired();
+            e.Property(t => t.Status).HasMaxLength(30).IsRequired();
+            e.Property(t => t.Priority).HasMaxLength(20).IsRequired();
+            e.Property(t => t.AssignedTo).HasMaxLength(200);
+            e.HasIndex(t => t.TenantId);
+            e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<TicketComment>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Author).HasMaxLength(200).IsRequired();
+            e.Property(c => c.Content).HasMaxLength(4000).IsRequired();
+            e.HasIndex(c => c.TicketId);
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         });
     }

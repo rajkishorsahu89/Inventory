@@ -262,6 +262,41 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.BankAccount", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("AccountName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("AccountNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("BankName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<decimal>("OpeningBalance").HasColumnType("decimal(18,4)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("BankAccounts", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.BankStatementLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("BankAccountId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("TransactionDate").HasColumnType("datetime2");
+                    b.Property<string>("Description").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<decimal>("Amount").HasColumnType("decimal(18,4)");
+                    b.Property<bool>("IsReconciled").HasColumnType("bit");
+                    b.Property<string>("Reference").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("BankAccountId");
+                    b.ToTable("BankStatementLines", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.BankStatementLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Finance.Application.BankAccount", null)
+                        .WithMany().HasForeignKey("BankAccountId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

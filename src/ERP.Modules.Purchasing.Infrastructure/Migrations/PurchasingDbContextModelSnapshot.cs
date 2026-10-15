@@ -290,6 +290,23 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                 {
                     b.Navigation("Lines");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.DebitNote", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("DebitNoteNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<Guid?>("InvoiceId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("InvoiceNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("SupplierName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("DebitNoteDate").HasColumnType("datetime2");
+                    b.Property<decimal>("Amount").HasColumnType("decimal(18,4)");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("DebitNotes", "purchasing");
+                });
 #pragma warning restore 612, 618
         }
     }

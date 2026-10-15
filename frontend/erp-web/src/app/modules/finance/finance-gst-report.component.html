@@ -1,0 +1,83 @@
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">GST Returns</h1>
+    <div class="period-picker">
+      <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" class="form-select">
+        @for (m of months; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+      </select>
+      <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" class="form-select">
+        @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+      </select>
+      <app-button variant="primary" [loading]="loading()" (click)="load()">Load</app-button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="form-error">{{ error() }}</p>
+  } @else if (loading()) {
+    <p class="loading-text">Loading…</p>
+  } @else if (summary()) {
+    <h2 class="period-heading">{{ periodLabel() }}</h2>
+
+    <div class="stat-row">
+      <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="trending-up" />
+      <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="percent" />
+      <app-stat-card label="Input Tax (Credit)" [value]="(summary()!.inputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="arrow-down-circle" />
+      <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" />
+    </div>
+
+    <!-- Output Tax breakdown -->
+    @if (summary()!.outputLines.length > 0) {
+      <h3 class="section-heading">Output Tax (Sales)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Period</th><th class="num">Taxable Amount</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total Tax</th>
+          </tr></thead>
+          <tbody>
+            @for (l of summary()!.outputLines; track l.period) {
+              <tr>
+                <td>{{ l.period }}</td>
+                <td class="num">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Input Tax breakdown -->
+    @if (summary()!.inputLines.length > 0) {
+      <h3 class="section-heading">Input Tax (Purchases)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Period</th><th class="num">Taxable Amount</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total Tax</th>
+          </tr></thead>
+          <tbody>
+            @for (l of summary()!.inputLines; track l.period) {
+              <tr>
+                <td>{{ l.period }}</td>
+                <td class="num">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                <td class="num">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty-text">No input tax data available for this period. Purchase invoices will populate this section.</p>
+    }
+
+    <div class="gst-summary-box">
+      <div class="summary-row"><span>Output Tax</span><span>{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
+      <div class="summary-row"><span>Input Tax Credit</span><span>– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
+      <div class="summary-row total"><span>Net GST Payable</span><span>{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
+    </div>
+  }
+</div>

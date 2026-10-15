@@ -684,6 +684,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/purchasing/purchasing-grn.component').then((m) => m.PurchasingGrnComponent),
       },
       {
+        path: 'purchasing/debit-notes',
+        loadComponent: () => import('./modules/purchasing/purchasing-debit-notes.component').then((m) => m.PurchasingDebitNotesComponent),
+      },
+      {
         path: 'sales/dashboard',
         loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
       },
@@ -718,6 +722,14 @@ export const routes: Routes = [
       {
         path: 'sales/customer-statement',
         loadComponent: () => import('./modules/sales/sales-customer-statement.component').then((m) => m.SalesCustomerStatementComponent),
+      },
+      {
+        path: 'sales/credit-notes',
+        loadComponent: () => import('./modules/sales/sales-credit-notes.component').then((m) => m.SalesCreditNotesComponent),
+      },
+      {
+        path: 'sales/tickets',
+        loadComponent: () => import('./modules/sales/sales-support-tickets.component').then((m) => m.SalesSupportTicketsComponent),
       },
       {
         path: 'quality/dashboard',
@@ -770,6 +782,14 @@ export const routes: Routes = [
       {
         path: 'finance/budget',
         loadComponent: () => import('./modules/finance/finance-budget.component').then((m) => m.FinanceBudgetComponent),
+      },
+      {
+        path: 'finance/bank-reconciliation',
+        loadComponent: () => import('./modules/finance/finance-bank-reconciliation.component').then((m) => m.FinanceBankReconciliationComponent),
+      },
+      {
+        path: 'finance/gst-returns',
+        loadComponent: () => import('./modules/finance/finance-gst-report.component').then((m) => m.FinanceGstReportComponent),
       },
       {
         path: 'production/dashboard',

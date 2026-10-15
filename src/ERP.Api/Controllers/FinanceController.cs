@@ -99,4 +99,35 @@ public class FinanceController : ControllerBase
         var variance = await _finance.GetBudgetVariance(id, ct);
         return variance is null ? NotFound() : Ok(variance);
     }
+
+    // ── Bank Reconciliation ───────────────────────────────────────────────────
+
+    [HttpGet("bank-accounts")]
+    public async Task<IActionResult> GetBankAccounts(CancellationToken ct) => Ok(await _finance.GetBankAccounts(ct));
+
+    [HttpPost("bank-accounts")]
+    public async Task<IActionResult> CreateBankAccount([FromBody] CreateBankAccountRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateBankAccount(_tenant.TenantId, request, ct) });
+
+    [HttpGet("bank-accounts/{id:guid}/lines")]
+    public async Task<IActionResult> GetStatementLines(Guid id, CancellationToken ct)
+        => Ok(await _finance.GetStatementLines(id, ct));
+
+    [HttpPost("bank-accounts/{id:guid}/lines")]
+    public async Task<IActionResult> AddStatementLine(Guid id, [FromBody] AddStatementLineRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.AddStatementLine(_tenant.TenantId, id, request, ct) });
+
+    [HttpPost("bank-lines/{id:guid}/reconcile")]
+    public async Task<IActionResult> ReconcileLine(Guid id, CancellationToken ct)
+    {
+        await _finance.ReconcileLine(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("bank-lines/{id:guid}/unreconcile")]
+    public async Task<IActionResult> UnreconcileLine(Guid id, CancellationToken ct)
+    {
+        await _finance.UnreconcileLine(id, ct);
+        return NoContent();
+    }
 }

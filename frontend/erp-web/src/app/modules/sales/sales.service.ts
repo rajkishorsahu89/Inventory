@@ -153,4 +153,56 @@ export class SalesService {
   createCommission(r: CreateSalesCommissionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/commissions`, r)); }
   approveCommission(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/commissions/${id}/approve`, {})); }
   payCommission(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/commissions/${id}/pay`, {})); }
+
+  getCreditNotes(): Promise<CreditNote[]> { return firstValueFrom(this.http.get<CreditNote[]>(`${this.base}/credit-notes`)); }
+  createCreditNote(r: CreateCreditNoteRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/credit-notes`, r)); }
+  approveCreditNote(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/credit-notes/${id}/approve`, {})); }
+
+  getTickets(): Promise<SupportTicket[]> { return firstValueFrom(this.http.get<SupportTicket[]>(`${this.base}/tickets`)); }
+  getTicket(id: string): Promise<SupportTicketDetail> { return firstValueFrom(this.http.get<SupportTicketDetail>(`${this.base}/tickets/${id}`)); }
+  createTicket(r: CreateTicketRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/tickets`, r)); }
+  assignTicket(id: string, assignedTo: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/assign`, { assignedTo })); }
+  resolveTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/resolve`, {})); }
+  closeTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/close`, {})); }
+  reopenTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/reopen`, {})); }
+  addComment(ticketId: string, author: string, content: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${ticketId}/comments`, { author, content })); }
+
+  getGstSummary(year: number, month: number): Promise<GstSummary> { return firstValueFrom(this.http.get<GstSummary>(`${this.base}/gst-summary?year=${year}&month=${month}`)); }
+}
+
+export interface CreditNote {
+  id: string;
+  creditNoteNumber: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  customerName: string;
+  creditNoteDate: string;
+  amount: number;
+  reason: string;
+  status: string;
+  createdAt: string;
+}
+export interface CreateCreditNoteRequest { invoiceId: string; creditNoteDate: string; amount: number; reason: string; }
+
+export interface SupportTicket {
+  id: string;
+  ticketNumber: string;
+  customerName: string;
+  subject: string;
+  status: string;
+  priority: string;
+  assignedTo: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+export interface TicketComment { id: string; author: string; content: string; createdAt: string; }
+export interface SupportTicketDetail extends SupportTicket { description: string; comments: TicketComment[]; }
+export interface CreateTicketRequest { customerName: string; subject: string; description: string; priority: string; }
+
+export interface GstMonthLine { period: string; taxableAmount: number; inputTax: number; cgst: number; sgst: number; }
+export interface GstSummary {
+  year: number; month: number;
+  totalSales: number; totalPurchases: number;
+  outputTax: number; inputTax: number; netTax: number;
+  outputLines: GstMonthLine[]; inputLines: GstMonthLine[];
 }

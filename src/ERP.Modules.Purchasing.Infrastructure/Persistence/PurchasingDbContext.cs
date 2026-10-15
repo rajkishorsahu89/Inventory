@@ -19,6 +19,7 @@ public class PurchasingDbContext : DbContext
     public DbSet<PurchaseRfqLine> PurchaseRfqLines => Set<PurchaseRfqLine>();
     public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
     public DbSet<GrnLine> GrnLines => Set<GrnLine>();
+    public DbSet<DebitNote> DebitNotes => Set<DebitNote>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -103,6 +104,18 @@ public class PurchasingDbContext : DbContext
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.GrnId);
+        });
+
+        modelBuilder.Entity<DebitNote>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.DebitNoteNumber).HasMaxLength(50).IsRequired();
+            e.Property(d => d.InvoiceNumber).HasMaxLength(100);
+            e.Property(d => d.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(d => d.Amount).HasColumnType("decimal(18,4)");
+            e.Property(d => d.Reason).HasMaxLength(1000).IsRequired();
+            e.Property(d => d.Status).HasMaxLength(30).IsRequired();
+            e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         });
     }
 }

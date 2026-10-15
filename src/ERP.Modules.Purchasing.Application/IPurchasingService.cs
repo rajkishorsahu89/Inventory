@@ -66,7 +66,16 @@ public interface IPurchasingService
 
     // AP Aging
     Task<ApAgingDto> GetApAging(CancellationToken ct);
+
+    // Debit Notes (Purchase Returns)
+    Task<IReadOnlyList<DebitNoteDto>> GetDebitNotes(CancellationToken ct);
+    Task<Guid> CreateDebitNote(Guid tenantId, CreateDebitNoteRequest request, CancellationToken ct);
+    Task ApproveDebitNote(Guid id, CancellationToken ct);
 }
 
 public record ApAgingBucketDto(string Bucket, int Count, decimal TotalOutstanding);
 public record ApAgingDto(DateTime AsOf, IReadOnlyList<ApAgingBucketDto> Buckets, decimal GrandTotal);
+
+public record DebitNoteDto(Guid Id, string DebitNoteNumber, Guid? InvoiceId, string? InvoiceNumber,
+    string SupplierName, DateTime DebitNoteDate, decimal Amount, string Reason, string Status, DateTime CreatedAt);
+public record CreateDebitNoteRequest(Guid? InvoiceId, string SupplierName, DateTime DebitNoteDate, decimal Amount, string Reason);

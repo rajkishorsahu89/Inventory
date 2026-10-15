@@ -1,0 +1,126 @@
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">Support Tickets</h1>
+    <app-button variant="primary" (click)="openCreate()">New Ticket</app-button>
+  </div>
+
+  @if (loading()) {
+    <p class="loading-text">Loading…</p>
+  } @else {
+    <div class="stat-row">
+      <app-stat-card label="Open" [value]="openCount()" icon="alert-circle" />
+      <app-stat-card label="In Progress" [value]="inProgressCount()" icon="clock" />
+      <app-stat-card label="Resolved / Closed" [value]="resolvedCount()" icon="check-circle" />
+    </div>
+
+    <app-table-toolbar [(searchValue)]="search" placeholder="Search tickets…" />
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th>Ticket #</th><th>Customer</th><th>Subject</th>
+          <th>Priority</th><th>Status</th><th>Assigned To</th><th>Created</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+          @for (t of filtered(); track t.id) {
+            <tr>
+              <td><a class="link" (click)="openDetail(t.id)" style="cursor:pointer">{{ t.ticketNumber }}</a></td>
+              <td>{{ t.customerName }}</td>
+              <td>{{ t.subject }}</td>
+              <td><app-badge [tone]="priorityTone(t.priority)">{{ t.priority }}</app-badge></td>
+              <td><app-badge [tone]="statusTone(t.status)">{{ t.status }}</app-badge></td>
+              <td>{{ t.assignedTo ?? '—' }}</td>
+              <td>{{ t.createdAt | date:'dd MMM yyyy' }}</td>
+              <td class="action-cell">
+                <app-button size="md" (click)="openDetail(t.id)" [loading]="actingId() === t.id">View</app-button>
+                @if (t.status === 'Open' || t.status === 'InProgress') {
+                  <app-button size="md" (click)="resolve(t.id)">Resolve</app-button>
+                }
+                @if (t.status === 'Resolved') {
+                  <app-button size="md" (click)="close(t.id)">Close</app-button>
+                  <app-button size="md" (click)="reopen(t.id)">Reopen</app-button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty-row">No tickets found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showCreateModal()) {
+  <app-modal title="New Support Ticket" (closed)="showCreateModal.set(false)">
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Customer Name</label>
+        <input type="text" [(ngModel)]="form.customerName" class="form-input" />
+      </div>
+      <div class="form-field">
+        <label>Priority</label>
+        <select [(ngModel)]="form.priority" class="form-select">
+          @for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }
+        </select>
+      </div>
+      <div class="form-field full">
+        <label>Subject</label>
+        <input type="text" [(ngModel)]="form.subject" class="form-input" />
+      </div>
+      <div class="form-field full">
+        <label>Description</label>
+        <textarea [(ngModel)]="form.description" rows="4" class="form-input"></textarea>
+      </div>
+    </div>
+    @if (error()) { <p class="form-error">{{ error() }}</p> }
+    <div slot="footer" class="modal-footer">
+      <app-button variant="ghost" (click)="showCreateModal.set(false)">Cancel</app-button>
+      <app-button variant="primary" [loading]="saving()" (click)="save()">Create</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showDetailModal() && detail()) {
+  <app-modal [title]="detail()!.ticketNumber + ' – ' + detail()!.subject" (closed)="showDetailModal.set(false)">
+    <div class="ticket-detail">
+      <div class="ticket-meta">
+        <span><strong>Customer:</strong> {{ detail()!.customerName }}</span>
+        <span><strong>Priority:</strong> {{ detail()!.priority }}</span>
+        <span><strong>Status:</strong> {{ detail()!.status }}</span>
+        <span><strong>Assigned:</strong> {{ detail()!.assignedTo ?? 'Unassigned' }}</span>
+      </div>
+      <p class="ticket-desc">{{ detail()!.description }}</p>
+
+      <div class="assign-row">
+        <input type="text" [(ngModel)]="assignTo" placeholder="Assign to…" class="form-input assign-input" />
+        <app-button size="md" (click)="assignTicket()">Assign</app-button>
+      </div>
+
+      <div class="comments-section">
+        <h4>Comments</h4>
+        @for (c of detail()!.comments; track c.id) {
+          <div class="comment">
+            <span class="comment-author">{{ c.author }}</span>
+            <span class="comment-date">{{ c.createdAt | date:'dd MMM yyyy HH:mm' }}</span>
+            <p>{{ c.content }}</p>
+          </div>
+        } @empty { <p class="empty-comments">No comments yet.</p> }
+        <div class="comment-input-row">
+          <textarea [(ngModel)]="newComment" rows="2" class="form-input" placeholder="Add a comment…"></textarea>
+          <app-button size="md" (click)="addComment()">Post</app-button>
+        </div>
+      </div>
+    </div>
+    <div slot="footer" class="modal-footer">
+      @if (detail()!.status === 'Open' || detail()!.status === 'InProgress') {
+        <app-button (click)="resolve(detail()!.id)">Resolve</app-button>
+      }
+      @if (detail()!.status === 'Resolved') {
+        <app-button (click)="close(detail()!.id)">Close</app-button>
+        <app-button (click)="reopen(detail()!.id)">Reopen</app-button>
+      }
+      <app-button variant="ghost" (click)="showDetailModal.set(false)">Close Panel</app-button>
+    </div>
+  </app-modal>
+}

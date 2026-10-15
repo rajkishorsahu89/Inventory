@@ -66,7 +66,47 @@ public interface ISalesService
     Task<Guid> CreateCommission(Guid tenantId, CreateSalesCommissionRequest request, CancellationToken ct);
     Task ApproveCommission(Guid id, CancellationToken ct);
     Task PayCommission(Guid id, CancellationToken ct);
+
+    // Credit Notes
+    Task<IReadOnlyList<CreditNoteDto>> GetCreditNotes(CancellationToken ct);
+    Task<Guid> CreateCreditNote(Guid tenantId, CreateCreditNoteRequest request, CancellationToken ct);
+    Task ApproveCreditNote(Guid id, CancellationToken ct);
+
+    // Support Tickets
+    Task<IReadOnlyList<SupportTicketDto>> GetTickets(CancellationToken ct);
+    Task<SupportTicketDetailDto?> GetTicket(Guid id, CancellationToken ct);
+    Task<Guid> CreateTicket(Guid tenantId, CreateTicketRequest request, CancellationToken ct);
+    Task AssignTicket(Guid id, string assignedTo, CancellationToken ct);
+    Task ResolveTicket(Guid id, CancellationToken ct);
+    Task CloseTicket(Guid id, CancellationToken ct);
+    Task ReopenTicket(Guid id, CancellationToken ct);
+    Task AddComment(Guid tenantId, Guid ticketId, string author, string content, CancellationToken ct);
+
+    // GST Summary
+    Task<GstSummaryDto> GetGstSummary(int year, int month, CancellationToken ct);
 }
+
+// Credit Notes
+public record CreditNoteDto(Guid Id, string CreditNoteNumber, Guid InvoiceId, string InvoiceNumber,
+    string CustomerName, DateTime CreditNoteDate, decimal Amount, string Reason, string Status, DateTime CreatedAt);
+public record CreateCreditNoteRequest(Guid InvoiceId, DateTime CreditNoteDate, decimal Amount, string Reason);
+
+// Support Tickets
+public record SupportTicketDto(Guid Id, string TicketNumber, string CustomerName, string Subject,
+    string Status, string Priority, string? AssignedTo, DateTime CreatedAt, DateTime? ResolvedAt);
+public record TicketCommentDto(Guid Id, string Author, string Content, DateTime CreatedAt);
+public record SupportTicketDetailDto(Guid Id, string TicketNumber, string CustomerName, string Subject,
+    string Description, string Status, string Priority, string? AssignedTo, DateTime CreatedAt,
+    DateTime? ResolvedAt, IReadOnlyList<TicketCommentDto> Comments);
+public record CreateTicketRequest(string CustomerName, string Subject, string Description, string Priority);
+public record AddCommentRequest(string Author, string Content);
+public record AssignTicketRequest(string AssignedTo);
+
+// GST
+public record GstMonthLineDto(string Month, decimal TaxableValue, decimal IgstAmount, decimal CgstAmount, decimal SgstAmount);
+public record GstSummaryDto(int Year, int Month, decimal TotalSales, decimal TotalPurchases,
+    decimal OutputTax, decimal InputTax, decimal NetTaxPayable,
+    IReadOnlyList<GstMonthLineDto> OutputLines, IReadOnlyList<GstMonthLineDto> InputLines);
 
 // Customer statement
 public record CustomerStatementLineDto(string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate,
