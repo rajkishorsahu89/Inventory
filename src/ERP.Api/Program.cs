@@ -19,6 +19,16 @@ using ERP.Modules.Finance.Infrastructure;
 using ERP.Modules.Production.Infrastructure;
 using ERP.Modules.Assets.Infrastructure;
 using ERP.Modules.Pos.Infrastructure;
+using ERP.Modules.Finance.Infrastructure.Persistence;
+using ERP.Modules.Purchasing.Infrastructure.Persistence;
+using ERP.Modules.Sales.Infrastructure.Persistence;
+using ERP.Modules.Projects.Infrastructure.Persistence;
+using ERP.Modules.Inventory.Infrastructure.Persistence;
+using ERP.Modules.Assets.Infrastructure.Persistence;
+using ERP.Modules.Production.Infrastructure.Persistence;
+using ERP.Modules.Pos.Infrastructure.Persistence;
+using ERP.Modules.Quality.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
 using ERP.Modules.PlatformAdmin.Infrastructure;
@@ -264,6 +274,21 @@ builder.Services.AddScoped<ERP.Api.Reports.LeaveLiabilityCsvBuilder>();
 builder.Services.AddScoped<ERP.Api.Reports.ActivityLogCsvBuilder>();
 
 var app = builder.Build();
+
+// Apply pending EF Core migrations for all modules at startup
+using (var scope = app.Services.CreateScope())
+{
+    var sp = scope.ServiceProvider;
+    await sp.GetRequiredService<SalesDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<FinanceDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PurchasingDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ProjectsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<InventoryDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<AssetsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ProductionDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PosDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<QualityDbContext>().Database.MigrateAsync();
+}
 
 // Explicit UseRouting() prevents WebApplication from placing the implicit routing
 // middleware at the top of the pipeline (before our custom middleware). With it here,
