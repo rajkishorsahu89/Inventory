@@ -7,6 +7,7 @@ import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -15,7 +16,7 @@ import { InventoryService, Product, StockMovement } from './inventory.service';
 @Component({
   selector: 'app-inventory-reports',
   standalone: true,
-  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './inventory-reports.component.html',
 })
 export class InventoryReportsComponent implements OnInit {

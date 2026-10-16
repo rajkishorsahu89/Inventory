@@ -10,6 +10,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, PurchaseRfq, CreateRfqLineRequest, Supplier } from './purchasing.service';
@@ -19,7 +20,7 @@ import { InventoryService, Product } from '../inventory/inventory.service';
   selector: 'app-purchasing-rfq',
   standalone: true,
   imports: [FormsModule, CurrencyPipe, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './purchasing-rfq.component.html',
 })
 export class PurchasingRfqComponent implements OnInit {

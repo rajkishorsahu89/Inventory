@@ -7,6 +7,7 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -18,7 +19,7 @@ import { InventoryService, Product } from './inventory.service';
   standalone: true,
   imports: [FormsModule, DecimalPipe, PageHeaderComponent, StatCardComponent,
     ButtonComponent, BadgeComponent, CardComponent, IconComponent,
-    SkeletonComponent, InputComponent, TableToolbarComponent],
+    SkeletonComponent, InputComponent, TableToolbarComponent, EmptyStateComponent],
   templateUrl: './inventory-cycle-count.component.html',
 })
 export class InventoryCycleCountComponent implements OnInit {

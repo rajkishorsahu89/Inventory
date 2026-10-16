@@ -23,9 +23,9 @@
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredOrders().length === 0) {
-    <p class="py-12 text-center text-sm text-fg-muted">No sales orders found.</p>
+    <app-empty-state icon="file-text" title="No sales orders found." />
   } @else {
-    <div class="divide-y divide-border rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
       @for (o of filteredOrders(); track o.id) {
         <div>
           <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(o.id)">
