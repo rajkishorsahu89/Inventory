@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Purchasing Reports" subtitle="Spend analysis, supplier performance, and PO pipeline.">
   <div class="flex items-center gap-2">
     @if (aiFeature.isModuleEnabled('purchasing')) {
@@ -10,7 +11,7 @@
 </app-page-header>
 
 <!-- Tabs -->
-<div class="flex gap-1 px-6 pb-2">
+<div class="flex gap-1">
   @for (tab of [['spend','Spend'],['suppliers','Suppliers'],['pipeline','Pipeline'],['aging','AP Aging']]; track tab[0]) {
     <button
       class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
@@ -189,3 +190,4 @@
 @if (showAiPanel()) {
   <app-ai-report-panel moduleId="purchasing" (close)="showAiPanel.set(false)" />
 }
+</div>

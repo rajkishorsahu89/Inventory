@@ -2,6 +2,7 @@ using ERP.Modules.Benefits.Application.PfProfiles.EnrolInPf;
 using ERP.Modules.Benefits.Application.PfProfiles.GetAllPfProfiles;
 using ERP.Modules.Benefits.Application.PfProfiles.GetPfProfile;
 using ERP.Modules.Benefits.Application.PfProfiles.OptOutOfPf;
+using ERP.Modules.Benefits.Application.PfProfiles.UpdatePfProfile;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +41,14 @@ public class PfProfilesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<PfProfileDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetAllPfProfilesQuery(), cancellationToken));
 
+    [HttpPut("{employeeId:guid}")]
+    [RequirePermission("Pf.Manage")]
+    public async Task<IActionResult> Update(Guid employeeId, [FromBody] UpdatePfProfileRequest request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdatePfProfileCommand(employeeId, request.Uan, request.PensionApplicable, request.VoluntaryPfPercentage), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{employeeId:guid}/opt-out")]
     [RequirePermission("Pf.Manage")]
     public async Task<IActionResult> OptOut(Guid employeeId, CancellationToken cancellationToken)
@@ -48,3 +57,5 @@ public class PfProfilesController : ControllerBase
         return NoContent();
     }
 }
+
+public record UpdatePfProfileRequest(string Uan, bool PensionApplicable, decimal VoluntaryPfPercentage);

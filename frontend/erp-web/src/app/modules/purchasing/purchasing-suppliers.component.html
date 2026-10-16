@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Suppliers">
   @if (!loading() && suppliers().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -10,11 +11,11 @@
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Total suppliers" [value]="suppliers().length" icon="building" tone="primary" />
 </div>
 
-<div class="px-6 pb-6">
+<div>
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search suppliers…" />
 
   @if (selectedIds().size > 0) {
@@ -33,9 +34,10 @@
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredSuppliers().length === 0) {
-    <p class="py-12 text-center text-sm text-fg-muted">No suppliers found.</p>
+    <app-empty-state icon="building" title="No suppliers found" description="Add your first supplier to get started." />
   } @else {
-    <div class="divide-y divide-border rounded-xl border border-border">
+    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+      <div class="divide-y divide-border">
       @for (s of filteredSuppliers(); track s.id) {
         <div class="flex items-center justify-between gap-4 px-4 py-3" [class.bg-accent-bg]="selectedIds().has(s.id)">
           <div class="flex items-center gap-3 min-w-0">
@@ -61,6 +63,7 @@
           </div>
         </div>
       }
+      </div>
     </div>
   }
 </div>
@@ -105,3 +108,4 @@
     </div>
   </app-modal>
 }
+</div>

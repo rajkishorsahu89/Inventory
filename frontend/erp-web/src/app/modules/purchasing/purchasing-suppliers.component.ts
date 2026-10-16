@@ -10,12 +10,13 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, Supplier } from './purchasing.service';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
   selector: 'app-purchasing-suppliers',
   standalone: true,
   imports: [FormsModule, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SkeletonComponent, ModalComponent, IconComponent],
+    ButtonComponent, InputComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './purchasing-suppliers.component.html',
 })
 export class PurchasingSuppliersComponent implements OnInit {

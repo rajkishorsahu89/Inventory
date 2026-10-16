@@ -1,4 +1,6 @@
 using ERP.Modules.Benefits.Application.InsuranceEnrollments;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments.CancelEnrollment;
+using ERP.Modules.Benefits.Application.InsuranceEnrollments.EnrolInInsurance;
 using ERP.Modules.Benefits.Application.InsuranceEnrollments.GetAllEnrollments;
 using ERP.Modules.Benefits.Application.InsurancePlans;
 using ERP.Modules.Benefits.Application.InsurancePlans.ActivatePlan;
@@ -72,6 +74,27 @@ public class InsurancePlansController : ControllerBase
     [RequirePermission("Insurance.View")]
     public async Task<ActionResult<IReadOnlyList<EnrollmentDto>>> GetAllEnrollments(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetAllEnrollmentsQuery(), cancellationToken));
+
+    // Admin-initiated enrollment — bypasses ESS self-enrol flow for onboarding or
+    // corrections. Uses the same command as ESS enrol (same domain rules apply);
+    // gated on Insurance.Manage rather than Insurance.Enrol so only admins reach it.
+    [HttpPost("enrollments")]
+    [RequirePermission("Insurance.Manage")]
+    public async Task<ActionResult<Guid>> AdminEnroll([FromBody] AdminEnrollRequest request, CancellationToken cancellationToken)
+    {
+        var id = await _mediator.Send(new EnrolInInsuranceCommand(request.EmployeeId, request.PlanId), cancellationToken);
+        return Ok(id);
+    }
+
+    [HttpPost("enrollments/{enrollmentId:guid}/cancel")]
+    [RequirePermission("Insurance.Manage")]
+    public async Task<IActionResult> AdminCancelEnrollment(Guid enrollmentId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CancelEnrollmentCommand(enrollmentId), cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdatePlanRequest(string Name, string Provider, InsurancePlanType Type, decimal CoverageAmount, decimal MonthlyPremium);
+
+public record AdminEnrollRequest(Guid EmployeeId, Guid PlanId);

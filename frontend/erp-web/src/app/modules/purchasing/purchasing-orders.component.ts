@@ -15,13 +15,14 @@ import { BadgeTone } from '../../shared/components/badge.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, PurchaseOrder, Supplier, CreatePoLineRequest } from './purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
   selector: 'app-purchasing-orders',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './purchasing-orders.component.html',
 })
 export class PurchasingOrdersComponent implements OnInit {

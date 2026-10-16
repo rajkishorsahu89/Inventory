@@ -74,6 +74,50 @@ public class OrganisationController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("compliance-profile/logo")]
+    [Consumes("multipart/form-data")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UploadComplianceLogo(IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0) return BadRequest("No file provided.");
+
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms, cancellationToken);
+        var base64 = Convert.ToBase64String(ms.ToArray());
+        var dataUri = $"data:{file.ContentType};base64,{base64}";
+
+        var current = await _profileService.Get(_tenantContext.TenantId, cancellationToken);
+        if (current is null) return NotFound("Organisation profile not found.");
+
+        await _profileService.Update(
+            _tenantContext.TenantId,
+            current.Name,
+            dataUri,
+            current.Timezone,
+            current.Locale,
+            cancellationToken);
+
+        return Ok(new { logoUrl = dataUri });
+    }
+
+    [HttpDelete("compliance-profile/logo")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> DeleteComplianceLogo(CancellationToken cancellationToken)
+    {
+        var current = await _profileService.Get(_tenantContext.TenantId, cancellationToken);
+        if (current is null) return NotFound("Organisation profile not found.");
+
+        await _profileService.Update(
+            _tenantContext.TenantId,
+            current.Name,
+            null,
+            current.Timezone,
+            current.Locale,
+            cancellationToken);
+
+        return NoContent();
+    }
+
     // Display name, logo, timezone, locale — read needs no extra gate (same
     // self-info reasoning as subscription/modules), editing reuses
     // Organisation.ManageComplianceProfile rather than a new permission code,

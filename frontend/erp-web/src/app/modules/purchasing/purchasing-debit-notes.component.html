@@ -1,17 +1,18 @@
+<div class="space-y-5">
 <app-page-header title="Debit Notes" subtitle="Raise debit notes against supplier invoices.">
   <app-button variant="primary" (click)="openModal()">New Debit Note</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+  <app-skeleton [rows]="4" />
 } @else {
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-6">
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
     <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
     <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
-  <div class="px-6 pb-6">
+  <div>
     <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search debit notes…" />
     <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
       <table class="app-table">
@@ -90,3 +91,4 @@
     </div>
   </app-modal>
 }
+</div>

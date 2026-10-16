@@ -47,6 +47,19 @@ public class EmployeePfProfile : Entity
         };
     }
 
+    public void Update(string uan, bool pensionApplicable, decimal voluntaryPfPercentage)
+    {
+        if (string.IsNullOrWhiteSpace(uan))
+            throw new DomainException("UAN is required.");
+
+        if (voluntaryPfPercentage is < 0 or > 100)
+            throw new DomainException("Voluntary PF percentage must be between 0 and 100.");
+
+        Uan = uan;
+        PensionApplicable = pensionApplicable;
+        VoluntaryPfPercentage = voluntaryPfPercentage;
+    }
+
     public void OptOut(DateOnly effectiveTo)
     {
         if (!PfApplicable)

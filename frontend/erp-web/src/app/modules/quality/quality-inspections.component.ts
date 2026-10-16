@@ -14,12 +14,13 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
 import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
   selector: 'app-quality-inspections',
   standalone: true,
   imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './quality-inspections.component.html',
 })
 export class QualityInspectionsComponent implements OnInit {

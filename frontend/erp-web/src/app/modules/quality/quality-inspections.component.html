@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Quality Inspections">
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
@@ -5,22 +6,23 @@
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" tone="warning" />
   <app-stat-card label="Passed" [value]="passedCount()" icon="check-circle" tone="success" />
   <app-stat-card label="Failed" [value]="failedCount()" icon="x-circle" tone="accent" />
   <app-stat-card label="Total" [value]="inspections().length" icon="clipboard-check" tone="primary" />
 </div>
 
-<div class="px-6 pb-6">
+<div>
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search inspector or type…" />
 
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredInspections().length === 0) {
-    <p class="py-12 text-center text-sm text-fg-muted">No inspections found.</p>
+    <app-empty-state icon="clipboard-check" title="No inspections found" description="Create your first quality inspection." />
   } @else {
-    <div class="divide-y divide-border rounded-xl border border-border">
+    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+      <div class="divide-y divide-border">
       @for (i of filteredInspections(); track i.id) {
         <div>
           <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(i.id)">
@@ -67,6 +69,7 @@
           }
         </div>
       }
+      </div>
     </div>
   }
 </div>
@@ -133,3 +136,4 @@
     </div>
   </app-modal>
 }
+</div>
