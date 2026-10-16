@@ -23,7 +23,7 @@
 </div>
 
 @if (!loading() && products().length > 0) {
-  <div class="grid gap-6 sm:grid-cols-2">
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
     <app-card>
       <div class="p-5">
         <h3 class="mb-4 text-sm font-semibold text-fg">Stock status mix</h3>
@@ -37,6 +37,31 @@
         <h3 class="mb-4 text-sm font-semibold text-fg">Top products by book value</h3>
         <div class="h-52">
           <canvas baseChart [data]="topValueChartData()" [options]="topValueChartOptions" type="bar"></canvas>
+        </div>
+      </div>
+    </app-card>
+    <app-card>
+      <div class="p-5">
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-fg">ABC classification</h3>
+          <span class="text-xs text-fg-muted">by stock value</span>
+        </div>
+        <div class="h-36">
+          <canvas baseChart [data]="abcChartData()" [options]="abcChartOptions" type="doughnut"></canvas>
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="rounded-lg bg-success-bg p-2">
+            <p class="text-base font-bold text-success">{{ abcGroups().A }}</p>
+            <p class="text-fg-muted">A — Top 70%</p>
+          </div>
+          <div class="rounded-lg bg-warning-bg p-2">
+            <p class="text-base font-bold text-warning">{{ abcGroups().B }}</p>
+            <p class="text-fg-muted">B — Mid 20%</p>
+          </div>
+          <div class="rounded-lg bg-primary-bg p-2">
+            <p class="text-base font-bold text-primary">{{ abcGroups().C }}</p>
+            <p class="text-fg-muted">C — Low 10%</p>
+          </div>
         </div>
       </div>
     </app-card>

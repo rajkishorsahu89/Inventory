@@ -67,7 +67,7 @@
   <app-modal [title]="modalTitle" (close)="closeModal()">
     <div class="grid gap-3">
       <app-input label="Name *" [(ngModel)]="form.name" name="catName" placeholder="e.g. Electronics" />
-      <app-input label="Description" [(ngModel)]="form.description" name="catDesc" placeholder="Optional description" />
+      <app-input label="Description" [(ngModel)]="form.description" name="catDesc" placeholder="Optional description" [multiline]="true" [rows]="3" />
       <app-input label="Sort order" type="number" [(ngModel)]="form.sortOrder" name="catSort" />
     </div>
 

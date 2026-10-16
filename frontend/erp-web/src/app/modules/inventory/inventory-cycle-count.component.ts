@@ -26,7 +26,7 @@ export class InventoryCycleCountComponent implements OnInit {
   private readonly service = inject(InventoryService);
   private readonly toast = inject(ToastService);
 
-  state = signal<'idle' | 'counting' | 'review'>('idle');
+  state = signal<'idle' | 'counting' | 'review' | 'done'>('idle');
   products = signal<Product[]>([]);
   loading = signal(true);
   saving = signal(false);
@@ -34,6 +34,13 @@ export class InventoryCycleCountComponent implements OnInit {
   startedAt = signal<Date | null>(null);
 
   entries = signal<{ productId: string; name: string; sku: string; unit: string; systemStock: number; physicalCount: number | null }[]>([]);
+
+  lastResult = signal<{
+    date: Date;
+    totalCounted: number;
+    totalProducts: number;
+    adjustments: { name: string; sku: string; unit: string; systemStock: number; physicalCount: number; diff: number; type: 'In' | 'Out' }[];
+  } | null>(null);
 
   filteredEntries = computed(() => {
     const s = this.search().toLowerCase();
@@ -61,23 +68,44 @@ export class InventoryCycleCountComponent implements OnInit {
   backToCounting() { this.state.set('counting'); }
 
   async confirmAdjustments() {
-    const items = this.discrepancies
-      .map(e => {
-        const diff = (e.physicalCount ?? 0) - e.systemStock;
-        return {
-          productId: e.productId,
-          movementType: diff > 0 ? 'In' : 'Out',
-          quantity: Math.abs(diff),
-          note: `Cycle count adjustment (${this.startedAt()?.toLocaleDateString()})`,
-        };
-      });
-    if (items.length === 0) { this.state.set('idle'); return; }
+    const discrepancies = this.discrepancies;
+    const countDate = this.startedAt() ?? new Date();
+    const items = discrepancies.map(e => {
+      const diff = (e.physicalCount ?? 0) - e.systemStock;
+      return {
+        productId: e.productId,
+        movementType: (diff > 0 ? 'In' : 'Out') as 'In' | 'Out',
+        quantity: Math.abs(diff),
+        note: `Cycle count (${countDate.toLocaleDateString()})`,
+      };
+    });
+    if (items.length === 0) {
+      this.lastResult.set({ date: countDate, totalCounted: this.countedCount, totalProducts: this.entries().length, adjustments: [] });
+      this.state.set('done');
+      this.entries.set([]);
+      this.startedAt.set(null);
+      return;
+    }
     this.saving.set(true);
     try {
       await this.service.batchAdjustStock(items);
+      this.lastResult.set({
+        date: countDate,
+        totalCounted: this.countedCount,
+        totalProducts: this.entries().length,
+        adjustments: discrepancies.map((e, i) => ({
+          name: e.name,
+          sku: e.sku,
+          unit: e.unit,
+          systemStock: e.systemStock,
+          physicalCount: e.physicalCount!,
+          diff: e.physicalCount! - e.systemStock,
+          type: items[i].movementType,
+        })),
+      });
       this.toast.success(`${items.length} adjustment${items.length !== 1 ? 's' : ''} posted.`);
       this.products.set(await this.service.getAll());
-      this.state.set('idle');
+      this.state.set('done');
       this.entries.set([]);
       this.startedAt.set(null);
     } catch { this.toast.error('Failed to post adjustments.'); }

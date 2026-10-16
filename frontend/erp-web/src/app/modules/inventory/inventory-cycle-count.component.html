@@ -24,6 +24,39 @@
     <app-stat-card label="Out of stock" [value]="outOfStockCount()" tone="primary" icon="x-circle" />
   </div>
 
+  @if (lastResult(); as r) {
+    <app-card>
+      <div class="px-5 pt-5 pb-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-fg">Last count — {{ r.date.toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) }}</h3>
+          <span class="text-xs text-fg-muted">{{ r.totalCounted }}/{{ r.totalProducts }} counted · {{ r.adjustments.length }} adjusted</span>
+        </div>
+        @if (r.adjustments.length === 0) {
+          <p class="text-sm text-success">All counts matched — no adjustments were needed.</p>
+        } @else {
+          <div class="divide-y divide-border border-t border-border">
+            @for (adj of r.adjustments; track adj.sku) {
+              <div class="flex items-center justify-between py-2 text-sm">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-medium text-fg">{{ adj.name }}</p>
+                  <p class="text-xs text-fg-muted">{{ adj.sku }} · {{ adj.unit }}</p>
+                </div>
+                <div class="ml-4 flex items-center gap-3 shrink-0">
+                  <span class="text-xs text-fg-muted">{{ adj.systemStock }} → {{ adj.physicalCount }}</span>
+                  <span class="text-xs font-semibold tabular-nums"
+                    [class]="adj.diff > 0 ? 'text-success' : 'text-danger'">
+                    {{ adj.diff > 0 ? '+' : '' }}{{ adj.diff }}
+                  </span>
+                  <app-badge [tone]="adj.type === 'In' ? 'success' : 'danger'" >{{ adj.type === 'In' ? 'Stock In' : 'Stock Out' }}</app-badge>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+
   <app-card>
     <app-empty-state icon="clipboard-list" title="Ready to count?" description="A cycle count captures the physical quantity of every product and compares it against the system stock. Any differences can be posted as adjustments to keep your records accurate." />
     <div class="flex justify-center pb-6">
@@ -146,6 +179,73 @@
       Confirm & Post Adjustments
     </app-button>
   </div>
+
+} @else if (state() === 'done') {
+
+  @if (lastResult(); as r) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Count date" [value]="r.date.toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})" icon="calendar" tone="primary" />
+      <app-stat-card label="Products counted" [value]="r.totalCounted + ' / ' + r.totalProducts" icon="clipboard-list" tone="accent" />
+      <app-stat-card label="Adjustments posted" [value]="r.adjustments.length" icon="check-circle" [tone]="r.adjustments.length > 0 ? 'warning' : 'success'" />
+    </div>
+
+    @if (r.adjustments.length === 0) {
+      <app-card>
+        <div class="flex flex-col items-center gap-2 py-12 text-center">
+          <app-icon name="check-circle" [size]="10" class="text-success" />
+          <p class="text-sm font-medium text-fg">All counts matched system stock — no adjustments needed.</p>
+        </div>
+      </app-card>
+    } @else {
+      <app-card>
+        <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-fg">Adjustments posted</h3>
+          <span class="text-xs text-fg-muted">{{ r.adjustments.length }} product{{ r.adjustments.length !== 1 ? 's' : '' }} adjusted</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover">
+                <th class="px-5 py-2.5 text-left text-xs font-medium text-fg-muted uppercase tracking-wide">Product</th>
+                <th class="px-4 py-2.5 text-right text-xs font-medium text-fg-muted uppercase tracking-wide">System</th>
+                <th class="px-4 py-2.5 text-right text-xs font-medium text-fg-muted uppercase tracking-wide">Physical</th>
+                <th class="px-4 py-2.5 text-right text-xs font-medium text-fg-muted uppercase tracking-wide">Difference</th>
+                <th class="px-4 py-2.5 text-left text-xs font-medium text-fg-muted uppercase tracking-wide">Type</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (adj of r.adjustments; track adj.sku) {
+                <tr class="hover:bg-surface-hover">
+                  <td class="px-5 py-2.5">
+                    <p class="font-medium text-fg">{{ adj.name }}</p>
+                    <p class="text-xs text-fg-muted font-mono">{{ adj.sku }} · {{ adj.unit }}</p>
+                  </td>
+                  <td class="px-4 py-2.5 text-right text-fg tabular-nums">{{ adj.systemStock }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold text-fg tabular-nums">{{ adj.physicalCount }}</td>
+                  <td class="px-4 py-2.5 text-right tabular-nums font-semibold"
+                    [class]="adj.diff > 0 ? 'text-success' : 'text-danger'">
+                    {{ adj.diff > 0 ? '+' : '' }}{{ adj.diff }}
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <app-badge [tone]="adj.type === 'In' ? 'success' : 'danger'">
+                      {{ adj.type === 'In' ? 'Stock In' : 'Stock Out' }}
+                    </app-badge>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-card>
+    }
+
+    <div class="flex justify-end">
+      <app-button variant="primary" (click)="state.set('idle')">
+        <app-icon name="plus" [size]="4" />
+        Start New Count
+      </app-button>
+    </div>
+  }
 
 }
 </div>

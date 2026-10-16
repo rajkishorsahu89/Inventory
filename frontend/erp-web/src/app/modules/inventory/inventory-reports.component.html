@@ -29,27 +29,16 @@
 
   <!-- Overview tab -->
   @if (activeTab() === 'overview') {
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Total products</p>
-        <p class="mt-1 text-2xl font-bold text-fg">{{ totalProducts() }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">In stock</p>
-        <p class="mt-1 text-2xl font-bold text-success">{{ inStockCount() }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Low stock</p>
-        <p class="mt-1 text-2xl font-bold text-warning">{{ lowStockCount() }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Out of stock</p>
-        <p class="mt-1 text-2xl font-bold text-danger">{{ outOfStockCount() }}</p>
-      </div>
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <app-stat-card label="Total SKUs" [value]="totalProducts()" icon="package" tone="primary" />
+      <app-stat-card label="In stock" [value]="inStockCount()" icon="check-circle" tone="success" />
+      <app-stat-card label="Low stock" [value]="lowStockCount()" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Out of stock" [value]="outOfStockCount()" icon="x-circle" tone="warning" />
+      <app-stat-card label="Health score" [value]="stockHealthScore() + '%'" icon="trending-up" [tone]="stockHealthScore() >= 80 ? 'success' : 'warning'" />
     </div>
 
     @if (totalProducts() > 0) {
-      <div class="grid gap-5 sm:grid-cols-2">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <app-card>
           <div class="p-5">
             <h3 class="mb-4 text-sm font-semibold text-fg">Stock status mix</h3>
@@ -68,6 +57,17 @@
                 <canvas baseChart [data]="categoryBarChartData()" [options]="categoryBarChartOptions" type="bar"></canvas>
               </div>
             }
+          </div>
+        </app-card>
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-fg">ABC classification</h3>
+              <span class="text-xs text-fg-muted">by stock value</span>
+            </div>
+            <div class="h-52">
+              <canvas baseChart [data]="abcChartData()" [options]="abcChartOptions" type="doughnut"></canvas>
+            </div>
           </div>
         </app-card>
       </div>
@@ -103,19 +103,11 @@
 
   <!-- Valuation tab -->
   @if (activeTab() === 'value') {
-    <div class="grid gap-4 sm:grid-cols-3">
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Total stock value</p>
-        <p class="mt-1 text-2xl font-bold text-fg">₹{{ totalValue() | number:'1.0-0' }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Avg value per SKU</p>
-        <p class="mt-1 text-2xl font-bold text-fg">₹{{ (totalProducts() > 0 ? totalValue() / totalProducts() : 0) | number:'1.0-0' }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">At-risk value (low stock)</p>
-        <p class="mt-1 text-2xl font-bold text-warning">₹{{ atRiskValue() | number:'1.0-0' }}</p>
-      </div>
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total stock value" [value]="'₹' + (totalValue() | number:'1.0-0')" icon="wallet" tone="primary" />
+      <app-stat-card label="In-stock value" [value]="'₹' + (inStockValue() | number:'1.0-0')" icon="check-circle" tone="success" />
+      <app-stat-card label="At-risk value" [value]="'₹' + (atRiskValue() | number:'1.0-0')" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Avg per SKU" [value]="'₹' + ((totalProducts() > 0 ? totalValue() / totalProducts() : 0) | number:'1.0-0')" icon="bar-chart" tone="accent" />
     </div>
 
     @if (topByValue().length > 0) {

@@ -11,12 +11,13 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { InventoryService, Product, StockMovement } from './inventory.service';
 
 @Component({
   selector: 'app-inventory-reports',
   standalone: true,
-  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './inventory-reports.component.html',
 })
 export class InventoryReportsComponent implements OnInit {
@@ -56,6 +57,32 @@ export class InventoryReportsComponent implements OnInit {
   });
 
   maxCatValue = computed(() => Math.max(...this.categoryBreakdown().map(c => c.value), 1));
+  stockHealthScore = computed(() => {
+    const t = this.totalProducts();
+    return t ? Math.round(this.inStockCount() / t * 100) : 0;
+  });
+  inStockValue = computed(() =>
+    this.products().filter(p => p.currentStock > p.reorderLevel).reduce((s, p) => s + p.currentStock * p.unitPrice, 0)
+  );
+  abcChartData = computed<ChartData<'doughnut'>>(() => {
+    const groups = { A: 0, B: 0, C: 0 };
+    for (const [, cls] of this.abcMap()) groups[cls]++;
+    return {
+      labels: ['A — High value', 'B — Medium value', 'C — Low value'],
+      datasets: [{
+        data: [groups.A, groups.B, groups.C],
+        backgroundColor: ['#16a34a', '#f59e0b', '#4f46e5'],
+        borderWidth: 0,
+        hoverOffset: 4,
+      }],
+    };
+  });
+  readonly abcChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
 
   // --- top by value ---
   topByValue = computed(() =>

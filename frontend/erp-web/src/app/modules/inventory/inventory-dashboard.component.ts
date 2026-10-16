@@ -146,6 +146,43 @@ export class InventoryDashboardComponent implements OnInit {
     },
   };
 
+  abcMap = computed(() => {
+    const sorted = [...this.products()]
+      .map(p => ({ id: p.id, val: p.currentStock * p.unitPrice }))
+      .sort((a, b) => b.val - a.val);
+    const total = sorted.reduce((s, p) => s + p.val, 0) || 1;
+    const result = new Map<string, 'A' | 'B' | 'C'>();
+    let cum = 0;
+    for (const p of sorted) {
+      cum += p.val;
+      result.set(p.id, cum / total <= 0.70 ? 'A' : cum / total <= 0.90 ? 'B' : 'C');
+    }
+    return result;
+  });
+
+  abcGroups = computed(() => {
+    const groups = { A: 0, B: 0, C: 0 };
+    for (const [, cls] of this.abcMap()) groups[cls]++;
+    return groups;
+  });
+
+  abcChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: ['A — High value', 'B — Medium value', 'C — Low value'],
+    datasets: [{
+      data: [this.abcGroups().A, this.abcGroups().B, this.abcGroups().C],
+      backgroundColor: ['#16a34a', '#f59e0b', '#4f46e5'],
+      borderWidth: 0,
+      hoverOffset: 4,
+    }],
+  }));
+
+  readonly abcChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
+
   stockFillPct(p: Product): number {
     if (p.reorderLevel <= 0) return p.currentStock > 0 ? 100 : 0;
     return Math.min(Math.round(p.currentStock / p.reorderLevel * 100), 100);
