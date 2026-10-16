@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { FinanceService, AccountDto } from './finance.service';
 
@@ -18,7 +19,7 @@ import { FinanceService, AccountDto } from './finance.service';
   selector: 'app-finance-accounts',
   standalone: true,
   imports: [FormsModule, CurrencyPipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './finance-accounts.component.html',
 })
 export class FinanceAccountsComponent implements OnInit {

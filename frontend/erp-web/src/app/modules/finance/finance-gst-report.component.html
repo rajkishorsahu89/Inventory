@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="GST Returns" subtitle="View GST breakdown and manage filing for each period.">
   <div class="flex items-center gap-2">
     <label class="block">
@@ -23,20 +24,20 @@
 </app-page-header>
 
 @if (error()) {
-  <div class="px-6 pb-4 text-sm text-danger">{{ error() }}</div>
+  <div class="text-sm text-danger">{{ error() }}</div>
 } @else if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="5" /></div>
+  <app-skeleton [rows]="5" />
 } @else if (summary()) {
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6">
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
     <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="trending-up" tone="primary" />
     <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="percent" tone="accent" />
     <app-stat-card label="Input Tax Credit" [value]="(summary()!.inputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="arrow-down-circle" tone="success" />
     <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
-  <div class="px-6 pb-6 space-y-6">
+  <div class="space-y-6">
     <!-- Filing status card -->
-    <div class="flex items-center justify-between rounded-xl border border-border bg-surface px-5 py-4">
+    <div class="flex items-center justify-between overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] px-5 py-4">
       <div>
         <p class="text-xs text-fg-muted mb-0.5">{{ periodLabel() }} — Filing Status</p>
         @if (currentPeriodReturn(); as ret) {
@@ -129,7 +130,7 @@
     }
 
     <!-- GST summary box -->
-    <div class="rounded-xl border border-border bg-surface overflow-hidden">
+    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
       <div class="flex items-center justify-between px-5 py-3 border-b border-border">
         <span class="text-sm text-fg-muted">Output Tax</span>
         <span class="text-sm font-medium text-fg tabular-nums">{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span>
@@ -148,7 +149,7 @@
 
 <!-- Filing history -->
 @if (returns().length > 0) {
-  <div class="px-6 pb-6">
+  <div>
     <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Filing History</p>
     <div class="overflow-x-auto">
       <table class="app-table">
@@ -180,3 +181,4 @@
     </div>
   </div>
 }
+</div>
