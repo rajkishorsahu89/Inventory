@@ -1,4 +1,4 @@
-<div class="max-w-5xl space-y-5">
+<div class="space-y-5">
 <app-page-header title="Inventory" subtitle="Products, stock levels, and movement history.">
     @if (!loading() && products().length > 0) {
       <app-button variant="ghost" (click)="exportCsv()">

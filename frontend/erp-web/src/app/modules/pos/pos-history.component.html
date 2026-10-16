@@ -1,7 +1,14 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-5">
   <app-page-header title="Sales History" subtitle="All recorded POS transactions." />
 
   @if (!loading() && sales().length > 0) {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Transactions" [value]="filteredSales().length" icon="shopping-cart" tone="primary" />
+      <app-stat-card label="Revenue" [value]="'₹' + totalRevenue().toLocaleString('en-IN', {maximumFractionDigits:0})" icon="banknote" tone="success" />
+      <app-stat-card label="Completed" [value]="completedCount()" icon="check-circle" tone="accent" />
+      <app-stat-card label="Returns" [value]="returnCount()" icon="arrow-left" tone="warning" />
+    </div>
+
     <app-table-toolbar searchPlaceholder="Search by receipt, customer, payment, status…" [(searchValue)]="search" [resultCount]="filteredSales().length">
       <app-select [options]="monthOptions" [(ngModel)]="filterMonth" name="monthFilter" class="w-36" />
     </app-table-toolbar>

@@ -14,7 +14,6 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ProductionService, WorkOrder, Bom } from './production.service';
-import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
   selector: 'app-production-work-orders',
@@ -38,6 +37,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
+  confirmStart = signal<WorkOrder | null>(null);
   confirmCancel = signal<WorkOrder | null>(null);
 
   showCompleteModal = signal(false);
@@ -108,7 +108,10 @@ export class ProductionWorkOrdersComponent implements OnInit {
     this.saving.set(false);
   }
 
-  async start(wo: WorkOrder) {
+  async confirmAndStart() {
+    const wo = this.confirmStart();
+    if (!wo) return;
+    this.confirmStart.set(null);
     this.actingId.set(wo.id);
     try { await this.service.startWorkOrder(wo.id); this.workOrders.set(await this.service.getWorkOrders()); }
     catch { this.toast.error('Failed to start work order.'); }

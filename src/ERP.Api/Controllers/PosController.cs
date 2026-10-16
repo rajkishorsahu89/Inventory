@@ -118,8 +118,8 @@ public class PosController : ControllerBase
         => Ok(await _pos.GetReports(days, from, to, ct));
 
     [HttpGet("reports/gst")]
-    public async Task<IActionResult> GetGstSummary([FromQuery] int? year, CancellationToken ct)
-        => Ok(await _pos.GetGstSummary(year, ct));
+    public async Task<IActionResult> GetGstSummary([FromQuery] int? year, [FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+        => Ok(await _pos.GetGstSummary(year, from, to, ct));
 
     [HttpGet("customers/loyalty")]
     public async Task<IActionResult> GetCustomerLoyalty([FromQuery] string? name, CancellationToken ct)

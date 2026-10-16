@@ -37,9 +37,13 @@ export class PosDashboardComponent implements OnInit {
       const dt = new Date();
       dt.setDate(dt.getDate() - 6 + i);
       const iso = dt.toISOString().slice(0, 10);
-      return byDate.get(iso) ?? { date: iso, count: 0, revenue: 0 };
+      const bar = byDate.get(iso) ?? { date: iso, count: 0, revenue: 0 };
+      return { ...bar, isToday: i === 6 };
     });
   });
+
+  readonly last7DaysTotal = computed(() => this.last7DaysBars().reduce((s, b) => s + b.revenue, 0));
+  readonly last7DaysCount = computed(() => this.last7DaysBars().reduce((s, b) => s + b.count, 0));
 
   readonly maxLast7Revenue = computed(() => {
     const m = Math.max(...this.last7DaysBars().map(b => b.revenue));
@@ -66,6 +70,10 @@ export class PosDashboardComponent implements OnInit {
 
   barPct(value: number, max: number): number {
     return max > 0 ? Math.max(2, (value / max) * 100) : 2;
+  }
+
+  formatPct(value: number, max: number): string {
+    return max > 0 ? `${Math.round((value / max) * 100)}%` : '0%';
   }
 
   formatInr = formatInr;

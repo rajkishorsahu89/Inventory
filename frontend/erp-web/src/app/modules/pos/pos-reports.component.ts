@@ -82,6 +82,41 @@ export class PosReportsComponent implements OnInit {
     return m > 0 ? m : 1;
   });
 
+  readonly totalPaymentCount = computed(() => {
+    const rows = this.data()?.paymentBreakdown ?? [];
+    return rows.reduce((s, r) => s + r.count, 0) || 1;
+  });
+
+  readonly avgDailyRevenue = computed(() => {
+    const rows = this.data()?.dailySales ?? [];
+    if (!rows.length) return 0;
+    return rows.reduce((s, r) => s + r.revenue, 0) / rows.length;
+  });
+
+  readonly maxProductRevenue = computed(() => {
+    const products = this.data()?.topProducts ?? [];
+    return products.length > 0 ? products[0].totalRevenue : 1;
+  });
+
+  readonly cumulativeSvgData = computed(() => {
+    const rows = this.data()?.dailySales ?? [];
+    if (rows.length < 2) return null;
+    let running = 0;
+    const points = rows.map(r => { running += r.revenue; return running; });
+    const maxVal = points[points.length - 1];
+    if (maxVal === 0) return null;
+    const W = 500, H = 80, pad = 4;
+    const coords = points.map((v, i) => ({
+      x: pad + (i / (points.length - 1)) * (W - pad * 2),
+      y: H - pad - (v / maxVal) * (H - pad * 2),
+    }));
+    const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const areaPath = `${linePath} L${(W - pad).toFixed(1)},${(H - pad).toFixed(1)} L${pad.toFixed(1)},${(H - pad).toFixed(1)} Z`;
+    const midVal = points[Math.floor(points.length / 2)];
+    const growthPct = Math.round(((maxVal - points[0]) / (points[0] || 1)) * 100);
+    return { linePath, areaPath, maxVal, midVal, growthPct };
+  });
+
   async ngOnInit(): Promise<void> { await this.load(); }
 
   async load(): Promise<void> {
@@ -116,6 +151,10 @@ export class PosReportsComponent implements OnInit {
 
   barPct(value: number, max: number): number {
     return max > 0 ? Math.max(2, (value / max) * 100) : 2;
+  }
+
+  formatPct(value: number, max: number): string {
+    return max > 0 ? `${Math.round((value / max) * 100)}%` : '0%';
   }
 
   peakHourLabel(): string {

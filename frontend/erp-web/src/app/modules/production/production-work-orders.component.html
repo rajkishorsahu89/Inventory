@@ -46,7 +46,7 @@
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (wo.status === 'Draft') {
-              <app-button variant="ghost" (click)="start(wo)" [loading]="actingId() === wo.id">Start</app-button>
+              <app-button variant="ghost" (click)="confirmStart.set(wo)" [loading]="actingId() === wo.id">Start</app-button>
               <app-button variant="ghost" (click)="confirmCancel.set(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
             @if (wo.status === 'InProgress') {
@@ -103,6 +103,18 @@
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
         <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Work Order</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmStart()) {
+  <app-modal title="Start Work Order" icon="arrow-right" (close)="confirmStart.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Start work order <span class="font-semibold text-fg">{{ confirmStart()!.woNumber }}</span>? This will move it to In Progress.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmStart.set(null)">Cancel</app-button>
+        <app-button variant="primary" (click)="confirmAndStart()">Start Work Order</app-button>
       </div>
     </div>
   </app-modal>

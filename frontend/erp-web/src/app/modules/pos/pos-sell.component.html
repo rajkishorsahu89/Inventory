@@ -1,4 +1,4 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-5">
   <app-page-header title="New Sale" subtitle="Build a cart, then complete the sale.">
     <span class="text-xs text-fg-subtle hidden sm:inline">F2 = search · F9 = complete</span>
   </app-page-header>
@@ -31,20 +31,20 @@
                   @for (p of filteredProducts(); track p.id) {
                     <button
                       type="button"
-                      class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                      class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface-hover border-b border-border/40 last:border-0"
                       (mousedown)="$event.preventDefault(); selectProduct(p)">
-                      <div>
-                        <p class="font-medium text-fg">{{ p.name }}</p>
+                      <div class="min-w-0 flex-1">
+                        <p class="font-medium text-fg truncate">{{ p.name }}</p>
                         <p class="text-xs text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
                       </div>
-                      <div class="text-right">
+                      <div class="ml-3 shrink-0 text-right">
                         <p class="text-xs font-semibold text-fg">₹{{ p.unitPrice | number:'1.0-2' }}</p>
                         @if (isOutOfStock(p)) {
                           <p class="text-xs font-medium text-danger">Out of stock</p>
                         } @else if (isLowStock(p)) {
-                          <p class="text-xs font-medium text-warning">Low: {{ p.currentStock }} left</p>
+                          <p class="text-xs font-medium text-warning">{{ p.currentStock }} left</p>
                         } @else {
-                          <p class="text-xs text-fg-muted">Stock: {{ p.currentStock }}</p>
+                          <p class="text-xs text-success">In stock</p>
                         }
                       </div>
                     </button>
@@ -70,7 +70,12 @@
       <!-- Cart table -->
       <app-card>
         <div class="p-5">
-          <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Cart ({{ cart().length }} items)</p>
+          <div class="mb-3 flex items-center justify-between">
+            <p class="text-xs font-medium text-fg-subtle uppercase tracking-wide">Cart · {{ cart().length }} {{ cart().length === 1 ? 'item' : 'items' }}</p>
+            @if (cart().length > 0) {
+              <span class="text-xs text-fg-muted">Sub-total: <span class="font-semibold text-fg tabular-nums">₹{{ subTotal() | number:'1.0-2' }}</span></span>
+            }
+          </div>
           @if (cart().length === 0) {
             <p class="text-sm text-fg-muted">No items yet. Add items above.</p>
           } @else {
@@ -180,7 +185,22 @@
           <div>
             <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Payment</p>
             <div class="flex flex-col gap-3">
-              <app-select label="Method" [options]="paymentOptions" [(ngModel)]="paymentValue" />
+              <div>
+                <p class="mb-1.5 text-xs font-medium text-fg">Method</p>
+                <div class="grid grid-cols-2 gap-2">
+                  @for (opt of paymentOptions; track opt.value) {
+                    <button
+                      type="button"
+                      class="rounded-xl border px-3 py-2 text-xs font-medium transition-colors"
+                      [class]="paymentMethodStr() === opt.value
+                        ? 'border-primary bg-primary text-white shadow-sm'
+                        : 'border-border bg-surface-hover text-fg hover:border-border-strong hover:bg-surface'"
+                      (click)="paymentValue = opt.value">
+                      {{ opt.label }}
+                    </button>
+                  }
+                </div>
+              </div>
               <div class="grid grid-cols-2 gap-3">
                 <app-input label="Discount (₹)" type="number" [(ngModel)]="discountAmount" />
                 <app-input label="Tax %" type="number" [(ngModel)]="taxPct" />

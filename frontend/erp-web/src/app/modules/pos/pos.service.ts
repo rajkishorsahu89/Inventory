@@ -171,8 +171,11 @@ export class PosService {
     if (params.to) p['to'] = params.to;
     return firstValueFrom(this.http.get<PosReportsDto>(`${this.base}/reports`, { params: p }));
   }
-  getGstSummary(year?: number): Promise<GstSummaryDto> {
-    const p: Record<string, string> = year ? { year: String(year) } : {};
+  getGstSummary(opts: { year?: number; from?: string; to?: string } = {}): Promise<GstSummaryDto> {
+    const p: Record<string, string> = {};
+    if (opts.year) p['year'] = String(opts.year);
+    if (opts.from) p['from'] = opts.from;
+    if (opts.to) p['to'] = opts.to;
     return firstValueFrom(this.http.get<GstSummaryDto>(`${this.base}/reports/gst`, { params: p }));
   }
   getCustomerLoyalty(name: string): Promise<CustomerLoyaltyDto | null> {

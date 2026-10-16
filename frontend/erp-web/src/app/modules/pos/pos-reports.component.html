@@ -1,8 +1,8 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-5">
   <app-page-header title="POS Reports" subtitle="Sales performance, trends, and insights." />
 
   <!-- Period selector -->
-  <div class="mb-6 flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center gap-2">
     @for (p of periodOptions; track p.days) {
       <button
         type="button"
@@ -37,7 +37,7 @@
   </div>
 
   @if (loading()) {
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       @for (_ of [1,2,3,4,5,6]; track $index) {
         <app-card><div class="p-5"><app-skeleton [rows]="2" /></div></app-card>
       }
@@ -47,7 +47,7 @@
   } @else if (data(); as d) {
 
     <!-- ── Stat cards ─────────────────────────────────────────────────────── -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <app-stat-card label="Total Sales" [value]="d.totalSales" icon="shopping-cart" tone="primary" />
       <app-stat-card label="Total Revenue" [value]="formatInr(d.totalRevenue)" icon="banknote" tone="success" />
       <app-stat-card label="Avg Sale Value" [value]="formatInr(d.avgSaleValue)" icon="trending-up" tone="accent" />
@@ -76,24 +76,41 @@
     </div>
 
     <!-- ── Row 1: Daily revenue + payment breakdown ───────────────────────── -->
-    <div class="grid gap-6 lg:grid-cols-3 mb-6">
+    <div class="grid gap-5 lg:grid-cols-3">
 
       <div class="lg:col-span-2">
         <app-card>
           <div class="p-5">
-            <p class="mb-4 text-sm font-semibold text-fg">Daily Revenue</p>
+            <div class="mb-4 flex items-center justify-between">
+              <p class="text-sm font-semibold text-fg">Daily Revenue</p>
+              @if (d.dailySales.length > 0) {
+                <span class="text-xs text-fg-muted">
+                  Avg <span class="font-medium text-fg">{{ formatInr(d.totalRevenue / d.dailySales.length) }}</span>/day
+                </span>
+              }
+            </div>
             @if (d.dailySales.length === 0) {
               <p class="text-sm text-fg-muted">No sales in this period.</p>
             } @else {
-              <div class="overflow-x-auto pt-10">
-                <div class="flex items-end justify-center gap-1 h-32 min-w-full">
+              <div class="overflow-x-auto pt-12">
+                <div class="relative flex items-end justify-center gap-1 h-52 min-w-full">
+                  @if (avgDailyRevenue() > 0 && d.dailySales.length > 1) {
+                    <div class="absolute left-0 right-0 flex items-center gap-1 pointer-events-none z-10"
+                      [style.bottom.px]="barPx(avgDailyRevenue(), maxDailyRevenue(), 208)">
+                      <div class="flex-1 border-t-2 border-dashed border-warning/60"></div>
+                      <span class="shrink-0 rounded bg-warning/10 px-1.5 py-0.5 text-[9px] font-semibold text-warning whitespace-nowrap">
+                        avg {{ formatInr(avgDailyRevenue()) }}
+                      </span>
+                    </div>
+                  }
                   @for (row of d.dailySales; track row.date) {
                     <div class="relative group flex-1 min-w-[10px] max-w-[56px]">
                       <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                         {{ formatDate(row.date) }}<br/>{{ formatInr(row.revenue) }} · {{ row.count }} sales
                       </div>
-                      <div class="w-full rounded-t bg-primary/80 hover:bg-primary transition-colors"
-                        [style.height.px]="barPx(row.revenue, maxDailyRevenue())">
+                      <div class="w-full rounded-t transition-colors"
+                        [class]="row.revenue >= avgDailyRevenue() ? 'bg-primary hover:bg-primary-hover' : 'bg-primary/50 hover:bg-primary/70'"
+                        [style.height.px]="barPx(row.revenue, maxDailyRevenue(), 208)">
                       </div>
                     </div>
                   }
@@ -119,18 +136,23 @@
           @if (d.paymentBreakdown.length === 0) {
             <p class="text-sm text-fg-muted">No data.</p>
           } @else {
-            <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-4">
               @for (row of d.paymentBreakdown; track row.method) {
                 <div>
-                  <div class="mb-1 flex items-center justify-between text-xs">
+                  <div class="mb-1.5 flex items-center justify-between text-xs">
                     <span class="font-medium text-fg">{{ row.method }}</span>
-                    <span class="text-fg-muted">{{ formatInr(row.revenue) }} · {{ row.count }}</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="tabular-nums text-fg">{{ formatInr(row.revenue) }}</span>
+                      <span class="text-fg-subtle">&middot;</span>
+                      <span class="tabular-nums font-semibold text-primary">{{ formatPct(row.count, totalPaymentCount()) }}</span>
+                    </div>
                   </div>
                   <div class="h-2 w-full rounded-full bg-surface-hover overflow-hidden">
                     <div class="h-full rounded-full bg-primary transition-all duration-500"
                       [style.width.%]="barPct(row.revenue, maxPaymentRevenue())">
                     </div>
                   </div>
+                  <p class="mt-1 text-[11px] text-fg-muted">{{ row.count }} {{ row.count === 1 ? 'transaction' : 'transactions' }}</p>
                 </div>
               }
             </div>
@@ -140,8 +162,49 @@
 
     </div>
 
+    <!-- ── Cumulative revenue trend ──────────────────────────────────────── -->
+    @if (cumulativeSvgData(); as svg) {
+      <app-card>
+        <div class="p-5">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-fg">Cumulative Revenue</p>
+              <p class="text-xs text-fg-muted mt-0.5">Running total across the period — steeper = faster growth</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <div>
+                <span class="text-fg-muted">Total</span>
+                <span class="ml-1 font-semibold text-fg tabular-nums">{{ formatInr(svg.maxVal) }}</span>
+              </div>
+              <div>
+                <span class="text-fg-muted">Midpoint</span>
+                <span class="ml-1 font-semibold text-fg tabular-nums">{{ formatInr(svg.midVal) }}</span>
+              </div>
+              @if (svg.growthPct !== 0) {
+                <div class="rounded-md px-2 py-0.5 text-xs font-semibold"
+                  [class]="svg.growthPct >= 0 ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'">
+                  {{ svg.growthPct >= 0 ? '+' : '' }}{{ svg.growthPct }}%
+                </div>
+              }
+            </div>
+          </div>
+          <svg viewBox="0 0 500 80" class="w-full text-primary" style="height: 80px;" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="cumAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            <path [attr.d]="svg.areaPath" fill="url(#cumAreaGrad)" />
+            <path [attr.d]="svg.linePath" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </app-card>
+    }
+
     <!-- ── Row 2: Sales by hour + sales by day of week ────────────────────── -->
-    <div class="grid gap-6 lg:grid-cols-2 mb-6">
+    <div class="grid gap-5 lg:grid-cols-2">
 
       <!-- Sales by hour -->
       <app-card>
@@ -152,8 +215,8 @@
               <span class="text-xs text-fg-muted">Peak: <span class="font-medium text-fg">{{ peakHourLabel() }}</span></span>
             }
           </div>
-          <div class="overflow-x-auto pt-8">
-            <div class="flex items-end gap-[2px] h-24 min-w-full" style="min-width: 280px">
+          <div class="overflow-x-auto pt-12">
+            <div class="flex items-end gap-[2px] h-40 min-w-full" style="min-width: 280px">
               @for (bar of hourlyBars(); track bar.hour) {
                 <div class="relative group flex-1 min-w-[8px]">
                   @if (bar.count > 0) {
@@ -162,8 +225,10 @@
                     </div>
                   }
                   <div class="w-full rounded-t transition-colors"
-                    [class]="bar.count > 0 ? 'bg-accent/70 hover:bg-accent' : 'bg-surface-hover'"
-                    [style.height.px]="barPx(bar.count, maxHourlyCount(), 96)">
+                    [class]="bar.hour === d.peakHour
+                      ? 'bg-accent hover:bg-accent-hover'
+                      : (bar.count > 0 ? 'bg-accent/50 hover:bg-accent/70' : 'bg-surface-hover')"
+                    [style.height.px]="barPx(bar.count, maxHourlyCount(), 160)">
                   </div>
                 </div>
               }
@@ -185,12 +250,18 @@
       <app-card>
         <div class="p-5">
           <p class="mb-4 text-sm font-semibold text-fg">Sales by Day of Week</p>
-          <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-3">
             @for (bar of dowBars(); track bar.day) {
               <div>
-                <div class="mb-1 flex items-center justify-between text-xs">
+                <div class="mb-1.5 flex items-center justify-between text-xs">
                   <span class="w-8 font-medium text-fg">{{ bar.day }}</span>
-                  <span class="text-fg-muted">{{ bar.count }} sales · {{ formatInr(bar.revenue) }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="tabular-nums text-fg">{{ bar.count }} sales</span>
+                    <span class="text-fg-subtle">&middot;</span>
+                    <span class="tabular-nums text-fg-muted">{{ formatInr(bar.revenue) }}</span>
+                    <span class="text-fg-subtle">&middot;</span>
+                    <span class="tabular-nums font-semibold text-success">{{ formatPct(bar.count, maxDowCount()) }}</span>
+                  </div>
                 </div>
                 <div class="h-2 w-full rounded-full bg-surface-hover overflow-hidden">
                   <div class="h-full rounded-full bg-success transition-all duration-500"
@@ -206,7 +277,7 @@
     </div>
 
     <!-- ── Row 3: Top products + top customers ────────────────────────────── -->
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-5 lg:grid-cols-2">
 
       <app-card>
         <div class="p-5">
@@ -214,30 +285,33 @@
           @if (d.topProducts.length === 0) {
             <p class="text-sm text-fg-muted">No sales in this period.</p>
           } @else {
-            <div class="overflow-x-auto -mx-5">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-border bg-surface-hover">
-                    <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">#</th>
-                    <th class="px-3 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Product</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Qty</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Revenue</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (p of d.topProducts; track p.productCode; let i = $index) {
-                    <tr class="hover:bg-surface-hover">
-                      <td class="px-5 py-2 text-fg-muted text-xs">{{ i + 1 }}</td>
-                      <td class="px-3 py-2">
-                        <p class="font-medium text-fg">{{ p.productName }}</p>
-                        <p class="text-xs text-fg-muted">{{ p.productCode }}</p>
-                      </td>
-                      <td class="px-3 py-2 text-right text-fg tabular-nums">{{ p.totalQty | number }}</td>
-                      <td class="px-3 py-2 text-right font-semibold text-fg tabular-nums">{{ formatInr(p.totalRevenue) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+            <div class="flex flex-col divide-y divide-border -mx-5">
+              @for (p of d.topProducts; track p.productCode; let i = $index) {
+                <div class="px-5 py-3">
+                  <div class="flex items-start justify-between gap-3 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="shrink-0 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold"
+                        [class]="i === 0 ? 'bg-warning/20 text-warning' : (i === 1 ? 'bg-fg-subtle/20 text-fg-muted' : 'bg-surface-hover text-fg-subtle')">
+                        {{ i + 1 }}
+                      </span>
+                      <div class="min-w-0">
+                        <p class="text-sm font-medium text-fg truncate">{{ p.productName }}</p>
+                        <p class="text-xs text-fg-muted">{{ p.productCode }} · {{ p.totalQty | number }} units</p>
+                      </div>
+                    </div>
+                    <div class="shrink-0 text-right">
+                      <p class="text-sm font-semibold text-fg tabular-nums">{{ formatInr(p.totalRevenue) }}</p>
+                      <p class="text-[11px] text-fg-muted tabular-nums">{{ formatPct(p.totalRevenue, maxProductRevenue()) }}</p>
+                    </div>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-surface-hover overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-700"
+                      [class]="i === 0 ? 'bg-warning' : (i === 1 ? 'bg-primary' : 'bg-primary/60')"
+                      [style.width.%]="barPct(p.totalRevenue, maxProductRevenue())">
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
           }
         </div>

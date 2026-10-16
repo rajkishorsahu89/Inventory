@@ -11,6 +11,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ComplianceProfileService, OrganisationComplianceProfile } from '../organisation/compliance-profile/compliance-profile.service';
@@ -34,7 +35,7 @@ const MONTH_OPTIONS: SelectOption[] = [
     DatePipe, DecimalPipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent,
-    SkeletonComponent, TableToolbarComponent,
+    SkeletonComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './pos-history.component.html',
 })
@@ -66,6 +67,10 @@ export class PosHistoryComponent implements OnInit {
       return `${s.receiptNumber} ${s.customerName ?? ''} ${s.paymentMethod} ${s.status}`.toLowerCase().includes(term);
     });
   });
+
+  readonly totalRevenue = computed(() => this.filteredSales().reduce((s, r) => s + r.totalAmount, 0));
+  readonly completedCount = computed(() => this.filteredSales().filter(s => s.status === 'Completed').length);
+  readonly returnCount = computed(() => this.filteredSales().filter(s => s.status === 'Return').length);
 
   // Detail modal
   detail = signal<PosSaleDetailDto | null>(null);

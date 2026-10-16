@@ -68,6 +68,6 @@ public interface IPosService
     Task<Guid> ReturnSale(Guid tenantId, CreateReturnRequest request, CancellationToken ct);
     Task<IReadOnlyList<PosCustomerDto>> GetCustomers(CancellationToken ct);
     Task<CustomerLoyaltyDto?> GetCustomerLoyalty(string name, CancellationToken ct);
-    Task<GstSummaryDto> GetGstSummary(int? year, CancellationToken ct);
+    Task<GstSummaryDto> GetGstSummary(int? year, DateTime? from, DateTime? to, CancellationToken ct);
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
 }
