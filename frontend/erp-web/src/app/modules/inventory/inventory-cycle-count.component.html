@@ -25,15 +25,8 @@
   </div>
 
   <app-card>
-    <div class="flex flex-col items-center gap-4 px-6 py-12 text-center">
-      <app-icon name="clipboard-list" [size]="12" class="text-fg-muted" />
-      <div>
-        <p class="text-base font-semibold text-fg">Ready to count?</p>
-        <p class="mt-1 max-w-sm text-sm text-fg-muted">
-          A cycle count captures the physical quantity of every product and compares it against the system stock.
-          Any differences can be posted as adjustments to keep your records accurate.
-        </p>
-      </div>
+    <app-empty-state icon="clipboard-list" title="Ready to count?" description="A cycle count captures the physical quantity of every product and compares it against the system stock. Any differences can be posted as adjustments to keep your records accurate." />
+    <div class="flex justify-center pb-6">
       <app-button variant="primary" (click)="startCount()">
         <app-icon name="clipboard-check" [size]="4" />
         Start Cycle Count

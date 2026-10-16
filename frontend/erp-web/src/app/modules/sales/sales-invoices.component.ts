@@ -10,6 +10,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SalesService, CustomerInvoice, SalesOrder } from './sales.service';
 
@@ -18,7 +19,7 @@ import { SalesService, CustomerInvoice, SalesOrder } from './sales.service';
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './sales-invoices.component.html',
 })
 export class SalesInvoicesComponent implements OnInit {
