@@ -2,6 +2,7 @@ using ERP.Modules.Benefits.Application.EsiProfiles.EnrolInEsi;
 using ERP.Modules.Benefits.Application.EsiProfiles.GetAllEsiProfiles;
 using ERP.Modules.Benefits.Application.EsiProfiles.GetEsiProfile;
 using ERP.Modules.Benefits.Application.EsiProfiles.OptOutOfEsi;
+using ERP.Modules.Benefits.Application.EsiProfiles.UpdateEsiProfile;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +41,14 @@ public class EsiProfilesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<EsiProfileDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetAllEsiProfilesQuery(), cancellationToken));
 
+    [HttpPut("{employeeId:guid}")]
+    [RequirePermission("Esi.Manage")]
+    public async Task<IActionResult> Update(Guid employeeId, [FromBody] UpdateEsiProfileRequest request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateEsiProfileCommand(employeeId, request.EsiNumber), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{employeeId:guid}/opt-out")]
     [RequirePermission("Esi.Manage")]
     public async Task<IActionResult> OptOut(Guid employeeId, CancellationToken cancellationToken)
@@ -48,3 +57,5 @@ public class EsiProfilesController : ControllerBase
         return NoContent();
     }
 }
+
+public record UpdateEsiProfileRequest(string EsiNumber);

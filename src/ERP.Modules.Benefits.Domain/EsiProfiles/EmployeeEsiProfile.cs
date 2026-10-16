@@ -40,6 +40,14 @@ public class EmployeeEsiProfile : Entity
         };
     }
 
+    public void Update(string esiNumber)
+    {
+        if (string.IsNullOrWhiteSpace(esiNumber))
+            throw new DomainException("ESI number is required.");
+
+        EsiNumber = esiNumber;
+    }
+
     public void OptOut(DateOnly effectiveTo)
     {
         if (!EsiApplicable)

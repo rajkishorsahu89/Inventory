@@ -1,11 +1,12 @@
+<div class="space-y-5">
 <app-page-header title="Users" subtitle="Manage your team members and their access levels.">
   <app-button (click)="openInvite()">+ Invite User</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
+  <app-skeleton [rows]="6" />
 } @else {
-  <div class="grid grid-cols-3 gap-4 px-6 pb-4">
+  <div class="grid grid-cols-3 gap-4">
     <app-stat-card label="Total Members" [value]="totalCount()" icon="users" />
     <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
     <app-stat-card label="Admins" [value]="adminCount()" icon="shield" tone="primary" />
@@ -13,7 +14,7 @@
 
   <app-table-toolbar [searchPlaceholder]="'Search by name, email or role…'" [(searchValue)]="search" />
 
-  <div class="px-6 pb-6">
+  <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
     <table class="app-table">
       <thead>
         <tr>
@@ -115,3 +116,4 @@
     </div>
   </app-modal>
 }
+</div>

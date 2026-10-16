@@ -1,14 +1,15 @@
+<div class="space-y-5">
 <app-page-header title="Roles & Permissions" subtitle="Define what each role can access across the system.">
   <app-button (click)="openCreate()">+ New Role</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+  <app-skeleton [rows]="4" />
 } @else {
-  <div class="px-6 pb-6 space-y-3">
+  <div class="space-y-3">
     @for (role of roles(); track role.id) {
       <div
-        class="group flex cursor-pointer items-center gap-4 rounded-xl border border-border bg-surface px-5 py-4 transition-colors hover:border-primary/30 hover:bg-surface-hover"
+        class="group flex cursor-pointer items-center gap-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] px-5 py-4 transition-colors hover:border-primary/30 hover:bg-surface-hover"
         (click)="openEdit(role)"
       >
         <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -67,6 +68,7 @@
 }
 
 @if (editingRole()) {
+
   <app-modal [title]="editingRole()!.name" [subtitle]="editingRole()!.permissionCodes.length + ' of ' + allPermissions().length + ' permissions active'" icon="shield" (close)="editingRole.set(null)" maxWidth="640px">
     <div class="space-y-6">
       <p class="text-sm text-fg-muted">Click any permission to toggle it on or off. Changes take effect immediately.</p>
@@ -107,3 +109,4 @@
     </div>
   </app-modal>
 }
+</div>

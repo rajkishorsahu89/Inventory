@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Purchase Orders">
   @if (!loading() && orders().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -10,22 +11,23 @@
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
   <app-stat-card label="Awaiting approval" [value]="pendingApprovalCount()" icon="clock" tone="warning" />
   <app-stat-card label="To receive" [value]="toReceiveCount()" icon="truck" tone="accent" />
   <app-stat-card label="Total orders" [value]="orders().length" icon="shopping-cart" tone="success" />
 </div>
 
-<div class="px-6 pb-6">
+<div>
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search PO# or supplier…" />
 
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredOrders().length === 0) {
-    <p class="py-12 text-center text-sm text-fg-muted">No purchase orders found.</p>
+    <app-empty-state icon="shopping-cart" title="No purchase orders found" description="Create your first purchase order." />
   } @else {
-    <div class="divide-y divide-border rounded-xl border border-border">
+    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+      <div class="divide-y divide-border">
       @for (o of filteredOrders(); track o.id) {
         <div>
           <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(o.id)">
@@ -85,6 +87,7 @@
           }
         </div>
       }
+      </div>
     </div>
   }
 </div>
@@ -132,3 +135,4 @@
     </div>
   </app-modal>
 }
+</div>
