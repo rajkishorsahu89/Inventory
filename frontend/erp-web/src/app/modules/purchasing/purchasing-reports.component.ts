@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DecimalPipe, SlicePipe } from '@angular/common';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -7,12 +9,13 @@ import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { PurchasingService, PurchaseOrder, SupplierInvoice, ApAging } from './purchasing.service';
 
 @Component({
   selector: 'app-purchasing-reports',
   standalone: true,
-  imports: [DecimalPipe, SlicePipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, SlicePipe, BaseChartDirective, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './purchasing-reports.component.html',
 })
 export class PurchasingReportsComponent implements OnInit {
@@ -71,6 +74,67 @@ export class PurchasingReportsComponent implements OnInit {
       pct: Math.round(this.orders().filter(o => o.status === s).length / total * 100),
     })).filter(s => s.count > 0);
   });
+
+  avgOrderValue = computed(() => {
+    const t = this.totalOrders();
+    return t > 0 ? this.orders().reduce((s, o) => s + o.lines.reduce((ls, l) => ls + l.orderedQty * l.unitPrice, 0), 0) / t : 0;
+  });
+
+  // --- spend chart ---
+  monthlySpendChartData = computed<ChartData<'bar'>>(() => {
+    const months = this.monthlySpend();
+    return {
+      labels: months.map(m => {
+        const [y, mo] = m[0].split('-');
+        return new Date(+y, +mo - 1).toLocaleString('en-IN', { month: 'short', year: '2-digit' });
+      }),
+      datasets: [{ label: 'Spend (₹)', data: months.map(m => m[1]), backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 4 }],
+    };
+  });
+
+  readonly monthlySpendChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: { color: 'rgba(128,128,128,0.1)' }, ticks: { font: { size: 10 } } },
+    },
+  };
+
+  // --- supplier chart ---
+  supplierChartData = computed<ChartData<'bar'>>(() => {
+    const top = this.topSuppliers().slice(0, 7);
+    return {
+      labels: top.map(s => s.name.length > 16 ? s.name.slice(0, 14) + '…' : s.name),
+      datasets: [{ label: 'Spend (₹)', data: top.map(s => s.spend), backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 4 }],
+    };
+  });
+
+  readonly supplierChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+    },
+  };
+
+  // --- pipeline chart ---
+  pipelineChartData = computed<ChartData<'doughnut'>>(() => {
+    const colors: Record<string, string> = {
+      Draft: '#94a3b8', Submitted: '#f59e0b', Approved: '#4f46e5', Received: '#16a34a', Cancelled: '#dc2626',
+    };
+    const counts = this.statusCounts();
+    return {
+      labels: counts.map(s => s.status),
+      datasets: [{ data: counts.map(s => s.count), backgroundColor: counts.map(s => colors[s.status] ?? '#94a3b8'), borderWidth: 0, hoverOffset: 4 }],
+    };
+  });
+
+  readonly pipelineChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
 
   async ngOnInit() {
     this.loading.set(true);

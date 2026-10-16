@@ -16,6 +16,7 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("Erp"));
             options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
+        services.AddScoped<ISupplierInvoiceAttachmentStorage, LocalSupplierInvoiceAttachmentStorage>();
         services.AddScoped<IPurchasingService, PurchasingService>();
         return services;
     }

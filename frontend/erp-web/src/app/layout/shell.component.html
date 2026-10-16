@@ -5,19 +5,21 @@
 
   @if (currentModule(); as module) {
     <aside [class]="sidebarCls()">
+
+      <!-- Collapse toggle -->
       <button
         type="button"
         (click)="toggleSidebar()"
         [title]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        class="absolute -right-3 top-20 z-20 flex size-6 items-center justify-center rounded-full border border-sidebar-border bg-sidebar-surface text-sidebar-fg-muted shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-fg"
+        class="absolute -right-3 top-[68px] z-20 flex size-6 items-center justify-center rounded-full border border-sidebar-border bg-sidebar-bg text-sidebar-fg-muted shadow-[var(--shadow-card)] transition-colors hover:text-sidebar-fg"
       >
         <app-icon [name]="sidebarCollapsed() ? 'chevron-right' : 'chevron-left'" [size]="3.5" />
       </button>
 
-      <!-- Brand header with inline module switcher -->
-      <div class="relative flex shrink-0 items-center border-b border-sidebar-border px-3 py-3" [class.justify-center]="sidebarCollapsed()">
-        <!-- Logo always visible -->
-        <svg width="32" height="26" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+      <!-- Brand header + module switcher -->
+      <div class="relative flex h-[68px] shrink-0 items-center border-b border-sidebar-border bg-sidebar-brand px-[20px]" [class.justify-center]="sidebarCollapsed()">
+        <!-- Logo mark -->
+        <svg width="30" height="24" viewBox="0 0 120 96" fill="none" aria-hidden="true" class="shrink-0">
           <defs>
             <linearGradient id="sb-left" x1="26" y1="8" x2="26" y2="88" gradientUnits="userSpaceOnUse">
               <stop stop-color="#38BDF8"/><stop offset="0.45" stop-color="#0EA5E9"/><stop offset="1" stop-color="#1D4ED8"/>
@@ -35,29 +37,26 @@
         </svg>
 
         @if (!sidebarCollapsed()) {
-          <!-- Brand text -->
           <div class="ml-2.5 min-w-0 flex-1">
-            <span class="block text-sm font-bold leading-tight text-sidebar-fg">StackKit Labs</span>
-            <span class="block text-[10px] font-semibold uppercase tracking-wider text-sidebar-fg-muted">ERP Platform</span>
+            <span class="block text-[14px] font-bold leading-tight text-sidebar-fg">StackKit Labs</span>
+            <span class="block text-[9.5px] font-bold uppercase tracking-[1.1px] text-sidebar-fg-muted">ERP Platform</span>
           </div>
 
-          <!-- Module switcher chip -->
+          <!-- Module switcher button -->
           <button
             type="button"
             (click)="toggleSwitcher()"
             [title]="module.title"
-            class="ml-1 flex shrink-0 items-center justify-center rounded-lg border border-sidebar-border p-1 transition-colors duration-150 hover:bg-sidebar-hover"
+            class="ml-1 flex shrink-0 items-center gap-1.5 rounded border border-sidebar-border px-2 py-1 text-[11px] font-semibold text-sidebar-fg-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg"
           >
-            <app-icon name="chevron-down" [size]="3.5" class="text-sidebar-fg-muted transition-transform duration-150" [class.rotate-180]="switcherOpen()" />
+            <div [class]="'flex size-4 shrink-0 items-center justify-center rounded-sm text-white ' + toneClasses[module.tone]">
+              <app-icon [name]="module.icon" [size]="2.5" />
+            </div>
+            <span class="max-w-[60px] truncate">{{ module.title }}</span>
+            <app-icon name="chevron-down" [size]="3" class="shrink-0 transition-transform duration-150" [class.rotate-180]="switcherOpen()" />
           </button>
         } @else {
-          <!-- Collapsed: small module icon button -->
-          <button
-            type="button"
-            (click)="toggleSwitcher()"
-            [title]="module.title"
-            class="mt-1 flex items-center justify-center"
-          >
+          <button type="button" (click)="toggleSwitcher()" [title]="module.title" class="mt-1 flex items-center justify-center">
             <div [class]="'flex size-6 shrink-0 items-center justify-center rounded text-white ' + toneClasses[module.tone]">
               <app-icon [name]="module.icon" [size]="3.5" />
             </div>
@@ -68,58 +67,43 @@
         @if (switcherOpen()) {
           <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
 
-          <div class="absolute left-0 top-full z-50 mt-2 w-64 animate-fade-in-up rounded-2xl border border-border bg-surface-raised shadow-[var(--shadow-raised)] flex flex-col" style="max-height: calc(100vh - 80px)">
-
-            <!-- Desktop shortcut (fixed top) -->
+          <div class="absolute left-0 top-full z-50 mt-2 w-64 rounded-lg border border-border bg-surface-raised shadow-[var(--shadow-raised)] flex flex-col" style="max-height:calc(100vh - 80px)">
             <div class="shrink-0 px-3 pt-3 pb-2">
-              <button
-                type="button"
-                (click)="goToDesktop()"
-                class="flex w-full items-center gap-2.5 rounded-xl bg-surface-hover px-3 py-2 text-left text-sm font-medium text-fg transition-colors duration-150 hover:bg-border"
-              >
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-bg text-fg-muted shadow-[var(--shadow-xs)]">
+              <button type="button" (click)="goToDesktop()"
+                class="flex w-full items-center gap-2.5 rounded-md bg-surface-hover px-3 py-2 text-left text-[13px] font-medium text-fg transition-colors hover:bg-border">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-bg text-fg-muted shadow-[var(--shadow-xs)]">
                   <app-icon name="home" [size]="3.5" />
                 </span>
                 Desktop
               </button>
             </div>
-
             <div class="shrink-0 mx-3 h-px bg-border"></div>
-
-            <!-- Module grid (scrollable) -->
             <div class="min-h-0 overflow-y-auto px-3 pt-2.5 pb-1 scrollbar-thin-light">
-              <p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-fg-subtle">Modules</p>
+              <p class="mb-2 text-[10px] font-bold uppercase tracking-[1px] text-fg-muted">Modules</p>
               <div class="grid grid-cols-2 gap-1.5">
                 @for (m of entitledModules.modules(); track m.code) {
-                  <button
-                    type="button"
-                    (click)="goToModule(m)"
-                    class="group flex flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-all duration-150 hover:bg-surface-hover"
+                  <button type="button" (click)="goToModule(m)"
+                    class="group flex flex-col items-center gap-1.5 rounded-md px-2 py-2.5 text-center transition-all hover:bg-surface-hover"
                     [class.bg-primary-bg]="module.code === m.code"
                     [class.ring-1]="module.code === m.code"
-                    [class.ring-primary]="module.code === m.code"
-                  >
-                    <div [class]="'flex size-9 items-center justify-center rounded-xl text-white shadow-[var(--shadow-xs)] ' + toneClasses[m.tone]">
+                    [class.ring-primary]="module.code === m.code">
+                    <div [class]="'flex size-9 items-center justify-center rounded-lg text-white shadow-[var(--shadow-xs)] ' + toneClasses[m.tone]">
                       <app-icon [name]="m.icon" [size]="4.5" />
                     </div>
-                    <span class="text-[11px] font-medium leading-tight" [class.text-primary]="module.code === m.code" [class.text-fg]="module.code !== m.code">{{ m.title }}</span>
+                    <span class="text-[11px] font-medium leading-tight"
+                      [class.text-primary]="module.code === m.code"
+                      [class.text-fg]="module.code !== m.code">{{ m.title }}</span>
                   </button>
                 }
               </div>
             </div>
-
             <div class="shrink-0 mx-3 mt-1 h-px bg-border"></div>
-
-            <!-- Organization (fixed bottom) -->
             <div class="shrink-0 px-3 py-2">
-              <button
-                type="button"
-                (click)="goToOrganization()"
-                class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors duration-150 hover:bg-surface-hover"
+              <button type="button" (click)="goToOrganization()"
+                class="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors hover:bg-surface-hover"
                 [class.text-primary]="module.code === organizationSection.code"
-                [class.text-fg]="module.code !== organizationSection.code"
-              >
-                <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-lg text-white ' + toneClasses[organizationSection.tone]">
+                [class.text-fg]="module.code !== organizationSection.code">
+                <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-md text-white ' + toneClasses[organizationSection.tone]">
                   <app-icon [name]="organizationSection.icon" [size]="3.5" />
                 </div>
                 {{ organizationSection.title }}
@@ -129,25 +113,28 @@
         }
       </div>
 
-      <nav class="sidebar-nav-scroll flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden px-3 pt-2 pb-3">
+      <!-- Nav items -->
+      <nav class="sidebar-nav-scroll flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-2 space-y-px">
         @for (item of visibleNavItems(module.navItems); track item.routerLink) {
           <a
             [routerLink]="item.routerLink"
-            routerLinkActive="!bg-sidebar-active-bg !text-sidebar-active-fg font-semibold"
+            routerLinkActive="!bg-sidebar-hover !border-l-sidebar-fg-muted !text-sidebar-fg"
             #parentLink="routerLinkActive"
             [routerLinkActiveOptions]="{ exact: true }"
             [title]="sidebarCollapsed() ? item.label : ''"
-            class="relative flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-sidebar-fg-muted transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-fg"
+            class="flex items-center gap-[11px] whitespace-nowrap border-l-[3px] border-l-transparent px-[15px] py-[11px] text-[13px] text-sidebar-fg-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg"
             [class.justify-center]="sidebarCollapsed()"
           >
+
             <div class="relative shrink-0">
-              <app-icon [name]="item.icon" />
+              <app-icon [name]="item.icon" [size]="4" />
               @if (item.routerLink === '/crm/inbox' && inboxState.inboxUnreadCount() > 0 && sidebarCollapsed()) {
                 <span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary ring-1 ring-sidebar-bg"></span>
               }
             </div>
+
             @if (!sidebarCollapsed()) {
-              {{ item.label }}
+              <span class="flex-1 truncate">{{ item.label }}</span>
               @if (item.routerLink === '/crm/inbox' && inboxState.inboxUnreadCount() > 0) {
                 <span class="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">
                   {{ inboxState.inboxUnreadCount() > 99 ? '99+' : inboxState.inboxUnreadCount() }}
@@ -157,12 +144,12 @@
           </a>
 
           @if (item.children && parentLink.isActive && !sidebarCollapsed()) {
-            <div class="ml-4 space-y-0.5 border-l border-sidebar-border pl-3">
+            <div class="ml-4 space-y-px border-l border-sidebar-border pl-2.5">
               @for (child of item.children; track child.routerLink) {
                 <a
                   [routerLink]="child.routerLink"
-                  routerLinkActive="!bg-sidebar-active-bg !text-sidebar-active-fg font-semibold"
-                  class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-sidebar-fg-muted transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-fg"
+                  routerLinkActive="!bg-sidebar-hover !border-l-sidebar-fg-muted !text-sidebar-fg"
+                  class="flex items-center gap-[11px] border-l-[3px] border-l-transparent px-3 py-[9px] text-[12.5px] text-sidebar-fg-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg"
                 >
                   <app-icon [name]="child.icon" [size]="3.5" />
                   {{ child.label }}
@@ -173,15 +160,27 @@
         }
       </nav>
 
+      <!-- Sidebar footer: user profile -->
       <div class="shrink-0 border-t border-sidebar-border px-3 py-3" [class.justify-center]="sidebarCollapsed()" [class.flex]="sidebarCollapsed()">
         @if (!sidebarCollapsed()) {
-          <div class="flex items-center justify-between">
-            <p class="text-[10px] font-semibold tracking-wider text-sidebar-fg-muted/60">© 2026 StackKit Labs</p>
+          <div class="flex items-center gap-2.5">
+            <!-- Avatar -->
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-[11px] font-bold text-white">
+              {{ userInitials() }}
+            </span>
+            <!-- Name -->
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[12.5px] font-semibold text-sidebar-fg leading-tight">{{ userFullName() || 'My Account' }}</p>
+              <p class="truncate text-[10.5px] text-sidebar-fg-muted">
+                @if (userProfile(); as p) { {{ p.email }} }
+              </p>
+            </div>
+            <!-- Logout -->
             <button
               type="button"
               (click)="logout()"
               title="Sign out"
-              class="flex size-7 items-center justify-center rounded-lg text-sidebar-fg-muted transition-colors duration-150 hover:bg-danger-bg/60 hover:text-danger"
+              class="flex size-6 shrink-0 items-center justify-center rounded text-sidebar-fg-muted transition-colors hover:bg-danger-bg/60 hover:text-danger"
             >
               <app-icon name="logout" [size]="3.5" />
             </button>
@@ -189,24 +188,27 @@
         } @else {
           <button
             type="button"
+            [title]="userFullName() || 'Sign out'"
             (click)="logout()"
-            title="Sign out"
-            class="flex size-8 items-center justify-center rounded-lg text-sidebar-fg-muted transition-colors duration-150 hover:bg-danger-bg/60 hover:text-danger"
+            class="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-[11px] font-bold text-white transition-opacity hover:opacity-80"
           >
-            <app-icon name="logout" [size]="3.5" />
+            {{ userInitials() }}
           </button>
         }
       </div>
     </aside>
   }
 
+  <!-- Main content area -->
   <div class="flex flex-1 flex-col overflow-hidden print:overflow-visible">
-    <header class="relative z-10 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
+
+    <!-- Topbar -->
+    <header class="relative z-10 grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
       <div>
         <button
           type="button"
           (click)="mobileMenuOpen.set(true)"
-          class="flex size-9 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
+          class="flex size-9 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
           aria-label="Open menu"
         >
           <app-icon name="menu" />
@@ -215,23 +217,23 @@
 
       <app-global-search class="mx-auto hidden w-full max-w-md lg:block" />
 
-      <div class="flex items-center justify-end gap-1 lg:gap-3">
-        <!-- Mobile search trigger (search bar is hidden on mobile) -->
+      <div class="flex items-center justify-end gap-1 lg:gap-2">
+        <!-- Mobile search trigger -->
         <button
           type="button"
           (click)="globalSearch.openPalette()"
-          class="flex size-9 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
+          class="flex size-9 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg lg:hidden"
           aria-label="Search"
         >
           <app-icon name="search" />
         </button>
 
-        <!-- AI button: only when current module has a provider and is enabled -->
+        <!-- AI button -->
         @if (showAiButton()) {
           <button
             type="button"
             (click)="showAiPanel.set(true)"
-            class="hidden items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 lg:flex"
+            class="hidden items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-[12px] font-semibold text-primary transition-colors hover:bg-primary/10 lg:flex"
             aria-label="Ask AI"
           >
             <app-icon name="sparkle" [size]="3.5" />
@@ -239,11 +241,22 @@
           </button>
         }
 
+        <!-- Theme toggle -->
+        <button
+          type="button"
+          (click)="toggleTheme()"
+          [title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          class="flex size-8 items-center justify-center rounded-[5px] border border-transparent text-fg-muted transition-all duration-150 hover:border-border hover:bg-primary-bg hover:text-primary"
+        >
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="4" />
+        </button>
+
+        <!-- Notifications -->
         <div class="relative">
           <button
             type="button"
             (click)="toggleNotifications()"
-            class="relative flex size-9 items-center justify-center rounded-full text-fg-muted transition-colors duration-150 hover:bg-surface-hover hover:text-fg"
+            class="relative flex size-9 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
             aria-label="Notifications"
           >
             <app-icon name="bell" />
@@ -255,11 +268,12 @@
           </button>
         </div>
 
+        <!-- Profile button -->
         <div class="relative">
           <button
             type="button"
             (click)="toggleProfileMenu()"
-            class="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-1 sm:pr-2.5 transition-all duration-150 hover:border-border hover:bg-surface-hover"
+            class="flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-1 sm:pr-2.5 transition-all hover:border-border hover:bg-surface-hover"
             [class.border-border]="profileMenuOpen()"
             [class.bg-surface-hover]="profileMenuOpen()"
           >
@@ -267,76 +281,57 @@
               {{ userInitials() }}
             </span>
             @if (userFullName()) {
-              <span class="hidden max-w-[7rem] truncate text-sm font-medium text-fg sm:block">{{ userFullName() }}</span>
-              <app-icon name="chevron-down" [size]="3.5" class="hidden shrink-0 text-fg-muted transition-transform duration-150 sm:block" [class.rotate-180]="profileMenuOpen()" />
+              <span class="hidden max-w-[7rem] truncate text-[13px] font-medium text-fg sm:block">{{ userFullName() }}</span>
+              <app-icon name="chevron-down" [size]="3.5" class="hidden shrink-0 text-fg-muted transition-transform sm:block" [class.rotate-180]="profileMenuOpen()" />
             }
           </button>
 
           @if (profileMenuOpen()) {
             <div class="fixed inset-0 z-40" (click)="closeProfileMenu()"></div>
 
-            <div class="fixed right-6 top-[68px] z-[200] w-72 animate-fade-in-up overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-[var(--shadow-raised)]">
-
-              <!-- User identity header -->
+            <div class="fixed right-6 top-[68px] z-[200] w-72 overflow-hidden rounded-lg border border-border bg-surface-raised shadow-[var(--shadow-raised)]">
+              <!-- User identity -->
               <div class="flex items-center gap-3 px-4 py-4">
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-base font-bold text-white shadow-[var(--shadow-xs)]">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-violet-600 text-[14px] font-bold text-white shadow-[var(--shadow-xs)]">
                   {{ userInitials() }}
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-sm font-semibold text-fg">{{ userFullName() || 'My Account' }}</p>
+                  <p class="truncate text-[13px] font-semibold text-fg">{{ userFullName() || 'My Account' }}</p>
                   @if (userProfile(); as p) {
-                    <p class="truncate text-xs text-fg-muted">{{ p.email }}</p>
+                    <p class="truncate text-[12px] text-fg-muted">{{ p.email }}</p>
                   }
                 </div>
               </div>
 
               <!-- Org chip -->
-              <div class="mx-3 mb-3 flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2">
+              <div class="mx-3 mb-3 flex items-center gap-2 rounded-md bg-surface-hover px-3 py-2">
                 @if (organisationLogoUrl(); as logoUrl) {
                   <img [src]="logoUrl" alt="" class="size-3.5 shrink-0 rounded object-cover" />
                 } @else {
                   <app-icon name="building" [size]="3.5" class="shrink-0 text-fg-muted" />
                 }
-                <span class="truncate text-xs font-medium text-fg">{{ auth.organisationName() }}</span>
-                <span class="ml-auto shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">Active</span>
+                <span class="truncate text-[12.5px] font-medium text-fg">{{ auth.organisationName() }}</span>
+                <span class="ml-auto shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">Active</span>
               </div>
 
               <div class="mx-3 h-px bg-border"></div>
 
-              <!-- Actions -->
-              <div class="py-1.5">
-                <button
-                  type="button"
-                  (click)="openSettings()"
-                  class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-hover"
-                >
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
+              <div class="py-1">
+                <button type="button" (click)="openSettings()"
+                  class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] text-fg transition-colors hover:bg-surface-hover">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-hover text-fg-muted">
                     <app-icon name="settings" [size]="3.5" />
                   </span>
                   <span class="flex-1">Profile &amp; Security</span>
                 </button>
-
-                <button
-                  type="button"
-                  (click)="toggleTheme()"
-                  class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-fg transition-colors duration-150 hover:bg-surface-hover"
-                >
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
-                    <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="3.5" />
-                  </span>
-                  <span class="flex-1">{{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}</span>
-                </button>
               </div>
 
               <div class="mx-3 h-px bg-border"></div>
 
-              <div class="py-1.5">
-                <button
-                  type="button"
-                  (click)="logout()"
-                  class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-danger transition-colors duration-150 hover:bg-danger-bg"
-                >
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-danger-bg/50">
+              <div class="py-1">
+                <button type="button" (click)="logout()"
+                  class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] text-danger transition-colors hover:bg-danger-bg">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-danger-bg/50">
                     <app-icon name="logout" [size]="3.5" />
                   </span>
                   <span class="flex-1">Sign out</span>
@@ -353,34 +348,22 @@
     </main>
   </div>
 
-  <!-- Same reasoning as the notifications panel below: the trigger button lives
-       inside <header>, but the palette's fixed overlay is rendered here, as a
-       shell-level sibling, so backdrop-blur-sm on <header> can't trap it. -->
   <app-global-search-palette />
 
   @if (notificationsOpen()) {
-    <!-- Rendered as a sibling of the whole shell layout, not nested inside
-         <header> — that element has backdrop-blur-sm, and backdrop-filter
-         (like filter/transform) creates a new containing block for
-         position:fixed descendants, which would trap this panel inside the
-         header's own 64px-tall box instead of the full viewport. -->
-    <div class="fixed inset-0 z-40 animate-overlay-fade-in bg-black/30 backdrop-blur-[1px]" (click)="closeNotifications()"></div>
+    <div class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px]" (click)="closeNotifications()"></div>
 
-    <div class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm animate-slide-in-right flex-col bg-surface-raised shadow-[var(--shadow-raised)]">
+    <div class="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-surface-raised shadow-[var(--shadow-raised)]">
       <div class="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
-        <p class="text-base font-semibold text-fg">Notifications</p>
+        <p class="text-[15px] font-semibold text-fg">Notifications</p>
         <div class="flex items-center gap-1">
           @if (unreadCount() > 0) {
-            <button type="button" (click)="markAllNotificationsRead()" class="mr-1 text-xs font-medium text-primary hover:underline">
+            <button type="button" (click)="markAllNotificationsRead()" class="mr-1 text-[12px] font-semibold text-primary hover:underline">
               Mark all read
             </button>
           }
-          <button
-            type="button"
-            (click)="closeNotifications()"
-            class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-            aria-label="Close"
-          >
+          <button type="button" (click)="closeNotifications()"
+            class="flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg">
             <app-icon name="x" [size]="4.5" />
           </button>
         </div>
@@ -389,12 +372,12 @@
       <div class="flex-1 overflow-y-auto">
         @if (notifications().length === 0) {
           <div class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-            <span class="flex size-14 items-center justify-center rounded-2xl bg-surface-hover text-fg-subtle">
-              <app-icon name="bell" [size]="6" />
+            <span class="flex size-12 items-center justify-center rounded-xl bg-surface-hover text-fg-muted">
+              <app-icon name="bell" [size]="5.5" />
             </span>
             <div>
-              <p class="text-sm font-medium text-fg">Nothing new</p>
-              <p class="mt-1 text-sm text-fg-muted">There's nothing new to show you right now.</p>
+              <p class="text-[13px] font-semibold text-fg">Nothing new</p>
+              <p class="mt-1 text-[13px] text-fg-muted">You're all caught up.</p>
             </div>
           </div>
         } @else {
@@ -402,14 +385,16 @@
             <button
               type="button"
               (click)="openNotification(notification)"
-              class="flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left transition-colors duration-150 hover:bg-surface-hover"
+              class="flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left transition-colors hover:bg-surface-hover"
               [class.bg-primary-bg]="!notification.isRead"
             >
-              <span class="mt-1.5 size-2 shrink-0 rounded-full" [class.bg-primary]="!notification.isRead" [class.bg-transparent]="notification.isRead"></span>
+              <span class="mt-1.5 size-2 shrink-0 rounded-full"
+                [class.bg-primary]="!notification.isRead"
+                [class.bg-transparent]="notification.isRead"></span>
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-fg">{{ notification.title }}</span>
-                <span class="mt-0.5 block text-sm text-fg-muted">{{ notification.body }}</span>
-                <span class="mt-1.5 block text-xs text-fg-subtle">{{ notification.createdAt | date: 'MMM d, h:mm a' }}</span>
+                <span class="block text-[13px] font-semibold text-fg">{{ notification.title }}</span>
+                <span class="mt-0.5 block text-[12.5px] text-fg-muted">{{ notification.body }}</span>
+                <span class="mt-1.5 block text-[11.5px] text-fg-muted">{{ notification.createdAt | date:'MMM d, h:mm a' }}</span>
               </span>
             </button>
           }

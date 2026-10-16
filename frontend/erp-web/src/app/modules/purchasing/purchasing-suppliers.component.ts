@@ -44,6 +44,10 @@ export class PurchasingSuppliersComponent implements OnInit {
     );
   });
 
+  withEmail = computed(() => this.suppliers().filter(s => !!s.email).length);
+  withPhone = computed(() => this.suppliers().filter(s => !!s.phone).length);
+  withContact = computed(() => this.suppliers().filter(s => !!s.contactPerson).length);
+
   async ngOnInit() {
     await this.load();
   }

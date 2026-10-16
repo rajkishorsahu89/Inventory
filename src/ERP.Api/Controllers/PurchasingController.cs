@@ -185,6 +185,24 @@ public class PurchasingController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("invoices/{id:guid}/attachment")]
+    [RequestSizeLimit(10 * 1024 * 1024)] // 10 MB
+    public async Task<IActionResult> UploadInvoiceAttachment(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest("No file provided.");
+        await using var stream = file.OpenReadStream();
+        await _purchasing.AttachInvoiceFile(id, stream, file.FileName, file.ContentType, ct);
+        return NoContent();
+    }
+
+    [HttpGet("invoices/{id:guid}/attachment")]
+    public async Task<IActionResult> DownloadInvoiceAttachment(Guid id, CancellationToken ct)
+    {
+        var (stream, fileName, contentType) = await _purchasing.GetInvoiceAttachment(id, ct);
+        return File(stream, contentType, fileName);
+    }
+
     // GRN
     [HttpGet("grns")]
     public async Task<IActionResult> GetGrns(CancellationToken ct) => Ok(await _purchasing.GetGrns(ct));

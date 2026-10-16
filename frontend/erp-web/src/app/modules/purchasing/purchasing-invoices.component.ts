@@ -37,6 +37,7 @@ export class PurchasingInvoicesComponent implements OnInit {
   modalError = signal('');
 
   form = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
+  attachmentFile: File | null = null;
   payForm = { amount: 0 };
   payingId = signal<string | null>(null);
 
@@ -68,22 +69,39 @@ export class PurchasingInvoicesComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const [, orders] = await Promise.all([this.load(), this.service.getOrders()]);
-    this.receivedPOs.set(orders.filter(o => o.status === 'Received'));
+    this.loading.set(true);
+    try {
+      const [invoices, orders] = await Promise.all([
+        this.service.getInvoices().catch(() => [] as SupplierInvoice[]),
+        this.service.getOrders().catch(() => [] as PurchaseOrder[]),
+      ]);
+      this.invoices.set(invoices);
+      this.receivedPOs.set(orders.filter(o => o.status === 'Received'));
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   private async load() {
     this.loading.set(true);
-    try { this.invoices.set(await this.service.getInvoices()); } finally { this.loading.set(false); }
+    try { this.invoices.set(await this.service.getInvoices()); }
+    catch { /* keep invoices as-is on refresh failure */ }
+    finally { this.loading.set(false); }
   }
 
   openAdd() {
     this.form = { poId: '', invoiceNumber: '', invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '', totalAmount: 0, notes: '' };
+    this.attachmentFile = null;
     this.modalError.set('');
     this.showModal.set(true);
   }
 
-  closeModal() { this.showModal.set(false); }
+  closeModal() { this.showModal.set(false); this.attachmentFile = null; }
+
+  onAttachmentPicked(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.attachmentFile = input.files?.[0] ?? null;
+  }
 
   onPoSelected(poId: string) {
     const po = this.receivedPOs().find(p => p.id === poId);
@@ -99,7 +117,7 @@ export class PurchasingInvoicesComponent implements OnInit {
     if (!this.form.invoiceDate) { this.modalError.set('Invoice date is required.'); return; }
     this.saving.set(true);
     try {
-      await this.service.createInvoice({
+      const { id } = await this.service.createInvoice({
         poId: this.form.poId,
         invoiceNumber: this.form.invoiceNumber,
         invoiceDate: this.form.invoiceDate,
@@ -107,8 +125,33 @@ export class PurchasingInvoicesComponent implements OnInit {
         totalAmount: this.form.totalAmount,
         notes: this.form.notes || null,
       });
+      if (this.attachmentFile) {
+        await this.service.uploadInvoiceAttachment(id, this.attachmentFile).catch(() => {});
+      }
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create invoice.'); } finally { this.saving.set(false); }
+  }
+
+  async attachFile(id: string, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.actingId.set(id);
+    try {
+      await this.service.uploadInvoiceAttachment(id, file);
+      await this.load();
+    } catch { } finally { this.actingId.set(null); input.value = ''; }
+  }
+
+  async downloadAttachment(id: string) {
+    try {
+      const blob = await this.service.downloadInvoiceAttachment(id);
+      const inv = this.invoices().find(i => i.id === id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = inv?.attachmentFileName ?? 'invoice'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch { }
   }
 
   openPay(invoice: SupplierInvoice) {

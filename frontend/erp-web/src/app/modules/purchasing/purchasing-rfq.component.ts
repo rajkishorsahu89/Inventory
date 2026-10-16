@@ -80,7 +80,9 @@ export class PurchasingRfqComponent implements OnInit {
   }
 
   openCreate() {
-    this.form = { supplierId: '', supplierName: '', expiryDate: '', notes: '' };
+    const suppliers = this.suppliers();
+    const autoId = suppliers.length === 1 ? suppliers[0].id : '';
+    this.form = { supplierId: autoId, supplierName: suppliers.length === 1 ? suppliers[0].name : '', expiryDate: '', notes: '' };
     this.formLines = [{ productId: '', productName: '', qty: 1 }];
     this.modalError.set('');
     this.showModal.set(true);

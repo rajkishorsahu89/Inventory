@@ -11,118 +11,143 @@
 </app-page-header>
 
 <!-- Tabs -->
-<div class="flex gap-1">
+<div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
   @for (tab of [['spend','Spend'],['suppliers','Suppliers'],['pipeline','Pipeline'],['aging','AP Aging']]; track tab[0]) {
     <button
-      class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-      [class.bg-surface-hover]="activeTab() !== tab[0]"
-      [class.text-fg-muted]="activeTab() !== tab[0]"
+      class="rounded-[3px] px-3 py-1.5 text-[12px] font-semibold transition-colors"
       [class.bg-primary]="activeTab() === tab[0]"
       [class.text-white]="activeTab() === tab[0]"
+      [class.text-fg-muted]="activeTab() !== tab[0]"
+      [class.hover:text-fg]="activeTab() !== tab[0]"
       (click)="activeTab.set($any(tab[0]))"
     >{{ tab[1] }}</button>
   }
 </div>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="8" /></div>
+  <app-skeleton [rows]="8" />
 } @else {
 
   <!-- Spend tab -->
   @if (activeTab() === 'spend') {
-    <div class="grid grid-cols-2 gap-4 px-6 pb-4 sm:grid-cols-4">
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Total spend (paid)</p>
-        <p class="mt-1 text-2xl font-bold text-fg">₹{{ totalSpend() | number:'1.0-0' }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Outstanding AP</p>
-        <p class="mt-1 text-2xl font-bold text-warning">₹{{ outstanding() | number:'1.0-0' }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Total orders</p>
-        <p class="mt-1 text-2xl font-bold text-fg">{{ totalOrders() }}</p>
-      </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Orders received</p>
-        <p class="mt-1 text-2xl font-bold text-success">{{ receivedOrders() }}</p>
-      </div>
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total spend (paid)" [value]="'₹' + (totalSpend() | number:'1.0-0')" icon="wallet" tone="primary" />
+      <app-stat-card label="Outstanding AP" [value]="'₹' + (outstanding() | number:'1.0-0')" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Total orders" [value]="totalOrders()" icon="file-text" tone="accent" />
+      <app-stat-card label="Orders received" [value]="receivedOrders()" icon="check-circle" tone="success" />
     </div>
 
-    <div class="px-6 pb-6">
+    @if (monthlySpend().length > 0) {
       <app-card>
-        <div class="px-5 pt-5 pb-3">
-          <h3 class="text-sm font-semibold text-fg">Monthly spend (last 6 months)</h3>
-        </div>
-        @if (monthlySpend().length === 0) {
-          <p class="px-5 pb-5 text-sm text-fg-muted">No invoices yet.</p>
-        } @else {
-          <div class="divide-y divide-border border-t border-border">
-            @for (m of monthlySpend(); track m[0]) {
-              <div class="px-5 py-3">
-                <div class="mb-1 flex items-center justify-between text-sm">
-                  <span class="text-fg">{{ m[0] }}</span>
-                  <span class="font-semibold text-fg">₹{{ m[1] | number:'1.0-0' }}</span>
-                </div>
-                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
-                  <div class="h-full bg-accent transition-all" [style.width.%]="m[1] / maxMonthlySpend() * 100"></div>
-                </div>
-              </div>
-            }
+        <div class="p-5">
+          <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly spend (last 6 months)</h3>
+          <div class="h-56">
+            <canvas baseChart [data]="monthlySpendChartData()" [options]="monthlySpendChartOptions" type="bar"></canvas>
           </div>
-        }
+        </div>
       </app-card>
-    </div>
+    } @else {
+      <app-card>
+        <p class="px-5 py-8 text-center text-sm text-fg-muted">No invoice data yet.</p>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="px-5 pt-5 pb-3">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly spend breakdown</h3>
+      </div>
+      @if (monthlySpend().length === 0) {
+        <p class="px-5 pb-5 text-sm text-fg-muted">No invoices yet.</p>
+      } @else {
+        <div class="divide-y divide-border border-t border-border">
+          @for (m of monthlySpend(); track m[0]) {
+            <div class="px-5 py-3">
+              <div class="mb-1 flex items-center justify-between text-sm">
+                <span class="text-fg">{{ m[0] }}</span>
+                <span class="font-semibold text-fg">₹{{ m[1] | number:'1.0-0' }}</span>
+              </div>
+              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                <div class="h-full bg-accent transition-all" [style.width.%]="m[1] / maxMonthlySpend() * 100"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
   }
 
   <!-- Suppliers tab -->
   @if (activeTab() === 'suppliers') {
-    <div class="px-6 pb-6">
+    @if (topSuppliers().length > 0) {
       <app-card>
-        <div class="px-5 pt-5 pb-3">
-          <h3 class="text-sm font-semibold text-fg">Top suppliers by spend</h3>
+        <div class="p-5">
+          <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top suppliers by spend</h3>
+          <div class="h-56">
+            <canvas baseChart [data]="supplierChartData()" [options]="supplierChartOptions" type="bar"></canvas>
+          </div>
         </div>
-        @if (topSuppliers().length === 0) {
-          <p class="px-5 pb-5 text-sm text-fg-muted">No invoices yet.</p>
-        } @else {
-          <div class="divide-y divide-border border-t border-border">
-            @for (s of topSuppliers(); track s.name; let i = $index) {
-              <div class="px-5 py-3">
-                <div class="mb-1.5 flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
-                    <span class="text-sm font-medium text-fg">{{ s.name }}</span>
-                  </div>
-                  <div class="flex items-center gap-4 text-xs">
-                    <span class="text-fg-muted">{{ s.count }} invoice{{ s.count !== 1 ? 's' : '' }}</span>
-                    <span class="font-semibold text-fg">₹{{ s.spend | number:'1.0-0' }}</span>
-                  </div>
+      </app-card>
+    }
+
+    <app-card>
+      <div class="px-5 pt-5 pb-3">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">All suppliers by spend</h3>
+      </div>
+      @if (topSuppliers().length === 0) {
+        <p class="px-5 pb-5 text-sm text-fg-muted">No invoices yet.</p>
+      } @else {
+        <div class="divide-y divide-border border-t border-border">
+          @for (s of topSuppliers(); track s.name; let i = $index) {
+            <div class="px-5 py-3">
+              <div class="mb-1.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
+                  <span class="text-[13px] font-medium text-fg">{{ s.name }}</span>
                 </div>
-                <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
-                  <div class="h-full bg-accent transition-all" [style.width.%]="s.spend / maxSupplierSpend() * 100"></div>
+                <div class="flex items-center gap-4 text-xs">
+                  <span class="text-fg-muted">{{ s.count }} invoice{{ s.count !== 1 ? 's' : '' }}</span>
+                  <span class="font-semibold text-fg">₹{{ s.spend | number:'1.0-0' }}</span>
                 </div>
               </div>
-            }
-          </div>
-        }
-      </app-card>
-    </div>
+              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                <div class="h-full bg-accent transition-all" [style.width.%]="s.spend / maxSupplierSpend() * 100"></div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
   }
 
   <!-- Pipeline tab -->
   @if (activeTab() === 'pipeline') {
-    <div class="px-6 pb-6 space-y-6">
-      <app-card>
-        <div class="p-5">
-          <h3 class="mb-4 text-sm font-semibold text-fg">PO status breakdown</h3>
+    <div class="space-y-5">
+      <div class="grid gap-5 sm:grid-cols-2">
+        <app-card>
+          <div class="p-5">
+            <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">PO status breakdown</h3>
+            @if (statusCounts().length === 0) {
+              <p class="py-8 text-center text-sm text-fg-muted">No orders yet.</p>
+            } @else {
+              <div class="h-52">
+                <canvas baseChart [data]="pipelineChartData()" [options]="pipelineChartOptions" type="doughnut"></canvas>
+              </div>
+            }
+          </div>
+        </app-card>
+
+        <app-card>
+          <div class="px-5 pt-5 pb-3">
+            <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Status counts</h3>
+          </div>
           @if (statusCounts().length === 0) {
-            <p class="text-sm text-fg-muted">No orders yet.</p>
+            <p class="px-5 pb-5 text-sm text-fg-muted">No orders yet.</p>
           } @else {
-            <div class="space-y-3">
+            <div class="divide-y divide-border border-t border-border">
               @for (s of statusCounts(); track s.status) {
-                <div>
+                <div class="px-5 py-3">
                   <div class="mb-1 flex items-center justify-between text-xs">
-                    <span class="text-fg font-medium">{{ s.status }}</span>
+                    <span class="text-[13px] font-medium text-fg">{{ s.status }}</span>
                     <span class="text-fg-muted">{{ s.count }} order{{ s.count !== 1 ? 's' : '' }} ({{ s.pct }}%)</span>
                   </div>
                   <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
@@ -132,57 +157,55 @@
               }
             </div>
           }
-        </div>
-      </app-card>
+        </app-card>
+      </div>
     </div>
   }
 
   <!-- AP Aging tab -->
   @if (activeTab() === 'aging') {
-    <div class="px-6 pb-6">
-      @if (!apAging()) {
-        <p class="text-sm text-fg-muted">No data available.</p>
-      } @else {
-        <div class="mb-4 flex items-center justify-between">
-          <p class="text-xs text-fg-muted">As of {{ apAging()!.asOf | slice:0:10 }}</p>
-          <p class="text-sm font-semibold text-fg">Grand total: ₹{{ apAging()!.grandTotal | number:'1.0-0' }}</p>
+    @if (!apAging()) {
+      <p class="text-sm text-fg-muted">No data available.</p>
+    } @else {
+      <div class="mb-4 flex items-center justify-between">
+        <p class="text-xs text-fg-muted">As of {{ apAging()!.asOf | slice:0:10 }}</p>
+        <p class="text-sm font-semibold text-fg">Grand total: ₹{{ apAging()!.grandTotal | number:'1.0-0' }}</p>
+      </div>
+      <app-card>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-border text-left text-xs text-fg-muted">
+                <th class="px-4 py-3 font-medium">Aging Bucket</th>
+                <th class="px-4 py-3 font-medium text-right">Invoice Count</th>
+                <th class="px-4 py-3 font-medium text-right">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (b of apAging()!.buckets; track b.bucket) {
+                <tr class="hover:bg-surface-hover">
+                  <td class="px-4 py-3 font-medium text-fg">{{ b.bucket }}</td>
+                  <td class="px-4 py-3 text-right text-fg-muted">{{ b.count }}</td>
+                  <td class="px-4 py-3 text-right font-semibold"
+                      [class.text-success]="b.bucket === 'Current'"
+                      [class.text-warning]="b.bucket === '1–30 days' || b.bucket === '31–60 days'"
+                      [class.text-danger]="b.bucket === '61–90 days' || b.bucket === '90+ days'">
+                    ₹{{ b.totalOutstanding | number:'1.0-0' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-border font-semibold">
+                <td class="px-4 py-3 text-fg">Total</td>
+                <td class="px-4 py-3 text-right text-fg">{{ agingTotalCount() }}</td>
+                <td class="px-4 py-3 text-right text-fg">₹{{ apAging()!.grandTotal | number:'1.0-0' }}</td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-        <app-card>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b border-border text-left text-xs text-fg-muted">
-                  <th class="px-4 py-3 font-medium">Aging Bucket</th>
-                  <th class="px-4 py-3 font-medium text-right">Invoice Count</th>
-                  <th class="px-4 py-3 font-medium text-right">Outstanding</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border">
-                @for (b of apAging()!.buckets; track b.bucket) {
-                  <tr class="hover:bg-surface-hover">
-                    <td class="px-4 py-3 font-medium text-fg">{{ b.bucket }}</td>
-                    <td class="px-4 py-3 text-right text-fg-muted">{{ b.count }}</td>
-                    <td class="px-4 py-3 text-right font-semibold"
-                        [class.text-success]="b.bucket === 'Current'"
-                        [class.text-warning]="b.bucket === '1–30 days' || b.bucket === '31–60 days'"
-                        [class.text-error]="b.bucket === '61–90 days' || b.bucket === '90+ days'">
-                      ₹{{ b.totalOutstanding | number:'1.0-0' }}
-                    </td>
-                  </tr>
-                }
-              </tbody>
-              <tfoot>
-                <tr class="border-t-2 border-border font-semibold">
-                  <td class="px-4 py-3 text-fg">Total</td>
-                  <td class="px-4 py-3 text-right text-fg">{{ agingTotalCount() }}</td>
-                  <td class="px-4 py-3 text-right text-fg">₹{{ apAging()!.grandTotal | number:'1.0-0' }}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </app-card>
-      }
-    </div>
+      </app-card>
+    }
   }
 
 }

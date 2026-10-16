@@ -21,33 +21,44 @@
   } @else if (filteredInvoices().length === 0) {
     <app-empty-state icon="file-text" title="No invoices found" description="Create your first supplier invoice." />
   } @else {
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="divide-y divide-border">
       @for (inv of filteredInvoices(); track inv.id) {
         <div class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-fg">{{ inv.invoiceNumber }}</span>
+              <span class="text-[13px] font-semibold text-fg">{{ inv.invoiceNumber }}</span>
               <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
             </div>
-            <p class="text-xs text-fg-muted">
+            <p class="text-[11px] text-fg-muted">
               {{ inv.supplierName }} · {{ inv.poNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}
               @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
             </p>
-            <div class="mt-1 flex items-center gap-3 text-xs">
+            <div class="mt-1 flex items-center gap-3 text-[11px]">
               <span class="text-fg">Total: <strong>₹{{ inv.totalAmount | number:'1.0-0' }}</strong></span>
               <span class="text-success">Paid: ₹{{ inv.amountPaid | number:'1.0-0' }}</span>
               @if (inv.totalAmount - inv.amountPaid > 0) {
                 <span class="text-danger">Due: ₹{{ (inv.totalAmount - inv.amountPaid) | number:'1.0-0' }}</span>
               }
+              @if (inv.attachmentFileName) {
+                <button type="button" class="flex items-center gap-1 text-primary hover:underline" (click)="downloadAttachment(inv.id)">
+                  <app-icon name="paperclip" [size]="3" />{{ inv.attachmentFileName }}
+                </button>
+              }
             </div>
           </div>
-          @if (inv.status !== 'Paid') {
-            <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
-              <app-icon name="banknote" [size]="4" />
-              Record payment
-            </app-button>
-          }
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-hover transition-colors" [title]="inv.attachmentFileName ? 'Replace attachment' : 'Attach invoice document'">
+              <app-icon name="paperclip" [size]="3.5" />
+              <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="attachFile(inv.id, $event)" />
+            </label>
+            @if (inv.status !== 'Paid') {
+              <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
+                <app-icon name="banknote" [size]="4" />
+                Record payment
+              </app-button>
+            }
+          </div>
         </div>
       }
       </div>
@@ -67,7 +78,18 @@
         <app-input label="Due date" type="date" [(ngModel)]="form.dueDate" name="invDue" />
         <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
       </div>
-      <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" />
+      <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" [multiline]="true" [rows]="3" />
+      <div>
+        <p class="mb-1 text-xs font-medium text-fg">Attachment <span class="text-fg-muted">(optional — PDF, JPG, PNG)</span></p>
+        <label class="flex cursor-pointer items-center gap-2 rounded-[5px] border border-dashed border-border bg-surface-hover px-4 py-3 text-[13px] text-fg-muted hover:border-primary hover:text-primary transition-colors">
+          <app-icon name="paperclip" [size]="4" />
+          <span>{{ attachmentFile ? attachmentFile.name : 'Click to attach invoice document' }}</span>
+          <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="onAttachmentPicked($event)" />
+        </label>
+        @if (attachmentFile) {
+          <button type="button" class="mt-1 text-xs text-danger hover:underline" (click)="attachmentFile = null">Remove</button>
+        }
+      </div>
     </div>
     @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
     <div class="mt-4 flex gap-2">

@@ -13,10 +13,12 @@
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Total suppliers" [value]="suppliers().length" icon="building" tone="primary" />
+  <app-stat-card label="With email" [value]="withEmail()" icon="mail" tone="accent" />
+  <app-stat-card label="With phone" [value]="withPhone()" icon="identification" tone="success" />
+  <app-stat-card label="With contact" [value]="withContact()" icon="user-circle" tone="warning" />
 </div>
 
-<div>
-  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search suppliers…" />
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search suppliers…" />
 
   @if (selectedIds().size > 0) {
     <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
@@ -36,20 +38,20 @@
   } @else if (filteredSuppliers().length === 0) {
     <app-empty-state icon="building" title="No suppliers found" description="Add your first supplier to get started." />
   } @else {
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="divide-y divide-border">
       @for (s of filteredSuppliers(); track s.id) {
         <div class="flex items-center justify-between gap-4 px-4 py-3" [class.bg-accent-bg]="selectedIds().has(s.id)">
           <div class="flex items-center gap-3 min-w-0">
             <input type="checkbox" [checked]="selectedIds().has(s.id)" (change)="toggleSelect(s.id)" class="size-4 shrink-0 accent-primary cursor-pointer" />
             <div>
-              <p class="text-sm font-semibold text-fg">{{ s.name }}</p>
-              <p class="text-xs text-fg-muted">{{ s.email ?? '—' }} · {{ s.phone ?? '—' }}</p>
+              <p class="text-[13px] font-semibold text-fg">{{ s.name }}</p>
+              <p class="text-[11px] text-fg-muted">{{ s.email ?? '—' }} · {{ s.phone ?? '—' }}</p>
               @if (s.contactPerson) {
-                <p class="text-xs text-fg-muted">Contact: {{ s.contactPerson }}</p>
+                <p class="text-[11px] text-fg-muted">Contact: {{ s.contactPerson }}</p>
               }
               @if (s.address) {
-                <p class="text-xs text-fg-muted truncate max-w-xs">{{ s.address }}</p>
+                <p class="text-[11px] text-fg-muted truncate max-w-xs">{{ s.address }}</p>
               }
             </div>
           </div>
@@ -66,7 +68,6 @@
       </div>
     </div>
   }
-</div>
 
 @if (confirmBulkDelete()) {
   <app-modal title="Delete Suppliers" icon="trash" (close)="confirmBulkDelete.set(false)">

@@ -23,6 +23,139 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.DebitNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DebitNoteDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DebitNoteNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DebitNotes", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GoodsReceiptNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("GrnNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PoNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReceivedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GoodsReceiptNotes", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GrnLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("GrnId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PoLineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ReceivedQty")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GrnId");
+
+                    b.ToTable("GrnLines", "purchasing");
+                });
+
             modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -101,6 +234,166 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.ToTable("PurchaseOrderLines", "purchasing");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ReqNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("RequestDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PurchaseRequisitions", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("EstimatedUnitPrice")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Qty")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RequisitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequisitionId");
+
+                    b.ToTable("PurchaseRequisitionLines", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("RfqDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RfqNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PurchaseRfqs", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Qty")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RfqId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RfqId");
+
+                    b.ToTable("PurchaseRfqLines", "purchasing");
+                });
+
             modelBuilder.Entity("ERP.Modules.Purchasing.Application.Supplier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -108,8 +401,7 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Address")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ContactPerson")
                         .HasMaxLength(200)
@@ -150,6 +442,12 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
 
                     b.Property<decimal>("AmountPaid")
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("AttachmentFileName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AttachmentKey")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime2");
@@ -200,156 +498,6 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.ToTable("SupplierInvoices", "purchasing");
                 });
 
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseOrderLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseOrder", null)
-                        .WithMany("Lines")
-                        .HasForeignKey("PurchaseOrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseOrder", b =>
-                {
-                    b.Navigation("Lines");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("RfqNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<Guid>("SupplierId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("SupplierName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime>("RfqDate").HasColumnType("datetime2");
-                    b.Property<DateTime?>("ExpiryDate").HasColumnType("datetime2");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.HasKey("Id");
-                    b.ToTable("PurchaseRfqs", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("RfqId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("ProductId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<int>("Qty").HasColumnType("int");
-                    b.Property<decimal?>("UnitPrice").HasColumnType("decimal(18,4)");
-                    b.HasKey("Id");
-                    b.HasIndex("RfqId");
-                    b.ToTable("PurchaseRfqLines", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRfq", null)
-                        .WithMany("Lines").HasForeignKey("RfqId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
-                {
-                    b.Navigation("Lines");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GoodsReceiptNote", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("GrnNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<Guid>("PurchaseOrderId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("PoNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<Guid>("SupplierId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("SupplierName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime>("ReceivedDate").HasColumnType("datetime2");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.HasKey("Id");
-                    b.ToTable("GoodsReceiptNotes", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GrnLine", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("GrnId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("PoLineId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("ProductId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<int>("ReceivedQty").HasColumnType("int");
-                    b.Property<decimal>("UnitPrice").HasColumnType("decimal(18,4)");
-                    b.HasKey("Id");
-                    b.HasIndex("GrnId");
-                    b.ToTable("GrnLines", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GrnLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Purchasing.Application.GoodsReceiptNote", null)
-                        .WithMany("Lines").HasForeignKey("GrnId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GoodsReceiptNote", b =>
-                {
-                    b.Navigation("Lines");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.DebitNote", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("DebitNoteNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<Guid?>("InvoiceId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("InvoiceNumber").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("SupplierName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<DateTime>("DebitNoteDate").HasColumnType("datetime2");
-                    b.Property<decimal>("Amount").HasColumnType("decimal(18,4)");
-                    b.Property<string>("Reason").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.ToTable("DebitNotes", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisition", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ReqNumber").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("RequestedBy").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("Department").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<DateTime>("RequestDate").HasColumnType("datetime2");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
-                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.ToTable("PurchaseRequisitions", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("RequisitionId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid?>("ProductId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<int>("Qty").HasColumnType("int");
-                    b.Property<decimal>("EstimatedUnitPrice").HasColumnType("decimal(18,2)");
-                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.HasKey("Id");
-                    b.HasIndex("RequisitionId");
-                    b.ToTable("PurchaseRequisitionLines", "purchasing");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRequisition", null)
-                        .WithMany().HasForeignKey("RequisitionId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                });
-
             modelBuilder.Entity("ERP.Modules.Purchasing.Application.SupplierLoginToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -381,6 +529,62 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.HasIndex("TokenHash");
 
                     b.ToTable("SupplierLoginTokens", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GrnLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.GoodsReceiptNote", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("GrnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseOrderLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseOrder", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisitionLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRequisition", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("RequisitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfqLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRfq", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("RfqId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.GoodsReceiptNote", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRequisition", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.PurchaseRfq", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

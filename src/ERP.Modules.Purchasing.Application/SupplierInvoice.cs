@@ -15,6 +15,8 @@ public class SupplierInvoice : Entity
     public decimal AmountPaid { get; private set; }
     public string Status { get; private set; } = "Unpaid";
     public string? Notes { get; private set; }
+    public string? AttachmentKey { get; private set; }
+    public string? AttachmentFileName { get; private set; }
 
     private SupplierInvoice() { }
 
@@ -27,6 +29,12 @@ public class SupplierInvoice : Entity
             InvoiceDate = invoiceDate, DueDate = dueDate, TotalAmount = totalAmount,
             AmountPaid = 0, Status = "Unpaid", Notes = notes?.Trim(),
         };
+
+    public void SetAttachment(string storageKey, string fileName)
+    {
+        AttachmentKey = storageKey;
+        AttachmentFileName = fileName.Trim();
+    }
 
     public void RecordPayment(decimal amount)
     {

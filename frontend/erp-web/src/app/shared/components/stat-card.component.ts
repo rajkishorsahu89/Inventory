@@ -14,14 +14,14 @@ export interface StatTrend {
   standalone: true,
   imports: [IconComponent],
   template: `
-    <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+    <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
       <div class="flex items-start justify-between">
-        <p class="text-sm text-fg-muted">{{ label() }}</p>
+        <p class="text-[11px] font-bold uppercase tracking-[.6px] text-fg-muted">{{ label() }}</p>
         <div [class]="iconWrapClasses()">
           <app-icon [name]="icon()" [size]="4" />
         </div>
       </div>
-      <p class="mt-3 text-2xl font-bold tracking-tight text-fg">{{ value() }}</p>
+      <p class="mt-3 text-[22px] font-bold tracking-tight text-fg">{{ value() }}</p>
       <div class="mt-2.5 flex min-h-[1.125rem] items-center gap-1.5 text-xs">
         @if (trend(); as t) {
           <span [class]="trendPillClasses(t.tone)">{{ t.text }}</span>
@@ -59,7 +59,7 @@ export class StatCardComponent {
   };
 
   iconWrapClasses(): string {
-    return `flex size-10 shrink-0 items-center justify-center rounded-xl shadow-[var(--shadow-xs)] ${this.tones[this.tone()]}`;
+    return `flex size-9 shrink-0 items-center justify-center rounded-md ${this.tones[this.tone()]}`;
   }
 
   trendPillClasses(tone: TrendTone): string {

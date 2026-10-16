@@ -3,7 +3,8 @@ namespace ERP.Modules.Purchasing.Application;
 public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 
 public record SupplierInvoiceDto(Guid Id, Guid PoId, string PoNumber, Guid SupplierId, string SupplierName,
-    string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes);
+    string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes,
+    string? AttachmentFileName = null);
 public record CreateSupplierInvoiceRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
 public record RecordPaymentRequest(decimal Amount);
 public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
@@ -56,6 +57,8 @@ public interface IPurchasingService
     Task<SupplierInvoiceDto?> GetInvoice(Guid id, CancellationToken ct);
     Task<Guid> CreateInvoice(Guid tenantId, CreateSupplierInvoiceRequest request, CancellationToken ct);
     Task RecordInvoicePayment(Guid id, RecordPaymentRequest request, CancellationToken ct);
+    Task AttachInvoiceFile(Guid id, Stream content, string fileName, string contentType, CancellationToken ct);
+    Task<(Stream Content, string FileName, string ContentType)> GetInvoiceAttachment(Guid id, CancellationToken ct);
 
     // GRN
     Task<IReadOnlyList<GrnDto>> GetGrns(CancellationToken ct);

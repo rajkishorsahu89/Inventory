@@ -22,25 +22,20 @@ export class ButtonComponent {
   fullWidth = input(false);
 
   private readonly base =
-    'inline-flex items-center justify-center gap-2 rounded-xl font-medium ' +
-    'transition-all duration-150 ease-out active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 ' +
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
+    'inline-flex items-center justify-center gap-1.5 rounded-[3px] font-semibold ' +
+    'transition-colors duration-100 disabled:opacity-40 disabled:cursor-not-allowed ' +
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:ring-offset-bg';
 
   private readonly sizes: Record<ButtonSize, string> = {
-    md: 'px-3.5 py-2 text-sm',
-    lg: 'px-6 py-3 text-base',
+    md: 'px-3.5 py-[7px] text-[13px]',
+    lg: 'px-5 py-2.5 text-[14px]',
   };
 
-  // Primary is a soft/outlined button — a light brand-color tint with a
-  // matching border, not a solid fill — so a form's Save/Add action reads as
-  // the intentional one without the heavier "solid black button" look; danger
-  // stays a solid fill since a destructive action (Discard/Reject) benefits
-  // from standing out more, not less.
   private readonly variants: Record<ButtonVariant, string> = {
-    primary: 'bg-primary-bg text-primary border border-primary/25 shadow-[var(--shadow-xs)] hover:bg-primary/15 hover:border-primary/45',
-    secondary: 'bg-surface border border-border text-fg shadow-[var(--shadow-xs)] hover:bg-surface-hover hover:border-border-strong',
-    danger: 'bg-danger text-white shadow-[var(--shadow-button)] hover:opacity-90 hover:-translate-y-px',
-    ghost: 'text-fg-muted hover:bg-surface-hover hover:text-fg',
+    primary:   'bg-primary text-white border border-transparent font-bold hover:bg-primary-hover',
+    secondary: 'border border-border bg-transparent text-fg hover:border-primary hover:text-primary',
+    danger:    'border border-border bg-transparent text-fg-muted hover:border-danger hover:text-danger',
+    ghost:     'border border-transparent bg-transparent text-fg-muted hover:border-primary hover:text-primary',
   };
 
   classes(): string {

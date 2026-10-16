@@ -51,6 +51,7 @@ export interface SupplierInvoice {
   amountPaid: number;
   status: string;
   notes: string | null;
+  attachmentFileName: string | null;
 }
 export interface CreateSupplierInvoiceRequest { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordPaymentRequest { amount: number; }
@@ -136,6 +137,11 @@ export class PurchasingService {
   getInvoices(): Promise<SupplierInvoice[]> { return firstValueFrom(this.http.get<SupplierInvoice[]>(`${this.base}/invoices`)); }
   createInvoice(r: CreateSupplierInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }
   recordPayment(id: string, r: RecordPaymentRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/pay`, r)); }
+  uploadInvoiceAttachment(id: string, file: File): Promise<void> {
+    const fd = new FormData(); fd.append('file', file);
+    return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/attachment`, fd));
+  }
+  downloadInvoiceAttachment(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/invoices/${id}/attachment`, { responseType: 'blob' })); }
 
   getRfqs(): Promise<PurchaseRfq[]> { return firstValueFrom(this.http.get<PurchaseRfq[]>(`${this.base}/rfqs`)); }
   getRfq(id: string): Promise<PurchaseRfq> { return firstValueFrom(this.http.get<PurchaseRfq>(`${this.base}/rfqs/${id}`)); }

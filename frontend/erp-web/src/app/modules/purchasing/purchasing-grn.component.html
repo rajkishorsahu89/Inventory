@@ -1,4 +1,4 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-6">
   <app-page-header title="Goods Receipt Notes" subtitle="Record received goods against purchase orders.">
     <app-button (click)="openCreate()">
       <app-icon name="plus" [size]="3.5" />
@@ -166,7 +166,7 @@
       @if (selectedOrder(); as order) {
         <div class="grid gap-3 sm:grid-cols-2">
           <app-input label="Received Date" type="date" [(ngModel)]="grnForm.receivedDate" />
-          <app-input label="Notes" [(ngModel)]="grnForm.notes" placeholder="Optional…" />
+          <app-input label="Notes" [(ngModel)]="grnForm.notes" placeholder="Optional…" [multiline]="true" [rows]="3" />
         </div>
 
         @if (grnLines.length > 0) {

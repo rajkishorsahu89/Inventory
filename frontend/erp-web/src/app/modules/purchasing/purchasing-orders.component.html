@@ -26,19 +26,21 @@
   } @else if (filteredOrders().length === 0) {
     <app-empty-state icon="shopping-cart" title="No purchase orders found" description="Create your first purchase order." />
   } @else {
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="divide-y divide-border">
       @for (o of filteredOrders(); track o.id) {
         <div>
-          <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(o.id)">
+          <!-- Row header -->
+          <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer hover:bg-surface-hover transition-colors" (click)="toggleExpand(o.id)">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-fg">{{ o.poNumber }}</span>
+                <span class="text-[13px] font-semibold text-fg">{{ o.poNumber }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
               </div>
-              <p class="text-xs text-fg-muted">{{ o.supplierName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · ₹{{ orderTotal(o) | number:'1.0-0' }}</p>
+              <p class="text-[11px] text-fg-muted">{{ o.supplierName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · ₹{{ orderTotal(o) | number:'1.0-0' }}</p>
             </div>
-            <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+            <!-- Action buttons — stop propagation so row click doesn't toggle -->
+            <div class="flex items-center gap-1.5 shrink-0" (click)="$event.stopPropagation()">
               <app-button variant="ghost" (click)="downloadPdf(o)">
                 <app-icon name="download" [size]="4" /> PDF
               </app-button>
@@ -47,42 +49,142 @@
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
               }
               @if (o.status === 'Submitted') {
-                <app-button size="md" [loading]="actingId() === o.id" (click)="approve$(o.id)">Approve</app-button>
+                <app-button size="md" [loading]="actingId() === o.id" (click)="confirmApprove.set(o)">Approve</app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
               }
               @if (o.status === 'Approved') {
-                <app-button size="md" [loading]="actingId() === o.id" (click)="receive$(o.id)">
-                  <app-icon name="truck" [size]="4" />
-                  Receive
+                <app-button size="md" [loading]="actingId() === o.id" (click)="confirmReceive.set(o)">
+                  <app-icon name="truck" [size]="4" />Receive
                 </app-button>
               }
-              <app-icon name="chevron-down" [size]="4" class="text-fg-muted" />
             </div>
+            <!-- Chevron — outside stopProp div so the full row is clickable -->
+            <app-icon
+              [name]="expandedId() === o.id ? 'chevron-up' : 'chevron-down'"
+              [size]="4"
+              class="shrink-0 text-fg-muted transition-transform"
+            />
           </div>
 
+          <!-- Expanded panel -->
           @if (expandedId() === o.id) {
-            <div class="border-t border-border bg-surface-hover px-4 py-3">
-              @if (o.notes) { <p class="mb-2 text-xs text-fg-muted">{{ o.notes }}</p> }
-              <table class="w-full text-xs">
-                <thead>
-                  <tr class="text-left text-fg-muted">
-                    <th class="pb-1 font-medium">Product</th>
-                    <th class="pb-1 font-medium text-right">Qty</th>
-                    <th class="pb-1 font-medium text-right">Unit Price</th>
-                    <th class="pb-1 font-medium text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (l of o.lines; track l.id) {
-                    <tr>
-                      <td class="py-1 text-fg">{{ l.productName }}</td>
-                      <td class="py-1 text-right">{{ l.orderedQty }}</td>
-                      <td class="py-1 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
-                      <td class="py-1 text-right font-medium">₹{{ (l.orderedQty * l.unitPrice) | number:'1.0-0' }}</td>
-                    </tr>
+            <div class="border-t border-border">
+
+              <!-- Status timeline -->
+              @if (o.status !== 'Cancelled') {
+                <div class="flex items-center gap-0 px-6 py-4 bg-surface-hover border-b border-border">
+                  @for (step of ['Draft','Submitted','Approved','Received']; track step; let last = $last) {
+                    <div class="flex flex-1 items-center" [class.flex-none]="last">
+                      <!-- Step -->
+                      <div class="flex flex-col items-center gap-1">
+                        <div class="flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors"
+                          [class.bg-success]="stepStatus(o.status, step) === 'done'"
+                          [class.text-white]="stepStatus(o.status, step) === 'done'"
+                          [class.bg-primary]="stepStatus(o.status, step) === 'current'"
+                          [class.text-white]="stepStatus(o.status, step) === 'current'"
+                          [class.border]="stepStatus(o.status, step) === 'pending'"
+                          [class.border-border]="stepStatus(o.status, step) === 'pending'"
+                          [class.bg-surface]="stepStatus(o.status, step) === 'pending'"
+                          [class.text-fg-muted]="stepStatus(o.status, step) === 'pending'">
+                          @if (stepStatus(o.status, step) === 'done') {
+                            <app-icon name="check" [size]="3" />
+                          } @else {
+                            <span>{{ ['Draft','Submitted','Approved','Received'].indexOf(step) + 1 }}</span>
+                          }
+                        </div>
+                        <span class="text-xs whitespace-nowrap"
+                          [class.text-success]="stepStatus(o.status, step) === 'done'"
+                          [class.font-semibold]="stepStatus(o.status, step) === 'done'"
+                          [class.text-primary]="stepStatus(o.status, step) === 'current'"
+                          [class.font-semibold]="stepStatus(o.status, step) === 'current'"
+                          [class.text-fg-muted]="stepStatus(o.status, step) === 'pending'">
+                          {{ step }}
+                        </span>
+                      </div>
+                      <!-- Connector -->
+                      @if (!last) {
+                        <div class="mx-2 mb-4 h-0.5 flex-1 rounded-full transition-colors"
+                          [class.bg-success]="stepStatus(o.status, step) === 'done'"
+                          [class.bg-border]="stepStatus(o.status, step) !== 'done'"></div>
+                      }
+                    </div>
                   }
-                </tbody>
-              </table>
+                </div>
+              } @else {
+                <div class="flex items-center gap-2 px-6 py-3 bg-danger-subtle border-b border-border">
+                  <app-icon name="x-circle" [size]="4" class="text-danger" />
+                  <span class="text-sm font-medium text-danger">This order was cancelled.</span>
+                </div>
+              }
+
+              <!-- Details + lines -->
+              <div class="grid gap-5 px-4 py-4 sm:grid-cols-2 bg-surface-hover">
+
+                <!-- Order details -->
+                <div class="space-y-3">
+                  <h4 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Order details</h4>
+                  <div class="space-y-2 text-[13px]">
+                    <div class="flex justify-between">
+                      <span class="text-fg-muted">Supplier</span>
+                      <span class="font-medium text-fg">{{ o.supplierName }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-fg-muted">Order date</span>
+                      <span class="text-fg">{{ o.orderDate | date:'dd MMM yyyy' }}</span>
+                    </div>
+                    @if (o.expectedDate) {
+                      <div class="flex justify-between">
+                        <span class="text-fg-muted">Expected by</span>
+                        <span class="text-fg">{{ o.expectedDate | date:'dd MMM yyyy' }}</span>
+                      </div>
+                    }
+                    <div class="flex justify-between">
+                      <span class="text-fg-muted">Order value</span>
+                      <span class="font-semibold text-fg">₹{{ orderTotal(o) | number:'1.0-0' }}</span>
+                    </div>
+                  </div>
+                  @if (o.notes) {
+                    <div class="rounded-lg bg-surface p-3 border border-border">
+                      <p class="text-xs font-medium text-fg-muted mb-1">Notes</p>
+                      <p class="text-sm text-fg">{{ o.notes }}</p>
+                    </div>
+                  }
+                </div>
+
+                <!-- Lines -->
+                <div>
+                  <h4 class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Line items</h4>
+                  <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+                    <table class="w-full text-xs">
+                      <thead>
+                        <tr class="border-b border-border bg-surface-hover text-left text-fg-muted">
+                          <th class="px-3 py-2 font-medium">Product</th>
+                          <th class="px-3 py-2 font-medium text-right">Qty</th>
+                          <th class="px-3 py-2 font-medium text-right">Unit price</th>
+                          <th class="px-3 py-2 font-medium text-right">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-border">
+                        @for (l of o.lines; track l.id) {
+                          <tr>
+                            <td class="px-3 py-2 text-fg">{{ l.productName }}</td>
+                            <td class="px-3 py-2 text-right">{{ l.orderedQty }}</td>
+                            <td class="px-3 py-2 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
+                            <td class="px-3 py-2 text-right font-semibold text-fg">₹{{ (l.orderedQty * l.unitPrice) | number:'1.0-0' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr class="border-t border-border bg-surface-hover font-semibold">
+                          <td class="px-3 py-2 text-fg" colspan="3">Total</td>
+                          <td class="px-3 py-2 text-right text-fg">₹{{ orderTotal(o) | number:'1.0-0' }}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+
+              </div>
             </div>
           }
         </div>
@@ -92,24 +194,58 @@
   }
 </div>
 
+<!-- Confirm Approve -->
+@if (confirmApprove()) {
+  <app-modal title="Approve Purchase Order" icon="check-circle" (close)="confirmApprove.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">
+        Approve <span class="font-semibold text-fg">{{ confirmApprove()!.poNumber }}</span> from
+        <span class="font-semibold text-fg">{{ confirmApprove()!.supplierName }}</span>?
+        This will authorise the order for fulfilment.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmApprove.set(null)">Cancel</app-button>
+        <app-button variant="primary" (click)="doApprove()">Approve Order</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Confirm Receive -->
+@if (confirmReceive()) {
+  <app-modal title="Mark as Received" icon="truck" (close)="confirmReceive.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">
+        Confirm goods received for <span class="font-semibold text-fg">{{ confirmReceive()!.poNumber }}</span> from
+        <span class="font-semibold text-fg">{{ confirmReceive()!.supplierName }}</span>?
+        This will close the order and update stock levels.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmReceive.set(null)">Cancel</app-button>
+        <app-button variant="primary" (click)="doReceive()">Confirm Receipt</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
 @if (showModal()) {
   <app-modal title="New Purchase Order" (close)="closeModal()">
     <div class="grid gap-3">
       <app-select label="Supplier *" [options]="supplierOptions" [(ngModel)]="form.supplierId" name="poSupplier" />
       <app-input label="Expected delivery date" type="date" [(ngModel)]="form.expectedDate" name="poExpected" />
-      <app-input label="Notes" [(ngModel)]="form.notes" name="poNotes" />
+      <app-input label="Notes" [(ngModel)]="form.notes" name="poNotes" [multiline]="true" [rows]="3" />
     </div>
 
     <div class="mt-4">
       <div class="mb-2 flex items-center justify-between">
-        <p class="text-sm font-medium text-fg">Lines</p>
+        <p class="text-[13px] font-medium text-fg">Lines</p>
         <app-button variant="ghost" size="md" (click)="addLine()">
           <app-icon name="plus" [size]="3.5" /> Add line
         </app-button>
       </div>
       <div class="space-y-2">
         @for (line of formLines; track $index; let i = $index) {
-          <div class="rounded-lg border border-border p-3 space-y-2">
+          <div class="rounded-[5px] border border-border p-3 space-y-2">
             <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'plpid-' + i" (ngModelChange)="pickProduct(i, $event)" />
             <div class="grid grid-cols-3 gap-2">
               <app-input label="Product name" [(ngModel)]="line.productName" [name]="'pln-' + i" class="col-span-2" />

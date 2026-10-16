@@ -1,300 +1,306 @@
-<div class="space-y-5">
-  <app-page-header title="New Sale" subtitle="Build a cart, then complete the sale.">
-    <span class="text-xs text-fg-subtle hidden sm:inline">F2 = search · F9 = complete</span>
-  </app-page-header>
+<!-- Full-height POS terminal: cancel shell padding, split left+right -->
+<div class="-m-4 lg:-m-6 flex overflow-hidden" style="height:calc(100vh - 68px)">
 
-  <div class="grid gap-6 lg:grid-cols-5">
-    <!-- Left: cart entry -->
-    <div class="lg:col-span-3 flex flex-col gap-4">
-      <app-card>
-        <div class="p-5">
-          <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Add item</p>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <!-- Product search -->
-            <div class="sm:col-span-2 relative">
-              <label class="block">
-                <span class="mb-1 block text-xs font-medium text-fg">Product name *</span>
-                <input
-                  #productInput
-                  type="text"
-                  [value]="productSearch()"
-                  (input)="onProductSearchInput($any($event.target).value)"
-                  (focus)="showProductDropdown.set(products().length > 0)"
-                  (keydown.enter)="$event.preventDefault(); addLine()"
-                  placeholder="Search by name or SKU… (F2)"
-                  autocomplete="off"
-                  class="w-full rounded-xl border border-border bg-surface-hover py-1.5 px-3 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-                />
-              </label>
-              @if (showProductDropdown() && filteredProducts().length > 0) {
-                <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-                  @for (p of filteredProducts(); track p.id) {
-                    <button
-                      type="button"
-                      class="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-surface-hover border-b border-border/40 last:border-0"
-                      (mousedown)="$event.preventDefault(); selectProduct(p)">
-                      <div class="min-w-0 flex-1">
-                        <p class="font-medium text-fg truncate">{{ p.name }}</p>
-                        <p class="text-xs text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
-                      </div>
-                      <div class="ml-3 shrink-0 text-right">
-                        <p class="text-xs font-semibold text-fg">₹{{ p.unitPrice | number:'1.0-2' }}</p>
-                        @if (isOutOfStock(p)) {
-                          <p class="text-xs font-medium text-danger">Out of stock</p>
-                        } @else if (isLowStock(p)) {
-                          <p class="text-xs font-medium text-warning">{{ p.currentStock }} left</p>
-                        } @else {
-                          <p class="text-xs text-success">In stock</p>
-                        }
-                      </div>
-                    </button>
-                  }
-                </div>
-              }
-            </div>
-            <app-input label="Product code / SKU" [(ngModel)]="newLine.productCode" placeholder="e.g. BVCC-500" />
-            <app-input label="Qty *" type="number" [(ngModel)]="newLine.quantity" />
-            <app-input label="Unit price (₹) *" type="number" [(ngModel)]="newLine.unitPrice" />
-            <app-input label="Discount %" type="number" [(ngModel)]="newLine.discountPct" />
-          </div>
-          @if (error()) { <p class="mt-2 text-sm text-danger">{{ error() }}</p> }
-          <div class="mt-3">
-            <app-button (click)="addLine()">
-              <app-icon name="plus" [size]="3.5" />
-              Add to cart
-            </app-button>
-          </div>
-        </div>
-      </app-card>
+  <!-- ── Product panel (left) ──────────────────────────────────────────── -->
+  <div class="flex flex-1 flex-col min-w-0 border-r border-border overflow-hidden">
 
-      <!-- Cart table -->
-      <app-card>
-        <div class="p-5">
-          <div class="mb-3 flex items-center justify-between">
-            <p class="text-xs font-medium text-fg-subtle uppercase tracking-wide">Cart · {{ cart().length }} {{ cart().length === 1 ? 'item' : 'items' }}</p>
-            @if (cart().length > 0) {
-              <span class="text-xs text-fg-muted">Sub-total: <span class="font-semibold text-fg tabular-nums">₹{{ subTotal() | number:'1.0-2' }}</span></span>
-            }
-          </div>
-          @if (cart().length === 0) {
-            <p class="text-sm text-fg-muted">No items yet. Add items above.</p>
-          } @else {
-            <div class="overflow-x-auto -mx-5">
-              <table class="w-full text-sm">
-                <thead>
-                  <tr class="border-b border-border bg-surface-hover">
-                    <th class="px-5 py-2 text-left text-xs font-medium text-fg-subtle uppercase">Item</th>
-                    <th class="px-3 py-2 text-center text-xs font-medium text-fg-subtle uppercase">Qty</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Price</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Disc%</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-fg-subtle uppercase">Total</th>
-                    <th class="px-3 py-2"></th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (line of cart(); track $index) {
-                    <tr>
-                      <td class="px-5 py-2">
-                        <p class="font-medium text-fg">{{ line.productName }}</p>
-                        <p class="text-xs text-fg-muted">{{ line.productCode }}</p>
-                      </td>
-                      <td class="px-3 py-2 text-center">
-                        <input
-                          type="number" min="1"
-                          [ngModel]="line.quantity"
-                          (ngModelChange)="updateLineQty($index, $event)"
-                          class="w-16 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-sm text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-                        />
-                      </td>
-                      <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
-                      <td class="px-3 py-2 text-right text-fg-muted">{{ line.discountPct }}%</td>
-                      <td class="px-3 py-2 text-right font-semibold text-fg">
-                        ₹{{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-2' }}
-                      </td>
-                      <td class="px-3 py-2 text-right">
-                        <app-button variant="ghost" size="md" (click)="removeLine($index)">
-                          <app-icon name="trash" [size]="3.5" />
-                        </app-button>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+    <!-- Toolbar -->
+    <div class="flex-shrink-0 border-b border-border bg-surface px-4 py-3 flex flex-col gap-2.5">
+
+      <!-- Search -->
+      <div class="relative">
+        <div class="flex items-center gap-2 rounded border border-border bg-bg px-3 py-2 focus-within:border-primary transition-colors">
+          <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-muted" />
+          <input
+            #productInput
+            type="text"
+            [value]="productSearch()"
+            (input)="onProductSearchInput($any($event.target).value)"
+            (focus)="showProductDropdown.set(products().length > 0)"
+            (keydown.enter)="$event.preventDefault(); addLine()"
+            placeholder="Search products by name or SKU… (F2)"
+            autocomplete="off"
+            class="flex-1 min-w-0 bg-transparent text-[13px] text-fg outline-none placeholder:text-fg-muted"
+          />
+          @if (productSearch()) {
+            <button type="button" class="shrink-0 text-fg-muted hover:text-fg text-[15px] leading-none" (click)="onProductSearchInput(''); showProductDropdown.set(false)">×</button>
           }
         </div>
-      </app-card>
+
+        <!-- Product dropdown -->
+        @if (showProductDropdown() && filteredProducts().length > 0) {
+          <div class="absolute z-50 mt-1 w-full rounded border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            @for (p of filteredProducts(); track p.id) {
+              <button
+                type="button"
+                class="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-surface-hover border-b border-border/40 last:border-0"
+                (mousedown)="$event.preventDefault(); selectProduct(p); addLine()">
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-semibold text-fg truncate">{{ p.name }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
+                </div>
+                <div class="ml-4 shrink-0 text-right">
+                  <p class="text-[12.5px] font-bold text-fg tabular-nums">₹{{ p.unitPrice | number:'1.0-2' }}</p>
+                  @if (isOutOfStock(p)) {
+                    <p class="text-[11px] font-medium text-danger">Out of stock</p>
+                  } @else if (isLowStock(p)) {
+                    <p class="text-[11px] text-warning">{{ p.currentStock }} left</p>
+                  } @else {
+                    <p class="text-[11px] text-success">In stock</p>
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Manual add strip (for custom/unlisted items) -->
+      <div class="flex items-center gap-2">
+        <input type="text" [(ngModel)]="newLine.productCode" placeholder="SKU (opt.)"
+          class="w-24 rounded border border-border bg-bg px-2.5 py-1 text-[12px] text-fg outline-none focus:border-primary placeholder:text-fg-muted" />
+        <input type="number" [(ngModel)]="newLine.quantity" min="1" placeholder="Qty"
+          class="w-16 rounded border border-border bg-bg px-2.5 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+        <input type="number" [(ngModel)]="newLine.unitPrice" min="0" placeholder="Unit price"
+          class="w-24 rounded border border-border bg-bg px-2.5 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+        <button type="button" (click)="addLine()"
+          class="rounded border border-border bg-bg px-3 py-1 text-[12px] font-semibold text-fg-muted hover:border-primary hover:text-primary transition-colors">
+          + Add
+        </button>
+        @if (error()) {
+          <span class="text-[11.5px] text-danger">{{ error() }}</span>
+        }
+        <span class="ml-auto text-[11px] text-fg-muted">F2 search · F9 charge</span>
+      </div>
     </div>
 
-    <!-- Right: order summary panel (sticky) -->
-    <div class="lg:col-span-2 lg:sticky lg:top-6 lg:self-start">
-      <app-card>
-        <div class="p-5 flex flex-col gap-4">
-
-          <!-- Customer -->
-          <div>
-            <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Customer (optional)</p>
-            <div class="flex flex-col gap-3">
-              <div class="relative">
-                <label class="block">
-                  <span class="mb-1 block text-xs font-medium text-fg">Customer name</span>
-                  <input
-                    type="text"
-                    [value]="customerSearch()"
-                    (input)="onCustomerSearchInput($any($event.target).value)"
-                    (focus)="showCustomerDropdown.set(customers().length > 0)"
-                    placeholder="Search or enter name…"
-                    autocomplete="off"
-                    class="w-full rounded-xl border border-border bg-surface-hover py-1.5 px-3 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
-                  />
-                </label>
-                @if (showCustomerDropdown() && filteredCustomers().length > 0) {
-                  <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-                    @for (c of filteredCustomers(); track c.name) {
-                      <button
-                        type="button"
-                        class="flex w-full flex-col px-3 py-2 text-left text-sm hover:bg-surface-hover"
-                        (mousedown)="$event.preventDefault(); selectCustomer(c)">
-                        <p class="font-medium text-fg">{{ c.name }}</p>
-                        <p class="text-xs text-fg-muted">{{ c.phone ?? '' }}{{ c.phone && c.address ? ' · ' : '' }}{{ c.address ?? '' }}</p>
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-              <app-input label="Phone" [(ngModel)]="customerPhone" />
-              <app-input label="Address" [(ngModel)]="customerAddress" [multiline]="true" [rows]="2" />
-              @if (customerLoyalty(); as loyalty) {
-                <div class="flex items-center justify-between rounded-xl border border-border bg-surface-hover px-3 py-2">
-                  <div class="flex items-center gap-2">
-                    <app-icon name="star" [size]="3.5" />
-                    <span class="text-xs font-semibold" [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#64748b' : '#ea580c'">{{ loyalty.tier }}</span>
-                    <span class="text-xs text-fg-muted">· {{ loyalty.totalOrders }} orders · ₹{{ loyalty.totalSpend | number:'1.0-0' }} spent</span>
-                  </div>
-                  @if (loyalty.lastPurchase) {
-                    <span class="text-xs text-fg-subtle">Last: {{ loyalty.lastPurchase | date:'dd MMM' }}</span>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <hr class="border-border" />
-
-          <!-- Payment -->
-          <div>
-            <p class="mb-3 text-xs font-medium text-fg-subtle uppercase tracking-wide">Payment</p>
-            <div class="flex flex-col gap-3">
-              <div>
-                <p class="mb-1.5 text-xs font-medium text-fg">Method</p>
-                <div class="grid grid-cols-2 gap-2">
-                  @for (opt of paymentOptions; track opt.value) {
-                    <button
-                      type="button"
-                      class="rounded-xl border px-3 py-2 text-xs font-medium transition-colors"
-                      [class]="paymentMethodStr() === opt.value
-                        ? 'border-primary bg-primary text-white shadow-sm'
-                        : 'border-border bg-surface-hover text-fg hover:border-border-strong hover:bg-surface'"
-                      (click)="paymentValue = opt.value">
-                      {{ opt.label }}
-                    </button>
-                  }
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <app-input label="Discount (₹)" type="number" [(ngModel)]="discountAmount" />
-                <app-input label="Tax %" type="number" [(ngModel)]="taxPct" />
-              </div>
-              @if (taxPct > 0) {
-                <app-select label="GST type" [options]="gstTypeOptions" [(ngModel)]="gstType" />
-              }
-              @if (paymentMethodStr() === 'Cash') {
-                <app-input label="Cash tendered (₹)" type="number" [(ngModel)]="cashTendered" placeholder="0.00" />
-              }
-              <app-input label="Notes" [(ngModel)]="notes" placeholder="Optional note…" />
-            </div>
-          </div>
-
-          <hr class="border-border" />
-
-          <!-- Totals -->
-          <div class="flex flex-col gap-2 text-sm">
-            <div class="flex justify-between">
-              <span class="text-fg-muted">Sub-total</span>
-              <span class="font-medium text-fg">₹{{ subTotal() | number:'1.0-2' }}</span>
-            </div>
-            @if (discountAmount > 0) {
-              <div class="flex justify-between">
-                <span class="text-fg-muted">Discount</span>
-                <span class="font-medium text-danger">−₹{{ discountAmount | number:'1.0-2' }}</span>
-              </div>
-            }
-            @if (taxPct > 0) {
-              @if (gstTypeStr() === 'CGST_SGST') {
-                <div class="flex justify-between">
-                  <span class="text-fg-muted">CGST ({{ taxPct / 2 }}%)</span>
-                  <span class="font-medium text-fg">₹{{ cgstAmount() | number:'1.0-2' }}</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-fg-muted">SGST ({{ taxPct / 2 }}%)</span>
-                  <span class="font-medium text-fg">₹{{ sgstAmount() | number:'1.0-2' }}</span>
-                </div>
-              } @else {
-                <div class="flex justify-between">
-                  <span class="text-fg-muted">IGST ({{ taxPct }}%)</span>
-                  <span class="font-medium text-fg">₹{{ taxAmount() | number:'1.0-2' }}</span>
-                </div>
-              }
-            }
-            <div class="flex items-baseline justify-between border-t border-border pt-2">
-              <span class="text-base font-semibold text-fg">Total</span>
-              <span class="text-xl font-bold text-fg">₹{{ grandTotal() | number:'1.0-2' }}</span>
-            </div>
-            @if (paymentMethodStr() === 'Cash' && cashTendered > 0) {
-              <div class="rounded-xl bg-surface-hover px-3 py-2 flex flex-col gap-1">
-                <div class="flex justify-between text-xs">
-                  <span class="text-fg-muted">Cash tendered</span>
-                  <span class="text-fg font-medium">₹{{ cashTendered | number:'1.0-2' }}</span>
-                </div>
-                @if (changeAmount() > 0) {
-                  <div class="flex justify-between text-xs">
-                    <span class="font-semibold text-success">Change due</span>
-                    <span class="font-bold text-success">₹{{ changeAmount() | number:'1.0-2' }}</span>
-                  </div>
-                } @else if (shortfall() > 0) {
-                  <div class="flex justify-between text-xs">
-                    <span class="font-semibold text-danger">Shortfall</span>
-                    <span class="font-bold text-danger">₹{{ shortfall() | number:'1.0-2' }}</span>
-                  </div>
-                } @else {
-                  <div class="text-xs text-success font-medium text-center">Exact amount</div>
-                }
-              </div>
-            }
-          </div>
-
-          @if (success()) {
-            <div class="flex flex-col gap-2">
-              <p class="rounded-lg bg-success-bg px-3 py-2 text-sm font-medium text-success">{{ success() }}</p>
-              @if (lastSale()) {
-                <app-button variant="ghost" (click)="printLastReceipt()">
-                  <app-icon name="printer" [size]="3.5" />
-                  Print Receipt
-                </app-button>
-              }
-            </div>
-          }
-
-          <!-- Actions -->
-          <div class="flex gap-2">
-            <app-button variant="primary" [loading]="saving()" (click)="completeSale()" [fullWidth]="true">
-              <app-icon name="check-circle" [size]="3.5" />
-              Complete sale (F9)
-            </app-button>
-            <app-button variant="ghost" (click)="clearCart()">Clear</app-button>
-          </div>
+    <!-- Product grid -->
+    <div class="flex-1 overflow-y-auto p-3">
+      @if (products().length === 0) {
+        <div class="flex h-full items-center justify-center text-sm text-fg-muted">
+          No products. Add products in Inventory.
         </div>
-      </app-card>
+      } @else {
+        <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(138px,1fr))">
+          @for (p of products(); track p.id) {
+            <button
+              type="button"
+              [disabled]="isOutOfStock(p)"
+              (click)="selectProduct(p); addLine()"
+              class="flex flex-col gap-1 rounded border p-3 text-left transition-all"
+              [class]="isOutOfStock(p)
+                ? 'border-border bg-surface opacity-45 cursor-not-allowed'
+                : 'border-border bg-surface cursor-pointer hover:border-primary hover:shadow-[0_0_0_3px_rgb(var(--color-primary)/0.08)]'">
+              <p class="text-[12.5px] font-semibold text-fg leading-snug line-clamp-2">{{ p.name }}</p>
+              <p class="text-[10.5px] text-fg-muted">{{ p.sku }}</p>
+              <p class="mt-1 text-[14px] font-bold tabular-nums" style="color:var(--color-primary)">₹{{ p.unitPrice | number:'1.0-0' }}</p>
+              <p class="text-[10.5px]"
+                [class]="isOutOfStock(p) ? 'text-danger' : isLowStock(p) ? 'text-warning' : 'text-fg-muted'">
+                @if (isOutOfStock(p)) { Out of stock }
+                @else if (isLowStock(p)) { {{ p.currentStock }} {{ p.unit }} left }
+                @else { {{ p.currentStock }} {{ p.unit }} }
+              </p>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ── Cart panel (right) ────────────────────────────────────────────── -->
+  <div class="w-[290px] lg:w-[310px] flex-shrink-0 flex flex-col bg-surface overflow-hidden">
+
+    <!-- Cart header -->
+    <div class="flex-shrink-0 border-b border-border px-4 py-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Current Order</p>
+          <h2 class="mt-0.5 text-[15px] font-bold text-fg">
+            {{ cart().length ? cart().length + ' item' + (cart().length > 1 ? 's' : '') : 'Empty cart' }}
+          </h2>
+        </div>
+        @if (cart().length > 0) {
+          <button type="button" class="text-[12px] text-fg-muted hover:text-danger transition-colors mt-1" (click)="clearCart()">Clear</button>
+        }
+      </div>
+
+      <!-- Customer -->
+      <div class="relative mt-2.5">
+        <input
+          type="text"
+          [value]="customerSearch()"
+          (input)="onCustomerSearchInput($any($event.target).value)"
+          (focus)="showCustomerDropdown.set(customers().length > 0)"
+          placeholder="Customer (optional)"
+          autocomplete="off"
+          class="w-full rounded border border-border bg-bg px-3 py-1.5 text-[12.5px] text-fg outline-none placeholder:text-fg-muted focus:border-primary transition-colors"
+        />
+        @if (showCustomerDropdown() && filteredCustomers().length > 0) {
+          <div class="absolute z-50 mt-1 w-full rounded border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            @for (c of filteredCustomers(); track c.name) {
+              <button
+                type="button"
+                class="flex w-full flex-col px-3 py-2 text-left hover:bg-surface-hover border-b border-border/40 last:border-0"
+                (mousedown)="$event.preventDefault(); selectCustomer(c)">
+                <p class="text-[13px] font-medium text-fg">{{ c.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ c.phone ?? '' }}{{ c.phone && c.address ? ' · ' : '' }}{{ c.address ?? '' }}</p>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (customerLoyalty(); as loyalty) {
+        <div class="mt-2 flex items-center gap-2 rounded border border-border bg-bg px-2.5 py-1.5 text-[11.5px]">
+          <app-icon name="star" [size]="3" />
+          <span class="font-semibold"
+            [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#64748b' : '#ea580c'">
+            {{ loyalty.tier }}
+          </span>
+          <span class="text-fg-muted">{{ loyalty.totalOrders }} orders · ₹{{ loyalty.totalSpend | number:'1.0-0' }}</span>
+        </div>
+      }
+    </div>
+
+    <!-- Cart items (scrollable) -->
+    <div class="flex-1 overflow-y-auto divide-y divide-border min-h-0">
+      @if (cart().length === 0) {
+        <div class="flex h-full flex-col items-center justify-center gap-2 p-5 text-center text-fg-muted">
+          <app-icon name="shopping-cart" [size]="8" class="opacity-20" />
+          <p class="text-[13px]">Cart is empty</p>
+          <p class="text-[11.5px]">Tap a product to add it</p>
+        </div>
+      }
+      @for (line of cart(); track $index) {
+        <div class="flex items-center gap-2 px-3 py-2">
+          <div class="flex-1 min-w-0">
+            <p class="text-[12.5px] font-semibold text-fg truncate">{{ line.productName }}</p>
+            <p class="text-[11px] text-fg-muted tabular-nums">₹{{ line.unitPrice | number:'1.0-2' }}</p>
+          </div>
+          <!-- Qty controls -->
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button"
+              class="flex h-[22px] w-[22px] items-center justify-center rounded border border-border bg-bg text-[13px] font-bold text-fg-muted hover:border-primary hover:text-primary transition-colors"
+              (click)="updateLineQty($index, line.quantity - 1)">−</button>
+            <span class="min-w-[22px] text-center text-[13px] font-bold text-fg tabular-nums">{{ line.quantity }}</span>
+            <button type="button"
+              class="flex h-[22px] w-[22px] items-center justify-center rounded border border-border bg-bg text-[13px] font-bold text-fg-muted hover:border-primary hover:text-primary transition-colors"
+              (click)="updateLineQty($index, line.quantity + 1)">+</button>
+          </div>
+          <p class="min-w-[54px] text-right text-[13px] font-bold text-fg tabular-nums shrink-0">
+            ₹{{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-0' }}
+          </p>
+          <button type="button"
+            class="shrink-0 text-[14px] leading-none text-fg-muted hover:text-danger transition-colors"
+            (click)="removeLine($index)">×</button>
+        </div>
+      }
+    </div>
+
+    <!-- Footer: totals + payment + charge -->
+    <div class="flex-shrink-0 border-t border-border px-3 py-3 flex flex-col gap-2.5">
+
+      <!-- Discount + Tax row -->
+      <div class="flex gap-2">
+        <div class="flex-1">
+          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Discount (₹)</p>
+          <input type="number" [ngModel]="discountAmount" (ngModelChange)="discountAmount = $event" min="0"
+            class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
+        </div>
+        <div class="flex-1">
+          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Tax %</p>
+          <input type="number" [ngModel]="taxPct" (ngModelChange)="taxPct = $event" min="0"
+            class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
+        </div>
+      </div>
+
+      <!-- Totals summary -->
+      <div class="text-[12.5px] flex flex-col gap-0.5 tabular-nums">
+        <div class="flex justify-between">
+          <span class="text-fg-muted">Sub-total</span>
+          <span class="text-fg">₹{{ subTotal() | number:'1.0-2' }}</span>
+        </div>
+        @if (discountAmount > 0) {
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Discount</span>
+            <span class="text-danger">−₹{{ discountAmount | number:'1.0-2' }}</span>
+          </div>
+        }
+        @if (taxPct > 0) {
+          @if (gstTypeStr() === 'CGST_SGST') {
+            <div class="flex justify-between"><span class="text-fg-muted">CGST ({{ taxPct/2 }}%)</span><span class="text-fg">₹{{ cgstAmount() | number:'1.0-2' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">SGST ({{ taxPct/2 }}%)</span><span class="text-fg">₹{{ sgstAmount() | number:'1.0-2' }}</span></div>
+          } @else {
+            <div class="flex justify-between"><span class="text-fg-muted">IGST ({{ taxPct }}%)</span><span class="text-fg">₹{{ taxAmount() | number:'1.0-2' }}</span></div>
+          }
+        }
+        <div class="flex justify-between border-t border-border pt-1.5 mt-0.5">
+          <span class="text-[15px] font-bold text-fg">Total</span>
+          <span class="text-[17px] font-bold text-fg">₹{{ grandTotal() | number:'1.0-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Cash tendered -->
+      @if (paymentMethodStr() === 'Cash') {
+        <div>
+          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Cash Tendered</p>
+          <input type="number" [ngModel]="cashTendered" (ngModelChange)="cashTendered = $event" min="0" placeholder="0.00"
+            class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
+          @if (cashTendered > 0) {
+            @if (changeAmount() > 0) {
+              <p class="mt-1 text-[12px] font-semibold text-success">Change due: ₹{{ changeAmount() | number:'1.0-2' }}</p>
+            } @else if (shortfall() > 0) {
+              <p class="mt-1 text-[12px] font-semibold text-danger">Shortfall: ₹{{ shortfall() | number:'1.0-2' }}</p>
+            } @else {
+              <p class="mt-1 text-[12px] font-medium text-success">Exact amount</p>
+            }
+          }
+        </div>
+      }
+
+      <!-- Payment method -->
+      <div>
+        <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1.5">Payment method</p>
+        <div class="flex gap-1.5">
+          @for (opt of paymentOptions; track opt.value) {
+            <button type="button"
+              class="flex flex-1 flex-col items-center rounded border px-1 py-2 transition-colors"
+              [class]="paymentMethodStr() === opt.value
+                ? 'border-primary bg-primary text-white'
+                : 'border-border bg-bg text-fg-muted hover:border-primary'"
+              (click)="paymentValue = opt.value">
+              <span class="block text-[17px] leading-none">
+                {{ opt.value === 'Cash' ? '₹' : opt.value === 'Card' ? '◈' : opt.value === 'UPI' ? '⟁' : '⊞' }}
+              </span>
+              <span class="mt-[3px] block text-[10.5px] font-semibold leading-none">{{ opt.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Success banner -->
+      @if (success()) {
+        <div class="flex items-center justify-between gap-2 rounded bg-success-bg px-3 py-2 text-[12.5px] font-medium text-success">
+          <span>{{ success() }}</span>
+          @if (lastSale()) {
+            <button type="button" class="shrink-0 text-[11.5px] underline" (click)="printLastReceipt()">Print</button>
+          }
+        </div>
+      }
+
+      <!-- Charge button -->
+      <button type="button"
+        [disabled]="cart().length === 0 || saving()"
+        (click)="completeSale()"
+        class="flex w-full items-center justify-center gap-2 rounded py-3 text-[14.5px] font-bold text-white transition-colors bg-primary hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed">
+        @if (saving()) {
+          <app-icon name="refresh" [size]="4" />
+          Processing…
+        } @else {
+          <app-icon name="check-circle" [size]="4" />
+          Charge ₹{{ grandTotal() | number:'1.0-2' }}
+        }
+      </button>
     </div>
   </div>
 </div>

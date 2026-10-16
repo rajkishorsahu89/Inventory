@@ -6,8 +6,25 @@ namespace ERP.Modules.Purchasing.Infrastructure.Persistence;
 public class PurchasingService : IPurchasingService
 {
     private readonly PurchasingDbContext _db;
+    private readonly ISupplierInvoiceAttachmentStorage _attachmentStorage;
 
-    public PurchasingService(PurchasingDbContext db) => _db = db;
+    private static readonly HashSet<string> AllowedExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
+
+    private static readonly Dictionary<string, string> MimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { ".pdf", "application/pdf" },
+        { ".jpg", "image/jpeg" },
+        { ".jpeg", "image/jpeg" },
+        { ".png", "image/png" },
+        { ".webp", "image/webp" },
+    };
+
+    public PurchasingService(PurchasingDbContext db, ISupplierInvoiceAttachmentStorage attachmentStorage)
+    {
+        _db = db;
+        _attachmentStorage = attachmentStorage;
+    }
 
     public async Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct)
     {
@@ -195,9 +212,39 @@ public class PurchasingService : IPurchasingService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task AttachInvoiceFile(Guid id, Stream content, string fileName, string contentType, CancellationToken ct)
+    {
+        var ext = Path.GetExtension(fileName);
+        if (!AllowedExtensions.Contains(ext))
+            throw new InvalidOperationException($"File type '{ext}' is not allowed. Accepted: PDF, JPG, PNG, WebP.");
+
+        var inv = await _db.SupplierInvoices.FindAsync([id], ct) ?? throw new InvalidOperationException("Invoice not found.");
+
+        // Delete previous attachment if one exists
+        if (inv.AttachmentKey is not null)
+            await _attachmentStorage.Delete(inv.AttachmentKey, ct);
+
+        var storageKey = await _attachmentStorage.Save(inv.TenantId, id, ext, content, ct);
+        inv.SetAttachment(storageKey, fileName);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<(Stream Content, string FileName, string ContentType)> GetInvoiceAttachment(Guid id, CancellationToken ct)
+    {
+        var inv = await _db.SupplierInvoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Invoice not found.");
+        if (inv.AttachmentKey is null || inv.AttachmentFileName is null)
+            throw new InvalidOperationException("No attachment on this invoice.");
+
+        var stream = await _attachmentStorage.Open(inv.AttachmentKey, ct);
+        var ext = Path.GetExtension(inv.AttachmentFileName);
+        var mime = MimeTypes.GetValueOrDefault(ext, "application/octet-stream");
+        return (stream, inv.AttachmentFileName, mime);
+    }
+
     private static SupplierInvoiceDto ToInvoiceDto(SupplierInvoice i, string poNumber)
         => new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
-            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
+            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes, i.AttachmentFileName);
 
     // GRN
     public async Task<IReadOnlyList<GrnDto>> GetGrns(CancellationToken ct)

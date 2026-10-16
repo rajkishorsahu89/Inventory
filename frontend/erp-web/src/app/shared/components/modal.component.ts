@@ -13,35 +13,26 @@ import { IconComponent, IconName } from './icon.component';
       [attr.aria-label]="title()"
     >
       <!-- Backdrop -->
-      <div
-        class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-200"
-        (click)="close.emit()"
-      ></div>
+      <div class="absolute inset-0 bg-black/50" (click)="close.emit()"></div>
 
       <!-- Panel -->
       <div
-        class="relative z-10 w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-lg)] transition-all duration-200"
+        class="relative z-10 flex w-full flex-col rounded-lg border border-border bg-surface-raised shadow-[var(--shadow-raised)]"
         [style.maxWidth]="maxWidth()"
+        style="max-height:88vh"
       >
         <!-- Header -->
-        <div class="flex items-center justify-between border-b border-border px-6 py-4">
-          <div class="flex items-center gap-3">
-            @if (icon()) {
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                <app-icon [name]="icon()!" [size]="4" />
-              </span>
+        <div class="flex shrink-0 items-start justify-between gap-3 border-b border-border px-[22px] pb-3.5 pt-[18px]">
+          <div>
+            @if (subtitle()) {
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ subtitle() }}</p>
             }
-            <div>
-              <h2 class="text-sm font-semibold text-fg">{{ title() }}</h2>
-              @if (subtitle()) {
-                <p class="text-xs text-fg-muted">{{ subtitle() }}</p>
-              }
-            </div>
+            <h2 class="text-[17px] font-bold leading-tight text-fg">{{ title() }}</h2>
           </div>
           <button
             type="button"
             (click)="close.emit()"
-            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            class="flex size-7 shrink-0 items-center justify-center rounded text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
             aria-label="Close"
           >
             <app-icon name="x" [size]="4" />
@@ -49,7 +40,7 @@ import { IconComponent, IconName } from './icon.component';
         </div>
 
         <!-- Body -->
-        <div class="px-6 pb-6 pt-5">
+        <div class="min-h-0 flex-1 overflow-y-auto px-[22px] py-[18px]">
           <ng-content />
         </div>
       </div>

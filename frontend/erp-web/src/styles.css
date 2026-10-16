@@ -63,13 +63,13 @@
      or dark mode, the same way a product's logo doesn't get relit by a theme
      toggle. Keeping it constant also means the rail never goes low-contrast
      against itself the way inverting light-mode tokens would. */
-  --color-sidebar-bg: #12142b;
-  --color-sidebar-surface: #181a35;
-  --color-sidebar-hover: #1f2142;
-  --color-sidebar-border: #262850;
-  --color-sidebar-fg: #eef0fb;
-  --color-sidebar-fg-muted: #8b8fb8;
-  --color-sidebar-active-bg: rgba(255, 255, 255, 0.12);
+  --color-sidebar-bg: #33363c;
+  --color-sidebar-brand: #2b2e34;
+  --color-sidebar-hover: #525660;
+  --color-sidebar-border: #464a53;
+  --color-sidebar-fg: #ffffff;
+  --color-sidebar-fg-muted: #acb1be;
+  --color-sidebar-active-bg: #525660;
   --color-sidebar-active-fg: #ffffff;
 }
 
@@ -166,7 +166,7 @@
   --shadow-button: var(--shadow-button);
 
   --color-sidebar-bg: var(--color-sidebar-bg);
-  --color-sidebar-surface: var(--color-sidebar-surface);
+  --color-sidebar-brand: var(--color-sidebar-brand);
   --color-sidebar-hover: var(--color-sidebar-hover);
   --color-sidebar-border: var(--color-sidebar-border);
   --color-sidebar-fg: var(--color-sidebar-fg);
@@ -188,8 +188,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-* {
-  border-color: var(--color-border);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 ::selection {
@@ -290,10 +292,10 @@ body {
   background-color: var(--color-surface-hover);
 }
 .app-table thead tr {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 2px solid var(--color-border);
 }
 .app-table th {
-  padding: 0.875rem 1.25rem;
+  padding: 9px 13px;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -302,7 +304,7 @@ body {
   white-space: nowrap;
 }
 .app-table td {
-  padding: 0.875rem 1.25rem;
+  padding: 9px 13px;
 }
 .app-table tbody tr {
   border-bottom: 1px solid var(--color-border);

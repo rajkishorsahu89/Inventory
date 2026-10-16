@@ -42,6 +42,9 @@ export class PurchasingOrdersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
+  confirmApprove = signal<PurchaseOrder | null>(null);
+  confirmReceive = signal<PurchaseOrder | null>(null);
+
   form = { supplierId: '', expectedDate: '', notes: '' };
   formLines: { productId: string; productName: string; orderedQty: number; unitPrice: number }[] = [];
 
@@ -92,7 +95,8 @@ export class PurchasingOrdersComponent implements OnInit {
   toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
 
   openAdd() {
-    this.form = { supplierId: '', expectedDate: '', notes: '' };
+    const suppliers = this.suppliers();
+    this.form = { supplierId: suppliers.length === 1 ? suppliers[0].id : '', expectedDate: '', notes: '' };
     this.formLines = [{ productId: '', productName: '', orderedQty: 1, unitPrice: 0 }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -139,6 +143,31 @@ export class PurchasingOrdersComponent implements OnInit {
   approve$ = (id: string) => this.action(id, () => this.service.approveOrder(id));
   receive$ = (id: string) => this.action(id, () => this.service.receiveOrder(id));
   cancel$ = (id: string) => this.action(id, () => this.service.cancelOrder(id));
+
+  async doApprove() {
+    const o = this.confirmApprove();
+    if (!o) return;
+    this.confirmApprove.set(null);
+    await this.approve$(o.id);
+  }
+
+  async doReceive() {
+    const o = this.confirmReceive();
+    if (!o) return;
+    this.confirmReceive.set(null);
+    await this.receive$(o.id);
+  }
+
+  private readonly statusOrder = ['Draft', 'Submitted', 'Approved', 'Received'];
+
+  stepStatus(orderStatus: string, step: string): 'done' | 'current' | 'pending' {
+    if (orderStatus === 'Cancelled') return 'pending';
+    const orderIdx = this.statusOrder.indexOf(orderStatus);
+    const stepIdx = this.statusOrder.indexOf(step);
+    if (stepIdx < orderIdx) return 'done';
+    if (stepIdx === orderIdx) return 'current';
+    return 'pending';
+  }
 
   exportCsv(): void {
     const rows = this.filteredOrders();
