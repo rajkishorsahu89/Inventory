@@ -59,7 +59,7 @@
                   <app-button variant="ghost" (click)="openEdit(a)">Edit</app-button>
                   <app-button variant="ghost" (click)="openClose(a)">Close</app-button>
                 }
-                <app-button variant="ghost" (click)="deleteAction(a)" [loading]="actingId() === a.id">Delete</app-button>
+                <app-button variant="ghost" (click)="confirmDelete.set(a)" [loading]="actingId() === a.id">Delete</app-button>
               </div>
             </td>
           </tr>
@@ -67,6 +67,18 @@
       </tbody>
     </table>
   </div>
+}
+
+@if (confirmDelete()) {
+  <app-modal title="Delete Corrective Action" icon="trash" (close)="confirmDelete.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete "<span class="font-semibold text-fg">{{ confirmDelete()!.title }}</span>"? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="confirmAndDelete()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

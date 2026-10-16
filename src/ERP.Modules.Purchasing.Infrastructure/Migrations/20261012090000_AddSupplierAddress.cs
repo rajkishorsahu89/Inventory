@@ -1,3 +1,4 @@
+﻿using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ERP.Modules.Purchasing.Infrastructure.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(ERP.Modules.Purchasing.Infrastructure.Persistence.PurchasingDbContext))]
+    [Migration("20261012090000_AddSupplierAddress")]
     public partial class AddSupplierAddress : Migration
     {
         /// <inheritdoc />

@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { FinanceService, JournalEntryDto, AccountDto } from './finance.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { FinanceService, JournalEntryDto, AccountDto } from './finance.service';
 })
 export class FinanceJournalComponent implements OnInit {
   private readonly service = inject(FinanceService);
+  private readonly toast = inject(ToastService);
 
   entries = signal<JournalEntryDto[]>([]);
   accounts = signal<AccountDto[]>([]);
@@ -33,6 +35,7 @@ export class FinanceJournalComponent implements OnInit {
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
+  confirmPost = signal<JournalEntryDto | null>(null);
 
   form = { entryDate: '', description: '', reference: '' };
   formLines: { accountId: string; accountCode: string; accountName: string; description: string; debit: number; credit: number }[] = [];
@@ -125,14 +128,16 @@ export class FinanceJournalComponent implements OnInit {
     this.saving.set(false);
   }
 
-  async post(entry: JournalEntryDto) {
-    if (!confirm(`Post journal entry ${entry.entryNumber}? This cannot be undone.`)) return;
+  async confirmAndPost() {
+    const entry = this.confirmPost();
+    if (!entry) return;
+    this.confirmPost.set(null);
     this.actingId.set(entry.id);
     try {
       await this.service.postJournalEntry(entry.id);
       this.entries.set(await this.service.getJournalEntries());
       this.accounts.set(await this.service.getAccounts());
-    } catch { alert('Failed to post journal entry.'); }
+    } catch { this.toast.error('Failed to post journal entry.'); }
     this.actingId.set(null);
   }
 

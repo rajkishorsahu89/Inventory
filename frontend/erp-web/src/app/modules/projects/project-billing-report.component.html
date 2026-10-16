@@ -1,0 +1,71 @@
+<app-page-header title="Billing Report" subtitle="Billable hours and revenue summary across all projects." />
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="5" /></div>
+} @else if (error()) {
+  <div class="px-6 pb-6 text-sm text-danger">{{ error() }}</div>
+} @else {
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6">
+    <app-stat-card label="Active Projects" [value]="activeProjects()" icon="briefcase" tone="primary" />
+    <app-stat-card label="Total Hours" [value]="(totalHours() | number:'1.1-2') ?? '0'" icon="clock" tone="accent" />
+    <app-stat-card label="Billable Hours" [value]="(totalBillable() | number:'1.1-2') ?? '0'" icon="trending-up" tone="success" />
+    <app-stat-card label="Billable Amount" [value]="(totalAmount() | currency) ?? ''" icon="banknote" tone="warning" />
+  </div>
+
+  <div class="px-6 pb-6">
+    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search projects…" />
+    <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Project</th>
+            <th>Status</th>
+            <th class="text-right">Entries</th>
+            <th class="text-right">Total Hours</th>
+            <th class="text-right">Billable Hours</th>
+            <th class="text-right">Utilisation</th>
+            <th class="text-right">Billable Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of filtered(); track r.projectId) {
+            <tr>
+              <td class="font-medium">{{ r.projectName }}</td>
+              <td>{{ r.status }}</td>
+              <td class="text-right tabular-nums">{{ r.entryCount }}</td>
+              <td class="text-right tabular-nums">{{ r.totalHours | number:'1.1-2' }}</td>
+              <td class="text-right tabular-nums">{{ r.billableHours | number:'1.1-2' }}</td>
+              <td class="text-right tabular-nums">
+                @if (r.totalHours > 0) {
+                  {{ (r.billableHours / r.totalHours * 100) | number:'1.0-0' }}%
+                } @else {
+                  —
+                }
+              </td>
+              <td class="text-right tabular-nums">{{ r.billableAmount | currency }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="py-12 text-center text-sm text-fg-muted">No project billing data found.</td>
+            </tr>
+          }
+        </tbody>
+        @if (filtered().length > 0) {
+          <tfoot>
+            <tr class="border-t-2 border-border bg-surface-hover font-semibold">
+              <td colspan="3" class="px-4 py-3 text-sm text-fg">Total</td>
+              <td class="px-4 py-3 text-right tabular-nums text-sm">{{ totalHours() | number:'1.1-2' }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-sm">{{ totalBillable() | number:'1.1-2' }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-sm">
+                @if (totalHours() > 0) {
+                  {{ (totalBillable() / totalHours() * 100) | number:'1.0-0' }}%
+                }
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-sm">{{ totalAmount() | currency }}</td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div></div>
+  </div>
+}

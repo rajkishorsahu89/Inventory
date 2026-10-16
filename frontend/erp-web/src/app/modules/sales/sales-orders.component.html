@@ -1,26 +1,31 @@
+<div class="space-y-5">
 <app-page-header title="Sales Orders">
+  @if (!loading() && orders().length > 0) {
+    <app-button variant="ghost" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />Export CSV
+    </app-button>
+  }
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
     New SO
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
   <app-stat-card label="Confirmed" [value]="confirmedCount()" icon="check-circle" tone="accent" />
   <app-stat-card label="Fulfilled" [value]="fulfilledCount()" icon="truck" tone="success" />
   <app-stat-card label="Revenue fulfilled" [value]="'₹' + (totalRevenue() | number:'1.0-0')" icon="trending-up" tone="success" />
 </div>
 
-<div class="px-6 pb-6">
-  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search SO# or customer…" />
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search SO# or customer…" />
 
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredOrders().length === 0) {
     <p class="py-12 text-center text-sm text-fg-muted">No sales orders found.</p>
   } @else {
-    <div class="divide-y divide-border rounded-xl border border-border">
+    <div class="divide-y divide-border rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
       @for (o of filteredOrders(); track o.id) {
         <div>
           <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(o.id)">
@@ -32,6 +37,9 @@
               <p class="text-xs text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · ₹{{ orderTotal(o) | number:'1.0-0' }}</p>
             </div>
             <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+              <app-button variant="ghost" (click)="downloadPdf(o)">
+                <app-icon name="download" [size]="4" /> PDF
+              </app-button>
               @if (o.status === 'Draft') {
                 <app-button size="md" [loading]="actingId() === o.id" (click)="confirm$(o.id)">Confirm</app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>

@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Quality.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Quality.Infrastructure.Persistence.QualityDbContext))]
+    [Migration("20261012110000_AddCorrectiveActions")]
     public partial class AddCorrectiveActions : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

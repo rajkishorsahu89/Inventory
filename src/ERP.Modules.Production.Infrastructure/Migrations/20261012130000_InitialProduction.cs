@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Production.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Production.Infrastructure.Persistence.ProductionDbContext))]
+    [Migration("20261012130000_InitialProduction")]
     public partial class InitialProduction : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

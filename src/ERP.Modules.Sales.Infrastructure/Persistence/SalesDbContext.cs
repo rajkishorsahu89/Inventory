@@ -22,6 +22,7 @@ public class SalesDbContext : DbContext
     public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
+    public DbSet<CustomerLoginToken> CustomerLoginTokens => Set<CustomerLoginToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -155,6 +156,13 @@ public class SalesDbContext : DbContext
             e.Property(c => c.Content).HasMaxLength(4000).IsRequired();
             e.HasIndex(c => c.TicketId);
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<CustomerLoginToken>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.TokenHash).HasMaxLength(100).IsRequired();
+            e.HasIndex(t => t.TokenHash);
         });
     }
 }

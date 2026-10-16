@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Inventory.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Inventory.Infrastructure.Persistence.InventoryDbContext))]
+    [Migration("20261012113000_AddStockTransfers")]
     public partial class AddStockTransfers : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

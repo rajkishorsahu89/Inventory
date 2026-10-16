@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { ShellComponent } from './layout/shell.component';
 import { candidatePortalGuard } from './modules/careers/candidate-portal.guard';
+import { supplierPortalGuard } from './modules/supplier-portal/supplier-portal.guard';
+import { customerPortalGuard } from './modules/customer-portal/customer-portal.guard';
 
 export const routes: Routes = [
   {
@@ -46,6 +48,32 @@ export const routes: Routes = [
     path: 'careers/:orgId/portal',
     loadComponent: () => import('./modules/careers/career-portal.component').then((m) => m.CareerPortalComponent),
     canActivate: [candidatePortalGuard],
+  },
+  {
+    path: 'customers/:orgId/login',
+    loadComponent: () => import('./modules/customer-portal/customer-portal-login.component').then((m) => m.CustomerPortalLoginComponent),
+  },
+  {
+    path: 'customers/:orgId/login/verify',
+    loadComponent: () => import('./modules/customer-portal/customer-portal-login-verify.component').then((m) => m.CustomerPortalLoginVerifyComponent),
+  },
+  {
+    path: 'customers/:orgId/portal',
+    loadComponent: () => import('./modules/customer-portal/customer-portal.component').then((m) => m.CustomerPortalComponent),
+    canActivate: [customerPortalGuard],
+  },
+  {
+    path: 'suppliers/:orgId/login',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal-login.component').then((m) => m.SupplierPortalLoginComponent),
+  },
+  {
+    path: 'suppliers/:orgId/login/verify',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal-login-verify.component').then((m) => m.SupplierPortalLoginVerifyComponent),
+  },
+  {
+    path: 'suppliers/:orgId/portal',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal.component').then((m) => m.SupplierPortalComponent),
+    canActivate: [supplierPortalGuard],
   },
   {
     path: '',
@@ -508,6 +536,16 @@ export const routes: Routes = [
           import('./modules/organisation/ai-settings/ai-settings.component').then((m) => m.AiSettingsComponent),
       },
       {
+        path: 'organisation/users',
+        loadComponent: () =>
+          import('./modules/organisation/users/users.component').then((m) => m.UsersComponent),
+      },
+      {
+        path: 'organisation/roles',
+        loadComponent: () =>
+          import('./modules/organisation/roles/roles.component').then((m) => m.RolesComponent),
+      },
+      {
         path: 'organisation/biometric-devices',
         loadComponent: () =>
           import('./modules/organisation/biometric-devices/biometric-devices.component').then((m) => m.BiometricDevicesComponent),
@@ -654,6 +692,14 @@ export const routes: Routes = [
       {
         path: 'inventory/transfers',
         loadComponent: () => import('./modules/inventory/inventory-transfers.component').then((m) => m.InventoryTransfersComponent),
+      },
+      {
+        path: 'inventory/cycle-count',
+        loadComponent: () => import('./modules/inventory/inventory-cycle-count.component').then((m) => m.InventoryCycleCountComponent),
+      },
+      {
+        path: 'inventory/supplier-prices',
+        loadComponent: () => import('./modules/inventory/inventory-supplier-prices.component').then((m) => m.InventorySupplierPricesComponent),
       },
       {
         path: 'purchasing/dashboard',
@@ -842,6 +888,10 @@ export const routes: Routes = [
       {
         path: 'projects/time-tracking',
         loadComponent: () => import('./modules/projects/project-time-tracking.component').then((m) => m.ProjectTimeTrackingComponent),
+      },
+      {
+        path: 'projects/billing-report',
+        loadComponent: () => import('./modules/projects/project-billing-report.component').then((m) => m.ProjectBillingReportComponent),
       },
       {
         path: 'projects/:id/board',

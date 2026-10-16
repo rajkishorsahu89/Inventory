@@ -58,6 +58,11 @@ public interface IFinanceService
     Task ReconcileLine(Guid id, CancellationToken ct);
     Task UnreconcileLine(Guid id, CancellationToken ct);
 
+    // GST Returns
+    Task<IReadOnlyList<GstReturnDto>> GetGstReturns(CancellationToken ct);
+    Task<Guid> DraftGstReturn(Guid tenantId, DraftGstReturnRequest request, CancellationToken ct);
+    Task FileGstReturn(Guid id, CancellationToken ct);
+
     // Expense Claims
     Task<IReadOnlyList<ExpenseClaimDto>> GetExpenseClaims(CancellationToken ct);
     Task<Guid> CreateExpenseClaim(Guid tenantId, CreateExpenseClaimRequest request, CancellationToken ct);
@@ -71,6 +76,10 @@ public record BankAccountDto(Guid Id, string AccountName, string AccountNumber, 
 public record CreateBankAccountRequest(string AccountName, string AccountNumber, string BankName, decimal OpeningBalance);
 public record BankStatementLineDto(Guid Id, Guid BankAccountId, DateTime TransactionDate, string Description, decimal Amount, bool IsReconciled, string? Reference, DateTime CreatedAt);
 public record AddStatementLineRequest(DateTime TransactionDate, string Description, decimal Amount, string? Reference);
+
+// GST Returns
+public record GstReturnDto(Guid Id, string ReturnNumber, int Year, int Month, decimal OutputTax, decimal InputTax, decimal NetTax, string Status, DateTime? FiledAt, DateTime CreatedAt);
+public record DraftGstReturnRequest(int Year, int Month, decimal OutputTax, decimal InputTax, decimal NetTax);
 
 // Expense Claims
 public record ExpenseClaimDto(Guid Id, string ClaimNumber, string EmployeeName, string Department, DateTime SubmittedAt, decimal TotalAmount, string Status, string? Notes, string? RejectionReason, DateTime CreatedAt, IReadOnlyList<ExpenseClaimLineDto> Lines);

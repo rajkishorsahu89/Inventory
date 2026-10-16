@@ -131,6 +131,22 @@ public class FinanceController : ControllerBase
         return NoContent();
     }
 
+    // ── GST Returns ───────────────────────────────────────────────────────────
+
+    [HttpGet("gst-returns")]
+    public async Task<IActionResult> GetGstReturns(CancellationToken ct) => Ok(await _finance.GetGstReturns(ct));
+
+    [HttpPost("gst-returns")]
+    public async Task<IActionResult> DraftGstReturn([FromBody] DraftGstReturnRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.DraftGstReturn(_tenant.TenantId, request, ct) });
+
+    [HttpPost("gst-returns/{id:guid}/file")]
+    public async Task<IActionResult> FileGstReturn(Guid id, CancellationToken ct)
+    {
+        await _finance.FileGstReturn(id, ct);
+        return NoContent();
+    }
+
     // ── Expense Claims ────────────────────────────────────────────────────────
 
     [HttpGet("expense-claims")]

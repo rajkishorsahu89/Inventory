@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { ProductionService, WorkOrder, Bom } from './production.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { ProductionService, WorkOrder, Bom } from './production.service';
 })
 export class ProductionWorkOrdersComponent implements OnInit {
   private readonly service = inject(ProductionService);
+  private readonly toast = inject(ToastService);
 
   workOrders = signal<WorkOrder[]>([]);
   boms = signal<Bom[]>([]);
@@ -34,6 +36,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
+  confirmCancel = signal<WorkOrder | null>(null);
 
   showCompleteModal = signal(false);
   completingId = signal<string | null>(null);
@@ -106,7 +109,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   async start(wo: WorkOrder) {
     this.actingId.set(wo.id);
     try { await this.service.startWorkOrder(wo.id); this.workOrders.set(await this.service.getWorkOrders()); }
-    catch { alert('Failed to start work order.'); }
+    catch { this.toast.error('Failed to start work order.'); }
     this.actingId.set(null);
   }
 
@@ -125,20 +128,38 @@ export class ProductionWorkOrdersComponent implements OnInit {
       this.workOrders.set(await this.service.getWorkOrders());
       this.showCompleteModal.set(false);
       this.completingId.set(null);
-    } catch { alert('Failed to complete work order.'); }
+    } catch { this.toast.error('Failed to complete work order.'); }
     this.saving.set(false);
   }
 
-  async cancel(wo: WorkOrder) {
-    if (!confirm('Cancel this work order?')) return;
+  async confirmAndCancel() {
+    const wo = this.confirmCancel();
+    if (!wo) return;
+    this.confirmCancel.set(null);
     this.actingId.set(wo.id);
     try { await this.service.cancelWorkOrder(wo.id); this.workOrders.set(await this.service.getWorkOrders()); }
-    catch { alert('Failed to cancel work order.'); }
+    catch { this.toast.error('Failed to cancel work order.'); }
     this.actingId.set(null);
   }
 
   toggleExpand(id: string) {
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  exportCsv(): void {
+    const rows = this.filtered();
+    const header = ['WO Number', 'Product', 'Status', 'Planned Qty', 'Actual Qty', 'Start Date', 'End Date'];
+    const lines = rows.map(w => [
+      w.woNumber, w.productName, this.statusLabel(w.status),
+      w.plannedQty.toString(), (w.actualQty ?? '').toString(),
+      w.plannedStartDate ?? '', w.plannedEndDate ?? '',
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'work-orders.csv'; a.click();
+    URL.revokeObjectURL(url);
   }
 
   tone(status: string): BadgeTone {

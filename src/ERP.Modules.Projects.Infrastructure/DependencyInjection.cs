@@ -24,7 +24,10 @@ public static class DependencyInjection
     public static IServiceCollection AddProjectsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<ProjectsDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("Erp")));
+        {
+            options.UseSqlServer(configuration.GetConnectionString("Erp"));
+            options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+        });
 
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IProjectTaskRepository, ProjectTaskRepository>();

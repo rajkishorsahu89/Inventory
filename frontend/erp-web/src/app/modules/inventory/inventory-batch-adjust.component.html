@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Batch Stock Adjustment" subtitle="Adjust stock levels for multiple products at once.">
   <app-button [loading]="saving()" (click)="save()" [disabled]="selectedCount() === 0">
     <app-icon name="check-circle" [size]="4" />
@@ -5,42 +6,40 @@
   </app-button>
 </app-page-header>
 
-<div class="px-6 pb-6">
-  <div class="mb-4 flex items-center gap-3">
-    <input type="text" [(ngModel)]="searchValue" placeholder="Search product…"
-      class="h-9 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-primary/40" />
-    <p class="text-xs text-fg-muted">{{ selectedCount() }} selected</p>
-  </div>
+<div class="flex items-center gap-3">
+  <app-table-toolbar [(searchValue)]="searchValue" searchPlaceholder="Search product…" class="flex-1" />
+  <p class="shrink-0 text-xs text-fg-muted">{{ selectedCount() }} selected</p>
+</div>
 
-  @if (loading()) {
-    <app-skeleton [rows]="6" />
-  } @else {
-    <app-card>
-      <div class="divide-y divide-border">
-        @for (p of filteredProducts(); track p.id) {
-          @let adj = getAdjustment(p.id);
-          @if (adj) {
-            <div class="flex items-center gap-3 px-5 py-3">
-              <input type="checkbox" [(ngModel)]="adj.selected"
-                class="h-4 w-4 rounded border-border accent-primary" />
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                  <p class="text-sm font-medium text-fg">{{ p.name }}</p>
-                  <app-badge [tone]="stockTone(p)">{{ p.currentStock }} {{ p.unit }}</app-badge>
-                </div>
-                <p class="text-xs text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
+@if (loading()) {
+  <app-skeleton [rows]="6" />
+} @else {
+  <app-card>
+    <div class="divide-y divide-border">
+      @for (p of filteredProducts(); track p.id) {
+        @let adj = getAdjustment(p.id);
+        @if (adj) {
+          <div class="flex items-center gap-3 px-5 py-3">
+            <input type="checkbox" [(ngModel)]="adj.selected"
+              class="h-4 w-4 rounded border-border accent-primary" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-medium text-fg">{{ p.name }}</p>
+                <app-badge [tone]="stockTone(p)">{{ p.currentStock }} {{ p.unit }}</app-badge>
               </div>
-              @if (adj.selected) {
-                <div class="flex items-center gap-2 shrink-0">
-                  <app-select [options]="movementTypeOptions" [(ngModel)]="adj.movementType" [name]="'bt-' + p.id" class="w-32" />
-                  <app-input type="number" [(ngModel)]="adj.quantity" [name]="'bq-' + p.id" class="w-20" />
-                  <app-input [(ngModel)]="adj.note" [name]="'bn-' + p.id" class="w-36" />
-                </div>
-              }
+              <p class="text-xs text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
             </div>
-          }
+            @if (adj.selected) {
+              <div class="flex items-center gap-2 shrink-0">
+                <app-select [options]="movementTypeOptions" [(ngModel)]="adj.movementType" [name]="'bt-' + p.id" class="w-32" />
+                <app-input type="number" [(ngModel)]="adj.quantity" [name]="'bq-' + p.id" class="w-20" />
+                <app-input [(ngModel)]="adj.note" [name]="'bn-' + p.id" class="w-36" />
+              </div>
+            }
+          </div>
         }
-      </div>
-    </app-card>
-  }
+      }
+    </div>
+  </app-card>
+}
 </div>

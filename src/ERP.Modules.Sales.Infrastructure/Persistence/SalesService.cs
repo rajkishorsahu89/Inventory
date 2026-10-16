@@ -43,8 +43,22 @@ public class SalesService : ISalesService
 
     public async Task FulfillOrder(Guid id, CancellationToken ct)
     {
-        var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
+        var o = await _db.SalesOrders.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Order not found.");
         o.Fulfill();
+
+        // Auto-create a draft invoice if none exists yet for this SO
+        var invoiceExists = await _db.CustomerInvoices.AnyAsync(i => i.SoId == id, ct);
+        if (!invoiceExists && o.Lines.Count > 0)
+        {
+            var total = o.Lines.Sum(l => l.Qty * l.UnitPrice);
+            var seq = (await _db.CustomerInvoices.CountAsync(ct)) + 1;
+            var invoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+            var inv = CustomerInvoice.Create(o.TenantId, o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail,
+                invoiceNumber, DateTime.UtcNow, DateTime.UtcNow.AddDays(30), total, null);
+            _db.CustomerInvoices.Add(inv);
+        }
+
         await _db.SaveChangesAsync(ct);
     }
 

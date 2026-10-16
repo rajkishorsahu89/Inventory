@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -34,7 +33,7 @@ function fmtHour(h: number): string {
   standalone: true,
   imports: [
     DecimalPipe,
-    ButtonComponent, CardComponent, IconComponent,
+    CardComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './pos-reports.component.html',

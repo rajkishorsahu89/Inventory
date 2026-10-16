@@ -22,6 +22,11 @@ public record UpdateCategoryRequest(string Name, string? Description, string? Co
 public record StockTransferDto(Guid Id, Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string Status, DateTime TransferDate, string? Notes);
 public record CreateStockTransferRequest(Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string? Notes);
 
+// Supplier products
+public record SupplierProductDto(Guid Id, Guid SupplierId, string SupplierName, Guid ProductId, string ProductName, string Sku, string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
+public record CreateSupplierProductRequest(Guid SupplierId, string SupplierName, Guid ProductId, string ProductName, string Sku, string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
+public record UpdateSupplierProductRequest(string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
+
 public interface IInventoryService
 {
     Task<IReadOnlyList<ProductDto>> GetAll(CancellationToken ct);
@@ -45,4 +50,11 @@ public interface IInventoryService
     Task UpdateCategory(Guid id, UpdateCategoryRequest request, CancellationToken ct);
     Task ToggleCategoryActive(Guid id, CancellationToken ct);
     Task DeleteCategory(Guid id, CancellationToken ct);
+
+    // Supplier products
+    Task<IReadOnlyList<SupplierProductDto>> GetSupplierProducts(CancellationToken ct);
+    Task<Guid> CreateSupplierProduct(Guid tenantId, CreateSupplierProductRequest request, CancellationToken ct);
+    Task UpdateSupplierProduct(Guid id, UpdateSupplierProductRequest request, CancellationToken ct);
+    Task DeleteSupplierProduct(Guid id, CancellationToken ct);
+    Task SetPreferredSupplier(Guid id, CancellationToken ct);
 }

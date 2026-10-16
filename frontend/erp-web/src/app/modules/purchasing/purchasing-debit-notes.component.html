@@ -1,35 +1,41 @@
-<div class="page">
-  <div class="page-header">
-    <h1 class="page-title">Debit Notes</h1>
-    <app-button variant="primary" (click)="openModal()">New Debit Note</app-button>
+<app-page-header title="Debit Notes" subtitle="Raise debit notes against supplier invoices.">
+  <app-button variant="primary" (click)="openModal()">New Debit Note</app-button>
+</app-page-header>
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+} @else {
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 p-6">
+    <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
+    <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
-  @if (loading()) {
-    <p class="loading-text">Loading…</p>
-  } @else {
-    <div class="stat-row">
-      <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" />
-      <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" />
-      <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" />
-    </div>
-
-    <app-table-toolbar [(searchValue)]="search" placeholder="Search debit notes…" />
-
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr>
-          <th>Debit Note #</th><th>Invoice #</th><th>Supplier</th>
-          <th>Date</th><th class="num">Amount</th><th>Reason</th><th>Status</th><th>Actions</th>
-        </tr></thead>
+  <div class="px-6 pb-6">
+    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search debit notes…" />
+    <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Debit Note #</th>
+            <th>Invoice #</th>
+            <th>Supplier</th>
+            <th>Date</th>
+            <th class="text-right">Amount</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
         <tbody>
           @for (n of filtered(); track n.id) {
             <tr>
-              <td>{{ n.debitNoteNumber }}</td>
+              <td class="font-medium">{{ n.debitNoteNumber }}</td>
               <td>{{ n.invoiceNumber ?? '—' }}</td>
               <td>{{ n.supplierName }}</td>
               <td>{{ n.debitNoteDate | date:'dd MMM yyyy' }}</td>
-              <td class="num">{{ n.amount | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td>{{ n.reason }}</td>
+              <td class="text-right tabular-nums">{{ n.amount | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="max-w-xs truncate">{{ n.reason }}</td>
               <td><app-badge [tone]="tone(n.status)">{{ n.status }}</app-badge></td>
               <td>
                 @if (n.status === 'Draft') {
@@ -38,45 +44,47 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="empty-row">No debit notes found.</td></tr>
+            <tr>
+              <td colspan="8" class="py-12 text-center text-sm text-fg-muted">No debit notes found.</td>
+            </tr>
           }
         </tbody>
       </table>
-    </div>
-  }
-</div>
+    </div></div>
+  </div>
+}
 
 @if (showModal()) {
-  <app-modal title="New Debit Note" (closed)="showModal.set(false)">
-    <div class="form-grid">
-      <div class="form-field">
-        <label>Linked Invoice (optional)</label>
-        <select [(ngModel)]="form.invoiceId" class="form-select">
-          <option value="">— None —</option>
-          @for (opt of invoiceOptions(); track opt.id) {
-            <option [value]="opt.id">{{ opt.label }}</option>
-          }
-        </select>
+  <app-modal title="New Debit Note" (close)="showModal.set(false)">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-fg">Linked Invoice <span class="text-fg-muted">(optional)</span></span>
+          <select [(ngModel)]="form.invoiceId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+            <option value="">— None —</option>
+            @for (opt of invoiceOptions(); track opt.id) {
+              <option [value]="opt.id">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
       </div>
-      <div class="form-field">
-        <label>Supplier Name</label>
-        <input type="text" [(ngModel)]="form.supplierName" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Debit Note Date</label>
-        <input type="date" [(ngModel)]="form.debitNoteDate" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Amount</label>
-        <input type="number" [(ngModel)]="form.amount" class="form-input" min="0.01" step="0.01" />
-      </div>
-      <div class="form-field full">
-        <label>Reason</label>
-        <textarea [(ngModel)]="form.reason" rows="3" class="form-input"></textarea>
+      <app-input label="Supplier Name" [(ngModel)]="form.supplierName" />
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Debit Note Date</span>
+        <input type="date" [(ngModel)]="form.debitNoteDate" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Amount</span>
+        <input type="number" [(ngModel)]="form.amount" min="0.01" step="0.01" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <div class="sm:col-span-2">
+        <app-input label="Reason" [multiline]="true" [rows]="3" [(ngModel)]="form.reason" />
       </div>
     </div>
-    @if (error()) { <p class="form-error">{{ error() }}</p> }
-    <div slot="footer" class="modal-footer">
+    @if (error()) {
+      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+    }
+    <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
       <app-button variant="primary" [loading]="saving()" (click)="save()">Create</app-button>
     </div>

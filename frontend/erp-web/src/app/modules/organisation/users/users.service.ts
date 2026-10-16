@@ -1,0 +1,33 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+
+export interface OrgUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  roleName: string;
+  createdAt: string;
+  isActive: boolean;
+}
+
+export interface InviteUserRequest {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  role: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class UsersService {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/users';
+
+  getUsers(): Promise<OrgUser[]> { return firstValueFrom(this.http.get<OrgUser[]>(this.base)); }
+  invite(r: InviteUserRequest): Promise<string> { return firstValueFrom(this.http.post<string>(this.base, r)); }
+  resetPassword(id: string, newPassword: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reset-password`, { newPassword })); }
+  deactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/deactivate`, {})); }
+  reactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reactivate`, {})); }
+}

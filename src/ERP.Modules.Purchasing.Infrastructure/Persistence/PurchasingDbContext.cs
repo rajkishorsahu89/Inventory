@@ -22,6 +22,7 @@ public class PurchasingDbContext : DbContext
     public DbSet<DebitNote> DebitNotes => Set<DebitNote>();
     public DbSet<PurchaseRequisition> PurchaseRequisitions => Set<PurchaseRequisition>();
     public DbSet<PurchaseRequisitionLine> PurchaseRequisitionLines => Set<PurchaseRequisitionLine>();
+    public DbSet<SupplierLoginToken> SupplierLoginTokens => Set<SupplierLoginToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,6 +61,7 @@ public class PurchasingDbContext : DbContext
         {
             e.HasKey(i => i.Id);
             e.Property(i => i.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(i => i.PoNumber).HasMaxLength(50).IsRequired();
             e.Property(i => i.SupplierName).HasMaxLength(200).IsRequired();
             e.Property(i => i.Status).HasMaxLength(30).IsRequired();
             e.Property(i => i.Notes).HasMaxLength(1000);
@@ -140,6 +142,13 @@ public class PurchasingDbContext : DbContext
             e.Property(l => l.EstimatedUnitPrice).HasColumnType("decimal(18,4)");
             e.Property(l => l.Notes).HasMaxLength(500);
             e.HasIndex(l => l.RequisitionId);
+        });
+
+        modelBuilder.Entity<SupplierLoginToken>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.TokenHash).HasMaxLength(100).IsRequired();
+            e.HasIndex(t => t.TokenHash);
         });
     }
 }

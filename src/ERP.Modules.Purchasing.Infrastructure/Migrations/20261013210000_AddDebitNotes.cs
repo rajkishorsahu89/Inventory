@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Purchasing.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Purchasing.Infrastructure.Persistence.PurchasingDbContext))]
+    [Migration("20261013210000_AddDebitNotes")]
     public partial class AddDebitNotes : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

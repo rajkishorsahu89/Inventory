@@ -30,6 +30,9 @@ export class SalesCommissionsComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
+  confirmApprove = signal<SalesCommission | null>(null);
+  confirmPay = signal<SalesCommission | null>(null);
+
   form = { salesPerson: '', periodFrom: '', periodTo: '', totalSales: 0, commissionRate: 0, notes: '' };
 
   previewAmount = computed(() => {
@@ -84,18 +87,32 @@ export class SalesCommissionsComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  async approve(id: string) {
-    this.actingId.set(id);
+  openApproveConfirm(c: SalesCommission) {
+    this.confirmApprove.set(c);
+  }
+
+  async confirmAndApprove() {
+    const c = this.confirmApprove();
+    if (!c) return;
+    this.confirmApprove.set(null);
+    this.actingId.set(c.id);
     try {
-      await this.service.approveCommission(id);
+      await this.service.approveCommission(c.id);
       this.commissions.set(await this.service.getCommissions());
     } finally { this.actingId.set(null); }
   }
 
-  async pay(id: string) {
-    this.actingId.set(id);
+  openPayConfirm(c: SalesCommission) {
+    this.confirmPay.set(c);
+  }
+
+  async confirmAndPay() {
+    const c = this.confirmPay();
+    if (!c) return;
+    this.confirmPay.set(null);
+    this.actingId.set(c.id);
     try {
-      await this.service.payCommission(id);
+      await this.service.payCommission(c.id);
       this.commissions.set(await this.service.getCommissions());
     } finally { this.actingId.set(null); }
   }

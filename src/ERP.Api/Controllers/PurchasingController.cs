@@ -1,3 +1,4 @@
+using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
@@ -20,12 +21,15 @@ public class PurchasingController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly PurchaseOrderPdfBuilder _purchaseOrderPdf;
 
     public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, ITenantContext tenant,
-        ICurrentUserContext currentUser, INotificationService notifications)
+        ICurrentUserContext currentUser, INotificationService notifications,
+        PurchaseOrderPdfBuilder purchaseOrderPdf)
     {
         _purchasing = purchasing; _inventory = inventory; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
+        _purchaseOrderPdf = purchaseOrderPdf;
     }
 
     [HttpGet("suppliers")]
@@ -108,6 +112,15 @@ public class PurchasingController : ControllerBase
     {
         await _purchasing.CancelOrder(id, ct);
         return NoContent();
+    }
+
+    [HttpGet("orders/{id:guid}/pdf")]
+    public async Task<IActionResult> GetPurchaseOrderPdf(Guid id, CancellationToken ct)
+    {
+        var result = await _purchaseOrderPdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, poNumber) = result.Value;
+        return File(pdf, "application/pdf", $"{poNumber}.pdf");
     }
 
     // RFQs

@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { SalesService, SalesQuotation, CreateQuotationLineRequest } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 
@@ -24,6 +25,7 @@ import { InventoryService, Product } from '../inventory/inventory.service';
 export class SalesQuotationsComponent implements OnInit {
   private readonly service = inject(SalesService);
   private readonly inventoryService = inject(InventoryService);
+  private readonly toast = inject(ToastService);
 
   quotations = signal<SalesQuotation[]>([]);
   products = signal<Product[]>([]);
@@ -31,6 +33,9 @@ export class SalesQuotationsComponent implements OnInit {
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
   search = signal('');
+
+  confirmReject = signal<SalesQuotation | null>(null);
+  confirmConvert = signal<SalesQuotation | null>(null);
 
   showModal = signal(false);
   saving = signal(false);
@@ -122,30 +127,34 @@ export class SalesQuotationsComponent implements OnInit {
   async send(q: SalesQuotation) {
     this.actingId.set(q.id);
     try { await this.service.sendQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
-    catch { alert('Failed to send.'); }
+    catch { this.toast.error('Failed to send quotation.'); }
     this.actingId.set(null);
   }
 
   async accept(q: SalesQuotation) {
     this.actingId.set(q.id);
     try { await this.service.acceptQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
-    catch { alert('Failed to accept.'); }
+    catch { this.toast.error('Failed to accept quotation.'); }
     this.actingId.set(null);
   }
 
-  async reject(q: SalesQuotation) {
-    if (!confirm('Reject this quotation?')) return;
+  async confirmAndReject() {
+    const q = this.confirmReject();
+    if (!q) return;
+    this.confirmReject.set(null);
     this.actingId.set(q.id);
     try { await this.service.rejectQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
-    catch { alert('Failed to reject.'); }
+    catch { this.toast.error('Failed to reject quotation.'); }
     this.actingId.set(null);
   }
 
-  async convert(q: SalesQuotation) {
-    if (!confirm('Convert to Sales Order?')) return;
+  async confirmAndConvert() {
+    const q = this.confirmConvert();
+    if (!q) return;
+    this.confirmConvert.set(null);
     this.actingId.set(q.id);
     try { await this.service.convertQuotationToOrder(q.id); this.quotations.set(await this.service.getQuotations()); }
-    catch { alert('Failed to convert.'); }
+    catch { this.toast.error('Failed to convert quotation.'); }
     this.actingId.set(null);
   }
 
@@ -159,5 +168,15 @@ export class SalesQuotationsComponent implements OnInit {
     if (status === 'Rejected') return 'danger';
     if (status === 'Draft') return 'neutral';
     return 'neutral';
+  }
+
+  async downloadPdf(q: SalesQuotation) {
+    try {
+      const blob = await this.service.downloadQuotationPdf(q.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${q.quoteNumber}.pdf`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch { this.toast.error('Could not download PDF.'); }
   }
 }

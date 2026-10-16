@@ -35,6 +35,7 @@ export class SalesCustomersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
   editingId = signal<string | null>(null);
+  confirmDelete = signal<Customer | null>(null);
 
   form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
 
@@ -98,8 +99,10 @@ export class SalesCustomersComponent implements OnInit {
     } catch { this.modalError.set('Could not save customer.'); } finally { this.saving.set(false); }
   }
 
-  async deleteCustomer(c: Customer) {
-    if (!confirm(`Delete "${c.name}"? This cannot be undone.`)) return;
+  async confirmAndDelete() {
+    const c = this.confirmDelete();
+    if (!c) return;
+    this.confirmDelete.set(null);
     this.actingId.set(c.id);
     try {
       await this.service.deleteCustomer(c.id);
@@ -109,4 +112,67 @@ export class SalesCustomersComponent implements OnInit {
   }
 
   statusTone(active: boolean): BadgeTone { return active ? 'success' : 'neutral'; }
+
+  // Bulk selection
+  selectedIds = signal<Set<string>>(new Set());
+  confirmBulkDelete = signal(false);
+  bulkDeleting = signal(false);
+
+  allSelected = computed(() => {
+    const filtered = this.filteredCustomers();
+    return filtered.length > 0 && filtered.every(c => this.selectedIds().has(c.id));
+  });
+
+  toggleSelect(id: string): void {
+    const next = new Set(this.selectedIds());
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.selectedIds.set(next);
+  }
+
+  toggleAll(): void {
+    const filtered = this.filteredCustomers();
+    const current = this.selectedIds();
+    const next = new Set(current);
+    if (filtered.every(c => current.has(c.id))) {
+      filtered.forEach(c => next.delete(c.id));
+    } else {
+      filtered.forEach(c => next.add(c.id));
+    }
+    this.selectedIds.set(next);
+  }
+
+  clearSelection(): void { this.selectedIds.set(new Set()); }
+
+  exportCsv(): void {
+    const rows = this.filteredCustomers();
+    const header = ['Name', 'Email', 'Phone', 'Contact Person', 'Address', 'Status'];
+    const lines = rows.map(c => [
+      c.name, c.email ?? '', c.phone ?? '', c.contactPerson ?? '', c.address ?? '',
+      c.isActive ? 'Active' : 'Inactive',
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'customers.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async bulkDelete(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.confirmBulkDelete.set(false);
+    this.bulkDeleting.set(true);
+    let failed = 0;
+    for (const id of ids) {
+      try { await this.service.deleteCustomer(id); } catch { failed++; }
+    }
+    this.selectedIds.set(new Set());
+    await this.load();
+    this.bulkDeleting.set(false);
+    if (failed > 0) {
+      this.toast.error(`${ids.length - failed} deleted; ${failed} could not be removed.`);
+    } else {
+      this.toast.info(`${ids.length} customer${ids.length === 1 ? '' : 's'} deleted.`);
+    }
+  }
 }

@@ -7,12 +7,15 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
 
 @Component({
   selector: 'app-project-time-tracking',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, DecimalPipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, DecimalPipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
   templateUrl: './project-time-tracking.component.html',
 })
 export class ProjectTimeTrackingComponent implements OnInit {
@@ -43,7 +46,7 @@ export class ProjectTimeTrackingComponent implements OnInit {
   approvedCount = computed(() => this.entries().filter(e => e.status === 'Approved').length);
 
   async ngOnInit() {
-    const [, ps] = await Promise.all([this.load(), this.svc.getProjects()]);
+    const [, ps] = await Promise.all([this.load(), this.svc.getAll()]);
     this.projects.set(ps);
     this.loading.set(false);
   }

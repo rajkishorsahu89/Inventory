@@ -1,0 +1,117 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { InputComponent } from '../../../shared/components/input.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
+import { UsersService, OrgUser } from './users.service';
+
+@Component({
+  selector: 'app-org-users',
+  standalone: true,
+  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent],
+  templateUrl: './users.component.html',
+})
+export class UsersComponent implements OnInit {
+  private readonly service = inject(UsersService);
+
+  users = signal<OrgUser[]>([]);
+  loading = signal(true);
+  search = signal('');
+
+  showInvite = signal(false);
+  saving = signal(false);
+  modalError = signal('');
+  inviteForm = { email: '', firstName: '', lastName: '', password: '', role: 'Employee' };
+
+  showReset = signal(false);
+  resetTarget = signal<OrgUser | null>(null);
+  resetPassword = signal('');
+  resetError = signal('');
+
+  confirmDeactivate = signal<OrgUser | null>(null);
+
+  readonly roleOptions: SelectOption[] = [
+    { value: 'Admin', label: 'Admin' },
+    { value: 'Employee', label: 'Employee' },
+  ];
+
+  totalCount  = computed(() => this.users().length);
+  activeCount = computed(() => this.users().filter(u => u.isActive).length);
+  adminCount  = computed(() => this.users().filter(u => u.roleName === 'Admin').length);
+
+  filtered = computed(() => {
+    const q = this.search().toLowerCase();
+    return this.users().filter(u =>
+      !q || u.firstName.toLowerCase().includes(q) || u.lastName.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) || u.roleName.toLowerCase().includes(q)
+    );
+  });
+
+  async ngOnInit() {
+    try { this.users.set(await this.service.getUsers()); }
+    finally { this.loading.set(false); }
+  }
+
+  openInvite() {
+    this.inviteForm = { email: '', firstName: '', lastName: '', password: '', role: 'Employee' };
+    this.modalError.set('');
+    this.showInvite.set(true);
+  }
+
+  async saveInvite() {
+    const f = this.inviteForm;
+    if (!f.email.trim() || !f.firstName.trim() || !f.lastName.trim() || !f.password.trim()) {
+      this.modalError.set('All fields are required.'); return;
+    }
+    this.saving.set(true); this.modalError.set('');
+    try {
+      await this.service.invite({ email: f.email, firstName: f.firstName, lastName: f.lastName, password: f.password, role: f.role });
+      this.users.set(await this.service.getUsers());
+      this.showInvite.set(false);
+    } catch { this.modalError.set('Failed to invite user. Email may already exist.'); }
+    this.saving.set(false);
+  }
+
+  openReset(u: OrgUser) {
+    this.resetTarget.set(u);
+    this.resetPassword.set('');
+    this.resetError.set('');
+    this.showReset.set(true);
+  }
+
+  async saveReset() {
+    if (!this.resetPassword().trim()) { this.resetError.set('Password is required.'); return; }
+    this.saving.set(true); this.resetError.set('');
+    try {
+      await this.service.resetPassword(this.resetTarget()!.id, this.resetPassword());
+      this.showReset.set(false);
+    } catch { this.resetError.set('Failed to reset password.'); }
+    this.saving.set(false);
+  }
+
+  async reactivate(u: OrgUser) {
+    await this.service.reactivate(u.id);
+    this.users.set(await this.service.getUsers());
+  }
+
+  async confirmAndDeactivate() {
+    const u = this.confirmDeactivate();
+    if (!u) return;
+    this.confirmDeactivate.set(null);
+    await this.service.deactivate(u.id);
+    this.users.set(await this.service.getUsers());
+  }
+
+  initials(u: OrgUser) { return (u.firstName[0] + u.lastName[0]).toUpperCase(); }
+  tone(u: OrgUser): BadgeTone { return u.isActive ? 'success' : 'neutral'; }
+  roleTone(roleName: string): BadgeTone { return roleName === 'Admin' ? 'primary' : 'neutral'; }
+  fullName(u: OrgUser) { return `${u.firstName} ${u.lastName}`; }
+}

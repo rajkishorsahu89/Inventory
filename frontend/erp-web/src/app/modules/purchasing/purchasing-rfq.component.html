@@ -48,10 +48,10 @@
               <app-button variant="ghost" (click)="markReceived(r)" [loading]="actingId() === r.id">Mark Received</app-button>
             }
             @if (r.status === 'Received') {
-              <app-button variant="primary" (click)="convert(r)" [loading]="actingId() === r.id">Convert to PO</app-button>
+              <app-button variant="primary" (click)="confirmConvert.set(r)" [loading]="actingId() === r.id">Convert to PO</app-button>
             }
             @if (r.status === 'Draft' || r.status === 'Sent') {
-              <app-button variant="ghost" (click)="cancel(r)" [loading]="actingId() === r.id">Cancel</app-button>
+              <app-button variant="ghost" (click)="confirmCancel.set(r)" [loading]="actingId() === r.id">Cancel</app-button>
             }
           </div>
         </div>
@@ -84,6 +84,30 @@
       </div>
     }
   </div>
+}
+
+@if (confirmConvert()) {
+  <app-modal title="Convert to Purchase Order" icon="check-circle" (close)="confirmConvert.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Convert RFQ <span class="font-semibold text-fg">{{ confirmConvert()!.rfqNumber }}</span> from <span class="font-semibold text-fg">{{ confirmConvert()!.supplierName }}</span> to a Purchase Order?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmConvert.set(null)">Cancel</app-button>
+        <app-button (click)="confirmAndConvert()">Convert to PO</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmCancel()) {
+  <app-modal title="Cancel RFQ" icon="x-circle" (close)="confirmCancel.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Cancel RFQ <span class="font-semibold text-fg">{{ confirmCancel()!.rfqNumber }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmCancel.set(null)">Keep RFQ</app-button>
+        <app-button variant="danger" (click)="confirmAndCancel()">Cancel RFQ</app-button>
+      </div>
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

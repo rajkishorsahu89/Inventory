@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, effect } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -8,22 +10,29 @@ import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
-import { InventoryService, Product } from './inventory.service';
+import { InventoryService, Product, StockMovement } from './inventory.service';
 
 @Component({
   selector: 'app-inventory-reports',
   standalone: true,
-  imports: [DecimalPipe, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './inventory-reports.component.html',
 })
 export class InventoryReportsComponent implements OnInit {
   private readonly service = inject(InventoryService);
+
+  constructor() {
+    effect(() => { if (this.activeTab() === 'deadstock') this.loadMovementsForDeadStock(); });
+  }
   protected readonly aiFeature = inject(AiFeatureService);
 
   products = signal<Product[]>([]);
   loading = signal(true);
-  activeTab = signal<'overview' | 'value' | 'movement'>('overview');
+  activeTab = signal<'overview' | 'value' | 'movement' | 'abc' | 'deadstock'>('overview');
   showAiPanel = signal(false);
+  deadStockDays = signal(30);
+  allMovements = signal<Map<string, StockMovement[]>>(new Map());
+  movementsLoading = signal(false);
 
   // --- overview stats ---
   totalProducts = computed(() => this.products().length);
@@ -71,6 +80,139 @@ export class InventoryReportsComponent implements OnInit {
       .sort((a, b) => a.currentStock - b.currentStock)
       .slice(0, 15)
   );
+
+  // --- charts ---
+  stockStatusChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: ['In stock', 'Low stock', 'Out of stock'],
+    datasets: [{
+      data: [this.inStockCount(), this.lowStockCount(), this.outOfStockCount()],
+      backgroundColor: ['#16a34a', '#d97706', '#dc2626'],
+      borderWidth: 0,
+      hoverOffset: 4,
+    }],
+  }));
+
+  readonly stockStatusChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
+
+  categoryBarChartData = computed<ChartData<'bar'>>(() => {
+    const cats = this.categoryBreakdown().slice(0, 8);
+    return {
+      labels: cats.map(c => c.name.length > 16 ? c.name.slice(0, 14) + '…' : c.name),
+      datasets: [{
+        label: 'Value (₹)',
+        data: cats.map(c => c.value),
+        backgroundColor: 'rgba(79,70,229,0.75)',
+        borderRadius: 4,
+      }],
+    };
+  });
+
+  readonly categoryBarChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+    },
+  };
+
+  topValueBarChartData = computed<ChartData<'bar'>>(() => {
+    const top = this.topByValue().slice(0, 8);
+    return {
+      labels: top.map(p => p.name.length > 16 ? p.name.slice(0, 14) + '…' : p.name),
+      datasets: [{
+        label: 'Book value (₹)',
+        data: top.map(p => p.bookValue),
+        backgroundColor: 'rgba(16,185,129,0.75)',
+        borderRadius: 4,
+      }],
+    };
+  });
+
+  readonly topValueBarChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+    },
+  };
+
+  async loadMovementsForDeadStock() {
+    if (this.allMovements().size > 0) return;
+    this.movementsLoading.set(true);
+    try {
+      const prods = this.products().filter(p => p.currentStock > 0);
+      const results = await Promise.all(prods.map(p => this.service.getMovements(p.id).catch(() => [] as StockMovement[])));
+      const map = new Map<string, StockMovement[]>();
+      prods.forEach((p, i) => map.set(p.id, results[i]));
+      this.allMovements.set(map);
+    } finally { this.movementsLoading.set(false); }
+  }
+
+  deadStockProducts = computed(() => {
+    const cutoff = new Date(Date.now() - this.deadStockDays() * 86400_000);
+    return this.products().filter(p => {
+      if (p.currentStock <= 0) return false;
+      const movements = this.allMovements().get(p.id) ?? [];
+      const hasRecentOut = movements.some(m => m.movementType === 'Out' && new Date(m.occurredAt) >= cutoff);
+      return !hasRecentOut;
+    });
+  });
+
+  deadStockValue = computed(() => this.deadStockProducts().reduce((s, p) => s + p.currentStock * p.unitPrice, 0));
+
+  abcMap = computed(() => {
+    const sorted = [...this.products()]
+      .map(p => ({ id: p.id, val: p.currentStock * p.unitPrice }))
+      .sort((a, b) => b.val - a.val);
+    const total = sorted.reduce((s, p) => s + p.val, 0) || 1;
+    const result = new Map<string, 'A' | 'B' | 'C'>();
+    let cum = 0;
+    for (const p of sorted) {
+      cum += p.val;
+      result.set(p.id, cum / total <= 0.70 ? 'A' : cum / total <= 0.90 ? 'B' : 'C');
+    }
+    return result;
+  });
+
+  abcClass(p: Product): 'A' | 'B' | 'C' {
+    return this.abcMap().get(p.id) ?? 'C';
+  }
+
+  abcGroups = computed(() => {
+    const groups: Record<string, { products: Product[]; value: number; count: number }> = {
+      A: { products: [], value: 0, count: 0 },
+      B: { products: [], value: 0, count: 0 },
+      C: { products: [], value: 0, count: 0 },
+    };
+    for (const p of this.products()) {
+      const cls = this.abcClass(p);
+      const val = p.currentStock * p.unitPrice;
+      groups[cls].products.push(p);
+      groups[cls].value += val;
+      groups[cls].count++;
+    }
+    return groups;
+  });
+
+  stockFillPct(p: Product): number {
+    if (p.reorderLevel <= 0) return p.currentStock > 0 ? 100 : 0;
+    return Math.min(Math.round(p.currentStock / p.reorderLevel * 100), 100);
+  }
+
+  stockShortfall(p: Product): number {
+    return Math.max(0, p.reorderLevel - p.currentStock + 1);
+  }
 
   stockTone(p: Product): BadgeTone {
     if (p.currentStock === 0) return 'danger';

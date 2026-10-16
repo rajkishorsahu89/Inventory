@@ -1,4 +1,9 @@
 <app-page-header title="Work Orders" subtitle="Track production runs and material consumption">
+  @if (!loading() && workOrders().length > 0) {
+    <app-button variant="ghost" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />Export CSV
+    </app-button>
+  }
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Work Order
   </app-button>
@@ -44,11 +49,11 @@
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (wo.status === 'Draft') {
               <app-button variant="ghost" (click)="start(wo)" [loading]="actingId() === wo.id">Start</app-button>
-              <app-button variant="ghost" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
+              <app-button variant="ghost" (click)="confirmCancel.set(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
             @if (wo.status === 'InProgress') {
               <app-button variant="primary" (click)="openComplete(wo)">Complete</app-button>
-              <app-button variant="ghost" (click)="cancel(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
+              <app-button variant="ghost" (click)="confirmCancel.set(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
           </div>
         </div>
@@ -100,6 +105,18 @@
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
         <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Work Order</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmCancel()) {
+  <app-modal title="Cancel Work Order" icon="x-circle" (close)="confirmCancel.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Cancel work order <span class="font-semibold text-fg">{{ confirmCancel()!.woNumber }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmCancel.set(null)">Keep Order</app-button>
+        <app-button variant="danger" (click)="confirmAndCancel()">Cancel Work Order</app-button>
       </div>
     </div>
   </app-modal>

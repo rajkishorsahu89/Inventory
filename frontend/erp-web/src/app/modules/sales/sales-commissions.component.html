@@ -1,19 +1,19 @@
+<div class="space-y-5">
 <app-page-header title="Sales Commissions" subtitle="Track and approve commissions by salesperson and period.">
   <app-button (click)="openModal()">+ New Commission</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
+  <app-skeleton [rows]="6" />
 } @else {
-  <div class="grid grid-cols-3 gap-4 px-6 pb-4">
+  <div class="grid grid-cols-3 gap-4">
     <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="primary" />
     <app-stat-card label="Total Paid (₹)" [value]="(totalPaid() | number:'1.0-0') || '0'" icon="banknote" tone="success" />
   </div>
 
   <app-table-toolbar [(searchValue)]="search" [searchPlaceholder]="'Search commissions…'" />
-
-  <div class="overflow-x-auto px-6 pb-6">
+  <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
         <tr class="border-b border-border text-left text-xs text-fg-muted">
@@ -38,10 +38,10 @@
             <td class="px-3 py-3">
               <div class="flex gap-1">
                 @if (c.status === 'Draft') {
-                  <app-button variant="ghost" (click)="approve(c.id)" [disabled]="actingId() === c.id">Approve</app-button>
+                  <app-button variant="ghost" (click)="openApproveConfirm(c)" [loading]="actingId() === c.id">Approve</app-button>
                 }
                 @if (c.status === 'Approved') {
-                  <app-button variant="ghost" (click)="pay(c.id)" [disabled]="actingId() === c.id">Mark Paid</app-button>
+                  <app-button variant="ghost" (click)="openPayConfirm(c)" [loading]="actingId() === c.id">Mark Paid</app-button>
                 }
               </div>
             </td>
@@ -52,7 +52,62 @@
         }
       </tbody>
     </table>
+  </div></div>
+}
+</div>
+
+<!-- Approve Confirmation Modal -->
+@if (confirmApprove()) {
+<app-modal title="Approve Commission" icon="check-circle" (close)="confirmApprove.set(null)">
+  <div class="space-y-4 p-4">
+    <p class="text-sm text-fg-muted">You are about to <span class="font-semibold text-fg">approve</span> this commission. Once approved it can be marked as paid.</p>
+    <div class="rounded-xl border border-border bg-surface-hover p-4 space-y-2 text-sm">
+      <div class="flex justify-between">
+        <span class="text-fg-muted">Sales Person</span>
+        <span class="font-medium text-fg">{{ confirmApprove()!.salesPerson }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-fg-muted">Period</span>
+        <span class="text-fg">{{ confirmApprove()!.periodFrom | date:'dd MMM' }} – {{ confirmApprove()!.periodTo | date:'dd MMM yyyy' }}</span>
+      </div>
+      <div class="flex justify-between border-t border-border pt-2">
+        <span class="text-fg-muted">Commission Amount</span>
+        <span class="text-lg font-semibold text-fg">₹{{ confirmApprove()!.commissionAmount | number:'1.2-2' }}</span>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-1">
+      <app-button variant="ghost" (click)="confirmApprove.set(null)">Cancel</app-button>
+      <app-button (click)="confirmAndApprove()">Approve</app-button>
+    </div>
   </div>
+</app-modal>
+}
+
+<!-- Mark Paid Confirmation Modal -->
+@if (confirmPay()) {
+<app-modal title="Confirm Payment" icon="banknote" (close)="confirmPay.set(null)">
+  <div class="space-y-4 p-4">
+    <p class="text-sm text-fg-muted">You are about to mark the following commission as <span class="font-semibold text-fg">Paid</span>. This cannot be undone.</p>
+    <div class="rounded-xl border border-border bg-surface-hover p-4 space-y-2 text-sm">
+      <div class="flex justify-between">
+        <span class="text-fg-muted">Sales Person</span>
+        <span class="font-medium text-fg">{{ confirmPay()!.salesPerson }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-fg-muted">Period</span>
+        <span class="text-fg">{{ confirmPay()!.periodFrom | date:'dd MMM' }} – {{ confirmPay()!.periodTo | date:'dd MMM yyyy' }}</span>
+      </div>
+      <div class="flex justify-between border-t border-border pt-2">
+        <span class="text-fg-muted">Commission Amount</span>
+        <span class="text-lg font-semibold text-fg">₹{{ confirmPay()!.commissionAmount | number:'1.2-2' }}</span>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-1">
+      <app-button variant="ghost" (click)="confirmPay.set(null)">Cancel</app-button>
+      <app-button (click)="confirmAndPay()">Confirm Payment</app-button>
+    </div>
+  </div>
+</app-modal>
 }
 
 <!-- New Commission Modal -->
@@ -69,7 +124,7 @@
     @if (previewAmount() > 0) {
       <p class="text-sm text-fg-muted">Commission amount: <span class="font-semibold text-fg">₹{{ previewAmount() | number:'1.2-2' }}</span></p>
     }
-    <app-input label="Notes" [(ngModel)]="form.notes" />
+    <app-input label="Notes" [multiline]="true" [rows]="3" [(ngModel)]="form.notes" />
     @if (modalError()) { <p class="text-sm text-error">{{ modalError() }}</p> }
     <div class="flex justify-end gap-2 pt-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>

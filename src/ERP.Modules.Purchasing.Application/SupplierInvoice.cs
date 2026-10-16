@@ -5,6 +5,7 @@ namespace ERP.Modules.Purchasing.Application;
 public class SupplierInvoice : Entity
 {
     public Guid PoId { get; private set; }
+    public string PoNumber { get; private set; } = null!;
     public Guid SupplierId { get; private set; }
     public string SupplierName { get; private set; } = null!;
     public string InvoiceNumber { get; private set; } = null!;
@@ -17,12 +18,12 @@ public class SupplierInvoice : Entity
 
     private SupplierInvoice() { }
 
-    public static SupplierInvoice Create(Guid tenantId, Guid poId, Guid supplierId, string supplierName,
+    public static SupplierInvoice Create(Guid tenantId, Guid poId, string poNumber, Guid supplierId, string supplierName,
         string invoiceNumber, DateTime invoiceDate, DateTime? dueDate, decimal totalAmount, string? notes)
         => new()
         {
-            Id = Guid.NewGuid(), TenantId = tenantId, PoId = poId, SupplierId = supplierId,
-            SupplierName = supplierName.Trim(), InvoiceNumber = invoiceNumber.Trim(),
+            Id = Guid.NewGuid(), TenantId = tenantId, PoId = poId, PoNumber = poNumber.Trim(),
+            SupplierId = supplierId, SupplierName = supplierName.Trim(), InvoiceNumber = invoiceNumber.Trim(),
             InvoiceDate = invoiceDate, DueDate = dueDate, TotalAmount = totalAmount,
             AmountPaid = 0, Status = "Unpaid", Notes = notes?.Trim(),
         };

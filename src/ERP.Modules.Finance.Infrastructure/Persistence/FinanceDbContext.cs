@@ -23,6 +23,7 @@ public class FinanceDbContext : DbContext
     public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
     public DbSet<ExpenseClaim> ExpenseClaims => Set<ExpenseClaim>();
     public DbSet<ExpenseClaimLine> ExpenseClaimLines => Set<ExpenseClaimLine>();
+    public DbSet<GstReturn> GstReturns => Set<GstReturn>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -129,6 +130,18 @@ public class FinanceDbContext : DbContext
             e.Property(l => l.Description).HasMaxLength(500).IsRequired();
             e.Property(l => l.Amount).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.ExpenseClaimId);
+        });
+
+        modelBuilder.Entity<GstReturn>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.ReturnNumber).HasMaxLength(20).IsRequired();
+            e.Property(r => r.OutputTax).HasColumnType("decimal(18,4)");
+            e.Property(r => r.InputTax).HasColumnType("decimal(18,4)");
+            e.Property(r => r.NetTax).HasColumnType("decimal(18,4)");
+            e.Property(r => r.Status).HasMaxLength(20).IsRequired();
+            e.HasIndex(r => r.TenantId);
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         });
     }
 }

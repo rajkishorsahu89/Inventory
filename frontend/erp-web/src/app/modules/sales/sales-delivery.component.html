@@ -1,19 +1,19 @@
+<div class="space-y-5">
 <app-page-header title="Delivery & Dispatch" subtitle="Track shipments linked to fulfilled sales orders.">
   <app-button (click)="openModal()">+ New Delivery</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="6" /></div>
+  <app-skeleton [rows]="6" />
 } @else {
-  <div class="grid grid-cols-3 gap-4 px-6 pb-4">
+  <div class="grid grid-cols-3 gap-4">
     <app-stat-card label="Pending" [value]="pendingCount()" icon="clock" />
     <app-stat-card label="Dispatched" [value]="dispatchedCount()" icon="truck" tone="primary" />
     <app-stat-card label="Delivered" [value]="deliveredCount()" icon="check-circle" tone="success" />
   </div>
 
   <app-table-toolbar [(searchValue)]="search" [searchPlaceholder]="'Search deliveries…'" />
-
-  <div class="overflow-x-auto px-6 pb-6">
+  <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
         <tr class="border-b border-border text-left text-xs text-fg-muted">
@@ -54,8 +54,9 @@
         }
       </tbody>
     </table>
-  </div>
+  </div></div>
 }
+</div>
 
 <!-- New Delivery Modal -->
 @if (showModal()) {

@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Projects.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Projects.Infrastructure.Persistence.ProjectsDbContext))]
+    [Migration("20261015120000_AddTimeEntries")]
     public partial class AddTimeEntries : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

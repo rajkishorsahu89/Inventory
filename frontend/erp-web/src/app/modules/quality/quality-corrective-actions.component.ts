@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { QualityService, CorrectiveAction, QualityInspection } from './quality.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { QualityService, CorrectiveAction, QualityInspection } from './quality.s
 })
 export class QualityCorrectiveActionsComponent implements OnInit {
   private readonly service = inject(QualityService);
+  private readonly toast = inject(ToastService);
 
   actions = signal<CorrectiveAction[]>([]);
   inspections = signal<QualityInspection[]>([]);
@@ -35,6 +37,7 @@ export class QualityCorrectiveActionsComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
   editingId = signal<string | null>(null);
+  confirmDelete = signal<CorrectiveAction | null>(null);
   closingId = signal<string | null>(null);
 
   form = { inspectionId: '', title: '', description: '', assignedTo: '', dueDate: '' };
@@ -148,13 +151,15 @@ export class QualityCorrectiveActionsComponent implements OnInit {
     this.saving.set(false);
   }
 
-  async deleteAction(a: CorrectiveAction) {
-    if (!confirm(`Delete "${a.title}"?`)) return;
+  async confirmAndDelete() {
+    const a = this.confirmDelete();
+    if (!a) return;
+    this.confirmDelete.set(null);
     this.actingId.set(a.id);
     try {
       await this.service.deleteCorrectiveAction(a.id);
       this.actions.set(this.actions().filter(x => x.id !== a.id));
-    } catch { alert('Failed to delete.'); }
+    } catch { this.toast.error('Failed to delete corrective action.'); }
     this.actingId.set(null);
   }
 

@@ -10,6 +10,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { ProductionService, Bom, CreateBomLineRequest } from './production.service';
 
 @Component({
@@ -21,6 +22,7 @@ import { ProductionService, Bom, CreateBomLineRequest } from './production.servi
 })
 export class ProductionBomComponent implements OnInit {
   private readonly service = inject(ProductionService);
+  private readonly toast = inject(ToastService);
 
   boms = signal<Bom[]>([]);
   loading = signal(true);
@@ -91,7 +93,7 @@ export class ProductionBomComponent implements OnInit {
   async toggle(bom: Bom) {
     this.actingId.set(bom.id);
     try { await this.service.toggleBom(bom.id); this.boms.set(await this.service.getBoms()); }
-    catch { alert('Failed to update BOM.'); }
+    catch { this.toast.error('Failed to update BOM.'); }
     this.actingId.set(null);
   }
 

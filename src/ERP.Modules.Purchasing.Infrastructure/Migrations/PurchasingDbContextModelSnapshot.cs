@@ -169,6 +169,11 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.Property<Guid>("PoId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("PoNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -343,6 +348,39 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                 {
                     b.HasOne("ERP.Modules.Purchasing.Application.PurchaseRequisition", null)
                         .WithMany().HasForeignKey("RequisitionId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.SupplierLoginToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash");
+
+                    b.ToTable("SupplierLoginTokens", "purchasing");
                 });
 #pragma warning restore 612, 618
         }

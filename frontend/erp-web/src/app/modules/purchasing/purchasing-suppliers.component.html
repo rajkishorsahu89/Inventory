@@ -1,4 +1,9 @@
 <app-page-header title="Suppliers">
+  @if (!loading() && suppliers().length > 0) {
+    <app-button variant="ghost" (click)="exportCsv()">
+      <app-icon name="download" [size]="4" />Export CSV
+    </app-button>
+  }
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
     Add supplier
@@ -12,6 +17,19 @@
 <div class="px-6 pb-6">
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search suppliers…" />
 
+  @if (selectedIds().size > 0) {
+    <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
+      <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="size-4 accent-primary cursor-pointer" />
+      <span class="text-sm font-medium text-accent">{{ selectedIds().size }} selected</span>
+      <div class="flex-1"></div>
+      <app-button variant="ghost" size="md" (click)="clearSelection()">Clear</app-button>
+      <app-button variant="danger" size="md" [loading]="bulkDeleting()" (click)="confirmBulkDelete.set(true)">
+        <app-icon name="trash" [size]="3.5" />
+        Delete selected
+      </app-button>
+    </div>
+  }
+
   @if (loading()) {
     <app-skeleton [rows]="5" />
   } @else if (filteredSuppliers().length === 0) {
@@ -19,22 +37,25 @@
   } @else {
     <div class="divide-y divide-border rounded-xl border border-border">
       @for (s of filteredSuppliers(); track s.id) {
-        <div class="flex items-center justify-between gap-4 px-4 py-3">
-          <div>
-            <p class="text-sm font-semibold text-fg">{{ s.name }}</p>
-            <p class="text-xs text-fg-muted">{{ s.email ?? '—' }} · {{ s.phone ?? '—' }}</p>
-            @if (s.contactPerson) {
-              <p class="text-xs text-fg-muted">Contact: {{ s.contactPerson }}</p>
-            }
-            @if (s.address) {
-              <p class="text-xs text-fg-muted truncate max-w-xs">{{ s.address }}</p>
-            }
+        <div class="flex items-center justify-between gap-4 px-4 py-3" [class.bg-accent-bg]="selectedIds().has(s.id)">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" [checked]="selectedIds().has(s.id)" (change)="toggleSelect(s.id)" class="size-4 shrink-0 accent-primary cursor-pointer" />
+            <div>
+              <p class="text-sm font-semibold text-fg">{{ s.name }}</p>
+              <p class="text-xs text-fg-muted">{{ s.email ?? '—' }} · {{ s.phone ?? '—' }}</p>
+              @if (s.contactPerson) {
+                <p class="text-xs text-fg-muted">Contact: {{ s.contactPerson }}</p>
+              }
+              @if (s.address) {
+                <p class="text-xs text-fg-muted truncate max-w-xs">{{ s.address }}</p>
+              }
+            </div>
           </div>
           <div class="flex items-center gap-1.5">
             <app-button variant="ghost" size="md" (click)="openEdit(s)">
               <app-icon name="edit" [size]="3.5" />
             </app-button>
-            <app-button variant="ghost" size="md" [loading]="actingId() === s.id" (click)="deleteSupplier(s)">
+            <app-button variant="ghost" size="md" [loading]="actingId() === s.id" (click)="confirmDelete.set(s)">
               <app-icon name="trash" [size]="3.5" />
             </app-button>
           </div>
@@ -43,6 +64,30 @@
     </div>
   }
 </div>
+
+@if (confirmBulkDelete()) {
+  <app-modal title="Delete Suppliers" icon="trash" (close)="confirmBulkDelete.set(false)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ selectedIds().size }} supplier{{ selectedIds().size === 1 ? '' : 's' }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmBulkDelete.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="bulkDeleting()" (click)="bulkDelete()">Delete {{ selectedIds().size }} Suppliers</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmDelete()) {
+  <app-modal title="Delete Supplier" icon="trash" (close)="confirmDelete.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete "<span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>"? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="confirmAndDelete()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
 
 @if (showModal()) {
   <app-modal [title]="editingId() ? 'Edit supplier' : 'Add supplier'" (close)="closeModal()">

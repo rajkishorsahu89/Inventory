@@ -23,14 +23,18 @@ public class SalesController : ControllerBase
     private readonly INotificationService _notifications;
     private readonly InvoicePdfBuilder _invoicePdf;
     private readonly InvoiceEmailSender _invoiceEmail;
+    private readonly QuotationPdfBuilder _quotationPdf;
+    private readonly SalesOrderPdfBuilder _salesOrderPdf;
 
     public SalesController(ISalesService sales, IInventoryService inventory, ITenantContext tenant,
         ICurrentUserContext currentUser, INotificationService notifications,
-        InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail)
+        InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
+        QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf)
     {
         _sales = sales; _inventory = inventory; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
         _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
+        _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
     }
 
     [HttpGet("orders")]
@@ -136,6 +140,24 @@ public class SalesController : ControllerBase
     [HttpPost("quotations/{id:guid}/convert")]
     public async Task<IActionResult> ConvertQuotationToOrder(Guid id, CancellationToken ct)
         => Ok(new { id = await _sales.ConvertQuotationToOrder(id, ct) });
+
+    [HttpGet("quotations/{id:guid}/pdf")]
+    public async Task<IActionResult> GetQuotationPdf(Guid id, CancellationToken ct)
+    {
+        var result = await _quotationPdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, quoteNumber) = result.Value;
+        return File(pdf, "application/pdf", $"{quoteNumber}.pdf");
+    }
+
+    [HttpGet("orders/{id:guid}/pdf")]
+    public async Task<IActionResult> GetSalesOrderPdf(Guid id, CancellationToken ct)
+    {
+        var result = await _salesOrderPdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, soNumber) = result.Value;
+        return File(pdf, "application/pdf", $"{soNumber}.pdf");
+    }
 
     // Customer master
     [HttpGet("customers")]

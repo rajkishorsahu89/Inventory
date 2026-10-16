@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, PurchaseRfq, CreateRfqLineRequest, Supplier } from './purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 
@@ -24,6 +25,7 @@ import { InventoryService, Product } from '../inventory/inventory.service';
 export class PurchasingRfqComponent implements OnInit {
   private readonly service = inject(PurchasingService);
   private readonly inventoryService = inject(InventoryService);
+  private readonly toast = inject(ToastService);
 
   rfqs = signal<PurchaseRfq[]>([]);
   suppliers = signal<Supplier[]>([]);
@@ -36,6 +38,8 @@ export class PurchasingRfqComponent implements OnInit {
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
+  confirmConvert = signal<PurchaseRfq | null>(null);
+  confirmCancel = signal<PurchaseRfq | null>(null);
 
   form = { supplierId: '', supplierName: '', expiryDate: '', notes: '' };
   formLines: { productId: string; productName: string; qty: number }[] = [];
@@ -119,30 +123,34 @@ export class PurchasingRfqComponent implements OnInit {
   async send(r: PurchaseRfq) {
     this.actingId.set(r.id);
     try { await this.service.sendRfq(r.id); this.rfqs.set(await this.service.getRfqs()); }
-    catch { alert('Failed to send.'); }
+    catch { this.toast.error('Failed to send RFQ.'); }
     this.actingId.set(null);
   }
 
   async markReceived(r: PurchaseRfq) {
     this.actingId.set(r.id);
     try { await this.service.markRfqReceived(r.id); this.rfqs.set(await this.service.getRfqs()); }
-    catch { alert('Failed to mark received.'); }
+    catch { this.toast.error('Failed to mark received.'); }
     this.actingId.set(null);
   }
 
-  async convert(r: PurchaseRfq) {
-    if (!confirm('Convert to Purchase Order?')) return;
+  async confirmAndConvert() {
+    const r = this.confirmConvert();
+    if (!r) return;
+    this.confirmConvert.set(null);
     this.actingId.set(r.id);
     try { await this.service.convertRfqToOrder(r.id); this.rfqs.set(await this.service.getRfqs()); }
-    catch { alert('Failed to convert.'); }
+    catch { this.toast.error('Failed to convert RFQ.'); }
     this.actingId.set(null);
   }
 
-  async cancel(r: PurchaseRfq) {
-    if (!confirm('Cancel this RFQ?')) return;
+  async confirmAndCancel() {
+    const r = this.confirmCancel();
+    if (!r) return;
+    this.confirmCancel.set(null);
     this.actingId.set(r.id);
     try { await this.service.cancelRfq(r.id); this.rfqs.set(await this.service.getRfqs()); }
-    catch { alert('Failed to cancel.'); }
+    catch { this.toast.error('Failed to cancel RFQ.'); }
     this.actingId.set(null);
   }
 

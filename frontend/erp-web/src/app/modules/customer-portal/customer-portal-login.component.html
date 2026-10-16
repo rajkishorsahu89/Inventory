@@ -1,0 +1,41 @@
+<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
+  <app-card class="w-full max-w-sm">
+    <div class="flex flex-col items-center gap-4 p-6">
+      <div class="flex size-12 items-center justify-center rounded-2xl bg-success-bg text-success">
+        <app-icon name="user-circle" [size]="6" />
+      </div>
+
+      @if (!sent()) {
+        <div class="text-center">
+          <h1 class="text-lg font-semibold text-fg">Customer Portal</h1>
+          <p class="mt-1 text-sm text-fg-muted">Enter your email to receive a sign-in link.</p>
+        </div>
+
+        <div class="w-full space-y-3">
+          <app-input
+            label="Email address"
+            type="email"
+            [(ngModel)]="email"
+            name="email"
+            placeholder="you@example.com"
+          />
+          @if (error()) {
+            <p class="text-sm text-danger">{{ error() }}</p>
+          }
+          <app-button class="w-full" [loading]="sending()" (click)="send()">
+            Send sign-in link
+          </app-button>
+        </div>
+      } @else {
+        <div class="text-center space-y-2">
+          <div class="flex size-10 items-center justify-center rounded-full bg-success-bg text-success mx-auto">
+            <app-icon name="mail" [size]="5" />
+          </div>
+          <h2 class="font-semibold text-fg">Check your email</h2>
+          <p class="text-sm text-fg-muted">We sent a sign-in link to <span class="font-medium text-fg">{{ email }}</span>. It expires in 15 minutes.</p>
+          <button class="mt-2 text-xs text-fg-muted underline" (click)="sent.set(false)">Use a different email</button>
+        </div>
+      }
+    </div>
+  </app-card>
+</div>

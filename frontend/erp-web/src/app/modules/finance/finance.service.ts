@@ -155,6 +155,10 @@ export class FinanceService {
   approveExpenseClaim(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/approve`, {})); }
   rejectExpenseClaim(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/reject`, { reason })); }
   reimburseExpenseClaim(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/reimburse`, {})); }
+
+  getGstReturns(): Promise<GstReturnDto[]> { return firstValueFrom(this.http.get<GstReturnDto[]>(`${this.base}/gst-returns`)); }
+  draftGstReturn(r: DraftGstReturnRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/gst-returns`, r)); }
+  fileGstReturn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/gst-returns/${id}/file`, {})); }
 }
 
 export interface BankAccount { id: string; accountName: string; accountNumber: string; bankName: string; openingBalance: number; createdAt: string; }
@@ -166,3 +170,6 @@ export interface ExpenseClaimLineDto { id: string; category: string; description
 export interface ExpenseClaimDto { id: string; claimNumber: string; employeeName: string; department: string; submittedAt: string; totalAmount: number; status: string; notes: string | null; rejectionReason: string | null; createdAt: string; lines: ExpenseClaimLineDto[]; }
 export interface CreateExpenseLineRequest { category: string; description: string; amount: number; expenseDate: string; }
 export interface CreateExpenseClaimRequest { employeeName: string; department: string; notes: string | null; lines: CreateExpenseLineRequest[]; }
+
+export interface GstReturnDto { id: string; returnNumber: string; year: number; month: number; outputTax: number; inputTax: number; netTax: number; status: string; filedAt: string | null; createdAt: string; }
+export interface DraftGstReturnRequest { year: number; month: number; outputTax: number; inputTax: number; netTax: number; }

@@ -1,104 +1,112 @@
-<div class="page">
-  <div class="page-header">
-    <h1 class="page-title">Bank Reconciliation</h1>
-    <app-button variant="primary" (click)="openAccountModal()">Add Bank Account</app-button>
-  </div>
+<app-page-header title="Bank Reconciliation" subtitle="Manage bank accounts and reconcile transactions.">
+  <app-button variant="primary" (click)="openAccountModal()">Add Bank Account</app-button>
+</app-page-header>
 
-  @if (loading()) {
-    <p class="loading-text">Loading…</p>
-  } @else {
-    <div class="bank-layout">
-      <!-- Account list -->
-      <div class="account-list">
-        <h3>Accounts</h3>
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+} @else {
+  <div class="flex gap-5 px-6 pb-6">
+    <!-- Account list -->
+    <div class="w-56 shrink-0">
+      <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Accounts</p>
+      <div class="overflow-hidden rounded-xl border border-border">
         @for (acc of accounts(); track acc.id) {
-          <div class="account-card" [class.selected]="selectedAccount()?.id === acc.id" (click)="selectAccount(acc)">
-            <div class="account-name">{{ acc.accountName }}</div>
-            <div class="account-meta">{{ acc.bankName }} · {{ acc.accountNumber }}</div>
-          </div>
+          <button
+            class="w-full border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-hover"
+            [class.bg-primary-bg]="selectedAccount()?.id === acc.id"
+            [class.text-primary]="selectedAccount()?.id === acc.id"
+            (click)="selectAccount(acc)"
+          >
+            <p class="text-sm font-medium">{{ acc.accountName }}</p>
+            <p class="text-xs text-fg-muted">{{ acc.bankName }} · {{ acc.accountNumber }}</p>
+          </button>
         } @empty {
-          <p class="empty-text">No accounts yet.</p>
-        }
-      </div>
-
-      <!-- Statement lines -->
-      <div class="statement-panel">
-        @if (selectedAccount()) {
-          <div class="panel-header">
-            <h3>{{ selectedAccount()!.accountName }}</h3>
-            <app-button variant="primary" (click)="openLineModal()">Add Transaction</app-button>
-          </div>
-
-          <div class="stat-row">
-            <app-stat-card label="Reconciled" [value]="reconciledCount()" icon="check-circle" />
-            <app-stat-card label="Unreconciled" [value]="unreconciledCount()" icon="clock" />
-            <app-stat-card label="Unreconciled Balance" [value]="(unreconciledBalance() | currency:'INR':'symbol':'1.2-2') ?? '0'" icon="banknote" />
-          </div>
-
-          @if (loadingLines()) {
-            <p class="loading-text">Loading transactions…</p>
-          } @else {
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr>
-                  <th>Date</th><th>Description</th><th>Reference</th>
-                  <th class="num">Amount</th><th>Status</th><th>Actions</th>
-                </tr></thead>
-                <tbody>
-                  @for (l of lines(); track l.id) {
-                    <tr [class.reconciled-row]="l.isReconciled">
-                      <td>{{ l.transactionDate | date:'dd MMM yyyy' }}</td>
-                      <td>{{ l.description }}</td>
-                      <td>{{ l.reference ?? '—' }}</td>
-                      <td class="num" [class.credit]="l.amount > 0" [class.debit]="l.amount < 0">
-                        {{ l.amount | currency:'INR':'symbol':'1.2-2' }}
-                      </td>
-                      <td><app-badge [tone]="lineTone(l)">{{ l.isReconciled ? 'Reconciled' : 'Pending' }}</app-badge></td>
-                      <td>
-                        <app-button size="md" [loading]="actingId() === l.id" (click)="toggleReconcile(l)">
-                          {{ l.isReconciled ? 'Unreconcile' : 'Reconcile' }}
-                        </app-button>
-                      </td>
-                    </tr>
-                  } @empty {
-                    <tr><td colspan="6" class="empty-row">No transactions yet.</td></tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        } @else {
-          <div class="no-selection">
-            <p>Select a bank account to view transactions.</p>
-          </div>
+          <p class="px-4 py-6 text-center text-sm text-fg-muted">No accounts yet.</p>
         }
       </div>
     </div>
-  }
-</div>
+
+    <!-- Statement panel -->
+    <div class="min-w-0 flex-1">
+      @if (!selectedAccount()) {
+        <div class="flex h-48 items-center justify-center rounded-xl border border-dashed border-border">
+          <p class="text-sm text-fg-muted">Select a bank account to view transactions.</p>
+        </div>
+      } @else {
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-fg">{{ selectedAccount()!.accountName }}</h2>
+            <p class="text-xs text-fg-muted">{{ selectedAccount()!.bankName }} · {{ selectedAccount()!.accountNumber }}</p>
+          </div>
+          <app-button variant="primary" (click)="openLineModal()">Add Transaction</app-button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 mb-5">
+          <app-stat-card label="Reconciled" [value]="reconciledCount()" icon="check-circle" tone="success" />
+          <app-stat-card label="Unreconciled" [value]="unreconciledCount()" icon="clock" tone="warning" />
+          <app-stat-card label="Unreconciled Balance" [value]="(unreconciledBalance() | currency:'INR':'symbol':'1.2-2') ?? '0'" icon="banknote" tone="accent" />
+        </div>
+
+        @if (loadingLines()) {
+          <app-skeleton [rows]="4" />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="app-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Reference</th>
+                  <th class="text-right">Amount</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lines(); track l.id) {
+                  <tr [class.opacity-60]="l.isReconciled">
+                    <td>{{ l.transactionDate | date:'dd MMM yyyy' }}</td>
+                    <td>{{ l.description }}</td>
+                    <td>{{ l.reference ?? '—' }}</td>
+                    <td class="text-right tabular-nums" [class.text-success]="l.amount > 0" [class.text-danger]="l.amount < 0">
+                      {{ l.amount | currency:'INR':'symbol':'1.2-2' }}
+                    </td>
+                    <td><app-badge [tone]="lineTone(l)">{{ l.isReconciled ? 'Reconciled' : 'Pending' }}</app-badge></td>
+                    <td>
+                      <app-button size="md" [loading]="actingId() === l.id" (click)="toggleReconcile(l)">
+                        {{ l.isReconciled ? 'Unreconcile' : 'Reconcile' }}
+                      </app-button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="py-12 text-center text-sm text-fg-muted">No transactions yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}
 
 @if (showAccountModal()) {
-  <app-modal title="Add Bank Account" (closed)="showAccountModal.set(false)">
-    <div class="form-grid">
-      <div class="form-field">
-        <label>Account Name</label>
-        <input type="text" [(ngModel)]="accountForm.accountName" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Account Number</label>
-        <input type="text" [(ngModel)]="accountForm.accountNumber" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Bank Name</label>
-        <input type="text" [(ngModel)]="accountForm.bankName" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Opening Balance</label>
-        <input type="number" [(ngModel)]="accountForm.openingBalance" class="form-input" step="0.01" />
-      </div>
+  <app-modal title="Add Bank Account" (close)="showAccountModal.set(false)">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <app-input label="Account Name" [(ngModel)]="accountForm.accountName" />
+      <app-input label="Account Number" [(ngModel)]="accountForm.accountNumber" />
+      <app-input label="Bank Name" [(ngModel)]="accountForm.bankName" />
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Opening Balance</span>
+        <input type="number" [(ngModel)]="accountForm.openingBalance" step="0.01" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
     </div>
-    @if (error()) { <p class="form-error">{{ error() }}</p> }
-    <div slot="footer" class="modal-footer">
+    @if (error()) {
+      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+    }
+    <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showAccountModal.set(false)">Cancel</app-button>
       <app-button variant="primary" [loading]="saving()" (click)="saveAccount()">Create</app-button>
     </div>
@@ -106,27 +114,27 @@
 }
 
 @if (showLineModal()) {
-  <app-modal title="Add Transaction" (closed)="showLineModal.set(false)">
-    <div class="form-grid">
-      <div class="form-field">
-        <label>Date</label>
-        <input type="date" [(ngModel)]="lineForm.transactionDate" class="form-input" />
+  <app-modal title="Add Transaction" (close)="showLineModal.set(false)">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Date</span>
+        <input type="date" [(ngModel)]="lineForm.transactionDate" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Amount <span class="text-fg-muted">(+ credit, − debit)</span></span>
+        <input type="number" [(ngModel)]="lineForm.amount" step="0.01" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <div class="sm:col-span-2">
+        <app-input label="Description" [(ngModel)]="lineForm.description" />
       </div>
-      <div class="form-field">
-        <label>Amount (positive = credit, negative = debit)</label>
-        <input type="number" [(ngModel)]="lineForm.amount" class="form-input" step="0.01" />
-      </div>
-      <div class="form-field full">
-        <label>Description</label>
-        <input type="text" [(ngModel)]="lineForm.description" class="form-input" />
-      </div>
-      <div class="form-field full">
-        <label>Reference (optional)</label>
-        <input type="text" [(ngModel)]="lineForm.reference" class="form-input" />
+      <div class="sm:col-span-2">
+        <app-input label="Reference" placeholder="Optional" [(ngModel)]="lineForm.reference" />
       </div>
     </div>
-    @if (error()) { <p class="form-error">{{ error() }}</p> }
-    <div slot="footer" class="modal-footer">
+    @if (error()) {
+      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+    }
+    <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showLineModal.set(false)">Cancel</app-button>
       <app-button variant="primary" [loading]="saving()" (click)="saveLine()">Add</app-button>
     </div>

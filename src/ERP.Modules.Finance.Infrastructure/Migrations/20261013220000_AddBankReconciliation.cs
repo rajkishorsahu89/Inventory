@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Finance.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Finance.Infrastructure.Persistence.FinanceDbContext))]
+    [Migration("20261013220000_AddBankReconciliation")]
     public partial class AddBankReconciliation : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

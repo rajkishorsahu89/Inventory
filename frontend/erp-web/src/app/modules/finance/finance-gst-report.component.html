@@ -1,83 +1,182 @@
-<div class="page">
-  <div class="page-header">
-    <h1 class="page-title">GST Returns</h1>
-    <div class="period-picker">
-      <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" class="form-select">
-        @for (m of months; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+<app-page-header title="GST Returns" subtitle="View GST breakdown and manage filing for each period.">
+  <div class="flex items-center gap-2">
+    <label class="block">
+      <span class="mb-1 block text-xs font-medium text-fg">Month</span>
+      <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" class="appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+        @for (m of months; track m.value) {
+          <option [value]="m.value">{{ m.label }}</option>
+        }
       </select>
-      <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" class="form-select">
-        @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-xs font-medium text-fg">Year</span>
+      <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" class="appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+        @for (y of years; track y) {
+          <option [value]="y">{{ y }}</option>
+        }
       </select>
+    </label>
+    <div class="mt-5">
       <app-button variant="primary" [loading]="loading()" (click)="load()">Load</app-button>
     </div>
   </div>
+</app-page-header>
 
-  @if (error()) {
-    <p class="form-error">{{ error() }}</p>
-  } @else if (loading()) {
-    <p class="loading-text">Loading…</p>
-  } @else if (summary()) {
-    <h2 class="period-heading">{{ periodLabel() }}</h2>
+@if (error()) {
+  <div class="px-6 pb-4 text-sm text-danger">{{ error() }}</div>
+} @else if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="5" /></div>
+} @else if (summary()) {
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6">
+    <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="trending-up" tone="primary" />
+    <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="percent" tone="accent" />
+    <app-stat-card label="Input Tax Credit" [value]="(summary()!.inputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="arrow-down-circle" tone="success" />
+    <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
+  </div>
 
-    <div class="stat-row">
-      <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="trending-up" />
-      <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="percent" />
-      <app-stat-card label="Input Tax (Credit)" [value]="(summary()!.inputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="arrow-down-circle" />
-      <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" />
+  <div class="px-6 pb-6 space-y-6">
+    <!-- Filing status card -->
+    <div class="flex items-center justify-between rounded-xl border border-border bg-surface px-5 py-4">
+      <div>
+        <p class="text-xs text-fg-muted mb-0.5">{{ periodLabel() }} — Filing Status</p>
+        @if (currentPeriodReturn(); as ret) {
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-fg">{{ ret.returnNumber }}</span>
+            <app-badge [tone]="tone(ret.status)">{{ ret.status }}</app-badge>
+            @if (ret.filedAt) {
+              <span class="text-xs text-fg-muted">Filed {{ ret.filedAt | date:'dd MMM yyyy' }}</span>
+            }
+          </div>
+        } @else {
+          <p class="text-sm text-fg-muted">No return drafted for this period.</p>
+        }
+      </div>
+      @if (currentPeriodReturn(); as ret) {
+        @if (ret.status === 'Draft') {
+          <app-button variant="primary" [disabled]="saving()" (click)="fileReturn(ret.id)">
+            {{ saving() ? 'Filing…' : 'Mark as Filed' }}
+          </app-button>
+        }
+      } @else {
+        <app-button variant="primary" [disabled]="saving()" (click)="draftReturn()">
+          {{ saving() ? 'Saving…' : 'Draft Return' }}
+        </app-button>
+      }
     </div>
 
-    <!-- Output Tax breakdown -->
+    <!-- Output tax breakdown -->
     @if (summary()!.outputLines.length > 0) {
-      <h3 class="section-heading">Output Tax (Sales)</h3>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr>
-            <th>Period</th><th class="num">Taxable Amount</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total Tax</th>
-          </tr></thead>
-          <tbody>
-            @for (l of summary()!.outputLines; track l.period) {
+      <div>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Output Tax (Sales)</p>
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
               <tr>
-                <td>{{ l.period }}</td>
-                <td class="num">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                <th>Period</th>
+                <th class="text-right">Taxable Amount</th>
+                <th class="text-right">CGST</th>
+                <th class="text-right">SGST</th>
+                <th class="text-right">Total Tax</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (l of summary()!.outputLines; track l.period) {
+                <tr>
+                  <td>{{ l.period }}</td>
+                  <td class="text-right tabular-nums">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     }
 
-    <!-- Input Tax breakdown -->
+    <!-- Input tax breakdown -->
     @if (summary()!.inputLines.length > 0) {
-      <h3 class="section-heading">Input Tax (Purchases)</h3>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr>
-            <th>Period</th><th class="num">Taxable Amount</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total Tax</th>
-          </tr></thead>
-          <tbody>
-            @for (l of summary()!.inputLines; track l.period) {
+      <div>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Input Tax (Purchases)</p>
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
               <tr>
-                <td>{{ l.period }}</td>
-                <td class="num">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                <td class="num">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                <th>Period</th>
+                <th class="text-right">Taxable Amount</th>
+                <th class="text-right">CGST</th>
+                <th class="text-right">SGST</th>
+                <th class="text-right">Total Tax</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (l of summary()!.inputLines; track l.period) {
+                <tr>
+                  <td>{{ l.period }}</td>
+                  <td class="text-right tabular-nums">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     } @else {
-      <p class="empty-text">No input tax data available for this period. Purchase invoices will populate this section.</p>
+      <p class="text-sm text-fg-muted">No input tax data available for this period.</p>
     }
 
-    <div class="gst-summary-box">
-      <div class="summary-row"><span>Output Tax</span><span>{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
-      <div class="summary-row"><span>Input Tax Credit</span><span>– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
-      <div class="summary-row total"><span>Net GST Payable</span><span>{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span></div>
+    <!-- GST summary box -->
+    <div class="rounded-xl border border-border bg-surface overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-border">
+        <span class="text-sm text-fg-muted">Output Tax</span>
+        <span class="text-sm font-medium text-fg tabular-nums">{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="flex items-center justify-between px-5 py-3 border-b border-border">
+        <span class="text-sm text-fg-muted">Input Tax Credit</span>
+        <span class="text-sm font-medium text-success tabular-nums">– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
+      <div class="flex items-center justify-between px-5 py-4 bg-surface-hover">
+        <span class="text-sm font-semibold text-fg">Net GST Payable</span>
+        <span class="text-sm font-bold text-fg tabular-nums">{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span>
+      </div>
     </div>
-  }
-</div>
+  </div>
+}
+
+<!-- Filing history -->
+@if (returns().length > 0) {
+  <div class="px-6 pb-6">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Filing History</p>
+    <div class="overflow-x-auto">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Return No.</th>
+            <th>Period</th>
+            <th class="text-right">Output Tax</th>
+            <th class="text-right">Input Tax</th>
+            <th class="text-right">Net Payable</th>
+            <th>Status</th>
+            <th>Filed On</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of returns(); track r.id) {
+            <tr>
+              <td class="font-medium">{{ r.returnNumber }}</td>
+              <td>{{ monthName(r.month) }} {{ r.year }}</td>
+              <td class="text-right tabular-nums">{{ r.outputTax | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="text-right tabular-nums">{{ r.inputTax | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="text-right tabular-nums font-medium">{{ r.netTax | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
+              <td>{{ r.filedAt ? (r.filedAt | date:'dd MMM yyyy') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

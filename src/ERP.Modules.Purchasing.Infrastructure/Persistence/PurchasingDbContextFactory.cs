@@ -1,6 +1,7 @@
-using ERP.BuildingBlocks.MultiTenancy;
+﻿using ERP.BuildingBlocks.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace ERP.Modules.Purchasing.Infrastructure.Persistence;
 
@@ -14,7 +15,7 @@ public class PurchasingDbContextFactory : IDesignTimeDbContextFactory<Purchasing
     public PurchasingDbContext CreateDbContext(string[] args)
     {
         var opts = new DbContextOptionsBuilder<PurchasingDbContext>()
-            .UseSqlServer("Server=.\\SQLEXPRESS;Database=ErpDb;Trusted_Connection=True;TrustServerCertificate=True")
+            .UseSqlServer("Server=.\\SQLEXPRESS;Database=ErpDb;Trusted_Connection=True;TrustServerCertificate=True").ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
             .Options;
         return new PurchasingDbContext(opts, new DesignTimeTenantContext());
     }

@@ -1,172 +1,198 @@
-<div class="page-container">
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Purchase Requisitions</h1>
-      <p class="page-subtitle">Raise and approve internal purchase requests</p>
-    </div>
-    <app-button variant="primary" size="md" (click)="openModal()">+ New Requisition</app-button>
+<app-page-header title="Purchase Requisitions" subtitle="Raise and approve internal purchase requests.">
+  <app-button variant="primary" (click)="openModal()">New Requisition</app-button>
+</app-page-header>
+
+@if (loading()) {
+  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+} @else {
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6">
+    <app-stat-card label="Draft" [value]="draftCount()" icon="clipboard-list" tone="primary" />
+    <app-stat-card label="Submitted" [value]="submittedCount()" icon="arrow-right" tone="accent" />
+    <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Total Estimated" [value]="(totalEstimated() | currency) ?? ''" icon="banknote" tone="warning" />
   </div>
 
-  @if (loading()) {
-    <div class="loading-state">Loading requisitions…</div>
-  } @else {
-    <div class="stats-row">
-      <app-stat-card label="Draft" [value]="draftCount()" tone="neutral" />
-      <app-stat-card label="Submitted" [value]="submittedCount()" tone="primary" />
-      <app-stat-card label="Approved" [value]="approvedCount()" tone="success" />
-      <app-stat-card label="Total Estimated" [value]="totalEstimated() | currency" tone="neutral" />
-    </div>
-
-    <app-table-toolbar [(searchValue)]="search" placeholder="Search requisitions…" />
-
-    <div class="table-wrapper">
-      <table class="data-table">
+  <div class="px-6 pb-6">
+    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search requisitions…" />
+    <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+      <table class="app-table">
         <thead>
           <tr>
-            <th>Req #</th><th>Requested By</th><th>Department</th><th>Date</th><th>Est. Total</th><th>Lines</th><th>Status</th><th>Actions</th>
+            <th>Req #</th>
+            <th>Requested By</th>
+            <th>Department</th>
+            <th>Date</th>
+            <th class="text-right">Est. Total</th>
+            <th class="text-right">Lines</th>
+            <th>Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (r of filtered(); track r.id) {
             <tr>
-              <td><button class="link-btn" (click)="viewDetail(r)">{{ r.reqNumber }}</button></td>
+              <td class="font-medium">
+                <button class="text-primary hover:underline" (click)="viewDetail(r)">{{ r.reqNumber }}</button>
+              </td>
               <td>{{ r.requestedBy }}</td>
               <td>{{ r.department }}</td>
-              <td>{{ r.requestDate | date:'mediumDate' }}</td>
-              <td>{{ r.totalEstimated | currency }}</td>
-              <td>{{ r.lines.length }}</td>
-              <td><app-badge [label]="r.status" [tone]="tone(r.status)" /></td>
-              <td class="actions-cell">
-                @if (r.status === 'Draft') {
-                  <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="submit(r.id)">Submit</app-button>
-                }
-                @if (r.status === 'Submitted') {
-                  <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="approve(r.id)">Approve</app-button>
-                  <app-button size="md" variant="danger" [disabled]="actingId() === r.id" (click)="startReject(r.id)">Reject</app-button>
-                }
-                @if (r.status === 'Approved') {
-                  <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="convert(r.id)">Convert to PO</app-button>
-                }
+              <td>{{ r.requestDate | date:'dd MMM yyyy' }}</td>
+              <td class="text-right tabular-nums">{{ r.totalEstimated | currency }}</td>
+              <td class="text-right">{{ r.lines.length }}</td>
+              <td><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
+              <td>
+                <div class="flex items-center gap-1">
+                  @if (r.status === 'Draft') {
+                    <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="submit(r.id)">Submit</app-button>
+                  }
+                  @if (r.status === 'Submitted') {
+                    <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="approve(r.id)">Approve</app-button>
+                    <app-button size="md" [disabled]="actingId() === r.id" (click)="startReject(r.id)">Reject</app-button>
+                  }
+                  @if (r.status === 'Approved') {
+                    <app-button size="md" variant="primary" [disabled]="actingId() === r.id" (click)="convert(r.id)">Convert to PO</app-button>
+                  }
+                </div>
               </td>
             </tr>
-          }
-          @empty {
-            <tr><td colspan="8" class="empty-row">No requisitions found.</td></tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="py-12 text-center text-sm text-fg-muted">No requisitions found.</td>
+            </tr>
           }
         </tbody>
       </table>
-    </div>
-  }
-</div>
+    </div></div>
+  </div>
+}
 
 @if (showModal()) {
-  <app-modal title="New Purchase Requisition" (close)="showModal.set(false)">
-    <div class="form-grid">
-      <div class="form-group">
-        <label>Requested By</label>
-        <input class="form-input" [(ngModel)]="form.requestedBy" placeholder="Jane Smith" />
-      </div>
-      <div class="form-group">
-        <label>Department</label>
-        <input class="form-input" [(ngModel)]="form.department" placeholder="Operations" />
-      </div>
-      <div class="form-group form-group--full">
-        <label>Notes</label>
-        <textarea class="form-input" [(ngModel)]="form.notes" rows="2"></textarea>
+  <app-modal title="New Purchase Requisition" (close)="showModal.set(false)" maxWidth="640px">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <app-input label="Requested By" placeholder="Jane Smith" [(ngModel)]="form.requestedBy" />
+      <app-input label="Department" placeholder="Operations" [(ngModel)]="form.department" />
+      <div class="sm:col-span-2">
+        <app-input label="Notes" [multiline]="true" [rows]="2" [(ngModel)]="form.notes" />
       </div>
     </div>
 
-    <div class="section-divider">
-      <span>Requisition Lines</span>
+    <div class="mt-5 mb-3 flex items-center justify-between">
+      <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Requisition Lines</p>
       <app-button size="md" (click)="addLine()">+ Add Line</app-button>
     </div>
 
-    @for (line of lines; track $index) {
-      <div class="line-row">
-        <div class="form-group">
-          <label>Product / Item</label>
-          <input class="form-input" [(ngModel)]="line.productName" placeholder="Item name" />
+    <div class="space-y-3">
+      @for (line of lines; track $index) {
+        <div class="rounded-xl border border-border p-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <app-input label="Product / Item" placeholder="Item name" [(ngModel)]="line.productName" />
+            </div>
+            <label class="block">
+              <span class="mb-1 block text-xs font-medium text-fg">Qty</span>
+              <input type="number" min="1" [(ngModel)]="line.qty" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-medium text-fg">Est. Unit Price</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="line.estimatedUnitPrice" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            </label>
+            <div class="sm:col-span-3">
+              <app-input label="Notes" [(ngModel)]="line.notes" />
+            </div>
+            <div class="flex items-end">
+              <app-button size="md" (click)="removeLine($index)">Remove</app-button>
+            </div>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Qty</label>
-          <input class="form-input" type="number" min="1" [(ngModel)]="line.qty" />
-        </div>
-        <div class="form-group">
-          <label>Est. Unit Price</label>
-          <input class="form-input" type="number" min="0" step="0.01" [(ngModel)]="line.estimatedUnitPrice" />
-        </div>
-        <div class="form-group">
-          <label>Notes</label>
-          <input class="form-input" [(ngModel)]="line.notes" />
-        </div>
-        <app-button size="md" variant="danger" (click)="removeLine($index)">Remove</app-button>
-      </div>
-    }
+      }
+    </div>
 
     @if (error()) {
-      <p class="error-msg">{{ error() }}</p>
+      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
     }
-
-    <div class="modal-actions">
-      <app-button size="md" (click)="showModal.set(false)">Cancel</app-button>
-      <app-button size="md" variant="primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Create Requisition' }}</app-button>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+      <app-button variant="primary" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving…' : 'Create Requisition' }}
+      </app-button>
     </div>
   </app-modal>
 }
 
 @if (showDetail() && selected()) {
-  <app-modal [title]="selected()!.reqNumber" (close)="showDetail.set(false)">
-    <div class="detail-grid">
-      <div><span class="detail-label">Requested By</span><span>{{ selected()!.requestedBy }}</span></div>
-      <div><span class="detail-label">Department</span><span>{{ selected()!.department }}</span></div>
-      <div><span class="detail-label">Status</span><app-badge [label]="selected()!.status" [tone]="tone(selected()!.status)" /></div>
-      <div><span class="detail-label">Est. Total</span><span>{{ selected()!.totalEstimated | currency }}</span></div>
+  <app-modal [title]="selected()!.reqNumber" subtitle="Requisition detail" (close)="showDetail.set(false)" maxWidth="640px">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+      <div>
+        <p class="text-xs text-fg-muted mb-0.5">Requested By</p>
+        <p class="text-sm font-medium text-fg">{{ selected()!.requestedBy }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-fg-muted mb-0.5">Department</p>
+        <p class="text-sm font-medium text-fg">{{ selected()!.department }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-fg-muted mb-0.5">Status</p>
+        <app-badge [tone]="tone(selected()!.status)">{{ selected()!.status }}</app-badge>
+      </div>
+      <div>
+        <p class="text-xs text-fg-muted mb-0.5">Est. Total</p>
+        <p class="text-sm font-semibold text-fg tabular-nums">{{ selected()!.totalEstimated | currency }}</p>
+      </div>
     </div>
 
     @if (selected()!.rejectionReason) {
-      <p class="rejection-note">Rejection reason: {{ selected()!.rejectionReason }}</p>
+      <div class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
+        Rejection reason: {{ selected()!.rejectionReason }}
+      </div>
     }
 
-    <table class="data-table" style="margin-top:1rem">
-      <thead><tr><th>Item</th><th>Qty</th><th>Est. Price</th><th>Est. Total</th><th>Notes</th></tr></thead>
-      <tbody>
-        @for (l of selected()!.lines; track l.id) {
+    <div class="overflow-x-auto">
+      <table class="app-table">
+        <thead>
           <tr>
-            <td>{{ l.productName }}</td>
-            <td>{{ l.qty }}</td>
-            <td>{{ l.estimatedUnitPrice | currency }}</td>
-            <td>{{ l.qty * l.estimatedUnitPrice | currency }}</td>
-            <td>{{ l.notes ?? '—' }}</td>
+            <th>Item</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Est. Price</th>
+            <th class="text-right">Est. Total</th>
+            <th>Notes</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (l of selected()!.lines; track l.id) {
+            <tr>
+              <td>{{ l.productName }}</td>
+              <td class="text-right tabular-nums">{{ l.qty }}</td>
+              <td class="text-right tabular-nums">{{ l.estimatedUnitPrice | currency }}</td>
+              <td class="text-right tabular-nums font-medium">{{ l.qty * l.estimatedUnitPrice | currency }}</td>
+              <td>{{ l.notes ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
-    <div class="modal-actions" style="margin-top:1rem">
+    <div class="mt-5 flex justify-end gap-2">
       @if (selected()!.status === 'Draft') {
-        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="submit(selected()!.id)">Submit</app-button>
+        <app-button variant="primary" [disabled]="actingId() === selected()!.id" (click)="submit(selected()!.id)">Submit</app-button>
       }
       @if (selected()!.status === 'Submitted') {
-        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="approve(selected()!.id)">Approve</app-button>
-        <app-button size="md" variant="danger" [disabled]="actingId() === selected()!.id" (click)="startReject(selected()!.id)">Reject</app-button>
+        <app-button variant="primary" [disabled]="actingId() === selected()!.id" (click)="approve(selected()!.id)">Approve</app-button>
+        <app-button [disabled]="actingId() === selected()!.id" (click)="startReject(selected()!.id)">Reject</app-button>
       }
       @if (selected()!.status === 'Approved') {
-        <app-button size="md" variant="primary" [disabled]="actingId() === selected()!.id" (click)="convert(selected()!.id)">Convert to PO</app-button>
+        <app-button variant="primary" [disabled]="actingId() === selected()!.id" (click)="convert(selected()!.id)">Convert to PO</app-button>
       }
-      <app-button size="md" (click)="showDetail.set(false)">Close</app-button>
+      <app-button variant="ghost" (click)="showDetail.set(false)">Close</app-button>
     </div>
   </app-modal>
 }
 
 @if (rejectId()) {
   <app-modal title="Reject Requisition" (close)="rejectId.set(null)">
-    <div class="form-group">
-      <label>Rejection Reason</label>
-      <textarea class="form-input" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" rows="3"></textarea>
-    </div>
-    <div class="modal-actions">
-      <app-button size="md" (click)="rejectId.set(null)">Cancel</app-button>
-      <app-button size="md" variant="danger" [disabled]="!rejectReason() || actingId() !== null" (click)="confirmReject()">Reject</app-button>
+    <app-input label="Rejection Reason" [multiline]="true" [rows]="3" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" />
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="rejectId.set(null)">Cancel</app-button>
+      <app-button [disabled]="!rejectReason() || actingId() !== null" (click)="confirmReject()">Reject</app-button>
     </div>
   </app-modal>
 }

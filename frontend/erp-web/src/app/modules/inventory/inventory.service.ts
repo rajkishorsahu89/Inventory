@@ -121,6 +121,31 @@ export interface CreateStockTransferRequest {
   notes: string | null;
 }
 
+export interface SupplierProduct {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  supplierSku: string | null;
+  unitPrice: number;
+  leadTimeDays: number;
+  isPreferred: boolean;
+}
+
+export interface CreateSupplierProductRequest {
+  supplierId: string;
+  supplierName: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  supplierSku: string | null;
+  unitPrice: number;
+  leadTimeDays: number;
+  isPreferred: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
   private readonly http = inject(HttpClient);
@@ -187,4 +212,24 @@ export class InventoryService {
   createTransfer(r: CreateStockTransferRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/transfers`, r)); }
   completeTransfer(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/complete`, {})); }
   cancelTransfer(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/cancel`, {})); }
+
+  getSupplierProducts(): Promise<SupplierProduct[]> {
+    return firstValueFrom(this.http.get<SupplierProduct[]>(`${this.baseUrl}/supplier-products`));
+  }
+
+  createSupplierProduct(req: CreateSupplierProductRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/supplier-products`, req));
+  }
+
+  updateSupplierProduct(id: string, req: Partial<CreateSupplierProductRequest>): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/supplier-products/${id}`, req));
+  }
+
+  deleteSupplierProduct(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/supplier-products/${id}`));
+  }
+
+  setPreferredSupplier(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/supplier-products/${id}/set-preferred`, {}));
+  }
 }

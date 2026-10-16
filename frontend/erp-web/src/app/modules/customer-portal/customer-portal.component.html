@@ -1,0 +1,206 @@
+<div class="min-h-screen bg-surface-muted">
+  <!-- Header -->
+  <header class="bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center justify-center size-8 rounded-xl bg-success-bg text-success">
+        <app-icon name="user-circle" [size]="4" />
+      </div>
+      <div>
+        <p class="text-sm font-semibold text-fg">Customer Portal</p>
+        @if (me()) {
+          <p class="text-xs text-fg-muted">{{ me()!.name }}</p>
+        }
+      </div>
+    </div>
+    <app-button variant="ghost" (click)="signOut()">
+      <app-icon name="logout" [size]="3.5" />Sign out
+    </app-button>
+  </header>
+
+  <div class="max-w-5xl mx-auto px-4 py-6">
+    @if (loading()) {
+      <app-skeleton [rows]="6" />
+    } @else {
+      <!-- KPI cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <app-stat-card label="Open Orders" [value]="openOrderCount()" icon="shopping-cart" tone="primary" />
+        <app-stat-card label="Total Orders Value" [value]="(totalOrdersValue() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="banknote" tone="success" />
+        <app-stat-card label="Unpaid Invoices" [value]="unpaidInvoiceCount()" icon="file-text" tone="warning" />
+        <app-stat-card label="Outstanding" [value]="(totalOutstanding() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="alert-circle" tone="warning" />
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-1 mb-4 bg-surface border border-border rounded-xl p-1 w-fit">
+        <button
+          class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
+          [class.bg-surface-hover]="activeTab() === 'orders'"
+          [class.text-fg]="activeTab() === 'orders'"
+          [class.text-fg-muted]="activeTab() !== 'orders'"
+          (click)="activeTab.set('orders')">
+          Orders
+        </button>
+        <button
+          class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
+          [class.bg-surface-hover]="activeTab() === 'invoices'"
+          [class.text-fg]="activeTab() === 'invoices'"
+          [class.text-fg-muted]="activeTab() !== 'invoices'"
+          (click)="activeTab.set('invoices')">
+          Invoices
+        </button>
+        <button
+          class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors"
+          [class.bg-surface-hover]="activeTab() === 'support'"
+          [class.text-fg]="activeTab() === 'support'"
+          [class.text-fg-muted]="activeTab() !== 'support'"
+          (click)="activeTab.set('support')">
+          Support
+        </button>
+      </div>
+
+      <!-- Orders tab -->
+      @if (activeTab() === 'orders') {
+        @if (orders().length === 0) {
+          <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+            <app-icon name="shopping-cart" [size]="6" />
+            <p class="text-sm">No orders yet</p>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-3">
+            @for (order of orders(); track order.id) {
+              <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
+                <div class="flex items-center gap-3 cursor-pointer" (click)="toggleOrder(order.id)">
+                  <app-icon [name]="expandedOrderId() === order.id ? 'chevron-down' : 'chevron-right'" [size]="3.5" class="text-fg-muted" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono text-sm font-medium text-fg">{{ order.soNumber }}</span>
+                      <app-badge [tone]="orderTone(order.status)">{{ order.status }}</app-badge>
+                    </div>
+                    <p class="text-xs text-fg-muted mt-0.5">{{ order.lines.length }} item{{ order.lines.length === 1 ? '' : 's' }}</p>
+                  </div>
+                  <div class="text-right text-sm shrink-0">
+                    <div class="font-semibold text-fg">{{ order.totalAmount | currency:'INR':'symbol':'1.0-0' }}</div>
+                    <div class="text-xs text-fg-muted">{{ order.orderDate | date:'mediumDate' }}</div>
+                  </div>
+                </div>
+
+                @if (expandedOrderId() === order.id) {
+                  <div class="mt-4 pt-4 border-t border-border">
+                    <table class="w-full text-sm">
+                      <thead>
+                        <tr class="text-left text-fg-muted border-b border-border">
+                          <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide">Item</th>
+                          <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide text-right">Qty</th>
+                          <th class="py-1 pr-4 font-medium text-xs uppercase tracking-wide text-right">Unit Price</th>
+                          <th class="py-1 font-medium text-xs uppercase tracking-wide text-right">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (line of order.lines; track line.id) {
+                          <tr class="border-b border-border/50">
+                            <td class="py-2 pr-4 text-fg">{{ line.productName }}</td>
+                            <td class="py-2 pr-4 text-right text-fg">{{ line.qty }}</td>
+                            <td class="py-2 pr-4 text-right font-mono text-fg-muted">{{ line.unitPrice | currency:'INR':'symbol':'1.2-2' }}</td>
+                            <td class="py-2 text-right font-mono text-fg font-medium">{{ line.lineTotal | currency:'INR':'symbol':'1.0-0' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                    @if (order.notes) {
+                      <p class="text-xs text-fg-muted mt-3">Note: {{ order.notes }}</p>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+
+      <!-- Invoices tab -->
+      @if (activeTab() === 'invoices') {
+        @if (invoices().length === 0) {
+          <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+            <app-icon name="file-text" [size]="6" />
+            <p class="text-sm">No invoices yet</p>
+          </div>
+        } @else {
+          <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover">
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Invoice #</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Order #</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Date</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Due</th>
+                  <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Amount</th>
+                  <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Paid</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (inv of invoices(); track inv.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-mono text-sm text-fg">{{ inv.invoiceNumber }}</td>
+                    <td class="px-4 py-3 text-fg-muted">{{ inv.soNumber }}</td>
+                    <td class="px-4 py-3 text-fg-muted text-xs">{{ inv.invoiceDate | date:'mediumDate' }}</td>
+                    <td class="px-4 py-3 text-fg-muted text-xs">
+                      @if (inv.dueDate) { {{ inv.dueDate | date:'mediumDate' }} } @else { — }
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono text-fg">{{ inv.totalAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right font-mono" [class.text-success]="inv.amountPaid > 0" [class.text-fg-muted]="inv.amountPaid === 0">
+                      {{ inv.amountPaid | currency:'INR':'symbol':'1.0-0' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <app-badge [tone]="invoiceTone(inv.status)">
+                        {{ inv.status === 'PartiallyPaid' ? 'Partial' : inv.status }}
+                      </app-badge>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- Support tab -->
+      @if (activeTab() === 'support') {
+        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] p-6">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h3 class="text-sm font-semibold text-fg">Support Tickets</h3>
+              <p class="text-xs text-fg-muted mt-0.5">Raise a new support request and our team will respond shortly.</p>
+            </div>
+            @if (!showTicketForm()) {
+              <app-button (click)="showTicketForm.set(true); ticketSuccess.set(false)">
+                <app-icon name="plus" [size]="3.5" />New Ticket
+              </app-button>
+            }
+          </div>
+
+          @if (ticketSuccess()) {
+            <div class="flex items-center gap-3 rounded-xl bg-success-bg border border-success/30 px-4 py-3 text-sm text-success">
+              <app-icon name="check-circle" [size]="4" />
+              Your support ticket has been submitted. We'll be in touch soon.
+            </div>
+          }
+
+          @if (showTicketForm()) {
+            <div class="space-y-3">
+              <app-input label="Subject *" [(ngModel)]="ticketForm.subject" name="ticketSubject" />
+              <app-input label="Description *" [(ngModel)]="ticketForm.description" name="ticketDesc" [multiline]="true" [rows]="4" />
+              <app-select label="Priority" [options]="priorityOptions" [(ngModel)]="ticketForm.priority" name="ticketPriority" />
+              @if (ticketError()) {
+                <p class="text-sm text-danger">{{ ticketError() }}</p>
+              }
+              <div class="flex gap-2 pt-1">
+                <app-button [loading]="ticketSaving()" (click)="submitTicket()">Submit Ticket</app-button>
+                <app-button variant="ghost" (click)="showTicketForm.set(false); ticketError.set('')">Cancel</app-button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

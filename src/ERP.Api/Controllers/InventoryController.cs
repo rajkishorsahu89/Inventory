@@ -173,4 +173,37 @@ public class InventoryController : ControllerBase
         await _service.DeleteCategory(id, ct);
         return NoContent();
     }
+
+    // Supplier products
+    [HttpGet("supplier-products")]
+    public async Task<IActionResult> GetSupplierProducts(CancellationToken ct)
+        => Ok(await _service.GetSupplierProducts(ct));
+
+    [HttpPost("supplier-products")]
+    public async Task<IActionResult> CreateSupplierProduct([FromBody] CreateSupplierProductRequest request, CancellationToken ct)
+    {
+        var id = await _service.CreateSupplierProduct(_tenant.TenantId, request, ct);
+        return Ok(new { id });
+    }
+
+    [HttpPut("supplier-products/{id:guid}")]
+    public async Task<IActionResult> UpdateSupplierProduct(Guid id, [FromBody] UpdateSupplierProductRequest request, CancellationToken ct)
+    {
+        await _service.UpdateSupplierProduct(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("supplier-products/{id:guid}")]
+    public async Task<IActionResult> DeleteSupplierProduct(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteSupplierProduct(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("supplier-products/{id:guid}/set-preferred")]
+    public async Task<IActionResult> SetPreferredSupplier(Guid id, CancellationToken ct)
+    {
+        await _service.SetPreferredSupplier(id, ct);
+        return NoContent();
+    }
 }

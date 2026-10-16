@@ -2,17 +2,21 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SalesService, CreditNote, CustomerInvoice, CreateCreditNoteRequest } from './sales.service';
+import { CardComponent } from '../../shared/components/card.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
 
 @Component({
   selector: 'app-sales-credit-notes',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, CardComponent, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
   templateUrl: './sales-credit-notes.component.html',
 })
 export class SalesCreditNotesComponent implements OnInit {
@@ -26,6 +30,7 @@ export class SalesCreditNotesComponent implements OnInit {
   saving = signal(false);
   actingId = signal<string | null>(null);
   error = signal<string | null>(null);
+  confirmApprove = signal<CreditNote | null>(null);
 
   form = { invoiceId: '', creditNoteDate: '', amount: 0, reason: '' };
 
@@ -77,9 +82,16 @@ export class SalesCreditNotesComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
-  async approve(id: string) {
-    this.actingId.set(id);
-    try { await this.svc.approveCreditNote(id); await this.load(); }
+  openApproveConfirm(n: CreditNote) {
+    this.confirmApprove.set(n);
+  }
+
+  async confirmAndApprove() {
+    const n = this.confirmApprove();
+    if (!n) return;
+    this.confirmApprove.set(null);
+    this.actingId.set(n.id);
+    try { await this.svc.approveCreditNote(n.id); await this.load(); }
     finally { this.actingId.set(null); }
   }
 

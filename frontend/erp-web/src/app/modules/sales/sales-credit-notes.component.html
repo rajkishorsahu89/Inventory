@@ -1,78 +1,122 @@
-<div class="page">
-  <div class="page-header">
-    <h1 class="page-title">Credit Notes</h1>
-    <app-button variant="primary" (click)="openModal()">New Credit Note</app-button>
+<div class="space-y-5">
+<app-page-header title="Credit Notes" subtitle="Issue credit notes against customer invoices.">
+  <app-button variant="primary" (click)="openModal()">New Credit Note</app-button>
+</app-page-header>
+
+@if (loading()) {
+  <app-skeleton [rows]="4" />
+} @else {
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
+    <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
-  @if (loading()) {
-    <p class="loading-text">Loading…</p>
-  } @else {
-    <div class="stat-row">
-      <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" />
-      <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" />
-      <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" />
-    </div>
-
-    <app-table-toolbar [(searchValue)]="search" placeholder="Search credit notes…" />
-
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr>
-          <th>Credit Note #</th><th>Invoice #</th><th>Customer</th>
-          <th>Date</th><th class="num">Amount</th><th>Reason</th><th>Status</th><th>Actions</th>
-        </tr></thead>
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search credit notes…" />
+  <app-card><div class="overflow-x-auto">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Credit Note #</th>
+            <th>Invoice #</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th class="text-right">Amount</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
         <tbody>
           @for (n of filtered(); track n.id) {
             <tr>
-              <td>{{ n.creditNoteNumber }}</td>
+              <td class="font-medium">{{ n.creditNoteNumber }}</td>
               <td>{{ n.invoiceNumber }}</td>
               <td>{{ n.customerName }}</td>
               <td>{{ n.creditNoteDate | date:'dd MMM yyyy' }}</td>
-              <td class="num">{{ n.amount | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td>{{ n.reason }}</td>
+              <td class="text-right tabular-nums">{{ n.amount | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="max-w-xs truncate">{{ n.reason }}</td>
               <td><app-badge [tone]="tone(n.status)">{{ n.status }}</app-badge></td>
               <td>
                 @if (n.status === 'Draft') {
-                  <app-button size="md" [loading]="actingId() === n.id" (click)="approve(n.id)">Approve</app-button>
+                  <app-button size="md" [loading]="actingId() === n.id" (click)="openApproveConfirm(n)">Approve</app-button>
                 }
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="8" class="empty-row">No credit notes found.</td></tr>
+            <tr>
+              <td colspan="8" class="py-12 text-center text-sm text-fg-muted">No credit notes found.</td>
+            </tr>
           }
         </tbody>
       </table>
-    </div>
-  }
+    </div></app-card>
+}
 </div>
 
-@if (showModal()) {
-  <app-modal title="New Credit Note" (closed)="showModal.set(false)">
-    <div class="form-grid">
-      <div class="form-field">
-        <label>Invoice</label>
-        <select [(ngModel)]="form.invoiceId" class="form-select">
-          <option value="">— Select invoice —</option>
-          @for (opt of invoiceOptions(); track opt.id) {
-            <option [value]="opt.id">{{ opt.label }}</option>
-          }
-        </select>
+@if (confirmApprove()) {
+  <app-modal title="Approve Credit Note" icon="check-circle" (close)="confirmApprove.set(null)">
+    <div class="space-y-4 p-4">
+      <p class="text-sm text-fg-muted">You are about to <span class="font-semibold text-fg">approve</span> this credit note. The credit will be applied against the linked invoice.</p>
+      <div class="rounded-xl border border-border bg-surface-hover p-4 space-y-2 text-sm">
+        <div class="flex justify-between">
+          <span class="text-fg-muted">Credit Note #</span>
+          <span class="font-medium text-fg">{{ confirmApprove()!.creditNoteNumber }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-fg-muted">Customer</span>
+          <span class="text-fg">{{ confirmApprove()!.customerName }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-fg-muted">Against Invoice</span>
+          <span class="text-fg">{{ confirmApprove()!.invoiceNumber }}</span>
+        </div>
+        <div class="flex justify-between border-t border-border pt-2">
+          <span class="text-fg-muted">Credit Amount</span>
+          <span class="text-lg font-semibold text-fg">{{ confirmApprove()!.amount | currency:'INR':'symbol':'1.2-2' }}</span>
+        </div>
+        @if (confirmApprove()!.reason) {
+          <div class="border-t border-border pt-2 text-xs text-fg-muted">{{ confirmApprove()!.reason }}</div>
+        }
       </div>
-      <div class="form-field">
-        <label>Credit Note Date</label>
-        <input type="date" [(ngModel)]="form.creditNoteDate" class="form-input" />
-      </div>
-      <div class="form-field">
-        <label>Amount</label>
-        <input type="number" [(ngModel)]="form.amount" class="form-input" min="0.01" step="0.01" />
-      </div>
-      <div class="form-field full">
-        <label>Reason</label>
-        <textarea [(ngModel)]="form.reason" rows="3" class="form-input"></textarea>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="confirmApprove.set(null)">Cancel</app-button>
+        <app-button (click)="confirmAndApprove()">Approve Credit Note</app-button>
       </div>
     </div>
-    @if (error()) { <p class="form-error">{{ error() }}</p> }
-    <div slot="footer" class="modal-footer">
+  </app-modal>
+}
+
+@if (showModal()) {
+  <app-modal title="New Credit Note" (close)="showModal.set(false)">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-fg">Invoice</span>
+          <select [(ngModel)]="form.invoiceId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+            <option value="">— Select invoice —</option>
+            @for (opt of invoiceOptions(); track opt.id) {
+              <option [value]="opt.id">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Credit Note Date</span>
+        <input type="date" [(ngModel)]="form.creditNoteDate" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs font-medium text-fg">Amount</span>
+        <input type="number" [(ngModel)]="form.amount" min="0.01" step="0.01" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </label>
+      <div class="sm:col-span-2">
+        <app-input label="Reason" [multiline]="true" [rows]="3" [(ngModel)]="form.reason" />
+      </div>
+    </div>
+    @if (error()) {
+      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+    }
+    <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
       <app-button variant="primary" [loading]="saving()" (click)="save()">Create</app-button>
     </div>

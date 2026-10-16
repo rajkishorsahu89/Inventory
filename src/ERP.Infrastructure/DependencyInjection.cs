@@ -18,6 +18,8 @@ public static class DependencyInjection
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<ICurrentUserContext, CurrentUserContext>();
         services.AddScoped<ICurrentCandidateContext, CurrentCandidateContext>();
+        services.AddScoped<ICurrentSupplierContext, CurrentSupplierContext>();
+        services.AddScoped<ICurrentCustomerContext, CurrentCustomerContext>();
 
         // Named application so the key ring (and therefore what ISecretProtector
         // can decrypt) is stable regardless of which process/host name happens to

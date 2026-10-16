@@ -42,7 +42,7 @@
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (e.status === 'Draft') {
-              <app-button variant="primary" (click)="post(e)" [loading]="actingId() === e.id">Post</app-button>
+              <app-button variant="primary" (click)="confirmPost.set(e)" [loading]="actingId() === e.id">Post</app-button>
             }
           </div>
         </div>
@@ -87,6 +87,18 @@
       </div>
     }
   </div>
+}
+
+@if (confirmPost()) {
+  <app-modal title="Post Journal Entry" icon="check-circle" (close)="confirmPost.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Post journal entry <span class="font-semibold text-fg">{{ confirmPost()!.entryNumber }}</span>? Once posted, it cannot be reversed.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmPost.set(null)">Cancel</app-button>
+        <app-button (click)="confirmAndPost()">Post Entry</app-button>
+      </div>
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

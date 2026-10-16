@@ -6,12 +6,15 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
 
 @Component({
   selector: 'app-finance-bank-reconciliation',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, BadgeComponent, ButtonComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
   templateUrl: './finance-bank-reconciliation.component.html',
 })
 export class FinanceBankReconciliationComponent implements OnInit {

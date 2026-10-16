@@ -1,6 +1,6 @@
-<div class="max-w-5xl space-y-6">
-  <app-page-header title="Sales Dashboard" subtitle="Revenue, order pipeline, and top products." />
+<app-page-header title="Sales Dashboard" subtitle="Revenue, order pipeline, and top products." />
 
+<div class="space-y-6">
   <div class="grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Fulfilled revenue" [value]="'₹' + (totalRevenue() | number:'1.0-0')" icon="trending-up" tone="success" />
     <app-stat-card label="Confirmed orders" [value]="confirmedCount()" icon="check-circle" tone="primary" />
@@ -11,6 +11,26 @@
   @if (loading()) {
     <app-skeleton [rows]="6" />
   } @else {
+    <!-- Charts row -->
+    <div class="grid gap-6 sm:grid-cols-2">
+      <app-card>
+        <div class="p-5">
+          <h3 class="mb-4 text-sm font-semibold text-fg">Revenue by month (fulfilled)</h3>
+          <div class="h-52">
+            <canvas baseChart [data]="revenueByMonthChartData()" [options]="barOptions" type="bar"></canvas>
+          </div>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <h3 class="mb-4 text-sm font-semibold text-fg">Order status mix</h3>
+          <div class="h-52">
+            <canvas baseChart [data]="orderStatusChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
+          </div>
+        </div>
+      </app-card>
+    </div>
+
     <div class="grid gap-6 sm:grid-cols-2">
       <!-- Status breakdown -->
       <app-card>

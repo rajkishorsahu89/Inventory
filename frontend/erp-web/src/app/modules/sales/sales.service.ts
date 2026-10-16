@@ -122,6 +122,7 @@ export class SalesService {
   confirmOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/confirm`, {})); }
   fulfillOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/fulfill`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
+  downloadSalesOrderPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/orders/${id}/pdf`, { responseType: 'blob' })); }
 
   getQuotations(): Promise<SalesQuotation[]> { return firstValueFrom(this.http.get<SalesQuotation[]>(`${this.base}/quotations`)); }
   getQuotation(id: string): Promise<SalesQuotation> { return firstValueFrom(this.http.get<SalesQuotation>(`${this.base}/quotations/${id}`)); }
@@ -130,6 +131,7 @@ export class SalesService {
   acceptQuotation(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/quotations/${id}/accept`, {})); }
   rejectQuotation(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/quotations/${id}/reject`, {})); }
   convertQuotationToOrder(id: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/quotations/${id}/convert`, {})); }
+  downloadQuotationPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/quotations/${id}/pdf`, { responseType: 'blob' })); }
 
   getCustomers(): Promise<Customer[]> { return firstValueFrom(this.http.get<Customer[]>(`${this.base}/customers`)); }
   createCustomer(r: CreateCustomerRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/customers`, r)); }

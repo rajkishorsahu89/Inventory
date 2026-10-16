@@ -71,6 +71,7 @@ export class InventoryComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
+  confirmDelete = signal<Product | null>(null);
   readonly categoryFilter = signal('');
   get categoryFilterValue(): string { return this.categoryFilter(); }
   set categoryFilterValue(v: string) { this.categoryFilter.set(v); }
@@ -159,6 +160,28 @@ export class InventoryComponent implements OnInit {
 
   stockTone(product: Product): BadgeTone {
     return STOCK_STATUS_TONES[this.stockStatus(product)];
+  }
+
+  abcMap = computed(() => {
+    const sorted = [...this.products()]
+      .map(p => ({ id: p.id, val: p.currentStock * p.unitPrice }))
+      .sort((a, b) => b.val - a.val);
+    const total = sorted.reduce((s, p) => s + p.val, 0);
+    const result = new Map<string, 'A' | 'B' | 'C'>();
+    let cum = 0;
+    for (const p of sorted) {
+      cum += p.val;
+      result.set(p.id, cum / total <= 0.70 ? 'A' : cum / total <= 0.90 ? 'B' : 'C');
+    }
+    return result;
+  });
+
+  abcClass(p: Product): 'A' | 'B' | 'C' {
+    return this.abcMap().get(p.id) ?? 'C';
+  }
+
+  abcTone(cls: 'A' | 'B' | 'C'): BadgeTone {
+    return cls === 'A' ? 'success' : cls === 'B' ? 'warning' : 'primary';
   }
 
   // Add
@@ -293,7 +316,7 @@ export class InventoryComponent implements OnInit {
 
   // Delete
   async deleteProduct(product: Product): Promise<void> {
-    if (!confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    this.confirmDelete.set(null);
     this.actingId.set(product.id);
     try {
       await this.inventoryService.delete(product.id);
@@ -303,6 +326,71 @@ export class InventoryComponent implements OnInit {
       this.toast.error('Could not delete this product — it may have stock movements.');
     } finally {
       this.actingId.set(null);
+    }
+  }
+
+  // CSV export
+  exportCsv(): void {
+    const rows = this.filteredProducts();
+    const header = ['Name', 'SKU', 'Category', 'Unit', 'Unit Price', 'Current Stock', 'Reorder Level', 'Status'];
+    const lines = rows.map(p => [
+      p.name, p.sku, p.category ?? '', p.unit,
+      p.unitPrice, p.currentStock, p.reorderLevel,
+      this.stockStatusLabel(p),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'inventory-products.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Bulk selection
+  selectedIds = signal<Set<string>>(new Set());
+  confirmBulkDelete = signal(false);
+  bulkDeleting = signal(false);
+
+  allSelected = computed(() => {
+    const filtered = this.filteredProducts();
+    return filtered.length > 0 && filtered.every(p => this.selectedIds().has(p.id));
+  });
+
+  toggleSelect(id: string): void {
+    const next = new Set(this.selectedIds());
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.selectedIds.set(next);
+  }
+
+  toggleAll(): void {
+    const filtered = this.filteredProducts();
+    const current = this.selectedIds();
+    const next = new Set(current);
+    if (filtered.every(p => current.has(p.id))) {
+      filtered.forEach(p => next.delete(p.id));
+    } else {
+      filtered.forEach(p => next.add(p.id));
+    }
+    this.selectedIds.set(next);
+  }
+
+  clearSelection(): void { this.selectedIds.set(new Set()); }
+
+  async bulkDelete(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.confirmBulkDelete.set(false);
+    this.bulkDeleting.set(true);
+    let failed = 0;
+    for (const id of ids) {
+      try { await this.inventoryService.delete(id); } catch { failed++; }
+    }
+    this.selectedIds.set(new Set());
+    await this.refresh();
+    this.bulkDeleting.set(false);
+    if (failed > 0) {
+      this.toast.error(`${ids.length - failed} deleted; ${failed} could not be removed (may have stock movements).`);
+    } else {
+      this.toast.info(`${ids.length} product${ids.length === 1 ? '' : 's'} deleted.`);
     }
   }
 }

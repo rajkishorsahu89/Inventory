@@ -1,10 +1,11 @@
+<div class="space-y-5">
 <app-page-header title="Stock Transfers" subtitle="Move inventory between locations">
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Transfer
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-3 gap-4 mb-6">
+<div class="grid grid-cols-3 gap-4">
   <app-stat-card label="Pending" [value]="totalPending()" icon="clock" tone="warning" />
   <app-stat-card label="Completed" [value]="totalCompleted()" icon="check-circle" tone="success" />
   <app-stat-card label="Cancelled" [value]="totalCancelled()" icon="x-circle" tone="primary" />
@@ -53,8 +54,8 @@
             <td class="px-4 py-3">
               @if (t.status === 'Pending') {
                 <div class="flex gap-2 justify-end">
-                  <app-button variant="primary" (click)="complete(t)" [loading]="actingId() === t.id">Complete</app-button>
-                  <app-button variant="ghost" (click)="cancel(t)" [loading]="actingId() === t.id">Cancel</app-button>
+                  <app-button variant="primary" (click)="confirmComplete.set(t)" [loading]="actingId() === t.id">Complete</app-button>
+                  <app-button variant="ghost" (click)="confirmCancel.set(t)" [loading]="actingId() === t.id">Cancel</app-button>
                 </div>
               }
             </td>
@@ -63,6 +64,36 @@
       </tbody>
     </table>
   </div>
+}
+</div>
+
+@if (confirmComplete()) {
+  <app-modal title="Complete Transfer" icon="check-circle" (close)="confirmComplete.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Mark this transfer as completed? Stock levels will be adjusted immediately.</p>
+      <div class="rounded-lg border border-border bg-surface-hover p-3 space-y-1 text-sm">
+        <div class="flex justify-between"><span class="text-fg-muted">Product</span><span class="font-medium text-fg">{{ confirmComplete()!.productName }}</span></div>
+        <div class="flex justify-between"><span class="text-fg-muted">From → To</span><span class="text-fg">{{ confirmComplete()!.fromLocation }} → {{ confirmComplete()!.toLocation }}</span></div>
+        <div class="flex justify-between"><span class="text-fg-muted">Quantity</span><span class="font-semibold text-fg">{{ confirmComplete()!.qty }}</span></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmComplete.set(null)">Cancel</app-button>
+        <app-button (click)="confirmAndComplete()">Complete Transfer</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmCancel()) {
+  <app-modal title="Cancel Transfer" icon="x-circle" (close)="confirmCancel.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Cancel the transfer of <span class="font-semibold text-fg">{{ confirmCancel()!.qty }} × {{ confirmCancel()!.productName }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmCancel.set(null)">Keep Transfer</app-button>
+        <app-button variant="danger" (click)="confirmAndCancel()">Cancel Transfer</app-button>
+      </div>
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

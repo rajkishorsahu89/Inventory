@@ -18,6 +18,7 @@ public class InventoryDbContext : DbContext
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<SupplierProduct> SupplierProducts => Set<SupplierProduct>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,6 +67,19 @@ public class InventoryDbContext : DbContext
             e.Property(t => t.Notes).HasMaxLength(500);
             e.HasIndex(t => t.ProductId);
             e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SupplierProduct>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(s => s.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(s => s.Sku).HasMaxLength(50).IsRequired();
+            e.Property(s => s.SupplierSku).HasMaxLength(100);
+            e.Property(s => s.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(s => s.ProductId);
+            e.HasIndex(s => s.SupplierId);
+            e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         });
     }
 }

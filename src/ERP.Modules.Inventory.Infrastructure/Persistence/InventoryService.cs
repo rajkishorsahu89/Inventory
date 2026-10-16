@@ -203,4 +203,62 @@ public class InventoryService : IInventoryService
         _db.ProductCategories.Remove(category);
         await _db.SaveChangesAsync(ct);
     }
+
+    // Supplier products
+    public async Task<IReadOnlyList<SupplierProductDto>> GetSupplierProducts(CancellationToken ct)
+    {
+        var rows = await _db.SupplierProducts.AsNoTracking()
+            .OrderBy(s => s.ProductName).ThenBy(s => s.SupplierName)
+            .ToListAsync(ct);
+        return rows.Select(ToSupplierProductDto).ToList();
+    }
+
+    public async Task<Guid> CreateSupplierProduct(Guid tenantId, CreateSupplierProductRequest req, CancellationToken ct)
+    {
+        var sp = SupplierProduct.Create(tenantId, req.SupplierId, req.SupplierName,
+            req.ProductId, req.ProductName, req.Sku, req.SupplierSku, req.UnitPrice, req.LeadTimeDays, req.IsPreferred);
+        if (req.IsPreferred)
+            await ClearOtherPreferred(tenantId, req.ProductId, sp.Id, ct);
+        _db.SupplierProducts.Add(sp);
+        await _db.SaveChangesAsync(ct);
+        return sp.Id;
+    }
+
+    public async Task UpdateSupplierProduct(Guid id, UpdateSupplierProductRequest req, CancellationToken ct)
+    {
+        var sp = await _db.SupplierProducts.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Supplier product not found.");
+        if (req.IsPreferred)
+            await ClearOtherPreferred(sp.TenantId, sp.ProductId, id, ct);
+        sp.Update(req.SupplierSku, req.UnitPrice, req.LeadTimeDays, req.IsPreferred);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteSupplierProduct(Guid id, CancellationToken ct)
+    {
+        var sp = await _db.SupplierProducts.FindAsync([id], ct);
+        if (sp is null) return;
+        _db.SupplierProducts.Remove(sp);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task SetPreferredSupplier(Guid id, CancellationToken ct)
+    {
+        var sp = await _db.SupplierProducts.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Supplier product not found.");
+        await ClearOtherPreferred(sp.TenantId, sp.ProductId, id, ct);
+        sp.SetPreferred(true);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task ClearOtherPreferred(Guid tenantId, Guid productId, Guid exceptId, CancellationToken ct)
+    {
+        var others = await _db.SupplierProducts
+            .Where(s => s.ProductId == productId && s.Id != exceptId && s.IsPreferred)
+            .ToListAsync(ct);
+        foreach (var o in others) o.SetPreferred(false);
+    }
+
+    private static SupplierProductDto ToSupplierProductDto(SupplierProduct s)
+        => new(s.Id, s.SupplierId, s.SupplierName, s.ProductId, s.ProductName, s.Sku, s.SupplierSku, s.UnitPrice, s.LeadTimeDays, s.IsPreferred);
 }

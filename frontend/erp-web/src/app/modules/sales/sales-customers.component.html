@@ -1,19 +1,38 @@
-<div class="max-w-5xl">
+<div class="max-w-5xl space-y-5">
   <app-page-header title="Customers" subtitle="Customer directory for sales orders.">
+    @if (!loading() && customers().length > 0) {
+      <app-button variant="ghost" (click)="exportCsv()">
+        <app-icon name="download" [size]="3.5" />Export CSV
+      </app-button>
+    }
     <app-button (click)="openAdd()">
       <app-icon name="plus" [size]="3.5" />
       Add customer
     </app-button>
   </app-page-header>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+  <div class="grid gap-4 sm:grid-cols-3">
     <app-stat-card label="Total customers" [value]="totalCount()" icon="users" tone="primary" />
     <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
     <app-stat-card label="Inactive" [value]="totalCount() - activeCount()" icon="x-circle" tone="warning" />
   </div>
 
+  <div>
   @if (!loading() && customers().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by name, email, contact…" [(searchValue)]="search" [resultCount]="filteredCustomers().length" />
+  }
+
+  @if (selectedIds().size > 0) {
+    <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
+      <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="size-4 accent-primary cursor-pointer" />
+      <span class="text-sm font-medium text-accent">{{ selectedIds().size }} selected</span>
+      <div class="flex-1"></div>
+      <app-button variant="ghost" size="md" (click)="clearSelection()">Clear</app-button>
+      <app-button variant="danger" size="md" [loading]="bulkDeleting()" (click)="confirmBulkDelete.set(true)">
+        <app-icon name="trash" [size]="3.5" />
+        Delete selected
+      </app-button>
+    </div>
   }
 
   <app-card>
@@ -28,8 +47,9 @@
     } @else {
       <div class="divide-y divide-border">
         @for (c of filteredCustomers(); track c.id) {
-          <div class="flex items-start justify-between gap-4 px-5 py-3.5">
+          <div class="flex items-start justify-between gap-4 px-5 py-3.5" [class.bg-accent-bg]="selectedIds().has(c.id)">
             <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" [checked]="selectedIds().has(c.id)" (change)="toggleSelect(c.id)" class="size-4 shrink-0 accent-primary cursor-pointer mt-0.5" />
               <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
                 <app-icon name="user-circle" [size]="4.5" />
               </span>
@@ -52,7 +72,7 @@
               <app-button variant="ghost" size="md" (click)="openEdit(c)">
                 <app-icon name="edit" [size]="3.5" />
               </app-button>
-              <app-button variant="ghost" size="md" [loading]="actingId() === c.id" (click)="deleteCustomer(c)">
+              <app-button variant="ghost" size="md" [loading]="actingId() === c.id" (click)="confirmDelete.set(c)">
                 <app-icon name="trash" [size]="3.5" />
               </app-button>
             </div>
@@ -61,7 +81,32 @@
       </div>
     }
   </app-card>
+  </div>
 </div>
+
+@if (confirmBulkDelete()) {
+  <app-modal title="Delete Customers" icon="trash" (close)="confirmBulkDelete.set(false)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ selectedIds().size }} customer{{ selectedIds().size === 1 ? '' : 's' }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmBulkDelete.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="bulkDeleting()" (click)="bulkDelete()">Delete {{ selectedIds().size }} Customers</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmDelete()) {
+  <app-modal title="Delete Customer" icon="trash" (close)="confirmDelete.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>? This cannot be undone and will remove all associated data.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="confirmAndDelete()">Delete Customer</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
 
 @if (showModal()) {
   <app-modal [title]="editingId() ? 'Edit customer' : 'Add customer'" (close)="closeModal()">

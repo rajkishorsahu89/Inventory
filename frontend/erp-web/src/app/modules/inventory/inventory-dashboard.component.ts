@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -13,7 +15,7 @@ import { InventoryService, Product } from './inventory.service';
 @Component({
   selector: 'app-inventory-dashboard',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, PageHeaderComponent, StatCardComponent, CardComponent,
+  imports: [DecimalPipe, RouterLink, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent,
     BadgeComponent, SkeletonComponent, ButtonComponent, IconComponent],
   templateUrl: './inventory-dashboard.component.html',
 })
@@ -66,6 +68,92 @@ export class InventoryDashboardComponent implements OnInit {
   atRiskValue = computed(() =>
     this.products().filter(p => p.currentStock > 0 && p.currentStock <= p.reorderLevel).reduce((s, p) => s + p.currentStock * p.unitPrice, 0)
   );
+
+  stockStatusChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: ['In stock', 'Low stock', 'Out of stock'],
+    datasets: [{
+      data: [this.inStockCount(), this.lowStockCount(), this.outOfStockCount()],
+      backgroundColor: ['#16a34a', '#d97706', '#dc2626'],
+      borderWidth: 0,
+      hoverOffset: 4,
+    }],
+  }));
+
+  readonly stockStatusChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } } },
+  };
+
+  topValueChartData = computed<ChartData<'bar'>>(() => {
+    const top = [...this.products()]
+      .map(p => ({ name: p.name, value: p.currentStock * p.unitPrice }))
+      .filter(p => p.value > 0)
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 6);
+    return {
+      labels: top.map(p => p.name.length > 14 ? p.name.slice(0, 12) + '…' : p.name),
+      datasets: [{
+        label: 'Book value (₹)',
+        data: top.map(p => p.value),
+        backgroundColor: '#4f46e5',
+        borderRadius: 4,
+      }],
+    };
+  });
+
+  readonly topValueChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { ticks: { font: { size: 10 } } },
+    },
+  };
+
+  stockHealthScore = computed(() => {
+    const t = this.totalProducts();
+    return t ? Math.round(this.inStockCount() / t * 100) : 0;
+  });
+
+  totalUnitsInStock = computed(() =>
+    this.products().reduce((s, p) => s + p.currentStock, 0)
+  );
+
+  categoryBarChartData = computed<ChartData<'bar'>>(() => {
+    const cats = this.categoryBreakdown().slice(0, 7);
+    return {
+      labels: cats.map(c => c.name.length > 15 ? c.name.slice(0, 13) + '…' : c.name),
+      datasets: [{
+        label: 'Value (₹)',
+        data: cats.map(c => c.value),
+        backgroundColor: 'rgba(79,70,229,0.75)',
+        borderRadius: 4,
+      }],
+    };
+  });
+
+  readonly categoryBarChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+    },
+  };
+
+  stockFillPct(p: Product): number {
+    if (p.reorderLevel <= 0) return p.currentStock > 0 ? 100 : 0;
+    return Math.min(Math.round(p.currentStock / p.reorderLevel * 100), 100);
+  }
+
+  stockShortfall(p: Product): number {
+    return Math.max(0, p.reorderLevel - p.currentStock + 1);
+  }
 
   stockTone(p: Product): BadgeTone {
     if (p.currentStock === 0) return 'danger';

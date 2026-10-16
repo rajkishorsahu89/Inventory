@@ -1,12 +1,17 @@
-<div class="max-w-5xl">
-  <app-page-header title="Inventory" subtitle="Products, stock levels, and movement history.">
+<div class="max-w-5xl space-y-5">
+<app-page-header title="Inventory" subtitle="Products, stock levels, and movement history.">
+    @if (!loading() && products().length > 0) {
+      <app-button variant="ghost" (click)="exportCsv()">
+        <app-icon name="download" [size]="3.5" />Export CSV
+      </app-button>
+    }
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
       Add product
     </app-button>
   </app-page-header>
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-4">
+  <div class="grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Total products" [value]="totalCount()" icon="package" tone="primary" />
     <app-stat-card label="Categories" [value]="totalSkus()" icon="tag" tone="accent" />
     <app-stat-card label="Low stock" [value]="lowStockCount()" icon="arrow-down" tone="warning" />
@@ -17,6 +22,19 @@
     <app-table-toolbar searchPlaceholder="Search by name, SKU, category…" [(searchValue)]="search" [resultCount]="filteredProducts().length">
       <app-select [options]="categoryFilterOptions()" [(ngModel)]="categoryFilterValue" name="categoryFilter" class="w-44" />
     </app-table-toolbar>
+  }
+
+  @if (selectedIds().size > 0) {
+    <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
+      <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="size-4 accent-primary cursor-pointer" />
+      <span class="text-sm font-medium text-accent">{{ selectedIds().size }} selected</span>
+      <div class="flex-1"></div>
+      <app-button variant="ghost" size="md" (click)="clearSelection()">Clear</app-button>
+      <app-button variant="danger" size="md" [loading]="bulkDeleting()" (click)="confirmBulkDelete.set(true)">
+        <app-icon name="trash" [size]="3.5" />
+        Delete selected
+      </app-button>
+    </div>
   }
 
   <app-card>
@@ -31,9 +49,10 @@
     } @else {
       <div class="divide-y divide-border">
         @for (product of filteredProducts(); track product.id) {
-          <div class="px-5 py-3.5">
+          <div class="px-5 py-3.5" [class.bg-accent-bg]="selectedIds().has(product.id)">
             <div class="flex items-start justify-between gap-4">
               <div class="flex items-center gap-3 min-w-0">
+                <input type="checkbox" [checked]="selectedIds().has(product.id)" (change)="toggleSelect(product.id)" class="size-4 shrink-0 accent-primary cursor-pointer mt-0.5" />
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
                   <app-icon name="box" [size]="4.5" />
                 </span>
@@ -57,6 +76,7 @@
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold text-fg">{{ product.currentStock }} {{ product.unit }}</span>
                   <app-badge [tone]="stockTone(product)">{{ stockStatusLabel(product) }}</app-badge>
+                  <app-badge [tone]="abcTone(abcClass(product))">{{ abcClass(product) }}</app-badge>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <app-button variant="ghost" size="md" (click)="openMovements(product)" title="View movement history">
@@ -70,7 +90,7 @@
                   <app-button variant="ghost" size="md" (click)="openEditModal(product)">
                     <app-icon name="edit" [size]="3.5" />
                   </app-button>
-                  <app-button variant="ghost" size="md" [loading]="actingId() === product.id" (click)="deleteProduct(product)">
+                  <app-button variant="ghost" size="md" [loading]="actingId() === product.id" (click)="confirmDelete.set(product)">
                     <app-icon name="trash" [size]="3.5" />
                   </app-button>
                 </div>
@@ -148,7 +168,31 @@
   </app-card>
 </div>
 
+@if (confirmBulkDelete()) {
+  <app-modal title="Delete Products" icon="trash" (close)="confirmBulkDelete.set(false)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ selectedIds().size }} product{{ selectedIds().size === 1 ? '' : 's' }}</span>? This cannot be undone. Products with stock movements will be skipped.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmBulkDelete.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="bulkDeleting()" (click)="bulkDelete()">Delete {{ selectedIds().size }} Products</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
 <!-- Add product modal -->
+@if (confirmDelete()) {
+  <app-modal title="Delete Product" icon="trash" (close)="confirmDelete.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>? This cannot be undone. Products with existing stock movements cannot be deleted.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="deleteProduct(confirmDelete()!)">Delete Product</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
 @if (showAddModal()) {
   <app-modal title="Add product" (close)="closeAddModal()">
     <div class="grid gap-3 sm:grid-cols-2">

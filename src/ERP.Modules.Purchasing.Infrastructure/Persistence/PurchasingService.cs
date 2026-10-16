@@ -181,7 +181,7 @@ public class PurchasingService : IPurchasingService
             .SingleOrDefaultAsync(p => p.Id == request.PoId, ct)
             ?? throw new InvalidOperationException("Purchase order not found.");
         var seq = (await _db.SupplierInvoices.CountAsync(ct)) + 1;
-        var inv = SupplierInvoice.Create(tenantId, request.PoId, po.SupplierId, po.SupplierName,
+        var inv = SupplierInvoice.Create(tenantId, request.PoId, po.PoNumber, po.SupplierId, po.SupplierName,
             request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
         _db.SupplierInvoices.Add(inv);
         await _db.SaveChangesAsync(ct);

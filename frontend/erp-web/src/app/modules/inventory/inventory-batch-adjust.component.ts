@@ -9,6 +9,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { CardComponent } from '../../shared/components/card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { InventoryService, Product } from './inventory.service';
 
@@ -22,7 +23,7 @@ const MOVEMENT_TYPE_OPTIONS: SelectOption[] = [
   selector: 'app-inventory-batch-adjust',
   standalone: true,
   imports: [FormsModule, PageHeaderComponent, ButtonComponent, InputComponent,
-    SelectComponent, BadgeComponent, SkeletonComponent, IconComponent, CardComponent],
+    SelectComponent, BadgeComponent, SkeletonComponent, IconComponent, CardComponent, TableToolbarComponent],
   templateUrl: './inventory-batch-adjust.component.html',
 })
 export class InventoryBatchAdjustComponent implements OnInit {

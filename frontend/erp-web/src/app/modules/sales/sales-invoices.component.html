@@ -1,3 +1,4 @@
+<div class="space-y-5">
 <app-page-header title="Customer Invoices">
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
@@ -5,26 +6,25 @@
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 gap-4 p-6 sm:grid-cols-4">
+<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
   <app-stat-card label="Unpaid" [value]="unpaidCount()" icon="alert-circle" tone="warning" />
   <app-stat-card label="Partial" [value]="partialCount()" icon="clock" tone="accent" />
   <app-stat-card label="Paid" [value]="paidCount()" icon="check-circle" tone="success" />
   <app-stat-card label="Receivable" [value]="'₹' + (totalReceivable() | number:'1.0-0')" icon="trending-up" tone="success" />
 </div>
 
-<div class="px-6 pb-6">
-  @if (emailSuccess()) {
-    <p class="mb-3 rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted">{{ emailSuccess() }}</p>
-  }
-  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search invoice# or customer…" />
+@if (emailSuccess()) {
+  <p class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted">{{ emailSuccess() }}</p>
+}
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search invoice# or customer…" />
 
-  @if (loading()) {
-    <app-skeleton [rows]="5" />
-  } @else if (filteredInvoices().length === 0) {
-    <p class="py-12 text-center text-sm text-fg-muted">No invoices found.</p>
-  } @else {
-    <div class="divide-y divide-border rounded-xl border border-border">
-      @for (inv of filteredInvoices(); track inv.id) {
+@if (loading()) {
+  <app-skeleton [rows]="5" />
+} @else if (filteredInvoices().length === 0) {
+  <p class="py-12 text-center text-sm text-fg-muted">No invoices found.</p>
+} @else {
+  <div class="divide-y divide-border rounded-xl border border-border bg-surface shadow-[var(--shadow-card)]">
+    @for (inv of filteredInvoices(); track inv.id) {
         <div class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">

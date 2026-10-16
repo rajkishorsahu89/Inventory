@@ -1,10 +1,11 @@
+<div class="space-y-5">
 <app-page-header title="Sales Quotations" subtitle="Manage quotes and convert to orders">
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Quotation
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
   <app-stat-card label="Draft" [value]="totalDraft()" icon="file-text" tone="accent" />
   <app-stat-card label="Sent" [value]="totalSent()" icon="arrow-right" tone="primary" />
   <app-stat-card label="Accepted" [value]="totalAccepted()" icon="check-circle" tone="success" />
@@ -41,15 +42,16 @@
             <div class="text-xs text-fg-muted">{{ q.quoteDate | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
+            <app-button variant="ghost" (click)="downloadPdf(q)">PDF</app-button>
             @if (q.status === 'Draft') {
               <app-button variant="ghost" (click)="send(q)" [loading]="actingId() === q.id">Send</app-button>
             }
             @if (q.status === 'Sent') {
               <app-button variant="ghost" (click)="accept(q)" [loading]="actingId() === q.id">Accept</app-button>
-              <app-button variant="ghost" (click)="reject(q)" [loading]="actingId() === q.id">Reject</app-button>
+              <app-button variant="ghost" (click)="confirmReject.set(q)" [loading]="actingId() === q.id">Reject</app-button>
             }
             @if (q.status === 'Accepted') {
-              <app-button variant="primary" (click)="convert(q)" [loading]="actingId() === q.id">Convert to Order</app-button>
+              <app-button variant="primary" (click)="confirmConvert.set(q)" [loading]="actingId() === q.id">Convert to Order</app-button>
             }
           </div>
         </div>
@@ -90,6 +92,35 @@
       </div>
     }
   </div>
+}
+</div>
+
+@if (confirmReject()) {
+  <app-modal title="Reject Quotation" icon="x-circle" (close)="confirmReject.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Reject quotation <span class="font-semibold text-fg">{{ confirmReject()!.quoteNumber }}</span> for <span class="font-semibold text-fg">{{ confirmReject()!.customerName }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmReject.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="confirmAndReject()">Reject Quotation</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmConvert()) {
+  <app-modal title="Convert to Sales Order" icon="check-circle" (close)="confirmConvert.set(null)">
+    <div class="space-y-4">
+      <p class="text-sm text-fg-muted">Convert quotation <span class="font-semibold text-fg">{{ confirmConvert()!.quoteNumber }}</span> to a Sales Order? The quotation will be marked as Converted.</p>
+      <div class="rounded-lg border border-border bg-surface-hover p-3 text-sm">
+        <div class="flex justify-between"><span class="text-fg-muted">Customer</span><span class="font-medium text-fg">{{ confirmConvert()!.customerName }}</span></div>
+        <div class="mt-1 flex justify-between border-t border-border pt-1"><span class="text-fg-muted">Value</span><span class="font-semibold text-fg">{{ quoteTotal(confirmConvert()!) | currency }}</span></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmConvert.set(null)">Cancel</app-button>
+        <app-button (click)="confirmAndConvert()">Convert to Order</app-button>
+      </div>
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

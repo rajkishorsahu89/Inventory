@@ -7,12 +7,15 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
 
 @Component({
   selector: 'app-purchasing-requisitions',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
   templateUrl: './purchasing-requisitions.component.html',
 })
 export class PurchasingRequisitionsComponent implements OnInit {

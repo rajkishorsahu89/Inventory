@@ -346,6 +346,40 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                     b.HasOne("ERP.Modules.Sales.Application.SupportTicket", null)
                         .WithMany().HasForeignKey("TicketId").OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
+
+            modelBuilder.Entity("ERP.Modules.Sales.Application.CustomerLoginToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Used")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash");
+
+                    b.ToTable("CustomerLoginTokens", "sales");
+                });
+
 #pragma warning restore 612, 618
         }
     }

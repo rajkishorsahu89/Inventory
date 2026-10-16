@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { InventoryService, StockTransfer, Product } from './inventory.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { InventoryService, StockTransfer, Product } from './inventory.service';
 })
 export class InventoryTransfersComponent implements OnInit {
   private readonly service = inject(InventoryService);
+  private readonly toast = inject(ToastService);
 
   transfers = signal<StockTransfer[]>([]);
   products = signal<Product[]>([]);
@@ -32,6 +34,8 @@ export class InventoryTransfersComponent implements OnInit {
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
+  confirmComplete = signal<StockTransfer | null>(null);
+  confirmCancel = signal<StockTransfer | null>(null);
 
   form = { productId: '', productName: '', fromLocation: '', toLocation: '', qty: 1, transferDate: '', notes: '' };
 
@@ -96,19 +100,23 @@ export class InventoryTransfersComponent implements OnInit {
     this.saving.set(false);
   }
 
-  async complete(t: StockTransfer) {
-    if (!confirm('Mark transfer as completed? This will adjust stock levels.')) return;
+  async confirmAndComplete() {
+    const t = this.confirmComplete();
+    if (!t) return;
+    this.confirmComplete.set(null);
     this.actingId.set(t.id);
     try { await this.service.completeTransfer(t.id); this.transfers.set(await this.service.getTransfers()); }
-    catch { alert('Failed to complete transfer.'); }
+    catch { this.toast.error('Failed to complete transfer.'); }
     this.actingId.set(null);
   }
 
-  async cancel(t: StockTransfer) {
-    if (!confirm('Cancel this transfer?')) return;
+  async confirmAndCancel() {
+    const t = this.confirmCancel();
+    if (!t) return;
+    this.confirmCancel.set(null);
     this.actingId.set(t.id);
     try { await this.service.cancelTransfer(t.id); this.transfers.set(await this.service.getTransfers()); }
-    catch { alert('Failed to cancel transfer.'); }
+    catch { this.toast.error('Failed to cancel transfer.'); }
     this.actingId.set(null);
   }
 

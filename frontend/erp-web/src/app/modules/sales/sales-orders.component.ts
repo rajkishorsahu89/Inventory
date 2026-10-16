@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 
@@ -25,6 +26,7 @@ import { InventoryService, Product } from '../inventory/inventory.service';
 export class SalesOrdersComponent implements OnInit {
   private readonly service = inject(SalesService);
   private readonly inventoryService = inject(InventoryService);
+  private readonly toast = inject(ToastService);
 
   orders = signal<SalesOrder[]>([]);
   customers = signal<Customer[]>([]);
@@ -181,4 +183,29 @@ export class SalesOrdersComponent implements OnInit {
   confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
   fulfill$ = (id: string) => this.action(id, () => this.service.fulfillOrder(id));
   cancel$ = (id: string) => this.action(id, () => this.service.cancelOrder(id));
+
+  exportCsv(): void {
+    const rows = this.filteredOrders();
+    const header = ['SO Number', 'Customer', 'Email', 'Status', 'Order Date', 'Lines', 'Total (₹)'];
+    const lines = rows.map(o => [
+      o.soNumber, o.customerName, o.customerEmail ?? '', o.status, o.orderDate,
+      o.lines.length.toString(), this.orderTotal(o).toFixed(2),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'sales-orders.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async downloadPdf(order: SalesOrder) {
+    try {
+      const blob = await this.service.downloadSalesOrderPdf(order.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${order.soNumber}.pdf`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch { this.toast.error('Could not download PDF.'); }
+  }
 }

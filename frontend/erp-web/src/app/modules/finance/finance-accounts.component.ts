@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { FinanceService, AccountDto } from './finance.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { FinanceService, AccountDto } from './finance.service';
 })
 export class FinanceAccountsComponent implements OnInit {
   private readonly service = inject(FinanceService);
+  private readonly toast = inject(ToastService);
 
   accounts = signal<AccountDto[]>([]);
   loading = signal(true);
@@ -131,7 +133,7 @@ export class FinanceAccountsComponent implements OnInit {
     try {
       await this.service.toggleAccount(a.id);
       this.accounts.set(await this.service.getAccounts());
-    } catch { alert('Failed to toggle account.'); }
+    } catch { this.toast.error('Failed to toggle account.'); }
     this.actingId.set(null);
   }
 

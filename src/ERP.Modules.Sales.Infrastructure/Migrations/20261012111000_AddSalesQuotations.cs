@@ -1,10 +1,13 @@
-using System;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace ERP.Modules.Sales.Infrastructure.Migrations
 {
+    [DbContext(typeof(ERP.Modules.Sales.Infrastructure.Persistence.SalesDbContext))]
+    [Migration("20261012111000_AddSalesQuotations")]
     public partial class AddSalesQuotations : Migration
     {
         protected override void Up(MigrationBuilder migrationBuilder)

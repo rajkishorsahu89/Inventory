@@ -273,4 +273,31 @@ public class FinanceService : IFinanceService
     private static ExpenseClaimDto ToExpenseDto(ExpenseClaim c)
         => new(c.Id, c.ClaimNumber, c.EmployeeName, c.Department, c.SubmittedAt, c.TotalAmount, c.Status, c.Notes, c.RejectionReason, c.CreatedAt,
             c.Lines.Select(l => new ExpenseClaimLineDto(l.Id, l.Category, l.Description, l.Amount, l.ExpenseDate)).ToList());
+
+    // ── GST Returns ───────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<GstReturnDto>> GetGstReturns(CancellationToken ct)
+    {
+        var rows = await _db.GstReturns.AsNoTracking()
+            .OrderByDescending(r => r.Year).ThenByDescending(r => r.Month)
+            .ToListAsync(ct);
+        return rows.Select(r => new GstReturnDto(r.Id, r.ReturnNumber, r.Year, r.Month, r.OutputTax, r.InputTax, r.NetTax, r.Status, r.FiledAt, r.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> DraftGstReturn(Guid tenantId, DraftGstReturnRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.GstReturns.CountAsync(ct)) + 1;
+        var number = $"GSTR-{request.Year:D4}{request.Month:D2}-{seq:D3}";
+        var ret = GstReturn.Create(tenantId, number, request.Year, request.Month, request.OutputTax, request.InputTax, request.NetTax);
+        _db.GstReturns.Add(ret);
+        await _db.SaveChangesAsync(ct);
+        return ret.Id;
+    }
+
+    public async Task FileGstReturn(Guid id, CancellationToken ct)
+    {
+        var ret = await _db.GstReturns.SingleOrDefaultAsync(r => r.Id == id, ct) ?? throw new InvalidOperationException("GST return not found.");
+        ret.File();
+        await _db.SaveChangesAsync(ct);
+    }
 }

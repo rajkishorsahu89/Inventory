@@ -189,6 +189,47 @@ builder.Services
             ValidateLifetime = true
         };
     })
+    // Fifth scheme: a supplier's magic-link token (supplier portal) is issued under
+    // its own signing key/audience, so it structurally cannot satisfy any other
+    // scheme. Suppliers carry no RolePermissions row; the scheme boundary enforces
+    // isolation. The SupplierAuth JWT also carries "tid" so TenantContext (and
+    // therefore all module DbContext query filters) resolve correctly.
+    .AddJwtBearer("SupplierAuth", options =>
+    {
+        options.MapInboundClaims = false;
+
+        var supplierJwt = builder.Configuration.GetSection("SupplierJwt");
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = supplierJwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = supplierJwt["Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(supplierJwt["SigningKey"]!)),
+            ValidateLifetime = true
+        };
+    })
+    // Sixth scheme: a customer's magic-link token (customer portal) is issued under
+    // its own signing key/audience, mirroring SupplierAuth. Customers carry no
+    // RolePermissions row; the scheme boundary enforces isolation. The CustomerAuth
+    // JWT also carries "tid" so TenantContext resolves correctly.
+    .AddJwtBearer("CustomerAuth", options =>
+    {
+        options.MapInboundClaims = false;
+
+        var customerJwt = builder.Configuration.GetSection("CustomerJwt");
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = customerJwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = customerJwt["Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(customerJwt["SigningKey"]!)),
+            ValidateLifetime = true
+        };
+    })
     // Fourth scheme, but not JWT-shaped: a biometric device authenticates with a
     // static opaque bearer token (see DeviceTokenAuthenticationHandler and the
     // biometric-devices plan's decision 1) — unattended hardware can't do refresh
@@ -263,6 +304,9 @@ builder.Services.AddScoped<ERP.Api.Documents.PayslipPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PayslipEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.InvoicePdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.InvoiceEmailSender>();
+builder.Services.AddScoped<ERP.Api.Documents.QuotationPdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.SalesOrderPdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.PurchaseOrderPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.Form16PdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.OfferLetterPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();
@@ -331,6 +375,8 @@ app.MapPasswordResetEndpoint(); // self-service "forgot password" for customer-o
 app.MapAdminPasswordResetEndpoint(); // same, for platform staff
 app.MapPublicCareersEndpoint(); // public, unauthenticated per-org careers page and job application
 app.MapCandidateAuthEndpoint(); // magic-link sign-in for the candidate portal (CandidateAuth scheme)
+app.MapSupplierAuthEndpoint(); // magic-link sign-in for the supplier portal (SupplierAuth scheme)
+app.MapCustomerAuthEndpoint(); // magic-link sign-in for the customer portal (CustomerAuth scheme)
 
 if (app.Environment.IsDevelopment())
 {

@@ -8,6 +8,7 @@ import { InputComponent } from '../../shared/components/input.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, Supplier } from './purchasing.service';
 
 @Component({
@@ -19,6 +20,7 @@ import { PurchasingService, Supplier } from './purchasing.service';
 })
 export class PurchasingSuppliersComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  private readonly toast = inject(ToastService);
 
   suppliers = signal<Supplier[]>([]);
   loading = signal(true);
@@ -29,6 +31,8 @@ export class PurchasingSuppliersComponent implements OnInit {
   editingId = signal<string | null>(null);
   saving = signal(false);
   error = signal('');
+
+  confirmDelete = signal<Supplier | null>(null);
 
   form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
 
@@ -79,9 +83,74 @@ export class PurchasingSuppliersComponent implements OnInit {
     } catch { this.error.set('Failed to save supplier.'); } finally { this.saving.set(false); }
   }
 
-  async deleteSupplier(s: Supplier) {
+  async confirmAndDelete() {
+    const s = this.confirmDelete();
+    if (!s) return;
+    this.confirmDelete.set(null);
     this.actingId.set(s.id);
     try { await this.service.deleteSupplier(s.id); await this.load(); }
-    catch { } finally { this.actingId.set(null); }
+    catch { this.toast.error('Failed to delete supplier.'); } finally { this.actingId.set(null); }
+  }
+
+  // Bulk selection
+  selectedIds = signal<Set<string>>(new Set());
+  confirmBulkDelete = signal(false);
+  bulkDeleting = signal(false);
+
+  allSelected = computed(() => {
+    const filtered = this.filteredSuppliers();
+    return filtered.length > 0 && filtered.every(s => this.selectedIds().has(s.id));
+  });
+
+  toggleSelect(id: string): void {
+    const next = new Set(this.selectedIds());
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.selectedIds.set(next);
+  }
+
+  toggleAll(): void {
+    const filtered = this.filteredSuppliers();
+    const current = this.selectedIds();
+    const next = new Set(current);
+    if (filtered.every(s => current.has(s.id))) {
+      filtered.forEach(s => next.delete(s.id));
+    } else {
+      filtered.forEach(s => next.add(s.id));
+    }
+    this.selectedIds.set(next);
+  }
+
+  clearSelection(): void { this.selectedIds.set(new Set()); }
+
+  exportCsv(): void {
+    const rows = this.filteredSuppliers();
+    const header = ['Name', 'Email', 'Phone', 'Contact Person', 'Address'];
+    const lines = rows.map(s => [
+      s.name, s.email ?? '', s.phone ?? '', s.contactPerson ?? '', s.address ?? '',
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'suppliers.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async bulkDelete(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    this.confirmBulkDelete.set(false);
+    this.bulkDeleting.set(true);
+    let failed = 0;
+    for (const id of ids) {
+      try { await this.service.deleteSupplier(id); } catch { failed++; }
+    }
+    this.selectedIds.set(new Set());
+    await this.load();
+    this.bulkDeleting.set(false);
+    if (failed > 0) {
+      this.toast.error(`${ids.length - failed} deleted; ${failed} could not be removed.`);
+    } else {
+      this.toast.info(`${ids.length} supplier${ids.length === 1 ? '' : 's'} deleted.`);
+    }
   }
 }

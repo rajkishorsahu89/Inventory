@@ -1,7 +1,6 @@
 import { Component, OnInit, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { BadgeComponent } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -37,7 +36,7 @@ const GST_TYPE_OPTIONS: SelectOption[] = [
 @Component({
   selector: 'app-pos-sell',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent],
   templateUrl: './pos-sell.component.html',
 })
 export class PosSellComponent implements OnInit {
