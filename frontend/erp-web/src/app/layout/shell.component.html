@@ -115,7 +115,11 @@
 
       <!-- Nav items -->
       <nav class="sidebar-nav-scroll flex-1 overflow-y-auto overflow-x-hidden pt-2 pb-2 space-y-px">
-        @for (item of visibleNavItems(module.navItems); track item.routerLink) {
+        @let navItems = visibleNavItems(module.navItems);
+        @for (item of navItems; track item.routerLink; let i = $index) {
+          @if (!sidebarCollapsed() && item.group && (i === 0 || navItems[i - 1].group !== item.group)) {
+            <p class="px-[15px] pb-1 pt-3.5 text-[9.5px] font-bold uppercase tracking-[1.1px] text-sidebar-fg-muted/50">{{ item.group }}</p>
+          }
           <a
             [routerLink]="item.routerLink"
             routerLinkActive="!bg-sidebar-hover !border-l-sidebar-fg-muted !text-sidebar-fg"

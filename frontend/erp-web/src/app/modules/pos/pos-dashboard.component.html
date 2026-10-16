@@ -30,7 +30,7 @@
     <div class="grid gap-5 lg:grid-cols-3">
 
       <!-- Bar chart -->
-      <div class="lg:col-span-2 overflow-hidden rounded-lg border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="lg:col-span-2 overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <div class="mb-4 flex items-center justify-between">
           <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Last 7 Days Revenue</p>
           @if (!last7DaysBars().every(b => b.revenue === 0)) {
@@ -72,7 +72,7 @@
       </div>
 
       <!-- Payment split -->
-      <div class="overflow-hidden rounded-lg border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <p class="mb-4 text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Today by Payment</p>
         @if (d.todayByPayment.length === 0) {
           <p class="text-sm text-fg-muted">No sales today.</p>
@@ -102,7 +102,7 @@
     </div>
 
     <!-- Recent transactions -->
-    <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="flex items-center justify-between px-4 py-3 border-b border-border">
         <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Recent Transactions</p>
         <button type="button" (click)="router.navigate(['/pos/history'])"
@@ -152,7 +152,7 @@
         {label:'GST Summary', sub:'Monthly filing',     icon:'file-text',     route:'/pos/gst',     tone:'warning'}
       ]; track action.route) {
         <button type="button"
-          class="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
+          class="flex items-center gap-3 rounded-[5px] border border-border bg-surface px-4 py-3 text-left shadow-[var(--shadow-xs)] hover:bg-surface-hover transition-colors"
           (click)="router.navigate([action.route])">
           <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md"
             [class]="action.tone === 'primary' ? 'bg-primary-bg text-primary' :

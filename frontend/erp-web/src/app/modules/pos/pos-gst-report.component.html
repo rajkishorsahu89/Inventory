@@ -50,7 +50,7 @@
   </div>
 
   <!-- Table -->
-  <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
     @if (loading()) {
       <div class="p-5"><app-skeleton [rows]="6" /></div>
     } @else if (!summary()) {

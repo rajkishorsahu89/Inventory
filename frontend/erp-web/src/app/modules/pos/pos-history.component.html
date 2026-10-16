@@ -18,7 +18,7 @@
   }
 
   <!-- Table -->
-  <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
     @if (loading()) {
       <div class="p-5"><app-skeleton [rows]="6" /></div>
     } @else if (sales().length === 0) {
@@ -164,7 +164,7 @@
             <div class="flex gap-2">
               <app-button variant="ghost" (click)="closeDetail()">Close</app-button>
               @if (d.status === 'Completed') {
-                <app-button variant="ghost" (click)="startReturn()">
+                <app-button variant="danger" (click)="startReturn()">
                   <app-icon name="arrow-left" [size]="3.5" />
                   Return
                 </app-button>
@@ -172,7 +172,7 @@
                   <app-button variant="ghost" (click)="voidingId.set(null)">Cancel</app-button>
                   <app-button variant="primary" [loading]="voidSaving()" (click)="voidSale()">Confirm void</app-button>
                 } @else {
-                  <app-button variant="ghost" (click)="voidingId.set(d.id)">
+                  <app-button variant="danger" (click)="voidingId.set(d.id)">
                     <app-icon name="x-circle" [size]="3.5" />
                     Void
                   </app-button>

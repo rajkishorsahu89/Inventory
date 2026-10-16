@@ -42,12 +42,12 @@
   @if (loading()) {
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       @for (_ of [1,2,3,4,5,6]; track $index) {
-        <div class="rounded-lg border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <app-skeleton [rows]="2" />
         </div>
       }
     </div>
-    <div class="rounded-lg border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+    <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
       <app-skeleton [rows]="6" />
     </div>
 
@@ -62,7 +62,7 @@
       <app-stat-card label="Top Payment"      [value]="d.topPaymentMethod"              icon="wallet"        tone="warning" />
 
       <!-- Revenue growth card -->
-      <div class="overflow-hidden rounded-lg border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Revenue Growth</p>
         <div class="flex items-center gap-3">
           <div class="flex size-9 shrink-0 items-center justify-center rounded-lg"
@@ -83,7 +83,7 @@
     <!-- Row 1: Daily revenue + payment breakdown -->
     <div class="grid gap-5 lg:grid-cols-3">
 
-      <div class="lg:col-span-2 overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="lg:col-span-2 overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3 flex items-center justify-between">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Daily Revenue</p>
           @if (d.dailySales.length > 0) {
@@ -135,7 +135,7 @@
         </div>
       </div>
 
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">By Payment Method</p>
         </div>
@@ -171,7 +171,7 @@
 
     <!-- Cumulative revenue trend -->
     @if (cumulativeSvgData(); as svg) {
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cumulative Revenue</p>
@@ -213,7 +213,7 @@
     <!-- Row 2: Sales by hour + by day of week -->
     <div class="grid gap-5 lg:grid-cols-2">
 
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3 flex items-center justify-between">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Sales by Hour</p>
           @if (d.peakHour >= 0) {
@@ -254,7 +254,7 @@
         </div>
       </div>
 
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Sales by Day of Week</p>
         </div>
@@ -288,7 +288,7 @@
     <!-- Row 3: Top products + top customers -->
     <div class="grid gap-5 lg:grid-cols-2">
 
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Products</p>
         </div>
@@ -326,7 +326,7 @@
         }
       </div>
 
-      <div class="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
         <div class="border-b border-border px-5 py-3">
           <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Customers</p>
         </div>
