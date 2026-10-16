@@ -1,15 +1,16 @@
+<div class="space-y-5">
 <app-page-header title="Bank Reconciliation" subtitle="Manage bank accounts and reconcile transactions.">
   <app-button variant="primary" (click)="openAccountModal()">Add Bank Account</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="px-6 pb-6"><app-skeleton [rows]="4" /></div>
+  <app-skeleton [rows]="4" />
 } @else {
-  <div class="flex gap-5 px-6 pb-6">
+  <div class="flex gap-5">
     <!-- Account list -->
     <div class="w-56 shrink-0">
       <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Accounts</p>
-      <div class="overflow-hidden rounded-xl border border-border">
+      <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
         @for (acc of accounts(); track acc.id) {
           <button
             class="w-full border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-hover"
@@ -140,3 +141,4 @@
     </div>
   </app-modal>
 }
+</div>

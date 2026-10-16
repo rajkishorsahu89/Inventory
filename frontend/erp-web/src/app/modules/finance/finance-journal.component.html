@@ -1,10 +1,11 @@
+<div class="space-y-5">
 <app-page-header title="Journal Entries" subtitle="Record double-entry transactions">
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Entry
   </app-button>
 </app-page-header>
 
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
   <app-stat-card label="Total Entries" [value]="totalEntries()" icon="file-text" tone="primary" />
   <app-stat-card label="Posted" [value]="postedEntries()" icon="check-circle" tone="success" />
   <app-stat-card label="Draft" [value]="draftEntries()" icon="pencil" tone="accent" />
@@ -16,10 +17,7 @@
 @if (loading()) {
   <app-skeleton [rows]="5" />
 } @else if (filtered().length === 0) {
-  <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
-    <app-icon name="book-open" [size]="6" />
-    <p class="text-sm">No journal entries found</p>
-  </div>
+  <app-empty-state icon="book-open" title="No journal entries found" description="Create a new journal entry to get started." />
 } @else {
   <div class="flex flex-col gap-3">
     @for (e of filtered(); track e.id) {
@@ -165,3 +163,4 @@
     </div>
   </app-modal>
 }
+</div>
