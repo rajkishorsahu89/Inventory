@@ -24,8 +24,8 @@
               <app-icon name="user-circle" [size]="5.5" />
             </span>
             <div class="flex-1">
-              <p class="text-sm font-semibold text-fg">{{ profile()!.firstName }} {{ profile()!.lastName }}</p>
-              <p class="text-sm text-fg-muted">{{ profile()!.email }}</p>
+              <p class="text-[13px] font-semibold text-fg">{{ profile()!.firstName }} {{ profile()!.lastName }}</p>
+              <p class="text-[13px] text-fg-muted">{{ profile()!.email }}</p>
             </div>
             <app-badge [tone]="profile()!.status === 'Active' ? 'success' : 'neutral'">{{ profile()!.status }}</app-badge>
             <button
@@ -41,39 +41,39 @@
 
           <div class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border p-5 sm:grid-cols-3">
             <div>
-              <p class="text-xs text-fg-muted">Employee ID</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.employeeCode }}</p>
+              <p class="text-[11px] text-fg-muted">Employee ID</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.employeeCode }}</p>
             </div>
             <div>
-              <p class="text-xs text-fg-muted">Role</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.designationName ?? '—' }}</p>
+              <p class="text-[11px] text-fg-muted">Role</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.designationName ?? '—' }}</p>
             </div>
             <div>
-              <p class="text-xs text-fg-muted">Department</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.departmentName ?? '—' }}</p>
+              <p class="text-[11px] text-fg-muted">Department</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.departmentName ?? '—' }}</p>
             </div>
             <div>
-              <p class="text-xs text-fg-muted">Branch</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.branchName ?? '—' }}</p>
+              <p class="text-[11px] text-fg-muted">Branch</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.branchName ?? '—' }}</p>
             </div>
             <div>
-              <p class="text-xs text-fg-muted">Phone number</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.personalPhone ?? '—' }}</p>
+              <p class="text-[11px] text-fg-muted">Phone number</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.personalPhone ?? '—' }}</p>
             </div>
             <div>
-              <p class="text-xs text-fg-muted">Date of joining</p>
-              <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.dateOfJoining | date: 'mediumDate' }}</p>
+              <p class="text-[11px] text-fg-muted">Date of joining</p>
+              <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.dateOfJoining | date: 'mediumDate' }}</p>
             </div>
             @if (profile()!.shiftName) {
               <div>
-                <p class="text-xs text-fg-muted">Shift</p>
-                <p class="mt-0.5 truncate text-sm font-medium text-fg">{{ profile()!.shiftName }}</p>
+                <p class="text-[11px] text-fg-muted">Shift</p>
+                <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ profile()!.shiftName }}</p>
               </div>
             }
             @if (profile()!.address) {
               <div class="col-span-2 sm:col-span-3">
-                <p class="text-xs text-fg-muted">Address</p>
-                <p class="mt-0.5 text-sm font-medium text-fg">{{ profile()!.address }}</p>
+                <p class="text-[11px] text-fg-muted">Address</p>
+                <p class="mt-0.5 text-[13px] font-medium text-fg">{{ profile()!.address }}</p>
               </div>
             }
           </div>
@@ -86,9 +86,9 @@
                 <app-icon name="clock" [size]="5" />
               </div>
               <div>
-                <h2 class="text-sm font-semibold text-fg">Today's attendance</h2>
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Today's attendance</h2>
                 @if (todayRecord(); as record) {
-                  <p class="mt-1 text-sm text-fg-muted">
+                  <p class="mt-1 text-[13px] text-fg-muted">
                     Checked in {{ record.checkInAt | date: 'shortTime' }}
                     @if (record.checkOutAt) {
                       · checked out {{ record.checkOutAt | date: 'shortTime' }}
@@ -98,7 +98,7 @@
                     }
                   </p>
                 } @else {
-                  <p class="mt-1 text-sm text-fg-muted">Not checked in yet.</p>
+                  <p class="mt-1 text-[13px] text-fg-muted">Not checked in yet.</p>
                 }
               </div>
             </div>
@@ -112,14 +112,13 @@
           <div class="border-t border-border p-5">
             <div class="mb-3 flex flex-wrap items-center justify-end gap-3">
               <div class="flex flex-wrap items-center gap-3">
-                <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
+                <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
                   <button
                     type="button"
                     (click)="attendanceViewMode.set('calendar')"
-                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-                    [class.bg-surface]="attendanceViewMode() === 'calendar'"
-                    [class.text-fg]="attendanceViewMode() === 'calendar'"
-                    [class.shadow-sm]="attendanceViewMode() === 'calendar'"
+                    class="rounded-[3px] px-2.5 py-1 text-[11px] font-medium transition-colors duration-150"
+                    [class.bg-primary]="attendanceViewMode() === 'calendar'"
+                    [class.text-white]="attendanceViewMode() === 'calendar'"
                     [class.text-fg-muted]="attendanceViewMode() !== 'calendar'"
                   >
                     Calendar
@@ -127,10 +126,9 @@
                   <button
                     type="button"
                     (click)="attendanceViewMode.set('list')"
-                    class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-                    [class.bg-surface]="attendanceViewMode() === 'list'"
-                    [class.text-fg]="attendanceViewMode() === 'list'"
-                    [class.shadow-sm]="attendanceViewMode() === 'list'"
+                    class="rounded-[3px] px-2.5 py-1 text-[11px] font-medium transition-colors duration-150"
+                    [class.bg-primary]="attendanceViewMode() === 'list'"
+                    [class.text-white]="attendanceViewMode() === 'list'"
                     [class.text-fg-muted]="attendanceViewMode() !== 'list'"
                   >
                     Timecard
@@ -145,7 +143,7 @@
                   >
                     <app-icon name="chevron-left" [size]="3.5" />
                   </button>
-                  <button type="button" (click)="goToCurrentAttendanceMonth()" class="min-w-[8rem] text-center text-sm font-semibold text-fg hover:text-primary">
+                  <button type="button" (click)="goToCurrentAttendanceMonth()" class="min-w-[8rem] text-center text-[13px] font-semibold text-fg hover:text-primary">
                     {{ attendanceMonthLabel() }}
                   </button>
                   <button
@@ -177,7 +175,7 @@
                   @for (day of week; track day.date.getTime()) {
                     <div class="flex min-h-[3.25rem] flex-col items-center justify-start border-b border-r border-border py-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
                       <span
-                        class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                        class="inline-flex size-6 items-center justify-center rounded-full text-[11px]"
                         [class.text-fg-subtle]="!day.inMonth"
                         [class.text-fg-muted]="day.inMonth && !day.isToday"
                         [class.bg-primary]="day.isToday"
@@ -208,13 +206,13 @@
                   @for (record of attendanceListForMonth(); track record.id) {
                     <div class="flex items-center justify-between gap-3 py-2.5">
                       <div class="flex min-w-0 items-center gap-3">
-                        <span class="w-24 shrink-0 text-xs font-medium text-fg-subtle">{{ attendanceDateLabel(record.date) }}</span>
-                        <span class="truncate text-sm text-fg">
+                        <span class="w-24 shrink-0 text-[11px] font-medium text-fg-subtle">{{ attendanceDateLabel(record.date) }}</span>
+                        <span class="truncate text-[13px] text-fg">
                           {{ record.checkInAt | date: 'shortTime' }} – {{ record.checkOutAt ? (record.checkOutAt | date: 'shortTime') : 'now' }}
                         </span>
                       </div>
                       <div class="flex shrink-0 items-center gap-3">
-                        <span class="text-xs font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
+                        <span class="text-[11px] font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
                           {{ attendanceDuration(record) }}
                         </span>
                         <a
@@ -239,16 +237,16 @@
         @if (activeTab() === 'assets' && assets().length > 0) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-4 text-sm font-semibold text-fg">My assets</h2>
+              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My assets</h2>
               <div class="space-y-2">
                 @for (asset of assets(); track asset.id) {
-                  <div class="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5">
+                  <div class="flex items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5">
                     <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="briefcase" [size]="4" />
                     </span>
                     <div>
-                      <p class="text-sm font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
-                      <p class="text-xs text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
+                      <p class="text-[13px] font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
+                      <p class="text-[11px] text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
                     </div>
                   </div>
                 }
@@ -260,14 +258,14 @@
         @if (activeTab() === 'surveys' && surveys().length > 0) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-1 text-sm font-semibold text-fg">Surveys</h2>
-              <p class="mb-4 text-xs text-fg-muted">Your response is anonymous and cannot be traced back to you.</p>
+              <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Surveys</h2>
+              <p class="mb-4 text-[11px] text-fg-muted">Your response is anonymous and cannot be traced back to you.</p>
               <div class="space-y-3">
                 @for (survey of surveys(); track survey.id) {
-                  <div class="rounded-xl border border-border p-4">
-                    <p class="text-sm font-medium text-fg">{{ survey.title }}</p>
+                  <div class="rounded-[5px] border border-border p-4">
+                    <p class="text-[13px] font-medium text-fg">{{ survey.title }}</p>
                     @if (survey.description) {
-                      <p class="mt-0.5 text-sm text-fg-muted">{{ survey.description }}</p>
+                      <p class="mt-0.5 text-[13px] text-fg-muted">{{ survey.description }}</p>
                     }
 
                     @if (respondingSurveyId() === survey.id) {
@@ -275,13 +273,13 @@
                         @if (survey.questions.length > 0) {
                           @for (q of survey.questions; track q.id) {
                             <div>
-                              <p class="mb-2 text-xs font-medium text-fg-muted">{{ q.order }}. {{ q.text }}</p>
+                              <p class="mb-2 text-[11px] font-medium text-fg-muted">{{ q.order }}. {{ q.text }}</p>
                               <div class="flex flex-wrap gap-1.5">
                                 @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
                                   <button
                                     type="button"
                                     (click)="surveyResponseForm[survey.id].answers[q.id] = n"
-                                    class="h-8 w-8 rounded-lg border text-xs font-medium"
+                                    class="h-8 w-8 rounded-lg border text-[11px] font-medium"
                                     [class.border-primary]="surveyResponseForm[survey.id]?.answers[q.id] === n"
                                     [class.bg-primary]="surveyResponseForm[survey.id]?.answers[q.id] === n"
                                     [class.text-white]="surveyResponseForm[survey.id]?.answers[q.id] === n"
@@ -293,13 +291,13 @@
                           }
                         } @else {
                           <div>
-                            <p class="mb-2 text-xs font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
+                            <p class="mb-2 text-[11px] font-medium text-fg-muted">{{ survey.question ?? defaultSurveyQuestion }}</p>
                             <div class="flex flex-wrap gap-1.5">
                               @for (n of [0,1,2,3,4,5,6,7,8,9,10]; track n) {
                                 <button
                                   type="button"
                                   (click)="surveyResponseForm[survey.id].score = n"
-                                  class="h-8 w-8 rounded-lg border text-xs font-medium"
+                                  class="h-8 w-8 rounded-lg border text-[11px] font-medium"
                                   [class.border-primary]="surveyResponseForm[survey.id]?.score === n"
                                   [class.bg-primary]="surveyResponseForm[survey.id]?.score === n"
                                   [class.text-white]="surveyResponseForm[survey.id]?.score === n"
@@ -335,10 +333,10 @@
         @if (skills().length > 0) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-4 text-sm font-semibold text-fg">My skills</h2>
+              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My skills</h2>
               <div class="flex flex-wrap gap-2">
                 @for (item of skills(); track item.id) {
-                  <span class="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-hover py-1.5 pl-3.5 pr-3 text-xs font-medium text-fg">
+                  <span class="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-hover py-1.5 pl-3.5 pr-3 text-[11px] font-medium text-fg">
                     {{ item.skillName }}
                     <app-proficiency-meter [proficiency]="item.proficiency" />
                     <span class="text-fg-subtle">{{ item.proficiency }}</span>
@@ -352,7 +350,7 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">My certifications</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My certifications</h2>
               <app-button variant="secondary" (click)="addingCertification.set(true)">
                 <app-icon name="plus" [size]="3.5" />
                 Add
@@ -364,14 +362,14 @@
             } @else {
               <div class="space-y-2">
                 @for (item of certifications(); track item.id) {
-                  <div class="flex items-center justify-between gap-3 rounded-lg border border-border px-3.5 py-2.5">
+                  <div class="flex items-center justify-between gap-3 rounded-[5px] border border-border px-3.5 py-2.5">
                     <div class="flex min-w-0 items-center gap-3">
                       <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                         <app-icon name="shield-check" [size]="4.5" />
                       </span>
                       <div class="min-w-0">
-                        <p class="truncate text-sm font-medium text-fg">{{ item.name }}</p>
-                        <p class="truncate text-xs text-fg-muted">
+                        <p class="truncate text-[13px] font-medium text-fg">{{ item.name }}</p>
+                        <p class="truncate text-[11px] text-fg-muted">
                           @if (item.issuingOrganization) { {{ item.issuingOrganization }} · }
                           issued {{ item.issuedOn | date: 'mediumDate' }}
                           @if (item.expiresOn) { · expires {{ item.expiresOn | date: 'mediumDate' }} }
@@ -398,8 +396,8 @@
         @if (activeTab() === 'leave' && leave().length > 0) {
         <app-card>
           <div class="p-5">
-            <h2 class="text-sm font-semibold text-fg">Leave pattern</h2>
-            <p class="mb-4 text-xs text-fg-muted">Approved leave days by month, {{ currentYear }}.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Leave pattern</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Approved leave days by month, {{ currentYear }}.</p>
             <div class="flex h-28 items-end gap-1.5 sm:gap-2.5">
               @for (bar of monthlyLeavePattern(); track bar.label) {
                 <div class="flex h-full flex-1 flex-col items-center gap-1.5">
@@ -420,8 +418,8 @@
           <app-card>
             <div class="p-5">
               <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-fg">My payslips</h2>
-                <a routerLink="/my-payslips" class="text-xs font-medium text-primary hover:underline">View all & history by year</a>
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My payslips</h2>
+                <a routerLink="/my-payslips" class="text-[11px] font-medium text-primary hover:underline">View all & history by year</a>
               </div>
               @if (payslips().length === 0) {
                 <app-empty-state icon="banknote" title="No payslips yet" description="Payslips appear here once a payroll run including you is completed." />
@@ -433,16 +431,16 @@
                       tabindex="0"
                       (click)="openPayslip(item)"
                       (keydown.enter)="openPayslip(item)"
-                      class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-border px-3.5 py-3 text-left hover:bg-surface-hover"
+                      class="flex w-full cursor-pointer items-center justify-between rounded-[5px] border border-border px-3.5 py-3 text-left hover:bg-surface-hover"
                     >
-                      <span class="flex items-center gap-2 text-sm font-medium text-fg">
+                      <span class="flex items-center gap-2 text-[13px] font-medium text-fg">
                         {{ monthLabel(item.payPeriodMonth) }} {{ item.payPeriodYear }}
                         @if (item.runStatus === 'Reversed') {
                           <app-badge tone="danger">Reversed</app-badge>
                         }
                       </span>
                       <span class="flex items-center gap-3">
-                        <span class="text-sm text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
+                        <span class="text-[13px] text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
                         <button
                           type="button"
                           [disabled]="downloadingPayslipId() === item.payrollRunId"
@@ -466,7 +464,7 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">My leave requests</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My leave requests</h2>
               <app-button variant="secondary" (click)="openLeaveModal()">
                 <app-icon name="plus" [size]="3.5" />
                 Request leave
@@ -495,11 +493,11 @@
                       />
                     </span>
                     <div class="min-w-0 flex-1">
-                      <p class="text-sm text-fg">
+                      <p class="text-[13px] text-fg">
                         {{ item.leaveType }} · {{ item.startDate }} → {{ item.endDate }}
                         <span class="text-fg-muted">({{ leaveDaysCount(item) }} day{{ leaveDaysCount(item) === 1 ? '' : 's' }})</span>
                       </p>
-                      <p class="text-xs text-fg-muted">{{ item.reason }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ item.reason }}</p>
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
                       <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
@@ -507,7 +505,7 @@
                         <button
                           type="button"
                           (click)="cancelLeave(item)"
-                          class="text-xs font-medium text-danger hover:underline"
+                          class="text-[11px] font-medium text-danger hover:underline"
                         >
                           Cancel
                         </button>
@@ -525,7 +523,7 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">My goals</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My goals</h2>
               <app-button variant="secondary" (click)="addingGoal.set(true)">
                 <app-icon name="target" [size]="3.5" />
                 Add goal
@@ -540,12 +538,12 @@
                   <div class="border-b border-border pb-4 last:border-0 last:pb-0">
                     <div class="mb-2 flex items-start justify-between gap-3">
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ goal.title }}</p>
+                        <p class="text-[13px] font-medium text-fg">{{ goal.title }}</p>
                         @if (goal.description) {
-                          <p class="text-xs text-fg-muted">{{ goal.description }}</p>
+                          <p class="text-[11px] text-fg-muted">{{ goal.description }}</p>
                         }
                         @if (goal.dueDate) {
-                          <p class="mt-0.5 text-xs text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
+                          <p class="mt-0.5 text-[11px] text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
                         }
                       </div>
                       <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status | humanizeStatus }}</app-badge>
@@ -563,12 +561,12 @@
                           (change)="updateGoalProgress(goal, $any($event.target).valueAsNumber)"
                           class="h-2 flex-1 cursor-pointer accent-primary"
                         />
-                        <span class="w-10 text-right text-xs font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
+                        <span class="w-10 text-right text-[11px] font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
                         <button
                           type="button"
                           [disabled]="updatingGoalId() === goal.id"
                           (click)="cancelGoal(goal)"
-                          class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                          class="text-[11px] font-medium text-danger hover:underline disabled:opacity-50"
                         >
                           Cancel
                         </button>
@@ -587,7 +585,7 @@
 
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">My reviews</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My reviews</h2>
             @if (reviews().length === 0) {
               <app-empty-state icon="star" title="No reviews yet" description="Performance reviews from your manager will show up here once submitted." />
             } @else {
@@ -595,8 +593,8 @@
                 @for (review of reviews(); track review.id) {
                   <button type="button" (click)="openReview(review)" class="flex w-full items-center justify-between gap-4 py-3.5 text-left first:pt-0 last:pb-0 hover:bg-surface-hover">
                     <div class="min-w-0">
-                      <p class="text-sm font-medium text-fg">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
-                      <p class="text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
+                      <p class="text-[13px] font-medium text-fg">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+                      <p class="text-[11px] text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
                       @if (review.overallRating) {
@@ -626,13 +624,13 @@
                 <span class="flex size-6 items-center justify-center rounded-lg bg-primary-bg text-primary">
                   <app-icon name="inbox" [size]="3.5" />
                 </span>
-                <h2 class="text-sm font-semibold text-fg">Announcements</h2>
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Announcements</h2>
               </div>
               <div class="space-y-3">
                 @for (a of announcements(); track a.id) {
-                  <div class="rounded-xl border border-border px-3.5 py-3">
-                    <p class="text-xs font-semibold text-fg">{{ a.title }}</p>
-                    <p class="mt-0.5 line-clamp-2 text-xs text-fg-muted">{{ a.body }}</p>
+                  <div class="rounded-[5px] border border-border px-3.5 py-3">
+                    <p class="text-[11px] font-semibold text-fg">{{ a.title }}</p>
+                    <p class="mt-0.5 line-clamp-2 text-[11px] text-fg-muted">{{ a.body }}</p>
                     <p class="mt-1.5 text-[11px] text-fg-subtle">{{ a.publishedAt | date: 'MMM d, y' }}</p>
                   </div>
                 }
@@ -649,14 +647,14 @@
                   <span class="flex size-6 items-center justify-center rounded-lg bg-warning-bg text-warning">
                     <app-icon name="banknote" [size]="3.5" />
                   </span>
-                  <h2 class="text-sm font-semibold text-fg">Latest payslip</h2>
+                  <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Latest payslip</h2>
                 </div>
-                <a routerLink="/my-payslips" class="text-xs font-medium text-primary hover:underline">View all</a>
+                <a routerLink="/my-payslips" class="text-[11px] font-medium text-primary hover:underline">View all</a>
               </div>
-              <div class="rounded-xl bg-surface-hover px-4 py-3.5">
-                <p class="text-xs text-fg-muted">{{ monthLabel(payslips()[0].payPeriodMonth) }} {{ payslips()[0].payPeriodYear }}</p>
+              <div class="rounded-[5px] bg-surface-hover px-4 py-3.5">
+                <p class="text-[11px] text-fg-muted">{{ monthLabel(payslips()[0].payPeriodMonth) }} {{ payslips()[0].payPeriodYear }}</p>
                 <p class="mt-0.5 text-2xl font-bold tracking-tight text-fg">{{ payslips()[0].netPay | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}</p>
-                <p class="mt-1 text-xs text-fg-subtle">Net take-home</p>
+                <p class="mt-1 text-[11px] text-fg-subtle">Net take-home</p>
               </div>
               <div class="mt-3">
                 <app-button variant="secondary" (click)="activeTab.set('payslips')">
@@ -670,34 +668,34 @@
 
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Attendance summary</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Attendance summary</h2>
             <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Total attendance</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Total attendance</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ presentDaysThisView() }}</p>
               </div>
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Overtime</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Overtime</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ overtimeLabel() }}</p>
               </div>
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Avg clock-in</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Avg clock-in</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockIn() }}</p>
               </div>
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Avg clock-out</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Avg clock-out</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ avgClockOut() }}</p>
               </div>
             </div>
-            <p class="mt-3 text-xs text-fg-subtle">For {{ attendanceMonthLabel() }}.</p>
+            <p class="mt-3 text-[11px] text-fg-subtle">For {{ attendanceMonthLabel() }}.</p>
           </div>
         </app-card>
 
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Consumed leave types</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Consumed leave types</h2>
             @if (balance().length === 0) {
-              <p class="text-sm text-fg-muted">No leave policy assigned yet.</p>
+              <p class="text-[13px] text-fg-muted">No leave policy assigned yet.</p>
             } @else {
               <div class="flex flex-col items-center gap-5">
                 <div
@@ -712,7 +710,7 @@
                 <div class="w-full space-y-3">
                   @for (b of balance(); track b.leaveType) {
                     <div>
-                      <div class="mb-1 flex items-center justify-between text-xs">
+                      <div class="mb-1 flex items-center justify-between text-[11px]">
                         <span class="font-medium text-fg">{{ b.leaveType }}</span>
                         <span class="text-fg-muted">{{ b.remaining }} left</span>
                       </div>
@@ -730,42 +728,42 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">My performance</h2>
-              <a routerLink="/my-performance" class="text-xs font-medium text-primary hover:underline">View all</a>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My performance</h2>
+              <a routerLink="/my-performance" class="text-[11px] font-medium text-primary hover:underline">View all</a>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Active goals</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Active goals</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ goals().filter(g => g.status === 'Active').length }}</p>
               </div>
-              <div class="rounded-xl bg-surface-hover px-3.5 py-3">
-                <p class="text-xs text-fg-muted">Goals done</p>
+              <div class="rounded-[5px] bg-surface-hover px-3.5 py-3">
+                <p class="text-[11px] text-fg-muted">Goals done</p>
                 <p class="mt-0.5 text-lg font-semibold text-fg">{{ goals().filter(g => g.status === 'Completed').length }}</p>
               </div>
             </div>
             @if (reviews().length > 0) {
               <div class="mt-3 space-y-2">
                 @for (review of reviews().slice(0, 2); track review.id) {
-                  <div class="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                    <p class="text-xs font-medium text-fg">{{ review.periodStart | date: 'MMM yyyy' }} – {{ review.periodEnd | date: 'MMM yyyy' }}</p>
+                  <div class="flex items-center justify-between rounded-[5px] border border-border px-3 py-2">
+                    <p class="text-[11px] font-medium text-fg">{{ review.periodStart | date: 'MMM yyyy' }} – {{ review.periodEnd | date: 'MMM yyyy' }}</p>
                     <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
                   </div>
                 }
               </div>
             } @else {
-              <p class="mt-3 text-xs text-fg-muted">No performance reviews yet.</p>
+              <p class="mt-3 text-[11px] text-fg-muted">No performance reviews yet.</p>
             }
           </div>
         </app-card>
 
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Quick actions</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Quick actions</h2>
             <div class="space-y-2">
               <button
                 type="button"
                 (click)="activeTab.set('leave'); openLeaveModal()"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                   <app-icon name="calendar" [size]="4" />
@@ -775,7 +773,7 @@
               <button
                 type="button"
                 (click)="activeTab.set('goals'); addingGoal.set(true)"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
                   <app-icon name="target" [size]="4" />
@@ -784,7 +782,7 @@
               </button>
               <a
                 routerLink="/my-performance"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                   <app-icon name="trending-up" [size]="4" />
@@ -794,7 +792,7 @@
               <button
                 type="button"
                 (click)="activeTab.set('skills'); addingCertification.set(true)"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
                   <app-icon name="shield-check" [size]="4" />
@@ -804,7 +802,7 @@
               @if (payslipsAvailable()) {
                 <a
                   routerLink="/my-payslips"
-                  class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                  class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
                 >
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
                     <app-icon name="banknote" [size]="4" />
@@ -814,7 +812,7 @@
               }
               <a
                 routerLink="/my-reimbursements"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
                   <app-icon name="wallet" [size]="4" />
@@ -823,7 +821,7 @@
               </a>
               <a
                 routerLink="/my-tax-declaration"
-                class="flex w-full items-center gap-3 rounded-lg border border-border px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                   <app-icon name="shield-check" [size]="4" />
@@ -839,14 +837,14 @@
 
   @if (editingContactDetails()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="cancelEditContactDetails()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="pencil" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Contact details</h2>
-            <p class="text-xs text-fg-muted">Other details on your profile (department, designation, etc.) are managed by HR.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Contact details</h2>
+            <p class="text-[11px] text-fg-muted">Other details on your profile (department, designation, etc.) are managed by HR.</p>
           </div>
         </div>
 
@@ -875,14 +873,14 @@
 
   @if (showLeaveModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeLeaveModal()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="calendar" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Request leave</h2>
-            <p class="text-xs text-fg-muted">Your manager will review it from their team dashboard.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Request leave</h2>
+            <p class="text-[11px] text-fg-muted">Your manager will review it from their team dashboard.</p>
           </div>
         </div>
 
@@ -890,7 +888,7 @@
           <div>
             <app-select label="Leave type" [options]="leaveTypeOptions()" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
             @if (selectedBalance(); as sb) {
-              <p class="mt-1.5 text-xs text-fg-muted">
+              <p class="mt-1.5 text-[11px] text-fg-muted">
                 <span [class.font-semibold]="sb.remaining <= 2" [class.text-warning]="sb.remaining <= 2">{{ sb.remaining }}</span>
                 day{{ sb.remaining === 1 ? '' : 's' }} remaining
               </p>
@@ -901,7 +899,7 @@
           <app-input label="End date" type="date" [(ngModel)]="leaveForm.endDate" name="endDate" />
 
           @if (requestedDays() > 0) {
-            <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2 text-xs sm:col-span-2">
+            <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2 text-[11px] sm:col-span-2">
               <app-icon name="clock" [size]="3.5" class="text-fg-muted" />
               <span class="text-fg">{{ requestedDays() }} day{{ requestedDays() === 1 ? '' : 's' }} requested</span>
               @if (exceedsBalance()) {
@@ -912,22 +910,22 @@
               }
             </div>
           } @else if (invalidDateRange()) {
-            <p class="text-xs text-danger sm:col-span-2">End date must be on or after the start date.</p>
+            <p class="text-[11px] text-danger sm:col-span-2">End date must be on or after the start date.</p>
           }
 
           <label class="block sm:col-span-2">
-            <span class="mb-1.5 block text-sm font-medium text-fg">Reason</span>
+            <span class="mb-1.5 block text-[13px] font-medium text-fg">Reason</span>
             <textarea
               [(ngModel)]="leaveForm.reason"
               name="reason"
               rows="2"
               placeholder="Brief reason for your manager"
-              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
             ></textarea>
           </label>
 
           @if (leaveError()) {
-            <p class="text-sm text-danger sm:col-span-2">{{ leaveError() }}</p>
+            <p class="text-[13px] text-danger sm:col-span-2">{{ leaveError() }}</p>
           }
         </form>
 
@@ -941,16 +939,16 @@
 
   @if (expandedPayslipId(); as payslipId) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closePayslipModal()">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="banknote" [size]="4" />
           </span>
           <div class="min-w-0 flex-1">
-            <h2 class="text-sm font-semibold text-fg">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
               {{ payslips().find(p => p.payrollRunId === payslipId) ? monthLabel(payslips().find(p => p.payrollRunId === payslipId)!.payPeriodMonth) + ' ' + payslips().find(p => p.payrollRunId === payslipId)!.payPeriodYear : 'Payslip' }}
             </h2>
-            <p class="text-xs text-fg-muted">Earnings and deductions breakdown.</p>
+            <p class="text-[11px] text-fg-muted">Earnings and deductions breakdown.</p>
           </div>
         </div>
 
@@ -958,8 +956,8 @@
           @if (loadingPayslipDetail() === payslipId) {
             <app-skeleton [rows]="4" />
           } @else if (payslipDetails()[payslipId]; as detail) {
-            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
-              <p class="col-span-2 mb-1 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
+            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
+              <p class="col-span-2 mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
               <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
@@ -968,7 +966,7 @@
               }
               <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
 
-              <p class="col-span-2 mb-1 mt-2 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
+              <p class="col-span-2 mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
               <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
               @if (detail.esiEmployeeDeduction > 0) {
                 <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | currency: 'INR' }}</span></div>
@@ -981,7 +979,7 @@
                 <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
               }
 
-              <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-sm font-semibold">
+              <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-[13px] font-semibold">
                 <span class="text-fg">Net pay</span>
                 <span class="text-fg">{{ detail.netPay | currency: 'INR' }}</span>
               </div>
@@ -998,14 +996,14 @@
 
   @if (addingGoal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingGoal.set(false)">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="target" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Add goal</h2>
-            <p class="text-xs text-fg-muted">Track something you're working toward this cycle.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add goal</h2>
+            <p class="text-[11px] text-fg-muted">Track something you're working toward this cycle.</p>
           </div>
         </div>
 
@@ -1025,11 +1023,11 @@
 
   @if (selectedReview(); as review) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeReviewModal()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <div class="min-w-0 flex-1">
-            <h2 class="text-sm font-semibold text-fg">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</h2>
-            <p class="text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</h2>
+            <p class="text-[11px] text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
           </div>
           <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
         </div>
@@ -1037,7 +1035,7 @@
         <div class="max-h-[70vh] space-y-4 overflow-y-auto p-6">
           @if (review.overallRating) {
             <div>
-              <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
+              <span class="mb-2 block text-[13px] font-medium text-fg">Overall rating</span>
               <div class="flex items-center gap-1.5">
                 @for (star of [1, 2, 3, 4, 5]; track star) {
                   <app-icon name="star" [size]="6" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
@@ -1047,28 +1045,28 @@
           }
           @if (review.managerComments) {
             <div>
-              <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Manager comments</span>
-              <p class="text-sm text-fg-muted">{{ review.managerComments }}</p>
+              <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Manager comments</span>
+              <p class="text-[13px] text-fg-muted">{{ review.managerComments }}</p>
             </div>
           }
 
           @if (review.status === 'Draft') {
             <div class="rounded-xl border border-primary/30 bg-primary-bg/40 p-4">
-              <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-primary">Self-assessment</p>
+              <p class="mb-3 text-[11px] font-semibold uppercase tracking-wide text-primary">Self-assessment</p>
               @if (review.selfAssessedAt) {
                 <div class="space-y-2">
                   <div class="flex items-center gap-1.5">
                     @for (star of [1, 2, 3, 4, 5]; track star) {
                       <app-icon name="star" [size]="5" [class]="star <= review.selfRating! ? 'text-warning' : 'text-fg-subtle'" />
                     }
-                    <span class="ml-1 text-xs text-fg-muted">Submitted {{ review.selfAssessedAt | date: 'mediumDate' }}</span>
+                    <span class="ml-1 text-[11px] text-fg-muted">Submitted {{ review.selfAssessedAt | date: 'mediumDate' }}</span>
                   </div>
                   @if (review.selfComments) {
-                    <p class="text-sm text-fg-muted">{{ review.selfComments }}</p>
+                    <p class="text-[13px] text-fg-muted">{{ review.selfComments }}</p>
                   }
                 </div>
               } @else {
-                <p class="mb-3 text-xs text-fg-muted">Rate yourself before your manager submits their review.</p>
+                <p class="mb-3 text-[11px] text-fg-muted">Rate yourself before your manager submits their review.</p>
                 <div class="mb-3 flex items-center gap-2">
                   @for (star of [1, 2, 3, 4, 5]; track star) {
                     <button type="button" (click)="(selfAssessmentDraft[review.id] ??= { rating: null, comments: '' }).rating = star">
@@ -1083,7 +1081,7 @@
                   [name]="'selfComments-' + review.id"
                   rows="2"
                   placeholder="Key achievements, challenges, growth areas…"
-                  class="w-full rounded-xl border border-transparent bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  class="w-full rounded-xl border border-transparent bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 ></textarea>
                 <div class="mt-2 flex justify-end">
                   <app-button
@@ -1100,32 +1098,32 @@
           @if (review.status === 'Submitted') {
             @if (review.selfRating) {
               <div>
-                <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Your self-assessment</span>
+                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Your self-assessment</span>
                 <div class="flex items-center gap-1.5">
                   @for (star of [1, 2, 3, 4, 5]; track star) {
                     <app-icon name="star" [size]="5" [class]="star <= review.selfRating ? 'text-warning' : 'text-fg-subtle'" />
                   }
                 </div>
                 @if (review.selfComments) {
-                  <p class="mt-1 text-sm text-fg-muted">{{ review.selfComments }}</p>
+                  <p class="mt-1 text-[13px] text-fg-muted">{{ review.selfComments }}</p>
                 }
               </div>
             }
             <label class="block">
-              <span class="mb-1.5 block text-sm font-medium text-fg">Your comments (optional)</span>
+              <span class="mb-1.5 block text-[13px] font-medium text-fg">Your comments (optional)</span>
               <textarea
                 [ngModel]="employeeCommentsDraft[review.id]"
                 (ngModelChange)="employeeCommentsDraft[review.id] = $event"
                 [name]="'employeeComments-' + review.id"
                 rows="3"
                 placeholder="Add your own perspective before acknowledging"
-                class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
               ></textarea>
             </label>
           } @else if (review.status === 'Acknowledged' && review.employeeComments) {
             <div>
-              <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Your comments</span>
-              <p class="text-sm text-fg-muted">{{ review.employeeComments }}</p>
+              <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Your comments</span>
+              <p class="text-[13px] text-fg-muted">{{ review.employeeComments }}</p>
             </div>
           }
         </div>
@@ -1142,14 +1140,14 @@
 
   @if (addingCertification()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingCertification.set(false)">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="shield-check" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Add certification</h2>
-            <p class="text-xs text-fg-muted">Keep your profile current with certifications you hold.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add certification</h2>
+            <p class="text-[11px] text-fg-muted">Keep your profile current with certifications you hold.</p>
           </div>
         </div>
 

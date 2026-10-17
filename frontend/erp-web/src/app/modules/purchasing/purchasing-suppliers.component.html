@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Suppliers">
   @if (!loading() && suppliers().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -23,7 +23,7 @@
   @if (selectedIds().size > 0) {
     <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
       <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="size-4 accent-primary cursor-pointer" />
-      <span class="text-sm font-medium text-accent">{{ selectedIds().size }} selected</span>
+      <span class="text-[13px] font-medium text-accent">{{ selectedIds().size }} selected</span>
       <div class="flex-1"></div>
       <app-button variant="ghost" size="md" (click)="clearSelection()">Clear</app-button>
       <app-button variant="danger" size="md" [loading]="bulkDeleting()" (click)="confirmBulkDelete.set(true)">
@@ -72,7 +72,7 @@
 @if (confirmBulkDelete()) {
   <app-modal title="Delete Suppliers" icon="trash" (close)="confirmBulkDelete.set(false)">
     <div class="space-y-4">
-      <p class="text-sm text-fg-muted">Delete <span class="font-semibold text-fg">{{ selectedIds().size }} supplier{{ selectedIds().size === 1 ? '' : 's' }}</span>? This cannot be undone.</p>
+      <p class="text-[13px] text-fg-muted">Delete <span class="font-semibold text-fg">{{ selectedIds().size }} supplier{{ selectedIds().size === 1 ? '' : 's' }}</span>? This cannot be undone.</p>
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmBulkDelete.set(false)">Cancel</app-button>
         <app-button variant="danger" [loading]="bulkDeleting()" (click)="bulkDelete()">Delete {{ selectedIds().size }} Suppliers</app-button>
@@ -84,7 +84,7 @@
 @if (confirmDelete()) {
   <app-modal title="Delete Supplier" icon="trash" (close)="confirmDelete.set(null)">
     <div class="space-y-4">
-      <p class="text-sm text-fg-muted">Delete "<span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>"? This cannot be undone.</p>
+      <p class="text-[13px] text-fg-muted">Delete "<span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>"? This cannot be undone.</p>
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
         <app-button variant="danger" (click)="confirmAndDelete()">Delete</app-button>
@@ -102,7 +102,7 @@
       <app-input label="Contact person" [(ngModel)]="form.contactPerson" name="supplierContact" class="sm:col-span-2" />
       <app-input label="Address" [(ngModel)]="form.address" name="supplierAddress" [multiline]="true" [rows]="3" class="sm:col-span-2" />
     </div>
-    @if (error()) { <p class="mt-2 text-sm text-danger">{{ error() }}</p> }
+    @if (error()) { <p class="mt-2 text-[13px] text-danger">{{ error() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Save</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>

@@ -1,4 +1,4 @@
-<div class="max-w-2xl space-y-5">
+﻿<div class="max-w-2xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Organisation Profile" subtitle="Display name, logo, timezone, and locale for your organisation." />
 
   <app-card>
@@ -13,7 +13,7 @@
           <app-input label="Logo URL" [(ngModel)]="form.logoUrl" name="logoUrl" placeholder="https://..." />
           @if (form.logoUrl) {
             <div class="mt-2 flex items-center gap-2">
-              <span class="text-xs text-fg-muted">Preview:</span>
+              <span class="text-[11px] text-fg-muted">Preview:</span>
               <img [src]="form.logoUrl" alt="Logo preview" class="h-8 w-8 rounded-lg object-cover" />
             </div>
           }
@@ -30,8 +30,8 @@
 
   <app-card class="mt-5">
     <div class="p-5">
-      <h2 class="text-sm font-semibold text-fg">Security policy</h2>
-      <p class="mt-1 text-sm text-fg-muted">
+      <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Security policy</h2>
+      <p class="mt-1 text-[13px] text-fg-muted">
         Require every user in this organisation to have two-factor authentication enabled. Anyone who hasn't set it
         up yet will be asked to before they can use the rest of the app.
       </p>
@@ -40,7 +40,7 @@
         <app-skeleton [rows]="1" class="mt-4" />
       } @else {
         <div class="mt-4 flex items-center justify-between rounded-lg border border-border px-4 py-3">
-          <span class="text-sm" [class.text-success]="requireMfaForAllUsers()" [class.text-fg-muted]="!requireMfaForAllUsers()">
+          <span class="text-[13px]" [class.text-success]="requireMfaForAllUsers()" [class.text-fg-muted]="!requireMfaForAllUsers()">
             {{ requireMfaForAllUsers() ? 'Required for all users' : 'Not required' }}
           </span>
           <app-button variant="secondary" [loading]="savingSecurityPolicy()" (click)="toggleMfaRequirement()">

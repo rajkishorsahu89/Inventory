@@ -21,23 +21,23 @@
       <div class="p-5"><app-empty-state icon="search" title="No matches" description="Try a different search term." /></div>
     } @else {
       <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="w-full text-[13px]">
           <thead>
-            <tr class="border-b border-border bg-surface-hover">
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">GRN #</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">PO</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">Supplier</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">Date</th>
-              <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase">Value</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase">Status</th>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-4 py-3 text-left">GRN #</th>
+              <th class="px-4 py-3 text-left">PO</th>
+              <th class="px-4 py-3 text-left">Supplier</th>
+              <th class="px-4 py-3 text-left">Date</th>
+              <th class="px-4 py-3 text-right">Value</th>
+              <th class="px-4 py-3 text-left">Status</th>
               <th class="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border">
             @for (grn of filteredGrns(); track grn.id) {
               <tr class="hover:bg-surface-hover">
-                <td class="px-4 py-3 font-mono text-xs text-fg-muted">{{ grn.grnNumber }}</td>
-                <td class="px-4 py-3 font-mono text-xs text-fg-muted">{{ grn.poNumber }}</td>
+                <td class="px-4 py-3 font-mono text-[11px] text-fg-muted">{{ grn.grnNumber }}</td>
+                <td class="px-4 py-3 font-mono text-[11px] text-fg-muted">{{ grn.poNumber }}</td>
                 <td class="px-4 py-3 text-fg">{{ grn.supplierName }}</td>
                 <td class="px-4 py-3 text-fg-muted">{{ grn.receivedDate | date:'dd MMM yyyy' }}</td>
                 <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ grn.totalValue | number:'1.0-2' }}</td>
@@ -62,7 +62,7 @@
   <app-modal title="GRN Detail" (close)="closeDetail()">
     @if (detail(); as d) {
       <div class="flex flex-col gap-4">
-        <div class="grid gap-2 sm:grid-cols-2 text-sm">
+        <div class="grid gap-2 sm:grid-cols-2 text-[13px]">
           <div><span class="text-fg-muted">GRN #:</span> <span class="font-mono font-medium text-fg ml-1">{{ d.grnNumber }}</span></div>
           <div><span class="text-fg-muted">PO #:</span> <span class="font-mono font-medium text-fg ml-1">{{ d.poNumber }}</span></div>
           <div><span class="text-fg-muted">Supplier:</span> <span class="text-fg ml-1">{{ d.supplierName }}</span></div>
@@ -76,13 +76,13 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table class="w-full text-[13px]">
             <thead>
-              <tr class="border-b border-border bg-surface-hover">
-                <th class="px-3 py-2 text-left text-xs text-fg-subtle uppercase">Item</th>
-                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Received</th>
-                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Unit Price</th>
-                <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Total</th>
+              <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-3 py-2 text-left">Item</th>
+                <th class="px-3 py-2 text-right">Received</th>
+                <th class="px-3 py-2 text-right">Unit Price</th>
+                <th class="px-3 py-2 text-right">Total</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -98,36 +98,36 @@
           </table>
         </div>
 
-        <div class="flex justify-between items-center border-t border-border pt-3 text-sm">
+        <div class="flex justify-between items-center border-t border-border pt-3 text-[13px]">
           <span class="font-medium text-fg">GRN Total</span>
           <span class="text-base font-bold text-fg">₹{{ d.totalValue | number:'1.0-2' }}</span>
         </div>
 
         <!-- Three-way match -->
         @if (loadingDetail()) {
-          <div class="text-xs text-fg-muted">Loading three-way match…</div>
+          <div class="text-[11px] text-fg-muted">Loading three-way match…</div>
         } @else if (match(); as m) {
-          <div class="rounded-xl border border-border p-3 flex flex-col gap-2">
+          <div class="rounded-[5px] border border-border p-3 flex flex-col gap-2">
             <div class="flex items-center justify-between">
-              <p class="text-xs font-medium text-fg-subtle uppercase tracking-wide">Three-Way Match</p>
+              <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Three-Way Match</p>
               <app-badge [tone]="matchTone(m.isMatched)">{{ m.isMatched ? 'Matched' : 'Variance' }}</app-badge>
             </div>
-            <div class="grid grid-cols-3 gap-3 text-sm">
+            <div class="grid grid-cols-3 gap-3 text-[13px]">
               <div class="text-center">
-                <p class="text-xs text-fg-subtle">PO Value</p>
+                <p class="text-[11px] text-fg-subtle">PO Value</p>
                 <p class="font-semibold text-fg">₹{{ m.poValue | number:'1.0-2' }}</p>
               </div>
               <div class="text-center">
-                <p class="text-xs text-fg-subtle">GRN Received</p>
+                <p class="text-[11px] text-fg-subtle">GRN Received</p>
                 <p class="font-semibold text-fg">₹{{ m.grnValue | number:'1.0-2' }}</p>
               </div>
               <div class="text-center">
-                <p class="text-xs text-fg-subtle">Invoice(s)</p>
+                <p class="text-[11px] text-fg-subtle">Invoice(s)</p>
                 <p class="font-semibold text-fg">₹{{ m.invoiceValue | number:'1.0-2' }}</p>
               </div>
             </div>
             @if (!m.isMatched && m.variance !== 0) {
-              <p class="text-xs text-center" [style.color]="m.variance > 0 ? '#ef4444' : '#22c55e'">
+              <p class="text-[11px] text-center" [style.color]="m.variance > 0 ? '#ef4444' : '#22c55e'">
                 Variance: {{ m.variance > 0 ? '+' : '' }}₹{{ m.variance | number:'1.0-2' }}
                 {{ m.variance > 0 ? '(invoiced more than received)' : '(invoiced less than received)' }}
               </p>
@@ -171,15 +171,15 @@
 
         @if (grnLines.length > 0) {
           <div>
-            <p class="mb-2 text-xs font-medium text-fg-subtle uppercase tracking-wide">Received Quantities</p>
+            <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Received Quantities</p>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm">
+              <table class="w-full text-[13px]">
                 <thead>
-                  <tr class="border-b border-border bg-surface-hover">
-                    <th class="px-3 py-2 text-left text-xs text-fg-subtle uppercase">Item</th>
-                    <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Ordered</th>
-                    <th class="px-3 py-2 text-center text-xs text-fg-subtle uppercase">Received</th>
-                    <th class="px-3 py-2 text-right text-xs text-fg-subtle uppercase">Unit Price</th>
+                  <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                    <th class="px-3 py-2 text-left">Item</th>
+                    <th class="px-3 py-2 text-right">Ordered</th>
+                    <th class="px-3 py-2 text-center">Received</th>
+                    <th class="px-3 py-2 text-right">Unit Price</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
@@ -191,7 +191,7 @@
                         <input
                           type="number" min="0" [max]="line.orderedQty"
                           [(ngModel)]="line.receivedQty"
-                          class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-sm text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
+                          class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
                         />
                       </td>
                       <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
@@ -205,7 +205,7 @@
       }
 
       @if (createError()) {
-        <p class="text-sm text-danger">{{ createError() }}</p>
+        <p class="text-[13px] text-danger">{{ createError() }}</p>
       }
 
       <div class="flex gap-2 justify-end border-t border-border pt-3">

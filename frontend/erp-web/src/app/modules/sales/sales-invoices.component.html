@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Customer Invoices">
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
@@ -14,7 +14,7 @@
 </div>
 
 @if (emailSuccess()) {
-  <p class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted">{{ emailSuccess() }}</p>
+  <p class="rounded-lg bg-surface-hover px-3 py-2 text-[13px] text-fg-muted">{{ emailSuccess() }}</p>
 }
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search invoice# or customer…" />
 
@@ -23,19 +23,19 @@
 } @else if (filteredInvoices().length === 0) {
   <app-empty-state icon="file-text" title="No invoices found." />
 } @else {
-  <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
+  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
     @for (inv of filteredInvoices(); track inv.id) {
         <div class="flex items-center justify-between gap-4 px-4 py-3">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-fg">{{ inv.invoiceNumber }}</span>
+              <span class="text-[13px] font-semibold text-fg">{{ inv.invoiceNumber }}</span>
               <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
             </div>
-            <p class="text-xs text-fg-muted">
+            <p class="text-[11px] text-fg-muted">
               {{ inv.customerName }} · {{ inv.soNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}
               @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
             </p>
-            <div class="mt-1 flex items-center gap-3 text-xs">
+            <div class="mt-1 flex items-center gap-3 text-[11px]">
               <span class="text-fg">Total: <strong>₹{{ inv.totalAmount | number:'1.0-0' }}</strong></span>
               <span class="text-success">Received: ₹{{ inv.amountPaid | number:'1.0-0' }}</span>
               @if (inv.totalAmount - inv.amountPaid > 0) {
@@ -69,7 +69,7 @@
   <app-modal title="New Customer Invoice" (close)="closeModal()">
     <div class="grid gap-3">
       <app-select label="Sales Order (Fulfilled) *" [options]="soOptions()" [(ngModel)]="form.soId" name="invSo" (ngModelChange)="onSoSelected($event)" />
-      <p class="text-xs text-fg-muted">Invoice number will be auto-generated (e.g. INV-20261013-0001).</p>
+      <p class="text-[11px] text-fg-muted">Invoice number will be auto-generated (e.g. INV-20261013-0001).</p>
       <div class="grid grid-cols-2 gap-3">
         <app-input label="Invoice date *" type="date" [(ngModel)]="form.invoiceDate" name="invDate" />
         <app-input label="Due date" type="date" [(ngModel)]="form.dueDate" name="invDue" />
@@ -77,7 +77,7 @@
       <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
       <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" />
     </div>
-    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Create Invoice</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>

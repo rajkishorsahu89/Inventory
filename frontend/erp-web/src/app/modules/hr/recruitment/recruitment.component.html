@@ -1,9 +1,9 @@
-<div class="max-w-5xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Recruitment" subtitle="Job postings, candidates, and the hiring pipeline.">
     <a
       [routerLink]="['/careers', auth.organisationId()]"
       target="_blank"
-      class="inline-flex items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+      class="inline-flex items-center gap-1.5 rounded-[5px] border border-border-strong px-3 py-1.5 text-[13px] font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
     >
       <app-icon name="arrow-right" [size]="3.5" class="-rotate-45" />
       View public careers page
@@ -25,11 +25,11 @@
       <app-stat-card label="Candidates" [value]="candidates().length" icon="user-circle" tone="accent" />
     </div>
 
-    <div class="mb-5 inline-flex rounded-xl bg-surface-hover p-1">
+    <div class="mb-5 inline-flex rounded-[5px] bg-surface-hover p-1">
       <button
         type="button"
         (click)="setTab('postings')"
-        class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
+        class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
         [class.bg-surface]="activeTab() === 'postings'"
         [class.text-fg]="activeTab() === 'postings'"
         [class.shadow-sm]="activeTab() === 'postings'"
@@ -40,7 +40,7 @@
       <button
         type="button"
         (click)="setTab('candidates')"
-        class="rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150"
+        class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
         [class.bg-surface]="activeTab() === 'candidates'"
         [class.text-fg]="activeTab() === 'candidates'"
         [class.shadow-sm]="activeTab() === 'candidates'"
@@ -58,15 +58,15 @@
           (searchValueChange)="setPostingSearch($event)"
           [resultCount]="filteredPostings().length"
         >
-          <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+          <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
             @for (option of postingStatusFilterOptions; track option.value) {
               <button
                 type="button"
                 (click)="setPostingStatusFilter(option.value)"
                 [class]="
                   postingStatusFilter() === option.value
-                    ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                    : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                    ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                    : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
                 "
               >
                 {{ option.label }}
@@ -170,8 +170,8 @@
                         <app-icon name="user-circle" [size]="4.5" />
                       </span>
                       <div class="min-w-0">
-                        <p class="text-sm font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
-                        <p class="text-xs text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
+                        <p class="text-[13px] font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
+                        <p class="text-[11px] text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
                       </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
@@ -186,7 +186,7 @@
                         </app-button>
                       } @else {
                         <label
-                          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-xs font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+                          class="inline-flex cursor-pointer items-center gap-1.5 rounded-[5px] border border-border-strong px-3 py-1.5 text-[11px] font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
                         >
                           <app-icon name="paperclip" [size]="3.5" />
                           {{ uploadingResumeId() === candidate.id ? 'Uploading…' : 'Upload resume' }}
@@ -221,14 +221,14 @@
 
   @if (addingPosting()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingPosting.set(false)">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="briefcase" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">New posting</h2>
-            <p class="text-xs text-fg-muted">Opens immediately and appears on the public careers page.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New posting</h2>
+            <p class="text-[11px] text-fg-muted">Opens immediately and appears on the public careers page.</p>
           </div>
         </div>
 
@@ -239,13 +239,13 @@
           <app-select label="Employment type" [options]="employmentTypeOptions" [(ngModel)]="postingForm.employmentType" name="employmentType" />
           <app-input label="Open positions" type="number" [(ngModel)]="postingForm.positionsCount" name="positionsCount" />
           <label class="block sm:col-span-2">
-            <span class="mb-1.5 block text-sm font-medium text-fg">Description</span>
+            <span class="mb-1.5 block text-[13px] font-medium text-fg">Description</span>
             <richhtmleditor
               [(ngModel)]="postingForm.description"
               name="description"
               [toolbar]="'standard'"
               [dark]="theme.theme() === 'dark'"
-              class="block overflow-hidden rounded-xl border border-border"
+              class="block overflow-hidden rounded-[5px] border border-border"
             />
           </label>
         </form>
@@ -260,14 +260,14 @@
 
   @if (addingCandidate()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingCandidate.set(false)">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
             <app-icon name="user-circle" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Add candidate</h2>
-            <p class="text-xs text-fg-muted">Add them to the pool so they can be added to a posting's pipeline.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add candidate</h2>
+            <p class="text-[11px] text-fg-muted">Add them to the pool so they can be added to a posting's pipeline.</p>
           </div>
         </div>
 

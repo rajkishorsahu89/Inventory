@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+﻿<div class="">
   <app-page-header
     [breadcrumbs]="[
       { label: 'Email', routerLink: '/organisation/email' },
@@ -13,12 +13,12 @@
 
   <app-card>
     <div class="p-5">
-      <p class="mb-4 text-xs text-fg-muted">
+      <p class="mb-4 text-[11px] text-fg-muted">
         Service, domain, and incoming/outgoing are captured for later — every account currently sends through this
         organisation's one shared system sender regardless of what's set here.
       </p>
 
-      <p class="mb-3 text-sm font-semibold text-fg">Account</p>
+      <p class="mb-3 text-[13px] font-semibold text-fg">Account</p>
       <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <app-input label="Email account name" [required]="true" [(ngModel)]="form.name" name="accountName" placeholder="e.g. HR Team" />
         <app-select label="Service" [options]="serviceOptions" [(ngModel)]="form.service" name="accountService" />
@@ -27,11 +27,11 @@
       </div>
 
       <div class="flex gap-6 border-t border-border pt-5">
-        <label class="flex items-center gap-2 text-sm text-fg">
+        <label class="flex items-center gap-2 text-[13px] text-fg">
           <input type="checkbox" [(ngModel)]="form.enableIncoming" name="accountEnableIncoming" class="size-4 rounded border-border" />
           Enable Incoming
         </label>
-        <label class="flex items-center gap-2 text-sm text-fg">
+        <label class="flex items-center gap-2 text-[13px] text-fg">
           <input type="checkbox" [(ngModel)]="form.enableOutgoing" name="accountEnableOutgoing" class="size-4 rounded border-border" />
           Enable Outgoing
         </label>

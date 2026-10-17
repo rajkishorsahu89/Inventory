@@ -1,4 +1,4 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-6">
   <app-page-header title="Finance Dashboard" subtitle="Accounts and journal overview." />
 
   @if (loading()) {
@@ -43,18 +43,18 @@
     <!-- Charts row -->
     <div class="mb-6 grid gap-4 lg:grid-cols-5">
       <!-- Doughnut: account balance by type -->
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
-        <h2 class="mb-1 text-sm font-semibold text-fg">Balance by Account Type</h2>
-        <p class="mb-4 text-xs text-fg-muted">{{ totalAccounts() }} account{{ totalAccounts() === 1 ? '' : 's' }} total.</p>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Balance by Account Type</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">{{ totalAccounts() }} account{{ totalAccounts() === 1 ? '' : 's' }} total.</p>
         <div class="h-56">
           <canvas baseChart [data]="accountBalanceByTypeChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
         </div>
       </div>
 
       <!-- Bar: monthly debit totals for posted entries -->
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-3">
-        <h2 class="mb-1 text-sm font-semibold text-fg">Monthly Journal Debits</h2>
-        <p class="mb-4 text-xs text-fg-muted">Posted entries — last 6 months.</p>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-3">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly Journal Debits</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">Posted entries — last 6 months.</p>
         <div class="h-56">
           <canvas baseChart [data]="monthlyDebitChartData()" [options]="barOptions" type="bar"></canvas>
         </div>
@@ -65,14 +65,14 @@
     <div class="mb-6 flex flex-wrap gap-3">
       <a
         routerLink="/finance/accounts"
-        class="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-4 py-2.5 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
+        class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
       >
         <app-icon name="file-text" [size]="4" />
         Chart of Accounts
       </a>
       <a
         routerLink="/finance/journal"
-        class="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-4 py-2.5 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
+        class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
       >
         <app-icon name="clipboard-list" [size]="4" />
         Journal Entries
@@ -80,38 +80,38 @@
     </div>
 
     <!-- Recent Journal Entries table -->
-    <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
-      <div class="border-b border-border/70 px-5 py-4">
-        <h2 class="text-sm font-semibold text-fg">Recent Journal Entries</h2>
-        <p class="text-xs text-fg-muted">
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-4">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Journal Entries</h2>
+        <p class="text-[11px] text-fg-muted">
           {{ postedEntries().length }} posted · {{ draftEntries().length }} draft
         </p>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full">
           <thead>
-            <tr class="border-b border-border/50 bg-surface-hover">
-              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Entry #</th>
-              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Date</th>
-              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Description</th>
-              <th class="px-5 py-3 text-right text-xs font-semibold text-fg-muted">Debit</th>
-              <th class="px-5 py-3 text-right text-xs font-semibold text-fg-muted">Credit</th>
-              <th class="px-5 py-3 text-left text-xs font-semibold text-fg-muted">Status</th>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
+              <th class="px-5 py-3 text-left">Entry #</th>
+              <th class="px-5 py-3 text-left">Date</th>
+              <th class="px-5 py-3 text-left">Description</th>
+              <th class="px-5 py-3 text-right">Debit</th>
+              <th class="px-5 py-3 text-right">Credit</th>
+              <th class="px-5 py-3 text-left">Status</th>
             </tr>
           </thead>
           <tbody>
             @if (recentPostedEntries().length === 0) {
               <tr>
-                <td colspan="6" class="px-5 py-8 text-center text-sm text-fg-muted">No posted entries yet.</td>
+                <td colspan="6" class="px-5 py-8 text-center text-[13px] text-fg-muted">No posted entries yet.</td>
               </tr>
             } @else {
               @for (entry of recentPostedEntries(); track entry.id) {
                 <tr class="border-b border-border/50 transition-colors last:border-0 hover:bg-surface-hover">
-                  <td class="px-5 py-3 text-sm font-medium text-fg">{{ entry.entryNumber }}</td>
-                  <td class="px-5 py-3 text-sm text-fg-muted">{{ entry.entryDate | date: 'dd MMM yyyy' }}</td>
-                  <td class="px-5 py-3 text-sm text-fg">{{ entry.description }}</td>
-                  <td class="px-5 py-3 text-right text-sm text-fg">{{ formatAmount(entry.totalDebit) }}</td>
-                  <td class="px-5 py-3 text-right text-sm text-fg">{{ formatAmount(entry.totalCredit) }}</td>
+                  <td class="px-5 py-3 text-[13px] font-medium text-fg">{{ entry.entryNumber }}</td>
+                  <td class="px-5 py-3 text-[13px] text-fg-muted">{{ entry.entryDate | date: 'dd MMM yyyy' }}</td>
+                  <td class="px-5 py-3 text-[13px] text-fg">{{ entry.description }}</td>
+                  <td class="px-5 py-3 text-right text-[13px] text-fg">{{ formatAmount(entry.totalDebit) }}</td>
+                  <td class="px-5 py-3 text-right text-[13px] text-fg">{{ formatAmount(entry.totalCredit) }}</td>
                   <td class="px-5 py-3">
                     <app-badge [tone]="entryStatusTone(entry.status)">{{ entry.status }}</app-badge>
                   </td>

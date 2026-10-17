@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Payroll Analytics" subtitle="Net pay trends, employee count, and run breakdowns across all payroll cycles." />
 
   @if (loading()) {
@@ -22,8 +22,8 @@
     <div class="grid gap-6 lg:grid-cols-2">
       <app-card>
         <div class="p-5">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Net Pay Trend</h2>
-          <p class="mb-4 text-xs text-fg-muted">Last 12 completed runs</p>
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Net Pay Trend</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Last 12 completed runs</p>
           @if (completedRuns().length === 0) {
             <app-empty-state icon="wallet" title="No completed runs" description="" />
           } @else {
@@ -36,8 +36,8 @@
 
       <app-card>
         <div class="p-5">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Employees Paid Per Run</h2>
-          <p class="mb-4 text-xs text-fg-muted">Last 12 completed runs</p>
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Employees Paid Per Run</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Last 12 completed runs</p>
           @if (completedRuns().length === 0) {
             <app-empty-state icon="users" title="No completed runs" description="" />
           } @else {
@@ -53,7 +53,7 @@
     <div class="grid gap-6 lg:grid-cols-2">
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Run Types</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Run Types</h2>
           @if (runTypeBreakdown().length === 0) {
             <app-empty-state icon="wallet" title="No runs" description="" />
           } @else {
@@ -66,12 +66,12 @@
 
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Recent Completed Runs</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Completed Runs</h2>
           @if (completedRuns().length === 0) {
             <app-empty-state icon="wallet" title="No completed runs" description="" />
           } @else {
             <div class="overflow-x-auto">
-              <table class="w-full text-xs">
+              <table class="w-full text-[11px]">
                 <thead>
                   <tr class="border-b border-border text-left text-fg-muted">
                     <th class="pb-2 font-semibold">Period</th>

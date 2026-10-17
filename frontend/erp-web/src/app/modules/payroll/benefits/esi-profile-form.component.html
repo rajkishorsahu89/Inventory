@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Enrol Employee in ESI" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.employeeId || !form.esiNumber" (click)="save()">Save</app-button>
@@ -16,7 +16,7 @@
       </div>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

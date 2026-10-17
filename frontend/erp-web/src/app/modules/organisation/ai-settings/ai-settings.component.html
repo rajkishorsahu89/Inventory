@@ -1,4 +1,4 @@
-<div class="space-y-5">
+﻿<div class="space-y-6">
 <app-page-header title="AI Features" subtitle="Enable AI-powered reports, summaries and insights for your organisation." />
 
 @if (loading()) {
@@ -14,8 +14,8 @@
             <app-icon name="sparkle" [size]="5" />
           </span>
           <div>
-            <p class="text-sm font-semibold text-fg">AI-Powered Reports &amp; Summaries</p>
-            <p class="mt-1 text-xs leading-relaxed text-fg-muted">
+            <p class="text-[13px] font-semibold text-fg">AI-Powered Reports &amp; Summaries</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-fg-muted">
               Master switch — when disabled, all AI features are hidden from every user in your organisation regardless of module settings.
             </p>
           </div>
@@ -41,16 +41,16 @@
         <div [class]="aiEnabled() ? '' : 'pointer-events-none opacity-50'">
           <div class="mb-3 flex items-center justify-between">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Module Access</p>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Module Access</p>
               <p class="mt-0.5 text-[11px] text-fg-subtle">Only modules with AI support are listed. More modules will be added over time.</p>
             </div>
             <div class="flex gap-3">
-              <button type="button" (click)="toggleAllModules(true)" class="text-xs font-medium text-primary hover:underline">Enable all</button>
-              <button type="button" (click)="toggleAllModules(false)" class="text-xs font-medium text-fg-muted hover:text-fg hover:underline">Disable all</button>
+              <button type="button" (click)="toggleAllModules(true)" class="text-[11px] font-medium text-primary hover:underline">Enable all</button>
+              <button type="button" (click)="toggleAllModules(false)" class="text-[11px] font-medium text-fg-muted hover:text-fg hover:underline">Disable all</button>
             </div>
           </div>
 
-          <div class="divide-y divide-border rounded-xl border border-border bg-surface overflow-hidden">
+          <div class="divide-y divide-border rounded-[5px] border border-border bg-surface overflow-hidden">
             @for (provider of providers; track provider.moduleId) {
               <div class="flex items-center justify-between px-4 py-3">
                 <div class="flex items-center gap-3">
@@ -58,8 +58,8 @@
                     <app-icon name="sparkle" [size]="3.5" class="text-primary" />
                   </span>
                   <div>
-                    <p class="text-sm font-medium text-fg">{{ provider.moduleLabel }}</p>
-                    <p class="text-xs text-fg-muted">{{ provider.templates.length }} report template{{ provider.templates.length !== 1 ? 's' : '' }}</p>
+                    <p class="text-[13px] font-medium text-fg">{{ provider.moduleLabel }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ provider.templates.length }} report template{{ provider.templates.length !== 1 ? 's' : '' }}</p>
                   </div>
                 </div>
                 <label class="relative inline-flex shrink-0 cursor-pointer items-center">
@@ -83,22 +83,22 @@
       }
 
       <!-- Info box -->
-      <div class="rounded-xl border border-border bg-surface-hover p-4">
-        <p class="mb-2 text-xs font-semibold text-fg">How it works</p>
+      <div class="rounded-[5px] border border-border bg-surface-hover p-4">
+        <p class="mb-2 text-[11px] font-semibold text-fg">How it works</p>
         <ul class="space-y-1.5">
-          <li class="flex items-start gap-2 text-xs text-fg-muted">
+          <li class="flex items-start gap-2 text-[11px] text-fg-muted">
             <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"></span>
             Data stays within your tenant — only summary-level context is sent to Claude AI.
           </li>
-          <li class="flex items-start gap-2 text-xs text-fg-muted">
+          <li class="flex items-start gap-2 text-[11px] text-fg-muted">
             <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"></span>
             AI calls are made server-side; the Claude API key is never exposed to the browser.
           </li>
-          <li class="flex items-start gap-2 text-xs text-fg-muted">
+          <li class="flex items-start gap-2 text-[11px] text-fg-muted">
             <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"></span>
             Module access is checked server-side on every request — disabling a module takes effect immediately.
           </li>
-          <li class="flex items-start gap-2 text-xs text-fg-muted">
+          <li class="flex items-start gap-2 text-[11px] text-fg-muted">
             <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"></span>
             Disabling the master switch removes all AI buttons from every user's UI regardless of module settings.
           </li>

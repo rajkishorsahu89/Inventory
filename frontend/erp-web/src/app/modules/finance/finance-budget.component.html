@@ -1,4 +1,4 @@
-<div class="max-w-6xl space-y-5">
+<div class="space-y-6">
   <app-page-header title="Budget vs Actual" subtitle="Create annual budgets, set account targets by month, and compare against posted journal entries.">
     @if (tab() === 'list') {
       <app-button (click)="openCreateModal()">
@@ -53,13 +53,13 @@
         <app-empty-state icon="search" title="No matches" description="Try a different search term." />
       } @else {
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table class="w-full text-[13px]">
             <thead>
-              <tr class="border-b border-border bg-surface-hover">
-                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Name</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Year</th>
-                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Lines</th>
-                <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Total budgeted</th>
+              <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-subtle uppercase tracking-[.8px]">
+                <th class="px-4 py-3 text-left">Name</th>
+                <th class="px-4 py-3 text-left">Year</th>
+                <th class="px-4 py-3 text-right">Lines</th>
+                <th class="px-4 py-3 text-right">Total budgeted</th>
                 <th class="px-4 py-3"></th>
               </tr>
             </thead>
@@ -93,7 +93,7 @@
       <div class="mb-4 flex items-center gap-3">
         <p class="text-lg font-semibold text-fg">{{ budget.name }}</p>
         <app-badge tone="primary">{{ budget.year }}</app-badge>
-        <p class="text-sm text-fg-muted">{{ budget.lines.length }} lines</p>
+        <p class="text-[13px] text-fg-muted">{{ budget.lines.length }} lines</p>
       </div>
 
       <app-card>
@@ -103,13 +103,13 @@
           </app-empty-state>
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-[13px]">
               <thead>
-                <tr class="border-b border-border bg-surface-hover">
-                  <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Account</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Type</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Month</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Budgeted amount</th>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-subtle uppercase tracking-[.8px]">
+                  <th class="px-4 py-3 text-left">Account</th>
+                  <th class="px-4 py-3 text-left">Type</th>
+                  <th class="px-4 py-3 text-left">Month</th>
+                  <th class="px-4 py-3 text-right">Budgeted amount</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border">
@@ -117,7 +117,7 @@
                   <tr class="hover:bg-surface-hover">
                     <td class="px-4 py-3">
                       <p class="font-medium text-fg">{{ line.accountName }}</p>
-                      <p class="text-xs text-fg-muted">{{ line.accountCode }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ line.accountCode }}</p>
                     </td>
                     <td class="px-4 py-3">
                       <app-badge tone="neutral">{{ line.accountType }}</app-badge>
@@ -163,15 +163,15 @@
           <app-empty-state icon="clipboard-list" title="No budget lines" description="Add lines to this budget to see variance data." />
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-[13px]">
               <thead>
-                <tr class="border-b border-border bg-surface-hover">
-                  <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Account</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Month</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Budgeted</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Actual</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Variance</th>
-                  <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">%</th>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-subtle uppercase tracking-[.8px]">
+                  <th class="px-4 py-3 text-left">Account</th>
+                  <th class="px-4 py-3 text-left">Month</th>
+                  <th class="px-4 py-3 text-right">Budgeted</th>
+                  <th class="px-4 py-3 text-right">Actual</th>
+                  <th class="px-4 py-3 text-right">Variance</th>
+                  <th class="px-4 py-3 text-right">%</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border">
@@ -179,7 +179,7 @@
                   <tr class="hover:bg-surface-hover">
                     <td class="px-4 py-3">
                       <p class="font-medium text-fg">{{ line.accountName }}</p>
-                      <p class="text-xs text-fg-muted">{{ line.accountCode }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ line.accountCode }}</p>
                     </td>
                     <td class="px-4 py-3 text-fg-muted">{{ monthName(line.month) }}</td>
                     <td class="px-4 py-3 text-right text-fg">₹{{ line.budgeted | number:'1.0-0' }}</td>
@@ -207,7 +207,7 @@
     <div class="flex flex-col gap-3">
       <app-input label="Budget name *" [(ngModel)]="createForm.name" placeholder="e.g. FY2027 Operating Budget" />
       <app-select label="Year *" [options]="yearOptions" [(ngModel)]="createYearValue" />
-      @if (createError()) { <p class="text-sm text-danger">{{ createError() }}</p> }
+      @if (createError()) { <p class="text-[13px] text-danger">{{ createError() }}</p> }
       <div class="flex gap-2 justify-end">
         <app-button variant="ghost" (click)="showCreateModal.set(false)">Cancel</app-button>
         <app-button [loading]="createSaving()" (click)="submitCreate()">Create</app-button>
@@ -223,7 +223,7 @@
       <app-select label="Account *" [options]="accountOptions()" [(ngModel)]="lineForm.accountId" />
       <app-select label="Month *" [options]="monthOptions" [(ngModel)]="lineMonthValue" />
       <app-input label="Budgeted amount (₹) *" type="number" [(ngModel)]="lineForm.amount" />
-      @if (lineError()) { <p class="text-sm text-danger">{{ lineError() }}</p> }
+      @if (lineError()) { <p class="text-[13px] text-danger">{{ lineError() }}</p> }
       <div class="flex gap-2 justify-end">
         <app-button variant="ghost" (click)="showLineModal.set(false)">Cancel</app-button>
         <app-button [loading]="lineSaving()" (click)="submitLine()">Save line</app-button>

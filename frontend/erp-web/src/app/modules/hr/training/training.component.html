@@ -1,4 +1,4 @@
-<div class="max-w-4xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Training & Development" subtitle="Manage courses, enrol employees, and track completions.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -15,12 +15,12 @@
 
   @if (!loading() && trainings().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by title, category…" [(searchValue)]="search" [resultCount]="filteredTrainings().length">
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
         @for (option of statusFilterOptions; track option.value) {
           <button type="button" (click)="setStatusFilter(option.value)"
             [class]="statusFilter() === option.value
-              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'">
+              ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+              : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
             {{ option.label }}
           </button>
         }
@@ -47,15 +47,15 @@
                   <app-icon name="book-open" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">{{ training.title }}</p>
+                  <p class="text-[13px] font-medium text-fg">{{ training.title }}</p>
                   @if (training.category || training.durationHours) {
-                    <p class="mt-0.5 text-xs text-fg-muted">
+                    <p class="mt-0.5 text-[11px] text-fg-muted">
                       @if (training.category) { {{ training.category }} }
                       @if (training.category && training.durationHours) { · }
                       @if (training.durationHours) { {{ training.durationHours }}h }
                     </p>
                   }
-                  <p class="mt-1 text-xs text-fg-subtle">
+                  <p class="mt-1 text-[11px] text-fg-subtle">
                     {{ training.enrollmentCount }} enrolled · {{ training.completedCount }} completed
                     @if (training.scheduledDate) { · Scheduled {{ training.scheduledDate | date: 'mediumDate' }} }
                   </p>
@@ -89,21 +89,21 @@
             </div>
 
             @if (training.description) {
-              <p class="ml-12 mt-1 text-xs text-fg-muted">{{ training.description }}</p>
+              <p class="ml-12 mt-1 text-[11px] text-fg-muted">{{ training.description }}</p>
             }
 
             @if (expandedId() === training.id) {
               @if (enrollmentsByTraining()[training.id]; as enrollments) {
-                <div class="ml-12 mt-3 overflow-hidden rounded-xl border border-border">
+                <div class="ml-12 mt-3 overflow-hidden rounded-[5px] border border-border">
                   @if (enrollments.length === 0) {
-                    <p class="px-4 py-3 text-sm text-fg-muted">No employees enrolled yet.</p>
+                    <p class="px-4 py-3 text-[13px] text-fg-muted">No employees enrolled yet.</p>
                   } @else {
                     <div class="divide-y divide-border">
                       @for (enr of enrollments; track enr.id) {
                         <div class="flex items-center justify-between gap-4 px-4 py-2.5">
                           <div>
-                            <p class="text-sm font-medium text-fg">{{ enr.employeeName }}</p>
-                            <p class="text-xs text-fg-muted">
+                            <p class="text-[13px] font-medium text-fg">{{ enr.employeeName }}</p>
+                            <p class="text-[11px] text-fg-muted">
                               Enrolled {{ enr.enrolledAt | date: 'mediumDate' }}
                               @if (enr.completedAt) { · Completed {{ enr.completedAt | date: 'mediumDate' }} }
                               @if (enr.score !== null) { · Score: {{ enr.score }}% }
@@ -132,23 +132,23 @@
 
   @if (showAddModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="book-open" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">New training</h2>
-            <p class="text-xs text-fg-muted">Created as a draft — publish it to start enrolling employees.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New training</h2>
+            <p class="text-[11px] text-fg-muted">Created as a draft — publish it to start enrolling employees.</p>
           </div>
         </div>
         <div class="grid gap-4 p-6">
           <app-input label="Title" [required]="true" [(ngModel)]="trainingForm.title" name="title" placeholder="e.g. Leadership Fundamentals" />
           <label class="block">
-            <span class="mb-1 block text-xs font-medium text-fg">Description (optional)</span>
+            <span class="mb-1 block text-[11px] font-medium text-fg">Description (optional)</span>
             <textarea [(ngModel)]="trainingForm.description" name="description" rows="2"
               placeholder="What will participants learn?"
-              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
           </label>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <app-input label="Category (optional)" [(ngModel)]="trainingForm.category" name="category" placeholder="e.g. Compliance" />
@@ -166,12 +166,12 @@
 
   @if (showEnrollModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeEnrollModal()">
-      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="user-plus" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Enrol employee</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Enrol employee</h2>
         </div>
         <div class="p-6">
           <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="enrollEmployeeId" name="enrollEmployee" />
@@ -186,20 +186,20 @@
 
   @if (showCompleteModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeCompleteModal()">
-      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 items-center justify-center rounded-lg bg-success-bg text-success">
             <app-icon name="award" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Mark as complete</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Mark as complete</h2>
         </div>
         <div class="grid gap-4 p-6">
           <app-input label="Score (0–100, optional)" type="number" [(ngModel)]="completeScore" name="score" placeholder="e.g. 85" />
           <label class="block">
-            <span class="mb-1 block text-xs font-medium text-fg">Notes (optional)</span>
+            <span class="mb-1 block text-[11px] font-medium text-fg">Notes (optional)</span>
             <textarea [(ngModel)]="completeNotes" name="notes" rows="2"
               placeholder="Any completion notes…"
-              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
           </label>
         </div>
         <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

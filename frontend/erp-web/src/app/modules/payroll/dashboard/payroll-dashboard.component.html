@@ -1,4 +1,4 @@
-<div class="max-w-6xl">
+﻿<div class="">
   <app-page-header title="Payroll Dashboard" subtitle="This period's run, at a glance.">
     <app-ai-summarize-button
       moduleId="payroll"
@@ -97,9 +97,9 @@
     @if (hasRunHistory() || hasCostBreakdown()) {
       <div class="mb-6 grid gap-4 lg:grid-cols-3">
         @if (hasRunHistory()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Payroll trend</h2>
-            <p class="mb-4 text-xs text-fg-muted">Net pay across the last {{ payrollTrendChartData().labels?.length }} completed runs.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Payroll trend</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Net pay across the last {{ payrollTrendChartData().labels?.length }} completed runs.</p>
             <div class="h-56">
               <canvas baseChart [data]="payrollTrendChartData()" [options]="barChartOptions" type="bar"></canvas>
             </div>
@@ -107,9 +107,9 @@
         }
 
         @if (hasCostBreakdown()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasRunHistory()">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Latest run breakdown</h2>
-            <p class="mb-4 text-xs text-fg-muted">Net pay vs. PF, ESI, and tax.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasRunHistory()">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Latest run breakdown</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Net pay vs. PF, ESI, and tax.</p>
             <div class="h-56">
               <canvas baseChart [data]="costBreakdownChartData()" [options]="doughnutChartOptions" type="doughnut"></canvas>
             </div>
@@ -122,21 +122,21 @@
     <div class="mb-6 grid gap-4 lg:grid-cols-2">
       <!-- Doughnut: employee payroll coverage -->
       @if (totalEmployeeCount() > 0) {
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Employee payroll coverage</h2>
-          <p class="mb-4 text-xs text-fg-muted">
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Employee payroll coverage</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">
             {{ onPayrollCount() }} of {{ activeEmployeeCount() }} active employees have a salary structure.
           </p>
           <div class="mb-4 grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+            <div class="rounded-[5px] bg-surface-hover px-2 py-2.5">
               <p class="text-xl font-bold text-fg">{{ totalEmployeeCount() }}</p>
               <p class="mt-0.5 text-[11px] text-fg-muted">Total</p>
             </div>
-            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+            <div class="rounded-[5px] bg-surface-hover px-2 py-2.5">
               <p class="text-xl font-bold text-primary">{{ onPayrollCount() }}</p>
               <p class="mt-0.5 text-[11px] text-fg-muted">On payroll</p>
             </div>
-            <div class="rounded-xl bg-surface-hover px-2 py-2.5">
+            <div class="rounded-[5px] bg-surface-hover px-2 py-2.5">
               <p class="text-xl font-bold text-fg-muted">{{ notOnPayrollCount() }}</p>
               <p class="mt-0.5 text-[11px] text-fg-muted">Not enrolled</p>
             </div>
@@ -149,9 +149,9 @@
 
       <!-- Bar: employees processed per run -->
       @if (hasRunHistory()) {
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Employees processed per run</h2>
-          <p class="mb-4 text-xs text-fg-muted">Headcount included in each completed payroll run.</p>
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Employees processed per run</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Headcount included in each completed payroll run.</p>
           <div class="h-56">
             <canvas baseChart [data]="employeesPerRunChartData()" [options]="employeesPerRunChartOptions" type="bar"></canvas>
           </div>
@@ -163,7 +163,7 @@
       <div class="space-y-5 lg:col-span-2">
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Needs your attention</h2>
 
             @if (draftRuns().length === 0 && pendingLoans().length === 0 && pendingReimbursements().length === 0 && pendingRevisions().length === 0 && pendingTaxDeclarationsCount() === 0) {
               <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
@@ -176,8 +176,8 @@
                         <app-icon name="wallet" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ draftRuns().length }} draft run{{ draftRuns().length === 1 ? '' : 's' }}</p>
-                        <p class="text-xs text-fg-muted">Waiting on approval</p>
+                        <p class="text-[13px] font-medium text-fg">{{ draftRuns().length }} draft run{{ draftRuns().length === 1 ? '' : 's' }}</p>
+                        <p class="text-[11px] text-fg-muted">Waiting on approval</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -191,8 +191,8 @@
                         <app-icon name="banknote" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ pendingLoans().length }} loan{{ pendingLoans().length === 1 ? '' : 's' }} pending</p>
-                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                        <p class="text-[13px] font-medium text-fg">{{ pendingLoans().length }} loan{{ pendingLoans().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-[11px] text-fg-muted">Waiting on your approval</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -206,8 +206,8 @@
                         <app-icon name="banknote" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ pendingReimbursements().length }} reimbursement claim{{ pendingReimbursements().length === 1 ? '' : 's' }} pending</p>
-                        <p class="text-xs text-fg-muted">
+                        <p class="text-[13px] font-medium text-fg">{{ pendingReimbursements().length }} reimbursement claim{{ pendingReimbursements().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-[11px] text-fg-muted">
                           {{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }} total
                         </p>
                       </div>
@@ -223,8 +223,8 @@
                         <app-icon name="trending-up" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ pendingRevisions().length }} salary revision{{ pendingRevisions().length === 1 ? '' : 's' }} pending</p>
-                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                        <p class="text-[13px] font-medium text-fg">{{ pendingRevisions().length }} salary revision{{ pendingRevisions().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-[11px] text-fg-muted">Waiting on your approval</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -238,8 +238,8 @@
                         <app-icon name="file-text" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ pendingTaxDeclarationsCount() }} tax declaration{{ pendingTaxDeclarationsCount() === 1 ? '' : 's' }} pending verification</p>
-                        <p class="text-xs text-fg-muted">Employee declarations awaiting review</p>
+                        <p class="text-[13px] font-medium text-fg">{{ pendingTaxDeclarationsCount() }} tax declaration{{ pendingTaxDeclarationsCount() === 1 ? '' : 's' }} pending verification</p>
+                        <p class="text-[11px] text-fg-muted">Employee declarations awaiting review</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -253,30 +253,30 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">Quick links</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Quick links</h2>
             </div>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <a routerLink="/payroll/salary-structures" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/payroll/salary-structures" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="banknote" [size]="4" class="text-fg-muted" />
                 Salary structures
               </a>
-              <a routerLink="/payroll/loans" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/payroll/loans" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="briefcase" [size]="4" class="text-fg-muted" />
                 Loans
               </a>
-              <a routerLink="/payroll/reimbursements" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/payroll/reimbursements" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="inbox" [size]="4" class="text-fg-muted" />
                 Reimbursements
               </a>
-              <a routerLink="/payroll/bonuses" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/payroll/bonuses" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="star" [size]="4" class="text-fg-muted" />
                 Bonuses
               </a>
-              <a routerLink="/payroll/compliance-exports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/payroll/compliance-exports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="download" [size]="4" class="text-fg-muted" />
                 Compliance exports
               </a>
-              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="trending-up" [size]="4" class="text-fg-muted" />
                 Reports
               </a>
@@ -289,23 +289,23 @@
         <!-- Latest run card -->
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Latest run</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Latest run</h2>
             @if (latestRun(); as run) {
               <a [routerLink]="['/payroll/runs', run.id]" class="block rounded-lg border border-border px-3.5 py-3 hover:bg-surface-hover">
                 <div class="flex items-center justify-between">
-                  <p class="text-sm font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</p>
+                  <p class="text-[13px] font-medium text-fg">{{ monthName(run.payPeriodMonth) }} {{ run.payPeriodYear }}</p>
                   <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
                 </div>
-                <p class="mt-1.5 text-xs text-fg-muted">{{ run.employeeCount }} employee{{ run.employeeCount === 1 ? '' : 's' }}</p>
+                <p class="mt-1.5 text-[11px] text-fg-muted">{{ run.employeeCount }} employee{{ run.employeeCount === 1 ? '' : 's' }}</p>
                 <p class="mt-2 text-lg font-semibold text-fg">{{ run.totalNetPay | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
-                <p class="text-xs text-fg-muted">net pay</p>
+                <p class="text-[11px] text-fg-muted">net pay</p>
               </a>
             } @else {
               <app-empty-state icon="wallet" title="No runs yet" description="Run payroll for a period to see it here." />
             }
 
             @if (latestRunDetail(); as detail) {
-              <div class="mt-4 space-y-2 border-t border-border pt-4 text-xs">
+              <div class="mt-4 space-y-2 border-t border-border pt-4 text-[11px]">
                 <div class="flex items-center justify-between">
                   <span class="text-fg-muted">Tax + professional tax</span>
                   <span class="font-medium text-fg">{{ taxLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
@@ -327,17 +327,17 @@
         <app-card>
           <div class="p-5">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">Active loans</h2>
-              <a routerLink="/payroll/loans" class="text-xs font-medium text-primary hover:underline">View all</a>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Active loans</h2>
+              <a routerLink="/payroll/loans" class="text-[11px] font-medium text-primary hover:underline">View all</a>
             </div>
             @if (activeLoans().length === 0) {
-              <p class="text-sm text-fg-muted">No active loans.</p>
+              <p class="text-[13px] text-fg-muted">No active loans.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
                 <span class="text-xl font-semibold text-fg">{{ activeLoanOutstanding() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                <span class="text-xs text-fg-muted">outstanding</span>
+                <span class="text-[11px] text-fg-muted">outstanding</span>
               </div>
-              <div class="space-y-1 text-xs">
+              <div class="space-y-1 text-[11px]">
                 <div class="flex justify-between text-fg-muted">
                   <span>Active loans</span>
                   <span class="font-medium text-fg">{{ activeLoans().length }}</span>
@@ -363,17 +363,17 @@
         <app-card>
           <div class="p-5">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">Pending bonuses</h2>
-              <a routerLink="/payroll/bonuses" class="text-xs font-medium text-primary hover:underline">View all</a>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending bonuses</h2>
+              <a routerLink="/payroll/bonuses" class="text-[11px] font-medium text-primary hover:underline">View all</a>
             </div>
             @if (pendingBonuses().length === 0) {
-              <p class="text-sm text-fg-muted">No bonuses awaiting payout.</p>
+              <p class="text-[13px] text-fg-muted">No bonuses awaiting payout.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
                 <span class="text-xl font-semibold text-fg">{{ pendingBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                <span class="text-xs text-fg-muted">pending</span>
+                <span class="text-[11px] text-fg-muted">pending</span>
               </div>
-              <div class="space-y-1 text-xs">
+              <div class="space-y-1 text-[11px]">
                 <div class="flex justify-between text-fg-muted">
                   <span>Bonus count</span>
                   <span class="font-medium text-fg">{{ pendingBonuses().length }}</span>
@@ -399,17 +399,17 @@
         <app-card>
           <div class="p-5">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">Reimbursements</h2>
-              <a routerLink="/payroll/reimbursements" class="text-xs font-medium text-primary hover:underline">View all</a>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reimbursements</h2>
+              <a routerLink="/payroll/reimbursements" class="text-[11px] font-medium text-primary hover:underline">View all</a>
             </div>
             @if (pendingReimbursements().length === 0) {
-              <p class="text-sm text-fg-muted">No pending reimbursement claims.</p>
+              <p class="text-[13px] text-fg-muted">No pending reimbursement claims.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
                 <span class="text-xl font-semibold text-fg">{{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
-                <span class="text-xs text-fg-muted">pending approval</span>
+                <span class="text-[11px] text-fg-muted">pending approval</span>
               </div>
-              <div class="space-y-1 text-xs">
+              <div class="space-y-1 text-[11px]">
                 <div class="flex justify-between text-fg-muted">
                   <span>Claims</span>
                   <span class="font-medium text-fg">{{ pendingReimbursements().length }}</span>

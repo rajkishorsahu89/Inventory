@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { InputComponent } from '../../../shared/components/input.component';
@@ -24,7 +24,7 @@ import { Contact, ContactService } from './contact.service';
         </div>
 
         @if (error()) {
-          <p class="mt-4 text-sm text-danger">{{ error() }}</p>
+          <p class="mt-4 text-[13px] text-danger">{{ error() }}</p>
         }
 
         <div class="mt-6 flex justify-end gap-3 border-t border-border pt-5">

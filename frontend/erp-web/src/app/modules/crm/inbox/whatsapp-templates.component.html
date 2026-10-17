@@ -1,4 +1,4 @@
-<div>
+﻿<div>
   <app-page-header
     title="WhatsApp Templates"
     subtitle="Message templates sent through the WhatsApp Business API."
@@ -29,19 +29,19 @@
   } @else {
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       @for (template of templates(); track template.id) {
-        <div class="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+        <div class="flex flex-col overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
           <!-- Header -->
           <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-fg">{{ template.name }}</p>
-              <p class="mt-0.5 text-xs text-fg-muted">{{ template.language }}</p>
+              <p class="truncate text-[13px] font-semibold text-fg">{{ template.name }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">{{ template.language }}</p>
             </div>
             <app-badge [tone]="categoryTone(template.category)">{{ template.category }}</app-badge>
           </div>
 
           <!-- Body preview -->
           <div class="flex-1 px-5 py-4">
-            <p class="whitespace-pre-line text-sm leading-relaxed text-fg-muted">{{ template.bodyText }}</p>
+            <p class="whitespace-pre-line text-[13px] leading-relaxed text-fg-muted">{{ template.bodyText }}</p>
           </div>
 
           <!-- Footer -->
@@ -74,7 +74,7 @@
   >
     <form (ngSubmit)="save()" class="space-y-4 p-6">
       <div>
-        <label class="mb-1 block text-xs font-medium text-fg">
+        <label class="mb-1 block text-[11px] font-medium text-fg">
           Template name <span class="text-danger">*</span>
         </label>
         <input
@@ -82,18 +82,18 @@
           [(ngModel)]="form.name"
           name="name"
           placeholder="e.g. order_confirmation"
-          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         <p class="mt-1 text-[11px] text-fg-subtle">Use lowercase letters, numbers and underscores only.</p>
       </div>
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">Language</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Language</label>
           <select
             [(ngModel)]="form.language"
             name="language"
-            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             @for (lang of languageOptions; track lang) {
               <option [value]="lang">{{ lang }}</option>
@@ -102,11 +102,11 @@
         </div>
 
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">Category</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Category</label>
           <select
             [(ngModel)]="form.category"
             name="category"
-            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             @for (cat of categoryOptions; track cat) {
               <option [value]="cat">{{ cat }}</option>
@@ -116,7 +116,7 @@
       </div>
 
       <div>
-        <label class="mb-1 block text-xs font-medium text-fg">
+        <label class="mb-1 block text-[11px] font-medium text-fg">
           Message body <span class="text-danger">*</span>
         </label>
         <textarea
@@ -124,13 +124,13 @@
           name="bodyText"
           rows="5"
           placeholder="Hello {{1}}, your order {{2}} has been confirmed."
-          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
         ></textarea>
         <p class="mt-1 text-[11px] text-fg-subtle">Use &#123;&#123;1&#125;&#125;, &#123;&#123;2&#125;&#125;, … for dynamic variables.</p>
       </div>
 
       @if (error()) {
-        <p class="text-sm text-danger">{{ error() }}</p>
+        <p class="text-[13px] text-danger">{{ error() }}</p>
       }
 
       <div class="flex justify-end gap-3 border-t border-border pt-4">

@@ -1,4 +1,4 @@
-<div class="max-w-2xl">
+﻿<div class="max-w-2xl">
   <app-page-header [breadcrumbs]="breadcrumbs" [title]="deviceId ? 'Edit Device' : 'Add ' + providerLabel() + ' Device'" [badge]="deviceId ? '' : 'Not saved'">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
   </app-page-header>
@@ -8,13 +8,13 @@
       <div class="p-5">Loading...</div>
     } @else if (registeredToken(); as token) {
       <div class="p-6">
-        <p class="mb-1 text-sm font-semibold text-fg">Device registered — copy its token now</p>
-        <p class="mb-4 text-xs text-fg-muted">
+        <p class="mb-1 text-[13px] font-semibold text-fg">Device registered — copy its token now</p>
+        <p class="mb-4 text-[11px] text-fg-muted">
           Configure this token as the "push server" authorization header on your {{ providerLabel() }} device. This is
           shown once — if you lose it, come back here and regenerate a new one.
         </p>
         <div class="mb-4 flex items-center gap-2">
-          <code class="flex-1 overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg">{{ token }}</code>
+          <code class="flex-1 overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-[11px] text-fg">{{ token }}</code>
           <app-button variant="secondary" (click)="copyToken()">Copy</app-button>
         </div>
         <app-button (click)="done()">Done</app-button>
@@ -27,8 +27,8 @@
 
           @if (!deviceId) {
             <div>
-              <span class="mb-1.5 block text-sm font-medium text-fg">Provider</span>
-              <p class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg">{{ providerLabel() }}</p>
+              <span class="mb-1.5 block text-[13px] font-medium text-fg">Provider</span>
+              <p class="rounded-lg bg-surface-hover px-3 py-2 text-[13px] text-fg">{{ providerLabel() }}</p>
             </div>
           }
 
@@ -43,7 +43,7 @@
                 name="vendorApiCredential"
                 placeholder="API key / client secret, if your vendor issues one"
               />
-              <p class="mt-1 text-xs text-fg-muted">
+              <p class="mt-1 text-[11px] text-fg-muted">
                 Stored encrypted. Not required for push mode today — useful to have on file for either sync mode.
               </p>
             </div>
@@ -51,14 +51,14 @@
         </div>
 
         @if (form.syncMode === 'ScheduledPull') {
-          <p class="mt-4 rounded-lg bg-warning-bg px-3.5 py-2.5 text-xs text-warning">
+          <p class="mt-4 rounded-lg bg-warning-bg px-3.5 py-2.5 text-[11px] text-warning">
             Scheduled pull isn't implemented for any vendor yet — this device will show as configured but won't sync
             until push mode or a real pull integration is available.
           </p>
         }
 
         @if (error()) {
-          <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+          <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
         }
 
         <div class="mt-6">
@@ -73,40 +73,40 @@
   @if (deviceId && !loading() && !registeredToken() && device(); as d) {
     <app-card class="mt-6">
       <div class="p-6">
-        <p class="mb-1 text-sm font-semibold text-fg">{{ d.syncMode === 'Push' ? 'Endpoint & token' : 'Sync status' }}</p>
+        <p class="mb-1 text-[13px] font-semibold text-fg">{{ d.syncMode === 'Push' ? 'Endpoint & token' : 'Sync status' }}</p>
 
         @if (d.syncMode === 'Push') {
-          <p class="mb-4 text-xs text-fg-muted">
+          <p class="mb-4 text-[11px] text-fg-muted">
             Configure your {{ providerLabel() }} device's "push server" settings to POST here with the token you were
             given at registration (regenerate it from the devices list if it's been lost).
           </p>
-          <code class="mb-4 block overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg">POST {{ pushEndpointUrl }}</code>
+          <code class="mb-4 block overflow-x-auto rounded-lg bg-surface-hover px-3 py-2 text-[11px] text-fg">POST {{ pushEndpointUrl }}</code>
         } @else {
-          <p class="mb-4 text-xs text-fg-muted">
+          <p class="mb-4 text-[11px] text-fg-muted">
             Scheduled pull isn't implemented for any vendor yet — nothing will sync until push mode or a real pull
             integration is available.
           </p>
         }
 
-        <div class="flex gap-6 text-sm">
+        <div class="flex gap-6 text-[13px]">
           <div>
-            <p class="text-xs text-fg-muted">Last synced</p>
+            <p class="text-[11px] text-fg-muted">Last synced</p>
             <p class="font-medium text-fg">{{ d.lastSyncedAt ? (d.lastSyncedAt | date: 'medium') : 'Never' }}</p>
           </div>
           <div>
-            <p class="text-xs text-fg-muted">Punches today</p>
+            <p class="text-[11px] text-fg-muted">Punches today</p>
             <p class="font-medium text-fg">{{ d.punchCountToday }}</p>
           </div>
           @if (d.isStale) {
             <div>
-              <p class="text-xs text-warning">Hasn't synced in over 24 hours</p>
+              <p class="text-[11px] text-warning">Hasn't synced in over 24 hours</p>
             </div>
           }
         </div>
 
         <div class="mt-6 border-t border-border pt-5">
-          <p class="mb-1 text-sm font-semibold text-fg">Vendor API credential</p>
-          <p class="mb-3 text-xs text-fg-muted">
+          <p class="mb-1 text-[13px] font-semibold text-fg">Vendor API credential</p>
+          <p class="mb-3 text-[11px] text-fg-muted">
             {{ d.hasVendorApiCredential ? 'A credential is stored (encrypted) for this device.' : 'No credential stored yet.' }}
             Used for calling {{ providerLabel() }}'s own API — not required for push mode.
           </p>
@@ -132,17 +132,17 @@
 
     <app-card class="mt-6">
       <div class="p-6">
-        <p class="mb-1 text-sm font-semibold text-fg">Unmapped punches</p>
-        <p class="mb-4 text-xs text-fg-muted">
+        <p class="mb-1 text-[13px] font-semibold text-fg">Unmapped punches</p>
+        <p class="mb-4 text-[11px] text-fg-muted">
           Device user IDs that have punched in the last 7 days but aren't mapped to an employee yet.
         </p>
 
         @if (unmappedPunches().length === 0) {
-          <p class="text-sm text-fg-muted">Nothing unmapped in the last 7 days.</p>
+          <p class="text-[13px] text-fg-muted">Nothing unmapped in the last 7 days.</p>
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-left text-[13px]">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wide text-fg-muted">
                 <th class="py-2 font-medium">Device user ID</th>
                 <th class="py-2 font-medium">Punches</th>
                 <th class="py-2 font-medium">Last seen</th>
@@ -168,8 +168,8 @@
 
     <app-card class="mt-6">
       <div class="p-6">
-        <p class="mb-1 text-sm font-semibold text-fg">Employee mappings</p>
-        <p class="mb-4 text-xs text-fg-muted">
+        <p class="mb-1 text-[13px] font-semibold text-fg">Employee mappings</p>
+        <p class="mb-4 text-[11px] text-fg-muted">
           Pair this device's own user IDs (badge numbers, internal enrollment IDs) to employees so their punches
           resolve to attendance.
         </p>
@@ -191,11 +191,11 @@
         </div>
 
         @if (mappings().length === 0) {
-          <p class="text-sm text-fg-muted">No employees mapped yet.</p>
+          <p class="text-[13px] text-fg-muted">No employees mapped yet.</p>
         } @else {
-          <table class="w-full text-left text-sm">
+          <table class="w-full text-left text-[13px]">
             <thead>
-              <tr class="border-b border-border text-xs uppercase tracking-wide text-fg-muted">
+              <tr class="border-b border-border text-[11px] uppercase tracking-wide text-fg-muted">
                 <th class="py-2 font-medium">Employee</th>
                 <th class="py-2 font-medium">Device user ID</th>
                 <th class="py-2 font-medium"></th>

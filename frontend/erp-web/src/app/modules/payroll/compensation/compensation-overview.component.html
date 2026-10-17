@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Compensation Overview" subtitle="Salary analytics and department-wise compensation breakdown." />
 
   @if (loading()) {
@@ -40,8 +40,8 @@
       <!-- Department breakdown -->
       <app-card>
         <div class="border-b border-border px-5 py-4">
-          <h2 class="text-sm font-semibold text-fg">Department Breakdown</h2>
-          <p class="text-xs text-fg-muted">Average monthly gross by department</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Department Breakdown</h2>
+          <p class="text-[11px] text-fg-muted">Average monthly gross by department</p>
         </div>
         @if (deptSummaries().length === 0) {
           <div class="p-6">
@@ -52,9 +52,9 @@
             @for (dept of deptSummaries(); track dept.department) {
               <div class="px-5 py-3">
                 <div class="mb-1 flex items-center justify-between gap-3">
-                  <span class="text-xs font-medium text-fg">{{ dept.department }}</span>
+                  <span class="text-[11px] font-medium text-fg">{{ dept.department }}</span>
                   <div class="flex items-center gap-3 text-right">
-                    <span class="text-xs font-bold text-fg">{{ formatInr(dept.avg) }}</span>
+                    <span class="text-[11px] font-bold text-fg">{{ formatInr(dept.avg) }}</span>
                     <span class="w-7 text-center text-[10px] text-fg-muted">{{ dept.count }}</span>
                   </div>
                 </div>
@@ -74,8 +74,8 @@
       <!-- Salary range distribution -->
       <app-card>
         <div class="border-b border-border px-5 py-4">
-          <h2 class="text-sm font-semibold text-fg">Salary Distribution</h2>
-          <p class="text-xs text-fg-muted">Monthly gross headcount by range</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Salary Distribution</h2>
+          <p class="text-[11px] text-fg-muted">Monthly gross headcount by range</p>
         </div>
         <div class="p-5">
           @if (activeStructures().length === 0) {
@@ -96,8 +96,8 @@
     <!-- Top earners -->
     <app-card>
       <div class="border-b border-border px-5 py-4">
-        <h2 class="text-sm font-semibold text-fg">Top Earners</h2>
-        <p class="text-xs text-fg-muted">Top 10 employees by monthly gross CTC</p>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Earners</h2>
+        <p class="text-[11px] text-fg-muted">Top 10 employees by monthly gross CTC</p>
       </div>
       @if (topEarners().length === 0) {
         <div class="p-6">
@@ -111,10 +111,10 @@
                 {{ $index + 1 }}
               </span>
               <div class="min-w-0 flex-1">
-                <p class="truncate text-xs font-medium text-fg">{{ emp.name }}</p>
+                <p class="truncate text-[11px] font-medium text-fg">{{ emp.name }}</p>
                 <p class="truncate text-[10px] text-fg-muted">{{ emp.designation }} · {{ emp.department }}</p>
               </div>
-              <span class="shrink-0 text-xs font-bold tabular-nums text-fg">{{ formatInr(emp.gross) }}</span>
+              <span class="shrink-0 text-[11px] font-bold tabular-nums text-fg">{{ formatInr(emp.gross) }}</span>
             </div>
           }
         </div>

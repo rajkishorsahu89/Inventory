@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+﻿<div class="">
   <app-page-header title="Loans" subtitle="Review loan requests submitted from My Workspace and track repayment." />
 
   @if (!loading() && loans().length > 0) {
@@ -11,15 +11,15 @@
 
   @if (loans().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, purpose…" [(searchValue)]="search" [resultCount]="filteredLoans().length">
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
             (click)="setStatusFilter(option.value)"
             [class]="
               statusFilter() === option.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
             "
           >
             {{ option.label }}

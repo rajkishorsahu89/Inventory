@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+﻿<div class="">
   <app-page-header title="Reimbursement claims" subtitle="Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.">
     <app-button variant="secondary" (click)="showPolicy.set(!showPolicy())">
       <app-icon name="shield-check" [size]="3.5" />
@@ -9,12 +9,12 @@
   @if (showPolicy()) {
     <app-card class="mb-5">
       <div class="p-5">
-        <h2 class="text-sm font-semibold text-fg">Expense policy</h2>
-        <p class="mt-1 text-sm text-fg-muted">A claim at or below a category's auto-approve limit is approved automatically on submission. Set to 0 to require manual review for every claim. A claim above the receipt threshold cannot be approved until at least one receipt is attached — set to 0 to never require one.</p>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Expense policy</h2>
+        <p class="mt-1 text-[13px] text-fg-muted">A claim at or below a category's auto-approve limit is approved automatically on submission. Set to 0 to require manual review for every claim. A claim above the receipt threshold cannot be approved until at least one receipt is attached — set to 0 to never require one.</p>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           @for (policy of policies(); track policy.category) {
-            <div class="rounded-xl border border-border p-3">
-              <p class="mb-2 text-sm font-medium text-fg">{{ categoryLabels[policy.category] ?? policy.category }}</p>
+            <div class="rounded-[5px] border border-border p-3">
+              <p class="mb-2 text-[13px] font-medium text-fg">{{ categoryLabels[policy.category] ?? policy.category }}</p>
               <div class="flex items-end gap-2">
                 <div class="flex-1">
                   <app-input
@@ -57,15 +57,15 @@
 
   @if (claims().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, description…" [(searchValue)]="search" [resultCount]="filteredClaims().length">
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
             (click)="setStatusFilter(option.value)"
             [class]="
               statusFilter() === option.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
             "
           >
             {{ option.label }}
@@ -106,10 +106,10 @@
               <td>
                 <app-badge [tone]="statusTone(claim.status)">{{ claim.status }}</app-badge>
                 @if (claim.autoApproved) {
-                  <span class="ml-1 text-xs text-fg-subtle">(auto)</span>
+                  <span class="ml-1 text-[11px] text-fg-subtle">(auto)</span>
                 }
                 @if (claim.status === 'Pending' && missingRequiredReceipt(claim)) {
-                  <span class="ml-1 text-xs font-medium text-danger" title="This claim's amount requires a receipt before it can be approved.">Receipt needed</span>
+                  <span class="ml-1 text-[11px] font-medium text-danger" title="This claim's amount requires a receipt before it can be approved.">Receipt needed</span>
                 }
               </td>
               <td class="text-right">
@@ -143,13 +143,13 @@
               <tr>
                 <td colspan="7" class="bg-surface-hover/40">
                   @if (receiptsFor(claim).length === 0) {
-                    <p class="text-xs text-fg-muted">No receipts attached.</p>
+                    <p class="text-[11px] text-fg-muted">No receipts attached.</p>
                   } @else {
                     <div class="flex flex-wrap gap-2">
                       @for (receipt of receiptsFor(claim); track receipt.id) {
                         <div class="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5">
-                          <span class="text-xs font-medium text-fg">{{ receipt.fileName }}</span>
-                          <span class="text-xs text-fg-muted">{{ formatFileSize(receipt.sizeBytes) }}</span>
+                          <span class="text-[11px] font-medium text-fg">{{ receipt.fileName }}</span>
+                          <span class="text-[11px] text-fg-muted">{{ formatFileSize(receipt.sizeBytes) }}</span>
                           <button
                             type="button"
                             [disabled]="downloadingReceiptId() === receipt.id"

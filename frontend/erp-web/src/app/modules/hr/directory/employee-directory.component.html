@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Employee Directory" subtitle="Search and browse all employees across the organisation." />
 
   @if (loading()) {
@@ -13,25 +13,25 @@
           placeholder="Name, email, code, designation…"
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
-          class="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-4 text-sm text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+          class="w-full rounded-[5px] border border-border bg-surface py-2.5 pl-9 pr-4 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
         />
       </div>
       <select
         [ngModel]="selectedDept()"
         (ngModelChange)="selectedDept.set($event)"
-        class="rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-fg focus:border-primary focus:outline-none"
+        class="rounded-[5px] border border-border bg-surface px-3 py-2.5 text-[13px] text-fg focus:border-primary focus:outline-none"
       >
         <option value="">All Departments</option>
         @for (dept of departments().slice(1); track dept) {
           <option [value]="dept">{{ dept }}</option>
         }
       </select>
-      <label class="flex cursor-pointer items-center gap-2 text-sm text-fg-muted select-none">
+      <label class="flex cursor-pointer items-center gap-2 text-[13px] text-fg-muted select-none">
         <input type="checkbox" [ngModel]="showAll()" (ngModelChange)="showAll.set($event)"
           class="h-4 w-4 accent-primary" />
         Include inactive
       </label>
-      <span class="ml-auto text-xs text-fg-muted">
+      <span class="ml-auto text-[11px] text-fg-muted">
         {{ filtered().length }} of {{ activeCount() }} active
       </span>
     </div>
@@ -45,7 +45,7 @@
     } @else {
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @for (emp of filtered(); track emp.id) {
-          <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+          <div class="flex flex-col gap-3 rounded-[5px] border border-border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
             <!-- Avatar + name -->
             <div class="flex items-center gap-3">
               <span class="flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold"
@@ -53,13 +53,13 @@
                 {{ initials(emp) }}
               </span>
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
-                <p class="truncate text-xs text-fg-muted">{{ emp.employeeCode }}</p>
+                <p class="truncate text-[13px] font-semibold text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
+                <p class="truncate text-[11px] text-fg-muted">{{ emp.employeeCode }}</p>
               </div>
             </div>
 
             <!-- Details -->
-            <div class="space-y-1.5 text-xs">
+            <div class="space-y-1.5 text-[11px]">
               @if (emp.designationName) {
                 <div class="flex items-center gap-2 text-fg-muted">
                   <app-icon name="briefcase" [size]="3" class="shrink-0" />

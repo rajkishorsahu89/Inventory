@@ -4,7 +4,7 @@
       <button
         type="button"
         (click)="active.set(tab.id)"
-        class="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors duration-150"
+        class="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-[13px] font-medium transition-colors duration-150"
         [class.text-primary]="active() === tab.id"
         [class.text-fg-muted]="active() !== tab.id"
       >
@@ -14,7 +14,7 @@
         {{ tab.label }}
         @if (tab.count !== undefined && tab.count > 0) {
           <span
-            class="rounded-full px-1.5 py-0.5 text-xs font-semibold"
+            class="rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
             [class.bg-primary-bg]="active() === tab.id"
             [class.text-primary]="active() === tab.id"
             [class.bg-surface-hover]="active() !== tab.id"

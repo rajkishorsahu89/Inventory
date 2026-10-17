@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+﻿import { Component, input } from '@angular/core';
 import { IconComponent, IconName } from './icon.component';
 
 @Component({
@@ -10,9 +10,9 @@ import { IconComponent, IconName } from './icon.component';
       <div class="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-bg to-surface-hover text-primary ring-1 ring-inset ring-border">
         <app-icon [name]="icon()" [size]="6" />
       </div>
-      <p class="mt-4 text-sm font-semibold text-fg">{{ title() }}</p>
+      <p class="mt-4 text-[13px] font-semibold text-fg">{{ title() }}</p>
       @if (description()) {
-        <p class="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">{{ description() }}</p>
+        <p class="mt-1.5 max-w-sm text-[13px] leading-relaxed text-fg-muted">{{ description() }}</p>
       }
       <div class="mt-5">
         <ng-content />

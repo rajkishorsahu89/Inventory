@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header
     [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
     title="Email Account"
@@ -28,11 +28,11 @@
         @for (account of accounts(); track account.id) {
           <div class="flex items-center justify-between px-5 py-3.5">
             <div>
-              <p class="text-sm font-medium text-fg">
+              <p class="text-[13px] font-medium text-fg">
                 {{ account.name }}
                 @if (account.isDefaultOutgoing) { <app-badge tone="success" class="ml-1.5">Default</app-badge> }
               </p>
-              <p class="text-xs text-fg-muted">
+              <p class="text-[11px] text-fg-muted">
                 From: {{ account.fromDisplayName }}
                 @if (account.service) { · {{ account.service }} }
                 @if (account.domain) { · {{ account.domain }} }

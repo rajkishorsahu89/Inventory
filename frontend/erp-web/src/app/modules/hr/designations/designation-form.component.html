@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="New Designation" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.name" (click)="save()">Save</app-button>
@@ -9,7 +9,7 @@
       <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" placeholder="e.g. Senior Engineer" />
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

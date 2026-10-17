@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+﻿import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -14,7 +14,7 @@ import { LeadService } from './lead.service';
   template: `
     <app-modal title="Convert to Opportunity" subtitle="Creates a contact and a new opportunity" icon="arrow-right" (close)="closed.emit()">
       <form (ngSubmit)="save()" class="p-6">
-        <p class="mb-5 text-sm text-fg-muted">
+        <p class="mb-5 text-[13px] text-fg-muted">
           This creates a Contact from the lead's details and a linked Opportunity.
         </p>
         <div class="grid grid-cols-2 gap-x-6 gap-y-4">
@@ -32,7 +32,7 @@ import { LeadService } from './lead.service';
         </div>
 
         @if (error()) {
-          <p class="mt-4 text-sm text-danger">{{ error() }}</p>
+          <p class="mt-4 text-[13px] text-danger">{{ error() }}</p>
         }
 
         <div class="mt-6 flex justify-end gap-3 border-t border-border pt-5">

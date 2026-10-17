@@ -1,4 +1,4 @@
-<div class="space-y-5">
+﻿<div class="space-y-6">
 <app-page-header title="Debit Notes" subtitle="Raise debit notes against supplier invoices.">
   <app-button variant="primary" (click)="openModal()">New Debit Note</app-button>
 </app-page-header>
@@ -14,7 +14,7 @@
 
   <div>
     <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search debit notes…" />
-    <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+    <div class="mt-4 rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
       <table class="app-table">
         <thead>
           <tr>
@@ -46,7 +46,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="8" class="py-12 text-center text-sm text-fg-muted">No debit notes found.</td>
+              <td colspan="8" class="py-12 text-center text-[13px] text-fg-muted">No debit notes found.</td>
             </tr>
           }
         </tbody>
@@ -60,8 +60,8 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="sm:col-span-2">
         <label class="block">
-          <span class="mb-1 block text-xs font-medium text-fg">Linked Invoice <span class="text-fg-muted">(optional)</span></span>
-          <select [(ngModel)]="form.invoiceId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+          <span class="mb-1 block text-[11px] font-medium text-fg">Linked Invoice <span class="text-fg-muted">(optional)</span></span>
+          <select [(ngModel)]="form.invoiceId" class="w-full appearance-none rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
             <option value="">— None —</option>
             @for (opt of invoiceOptions(); track opt.id) {
               <option [value]="opt.id">{{ opt.label }}</option>
@@ -71,19 +71,19 @@
       </div>
       <app-input label="Supplier Name" [(ngModel)]="form.supplierName" />
       <label class="block">
-        <span class="mb-1 block text-xs font-medium text-fg">Debit Note Date</span>
-        <input type="date" [(ngModel)]="form.debitNoteDate" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        <span class="mb-1 block text-[11px] font-medium text-fg">Debit Note Date</span>
+        <input type="date" [(ngModel)]="form.debitNoteDate" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
       </label>
       <label class="block">
-        <span class="mb-1 block text-xs font-medium text-fg">Amount</span>
-        <input type="number" [(ngModel)]="form.amount" min="0.01" step="0.01" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        <span class="mb-1 block text-[11px] font-medium text-fg">Amount</span>
+        <input type="number" [(ngModel)]="form.amount" min="0.01" step="0.01" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
       </label>
       <div class="sm:col-span-2">
         <app-input label="Reason" [multiline]="true" [rows]="3" [(ngModel)]="form.reason" />
       </div>
     </div>
     @if (error()) {
-      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+      <p class="mt-3 text-[13px] text-danger">{{ error() }}</p>
     }
     <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>

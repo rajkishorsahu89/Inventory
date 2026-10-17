@@ -1,7 +1,7 @@
-<div class="max-w-4xl space-y-6">
+﻿<div class=" space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Prior Employer Incomes" />
 
-  <p class="-mt-4 text-sm text-fg-muted">
+  <p class="-mt-4 text-[13px] text-fg-muted">
     A mid-year joiner's income and TDS already withheld by a previous employer this financial year, so their tax is
     computed on their combined income. Only Verified entries affect tax withholding.
   </p>
@@ -57,11 +57,11 @@
               <div class="p-5">
                 <div class="mb-4 flex items-start justify-between">
                   <div>
-                    <p class="flex items-center gap-2 text-sm font-semibold text-fg">
+                    <p class="flex items-center gap-2 text-[13px] font-semibold text-fg">
                       {{ employeeName(entry.employeeId) }}
                       <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
                     </p>
-                    <p class="text-xs text-fg-muted">
+                    <p class="text-[11px] text-fg-muted">
                       {{ financialYearLabel(entry.financialYearStartYear) }} · {{ entry.employerName }} ·
                       submitted {{ entry.submittedAt | date: 'mediumDate' }}
                     </p>
@@ -80,13 +80,13 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-4">
                   <div>
-                    <p class="text-xs text-fg-muted">Income earned</p>
+                    <p class="text-[11px] text-fg-muted">Income earned</p>
                     <p class="text-fg">{{ entry.incomeEarned | currency: 'INR' }}</p>
                   </div>
                   <div>
-                    <p class="text-xs text-fg-muted">Tax deducted</p>
+                    <p class="text-[11px] text-fg-muted">Tax deducted</p>
                     <p class="text-fg">{{ entry.taxDeducted | currency: 'INR' }}</p>
                   </div>
                 </div>
@@ -106,7 +106,7 @@
     (click)="showAddModal.set(false)"
   >
     <div
-      class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]"
+      class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]"
       (click)="$event.stopPropagation()"
     >
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
@@ -114,8 +114,8 @@
           <app-icon name="plus" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Add prior employer income</h2>
-          <p class="text-xs text-fg-muted">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add prior employer income</h2>
+          <p class="text-[11px] text-fg-muted">
             Entries added here are automatically verified and applied to the employee's tax computation.
           </p>
         </div>
@@ -143,7 +143,7 @@
         />
 
         @if (addFormError()) {
-          <p class="text-sm text-danger sm:col-span-2">{{ addFormError() }}</p>
+          <p class="text-[13px] text-danger sm:col-span-2">{{ addFormError() }}</p>
         }
 
         <div class="flex gap-2 sm:col-span-2">
@@ -162,7 +162,7 @@
     (click)="closeRejectModal()"
   >
     <div
-      class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]"
+      class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]"
       (click)="$event.stopPropagation()"
     >
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
@@ -170,8 +170,8 @@
           <app-icon name="x-circle" [size]="4.5" />
         </span>
         <div class="min-w-0">
-          <h2 class="text-sm font-semibold text-fg">Reject prior employer income</h2>
-          <p class="truncate text-xs text-fg-muted">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reject prior employer income</h2>
+          <p class="truncate text-[11px] text-fg-muted">
             {{ employeeName(entry.employeeId) }} · {{ entry.employerName }}
           </p>
         </div>
@@ -185,7 +185,7 @@
           name="rejectionReason"
           placeholder="e.g. Form 16 not uploaded"
         />
-        <p class="mt-1.5 text-xs text-fg-muted">
+        <p class="mt-1.5 text-[11px] text-fg-muted">
           The employee will see this reason and can resubmit with updated details.
         </p>
       </div>

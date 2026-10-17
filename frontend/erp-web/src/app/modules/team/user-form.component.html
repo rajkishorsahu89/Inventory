@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div>
   <app-page-header [breadcrumbs]="breadcrumbs" title="Invite user" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.email || !form.firstName || !form.lastName || !form.password" (click)="save()">Save</app-button>
@@ -16,12 +16,12 @@
         <app-select label="Role" [required]="true" [options]="roleOptions" [(ngModel)]="form.role" name="role" />
       </div>
 
-      <p class="mt-5 text-sm text-fg-muted">
+      <p class="mt-5 text-[13px] text-fg-muted">
         There's no email invite yet — share this password with them directly so they can sign in and change it themselves.
       </p>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

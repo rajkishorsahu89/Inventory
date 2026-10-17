@@ -1,4 +1,4 @@
-<div class="py-4">
+﻿<div class="py-4">
 
   <!-- Header -->
   <div class="mb-4 flex items-center justify-between">
@@ -8,7 +8,7 @@
       </a>
       <div>
         <h1 class="text-base font-semibold text-fg">Inbox Settings</h1>
-        <p class="text-xs text-fg-muted">Connect WhatsApp, Instagram, and Email channels</p>
+        <p class="text-[11px] text-fg-muted">Connect WhatsApp, Instagram, and Email channels</p>
       </div>
     </div>
   </div>
@@ -23,7 +23,7 @@
         <button
           type="button"
           (click)="activeTab.set($any(tab))"
-          class="px-4 py-2.5 text-sm font-medium transition-colors"
+          class="px-4 py-2.5 text-[13px] font-medium transition-colors"
           [class.border-b-2]="activeTab() === tab"
           [class.border-primary]="activeTab() === tab"
           [class.text-primary]="activeTab() === tab"
@@ -40,14 +40,14 @@
 
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
+              <h2 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
                 <svg class="size-4 text-[#25D366]" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                 WhatsApp Business
               </h2>
-              <p class="mt-0.5 text-xs text-fg-muted">Meta Cloud API · free up to 1 000 service convos/month</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">Meta Cloud API · free up to 1 000 service convos/month</p>
             </div>
             <label class="flex cursor-pointer items-center gap-2">
-              <span class="text-xs text-fg-muted">{{ forms['WhatsApp'].isEnabled ? 'Enabled' : 'Disabled' }}</span>
+              <span class="text-[11px] text-fg-muted">{{ forms['WhatsApp'].isEnabled ? 'Enabled' : 'Disabled' }}</span>
               <div class="relative">
                 <input type="checkbox" class="sr-only" [(ngModel)]="forms['WhatsApp'].isEnabled" />
                 <div class="h-5 w-9 rounded-full transition-colors"
@@ -65,43 +65,43 @@
 
           <div class="grid gap-4">
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Phone Number ID</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Phone Number ID</label>
               <input type="text" [(ngModel)]="forms['WhatsApp'].phoneNumberId" placeholder="123456789012345"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
               <p class="mt-1 text-[11px] text-fg-subtle">Found in Meta App Dashboard → WhatsApp → API Setup</p>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Access Token</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Access Token</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['wa_token'] ? 'text' : 'password'" [(ngModel)]="forms['WhatsApp'].accessToken" placeholder="EAABwzLixnjYBO..."
-                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('wa_token')" class="rounded-lg border border-border px-3 text-xs text-fg-muted hover:text-fg">
+                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                <button (click)="togglePassword('wa_token')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['wa_token'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">App Secret</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">App Secret</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['wa_secret'] ? 'text' : 'password'" [(ngModel)]="forms['WhatsApp'].appSecret" placeholder="abc123..."
-                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('wa_secret')" class="rounded-lg border border-border px-3 text-xs text-fg-muted hover:text-fg">
+                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                <button (click)="togglePassword('wa_secret')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['wa_secret'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
               <p class="mt-1 text-[11px] text-fg-subtle">Used to verify webhook signature (X-Hub-Signature-256)</p>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Webhook Verify Token</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Webhook Verify Token</label>
               <input type="text" [(ngModel)]="forms['WhatsApp'].webhookVerifyToken" placeholder="my-secret-verify-token"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
           </div>
 
           <!-- Webhook URL hint -->
           <div class="rounded-lg bg-surface-hover p-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-fg-muted">Webhook URL (paste in Meta App Dashboard)</span>
+              <span class="text-[11px] font-medium text-fg-muted">Webhook URL (paste in Meta App Dashboard)</span>
               <button (click)="copyToClipboard(webhookBase + '/whatsapp')" class="text-[11px] text-primary hover:underline">Copy</button>
             </div>
             <code class="mt-1 block break-all text-[11px] text-fg">{{ webhookBase }}/whatsapp</code>
@@ -109,7 +109,7 @@
 
           <div class="flex items-center justify-between">
             <a routerLink="/crm/inbox/whatsapp-templates"
-               class="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
+               class="inline-flex items-center gap-1.5 text-[11px] text-primary hover:underline">
               <app-icon name="file-text" [size]="3.5" />
               Manage message templates
             </a>
@@ -126,11 +126,11 @@
 
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
+              <h2 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
                 <svg class="size-4 text-[#E1306C]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
                 Instagram Messaging
               </h2>
-              <p class="mt-0.5 text-xs text-fg-muted">Meta Graph API · completely free</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">Meta Graph API · completely free</p>
             </div>
             <div class="relative cursor-pointer" (click)="forms['Instagram'].isEnabled = !forms['Instagram'].isEnabled">
               <div class="h-5 w-9 rounded-full transition-colors"
@@ -144,43 +144,43 @@
 
           <div class="grid gap-4">
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Facebook Page ID</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Facebook Page ID</label>
               <input type="text" [(ngModel)]="forms['Instagram'].pageId" placeholder="123456789"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
               <p class="mt-1 text-[11px] text-fg-subtle">The Facebook Page linked to your Instagram Business account</p>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Page Access Token</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Page Access Token</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['ig_token'] ? 'text' : 'password'" [(ngModel)]="forms['Instagram'].accessToken"
                   placeholder="EAABwzLixnjYBO..."
-                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('ig_token')" class="rounded-lg border border-border px-3 text-xs text-fg-muted hover:text-fg">
+                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                <button (click)="togglePassword('ig_token')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['ig_token'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">App Secret</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">App Secret</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['ig_secret'] ? 'text' : 'password'" [(ngModel)]="forms['Instagram'].appSecret"
                   placeholder="abc123..."
-                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('ig_secret')" class="rounded-lg border border-border px-3 text-xs text-fg-muted hover:text-fg">
+                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                <button (click)="togglePassword('ig_secret')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['ig_secret'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Webhook Verify Token</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Webhook Verify Token</label>
               <input type="text" [(ngModel)]="forms['Instagram'].webhookVerifyToken" placeholder="my-secret-verify-token"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
           </div>
 
           <div class="rounded-lg bg-surface-hover p-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-fg-muted">Webhook URL</span>
+              <span class="text-[11px] font-medium text-fg-muted">Webhook URL</span>
               <button (click)="copyToClipboard(webhookBase + '/instagram')" class="text-[11px] text-primary hover:underline">Copy</button>
             </div>
             <code class="mt-1 block break-all text-[11px] text-fg">{{ webhookBase }}/instagram</code>
@@ -200,11 +200,11 @@
 
           <div class="flex items-center justify-between">
             <div>
-              <h2 class="flex items-center gap-2 text-sm font-semibold text-fg">
+              <h2 class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
                 <app-icon name="inbox" [size]="4" class="text-primary" />
                 Email (SMTP)
               </h2>
-              <p class="mt-0.5 text-xs text-fg-muted">Outbound via SMTP · inbound via webhook parse</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">Outbound via SMTP · inbound via webhook parse</p>
             </div>
             <div class="relative cursor-pointer" (click)="forms['Email'].isEnabled = !forms['Email'].isEnabled">
               <div class="h-5 w-9 rounded-full transition-colors"
@@ -218,14 +218,14 @@
 
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
-              <label class="mb-1 block text-xs font-medium text-fg">SMTP Host</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">SMTP Host</label>
               <input type="text" [(ngModel)]="forms['Email'].smtpHost" placeholder="smtp.gmail.com"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Port</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Port</label>
               <input type="number" [(ngModel)]="forms['Email'].smtpPort"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
             <div class="flex items-end gap-2 pb-0.5">
               <label class="flex cursor-pointer items-center gap-2">
@@ -233,39 +233,39 @@
                   <div class="h-5 w-9 rounded-full transition-colors" [class]="forms['Email'].smtpUseSsl ? 'bg-primary' : 'bg-border'"></div>
                   <div class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform" [class]="forms['Email'].smtpUseSsl ? 'translate-x-4 left-0.5' : 'left-0.5'"></div>
                 </div>
-                <span class="text-xs font-medium text-fg">Use SSL/TLS</span>
+                <span class="text-[11px] font-medium text-fg">Use SSL/TLS</span>
               </label>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">SMTP Username</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">SMTP Username</label>
               <input type="text" [(ngModel)]="forms['Email'].smtpUser" placeholder="you@example.com"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">SMTP Password</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">SMTP Password</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['email_pass'] ? 'text' : 'password'" [(ngModel)]="forms['Email'].smtpPassword"
-                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('email_pass')" class="rounded-lg border border-border px-3 text-xs text-fg-muted hover:text-fg">
+                  class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                <button (click)="togglePassword('email_pass')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['email_pass'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">From Address</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">From Address</label>
               <input type="email" [(ngModel)]="forms['Email'].fromAddress" placeholder="support@yourcompany.com"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">From Name</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">From Name</label>
               <input type="text" [(ngModel)]="forms['Email'].fromName" placeholder="Support Team"
-                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </div>
           </div>
 
           <div class="rounded-lg bg-surface-hover p-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-fg-muted">Inbound Email Webhook (SendGrid / Mailgun)</span>
+              <span class="text-[11px] font-medium text-fg-muted">Inbound Email Webhook (SendGrid / Mailgun)</span>
               <button (click)="copyToClipboard(webhookBase + '/email')" class="text-[11px] text-primary hover:underline">Copy</button>
             </div>
             <code class="mt-1 block break-all text-[11px] text-fg">{{ webhookBase }}/email</code>
@@ -285,8 +285,8 @@
         <!-- Header row -->
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-semibold text-fg">Auto-Assignment Rules</h2>
-            <p class="mt-0.5 text-xs text-fg-muted">New conversations are assigned to the first matching active rule.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Auto-Assignment Rules</h2>
+            <p class="mt-0.5 text-[11px] text-fg-muted">New conversations are assigned to the first matching active rule.</p>
           </div>
           <app-button size="md" (click)="openNewRule()">
             <app-icon name="plus" [size]="3.5" />
@@ -301,7 +301,7 @@
         } @else if (rules().length === 0 && !showRuleForm()) {
           <div class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-12 text-center">
             <app-icon name="user-circle" [size]="8" class="text-fg-subtle" />
-            <p class="text-sm text-fg-muted">No auto-assignment rules yet.</p>
+            <p class="text-[13px] text-fg-muted">No auto-assignment rules yet.</p>
             <app-button size="md" variant="ghost" (click)="openNewRule()">Create your first rule</app-button>
           </div>
         } @else {
@@ -332,9 +332,9 @@
                       </span>
                       <!-- Agent(s) -->
                       @if (rule.strategy === 'Direct' && rule.directAgentName) {
-                        <span class="text-sm font-medium text-fg">→ {{ rule.directAgentName }}</span>
+                        <span class="text-[13px] font-medium text-fg">→ {{ rule.directAgentName }}</span>
                       } @else if (rule.strategy === 'RoundRobin') {
-                        <span class="text-sm font-medium text-fg">→ {{ rule.agentPool.map(a => a.agentName).join(', ') }}</span>
+                        <span class="text-[13px] font-medium text-fg">→ {{ rule.agentPool.map(a => a.agentName).join(', ') }}</span>
                       }
                     </div>
                   </div>
@@ -377,12 +377,12 @@
 
   <!-- Dialog -->
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-2xl border border-border bg-surface shadow-2xl"
+    <div class="w-full max-w-lg rounded-[5px] border border-border bg-surface shadow-2xl"
          (click)="$event.stopPropagation()">
 
       <!-- Modal header -->
       <div class="flex items-center justify-between border-b border-border px-6 py-4">
-        <h3 class="text-sm font-semibold text-fg">{{ rule.id ? 'Edit Rule' : 'New Rule' }}</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ rule.id ? 'Edit Rule' : 'New Rule' }}</h3>
         <button type="button" (click)="cancelRuleForm()"
           class="flex size-7 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
           <app-icon name="x" [size]="4" />
@@ -397,7 +397,7 @@
           <div>
             <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Channel</label>
             <select [ngModel]="rule.channel ?? ''" (ngModelChange)="editingRule.update(r => r ? {...r, channel: $event || null} : r)"
-              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
               <option value="" disabled selected>Select channel</option>
               <option value="">All channels</option>
               <option value="WhatsApp">WhatsApp</option>
@@ -408,7 +408,7 @@
           <div>
             <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Strategy</label>
             <select [ngModel]="rule.strategy" (ngModelChange)="editingRule.update(r => r ? {...r, strategy: $event, directAgentId: null, directAgentName: null, agentPool: []} : r)"
-              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
               <option value="Direct">Direct — assign to one agent</option>
               <option value="RoundRobin">Round-Robin — rotate among agents</option>
             </select>
@@ -475,14 +475,14 @@
             <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Run Order</label>
             <select [ngModel]="rule.priority"
               (ngModelChange)="editingRule.update(r => r ? {...r, priority: +$event} : r)"
-              class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10">
               @for (i of priorityOptions(); track i) {
                 <option [value]="i">{{ i === 0 ? '1st (highest)' : i === 1 ? '2nd' : i === 2 ? '3rd' : (i + 1) + 'th' }}</option>
               }
             </select>
           </div>
           <div class="flex items-end pb-0.5">
-            <label class="flex cursor-pointer items-center gap-2 text-sm text-fg">
+            <label class="flex cursor-pointer items-center gap-2 text-[13px] text-fg">
               <div class="relative">
                 <input type="checkbox" class="sr-only" [ngModel]="rule.isActive"
                   (ngModelChange)="editingRule.update(r => r ? {...r, isActive: $event} : r)" />

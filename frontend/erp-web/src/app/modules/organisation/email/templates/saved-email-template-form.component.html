@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+﻿<div class="">
   @if (loading()) {
     <app-skeleton [rows]="6" />
   } @else {
@@ -24,9 +24,9 @@
 
     <div class="mt-8 space-y-6">
       <div>
-        <h2 class="mb-3 text-sm font-semibold text-fg">Reply Example</h2>
+        <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reply Example</h2>
         <app-card>
-          <div class="space-y-3 p-5 font-mono text-sm text-fg-muted">
+          <div class="space-y-3 p-5 font-mono text-[13px] text-fg-muted">
             <p class="text-fg">Following up</p>
             <p>
               Hi there,<br />
@@ -41,17 +41,17 @@
       </div>
 
       <div>
-        <h2 class="mb-3 text-sm font-semibold text-fg">Available placeholder</h2>
-        <p class="text-sm text-fg-muted">
+        <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Available placeholder</h2>
+        <p class="text-[13px] text-fg-muted">
           <span class="text-primary">{{ '{{ SenderName }}' }}</span> resolves to your default Email Account's display name — set one up under
           <a routerLink="/organisation/email/accounts" class="text-primary hover:underline">Email Accounts</a>. Custom templates aren't tied to a specific
           record you're replying about (unlike the system email templates), so it's the only field filled in for you today.
         </p>
       </div>
 
-      <div class="rounded-xl bg-surface-hover p-4">
-        <h2 class="mb-1.5 text-sm font-semibold text-fg">Templating</h2>
-        <p class="text-sm text-fg-muted">
+      <div class="rounded-[5px] bg-surface-hover p-4">
+        <h2 class="mb-1.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Templating</h2>
+        <p class="text-[13px] text-fg-muted">
           Templates are compiled using the Liquid templating language — the same <code>{{ '{{ }}' }}</code> / <code>{{ '{% %}' }}</code> syntax as Jinja,
           supporting conditionals, loops, and filters like <code>{{ '| upcase' }}</code>. To learn more, read
           <a href="https://shopify.github.io/liquid/" target="_blank" rel="noopener" class="font-medium text-primary hover:underline">this documentation</a>.

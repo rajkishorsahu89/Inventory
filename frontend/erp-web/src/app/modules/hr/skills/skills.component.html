@@ -1,4 +1,4 @@
-<div class="max-w-4xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Skills" subtitle="The org's skill catalog — assign proficiency to employees from their profile.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -20,15 +20,15 @@
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
           <app-icon name="alert-circle" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Certifications expiring soon</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Certifications expiring soon</h2>
       </div>
       <div class="divide-y divide-border">
         @for (item of expiringCertifications(); track item.id) {
           <div class="flex items-center justify-between gap-4 px-6 py-3">
             <div>
-              <p class="text-sm font-medium text-fg">{{ item.name }} <span class="font-normal text-fg-muted">· {{ item.employeeName }}</span></p>
+              <p class="text-[13px] font-medium text-fg">{{ item.name }} <span class="font-normal text-fg-muted">· {{ item.employeeName }}</span></p>
               @if (item.issuingOrganization) {
-                <p class="text-xs text-fg-muted">{{ item.issuingOrganization }}</p>
+                <p class="text-[11px] text-fg-muted">{{ item.issuingOrganization }}</p>
               }
             </div>
             <app-badge [tone]="item.expiresOn < today ? 'danger' : 'warning'">
@@ -95,14 +95,14 @@
 
   @if (showAddModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="star" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Add skill</h2>
-            <p class="text-xs text-fg-muted">Add it to the catalog so it can be assigned to employees.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add skill</h2>
+            <p class="text-[11px] text-fg-muted">Add it to the catalog so it can be assigned to employees.</p>
           </div>
         </div>
 
@@ -121,14 +121,14 @@
 
   @if (confirmingDelete(); as skill) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="cancelRemove()">
-      <div class="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface p-5 shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-start gap-3">
           <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
             <app-icon name="trash" [size]="4.5" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Delete "{{ skill.name }}"?</h2>
-            <p class="mt-1 text-xs text-fg-muted">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Delete "{{ skill.name }}"?</h2>
+            <p class="mt-1 text-[11px] text-fg-muted">
               This removes it from the catalog. It can't be deleted while assigned to an employee — unassign it from everyone first.
             </p>
           </div>

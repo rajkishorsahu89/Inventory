@@ -1,4 +1,4 @@
-<div class="max-w-2xl space-y-6">
+﻿<div class="max-w-2xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Compliance Exports" subtitle="Indian statutory payroll compliance exports." />
 
   <app-card>
@@ -8,8 +8,8 @@
           <app-icon name="file-text" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Form 24Q — Quarterly TDS Return</h2>
-          <p class="text-xs text-fg-muted">Structurally correct — CA/compliance review required before filing.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Form 24Q — Quarterly TDS Return</h2>
+          <p class="text-[11px] text-fg-muted">Structurally correct — CA/compliance review required before filing.</p>
         </div>
       </div>
 
@@ -31,15 +31,15 @@
           <app-icon name="banknote" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Salary Bank File</h2>
-          <p class="text-xs text-fg-muted">Generic NEFT/RTGS batch — reshape to your bank's bulk-upload format before submitting.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Salary Bank File</h2>
+          <p class="text-[11px] text-fg-muted">Generic NEFT/RTGS batch — reshape to your bank's bulk-upload format before submitting.</p>
         </div>
       </div>
 
       @if (loadingRuns()) {
         <app-skeleton [rows]="1" />
       } @else if (completedRunOptions.length === 0) {
-        <p class="text-sm text-fg-muted">No completed payroll runs yet.</p>
+        <p class="text-[13px] text-fg-muted">No completed payroll runs yet.</p>
       } @else {
         <app-select label="Payroll run" [options]="completedRunOptions" [(ngModel)]="selectedPayrollRunId" name="salaryBankFileRunId" />
 
@@ -59,8 +59,8 @@
           <app-icon name="briefcase" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">PF ECR — Monthly EPFO Return</h2>
-          <p class="text-xs text-fg-muted">Structurally correct — CA/compliance review required before filing. Includes only employees with PF contributions.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">PF ECR — Monthly EPFO Return</h2>
+          <p class="text-[11px] text-fg-muted">Structurally correct — CA/compliance review required before filing. Includes only employees with PF contributions.</p>
         </div>
       </div>
 
@@ -82,8 +82,8 @@
           <app-icon name="shield-check" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">ESI Return — Half-Yearly Return</h2>
-          <p class="text-xs text-fg-muted">Structurally correct — CA/compliance review required before filing. Includes only employees with ESI contributions.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">ESI Return — Half-Yearly Return</h2>
+          <p class="text-[11px] text-fg-muted">Structurally correct — CA/compliance review required before filing. Includes only employees with ESI contributions.</p>
         </div>
       </div>
 

@@ -23,8 +23,8 @@
       <div class="lg:col-span-2">
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Active projects</h2>
-            <a routerLink="/projects" class="text-xs font-medium text-primary hover:underline">View all</a>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Active projects</h2>
+            <a routerLink="/projects" class="text-[11px] font-medium text-primary hover:underline">View all</a>
           </div>
           @if (activeProjects().length === 0) {
             <app-empty-state icon="briefcase" title="No active projects" description="In-progress and on-hold projects appear here." />
@@ -38,12 +38,12 @@
                   <div class="flex items-start justify-between gap-4">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <p class="truncate text-sm font-medium text-fg">{{ project.name }}</p>
+                        <p class="truncate text-[13px] font-medium text-fg">{{ project.name }}</p>
                         @if (isOverdue(project)) {
                           <span class="shrink-0 rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-semibold text-danger">Overdue</span>
                         }
                       </div>
-                      <p class="mt-0.5 text-xs text-fg-muted">
+                      <p class="mt-0.5 text-[11px] text-fg-muted">
                         {{ ownerName(project.ownerId) }}
                         @if (project.endDate) { · Due {{ project.endDate | date: 'mediumDate' }} }
                         @if (project.budget) { · {{ formatInr(project.budget) }} }
@@ -108,7 +108,7 @@
         @if (totalCount() > 0) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-4 text-sm font-semibold text-fg">Status breakdown</h2>
+              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Status breakdown</h2>
               <div class="h-44">
                 <canvas baseChart [data]="statusChartData()" [options]="statusChartOptions" type="doughnut"></canvas>
               </div>
@@ -120,9 +120,9 @@
         @if (hasBudgetData()) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-1 text-sm font-semibold text-fg">In-progress budget</h2>
+              <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">In-progress budget</h2>
               <p class="text-2xl font-bold text-fg">{{ formatInr(totalBudget()) }}</p>
-              <p class="mt-1 text-xs text-fg-muted">
+              <p class="mt-1 text-[11px] text-fg-muted">
                 Across {{ inProgressCount() }} active project{{ inProgressCount() === 1 ? '' : 's' }}
               </p>
             </div>
@@ -135,7 +135,7 @@
     @if (hasBudgetChart()) {
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Budget by project</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Budget by project</h2>
           <div [style.height.px]="Math.max(160, activeProjects().filter(p => p.budget).length * 44)">
             <canvas baseChart [data]="budgetChartData()" [options]="budgetChartOptions()" type="bar"></canvas>
           </div>
@@ -146,9 +146,9 @@
     <!-- Upcoming milestones -->
     <app-card>
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
-        <h2 class="text-sm font-semibold text-fg">Upcoming milestones</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Upcoming milestones</h2>
         @if (loadingDetails()) {
-          <span class="text-xs text-fg-muted">Loading…</span>
+          <span class="text-[11px] text-fg-muted">Loading…</span>
         }
       </div>
 
@@ -176,12 +176,12 @@
                   <app-icon name="calendar" [size]="4" />
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-sm font-medium text-fg">{{ row.milestone.title }}</p>
-                  <p class="text-xs text-fg-muted">{{ row.projectName }}</p>
+                  <p class="truncate text-[13px] font-medium text-fg">{{ row.milestone.title }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ row.projectName }}</p>
                 </div>
               </div>
               <div class="flex shrink-0 flex-col items-end gap-0.5">
-                <p class="text-xs font-medium" [class]="row.overdue ? 'text-danger' : 'text-fg-muted'">
+                <p class="text-[11px] font-medium" [class]="row.overdue ? 'text-danger' : 'text-fg-muted'">
                   {{ row.milestone.dueDate | date: 'mediumDate' }}
                 </p>
                 @if (row.overdue) {

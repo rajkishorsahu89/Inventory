@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="New Lead" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" (click)="save()">Save</app-button>
@@ -9,7 +9,7 @@
       <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
         <app-icon name="target" [size]="4" />
       </span>
-      <h2 class="text-sm font-semibold text-fg">Lead details</h2>
+      <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Lead details</h2>
     </div>
     <form (ngSubmit)="save()" class="p-6">
       <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
@@ -24,7 +24,7 @@
       </div>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

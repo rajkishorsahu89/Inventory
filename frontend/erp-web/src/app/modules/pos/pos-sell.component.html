@@ -1,4 +1,4 @@
-<!-- Full-height POS terminal: cancel shell padding, split left+right -->
+﻿<!-- Full-height POS terminal: cancel shell padding, split left+right -->
 <div class="-m-4 lg:-m-6 flex overflow-hidden" style="height:calc(100vh - 68px)">
 
   <!-- ── Product panel (left) ──────────────────────────────────────────── -->
@@ -16,7 +16,7 @@
             type="text"
             [value]="productSearch()"
             (input)="onProductSearchInput($any($event.target).value)"
-            (focus)="showProductDropdown.set(products().length > 0)"
+            (focus)="productSearch() && showProductDropdown.set(true)"
             (keydown.enter)="$event.preventDefault(); addLine()"
             placeholder="Search products by name or SKU… (F2)"
             autocomplete="off"
@@ -77,7 +77,7 @@
     <!-- Product grid -->
     <div class="flex-1 overflow-y-auto p-3">
       @if (products().length === 0) {
-        <div class="flex h-full items-center justify-center text-sm text-fg-muted">
+        <div class="flex h-full items-center justify-center text-[13px] text-fg-muted">
           No products. Add products in Inventory.
         </div>
       } @else {
@@ -86,7 +86,7 @@
             <button
               type="button"
               [disabled]="isOutOfStock(p)"
-              (click)="selectProduct(p); addLine()"
+              (click)="showCustomerDropdown.set(false); selectProduct(p); addLine()"
               class="flex flex-col gap-1 rounded border p-3 text-left transition-all"
               [class]="isOutOfStock(p)
                 ? 'border-border bg-surface opacity-45 cursor-not-allowed'
@@ -131,6 +131,7 @@
           [value]="customerSearch()"
           (input)="onCustomerSearchInput($any($event.target).value)"
           (focus)="showCustomerDropdown.set(customers().length > 0)"
+          (blur)="showCustomerDropdown.set(false)"
           placeholder="Customer (optional)"
           autocomplete="off"
           class="w-full rounded border border-border bg-bg px-3 py-1.5 text-[12.5px] text-fg outline-none placeholder:text-fg-muted focus:border-primary transition-colors"

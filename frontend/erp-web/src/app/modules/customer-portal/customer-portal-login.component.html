@@ -1,4 +1,4 @@
-<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
+﻿<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
   <app-card class="w-full max-w-sm">
     <div class="flex flex-col items-center gap-4 p-6">
       <div class="flex size-12 items-center justify-center rounded-2xl bg-success-bg text-success">
@@ -8,7 +8,7 @@
       @if (!sent()) {
         <div class="text-center">
           <h1 class="text-lg font-semibold text-fg">Customer Portal</h1>
-          <p class="mt-1 text-sm text-fg-muted">Enter your email to receive a sign-in link.</p>
+          <p class="mt-1 text-[13px] text-fg-muted">Enter your email to receive a sign-in link.</p>
         </div>
 
         <div class="w-full space-y-3">
@@ -20,7 +20,7 @@
             placeholder="you@example.com"
           />
           @if (error()) {
-            <p class="text-sm text-danger">{{ error() }}</p>
+            <p class="text-[13px] text-danger">{{ error() }}</p>
           }
           <app-button class="w-full" [loading]="sending()" (click)="send()">
             Send sign-in link
@@ -32,8 +32,8 @@
             <app-icon name="mail" [size]="5" />
           </div>
           <h2 class="font-semibold text-fg">Check your email</h2>
-          <p class="text-sm text-fg-muted">We sent a sign-in link to <span class="font-medium text-fg">{{ email }}</span>. It expires in 15 minutes.</p>
-          <button class="mt-2 text-xs text-fg-muted underline" (click)="sent.set(false)">Use a different email</button>
+          <p class="text-[13px] text-fg-muted">We sent a sign-in link to <span class="font-medium text-fg">{{ email }}</span>. It expires in 15 minutes.</p>
+          <button class="mt-2 text-[11px] text-fg-muted underline" (click)="sent.set(false)">Use a different email</button>
         </div>
       }
     </div>

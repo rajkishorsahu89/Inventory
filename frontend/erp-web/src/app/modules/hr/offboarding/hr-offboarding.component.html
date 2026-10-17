@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Employee Offboarding"
@@ -45,19 +45,19 @@
                   <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="lg" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
 
                   <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
-                    <p class="text-xs text-fg-muted">
+                    <p class="text-[13px] font-semibold text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                    <p class="text-[11px] text-fg-muted">
                       {{ employee.designationName ?? 'No designation' }}
                       @if (employee.departmentName) { · {{ employee.departmentName }} }
                     </p>
                   </div>
 
                   <div class="flex shrink-0 flex-col items-end gap-1">
-                    <span class="text-xs text-fg-muted">Joined {{ employee.dateOfJoining | date: 'mediumDate' }}</span>
-                    <span class="text-xs text-fg-subtle">{{ tenureLabel(employee) }}</span>
+                    <span class="text-[11px] text-fg-muted">Joined {{ employee.dateOfJoining | date: 'mediumDate' }}</span>
+                    <span class="text-[11px] text-fg-subtle">{{ tenureLabel(employee) }}</span>
                   </div>
 
-                  <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning">
+                  <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-medium text-warning">
                     <app-icon name="x-circle" [size]="3" />
                     Offboarded
                   </span>
@@ -77,15 +77,15 @@
                     } @else {
                       <div class="space-y-4">
                         <div class="flex flex-wrap items-center gap-2">
-                          <span class="text-xs font-medium text-fg-muted">Exit status</span>
+                          <span class="text-[11px] font-medium text-fg-muted">Exit status</span>
                           @if (tasksFor(employee.id).length > 0) {
                             @if (completedCount(employee.id) === tasksFor(employee.id).length) {
-                              <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success">
+                              <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-[11px] font-medium text-success">
                                 <app-icon name="check-circle" [size]="3.5" />
                                 All exit tasks done
                               </span>
                             } @else {
-                              <span class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-xs font-medium text-warning">
+                              <span class="inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-[11px] font-medium text-warning">
                                 <app-icon name="clock" [size]="3.5" />
                                 {{ completedCount(employee.id) }}/{{ tasksFor(employee.id).length }} tasks done
                               </span>
@@ -94,7 +94,7 @@
                         </div>
 
                         @if (tasksFor(employee.id).length === 0) {
-                          <p class="text-sm text-fg-muted">No exit tasks added yet.</p>
+                          <p class="text-[13px] text-fg-muted">No exit tasks added yet.</p>
                         } @else {
                           <div class="space-y-1.5">
                             @for (task of tasksFor(employee.id); track task.id) {
@@ -115,16 +115,16 @@
                                   }
                                 </button>
                                 <span
-                                  class="flex-1 text-sm"
+                                  class="flex-1 text-[13px]"
                                   [class.line-through]="task.status === 'Completed'"
                                   [class.text-fg-muted]="task.status === 'Completed'"
                                   [class.text-fg]="task.status !== 'Completed'"
                                 >
                                   {{ task.title }}
                                 </span>
-                                <span class="shrink-0 text-xs text-fg-subtle">{{ task.category }}</span>
+                                <span class="shrink-0 text-[11px] text-fg-subtle">{{ task.category }}</span>
                                 @if (task.dueDate) {
-                                  <span class="shrink-0 text-xs text-fg-subtle">due {{ task.dueDate | date: 'mediumDate' }}</span>
+                                  <span class="shrink-0 text-[11px] text-fg-subtle">due {{ task.dueDate | date: 'mediumDate' }}</span>
                                 }
                               </div>
                             }
@@ -135,7 +135,7 @@
                           <a
                             [routerLink]="['/hr/employees', employee.id]"
                             [queryParams]="{ tab: 'exit' }"
-                            class="text-xs font-medium text-primary hover:underline"
+                            class="text-[11px] font-medium text-primary hover:underline"
                           >
                             Manage exit tasks in profile →
                           </a>
@@ -156,23 +156,23 @@
         <!-- Average tenure -->
         <app-card>
           <div class="space-y-1 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Avg. Tenure</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Avg. Tenure</p>
             <p class="text-2xl font-bold text-fg">{{ avgTenureLabel() }}</p>
-            <p class="text-xs text-fg-muted">across {{ offboardedEmployees().length }} offboarded employees</p>
+            <p class="text-[11px] text-fg-muted">across {{ offboardedEmployees().length }} offboarded employees</p>
           </div>
         </app-card>
 
         <!-- By department -->
         <app-card>
           <div class="space-y-3 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">By Department</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">By Department</p>
             @if (byDepartment().length === 0) {
-              <p class="text-sm text-fg-muted">No offboarded employees yet.</p>
+              <p class="text-[13px] text-fg-muted">No offboarded employees yet.</p>
             } @else {
               <div class="space-y-3">
                 @for (dept of byDepartment(); track dept[0]) {
                   <div class="space-y-1">
-                    <div class="flex justify-between text-sm">
+                    <div class="flex justify-between text-[13px]">
                       <span class="min-w-0 truncate text-fg">{{ dept[0] }}</span>
                       <span class="shrink-0 pl-2 font-semibold tabular-nums text-fg">{{ dept[1] }}</span>
                     </div>
@@ -193,10 +193,10 @@
         @if (totalExpandedTasks() > 0) {
           <app-card>
             <div class="space-y-3 p-4">
-              <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Exit Task Completion</p>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Exit Task Completion</p>
               <div class="flex items-end gap-1.5">
                 <span class="text-2xl font-bold tabular-nums text-fg">{{ totalCompletedTasks() }}</span>
-                <span class="pb-0.5 text-sm text-fg-muted">/ {{ totalExpandedTasks() }}</span>
+                <span class="pb-0.5 text-[13px] text-fg-muted">/ {{ totalExpandedTasks() }}</span>
               </div>
               <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
                 <div
@@ -204,7 +204,7 @@
                   [style.width.%]="totalExpandedTasks() ? totalCompletedTasks() / totalExpandedTasks() * 100 : 0"
                 ></div>
               </div>
-              <p class="text-xs text-fg-muted">
+              <p class="text-[11px] text-fg-muted">
                 {{ totalExpandedTasks() - totalCompletedTasks() }} tasks remaining across expanded rows
               </p>
             </div>

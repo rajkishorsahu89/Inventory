@@ -1,4 +1,4 @@
-<div class="space-y-5">
+﻿<div class="space-y-6">
 <app-page-header title="Inventory Reports" subtitle="Stock health, valuation, and category breakdown.">
   <div class="flex items-center gap-2">
     @if (aiFeature.isModuleEnabled('inventory')) {
@@ -10,14 +10,12 @@
   </div>
 </app-page-header>
 
-<div class="flex gap-1">
+<div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
   @for (tab of [['overview','Overview'],['value','Valuation'],['movement','Needs Attention'],['abc','ABC Analysis'],['deadstock','Dead Stock']]; track tab[0]) {
     <button
-      class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-      [class.bg-surface-hover]="activeTab() !== tab[0]"
-      [class.text-fg-muted]="activeTab() !== tab[0]"
-      [class.bg-primary]="activeTab() === tab[0]"
-      [class.text-white]="activeTab() === tab[0]"
+      [class]="activeTab() === tab[0]
+        ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+        : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
       (click)="activeTab.set($any(tab[0]))"
     >{{ tab[1] }}</button>
   }
@@ -41,7 +39,7 @@
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <app-card>
           <div class="p-5">
-            <h3 class="mb-4 text-sm font-semibold text-fg">Stock status mix</h3>
+            <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Stock status mix</h3>
             <div class="h-52">
               <canvas baseChart [data]="stockStatusChartData()" [options]="stockStatusChartOptions" type="doughnut"></canvas>
             </div>
@@ -49,9 +47,9 @@
         </app-card>
         <app-card>
           <div class="p-5">
-            <h3 class="mb-3 text-sm font-semibold text-fg">Value by category</h3>
+            <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Value by category</h3>
             @if (categoryBreakdown().length === 0) {
-              <p class="py-4 text-center text-sm text-fg-muted">No products yet.</p>
+              <p class="py-4 text-center text-[13px] text-fg-muted">No products yet.</p>
             } @else {
               <div class="h-52">
                 <canvas baseChart [data]="categoryBarChartData()" [options]="categoryBarChartOptions" type="bar"></canvas>
@@ -62,8 +60,8 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-fg">ABC classification</h3>
-              <span class="text-xs text-fg-muted">by stock value</span>
+              <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">ABC classification</h3>
+              <span class="text-[11px] text-fg-muted">by stock value</span>
             </div>
             <div class="h-52">
               <canvas baseChart [data]="abcChartData()" [options]="abcChartOptions" type="doughnut"></canvas>
@@ -75,18 +73,18 @@
 
     <app-card>
       <div class="px-5 pt-5 pb-3 flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-fg">By category</h3>
-        <span class="text-xs text-fg-muted">Total value: ₹{{ totalValue() | number:'1.0-0' }}</span>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">By category</h3>
+        <span class="text-[11px] text-fg-muted">Total value: ₹{{ totalValue() | number:'1.0-0' }}</span>
       </div>
       @if (categoryBreakdown().length === 0) {
-        <p class="px-5 pb-5 text-sm text-fg-muted">No products yet.</p>
+        <p class="px-5 pb-5 text-[13px] text-fg-muted">No products yet.</p>
       } @else {
         <div class="divide-y divide-border border-t border-border">
           @for (cat of categoryBreakdown(); track cat.name) {
             <div class="px-5 py-3">
-              <div class="mb-1.5 flex items-center justify-between text-sm">
+              <div class="mb-1.5 flex items-center justify-between text-[13px]">
                 <span class="text-fg font-medium">{{ cat.name }}</span>
-                <div class="flex items-center gap-4 text-xs">
+                <div class="flex items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
                   <span class="font-semibold text-fg">₹{{ cat.value | number:'1.0-0' }}</span>
                 </div>
@@ -113,7 +111,7 @@
     @if (topByValue().length > 0) {
       <app-card>
         <div class="p-5">
-          <h3 class="mb-3 text-sm font-semibold text-fg">Top products by book value</h3>
+          <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top products by book value</h3>
           <div class="h-56">
             <canvas baseChart [data]="topValueBarChartData()" [options]="topValueBarChartOptions" type="bar"></canvas>
           </div>
@@ -123,22 +121,22 @@
 
     <app-card>
       <div class="px-5 pt-5 pb-3">
-        <h3 class="text-sm font-semibold text-fg">Top 10 products by book value</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top 10 products by book value</h3>
       </div>
       @if (topByValue().length === 0) {
-        <p class="px-5 pb-5 text-sm text-fg-muted">No products with stock.</p>
+        <p class="px-5 pb-5 text-[13px] text-fg-muted">No products with stock.</p>
       } @else {
         <div class="divide-y divide-border border-t border-border">
           @for (p of topByValue(); track p.id; let i = $index) {
             <div class="px-5 py-2.5">
               <div class="mb-1 flex items-center justify-between">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="shrink-0 text-xs text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
-                  <span class="truncate text-sm text-fg">{{ p.name }}</span>
+                  <span class="shrink-0 text-[11px] text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
+                  <span class="truncate text-[13px] text-fg">{{ p.name }}</span>
                 </div>
                 <div class="shrink-0 text-right ml-4">
-                  <p class="text-sm font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</p>
-                  <p class="text-xs text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+                  <p class="text-[13px] font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:4px">
@@ -155,8 +153,8 @@
   @if (activeTab() === 'movement') {
     <app-card>
       <div class="px-5 pt-5 pb-3 flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-fg">Products needing reorder</h3>
-        <span class="text-xs text-fg-muted">{{ needsAttention().length }} product{{ needsAttention().length !== 1 ? 's' : '' }}</span>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Products needing reorder</h3>
+        <span class="text-[11px] text-fg-muted">{{ needsAttention().length }} product{{ needsAttention().length !== 1 ? 's' : '' }}</span>
       </div>
       @if (needsAttention().length === 0) {
         <app-empty-state icon="check-circle" title="All products are well stocked." />
@@ -166,11 +164,11 @@
             <div class="px-5 py-2.5">
               <div class="flex items-center justify-between gap-4">
                 <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-medium text-fg">{{ p.name }}</p>
-                  <p class="text-xs text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
+                  <p class="truncate text-[13px] font-medium text-fg">{{ p.name }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-sm font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
+                  <span class="text-[13px] font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
                   <app-badge [tone]="stockTone(p)">{{ stockLabel(p) }}</app-badge>
                 </div>
               </div>
@@ -180,9 +178,9 @@
                     [class]="p.currentStock === 0 ? 'bg-danger' : 'bg-warning'"
                     [style.width.%]="stockFillPct(p)"></div>
                 </div>
-                <span class="text-xs text-fg-muted tabular-nums">{{ stockFillPct(p) }}%</span>
+                <span class="text-[11px] text-fg-muted tabular-nums">{{ stockFillPct(p) }}%</span>
                 @if (p.currentStock < p.reorderLevel) {
-                  <span class="text-xs text-danger">Need {{ stockShortfall(p) }} more</span>
+                  <span class="text-[11px] text-danger">Need {{ stockShortfall(p) }} more</span>
                 }
               </div>
             </div>
@@ -197,40 +195,40 @@
     <div class="grid gap-4 sm:grid-cols-3">
       @for (cls of ['A','B','C']; track cls) {
         @let grp = abcGroups()[$any(cls)];
-        <div class="rounded-2xl border border-border bg-surface p-4">
+        <div class="rounded-[5px] border border-border bg-surface p-4">
           <div class="flex items-center gap-2 mb-2">
-            <span class="flex size-8 items-center justify-center rounded-lg font-bold text-sm"
+            <span class="flex size-8 items-center justify-center rounded-lg font-bold text-[13px]"
               [class]="cls === 'A' ? 'bg-success-bg text-success' : cls === 'B' ? 'bg-accent-bg text-accent' : 'bg-primary-bg text-primary'">{{ cls }}</span>
             <div>
-              <p class="text-xs text-fg-muted">{{ cls === 'A' ? 'High value (top 70%)' : cls === 'B' ? 'Medium value (70–90%)' : 'Low value (bottom 10%)' }}</p>
-              <p class="text-sm font-bold text-fg">₹{{ grp.value | number:'1.0-0' }}</p>
+              <p class="text-[11px] text-fg-muted">{{ cls === 'A' ? 'High value (top 70%)' : cls === 'B' ? 'Medium value (70–90%)' : 'Low value (bottom 10%)' }}</p>
+              <p class="text-[13px] font-bold text-fg">₹{{ grp.value | number:'1.0-0' }}</p>
             </div>
           </div>
-          <p class="text-xs text-fg-muted">{{ grp.count }} SKU{{ grp.count !== 1 ? 's' : '' }}</p>
+          <p class="text-[11px] text-fg-muted">{{ grp.count }} SKU{{ grp.count !== 1 ? 's' : '' }}</p>
         </div>
       }
     </div>
 
     <app-card>
       <div class="px-5 pt-5 pb-3">
-        <h3 class="text-sm font-semibold text-fg">Product classification</h3>
-        <p class="text-xs text-fg-muted mt-0.5">Sorted by stock value descending. A = prioritise; C = review/reduce.</p>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Product classification</h3>
+        <p class="text-[11px] text-fg-muted mt-0.5">Sorted by stock value descending. A = prioritise; C = review/reduce.</p>
       </div>
       <div class="divide-y divide-border border-t border-border">
         @for (p of products().slice().sort((a,b) => (b.currentStock*b.unitPrice)-(a.currentStock*a.unitPrice)); track p.id) {
           @let cls = abcClass(p);
           <div class="flex items-center justify-between gap-4 px-5 py-2.5">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="flex size-6 shrink-0 items-center justify-center rounded font-bold text-xs"
+              <span class="flex size-6 shrink-0 items-center justify-center rounded font-bold text-[11px]"
                 [class]="cls === 'A' ? 'bg-success-bg text-success' : cls === 'B' ? 'bg-accent-bg text-accent' : 'bg-primary-bg text-primary'">{{ cls }}</span>
               <div class="min-w-0">
-                <p class="truncate text-sm text-fg">{{ p.name }}</p>
-                <p class="text-xs text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
+                <p class="truncate text-[13px] text-fg">{{ p.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
               </div>
             </div>
             <div class="shrink-0 text-right">
-              <p class="text-sm font-semibold text-fg">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }}</p>
-              <p class="text-xs text-fg-muted">{{ p.currentStock }} {{ p.unit }}</p>
+              <p class="text-[13px] font-semibold text-fg">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }}</p>
+              <p class="text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }}</p>
             </div>
           </div>
         }
@@ -241,19 +239,19 @@
   <!-- Dead Stock tab -->
   @if (activeTab() === 'deadstock') {
     <div class="grid gap-4 sm:grid-cols-3">
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Dead stock SKUs</p>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Dead stock SKUs</p>
         <p class="mt-1 text-2xl font-bold text-warning">{{ deadStockProducts().length }}</p>
       </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Capital tied up</p>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Capital tied up</p>
         <p class="mt-1 text-2xl font-bold text-fg">₹{{ deadStockValue() | number:'1.0-0' }}</p>
       </div>
-      <div class="rounded-2xl border border-border bg-surface p-4">
-        <p class="text-xs text-fg-muted">Threshold</p>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Threshold</p>
         <div class="mt-1 flex gap-1">
           @for (d of [30, 60, 90]; track d) {
-            <button class="rounded-lg px-2 py-0.5 text-xs font-medium transition-colors"
+            <button class="rounded-lg px-2 py-0.5 text-[11px] font-medium transition-colors"
               [class.bg-primary]="deadStockDays() === d"
               [class.text-white]="deadStockDays() === d"
               [class.bg-surface-hover]="deadStockDays() !== d"
@@ -273,18 +271,18 @@
     } @else {
       <app-card>
         <div class="px-5 pt-5 pb-3">
-          <h3 class="text-sm font-semibold text-fg">Products with no outbound movement in {{ deadStockDays() }} days</h3>
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Products with no outbound movement in {{ deadStockDays() }} days</h3>
         </div>
         <div class="divide-y divide-border border-t border-border">
           @for (p of deadStockProducts(); track p.id) {
             <div class="flex items-center justify-between gap-4 px-5 py-2.5">
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-fg">{{ p.name }}</p>
-                <p class="text-xs text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
+                <p class="truncate text-[13px] font-medium text-fg">{{ p.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ p.sku }}@if (p.category) { · {{ p.category }} }</p>
               </div>
               <div class="shrink-0 text-right">
-                <p class="text-sm font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</p>
-                <p class="text-xs text-warning">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }} tied up</p>
+                <p class="text-[13px] font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</p>
+                <p class="text-[11px] text-warning">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }} tied up</p>
               </div>
             </div>
           }

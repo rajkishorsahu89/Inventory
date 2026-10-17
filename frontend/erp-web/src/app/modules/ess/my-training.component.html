@@ -23,15 +23,15 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <p class="text-sm font-medium text-fg">{{ enr.trainingTitle }}</p>
+                  <p class="text-[13px] font-medium text-fg">{{ enr.trainingTitle }}</p>
                   @if (enr.trainingCategory || enr.durationHours) {
-                    <p class="mt-0.5 text-xs text-fg-muted">
+                    <p class="mt-0.5 text-[11px] text-fg-muted">
                       @if (enr.trainingCategory) { {{ enr.trainingCategory }} }
                       @if (enr.trainingCategory && enr.durationHours) { · }
                       @if (enr.durationHours) { {{ enr.durationHours }}h }
                     </p>
                   }
-                  <p class="mt-1 text-xs text-fg-subtle">
+                  <p class="mt-1 text-[11px] text-fg-subtle">
                     Enrolled {{ enr.enrolledAt | date: 'mediumDate' }}
                     @if (enr.completedAt) { · Completed {{ enr.completedAt | date: 'mediumDate' }} }
                     @if (enr.score !== null) { · Score: {{ enr.score }}% }
@@ -40,7 +40,7 @@
                 <app-badge [tone]="statusTone(enr.status)">{{ enr.status }}</app-badge>
               </div>
               @if (enr.notes) {
-                <p class="mt-1.5 text-xs text-fg-muted">{{ enr.notes }}</p>
+                <p class="mt-1.5 text-[11px] text-fg-muted">{{ enr.notes }}</p>
               }
             </div>
           </div>

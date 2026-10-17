@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
@@ -37,7 +37,7 @@ interface SearchResult {
             (ngModelChange)="query.set($event)"
             name="crmQuery"
             placeholder="Search contacts, leads, opportunities…"
-            class="flex-1 bg-transparent text-sm text-fg placeholder:text-fg-subtle outline-none"
+            class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-subtle outline-none"
             (keydown.escape)="close.emit()"
           />
           @if (query().length > 0) {
@@ -50,11 +50,11 @@ interface SearchResult {
         <!-- Results -->
         <div class="max-h-[60vh] overflow-y-auto">
           @if (loading()) {
-            <div class="flex items-center justify-center py-12 text-sm text-fg-muted">Loading…</div>
+            <div class="flex items-center justify-center py-12 text-[13px] text-fg-muted">Loading…</div>
           } @else if (query().trim().length < 2) {
-            <div class="px-4 py-10 text-center text-sm text-fg-muted">Type at least 2 characters to search</div>
+            <div class="px-4 py-10 text-center text-[13px] text-fg-muted">Type at least 2 characters to search</div>
           } @else if (results().length === 0) {
-            <div class="px-4 py-10 text-center text-sm text-fg-muted">No results for "{{ query() }}"</div>
+            <div class="px-4 py-10 text-center text-[13px] text-fg-muted">No results for "{{ query() }}"</div>
           } @else {
             @for (group of groupedResults(); track group.type) {
               <div class="border-b border-border/50 last:border-b-0">
@@ -69,8 +69,8 @@ interface SearchResult {
                       <app-icon [name]="typeIcon(result.type)" [size]="4" />
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate text-sm font-medium text-fg">{{ result.title }}</span>
-                      <span class="block truncate text-xs text-fg-muted">{{ result.subtitle }}</span>
+                      <span class="block truncate text-[13px] font-medium text-fg">{{ result.title }}</span>
+                      <span class="block truncate text-[11px] text-fg-muted">{{ result.subtitle }}</span>
                     </span>
                     <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-subtle" />
                   </button>
@@ -81,7 +81,7 @@ interface SearchResult {
         </div>
 
         <!-- Footer -->
-        <div class="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-fg-subtle">
+        <div class="flex items-center justify-between border-t border-border px-4 py-2.5 text-[11px] text-fg-subtle">
           <span>{{ results().length }} result{{ results().length !== 1 ? 's' : '' }}</span>
           <span>Esc to close</span>
         </div>

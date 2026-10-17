@@ -1,4 +1,4 @@
-<div class="max-w-6xl">
+<div>
   <app-page-header title="Assets" subtitle="Fixed assets, depreciation schedules, and lifecycle tracking.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -29,27 +29,27 @@
       <app-empty-state icon="search" title="No matches" description="Try a different search term or status filter." />
     } @else {
       <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="w-full text-[13px]">
           <thead>
-            <tr class="border-b border-border bg-surface-hover">
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Code</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Name</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Category</th>
-              <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Purchase cost</th>
-              <th class="px-4 py-3 text-right text-xs font-medium text-fg-subtle uppercase tracking-wide">Current value</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Status</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-fg-subtle uppercase tracking-wide">Location</th>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-4 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Category</th>
+              <th class="px-4 py-3 text-right">Purchase cost</th>
+              <th class="px-4 py-3 text-right">Current value</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-4 py-3 text-left">Location</th>
               <th class="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border">
             @for (asset of filteredAssets(); track asset.id) {
               <tr class="hover:bg-surface-hover">
-                <td class="px-4 py-3 font-mono text-xs text-fg-muted">{{ asset.assetCode }}</td>
+                <td class="px-4 py-3 font-mono text-[11px] text-fg-muted">{{ asset.assetCode }}</td>
                 <td class="px-4 py-3">
                   <p class="font-medium text-fg">{{ asset.name }}</p>
                   @if (asset.assignedTo) {
-                    <p class="text-xs text-fg-muted">{{ asset.assignedTo }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ asset.assignedTo }}</p>
                   }
                 </td>
                 <td class="px-4 py-3 text-fg-muted">{{ asset.category ?? '—' }}</td>
@@ -81,17 +81,17 @@
               @if (depreciatingAssetId() === asset.id) {
                 <tr>
                   <td colspan="8" class="px-4 pb-4 pt-0">
-                    <div class="rounded-xl border border-border bg-surface-hover p-4">
+                    <div class="rounded-[5px] border border-border bg-surface-hover p-4">
                       <div class="mb-3 flex items-center justify-between">
-                        <p class="text-sm font-medium text-fg">Depreciation — {{ asset.name }}</p>
+                        <p class="text-[13px] font-medium text-fg">Depreciation — {{ asset.name }}</p>
                         <app-button variant="ghost" size="md" (click)="closeDepreciationPanel()">
                           <app-icon name="x" [size]="3.5" />
                         </app-button>
                       </div>
 
                       <!-- Record new -->
-                      <div class="mb-4 rounded-lg border border-border bg-surface p-3">
-                        <p class="mb-2 text-xs font-medium text-fg-subtle uppercase tracking-wide">Record depreciation</p>
+                      <div class="mb-4 rounded-[5px] border border-border bg-surface p-3">
+                        <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Record depreciation</p>
                         <div class="grid gap-3 sm:grid-cols-4">
                           <app-input label="Year" type="number" [(ngModel)]="depreciateForm.periodYear" name="depYear" />
                           <app-select label="Month" [options]="monthOptions" [(ngModel)]="depreciateMonthValue" name="depMonth" />
@@ -99,11 +99,11 @@
                           <app-input label="Notes (optional)" [(ngModel)]="depreciateForm.notes" name="depNotes" />
                         </div>
                         @if (depreciateError()) {
-                          <p class="mt-2 text-sm text-danger">{{ depreciateError() }}</p>
+                          <p class="mt-2 text-[13px] text-danger">{{ depreciateError() }}</p>
                         }
                         <div class="mt-3 flex items-center gap-2">
                           <app-button [loading]="depreciateSaving()" (click)="submitDepreciation()">Record</app-button>
-                          <span class="text-xs text-fg-muted">
+                          <span class="text-[11px] text-fg-muted">
                             {{ depreciationLabel(asset.depreciationMethod) }} · Suggested: ₹{{ suggestedMonthlyDepreciation(asset) | number:'1.0-2' }}/mo
                           </span>
                         </div>
@@ -111,21 +111,21 @@
 
                       <!-- History -->
                       @if (depreciations().length === 0) {
-                        <p class="text-sm text-fg-muted">No depreciation records yet.</p>
+                        <p class="text-[13px] text-fg-muted">No depreciation records yet.</p>
                       } @else {
-                        <p class="mb-2 text-xs font-medium text-fg-subtle uppercase tracking-wide">History</p>
+                        <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">History</p>
                         <div class="divide-y divide-border">
                           @for (dep of depreciations(); track dep.id) {
                             <div class="flex items-center justify-between py-2">
                               <div>
-                                <p class="text-xs font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</p>
+                                <p class="text-[11px] font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</p>
                                 @if (dep.notes) {
-                                  <p class="text-xs text-fg-muted">{{ dep.notes }}</p>
+                                  <p class="text-[11px] text-fg-muted">{{ dep.notes }}</p>
                                 }
                               </div>
                               <div class="text-right">
-                                <p class="text-sm font-semibold text-danger">−₹{{ dep.amount | number:'1.0-2' }}</p>
-                                <p class="text-xs text-fg-muted">Closing ₹{{ dep.closingValue | number:'1.0-0' }}</p>
+                                <p class="text-[13px] font-semibold text-danger">−₹{{ dep.amount | number:'1.0-2' }}</p>
+                                <p class="text-[11px] text-fg-muted">Closing ₹{{ dep.closingValue | number:'1.0-0' }}</p>
                               </div>
                             </div>
                           }
@@ -157,7 +157,7 @@
       <app-input label="Assigned to" [(ngModel)]="addForm.assignedTo" name="addAssigned" />
       <app-input label="Notes" [(ngModel)]="addForm.notes" name="addNotes" class="sm:col-span-2" />
     </div>
-    @if (addError()) { <p class="mt-2 text-sm text-danger">{{ addError() }}</p> }
+    @if (addError()) { <p class="mt-2 text-[13px] text-danger">{{ addError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="addSaving()" (click)="submitAdd()">Add asset</app-button>
       <app-button variant="ghost" (click)="closeAddModal()">Cancel</app-button>
@@ -170,7 +170,7 @@
   <app-modal title="Dispose Asset" (close)="showDisposeModal.set(false)">
     <div class="flex flex-col gap-4">
       @if (disposeTarget(); as asset) {
-        <p class="text-sm text-fg-muted">
+        <p class="text-[13px] text-fg-muted">
           You are about to mark <span class="font-medium text-fg">{{ asset.name }}</span> ({{ asset.assetCode }}) as disposed.
           Current value: <span class="font-medium text-fg">₹{{ asset.currentValue | number:'1.0-0' }}</span>
         </p>
@@ -180,7 +180,7 @@
         <app-input label="Sale Proceeds (₹)" type="number" [(ngModel)]="disposeForm.saleProceeds" />
       }
       <app-input label="Notes (optional)" [(ngModel)]="disposeForm.notes" placeholder="Reason, buyer details, etc." />
-      @if (disposeError()) { <p class="text-sm text-danger">{{ disposeError() }}</p> }
+      @if (disposeError()) { <p class="text-[13px] text-danger">{{ disposeError() }}</p> }
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showDisposeModal.set(false)">Cancel</app-button>
         <app-button variant="primary" [loading]="disposeSaving()" (click)="submitDispose()">Confirm Disposal</app-button>
@@ -204,7 +204,7 @@
       <app-select label="Status" [options]="statusOptions" [(ngModel)]="editForm.status" name="editStatus" />
       <app-input label="Notes" [(ngModel)]="editForm.notes" name="editNotes" class="sm:col-span-2" />
     </div>
-    @if (editError()) { <p class="mt-2 text-sm text-danger">{{ editError() }}</p> }
+    @if (editError()) { <p class="mt-2 text-[13px] text-danger">{{ editError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="editSaving()" (click)="submitEdit()">Save changes</app-button>
       <app-button variant="ghost" (click)="closeEditModal()">Cancel</app-button>

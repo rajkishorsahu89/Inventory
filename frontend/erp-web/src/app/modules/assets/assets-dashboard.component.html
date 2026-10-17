@@ -1,6 +1,6 @@
 <div class="space-y-6">
   <app-page-header title="Assets Dashboard" subtitle="Fixed asset portfolio, net book value, and depreciation at a glance.">
-    <a routerLink="/assets" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted hover:text-fg">
+    <a routerLink="/assets" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-fg-muted hover:text-fg">
       <app-icon name="arrow-right" [size]="3.5" />
       All Assets
     </a>
@@ -54,8 +54,8 @@
     <!-- Charts row -->
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- Doughnut: asset count by category -->
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Assets by Category</h2>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Assets by Category</h2>
         @if (byCategory().size === 0) {
           <app-empty-state icon="box" title="No active assets" description="" />
         } @else {
@@ -66,8 +66,8 @@
       </div>
 
       <!-- Bar: net book value by category -->
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Net Book Value by Category</h2>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Net Book Value by Category</h2>
         @if (byCategory().size === 0) {
           <app-empty-state icon="banknote" title="No active assets" description="" />
         } @else {
@@ -79,21 +79,21 @@
     </div>
 
     <!-- Recent Assets table -->
-    <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
-      <div class="flex items-center justify-between border-b border-border/70 px-5 py-4">
-        <h2 class="text-sm font-semibold text-fg">Recent Assets</h2>
-        <a routerLink="/assets" class="text-xs font-medium text-primary hover:underline">View all</a>
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Assets</h2>
+        <a routerLink="/assets" class="text-[11px] font-medium text-primary hover:underline">View all</a>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-xs">
+        <table class="w-full text-[11px]">
           <thead>
-            <tr class="border-b border-border text-left text-fg-muted">
-              <th class="px-5 py-2.5 font-semibold">Asset Code</th>
-              <th class="px-5 py-2.5 font-semibold">Name</th>
-              <th class="px-5 py-2.5 font-semibold">Category</th>
-              <th class="px-5 py-2.5 text-right font-semibold">Purchase Cost</th>
-              <th class="px-5 py-2.5 text-right font-semibold">Current Value</th>
-              <th class="px-5 py-2.5 font-semibold">Status</th>
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-5 py-2.5">Asset Code</th>
+              <th class="px-5 py-2.5">Name</th>
+              <th class="px-5 py-2.5">Category</th>
+              <th class="px-5 py-2.5 text-right">Purchase Cost</th>
+              <th class="px-5 py-2.5 text-right">Current Value</th>
+              <th class="px-5 py-2.5">Status</th>
             </tr>
           </thead>
           <tbody>

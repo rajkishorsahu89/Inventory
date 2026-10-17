@@ -1,4 +1,4 @@
-<app-page-header title="Payroll Reports" subtitle="Payroll cost trends and run history">
+﻿<app-page-header title="Payroll Reports" subtitle="Payroll cost trends and run history">
   @if (aiFeature.isModuleEnabled('payroll')) {
     <app-button variant="ghost" (click)="showAiPanel.set(!showAiPanel())">
       <app-icon name="sparkle" [size]="3.5" />AI Report
@@ -22,17 +22,15 @@
 </div>
 
 <!-- Tab bar -->
-<div class="flex gap-1 mb-6 border-b border-border">
-  <button class="px-4 py-2 text-sm font-medium transition-colors"
-    [class.border-b-2]="activeTab() === 'overview'"
-    [class.border-primary]="activeTab() === 'overview'"
-    [class.text-primary]="activeTab() === 'overview'"
+<div class="flex gap-1 mb-6 rounded-[5px] border border-border bg-surface p-1 w-fit">
+  <button class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-hover"
+    [class.bg-primary]="activeTab() === 'overview'"
+    [class.text-white]="activeTab() === 'overview'"
     [class.text-fg-muted]="activeTab() !== 'overview'"
     (click)="activeTab.set('overview')">Overview</button>
-  <button class="px-4 py-2 text-sm font-medium transition-colors"
-    [class.border-b-2]="activeTab() === 'history'"
-    [class.border-primary]="activeTab() === 'history'"
-    [class.text-primary]="activeTab() === 'history'"
+  <button class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-hover"
+    [class.bg-primary]="activeTab() === 'history'"
+    [class.text-white]="activeTab() === 'history'"
     [class.text-fg-muted]="activeTab() !== 'history'"
     (click)="activeTab.set('history')">Run History</button>
 </div>
@@ -42,26 +40,26 @@
   @if (completedRuns().length === 0) {
     <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
       <app-icon name="banknote" [size]="6" />
-      <p class="text-sm">No completed payroll runs yet</p>
+      <p class="text-[13px]">No completed payroll runs yet</p>
     </div>
   } @else {
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
       <!-- Monthly trend chart -->
-      <div class="lg:col-span-2 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h3 class="text-sm font-semibold text-fg mb-4">Monthly Payroll Trend</h3>
+      <div class="lg:col-span-2 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-4">Monthly Payroll Trend</h3>
         <div class="h-64">
           <canvas baseChart [data]="monthlyTrendData()" type="bar" [options]="trendChartOptions"></canvas>
         </div>
       </div>
 
       <!-- Run type breakdown -->
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h3 class="text-sm font-semibold text-fg mb-4">By Run Type</h3>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-4">By Run Type</h3>
         <div class="flex flex-col gap-3">
           @for (row of runTypeBreakdown(); track row.type) {
             <div>
-              <div class="flex justify-between text-sm mb-1">
+              <div class="flex justify-between text-[13px] mb-1">
                 <span class="text-fg">{{ row.type }}</span>
                 <span class="text-fg-muted">{{ row.count }} run{{ row.count === 1 ? '' : 's' }}</span>
               </div>
@@ -69,7 +67,7 @@
                 <div class="h-full rounded-full bg-primary transition-all"
                   [style.width.%]="(row.total / maxTypeTotal()) * 100"></div>
               </div>
-              <div class="text-xs text-fg-muted mt-0.5">{{ row.total | currency:'INR':'symbol':'1.0-0' }}</div>
+              <div class="text-[11px] text-fg-muted mt-0.5">{{ row.total | currency:'INR':'symbol':'1.0-0' }}</div>
             </div>
           }
         </div>
@@ -78,15 +76,15 @@
     </div>
 
     <!-- Status breakdown -->
-    <div class="mt-6 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+    <div class="mt-6 rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
       <div class="px-5 py-4 border-b border-border">
-        <h3 class="text-sm font-semibold text-fg">Run Status Summary</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Run Status Summary</h3>
       </div>
-      <table class="w-full text-sm">
+      <table class="w-full text-[13px]">
         <thead>
-          <tr class="border-b border-border bg-surface-hover">
-            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
-            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Count</th>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Status</th>
+            <th class="px-4 py-3 text-right">Count</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
@@ -107,19 +105,19 @@
   @if (sortedRuns().length === 0) {
     <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
       <app-icon name="file-text" [size]="6" />
-      <p class="text-sm">No payroll runs yet</p>
+      <p class="text-[13px]">No payroll runs yet</p>
     </div>
   } @else {
-    <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-      <table class="w-full text-sm">
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-[13px]">
         <thead>
-          <tr class="border-b border-border bg-surface-hover">
-            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Period</th>
-            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Type</th>
-            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Status</th>
-            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Employees</th>
-            <th class="px-4 py-3 text-right font-medium text-fg-muted text-xs uppercase tracking-wide">Net Pay</th>
-            <th class="px-4 py-3 text-left font-medium text-fg-muted text-xs uppercase tracking-wide">Run Date</th>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Period</th>
+            <th class="px-4 py-3 text-left">Type</th>
+            <th class="px-4 py-3 text-left">Status</th>
+            <th class="px-4 py-3 text-right">Employees</th>
+            <th class="px-4 py-3 text-right">Net Pay</th>
+            <th class="px-4 py-3 text-left">Run Date</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
@@ -130,7 +128,7 @@
               <td class="px-4 py-3"><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
               <td class="px-4 py-3 text-right tabular-nums text-fg">{{ r.employeeCount }}</td>
               <td class="px-4 py-3 text-right tabular-nums font-medium text-fg">{{ r.totalNetPay | currency:'INR':'symbol':'1.0-0' }}</td>
-              <td class="px-4 py-3 text-fg-muted text-xs">{{ r.runDate | date:'mediumDate' }}</td>
+              <td class="px-4 py-3 text-fg-muted text-[11px]">{{ r.runDate | date:'mediumDate' }}</td>
             </tr>
           }
         </tbody>

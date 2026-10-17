@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Edit Employee">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" (click)="save()">Save</app-button>
@@ -13,14 +13,14 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="user-circle" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Basic information</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Basic information</h2>
         </div>
         <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <div class="col-span-2 flex items-center gap-5">
             <app-avatar [name]="form.firstName + ' ' + form.lastName" [photoUrl]="photoUrl()" size="lg" />
             <div>
-              <p class="mb-1.5 text-sm font-medium text-fg">Profile photo</p>
-              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-hover">
+              <p class="mb-1.5 text-[13px] font-medium text-fg">Profile photo</p>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover">
                 <app-icon name="photo" [size]="3.5" />
                 @if (uploadingPhoto()) { Uploading… } @else { Upload photo }
                 <input
@@ -31,12 +31,12 @@
                   (change)="handlePhotoChange($event)"
                 />
               </label>
-              <p class="mt-1 text-xs text-fg-muted">JPG, PNG or WebP · max 5 MB</p>
+              <p class="mt-1 text-[11px] text-fg-muted">JPG, PNG or WebP · max 5 MB</p>
             </div>
           </div>
           <div>
-            <span class="mb-1 block text-xs font-medium text-fg">Employee ID</span>
-            <p class="flex items-center rounded-xl border border-transparent bg-surface-hover px-3 py-1.5 text-[13px] text-fg-muted">
+            <span class="mb-1 block text-[11px] font-medium text-fg">Employee ID</span>
+            <p class="flex items-center rounded-[5px] border border-transparent bg-surface-hover px-3 py-1.5 text-[13px] text-fg-muted">
               {{ employeeCode() }}
             </p>
           </div>
@@ -53,7 +53,7 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
             <app-icon name="sitemap" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Organisation</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Organisation</h2>
         </div>
         <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="form.departmentId" name="departmentId" />
@@ -66,22 +66,22 @@
             <app-select label="Shift" [options]="shiftOptions()" [(ngModel)]="form.shiftId" name="shiftId" />
           </div>
           @if (departments().length === 0) {
-            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+            <p class="col-span-2 -mt-2 text-[11px] text-fg-muted">
               No departments yet. <a routerLink="/hr/departments/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
           @if (designations().length === 0) {
-            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+            <p class="col-span-2 -mt-2 text-[11px] text-fg-muted">
               No designations yet. <a routerLink="/hr/designations/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
           @if (branches().length === 0) {
-            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+            <p class="col-span-2 -mt-2 text-[11px] text-fg-muted">
               No branches yet. <a routerLink="/hr/branches/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
           @if (shifts().length === 0) {
-            <p class="col-span-2 -mt-2 text-xs text-fg-muted">
+            <p class="col-span-2 -mt-2 text-[11px] text-fg-muted">
               No shifts yet. <a routerLink="/hr/shifts/new" class="text-primary hover:underline">Add one</a>.
             </p>
           }
@@ -93,7 +93,7 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
             <app-icon name="clipboard-list" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Personal details</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Personal details</h2>
         </div>
         <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Date of birth" type="date" [(ngModel)]="form.dateOfBirth" name="dateOfBirth" />
@@ -107,7 +107,7 @@
           </div>
           <div class="col-span-full">
             <app-select label="State" [options]="stateOptions" [(ngModel)]="form.state" name="state" />
-            <p class="mt-1 text-xs text-fg-muted">Used to compute Professional Tax deductions in payroll.</p>
+            <p class="mt-1 text-[11px] text-fg-muted">Used to compute Professional Tax deductions in payroll.</p>
           </div>
         </div>
       </app-card>
@@ -117,7 +117,7 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
             <app-icon name="alert-circle" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Emergency contact</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Emergency contact</h2>
         </div>
         <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Contact name" [(ngModel)]="form.emergencyContactName" name="emergencyContactName" />
@@ -131,7 +131,7 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
             <app-icon name="shield-check" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Statutory IDs</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Statutory IDs</h2>
         </div>
         <div class="p-6">
           <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
@@ -141,7 +141,7 @@
             <app-input label="Passport number" [(ngModel)]="form.passportNumber" name="passportNumber" placeholder="A1234567" />
             <app-input label="Driving license number" [(ngModel)]="form.drivingLicenseNumber" name="drivingLicenseNumber" />
           </div>
-          <p class="mt-4 text-xs text-fg-muted">
+          <p class="mt-4 text-[11px] text-fg-muted">
             To attach a scanned copy of any of these, use
             <a [routerLink]="['/hr/employees', employeeId]" [queryParams]="{ tab: 'documents' }" class="text-primary hover:underline">the Documents tab</a>
             on this employee's profile — PAN, Aadhar, Passport, and Driving License are all upload categories there.
@@ -154,7 +154,7 @@
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="banknote" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Bank details</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Bank details</h2>
         </div>
         <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 p-6">
           <app-input label="Account number" [(ngModel)]="form.bankAccountNumber" name="bankAccountNumber" />
@@ -166,7 +166,7 @@
       </app-card>
 
       @if (error()) {
-        <p class="text-sm text-danger">{{ error() }}</p>
+        <p class="text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   }

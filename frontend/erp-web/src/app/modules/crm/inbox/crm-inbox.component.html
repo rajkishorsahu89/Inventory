@@ -1,4 +1,4 @@
-<div class="flex h-[calc(100vh-8rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-sm)]">
+﻿<div class="flex h-[calc(100vh-8rem)] overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-sm)]">
 
   <!-- ──────────────────────── SIDEBAR ──────────────────────── -->
   <div class="flex shrink-0 flex-col border-r border-border transition-all duration-200"
@@ -232,7 +232,7 @@
           <div class="flex size-12 items-center justify-center rounded-full bg-surface-hover">
             <app-icon name="inbox" [size]="5" class="text-fg-subtle" />
           </div>
-          <p class="text-sm text-fg-muted">{{ searchQuery() ? 'No results found' : 'No conversations' }}</p>
+          <p class="text-[13px] text-fg-muted">{{ searchQuery() ? 'No results found' : 'No conversations' }}</p>
         </div>
       } @else {
         <div class="space-y-0.5 p-2">
@@ -260,7 +260,7 @@
 
               <!-- Avatar + channel badge -->
               <div class="relative shrink-0">
-                <div class="flex size-11 items-center justify-center rounded-full text-sm font-bold text-white"
+                <div class="flex size-11 items-center justify-center rounded-full text-[13px] font-bold text-white"
                      [style.background]="conv.channel === 'WhatsApp'
                        ? 'linear-gradient(135deg,#25D366,#128C7E)'
                        : conv.channel === 'Instagram'
@@ -289,13 +289,13 @@
               <!-- Text content -->
               <div class="min-w-0 flex-1">
                 <div class="flex items-baseline justify-between gap-1">
-                  <span class="truncate text-sm font-semibold text-fg">{{ conv.contactName }}</span>
+                  <span class="truncate text-[13px] font-semibold text-fg">{{ conv.contactName }}</span>
                   <span class="shrink-0 text-[10px] text-fg-subtle">
                     {{ conv.lastMessageAt | date: 'h:mm a' }}
                   </span>
                 </div>
                 <div class="mt-0.5 flex items-center justify-between gap-1">
-                  <span class="truncate text-xs" [class]="conv.unreadCount > 0 ? 'font-medium text-fg-muted' : 'text-fg-subtle'">
+                  <span class="truncate text-[11px]" [class]="conv.unreadCount > 0 ? 'font-medium text-fg-muted' : 'text-fg-subtle'">
                     {{ conv.lastMessagePreview || 'No messages yet' }}
                   </span>
                   @if (conv.snoozeUntil) {
@@ -353,7 +353,7 @@
           <app-icon name="chevron-left" [size]="4" />
         </button>
         <!-- Avatar -->
-        <div class="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white"
              [style.background]="conv.channel === 'WhatsApp'
                ? 'linear-gradient(135deg,#25D366,#128C7E)'
                : conv.channel === 'Instagram'
@@ -365,7 +365,7 @@
         <!-- Contact info -->
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <span class="text-sm font-semibold text-fg">{{ conv.contactName }}</span>
+            <span class="text-[13px] font-semibold text-fg">{{ conv.contactName }}</span>
             <span class="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   [class]="conv.channel === 'WhatsApp' ? 'bg-[#25D366]/10 text-[#25D366]'
                     : conv.channel === 'Instagram' ? 'bg-[#E1306C]/10 text-[#E1306C]'
@@ -554,10 +554,10 @@
       @if (showLinkModal()) {
         <div class="absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-sm"
              (click)="showLinkModal.set(false)">
-          <div class="mx-4 w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-xl"
+          <div class="mx-4 w-full max-w-sm rounded-[5px] border border-border bg-surface p-5 shadow-xl"
                (click)="$event.stopPropagation()">
             <div class="mb-4 flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-fg">Link to Contact or Lead</h3>
+              <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Link to Contact or Lead</h3>
               <button type="button" (click)="showLinkModal.set(false)"
                 class="rounded-full p-1 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
                 <app-icon name="x" [size]="4" />
@@ -569,23 +569,23 @@
                 <input type="text" placeholder="e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6"
                   [ngModel]="linkContactId()"
                   (ngModelChange)="linkContactId.set($event)"
-                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-xs text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
               </div>
               <div>
                 <label class="mb-1 block text-[11px] font-medium text-fg-muted">Lead ID (UUID)</label>
                 <input type="text" placeholder="e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6"
                   [ngModel]="linkLeadId()"
                   (ngModelChange)="linkLeadId.set($event)"
-                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-xs text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
               </div>
             </div>
             <div class="mt-4 flex justify-end gap-2">
               <button type="button" (click)="showLinkModal.set(false)"
-                class="rounded-lg border border-border px-4 py-2 text-xs text-fg-muted transition-colors hover:bg-surface-hover">
+                class="rounded-lg border border-border px-4 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
                 Cancel
               </button>
               <button type="button" (click)="confirmLink()" [disabled]="linking()"
-                class="rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+                class="rounded-lg bg-primary px-4 py-2 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50">
                 {{ linking() ? 'Saving…' : 'Save' }}
               </button>
             </div>
@@ -610,8 +610,8 @@
                 <app-icon name="inbox" [size]="7" [class]="channelTextClass(conv.channel)" />
               </div>
               <div>
-                <p class="text-sm font-semibold text-fg">Start the conversation</p>
-                <p class="mt-0.5 text-xs text-fg-muted">Type a message below to reply</p>
+                <p class="text-[13px] font-semibold text-fg">Start the conversation</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">Type a message below to reply</p>
               </div>
             </div>
           } @else {
@@ -629,7 +629,7 @@
                 <!-- Note: centred pill -->
                 @if (msg.isNote) {
                   <div class="flex justify-center py-1">
-                    <div class="max-w-[70%] rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-2 text-sm leading-relaxed text-amber-900 shadow-sm dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200">
+                    <div class="max-w-[70%] rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-2 text-[13px] leading-relaxed text-amber-900 shadow-sm dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200">
                       <div class="mb-1 flex items-center gap-1.5">
                         <app-icon name="pencil" [size]="3" class="shrink-0 text-amber-500" />
                         <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Internal note · {{ msg.senderName }}</span>
@@ -662,7 +662,7 @@
                       }
 
                       <!-- Bubble -->
-                      <div class="relative rounded-2xl px-3.5 py-2 text-sm leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.1)]"
+                      <div class="relative rounded-[5px] px-3.5 py-2 text-[13px] leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.1)]"
                            [class]="msg.direction === 'Outbound'
                              ? (conv.channel === 'WhatsApp'
                                  ? 'rounded-tr-sm bg-[#dcf8c6] text-gray-900 dark:bg-[#005c4b] dark:text-gray-100'
@@ -893,7 +893,7 @@
               <input type="text" placeholder="Search quick replies…"
                 [ngModel]="cannedSearch()"
                 (ngModelChange)="cannedSearch.set($event)"
-                class="w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
+                class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none" />
               <button type="button" (click)="showCanned.set(false)"
                 class="shrink-0 rounded-full p-0.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
                 <app-icon name="x" [size]="4" />
@@ -901,13 +901,13 @@
             </div>
             <div class="max-h-48 overflow-y-auto">
               @if (filteredCanned().length === 0) {
-                <div class="px-4 py-5 text-center text-sm text-fg-muted">No quick replies found</div>
+                <div class="px-4 py-5 text-center text-[13px] text-fg-muted">No quick replies found</div>
               } @else {
                 @for (cr of filteredCanned(); track cr.id) {
                   <button type="button" (click)="insertCanned(cr.body)"
                     class="flex w-full items-center gap-3 border-b border-border/40 px-4 py-3 text-left transition-colors last:border-0 hover:bg-surface-hover">
                     <div class="min-w-0 flex-1">
-                      <span class="block text-xs font-semibold text-fg">{{ cr.title }}</span>
+                      <span class="block text-[11px] font-semibold text-fg">{{ cr.title }}</span>
                       <span class="mt-0.5 block truncate text-[11px] text-fg-muted">{{ cr.body }}</span>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-subtle" />
@@ -927,7 +927,7 @@
               <input type="text" placeholder="Search templates…"
                 [ngModel]="templateSearch()"
                 (ngModelChange)="templateSearch.set($event)"
-                class="flex-1 bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
+                class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none" />
               <button type="button" (click)="showTemplates.set(false)"
                 class="shrink-0 rounded-full p-0.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
                 <app-icon name="x" [size]="4" />
@@ -935,7 +935,7 @@
             </div>
             <div class="max-h-48 overflow-y-auto">
               @if (filteredTemplates().length === 0) {
-                <div class="px-4 py-5 text-center text-sm text-fg-muted">
+                <div class="px-4 py-5 text-center text-[13px] text-fg-muted">
                   {{ templates().length === 0 ? 'No templates yet. Add them in Settings.' : 'No templates match your search.' }}
                 </div>
               } @else {
@@ -944,7 +944,7 @@
                     class="flex w-full items-start gap-3 border-b border-border/40 px-4 py-3 text-left transition-colors last:border-0 hover:bg-surface-hover">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <span class="block text-xs font-semibold text-fg">{{ tpl.name }}</span>
+                        <span class="block text-[11px] font-semibold text-fg">{{ tpl.name }}</span>
                         <span class="rounded-full bg-surface-hover px-1.5 py-0.5 text-[9px] font-medium text-fg-muted">{{ tpl.language }}</span>
                         <span class="rounded-full bg-[#25D366]/10 px-1.5 py-0.5 text-[9px] font-medium text-[#25D366]">{{ tpl.category }}</span>
                       </div>
@@ -970,7 +970,7 @@
               <svg class="size-4 shrink-0 animate-spin text-fg-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
               </svg>
-              <span class="text-xs text-fg-muted">Uploading…</span>
+              <span class="text-[11px] text-fg-muted">Uploading…</span>
             } @else {
               @if (pendingAttachmentType() === 'image') {
                 <img [src]="pendingAttachmentUrl()!" alt="preview" class="size-10 shrink-0 rounded-lg object-cover" />
@@ -979,7 +979,7 @@
                   <app-icon name="paperclip" [size]="4" class="text-fg-muted" />
                 </div>
               }
-              <span class="min-w-0 flex-1 truncate text-xs font-medium text-fg">{{ pendingAttachmentName() }}</span>
+              <span class="min-w-0 flex-1 truncate text-[11px] font-medium text-fg">{{ pendingAttachmentName() }}</span>
               <button type="button" (click)="clearAttachment()"
                 class="shrink-0 rounded-full p-0.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
                 <app-icon name="x" [size]="3.5" />
@@ -1055,7 +1055,7 @@
               [disabled]="conv.status === 'Closed'"
               rows="1"
               style="max-height:120px;overflow-y:auto;resize:none;field-sizing:content"
-              class="w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none disabled:cursor-not-allowed"
+              class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none disabled:cursor-not-allowed"
             ></textarea>
           </div>
 
@@ -1123,7 +1123,7 @@
                 {{ p.name.charAt(0).toUpperCase() }}
               </div>
               <div class="text-center">
-                <p class="text-sm font-semibold text-fg">{{ p.name }}</p>
+                <p class="text-[13px] font-semibold text-fg">{{ p.name }}</p>
                 @if (p.company) {
                   <p class="text-[11px] text-fg-muted">{{ p.company }}</p>
                 }
@@ -1173,7 +1173,7 @@
             <div class="flex size-12 items-center justify-center rounded-full bg-surface-hover">
               <app-icon name="user-circle" [size]="5" class="text-fg-subtle" />
             </div>
-            <p class="text-xs text-fg-muted">No linked contact or lead.<br>Use the Link button to connect one.</p>
+            <p class="text-[11px] text-fg-muted">No linked contact or lead.<br>Use the Link button to connect one.</p>
           </div>
         }
       </div>
@@ -1194,12 +1194,12 @@
         </div>
         <div class="text-center">
           <h3 class="text-base font-semibold text-fg">No conversations yet</h3>
-          <p class="mt-1.5 text-sm text-fg-muted">
+          <p class="mt-1.5 text-[13px] text-fg-muted">
             Inbound messages from WhatsApp, Email,<br>and Instagram will appear here.
           </p>
         </div>
         <a routerLink="/crm/inbox/settings"
-           class="flex items-center gap-2 rounded-full border border-border px-5 py-2 text-sm text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+           class="flex items-center gap-2 rounded-full border border-border px-5 py-2 text-[13px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
           <app-icon name="settings" [size]="4" />
           Set up channels
         </a>
@@ -1208,8 +1208,8 @@
           <app-icon name="filter" [size]="6" class="text-fg-subtle" />
         </div>
         <div class="text-center">
-          <h3 class="text-sm font-semibold text-fg">No conversations here</h3>
-          <p class="mt-1 text-xs text-fg-muted">Try switching to a different channel or filter.</p>
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">No conversations here</h3>
+          <p class="mt-1 text-[11px] text-fg-muted">Try switching to a different channel or filter.</p>
         </div>
       }
     </div>
@@ -1221,10 +1221,10 @@
 @if (showMergeModal()) {
   <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" (click)="showMergeModal.set(false)"></div>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] border border-border bg-surface shadow-2xl" (click)="$event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
-          <h3 class="text-sm font-semibold text-fg">Merge Conversation</h3>
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Merge Conversation</h3>
           <p class="mt-0.5 text-[11px] text-fg-muted">This conversation will be closed and a note added to the target.</p>
         </div>
         <button type="button" (click)="showMergeModal.set(false)"
@@ -1237,23 +1237,23 @@
           <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-subtle" />
           <input type="text" placeholder="Search by name or ID…"
             [ngModel]="mergeSearch()" (ngModelChange)="mergeSearch.set($event)"
-            class="w-full bg-transparent text-sm text-fg placeholder:text-fg-subtle focus:outline-none" />
+            class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none" />
         </div>
         <div class="max-h-64 overflow-y-auto space-y-1">
           @if (mergeTargets().length === 0) {
-            <p class="py-6 text-center text-sm text-fg-muted">No open conversations found.</p>
+            <p class="py-6 text-center text-[13px] text-fg-muted">No open conversations found.</p>
           } @else {
             @for (c of mergeTargets(); track c.id) {
               <button type="button" (click)="mergeConversation(c.id)" [disabled]="merging()"
                 class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-surface-hover disabled:opacity-50">
-                <div class="flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                <div class="flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
                      [style.background]="c.channel === 'WhatsApp' ? 'linear-gradient(135deg,#25D366,#128C7E)'
                        : c.channel === 'Instagram' ? 'linear-gradient(135deg,#E1306C,#833AB4)'
                        : 'linear-gradient(135deg,var(--color-primary),#6366f1)'">
                   {{ c.contactName.charAt(0).toUpperCase() }}
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-semibold text-fg">{{ c.contactName }}</p>
+                  <p class="truncate text-[13px] font-semibold text-fg">{{ c.contactName }}</p>
                   <p class="truncate text-[11px] text-fg-muted">{{ c.channel }} · {{ c.externalId }}</p>
                 </div>
                 <span class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-semibold" [class]="statusClass(c.status)">{{ c.status }}</span>
@@ -1270,10 +1270,10 @@
 @if (showNewConvModal()) {
   <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" (click)="showNewConvModal.set(false)"></div>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-xl border border-border bg-surface shadow-2xl"
+    <div class="w-full max-w-md rounded-[5px] border border-border bg-surface shadow-2xl"
          (click)="$event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
-        <h3 class="text-sm font-semibold text-fg">New Conversation</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New Conversation</h3>
         <button type="button" (click)="showNewConvModal.set(false)"
           class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
           <app-icon name="x" [size]="4" />
@@ -1337,21 +1337,21 @@
           <input type="text"
             [placeholder]="newConvChannel() === 'WhatsApp' ? '+1 555 000 0000' : newConvChannel() === 'Email' ? 'customer@example.com' : '@username'"
             [ngModel]="newConvExternalId()" (ngModelChange)="newConvExternalId.set($event)"
-            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10" />
+            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10" />
         </div>
         <!-- Contact name -->
         <div>
           <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Contact name</label>
           <input type="text" placeholder="John Smith"
             [ngModel]="newConvContactName()" (ngModelChange)="newConvContactName.set($event)"
-            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10" />
+            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10" />
         </div>
         <!-- First message -->
         <div>
           <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">First message</label>
           <textarea rows="3" placeholder="Hi! I'm reaching out about…"
             [ngModel]="newConvBody()" (ngModelChange)="newConvBody.set($event)"
-            class="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10"></textarea>
+            class="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/10"></textarea>
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
@@ -1388,10 +1388,10 @@
 @if (showWorkload()) {
   <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" (click)="showWorkload.set(false)"></div>
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-xl border border-border bg-surface shadow-2xl"
+    <div class="w-full max-w-sm rounded-[5px] border border-border bg-surface shadow-2xl"
          (click)="$event.stopPropagation()">
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
-        <h3 class="text-sm font-semibold text-fg">Agent Workload</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Agent Workload</h3>
         <button type="button" (click)="showWorkload.set(false)"
           class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
           <app-icon name="x" [size]="4" />
@@ -1403,16 +1403,16 @@
         } @else if (workloadData().length === 0) {
           <div class="py-6 text-center">
             <app-icon name="users" [size]="8" class="mx-auto text-fg-subtle" />
-            <p class="mt-2 text-sm text-fg-muted">No active assignments</p>
+            <p class="mt-2 text-[13px] text-fg-muted">No active assignments</p>
           </div>
         } @else {
           <div class="space-y-2">
             @for (row of workloadData(); track row.agentId) {
               <div class="flex items-center gap-3 rounded-lg bg-surface-hover px-3 py-2.5">
-                <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
                   {{ row.agentName.charAt(0).toUpperCase() }}
                 </div>
-                <span class="min-w-0 flex-1 truncate text-sm font-medium text-fg">{{ row.agentName }}</span>
+                <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{{ row.agentName }}</span>
                 <div class="flex items-center gap-1.5 text-[11px] font-semibold">
                   @if (row.open > 0) {
                     <span class="rounded-full bg-warning/15 px-2 py-0.5 text-warning">{{ row.open }} open</span>

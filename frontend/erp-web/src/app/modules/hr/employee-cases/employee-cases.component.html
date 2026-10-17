@@ -1,4 +1,4 @@
-<div class="max-w-5xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Employee Cases" subtitle="Disciplinary actions and grievances — visible to HR administrators only.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -15,15 +15,15 @@
 
   @if (!loading() && cases().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by employee, type, description…" [(searchValue)]="search" [resultCount]="filteredCases().length">
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
         @for (option of statusFilterOptions; track option.value) {
           <button
             type="button"
             (click)="setStatusFilter(option.value)"
             [class]="
               statusFilter() === option.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
             "
           >
             {{ option.label }}
@@ -52,17 +52,17 @@
                   <app-icon [name]="typeVisual(item.type).icon" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">
+                  <p class="text-[13px] font-medium text-fg">
                     {{ employeeName(item.employeeId) }}
                     <span class="font-normal text-fg-muted">· {{ item.type | humanizeStatus }}</span>
                   </p>
-                  <p class="mt-1 text-sm text-fg-muted">{{ item.description }}</p>
+                  <p class="mt-1 text-[13px] text-fg-muted">{{ item.description }}</p>
                   @if (item.relatedParty) {
-                    <p class="mt-1 text-xs text-fg-subtle">Regarding: {{ item.relatedParty }}</p>
+                    <p class="mt-1 text-[11px] text-fg-subtle">Regarding: {{ item.relatedParty }}</p>
                   }
-                  <p class="mt-1 text-xs text-fg-subtle">{{ item.createdAt | date: 'mediumDate' }}</p>
+                  <p class="mt-1 text-[11px] text-fg-subtle">{{ item.createdAt | date: 'mediumDate' }}</p>
                   @if (item.status !== 'Open' && item.resolutionNotes) {
-                    <p class="mt-2 text-xs text-fg-muted"><span class="font-medium text-fg">Resolution:</span> {{ item.resolutionNotes }}</p>
+                    <p class="mt-2 text-[11px] text-fg-muted"><span class="font-medium text-fg">Resolution:</span> {{ item.resolutionNotes }}</p>
                   }
                 </div>
               </div>
@@ -103,14 +103,14 @@
 
   @if (showAddModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeAddModal()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="alert-circle" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">New case</h2>
-            <p class="text-xs text-fg-muted">Record a disciplinary action or grievance for this employee.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New case</h2>
+            <p class="text-[11px] text-fg-muted">Record a disciplinary action or grievance for this employee.</p>
           </div>
         </div>
 

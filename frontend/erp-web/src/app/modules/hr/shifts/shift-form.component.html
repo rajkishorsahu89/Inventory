@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="New Shift" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.name || !form.startTime || !form.endTime" (click)="save()">Save</app-button>
@@ -14,7 +14,7 @@
       <app-input label="Grace period (minutes)" type="number" [(ngModel)]="form.graceMinutes" name="graceMinutes" />
 
       @if (error()) {
-        <p class="sm:col-span-3 text-sm text-danger">{{ error() }}</p>
+        <p class="sm:col-span-3 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

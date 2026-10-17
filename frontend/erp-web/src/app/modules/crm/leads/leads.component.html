@@ -1,4 +1,4 @@
-<div>
+﻿<div>
   <app-page-header
     title="Leads"
     subtitle="Sales pipeline, conversion funnel &amp; lead tracking."
@@ -63,13 +63,13 @@
     <div class="mb-6 grid gap-5 lg:grid-cols-[1fr_260px]">
 
       <!-- Pipeline kanban -->
-      <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
         <div class="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 class="text-sm font-semibold text-fg">Sales Pipeline</h2>
-            <p class="text-xs text-fg-muted">{{ leads().length }} total leads across all stages</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Sales Pipeline</h2>
+            <p class="text-[11px] text-fg-muted">{{ leads().length }} total leads across all stages</p>
           </div>
-          <a routerLink="/crm/leads" class="text-xs font-medium text-primary hover:underline">View all</a>
+          <a routerLink="/crm/leads" class="text-[11px] font-medium text-primary hover:underline">View all</a>
         </div>
 
         @if (leads().length === 0) {
@@ -88,19 +88,19 @@
                     <span [class]="'size-2 rounded-full ' + col.dotClass"></span>
                     <span class="text-[11px] font-bold uppercase tracking-widest text-fg-muted">{{ col.label }}</span>
                   </div>
-                  <span [class]="'rounded-full px-2 py-0.5 text-xs font-semibold ' + col.badgeClass">{{ col.total }}</span>
+                  <span [class]="'rounded-full px-2 py-0.5 text-[11px] font-semibold ' + col.badgeClass">{{ col.total }}</span>
                 </div>
 
                 <!-- Lead cards -->
                 <div class="space-y-2">
                   @for (lead of col.preview; track lead.id) {
                     <a [routerLink]="['/crm/leads', lead.id]"
-                      class="block rounded-xl border border-border bg-bg p-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-sm)]">
+                      class="block rounded-[5px] border border-border bg-bg p-3 shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:shadow-[var(--shadow-sm)]">
                       <div class="mb-1 flex items-center gap-2">
                         <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[9px] font-bold text-primary">
                           {{ lead.firstName[0] }}{{ lead.lastName[0] }}
                         </span>
-                        <p class="truncate text-xs font-semibold text-fg">{{ lead.firstName }} {{ lead.lastName }}</p>
+                        <p class="truncate text-[11px] font-semibold text-fg">{{ lead.firstName }} {{ lead.lastName }}</p>
                       </div>
                       <p class="truncate text-[11px] text-fg-muted">{{ lead.company }}</p>
                       <div class="mt-2 flex items-center justify-between">
@@ -113,7 +113,7 @@
                     <p class="py-1 text-center text-[11px] text-fg-subtle">+{{ col.total - 4 }} more</p>
                   }
                   @if (col.total === 0) {
-                    <div class="rounded-xl border border-dashed border-border py-8 text-center text-xs text-fg-subtle">
+                    <div class="rounded-xl border border-dashed border-border py-8 text-center text-[11px] text-fg-subtle">
                       No leads
                     </div>
                   }
@@ -125,18 +125,18 @@
       </div>
 
       <!-- Lead sources -->
-      <div class="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-xs)]">
-        <h2 class="mb-4 text-sm font-semibold text-fg">Lead Sources</h2>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-xs)]">
+        <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Lead Sources</h2>
         @if (leads().length === 0) {
-          <p class="text-xs text-fg-muted">No data yet.</p>
+          <p class="text-[11px] text-fg-muted">No data yet.</p>
         } @else {
           <div class="space-y-4">
             @for (item of leadSourceBreakdown(); track item.source) {
               <div>
                 <div class="mb-1.5 flex items-center gap-2">
                   <span [class]="'size-2.5 shrink-0 rounded-full ' + item.dotClass"></span>
-                  <span class="flex-1 text-sm text-fg">{{ item.label }}</span>
-                  <span class="text-sm font-bold text-fg">{{ item.pct }}%</span>
+                  <span class="flex-1 text-[13px] text-fg">{{ item.label }}</span>
+                  <span class="text-[13px] font-bold text-fg">{{ item.pct }}%</span>
                 </div>
                 <div class="ml-[1.125rem] h-1.5 overflow-hidden rounded-full bg-surface-hover">
                   <div
@@ -155,14 +155,14 @@
     </div>
 
     <!-- All leads table / grouped -->
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
-          <h2 class="text-sm font-semibold text-fg">All Leads</h2>
-          <p class="text-xs text-fg-muted">{{ filteredLeads().length }} of {{ leads().length }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">All Leads</h2>
+          <p class="text-[11px] text-fg-muted">{{ filteredLeads().length }} of {{ leads().length }}</p>
         </div>
         <div class="flex items-center gap-3">
-          <label class="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+          <label class="inline-flex items-center gap-1.5 text-[13px] text-fg-muted">
             <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
             Mine only
           </label>
@@ -173,7 +173,7 @@
               (click)="viewMode.set('table'); clearSelection()"
               [class.bg-surface-hover]="viewMode() === 'table'"
               [class.text-fg]="viewMode() === 'table'"
-              class="rounded-md px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors"
+              class="rounded-md px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors"
             >
               Table
             </button>
@@ -182,7 +182,7 @@
               (click)="viewMode.set('grouped'); clearSelection()"
               [class.bg-surface-hover]="viewMode() === 'grouped'"
               [class.text-fg]="viewMode() === 'grouped'"
-              class="rounded-md px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors"
+              class="rounded-md px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors"
             >
               Grouped
             </button>
@@ -202,14 +202,14 @@
         <!-- Bulk action bar -->
         @if (somePageSelected()) {
           <div class="flex items-center gap-3 border-b border-border bg-primary/5 px-5 py-2.5">
-            <span class="text-sm font-medium text-fg">{{ selectedIds().size }} selected</span>
+            <span class="text-[13px] font-medium text-fg">{{ selectedIds().size }} selected</span>
             <div class="flex items-center gap-2">
               <app-button variant="secondary" [loading]="bulkActing()" (click)="bulkQualify()">Qualify</app-button>
               <app-button variant="secondary" [loading]="bulkActing()" (click)="bulkDisqualify()">Disqualify</app-button>
               <select
                 (change)="bulkReassign($any($event.target).value)"
                 [disabled]="bulkActing()"
-                class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-fg-muted outline-none hover:border-border-strong disabled:opacity-50"
+                class="rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] text-fg-muted outline-none hover:border-border-strong disabled:opacity-50"
               >
                 <option value="" disabled selected>Reassign to…</option>
                 @for (option of ownerOptions(); track option.value) {
@@ -257,18 +257,18 @@
                 </td>
                 <td>
                   <a [routerLink]="['/crm/leads', lead.id]" class="flex items-center gap-2.5 hover:opacity-80">
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-semibold text-primary">
                       {{ lead.firstName[0] }}{{ lead.lastName[0] }}
                     </span>
                     <span>
                       <span class="block font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</span>
-                      <span class="block text-xs text-fg-muted">{{ lead.email }}</span>
+                      <span class="block text-[11px] text-fg-muted">{{ lead.email }}</span>
                     </span>
                   </a>
                 </td>
                 <td class="text-fg-muted">{{ lead.company }}</td>
                 <td>
-                  <span class="rounded-lg bg-surface-hover px-2.5 py-1 text-xs font-medium text-fg-muted">{{ lead.source }}</span>
+                  <span class="rounded-lg bg-surface-hover px-2.5 py-1 text-[11px] font-medium text-fg-muted">{{ lead.source }}</span>
                 </td>
                 <td>
                   <app-badge [tone]="statusTone(lead.status)">{{ lead.status }}</app-badge>
@@ -292,12 +292,12 @@
                       <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
                         {{ ownerInitials(ownerName(lead)) }}
                       </span>
-                      <span class="text-xs text-fg">{{ ownerName(lead) }}</span>
+                      <span class="text-[11px] text-fg">{{ ownerName(lead) }}</span>
                     } @else {
                       <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-fg-subtle">
                         <app-icon name="plus" [size]="2.5" />
                       </span>
-                      <span class="text-xs text-fg-subtle">Assign</span>
+                      <span class="text-[11px] text-fg-subtle">Assign</span>
                     }
                   </button>
                 </td>
@@ -315,7 +315,7 @@
                     } @else if (lead.status === 'Qualified') {
                       <button
                         type="button"
-                        class="text-xs font-medium text-primary hover:underline"
+                        class="text-[11px] font-medium text-primary hover:underline"
                         (click)="convertingLead.set(lead)"
                       >Convert →</button>
                     }
@@ -339,7 +339,7 @@
             <span [class]="'flex-1 text-[11px] font-bold uppercase tracking-wider ' + group.headerClass">
               {{ group.status }}
             </span>
-            <span [class]="'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + group.countClass">
+            <span [class]="'rounded-full px-2.5 py-0.5 text-[11px] font-semibold ' + group.countClass">
               {{ group.leads.length }}
             </span>
             <app-icon
@@ -355,22 +355,22 @@
               <div class="flex items-center gap-3 border-b border-border px-5 py-3 transition-colors hover:bg-surface-hover/40 last:border-b-0">
                 <!-- Avatar + name -->
                 <a [routerLink]="['/crm/leads', lead.id]" class="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-xs font-semibold text-primary">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-semibold text-primary">
                     {{ lead.firstName[0] }}{{ lead.lastName[0] }}
                   </span>
                   <span class="min-w-0">
                     <span class="block truncate font-medium text-fg">{{ lead.firstName }} {{ lead.lastName }}</span>
-                    <span class="block truncate text-xs text-fg-muted">{{ lead.email }}</span>
+                    <span class="block truncate text-[11px] text-fg-muted">{{ lead.email }}</span>
                   </span>
                 </a>
                 <!-- Company -->
-                <span class="hidden w-36 shrink-0 truncate text-xs text-fg-muted sm:block">{{ lead.company }}</span>
+                <span class="hidden w-36 shrink-0 truncate text-[11px] text-fg-muted sm:block">{{ lead.company }}</span>
                 <!-- Source -->
                 <span class="hidden rounded-lg bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg-muted md:block">
                   {{ lead.source }}
                 </span>
                 <!-- Date -->
-                <span class="hidden shrink-0 text-xs text-fg-subtle lg:block">{{ lead.createdAt | date: 'MMM d, y' }}</span>
+                <span class="hidden shrink-0 text-[11px] text-fg-subtle lg:block">{{ lead.createdAt | date: 'MMM d, y' }}</span>
                 <!-- Actions -->
                 <div class="flex shrink-0 items-center gap-2">
                   @if (lead.status !== 'Converted') {
@@ -385,7 +385,7 @@
                   } @else if (lead.status === 'Qualified') {
                     <button
                       type="button"
-                      class="text-xs font-medium text-primary hover:underline"
+                      class="text-[11px] font-medium text-primary hover:underline"
                       (click)="convertingLead.set(lead)"
                     >Convert →</button>
                   }
@@ -401,7 +401,7 @@
 
 <!-- Owner picker popup (fixed to escape overflow:hidden card) -->
 @if (openPickerLead(); as activeLead) {
-  <div class="fixed z-[200] w-56 overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-lg)]"
+  <div class="fixed z-[200] w-56 overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-lg)]"
        [style.top.px]="ownerPickerPos().top"
        [style.left.px]="ownerPickerPos().left"
        data-owner-picker-popup>
@@ -416,7 +416,7 @@
     <div class="max-h-52 overflow-y-auto py-1">
       @for (opt of filteredOwnerOptions(); track opt.value) {
         <button type="button" (click)="pickOwner(opt.value)"
-          class="flex w-full items-center gap-2.5 px-3 py-2 text-sm transition-colors hover:bg-surface-hover">
+          class="flex w-full items-center gap-2.5 px-3 py-2 text-[13px] transition-colors hover:bg-surface-hover">
           @if (opt.value === '') {
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-border/60">
               <app-icon name="x" [size]="3" class="text-fg-subtle" />

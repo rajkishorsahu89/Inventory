@@ -1,4 +1,4 @@
-<div>
+﻿<div>
   <app-page-header title="Activities" subtitle="All interactions across leads, contacts and opportunities.">
     <app-button (click)="openLogModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -52,18 +52,18 @@
       <div class="mb-6 grid gap-4 lg:grid-cols-3">
 
         <!-- Daily trend bar chart -->
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Activity trend — last 7 days</h2>
-          <p class="mb-4 text-xs text-fg-muted">Interactions logged per day across all entities.</p>
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Activity trend — last 7 days</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Interactions logged per day across all entities.</p>
           <div class="h-44">
             <canvas baseChart [data]="dailyTrendChartData()" [options]="barOptions" type="bar"></canvas>
           </div>
         </div>
 
         <!-- Type breakdown -->
-        <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">By type</h2>
-          <p class="mb-4 text-xs text-fg-muted">Distribution across activity types.</p>
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">By type</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Distribution across activity types.</p>
 
           <!-- Donut chart -->
           <div class="h-32">
@@ -76,8 +76,8 @@
               @if (row.count > 0) {
                 <div>
                   <div class="mb-1 flex items-center justify-between">
-                    <span class="text-xs font-medium text-fg">{{ row.type }}</span>
-                    <span class="text-xs font-semibold text-fg-muted">{{ row.count }} <span class="text-fg-subtle">({{ row.pct }}%)</span></span>
+                    <span class="text-[11px] font-medium text-fg">{{ row.type }}</span>
+                    <span class="text-[11px] font-semibold text-fg-muted">{{ row.count }} <span class="text-fg-subtle">({{ row.pct }}%)</span></span>
                   </div>
                   <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
                     <div
@@ -95,7 +95,7 @@
     }
 
     <!-- Tab bar + timeline/calendar card -->
-    <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
 
       <!-- Header row: type tabs + view toggle -->
       <div class="flex items-center justify-between border-b border-border pr-4">
@@ -104,7 +104,7 @@
             <button
               type="button"
               (click)="typeFilter.set(type)"
-              class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-sm font-medium transition-colors"
+              class="flex shrink-0 items-center gap-1.5 px-5 py-3.5 text-[13px] font-medium transition-colors"
               [class.border-b-2]="typeFilter() === type"
               [class.border-primary]="typeFilter() === type"
               [class.text-primary]="typeFilter() === type"
@@ -154,19 +154,19 @@
                   </span>
                   <div class="min-w-0 flex-1 pt-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-xs font-semibold text-fg">{{ activity.type }}</span>
+                      <span class="text-[11px] font-semibold text-fg">{{ activity.type }}</span>
                       <a
                         [routerLink]="entityRoute(activity)"
-                        class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-xs font-medium text-fg-muted hover:text-primary">
+                        class="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-0.5 text-[11px] font-medium text-fg-muted hover:text-primary">
                         <app-icon [name]="entityIcon(activity)" [size]="3" />
                         {{ activity.entityName }}
                       </a>
-                      <span class="text-xs text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
+                      <span class="text-[11px] text-fg-subtle">{{ activity.occurredAt | date: 'medium' }}</span>
                     </div>
                     @if (activity.subject) {
-                      <p class="mt-1 text-sm font-medium text-fg">{{ activity.subject }}</p>
+                      <p class="mt-1 text-[13px] font-medium text-fg">{{ activity.subject }}</p>
                     }
-                    <p class="mt-0.5 whitespace-pre-line text-sm text-fg-muted">{{ activity.notes }}</p>
+                    <p class="mt-0.5 whitespace-pre-line text-[13px] text-fg-muted">{{ activity.notes }}</p>
                   </div>
                 </div>
               }
@@ -182,7 +182,7 @@
               class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
               <app-icon name="chevron-left" [size]="4" />
             </button>
-            <span class="text-sm font-semibold text-fg">{{ calMonthLabel() }}</span>
+            <span class="text-[13px] font-semibold text-fg">{{ calMonthLabel() }}</span>
             <button type="button" (click)="nextMonth()"
               class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
               <app-icon name="chevron-right" [size]="4" />
@@ -195,7 +195,7 @@
             }
           </div>
           <!-- Day cells -->
-          <div class="grid grid-cols-7 gap-px bg-border rounded-xl overflow-hidden">
+          <div class="grid grid-cols-7 gap-px bg-border rounded-[5px] overflow-hidden">
             @for (cell of calDays(); track cell.date.toISOString()) {
               <div [class]="'min-h-[72px] p-1.5 text-[11px] ' + (cell.inMonth ? 'bg-surface' : 'bg-bg')">
                 <span [class]="'inline-flex size-5 items-center justify-center rounded-full font-medium ' + (cell.date.toDateString() === today.toDateString() ? 'bg-primary text-white' : cell.inMonth ? 'text-fg' : 'text-fg-subtle')">
@@ -231,7 +231,7 @@
       <!-- Entity type -->
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">Related to</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Related to</label>
           <app-select
             [options]="entityTypeOptions"
             [(ngModel)]="logForm.entityType"
@@ -240,7 +240,7 @@
           />
         </div>
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">
+          <label class="mb-1 block text-[11px] font-medium text-fg">
             {{ logForm.entityType === 'lead' ? 'Lead' : logForm.entityType === 'contact' ? 'Contact' : 'Opportunity' }}
             <span class="text-danger">*</span>
           </label>
@@ -255,34 +255,34 @@
       <!-- Activity type + datetime -->
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">Type</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Type</label>
           <app-select [options]="activityTypeOptions" [(ngModel)]="logForm.type" name="activityType" />
         </div>
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg">Date & time</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Date & time</label>
           <input
             type="datetime-local"
             [(ngModel)]="logForm.occurredAt"
             name="occurredAt"
-            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+            class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
 
       <!-- Notes -->
       <div>
-        <label class="mb-1 block text-xs font-medium text-fg">Notes <span class="text-danger">*</span></label>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Notes <span class="text-danger">*</span></label>
         <textarea
           [(ngModel)]="logForm.notes"
           name="notes"
           rows="3"
           placeholder="What happened?"
-          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          class="w-full rounded-lg border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
         ></textarea>
       </div>
 
       @if (logError()) {
-        <p class="text-xs text-danger">{{ logError() }}</p>
+        <p class="text-[11px] text-danger">{{ logError() }}</p>
       }
 
       <div class="flex justify-end gap-2 pt-1">

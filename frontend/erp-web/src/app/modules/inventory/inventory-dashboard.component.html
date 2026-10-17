@@ -26,7 +26,7 @@
   <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
     <app-card>
       <div class="p-5">
-        <h3 class="mb-4 text-sm font-semibold text-fg">Stock status mix</h3>
+        <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Stock status mix</h3>
         <div class="h-52">
           <canvas baseChart [data]="stockStatusChartData()" [options]="stockStatusChartOptions" type="doughnut"></canvas>
         </div>
@@ -34,7 +34,7 @@
     </app-card>
     <app-card>
       <div class="p-5">
-        <h3 class="mb-4 text-sm font-semibold text-fg">Top products by book value</h3>
+        <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top products by book value</h3>
         <div class="h-52">
           <canvas baseChart [data]="topValueChartData()" [options]="topValueChartOptions" type="bar"></canvas>
         </div>
@@ -43,13 +43,13 @@
     <app-card>
       <div class="p-5">
         <div class="mb-4 flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-fg">ABC classification</h3>
-          <span class="text-xs text-fg-muted">by stock value</span>
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">ABC classification</h3>
+          <span class="text-[11px] text-fg-muted">by stock value</span>
         </div>
         <div class="h-36">
           <canvas baseChart [data]="abcChartData()" [options]="abcChartOptions" type="doughnut"></canvas>
         </div>
-        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="mt-3 grid grid-cols-3 gap-2 text-center text-[11px]">
           <div class="rounded-lg bg-success-bg p-2">
             <p class="text-base font-bold text-success">{{ abcGroups().A }}</p>
             <p class="text-fg-muted">A — Top 70%</p>
@@ -72,24 +72,24 @@
 
   <app-card>
     <div class="p-5">
-      <h3 class="mb-1 text-sm font-semibold text-fg">Inventory value</h3>
+      <h3 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Inventory value</h3>
       <p class="text-3xl font-bold text-fg">₹{{ totalValue() | number:'1.0-0' }}</p>
-      <p class="mt-1 text-xs text-fg-muted">Current stock × unit price across all products</p>
+      <p class="mt-1 text-[11px] text-fg-muted">Current stock × unit price across all products</p>
 
       @if (!loading()) {
         <div class="mt-4">
           <div class="mb-2 grid grid-cols-3 gap-2 text-center">
             <div class="rounded-lg bg-success-bg p-3">
               <p class="text-lg font-bold text-success">{{ inStockCount() }}</p>
-              <p class="text-xs text-fg-muted">In stock</p>
+              <p class="text-[11px] text-fg-muted">In stock</p>
             </div>
             <div class="rounded-lg bg-warning-bg p-3">
               <p class="text-lg font-bold text-warning">{{ lowStockCount() }}</p>
-              <p class="text-xs text-fg-muted">Low stock</p>
+              <p class="text-[11px] text-fg-muted">Low stock</p>
             </div>
             <div class="rounded-lg bg-danger-bg p-3">
               <p class="text-lg font-bold text-danger">{{ outOfStockCount() }}</p>
-              <p class="text-xs text-fg-muted">Out of stock</p>
+              <p class="text-[11px] text-fg-muted">Out of stock</p>
             </div>
           </div>
           @if (totalProducts() > 0) {
@@ -100,7 +100,7 @@
                 <div class="bg-danger" [style.width.%]="outOfStockCount() / totalProducts() * 100"></div>
               </div>
             </div>
-            <div class="mt-1 flex justify-between text-xs text-fg-muted">
+            <div class="mt-1 flex justify-between text-[11px] text-fg-muted">
               <span>{{ (inStockCount() / totalProducts() * 100) | number:'1.0-0' }}% healthy</span>
               <span>{{ totalProducts() }} total SKUs</span>
             </div>
@@ -112,18 +112,18 @@
 
   <app-card>
     <div class="p-5">
-      <h3 class="mb-3 text-sm font-semibold text-fg">Value by category</h3>
+      <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Value by category</h3>
       @if (loading()) {
         <app-skeleton [rows]="4" />
       } @else if (categoryBreakdown().length === 0) {
-        <p class="py-4 text-center text-sm text-fg-muted">No products yet.</p>
+        <p class="py-4 text-center text-[13px] text-fg-muted">No products yet.</p>
       } @else {
         <div class="h-48">
           <canvas baseChart [data]="categoryBarChartData()" [options]="categoryBarChartOptions" type="bar"></canvas>
         </div>
         <div class="mt-3 divide-y divide-border border-t border-border">
           @for (cat of categoryBreakdown().slice(0, 5); track cat.name) {
-            <div class="flex items-center justify-between py-1.5 text-xs">
+            <div class="flex items-center justify-between py-1.5 text-[11px]">
               <span class="text-fg">{{ cat.name }}</span>
               <div class="flex items-center gap-3 text-fg-muted">
                 <span>{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
@@ -140,24 +140,24 @@
 
 <app-card>
     <div class="px-5 pt-5 pb-3 flex items-center justify-between">
-      <h3 class="text-sm font-semibold text-fg">Needs attention</h3>
+      <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Needs attention</h3>
       <app-button variant="ghost" size="md" routerLink="/inventory/products">View all</app-button>
     </div>
     @if (loading()) {
       <div class="px-5 pb-5"><app-skeleton [rows]="5" /></div>
     } @else if (needsAttention().length === 0) {
-      <p class="px-5 pb-5 text-center text-sm text-fg-muted">All products have healthy stock levels.</p>
+      <p class="px-5 pb-5 text-center text-[13px] text-fg-muted">All products have healthy stock levels.</p>
     } @else {
       <div class="divide-y divide-border border-t border-border">
         @for (p of needsAttention(); track p.id) {
           <div class="px-5 py-2.5">
             <div class="flex items-center justify-between gap-4">
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-fg">{{ p.name }}</p>
-                <p class="text-xs text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
+                <p class="truncate text-[13px] font-medium text-fg">{{ p.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ p.sku }} · Reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
+                <span class="text-[13px] font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</span>
                 <app-badge [tone]="stockTone(p)">{{ stockLabel(p) }}</app-badge>
               </div>
             </div>
@@ -167,9 +167,9 @@
                   [class]="p.currentStock === 0 ? 'bg-danger' : 'bg-warning'"
                   [style.width.%]="stockFillPct(p)"></div>
               </div>
-              <span class="text-xs text-fg-muted tabular-nums">{{ stockFillPct(p) }}%</span>
+              <span class="text-[11px] text-fg-muted tabular-nums">{{ stockFillPct(p) }}%</span>
               @if (p.currentStock < p.reorderLevel) {
-                <span class="text-xs text-danger">Need {{ stockShortfall(p) }} more</span>
+                <span class="text-[11px] text-danger">Need {{ stockShortfall(p) }} more</span>
               }
             </div>
           </div>
@@ -182,22 +182,22 @@
 
   <app-card>
     <div class="p-5">
-      <h3 class="mb-3 text-sm font-semibold text-fg">Valuation breakdown</h3>
+      <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Valuation breakdown</h3>
       @if (loading()) {
         <app-skeleton [rows]="3" />
       } @else {
         <div class="space-y-3">
           <div class="flex items-center justify-between rounded-lg bg-success-bg p-3">
             <div>
-              <p class="text-xs font-medium text-fg-muted">In-stock value</p>
-              <p class="text-xs text-fg-muted">Products above reorder level</p>
+              <p class="text-[11px] font-medium text-fg-muted">In-stock value</p>
+              <p class="text-[11px] text-fg-muted">Products above reorder level</p>
             </div>
             <p class="text-lg font-bold text-success">₹{{ inStockValue() | number:'1.0-0' }}</p>
           </div>
           <div class="flex items-center justify-between rounded-lg bg-warning-bg p-3">
             <div>
-              <p class="text-xs font-medium text-fg-muted">At-risk value</p>
-              <p class="text-xs text-fg-muted">Low-stock products (not yet zero)</p>
+              <p class="text-[11px] font-medium text-fg-muted">At-risk value</p>
+              <p class="text-[11px] text-fg-muted">Low-stock products (not yet zero)</p>
             </div>
             <p class="text-lg font-bold text-warning">₹{{ atRiskValue() | number:'1.0-0' }}</p>
           </div>
@@ -216,24 +216,24 @@
 
   <app-card>
     <div class="p-5">
-      <h3 class="mb-3 text-sm font-semibold text-fg">Top products by value</h3>
+      <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top products by value</h3>
       @if (loading()) {
         <app-skeleton [rows]="6" />
       } @else if (topValueProducts().length === 0) {
-        <p class="py-4 text-center text-sm text-fg-muted">No stock value recorded yet.</p>
+        <p class="py-4 text-center text-[13px] text-fg-muted">No stock value recorded yet.</p>
       } @else {
         <div class="space-y-2">
           @for (p of topValueProducts(); track p.id) {
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between">
-                  <span class="truncate text-sm text-fg">{{ p.name }}</span>
-                  <span class="ml-2 shrink-0 text-xs font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</span>
+                  <span class="truncate text-[13px] text-fg">{{ p.name }}</span>
+                  <span class="ml-2 shrink-0 text-[11px] font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</span>
                 </div>
                 <div class="mt-1 overflow-hidden rounded-full bg-surface-hover" style="height:4px">
                   <div class="h-full bg-primary" [style.width.%]="p.bookValue / topValueProducts()[0].bookValue * 100"></div>
                 </div>
-                <p class="mt-0.5 text-xs text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
               </div>
             </div>
           }

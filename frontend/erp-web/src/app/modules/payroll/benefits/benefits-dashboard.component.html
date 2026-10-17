@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Benefits Dashboard" subtitle="PF, ESI, and insurance coverage across your workforce." />
 
   @if (loading()) {
@@ -17,7 +17,7 @@
       <div class="space-y-6 lg:col-span-1">
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Coverage rates</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Coverage rates</h2>
             <div class="space-y-5">
 
               <!-- PF -->
@@ -27,14 +27,14 @@
                     <span class="flex size-7 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="shield" [size]="3.5" />
                     </span>
-                    <span class="text-sm font-medium text-fg">Provident Fund</span>
+                    <span class="text-[13px] font-medium text-fg">Provident Fund</span>
                   </div>
-                  <span class="text-sm font-semibold text-fg">{{ pfCoveragePct() }}%</span>
+                  <span class="text-[13px] font-semibold text-fg">{{ pfCoveragePct() }}%</span>
                 </div>
                 <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
                   <div class="h-full rounded-full bg-primary transition-all duration-500" [style.width.%]="pfCoveragePct()"></div>
                 </div>
-                <p class="mt-1.5 text-xs text-fg-muted">{{ pfEnrolled().length }} of {{ activeEmployeeCount() }} active employees</p>
+                <p class="mt-1.5 text-[11px] text-fg-muted">{{ pfEnrolled().length }} of {{ activeEmployeeCount() }} active employees</p>
               </div>
 
               <!-- ESI -->
@@ -44,14 +44,14 @@
                     <span class="flex size-7 items-center justify-center rounded-lg bg-success-bg text-success">
                       <app-icon name="shield-check" [size]="3.5" />
                     </span>
-                    <span class="text-sm font-medium text-fg">ESI</span>
+                    <span class="text-[13px] font-medium text-fg">ESI</span>
                   </div>
-                  <span class="text-sm font-semibold text-fg">{{ esiCoveragePct() }}%</span>
+                  <span class="text-[13px] font-semibold text-fg">{{ esiCoveragePct() }}%</span>
                 </div>
                 <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
                   <div class="h-full rounded-full bg-success transition-all duration-500" [style.width.%]="esiCoveragePct()"></div>
                 </div>
-                <p class="mt-1.5 text-xs text-fg-muted">{{ esiEnrolled().length }} of {{ activeEmployeeCount() }} active employees</p>
+                <p class="mt-1.5 text-[11px] text-fg-muted">{{ esiEnrolled().length }} of {{ activeEmployeeCount() }} active employees</p>
               </div>
 
               <!-- Insurance -->
@@ -61,9 +61,9 @@
                     <span class="flex size-7 items-center justify-center rounded-lg bg-accent-bg text-accent">
                       <app-icon name="user-circle" [size]="3.5" />
                     </span>
-                    <span class="text-sm font-medium text-fg">Insurance</span>
+                    <span class="text-[13px] font-medium text-fg">Insurance</span>
                   </div>
-                  <span class="text-sm font-semibold text-fg">{{ insuranceCoveragePct() }}%</span>
+                  <span class="text-[13px] font-semibold text-fg">{{ insuranceCoveragePct() }}%</span>
                 </div>
                 <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
                   <div
@@ -71,7 +71,7 @@
                     [style.width.%]="insuranceCoveragePct()"
                   ></div>
                 </div>
-                <p class="mt-1.5 text-xs text-fg-muted">{{ activeEnrollments().length }} active enrollments</p>
+                <p class="mt-1.5 text-[11px] text-fg-muted">{{ activeEnrollments().length }} active enrollments</p>
               </div>
             </div>
           </div>
@@ -80,21 +80,21 @@
         <!-- Quick links -->
         <app-card>
           <div class="p-5">
-            <h2 class="mb-3 text-sm font-semibold text-fg">Manage</h2>
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Manage</h2>
             <div class="space-y-1.5">
-              <a routerLink="/payroll/benefits" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-fg hover:bg-surface-hover">
+              <a routerLink="/payroll/benefits" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-fg hover:bg-surface-hover">
                 <app-icon name="shield" [size]="4" class="shrink-0 text-primary" />
                 PF Profiles
               </a>
-              <a routerLink="/payroll/esi" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-fg hover:bg-surface-hover">
+              <a routerLink="/payroll/esi" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-fg hover:bg-surface-hover">
                 <app-icon name="shield-check" [size]="4" class="shrink-0 text-success" />
                 ESI Profiles
               </a>
-              <a routerLink="/payroll/insurance-plans" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-fg hover:bg-surface-hover">
+              <a routerLink="/payroll/insurance-plans" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-fg hover:bg-surface-hover">
                 <app-icon name="user-circle" [size]="4" class="shrink-0 text-accent" />
                 Insurance Plans
               </a>
-              <a routerLink="/payroll/insurance-plans/enrollments" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-fg hover:bg-surface-hover">
+              <a routerLink="/payroll/insurance-plans/enrollments" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] text-fg hover:bg-surface-hover">
                 <app-icon name="clipboard-list" [size]="4" class="shrink-0 text-fg-muted" />
                 All Enrollments
               </a>
@@ -110,13 +110,13 @@
         @if (hasInsuranceData()) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-4 text-sm font-semibold text-fg">Insurance enrollments by type</h2>
+              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Insurance enrollments by type</h2>
               <div class="grid grid-cols-3 gap-3 sm:grid-cols-3">
                 @for (type of ['Health', 'Life', 'Accident']; track type) {
-                  <div class="rounded-xl bg-surface-hover px-3.5 py-3 text-center">
+                  <div class="rounded-[5px] bg-surface-hover px-3.5 py-3 text-center">
                     <app-icon [name]="typeIcons[type]" [size]="5" class="mx-auto mb-1.5 text-fg-muted" />
                     <p class="text-xl font-bold text-fg">{{ enrollmentsByType().get(type) ?? 0 }}</p>
-                    <p class="text-xs text-fg-muted">{{ type }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ type }}</p>
                   </div>
                 }
               </div>
@@ -130,8 +130,8 @@
         <!-- Active insurance plans -->
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Active insurance plans</h2>
-            <a routerLink="/payroll/insurance-plans" class="text-xs font-medium text-primary hover:underline">Manage</a>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Active insurance plans</h2>
+            <a routerLink="/payroll/insurance-plans" class="text-[11px] font-medium text-primary hover:underline">Manage</a>
           </div>
           @if (planRows().length === 0) {
             <app-empty-state icon="shield-check" title="No active plans" description="Create an insurance plan to start enrolling employees." />
@@ -144,16 +144,16 @@
                       <app-icon [name]="typeIcons[row.plan.type]" [size]="4.5" />
                     </span>
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-medium text-fg">{{ row.plan.name }}</p>
-                      <p class="text-xs text-fg-muted">
+                      <p class="truncate text-[13px] font-medium text-fg">{{ row.plan.name }}</p>
+                      <p class="text-[11px] text-fg-muted">
                         {{ row.plan.provider }} · {{ row.plan.type }}
                         · Cover {{ formatInr(row.plan.coverageAmount) }}
                       </p>
                     </div>
                   </div>
                   <div class="flex shrink-0 flex-col items-end gap-0.5">
-                    <p class="text-sm font-semibold text-fg">{{ row.enrolledCount }} enrolled</p>
-                    <p class="text-xs text-fg-muted">{{ formatInr(row.monthlyTotal) }}/mo</p>
+                    <p class="text-[13px] font-semibold text-fg">{{ row.enrolledCount }} enrolled</p>
+                    <p class="text-[11px] text-fg-muted">{{ formatInr(row.monthlyTotal) }}/mo</p>
                   </div>
                 </div>
               }

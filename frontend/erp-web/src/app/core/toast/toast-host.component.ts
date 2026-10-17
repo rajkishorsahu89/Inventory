@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+﻿import { Component, inject } from '@angular/core';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
 import { ToastService, ToastTone } from './toast.service';
 
@@ -55,7 +55,7 @@ const TONE: Record<ToastTone, ToneConfig> = {
 
           <div class="flex items-start gap-2.5 pl-4 pr-2.5 py-3">
             <app-icon [name]="cfg.icon" [size]="4" [class]="'mt-px shrink-0 ' + cfg.iconClass" />
-            <p class="flex-1 text-sm font-medium leading-snug text-fg">{{ toast.message }}</p>
+            <p class="flex-1 text-[13px] font-medium leading-snug text-fg">{{ toast.message }}</p>
             <button type="button" (click)="toastService.dismiss(toast.id)"
               class="mt-px shrink-0 rounded p-0.5 text-fg-muted transition-colors hover:bg-black/8 hover:text-fg">
               <app-icon name="x" [size]="3.5" />

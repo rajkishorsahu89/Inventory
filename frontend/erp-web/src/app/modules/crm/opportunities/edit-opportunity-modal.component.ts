@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { InputComponent } from '../../../shared/components/input.component';
@@ -18,7 +18,7 @@ import { Opportunity, OpportunityService } from './opportunity.service';
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">
+              <label class="mb-1 block text-[11px] font-medium text-fg">
                 Estimated value <span class="text-danger">*</span>
               </label>
               <input
@@ -27,23 +27,23 @@ import { Opportunity, OpportunityService } from './opportunity.service';
                 name="estimatedValue"
                 min="0"
                 step="1000"
-                class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-fg">Expected close date</label>
+              <label class="mb-1 block text-[11px] font-medium text-fg">Expected close date</label>
               <input
                 type="date"
                 [(ngModel)]="form.expectedCloseDate"
                 name="expectedCloseDate"
-                class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-sm text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
         </div>
 
         @if (error()) {
-          <p class="mt-4 text-sm text-danger">{{ error() }}</p>
+          <p class="mt-4 text-[13px] text-danger">{{ error() }}</p>
         }
 
         <div class="mt-6 flex justify-end gap-3 border-t border-border pt-5">

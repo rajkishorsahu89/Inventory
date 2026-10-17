@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SupplierAuthService } from './supplier-auth.service';
@@ -14,14 +14,14 @@ import { SupplierAuthService } from './supplier-auth.service';
           <div class="size-12 rounded-full bg-accent-bg text-accent flex items-center justify-center mx-auto animate-spin">
             <app-icon name="refresh" [size]="6" />
           </div>
-          <p class="text-fg-muted text-sm">Verifying your sign-in link…</p>
+          <p class="text-fg-muted text-[13px]">Verifying your sign-in link…</p>
         } @else if (error()) {
           <div class="size-12 rounded-full bg-danger-bg text-danger flex items-center justify-center mx-auto">
             <app-icon name="x-circle" [size]="6" />
           </div>
           <p class="font-medium text-fg">Sign-in link invalid</p>
-          <p class="text-sm text-fg-muted">{{ error() }}</p>
-          <a [href]="loginUrl" class="text-sm text-primary underline">Request a new link</a>
+          <p class="text-[13px] text-fg-muted">{{ error() }}</p>
+          <a [href]="loginUrl" class="text-[13px] text-primary underline">Request a new link</a>
         }
       </div>
     </div>

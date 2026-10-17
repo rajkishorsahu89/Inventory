@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Supplier Invoices">
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
@@ -48,7 +48,7 @@
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <label class="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-hover transition-colors" [title]="inv.attachmentFileName ? 'Replace attachment' : 'Attach invoice document'">
+            <label class="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-fg-muted hover:bg-surface-hover transition-colors" [title]="inv.attachmentFileName ? 'Replace attachment' : 'Attach invoice document'">
               <app-icon name="paperclip" [size]="3.5" />
               <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="attachFile(inv.id, $event)" />
             </label>
@@ -80,18 +80,18 @@
       </div>
       <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" [multiline]="true" [rows]="3" />
       <div>
-        <p class="mb-1 text-xs font-medium text-fg">Attachment <span class="text-fg-muted">(optional — PDF, JPG, PNG)</span></p>
+        <p class="mb-1 text-[11px] font-medium text-fg">Attachment <span class="text-fg-muted">(optional — PDF, JPG, PNG)</span></p>
         <label class="flex cursor-pointer items-center gap-2 rounded-[5px] border border-dashed border-border bg-surface-hover px-4 py-3 text-[13px] text-fg-muted hover:border-primary hover:text-primary transition-colors">
           <app-icon name="paperclip" [size]="4" />
           <span>{{ attachmentFile ? attachmentFile.name : 'Click to attach invoice document' }}</span>
           <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="onAttachmentPicked($event)" />
         </label>
         @if (attachmentFile) {
-          <button type="button" class="mt-1 text-xs text-danger hover:underline" (click)="attachmentFile = null">Remove</button>
+          <button type="button" class="mt-1 text-[11px] text-danger hover:underline" (click)="attachmentFile = null">Remove</button>
         }
       </div>
     </div>
-    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Create Invoice</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>

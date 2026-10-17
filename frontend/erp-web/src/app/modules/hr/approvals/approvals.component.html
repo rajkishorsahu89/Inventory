@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Pending Approvals" subtitle="Leave requests, salary revisions, and expense claims waiting for a decision.">
   </app-page-header>
 
@@ -8,24 +8,24 @@
     <app-stat-card label="Expense claims" [value]="pendingReimbursements().length" icon="clipboard-list" tone="success" />
   </div>
 
-  <div class="mb-4 inline-flex rounded-xl border border-border bg-surface-hover p-1">
+  <div class="mb-4 inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
     <button type="button" (click)="setTab('leave')"
       [class]="activeTab() === 'leave'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'">
-      Leave <span class="ml-1.5 rounded-full bg-warning px-1.5 py-0.5 text-xs font-medium text-white">{{ pendingLeave().length }}</span>
+        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Leave <span class="ml-1.5 rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingLeave().length }}</span>
     </button>
     <button type="button" (click)="setTab('revisions')"
       [class]="activeTab() === 'revisions'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'">
-      Salary revisions <span class="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-xs font-medium text-white">{{ pendingRevisions().length }}</span>
+        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Salary revisions <span class="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingRevisions().length }}</span>
     </button>
     <button type="button" (click)="setTab('reimbursements')"
       [class]="activeTab() === 'reimbursements'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'">
-      Expenses <span class="ml-1.5 rounded-full bg-success px-1.5 py-0.5 text-xs font-medium text-white">{{ pendingReimbursements().length }}</span>
+        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Expenses <span class="ml-1.5 rounded-full bg-success px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingReimbursements().length }}</span>
     </button>
   </div>
 
@@ -44,14 +44,14 @@
                   <app-icon name="calendar" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">{{ req.employeeName }}</p>
-                  <p class="mt-0.5 text-xs text-fg-muted">
+                  <p class="text-[13px] font-medium text-fg">{{ req.employeeName }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
                     {{ req.leaveType }} · {{ req.startDate | date: 'mediumDate' }}
                     @if (req.startDate !== req.endDate) { – {{ req.endDate | date: 'mediumDate' }} }
                     · {{ leaveDays(req) }} day{{ leaveDays(req) === 1 ? '' : 's' }}
                   </p>
                   @if (req.reason) {
-                    <p class="mt-0.5 text-xs text-fg-subtle">{{ req.reason }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-subtle">{{ req.reason }}</p>
                   }
                 </div>
               </div>
@@ -81,14 +81,14 @@
                   <app-icon name="banknote" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">{{ employeeName(rev.employeeId) }}</p>
-                  <p class="mt-0.5 text-xs text-fg-muted">
+                  <p class="text-[13px] font-medium text-fg">{{ employeeName(rev.employeeId) }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
                     Gross {{ rev.currentGross | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
                     → {{ rev.proposedGross | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
                     · Effective {{ rev.effectiveFrom | date: 'mediumDate' }}
                   </p>
                   @if (rev.reason) {
-                    <p class="mt-0.5 text-xs text-fg-subtle">{{ rev.reason }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-subtle">{{ rev.reason }}</p>
                   }
                 </div>
               </div>
@@ -118,14 +118,14 @@
                   <app-icon name="clipboard-list" [size]="4.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="text-sm font-medium text-fg">{{ employeeName(claim.employeeId) }}</p>
-                  <p class="mt-0.5 text-xs text-fg-muted">
+                  <p class="text-[13px] font-medium text-fg">{{ employeeName(claim.employeeId) }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
                     {{ categoryLabel(claim.category) }} · {{ claim.amount | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
                     · {{ claim.claimDate | date: 'mediumDate' }}
                     @if (claim.receiptCount > 0) { · {{ claim.receiptCount }} receipt{{ claim.receiptCount === 1 ? '' : 's' }} }
                   </p>
                   @if (claim.description) {
-                    <p class="mt-0.5 text-xs text-fg-subtle">{{ claim.description }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-subtle">{{ claim.description }}</p>
                   }
                 </div>
               </div>
@@ -148,19 +148,19 @@
 
   @if (showRejectModal()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeRejectModal()">
-      <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 items-center justify-center rounded-lg bg-danger-bg text-danger">
             <app-icon name="x-circle" [size]="4" />
           </span>
-          <h2 class="text-sm font-semibold text-fg">Reject salary revision</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reject salary revision</h2>
         </div>
         <div class="p-6">
           <label class="block">
-            <span class="mb-1 block text-xs font-medium text-fg">Reason (optional)</span>
+            <span class="mb-1 block text-[11px] font-medium text-fg">Reason (optional)</span>
             <textarea [(ngModel)]="rejectionReason" name="rejectionReason" rows="3"
               placeholder="Why is this revision being rejected?"
-              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+              class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
           </label>
         </div>
         <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

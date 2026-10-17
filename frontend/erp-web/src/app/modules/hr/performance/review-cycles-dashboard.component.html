@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Review Cycles Dashboard" subtitle="Performance review progress, ratings, and overdue items.">
     <app-button routerLink="/hr/review-cycles">
       <app-icon name="clipboard-list" [size]="3.5" />
@@ -25,7 +25,7 @@
     @if (overdueReviews().length > 0) {
       <div class="flex items-center gap-3 rounded-xl border border-danger bg-danger-bg px-4 py-3">
         <app-icon name="alert-circle" [size]="4" class="shrink-0 text-danger" />
-        <p class="text-sm font-medium text-danger">
+        <p class="text-[13px] font-medium text-danger">
           {{ overdueReviews().length }} review{{ overdueReviews().length === 1 ? '' : 's' }} submitted more than 14 days ago without acknowledgement.
         </p>
       </div>
@@ -38,8 +38,8 @@
         <div class="grid gap-5 sm:grid-cols-2">
           <app-card>
             <div class="p-5">
-              <h2 class="mb-1 text-sm font-semibold text-fg">Status distribution</h2>
-              <p class="mb-4 text-xs text-fg-muted">All reviews by current status.</p>
+              <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Status distribution</h2>
+              <p class="mb-4 text-[11px] text-fg-muted">All reviews by current status.</p>
               <div class="h-44">
                 <canvas baseChart [data]="statusChartData()" [options]="doughnutOptions" type="doughnut"></canvas>
               </div>
@@ -49,8 +49,8 @@
           @if (hasRatingData()) {
             <app-card>
               <div class="p-5">
-                <h2 class="mb-1 text-sm font-semibold text-fg">Rating distribution</h2>
-                <p class="mb-4 text-xs text-fg-muted">Acknowledged reviews by score.</p>
+                <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Rating distribution</h2>
+                <p class="mb-4 text-[11px] text-fg-muted">Acknowledged reviews by score.</p>
                 <div class="h-44">
                   <canvas baseChart [data]="ratingChartData()" [options]="barOptions" type="bar"></canvas>
                 </div>
@@ -63,8 +63,8 @@
         @if (overdueReviews().length > 0) {
           <app-card>
             <div class="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 class="text-sm font-semibold text-fg">Overdue reviews</h2>
-              <span class="rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Overdue reviews</h2>
+              <span class="rounded-full bg-danger-bg px-2.5 py-0.5 text-[11px] font-semibold text-danger">
                 {{ overdueReviews().length }}
               </span>
             </div>
@@ -73,8 +73,8 @@
                 <a [routerLink]="['/hr/employees', r.employeeId]"
                   class="flex items-center justify-between gap-4 px-5 py-3 hover:bg-surface-hover">
                   <div>
-                    <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
-                    <p class="mt-0.5 text-xs text-fg-muted">
+                    <p class="text-[13px] font-medium text-fg">{{ r.employeeName }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-muted">
                       Reviewer: {{ r.reviewerName ?? '—' }}
                     </p>
                   </div>
@@ -93,8 +93,8 @@
         <!-- Cycle groups -->
         <app-card>
           <div class="border-b border-border px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Review cycles</h2>
-            <p class="mt-0.5 text-xs text-fg-muted">Progress grouped by review period.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Review cycles</h2>
+            <p class="mt-0.5 text-[11px] text-fg-muted">Progress grouped by review period.</p>
           </div>
           @if (cycleGroups().length === 0) {
             <app-empty-state icon="clipboard-list" title="No review cycles" />
@@ -104,10 +104,10 @@
                 <div class="px-5 py-4">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <p class="text-sm font-semibold text-fg">
+                      <p class="text-[13px] font-semibold text-fg">
                         {{ g.periodStart | date: 'MMM y' }} – {{ g.periodEnd | date: 'MMM y' }}
                       </p>
-                      <p class="mt-0.5 text-xs text-fg-muted">
+                      <p class="mt-0.5 text-[11px] text-fg-muted">
                         {{ g.total }} review{{ g.total === 1 ? '' : 's' }}
                         @if (g.avgRating !== null) {
                           · avg {{ g.avgRating }}/5
@@ -148,9 +148,9 @@
       <div class="space-y-6">
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Needs self-assessment</h2>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Needs self-assessment</h2>
             @if (pendingSelfAssessment().length > 0) {
-              <span class="rounded-full bg-warning-bg px-2.5 py-0.5 text-xs font-semibold text-warning">
+              <span class="rounded-full bg-warning-bg px-2.5 py-0.5 text-[11px] font-semibold text-warning">
                 {{ pendingSelfAssessment().length }}
               </span>
             }
@@ -162,14 +162,14 @@
               @for (r of pendingSelfAssessment().slice(0, 10); track r.id) {
                 <a [routerLink]="['/hr/employees', r.employeeId]"
                   class="block px-5 py-3.5 hover:bg-surface-hover">
-                  <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
-                  <p class="mt-0.5 text-xs text-fg-muted">
+                  <p class="text-[13px] font-medium text-fg">{{ r.employeeName }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
                     {{ r.periodStart | date: 'MMM y' }} – {{ r.periodEnd | date: 'MMM y' }}
                   </p>
                 </a>
               }
               @if (pendingSelfAssessment().length > 10) {
-                <div class="px-5 py-3 text-xs text-fg-muted">
+                <div class="px-5 py-3 text-[11px] text-fg-muted">
                   + {{ pendingSelfAssessment().length - 10 }} more
                 </div>
               }
@@ -179,9 +179,9 @@
 
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Awaiting manager review</h2>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Awaiting manager review</h2>
             @if (submitted().length > 0) {
-              <span class="rounded-full bg-accent-bg px-2.5 py-0.5 text-xs font-semibold text-accent">
+              <span class="rounded-full bg-accent-bg px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                 {{ submitted().length }}
               </span>
             }
@@ -194,16 +194,16 @@
                 <a [routerLink]="['/hr/employees', r.employeeId]"
                   class="flex items-center justify-between gap-2 px-5 py-3.5 hover:bg-surface-hover">
                   <div>
-                    <p class="text-sm font-medium text-fg">{{ r.employeeName }}</p>
-                    <p class="mt-0.5 text-xs text-fg-muted">{{ r.periodStart | date: 'MMM y' }}</p>
+                    <p class="text-[13px] font-medium text-fg">{{ r.employeeName }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-muted">{{ r.periodStart | date: 'MMM y' }}</p>
                   </div>
                   @if (r.selfRating !== null) {
-                    <span class="shrink-0 text-xs font-semibold text-accent">Self: {{ r.selfRating }}/5</span>
+                    <span class="shrink-0 text-[11px] font-semibold text-accent">Self: {{ r.selfRating }}/5</span>
                   }
                 </a>
               }
               @if (submitted().length > 10) {
-                <div class="px-5 py-3 text-xs text-fg-muted">+ {{ submitted().length - 10 }} more</div>
+                <div class="px-5 py-3 text-[11px] text-fg-muted">+ {{ submitted().length - 10 }} more</div>
               }
             </div>
           }

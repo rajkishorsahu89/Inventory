@@ -1,4 +1,4 @@
-@if (loading()) {
+﻿@if (loading()) {
   <div class="max-w-5xl">
     <app-card><app-skeleton [rows]="6" /></app-card>
   </div>
@@ -19,9 +19,9 @@
     }
 
     @if (hasPipelineChartData()) {
-      <div class="mb-5 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 class="mb-1 text-sm font-semibold text-fg">Hiring funnel</h2>
-        <p class="mb-4 text-xs text-fg-muted">Candidates by stage, including where they dropped off.</p>
+      <div class="mb-5 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Hiring funnel</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">Candidates by stage, including where they dropped off.</p>
         <div class="h-48">
           <canvas baseChart [data]="pipelineStageChartData()" [options]="barChartOptions" type="bar"></canvas>
         </div>
@@ -30,7 +30,7 @@
 
     <app-card>
       <div class="flex items-center justify-between border-b border-border px-5 py-3">
-        <h2 class="text-sm font-semibold text-fg">Pipeline</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pipeline</h2>
         @if (posting.status === 'Open' && !addingToPipeline() && candidatesNotInPipeline().length > 0) {
           <app-button variant="secondary" (click)="addingToPipeline.set(true)">
             <app-icon name="plus" [size]="3.5" />
@@ -60,11 +60,11 @@
       } @else {
         <div class="space-y-3 p-5">
           @for (application of applications(); track application.id) {
-            <div class="rounded-xl border border-border p-4">
+            <div class="rounded-[5px] border border-border p-4">
               <div class="mb-2 flex items-center justify-between">
                 <div>
-                  <p class="text-sm font-medium text-fg">{{ application.candidateName }}</p>
-                  <p class="text-xs text-fg-muted">
+                  <p class="text-[13px] font-medium text-fg">{{ application.candidateName }}</p>
+                  <p class="text-[11px] text-fg-muted">
                     {{ application.candidateEmail }} · Applied {{ application.appliedAt | date: 'mediumDate' }}
                     · {{ sourceLabel(application.source) }}{{ application.sourceDetail ? ' (' + application.sourceDetail + ')' : '' }}
                   </p>
@@ -73,16 +73,16 @@
               </div>
 
               @if (application.stage === 'Rejected' && application.rejectedReason) {
-                <p class="text-sm text-fg-muted">Reason: {{ application.rejectedReason }}</p>
+                <p class="text-[13px] text-fg-muted">Reason: {{ application.rejectedReason }}</p>
               }
               @if (application.stage === 'Hired') {
-                <a [routerLink]="['/hr/employees', application.hiredEmployeeId]" class="text-sm text-primary hover:underline">View employee record →</a>
+                <a [routerLink]="['/hr/employees', application.hiredEmployeeId]" class="text-[13px] text-primary hover:underline">View employee record →</a>
               }
 
               @if (offerFor(application); as offer) {
                 <div class="mt-2 flex items-center gap-2 rounded-lg border border-border bg-surface-hover/40 px-3 py-2">
                   <app-icon name="banknote" [size]="3.5" class="text-fg-muted" />
-                  <p class="text-xs text-fg">
+                  <p class="text-[11px] text-fg">
                     Offered <span class="font-semibold">{{ offer.offeredCtc | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
                     @if (offer.proposedStartDate) {
                       · starting {{ offer.proposedStartDate | date: 'mediumDate' }}
@@ -90,7 +90,7 @@
                   </p>
                   <app-badge [tone]="offerStatusTone(offer.status)">{{ offer.status }}</app-badge>
                   @if (offer.status === 'Declined' && offer.declineReason) {
-                    <span class="text-xs text-fg-muted">— {{ offer.declineReason }}</span>
+                    <span class="text-[11px] text-fg-muted">— {{ offer.declineReason }}</span>
                   }
                   <button
                     type="button"
@@ -107,7 +107,7 @@
               <button
                 type="button"
                 (click)="toggleInterviews(application)"
-                class="mt-2 flex items-center gap-1.5 text-xs font-medium text-fg-muted hover:text-fg"
+                class="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-fg-muted hover:text-fg"
               >
                 <app-icon name="calendar" [size]="3.5" />
                 Interviews ({{ interviewsFor(application).length || '—' }})
@@ -122,17 +122,17 @@
                     @for (interview of interviewsFor(application); track interview.id) {
                       <div class="rounded-lg border border-border bg-surface p-3">
                         <div class="flex items-center justify-between">
-                          <p class="text-sm font-medium text-fg">{{ interview.interviewerName }}</p>
-                          <p class="text-xs text-fg-muted">{{ interview.scheduledAt | date: 'medium' }}</p>
+                          <p class="text-[13px] font-medium text-fg">{{ interview.interviewerName }}</p>
+                          <p class="text-[11px] text-fg-muted">{{ interview.scheduledAt | date: 'medium' }}</p>
                         </div>
                         @if (interview.notes) {
-                          <p class="mt-1 text-xs text-fg-muted">{{ interview.notes }}</p>
+                          <p class="mt-1 text-[11px] text-fg-muted">{{ interview.notes }}</p>
                         }
 
                         @if (interview.feedbackSubmittedAt) {
                           <div class="mt-2 flex items-start gap-1.5">
                             <app-icon name="star" [size]="3.5" class="mt-0.5 shrink-0 text-warning" />
-                            <p class="text-xs text-fg"><span class="font-semibold">{{ interview.rating }}/5</span> — {{ interview.feedback }}</p>
+                            <p class="text-[11px] text-fg"><span class="font-semibold">{{ interview.rating }}/5</span> — {{ interview.feedback }}</p>
                           </div>
                         } @else {
                           <div class="mt-2 flex items-end gap-2">
@@ -234,9 +234,9 @@
                       <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
                     } @else if (offerFor(application); as offer) {
                       @if (offer.status === 'Pending') {
-                        <span class="text-xs text-fg-muted">Waiting on the candidate to accept the offer before this can be hired.</span>
+                        <span class="text-[11px] text-fg-muted">Waiting on the candidate to accept the offer before this can be hired.</span>
                       } @else if (offer.status === 'Declined') {
-                        <span class="text-xs text-fg-muted">Offer declined — this candidate can't be hired.</span>
+                        <span class="text-[11px] text-fg-muted">Offer declined — this candidate can't be hired.</span>
                       }
                     }
                     <app-input

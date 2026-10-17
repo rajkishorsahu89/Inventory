@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+﻿<div class="">
   <app-page-header title="My Team" subtitle="Your direct reports, their pending leave, and today's attendance." />
 
   @if (loading()) {
@@ -13,7 +13,7 @@
     <div class="space-y-6">
       <app-card>
         <div class="border-b border-border px-5 py-3">
-          <h2 class="text-sm font-semibold text-fg">Direct reports</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Direct reports</h2>
         </div>
 
         @if (directReports().length > 0) {
@@ -44,20 +44,20 @@
         } @else {
           <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             @for (report of filteredDirectReports(); track report.id) {
-              <div class="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
+              <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
                 <div class="flex items-start gap-3">
                   <app-avatar [name]="report.firstName + ' ' + report.lastName" size="lg" />
                   <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold text-fg">{{ report.firstName }} {{ report.lastName }}</p>
-                    <p class="truncate text-xs text-fg-muted">{{ report.email }}</p>
+                    <p class="truncate text-[13px] font-semibold text-fg">{{ report.firstName }} {{ report.lastName }}</p>
+                    <p class="truncate text-[11px] text-fg-muted">{{ report.email }}</p>
                   </div>
                 </div>
                 <div class="mt-3 space-y-1.5 border-t border-border pt-3">
-                  <p class="flex items-center gap-1.5 text-xs text-fg-muted">
+                  <p class="flex items-center gap-1.5 text-[11px] text-fg-muted">
                     <app-icon name="briefcase" [size]="3.5" class="shrink-0 text-fg-subtle" />
                     <span class="truncate">{{ report.designationName ?? 'No designation' }}</span>
                   </p>
-                  <p class="flex items-center gap-1.5 text-xs text-fg-muted">
+                  <p class="flex items-center gap-1.5 text-[11px] text-fg-muted">
                     <app-icon name="building" [size]="3.5" class="shrink-0 text-fg-subtle" />
                     <span class="truncate">{{ report.departmentName ?? 'No department' }}</span>
                   </p>
@@ -73,7 +73,7 @@
 
       <app-card>
         <div class="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 class="text-sm font-semibold text-fg">Pending leave</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending leave</h2>
           @if (pendingLeave().length > 0) {
             <app-badge tone="warning">{{ pendingLeave().length }} awaiting review</app-badge>
           }
@@ -119,7 +119,7 @@
 
       <app-card>
         <div class="border-b border-border px-5 py-3">
-          <h2 class="text-sm font-semibold text-fg">Today's attendance</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Today's attendance</h2>
         </div>
         @if (attendance().length === 0) {
           <app-empty-state icon="clock" title="No check-ins yet today" description="Your team's check-ins will show up here as they happen." />
@@ -153,7 +153,7 @@
 
       <app-card>
         <div class="border-b border-border px-5 py-3">
-          <h2 class="text-sm font-semibold text-fg">Team goals</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Team goals</h2>
         </div>
         @if (goals().length === 0) {
           <app-empty-state icon="target" title="No goals set" description="Goals your direct reports set for themselves will show up here." />
@@ -162,8 +162,8 @@
             @for (goal of goals(); track goal.id) {
               <div class="flex items-center justify-between gap-4 px-5 py-3">
                 <div class="min-w-0">
-                  <p class="truncate text-sm font-medium text-fg">{{ goal.title }}</p>
-                  <p class="text-xs text-fg-muted">{{ goal.employeeName }}{{ goal.dueDate ? ' · due ' + (goal.dueDate | date: 'mediumDate') : '' }}</p>
+                  <p class="truncate text-[13px] font-medium text-fg">{{ goal.title }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ goal.employeeName }}{{ goal.dueDate ? ' · due ' + (goal.dueDate | date: 'mediumDate') : '' }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
                   <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-hover">
@@ -179,7 +179,7 @@
 
       <app-card>
         <div class="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 class="text-sm font-semibold text-fg">Performance reviews</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Performance reviews</h2>
           @if (directReports().length > 0) {
             <app-button variant="secondary" (click)="openAddReviewModal()">
               <app-icon name="star" [size]="3.5" />
@@ -197,8 +197,8 @@
                 <div class="flex min-w-0 items-center gap-3">
                   <app-avatar [name]="review.employeeName" size="md" />
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-fg">{{ review.employeeName }}</p>
-                    <p class="text-xs text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+                    <p class="truncate text-[13px] font-medium text-fg">{{ review.employeeName }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
@@ -221,7 +221,7 @@
       @if (salaryRevisionsAvailable()) {
         <app-card>
           <div class="flex items-center justify-between border-b border-border px-5 py-3">
-            <h2 class="text-sm font-semibold text-fg">Salary revisions</h2>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Salary revisions</h2>
             @if (directReports().length > 0) {
               <app-button variant="secondary" (click)="openAddSalaryRevisionModal()">
                 <app-icon name="banknote" [size]="3.5" />
@@ -237,14 +237,14 @@
               @for (revision of salaryRevisions(); track revision.id) {
                 <div class="flex items-center justify-between gap-4 px-5 py-3">
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-fg">
+                    <p class="truncate text-[13px] font-medium text-fg">
                       {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
                     </p>
-                    <p class="text-xs text-fg-muted">
+                    <p class="text-[11px] text-fg-muted">
                       {{ revision.reason }} · effective {{ revision.effectiveFrom | date: 'mediumDate' }}
                     </p>
                     @if (revision.status === 'Rejected' && revision.rejectionReason) {
-                      <p class="text-xs text-danger">{{ revision.rejectionReason }}</p>
+                      <p class="text-[11px] text-danger">{{ revision.rejectionReason }}</p>
                     }
                   </div>
                   <app-badge [tone]="revisionStatusTone(revision.status)">{{ revision.status }}</app-badge>
@@ -259,14 +259,14 @@
 
   @if (addingReview()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingReview.set(false)">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="star" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">New review</h2>
-            <p class="text-xs text-fg-muted">Created as a draft — rate and comment once the period ends.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New review</h2>
+            <p class="text-[11px] text-fg-muted">Created as a draft — rate and comment once the period ends.</p>
           </div>
         </div>
 
@@ -294,12 +294,12 @@
 
   @if (selectedReview(); as review) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeReviewModal()">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <app-avatar [name]="review.employeeName" size="md" />
           <div class="min-w-0 flex-1">
-            <h2 class="truncate text-sm font-semibold text-fg">{{ review.employeeName }}</h2>
-            <p class="text-xs text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
+            <h2 class="truncate text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ review.employeeName }}</h2>
+            <p class="text-[11px] text-fg-muted">{{ review.periodStart | date: 'mediumDate' }} → {{ review.periodEnd | date: 'mediumDate' }}</p>
           </div>
           <app-badge [tone]="reviewStatusTone(review.status)">{{ review.status }}</app-badge>
         </div>
@@ -308,7 +308,7 @@
           @if (review.status === 'Draft') {
             <div class="space-y-4">
               <div>
-                <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
+                <span class="mb-2 block text-[13px] font-medium text-fg">Overall rating</span>
                 <div class="flex items-center gap-1.5">
                   @for (star of ratingValues; track star) {
                     <button
@@ -322,19 +322,19 @@
                   }
                 </div>
                 @if (ratingDraft[review.id]) {
-                  <p class="mt-1.5 text-xs text-fg-muted">{{ ratingLabels[ratingDraft[review.id]] }}</p>
+                  <p class="mt-1.5 text-[11px] text-fg-muted">{{ ratingLabels[ratingDraft[review.id]] }}</p>
                 }
               </div>
 
               <label class="block">
-                <span class="mb-1.5 block text-sm font-medium text-fg">Manager comments</span>
+                <span class="mb-1.5 block text-[13px] font-medium text-fg">Manager comments</span>
                 <textarea
                   [ngModel]="commentsDraft[review.id]"
                   (ngModelChange)="commentsDraft[review.id] = $event"
                   [name]="'comments-' + review.id"
                   rows="4"
                   placeholder="Summarize performance this period"
-                  class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
                 ></textarea>
               </label>
             </div>
@@ -342,29 +342,29 @@
             <div class="space-y-4">
               @if (review.overallRating) {
                 <div>
-                  <span class="mb-2 block text-sm font-medium text-fg">Overall rating</span>
+                  <span class="mb-2 block text-[13px] font-medium text-fg">Overall rating</span>
                   <div class="flex items-center gap-1.5">
                     @for (star of ratingValues; track star) {
                       <app-icon name="star" [size]="6" [class]="star <= review.overallRating! ? 'text-warning' : 'text-fg-subtle'" />
                     }
                   </div>
-                  <p class="mt-1.5 text-xs text-fg-muted">{{ ratingLabels[review.overallRating] }}</p>
+                  <p class="mt-1.5 text-[11px] text-fg-muted">{{ ratingLabels[review.overallRating] }}</p>
                 </div>
               }
               @if (review.managerComments) {
                 <div>
-                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Manager comments</span>
-                  <p class="text-sm text-fg-muted">{{ review.managerComments }}</p>
+                  <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Manager comments</span>
+                  <p class="text-[13px] text-fg-muted">{{ review.managerComments }}</p>
                 </div>
               }
               @if (review.employeeComments) {
                 <div>
-                  <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-fg-subtle">Employee comments</span>
-                  <p class="text-sm text-fg-muted">{{ review.employeeComments }}</p>
+                  <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Employee comments</span>
+                  <p class="text-[13px] text-fg-muted">{{ review.employeeComments }}</p>
                 </div>
               }
               @if (!review.managerComments && !review.employeeComments) {
-                <p class="text-sm text-fg-muted">No comments recorded.</p>
+                <p class="text-[13px] text-fg-muted">No comments recorded.</p>
               }
             </div>
           }
@@ -382,14 +382,14 @@
 
   @if (addingSalaryRevision()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingSalaryRevision.set(false)">
-      <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="banknote" [size]="4" />
           </span>
           <div>
-            <h2 class="text-sm font-semibold text-fg">Request salary revision</h2>
-            <p class="text-xs text-fg-muted">An admin will review and approve or reject this request.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Request salary revision</h2>
+            <p class="text-[11px] text-fg-muted">An admin will review and approve or reject this request.</p>
           </div>
         </div>
 

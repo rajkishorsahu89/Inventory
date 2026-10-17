@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="My Leave" subtitle="Track your leave balance, history, and apply for time off.">
     <app-button (click)="openModal()">
       <app-icon name="plus" [size]="4" />
@@ -25,11 +25,11 @@
     @if (balance().length > 0) {
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Leave balance</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Leave balance</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             @for (b of balance(); track b.leaveType) {
               <div>
-                <div class="mb-1.5 flex items-center justify-between text-xs">
+                <div class="mb-1.5 flex items-center justify-between text-[11px]">
                   <span class="font-medium text-fg">{{ b.leaveType }}</span>
                   <span class="tabular-nums text-fg-muted">{{ b.remaining }} / {{ b.entitlement + b.carriedForward }}</span>
                 </div>
@@ -48,17 +48,16 @@
 
     <app-card>
       <div class="flex flex-wrap items-center justify-between gap-3 p-5">
-        <h2 class="text-sm font-semibold text-fg">Leave history</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Leave history</h2>
         <div class="flex items-center gap-2">
           <!-- List / Calendar toggle -->
-          <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
+          <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
             <button
               type="button"
               (click)="viewMode.set('list')"
-              class="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-              [class.bg-surface]="viewMode() === 'list'"
-              [class.text-fg]="viewMode() === 'list'"
-              [class.shadow-sm]="viewMode() === 'list'"
+              class="flex items-center gap-1 rounded-[3px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+              [class.bg-primary]="viewMode() === 'list'"
+              [class.text-white]="viewMode() === 'list'"
               [class.text-fg-muted]="viewMode() !== 'list'"
             >
               <app-icon name="list" [size]="3.5" /> List
@@ -66,10 +65,9 @@
             <button
               type="button"
               (click)="viewMode.set('calendar')"
-              class="flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-              [class.bg-surface]="viewMode() === 'calendar'"
-              [class.text-fg]="viewMode() === 'calendar'"
-              [class.shadow-sm]="viewMode() === 'calendar'"
+              class="flex items-center gap-1 rounded-[3px] px-2.5 py-1 text-[11px] font-medium transition-colors"
+              [class.bg-primary]="viewMode() === 'calendar'"
+              [class.text-white]="viewMode() === 'calendar'"
               [class.text-fg-muted]="viewMode() !== 'calendar'"
             >
               <app-icon name="calendar" [size]="3.5" /> Calendar
@@ -78,16 +76,14 @@
 
           <!-- Status filter — list mode only -->
           @if (viewMode() === 'list') {
-            <div class="inline-flex rounded-lg bg-surface-hover p-0.5">
+            <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
               @for (opt of statusOptions; track opt.value) {
                 <button
                   type="button"
                   (click)="statusFilter.set(opt.value)"
-                  class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150"
-                  [class.bg-surface]="statusFilter() === opt.value"
-                  [class.text-fg]="statusFilter() === opt.value"
-                  [class.shadow-sm]="statusFilter() === opt.value"
-                  [class.text-fg-muted]="statusFilter() !== opt.value"
+                  [class]="statusFilter() === opt.value
+                    ? 'rounded-[3px] bg-primary px-2.5 py-1 text-[11px] font-medium text-white transition-colors'
+                    : 'rounded-[3px] px-2.5 py-1 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
                 >
                   {{ opt.label }}
                 </button>
@@ -106,7 +102,7 @@
               class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
               <app-icon name="chevron-left" [size]="4" />
             </button>
-            <p class="text-sm font-semibold text-fg">{{ calendarTitle() }}</p>
+            <p class="text-[13px] font-semibold text-fg">{{ calendarTitle() }}</p>
             <button type="button" (click)="nextMonth()"
               class="flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
               <app-icon name="chevron-right" [size]="4" />
@@ -125,7 +121,7 @@
             <div class="grid grid-cols-7">
               @for (cell of week; track cell.iso) {
                 <div
-                  class="flex aspect-square items-center justify-center rounded-full text-xs transition-colors"
+                  class="flex aspect-square items-center justify-center rounded-full text-[11px] transition-colors"
                   [class.opacity-30]="!cell.currentMonth"
                   [class.bg-success-bg]="cell.leaveStatus === 'approved' && cell.currentMonth"
                   [class.text-success]="cell.leaveStatus === 'approved' && cell.currentMonth"
@@ -145,7 +141,7 @@
           }
 
           <!-- Legend -->
-          <div class="mt-4 flex flex-wrap gap-4 text-xs text-fg-muted">
+          <div class="mt-4 flex flex-wrap gap-4 text-[11px] text-fg-muted">
             <div class="flex items-center gap-1.5">
               <span class="size-3 rounded-sm bg-success-bg"></span>
               Approved leave
@@ -192,8 +188,8 @@
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-baseline gap-x-2">
-                    <span class="text-sm font-medium text-fg">{{ item.leaveType }}</span>
-                    <span class="text-xs text-fg-muted">
+                    <span class="text-[13px] font-medium text-fg">{{ item.leaveType }}</span>
+                    <span class="text-[11px] text-fg-muted">
                       {{ item.startDate | date: 'mediumDate' }}
                       @if (item.startDate !== item.endDate) {
                         → {{ item.endDate | date: 'mediumDate' }}
@@ -202,7 +198,7 @@
                     </span>
                   </div>
                   @if (item.reason) {
-                    <p class="mt-0.5 truncate text-xs text-fg-muted">{{ item.reason }}</p>
+                    <p class="mt-0.5 truncate text-[11px] text-fg-muted">{{ item.reason }}</p>
                   }
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
@@ -212,7 +208,7 @@
                       type="button"
                       [disabled]="cancellingId() === item.id"
                       (click)="cancelLeave(item)"
-                      class="text-xs font-medium text-danger hover:underline disabled:opacity-50"
+                      class="text-[11px] font-medium text-danger hover:underline disabled:opacity-50"
                     >
                       Cancel
                     </button>
@@ -229,14 +225,14 @@
 
 @if (showModal()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeModal()">
-    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="calendar" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Apply for leave</h2>
-          <p class="text-xs text-fg-muted">Your manager will be notified and can approve or reject the request.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Apply for leave</h2>
+          <p class="text-[11px] text-fg-muted">Your manager will be notified and can approve or reject the request.</p>
         </div>
       </div>
 
@@ -244,7 +240,7 @@
         <div class="sm:col-span-2">
           <app-select label="Leave type" [options]="leaveTypeOptions()" [(ngModel)]="leaveForm.leaveType" name="leaveType" />
           @if (selectedBalance(); as sb) {
-            <p class="mt-1.5 text-xs text-fg-muted">
+            <p class="mt-1.5 text-[11px] text-fg-muted">
               <span [class.font-semibold]="sb.remaining <= 2" [class.text-warning]="sb.remaining <= 2">{{ sb.remaining }}</span>
               day{{ sb.remaining === 1 ? '' : 's' }} remaining
             </p>
@@ -252,18 +248,18 @@
         </div>
 
         <label class="block">
-          <span class="mb-1 block text-xs font-medium text-fg">Start date</span>
+          <span class="mb-1 block text-[11px] font-medium text-fg">Start date</span>
           <input type="date" [min]="todayIso" [(ngModel)]="leaveForm.startDate" name="startDate"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
         </label>
         <label class="block">
-          <span class="mb-1 block text-xs font-medium text-fg">End date</span>
+          <span class="mb-1 block text-[11px] font-medium text-fg">End date</span>
           <input type="date" [min]="leaveForm.startDate || todayIso" [(ngModel)]="leaveForm.endDate" name="endDate"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
         </label>
 
         @if (requestedDays() > 0) {
-          <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2 text-xs sm:col-span-2">
+          <div class="flex items-center gap-2 rounded-lg bg-surface-hover px-3 py-2 text-[11px] sm:col-span-2">
             <app-icon name="clock" [size]="3.5" class="text-fg-muted" />
             <span class="text-fg">{{ requestedDays() }} day{{ requestedDays() === 1 ? '' : 's' }} requested</span>
             @if (exceedsBalance()) {
@@ -274,22 +270,22 @@
             }
           </div>
         } @else if (invalidDateRange()) {
-          <p class="text-xs text-danger sm:col-span-2">End date must be on or after the start date.</p>
+          <p class="text-[11px] text-danger sm:col-span-2">End date must be on or after the start date.</p>
         }
 
         <label class="block sm:col-span-2">
-          <span class="mb-1.5 block text-sm font-medium text-fg">Reason</span>
+          <span class="mb-1.5 block text-[13px] font-medium text-fg">Reason</span>
           <textarea
             [(ngModel)]="leaveForm.reason"
             name="reason"
             rows="2"
             placeholder="Brief reason for your manager"
-            class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+            class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
           ></textarea>
         </label>
 
         @if (formError()) {
-          <p class="text-sm text-danger sm:col-span-2">{{ formError() }}</p>
+          <p class="text-[13px] text-danger sm:col-span-2">{{ formError() }}</p>
         }
       </form>
 

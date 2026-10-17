@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+﻿import { Component, input, signal } from '@angular/core';
 import { IconComponent } from './icon.component';
 
 @Component({
@@ -19,8 +19,8 @@ import { IconComponent } from './icon.component';
           <app-icon name="sparkle" [size]="4" />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-sm font-bold">{{ title() }}</p>
-          <p class="mt-0.5 text-xs leading-relaxed text-white/80">{{ body() }}</p>
+          <p class="text-[13px] font-bold">{{ title() }}</p>
+          <p class="mt-0.5 text-[11px] leading-relaxed text-white/80">{{ body() }}</p>
           @if (chips().length > 0) {
             <div class="mt-2.5 flex flex-wrap gap-1.5">
               @for (chip of chips(); track chip) {

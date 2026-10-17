@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Enrol Employee in PF" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.employeeId || !form.uan" (click)="save()">Save</app-button>
@@ -15,14 +15,14 @@
         <app-input label="Voluntary PF (%)" type="number" [(ngModel)]="form.voluntaryPfPercentage" name="voluntaryPfPercentage" />
         <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
 
-        <label class="flex items-center gap-2 self-end pb-2 text-sm text-fg">
+        <label class="flex items-center gap-2 self-end pb-2 text-[13px] text-fg">
           <input type="checkbox" [(ngModel)]="form.pensionApplicable" name="pensionApplicable" class="size-4 rounded border-border" />
           Pension scheme applicable
         </label>
       </div>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

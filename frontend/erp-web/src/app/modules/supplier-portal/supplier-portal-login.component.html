@@ -1,11 +1,11 @@
-<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
+﻿<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
   <div class="w-full max-w-sm">
     <div class="text-center mb-8">
       <div class="inline-flex items-center justify-center size-14 rounded-2xl bg-accent-bg text-accent mb-4">
         <app-icon name="building" [size]="7" />
       </div>
       <h1 class="text-xl font-semibold text-fg">Supplier Portal</h1>
-      <p class="text-sm text-fg-muted mt-1">Sign in to view your purchase orders and invoices</p>
+      <p class="text-[13px] text-fg-muted mt-1">Sign in to view your purchase orders and invoices</p>
     </div>
 
     <app-card>
@@ -16,9 +16,9 @@
           </div>
           <div>
             <p class="font-medium text-fg">Check your email</p>
-            <p class="text-sm text-fg-muted mt-1">We sent a sign-in link to <span class="font-medium">{{ email }}</span>. It expires in 15 minutes.</p>
+            <p class="text-[13px] text-fg-muted mt-1">We sent a sign-in link to <span class="font-medium">{{ email }}</span>. It expires in 15 minutes.</p>
           </div>
-          <button class="text-sm text-primary underline" (click)="sent.set(false)">Try a different email</button>
+          <button class="text-[13px] text-primary underline" (click)="sent.set(false)">Try a different email</button>
         </div>
       } @else {
         <form (ngSubmit)="send()" class="flex flex-col gap-4">
@@ -31,7 +31,7 @@
             autocomplete="email" />
 
           @if (error()) {
-            <p class="text-sm text-danger">{{ error() }}</p>
+            <p class="text-[13px] text-danger">{{ error() }}</p>
           }
 
           <app-button type="submit" variant="primary" [loading]="sending()" class="w-full">

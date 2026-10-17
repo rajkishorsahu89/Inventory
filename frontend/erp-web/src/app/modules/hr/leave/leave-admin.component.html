@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Leave requests" subtitle="Review and action leave requests across your organisation.">
     @if (pendingCount() > 0) {
       <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
@@ -13,8 +13,8 @@
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else {
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <p class="text-xs font-medium text-fg-muted">Total requests</p>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <p class="text-[11px] font-medium text-fg-muted">Total requests</p>
         <p class="mt-2 text-3xl font-bold tabular-nums text-fg">{{ requests().length }}</p>
         @if (requests().length > 0) {
           <div class="mt-3 flex h-1.5 overflow-hidden rounded-full bg-surface-hover">
@@ -32,31 +32,31 @@
         }
       </div>
 
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-2">
           <span class="size-2 rounded-full bg-warning"></span>
-          <p class="text-xs font-medium text-fg-muted">Pending approval</p>
+          <p class="text-[11px] font-medium text-fg-muted">Pending approval</p>
         </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-fg">{{ pendingCount() }}</p>
-        <p class="mt-1 text-xs text-fg-subtle">{{ pendingCount() === 0 ? 'All caught up' : 'awaiting review' }}</p>
+        <p class="mt-1 text-[11px] text-fg-subtle">{{ pendingCount() === 0 ? 'All caught up' : 'awaiting review' }}</p>
       </div>
 
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-2">
           <span class="size-2 rounded-full bg-success"></span>
-          <p class="text-xs font-medium text-fg-muted">Approved</p>
+          <p class="text-[11px] font-medium text-fg-muted">Approved</p>
         </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-fg">{{ approvedRequestsInMonth().length }}</p>
-        <p class="mt-1 text-xs text-fg-subtle">{{ monthLabel() }}</p>
+        <p class="mt-1 text-[11px] text-fg-subtle">{{ monthLabel() }}</p>
       </div>
 
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <div class="flex items-center gap-2">
           <span class="size-2 rounded-full bg-accent"></span>
-          <p class="text-xs font-medium text-fg-muted">On leave today</p>
+          <p class="text-[11px] font-medium text-fg-muted">On leave today</p>
         </div>
         <p class="mt-2 text-3xl font-bold tabular-nums text-fg">{{ onLeaveTodayCount() }}</p>
-        <p class="mt-1 text-xs text-fg-subtle">{{ leaveDaysThisMonth() }} day{{ leaveDaysThisMonth() === 1 ? '' : 's' }} taken {{ monthLabel() }}</p>
+        <p class="mt-1 text-[11px] text-fg-subtle">{{ leaveDaysThisMonth() }} day{{ leaveDaysThisMonth() === 1 ? '' : 's' }} taken {{ monthLabel() }}</p>
       </div>
     </div>
 
@@ -66,18 +66,18 @@
       <div class="min-w-0 space-y-4">
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+          <div class="inline-flex rounded-[5px] border border-border bg-surface p-1">
             <button
               type="button"
               (click)="setViewMode('list')"
-              [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+              [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
             >
               List
             </button>
             <button
               type="button"
               (click)="setViewMode('calendar')"
-              [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+              [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
             >
               Calendar
             </button>
@@ -92,7 +92,7 @@
             >
               <app-icon name="chevron-left" [size]="4" />
             </button>
-            <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-sm font-semibold text-fg hover:text-primary">
+            <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-[13px] font-semibold text-fg hover:text-primary">
               {{ monthLabel() }}
             </button>
             <button
@@ -110,7 +110,7 @@
           <app-card>
             <div class="grid grid-cols-7 border-b border-border">
               @for (label of weekdayLabels; track label) {
-                <div class="px-2 py-2 text-center text-xs font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
+                <div class="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
               }
             </div>
             <div class="grid grid-cols-7">
@@ -121,7 +121,7 @@
                     [class.bg-surface-hover]="!day.inMonth"
                   >
                     <span
-                      class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                      class="inline-flex size-6 items-center justify-center rounded-full text-[11px]"
                       [class.text-fg-subtle]="!day.inMonth"
                       [class.text-fg-muted]="day.inMonth && !day.isToday"
                       [class.bg-primary]="day.isToday"
@@ -160,15 +160,15 @@
               (searchValueChange)="setSearch($event)"
               [resultCount]="filteredRequests().length"
             >
-              <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+              <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
                 @for (option of statusFilterOptions; track option.value) {
                   <button
                     type="button"
                     (click)="setStatusFilter(option.value)"
                     [class]="
                       statusFilter() === option.value
-                        ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                        : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                        ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                        : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
                     "
                   >
                     {{ option.label }}
@@ -186,7 +186,7 @@
             } @else {
               @if (selectedCount() > 0) {
                 <div class="flex items-center justify-between border-b border-border bg-primary-bg px-5 py-2.5">
-                  <p class="text-sm font-medium text-fg">{{ selectedCount() }} selected</p>
+                  <p class="text-[13px] font-medium text-fg">{{ selectedCount() }} selected</p>
                   <div class="flex items-center gap-2">
                     <app-button variant="secondary" (click)="clearSelection()">Clear</app-button>
                     <app-button variant="secondary" [loading]="bulkRejecting()" (click)="bulkReject()">
@@ -276,36 +276,36 @@
             <div class="flex items-center justify-between px-4 py-3">
               <div class="flex items-center gap-2.5">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning"><app-icon name="clock" [size]="3.5" /></span>
-                <span class="text-sm text-fg-muted">Pending</span>
+                <span class="text-[13px] text-fg-muted">Pending</span>
               </div>
-              <span class="text-sm font-bold tabular-nums text-fg">{{ pendingCount() }}</span>
+              <span class="text-[13px] font-bold tabular-nums text-fg">{{ pendingCount() }}</span>
             </div>
             <div class="flex items-center justify-between px-4 py-3">
               <div class="flex items-center gap-2.5">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent"><app-icon name="user-circle" [size]="3.5" /></span>
-                <span class="text-sm text-fg-muted">On leave today</span>
+                <span class="text-[13px] text-fg-muted">On leave today</span>
               </div>
-              <span class="text-sm font-bold tabular-nums text-fg">{{ onLeaveTodayCount() }}</span>
+              <span class="text-[13px] font-bold tabular-nums text-fg">{{ onLeaveTodayCount() }}</span>
             </div>
             <div class="flex items-center justify-between px-4 py-3">
               <div class="flex items-center gap-2.5">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success"><app-icon name="check-circle" [size]="3.5" /></span>
                 <div>
-                  <span class="text-sm text-fg-muted">Approved</span>
-                  <p class="text-xs text-fg-subtle">{{ monthLabel() }}</p>
+                  <span class="text-[13px] text-fg-muted">Approved</span>
+                  <p class="text-[11px] text-fg-subtle">{{ monthLabel() }}</p>
                 </div>
               </div>
-              <span class="text-sm font-bold tabular-nums text-fg">{{ approvedRequestsInMonth().length }}</span>
+              <span class="text-[13px] font-bold tabular-nums text-fg">{{ approvedRequestsInMonth().length }}</span>
             </div>
             <div class="flex items-center justify-between px-4 py-3">
               <div class="flex items-center gap-2.5">
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary"><app-icon name="calendar" [size]="3.5" /></span>
                 <div>
-                  <span class="text-sm text-fg-muted">Leave days</span>
-                  <p class="text-xs text-fg-subtle">{{ monthLabel() }}</p>
+                  <span class="text-[13px] text-fg-muted">Leave days</span>
+                  <p class="text-[11px] text-fg-subtle">{{ monthLabel() }}</p>
                 </div>
               </div>
-              <span class="text-sm font-bold tabular-nums text-fg">{{ leaveDaysThisMonth() }}</span>
+              <span class="text-[13px] font-bold tabular-nums text-fg">{{ leaveDaysThisMonth() }}</span>
             </div>
           </div>
         </app-card>
@@ -313,8 +313,8 @@
         @if (requestStatusBreakdown().length > 1) {
           <app-card>
             <div class="p-4">
-              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Status breakdown</p>
-              <p class="mb-3 text-xs text-fg-muted">All requests</p>
+              <p class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Status breakdown</p>
+              <p class="mb-3 text-[11px] text-fg-muted">All requests</p>
               <div class="h-44">
                 <canvas baseChart [data]="statusChartData()" [options]="statusChartOptions" type="doughnut"></canvas>
               </div>
@@ -323,13 +323,13 @@
         }
 
         @if (leaveTypeBars().length > 0) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Leave by type</h2>
-            <p class="mb-4 text-xs text-fg-muted">Approved in {{ monthLabel() }}.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Leave by type</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Approved in {{ monthLabel() }}.</p>
             <div class="space-y-3">
               @for (bar of leaveTypeBars(); track bar.label) {
                 <div>
-                  <div class="mb-1 flex items-center justify-between text-xs">
+                  <div class="mb-1 flex items-center justify-between text-[11px]">
                     <span class="font-medium text-fg">{{ bar.label }}</span>
                     <span class="text-fg-muted">{{ bar.value }} day{{ bar.value === 1 ? '' : 's' }}</span>
                   </div>

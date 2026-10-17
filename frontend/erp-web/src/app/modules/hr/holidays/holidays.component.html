@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header
     title="Holidays"
     subtitle="Non-working days, excluded from leave day counting along with weekends."
@@ -16,7 +16,7 @@
       <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
         <app-icon name="calendar" [size]="4.5" />
       </span>
-      <p class="text-sm text-fg">
+      <p class="text-[13px] text-fg">
         <span class="font-semibold">Next: {{ next.name }}</span>
         · {{ next.date | date: 'fullDate' }}
         · {{ daysUntil(next.date) === 0 ? 'today' : daysUntil(next.date) === 1 ? 'tomorrow' : 'in ' + daysUntil(next.date) + ' days' }}
@@ -33,18 +33,18 @@
 
   @if (!loading() && holidays().length > 0) {
     <div class="mb-4 flex items-center justify-between">
-      <div class="inline-flex rounded-xl border border-border bg-surface p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface p-1">
         <button
           type="button"
           (click)="setViewMode('list')"
-          [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+          [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
         >
           List
         </button>
         <button
           type="button"
           (click)="setViewMode('calendar')"
-          [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+          [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
         >
           Calendar
         </button>
@@ -60,7 +60,7 @@
           >
             <app-icon name="chevron-left" [size]="4" />
           </button>
-          <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-sm font-semibold text-fg hover:text-primary">
+          <button type="button" (click)="goToCurrentMonth()" class="min-w-[9rem] text-center text-[13px] font-semibold text-fg hover:text-primary">
             {{ monthLabel() }}
           </button>
           <button
@@ -80,7 +80,7 @@
     <app-card>
       <div class="grid grid-cols-7 border-b border-border">
         @for (label of weekdayLabels; track label) {
-          <div class="px-2 py-2 text-center text-xs font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
+          <div class="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wide text-fg-muted">{{ label }}</div>
         }
       </div>
       <div class="grid grid-cols-7">
@@ -88,7 +88,7 @@
           @for (day of week; track day.date.getTime()) {
             <div class="min-h-[5.5rem] border-b border-r border-border p-1.5 last:border-r-0" [class.bg-surface-hover]="!day.inMonth">
               <span
-                class="inline-flex size-6 items-center justify-center rounded-full text-xs"
+                class="inline-flex size-6 items-center justify-center rounded-full text-[11px]"
                 [class.text-fg-subtle]="!day.inMonth"
                 [class.text-fg-muted]="day.inMonth && !day.isToday"
                 [class.bg-primary]="day.isToday"
@@ -177,12 +177,12 @@
 
 @if (addingHoliday()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="plus" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Add holiday</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add holiday</h2>
       </div>
       <div class="grid gap-4 p-6">
         <app-input label="Date" type="date" [required]="true" [(ngModel)]="addForm.date" name="addDate" />
@@ -198,14 +198,14 @@
 
 @if (editingHoliday(); as holiday) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="pencil" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Edit holiday</h2>
-          <p class="text-xs text-fg-muted">{{ holiday.name }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Edit holiday</h2>
+          <p class="text-[11px] text-fg-muted">{{ holiday.name }}</p>
         </div>
       </div>
       <div class="grid gap-4 p-6">

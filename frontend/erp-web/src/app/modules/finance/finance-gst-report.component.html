@@ -1,17 +1,17 @@
-<div class="space-y-5">
+﻿<div class="space-y-6">
 <app-page-header title="GST Returns" subtitle="View GST breakdown and manage filing for each period.">
   <div class="flex items-center gap-2">
     <label class="block">
-      <span class="mb-1 block text-xs font-medium text-fg">Month</span>
-      <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" class="appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+      <span class="mb-1 block text-[11px] font-medium text-fg">Month</span>
+      <select [ngModel]="selectedMonth()" (ngModelChange)="selectedMonth.set($event)" class="appearance-none rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
         @for (m of months; track m.value) {
           <option [value]="m.value">{{ m.label }}</option>
         }
       </select>
     </label>
     <label class="block">
-      <span class="mb-1 block text-xs font-medium text-fg">Year</span>
-      <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" class="appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+      <span class="mb-1 block text-[11px] font-medium text-fg">Year</span>
+      <select [ngModel]="selectedYear()" (ngModelChange)="selectedYear.set($event)" class="appearance-none rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
         @for (y of years; track y) {
           <option [value]="y">{{ y }}</option>
         }
@@ -24,7 +24,7 @@
 </app-page-header>
 
 @if (error()) {
-  <div class="text-sm text-danger">{{ error() }}</div>
+  <div class="text-[13px] text-danger">{{ error() }}</div>
 } @else if (loading()) {
   <app-skeleton [rows]="5" />
 } @else if (summary()) {
@@ -37,19 +37,19 @@
 
   <div class="space-y-6">
     <!-- Filing status card -->
-    <div class="flex items-center justify-between overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)] px-5 py-4">
+    <div class="flex items-center justify-between overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] px-5 py-4">
       <div>
-        <p class="text-xs text-fg-muted mb-0.5">{{ periodLabel() }} — Filing Status</p>
+        <p class="text-[11px] text-fg-muted mb-0.5">{{ periodLabel() }} — Filing Status</p>
         @if (currentPeriodReturn(); as ret) {
           <div class="flex items-center gap-2">
-            <span class="text-sm font-medium text-fg">{{ ret.returnNumber }}</span>
+            <span class="text-[13px] font-medium text-fg">{{ ret.returnNumber }}</span>
             <app-badge [tone]="tone(ret.status)">{{ ret.status }}</app-badge>
             @if (ret.filedAt) {
-              <span class="text-xs text-fg-muted">Filed {{ ret.filedAt | date:'dd MMM yyyy' }}</span>
+              <span class="text-[11px] text-fg-muted">Filed {{ ret.filedAt | date:'dd MMM yyyy' }}</span>
             }
           </div>
         } @else {
-          <p class="text-sm text-fg-muted">No return drafted for this period.</p>
+          <p class="text-[13px] text-fg-muted">No return drafted for this period.</p>
         }
       </div>
       @if (currentPeriodReturn(); as ret) {
@@ -68,7 +68,7 @@
     <!-- Output tax breakdown -->
     @if (summary()!.outputLines.length > 0) {
       <div>
-        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Output Tax (Sales)</p>
+        <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Output Tax (Sales)</p>
         <div class="overflow-x-auto">
           <table class="app-table">
             <thead>
@@ -99,7 +99,7 @@
     <!-- Input tax breakdown -->
     @if (summary()!.inputLines.length > 0) {
       <div>
-        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Input Tax (Purchases)</p>
+        <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Input Tax (Purchases)</p>
         <div class="overflow-x-auto">
           <table class="app-table">
             <thead>
@@ -126,22 +126,22 @@
         </div>
       </div>
     } @else {
-      <p class="text-sm text-fg-muted">No input tax data available for this period.</p>
+      <p class="text-[13px] text-fg-muted">No input tax data available for this period.</p>
     }
 
     <!-- GST summary box -->
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="flex items-center justify-between px-5 py-3 border-b border-border">
-        <span class="text-sm text-fg-muted">Output Tax</span>
-        <span class="text-sm font-medium text-fg tabular-nums">{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] text-fg-muted">Output Tax</span>
+        <span class="text-[13px] font-medium text-fg tabular-nums">{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span>
       </div>
       <div class="flex items-center justify-between px-5 py-3 border-b border-border">
-        <span class="text-sm text-fg-muted">Input Tax Credit</span>
-        <span class="text-sm font-medium text-success tabular-nums">– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] text-fg-muted">Input Tax Credit</span>
+        <span class="text-[13px] font-medium text-success tabular-nums">– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span>
       </div>
       <div class="flex items-center justify-between px-5 py-4 bg-surface-hover">
-        <span class="text-sm font-semibold text-fg">Net GST Payable</span>
-        <span class="text-sm font-bold text-fg tabular-nums">{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] font-semibold text-fg">Net GST Payable</span>
+        <span class="text-[13px] font-bold text-fg tabular-nums">{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span>
       </div>
     </div>
   </div>
@@ -150,7 +150,7 @@
 <!-- Filing history -->
 @if (returns().length > 0) {
   <div>
-    <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Filing History</p>
+    <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Filing History</p>
     <div class="overflow-x-auto">
       <table class="app-table">
         <thead>

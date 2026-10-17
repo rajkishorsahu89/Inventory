@@ -1,4 +1,4 @@
-<div class="max-w-2xl space-y-5">
+﻿<div class="max-w-2xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Compliance Profile" subtitle="Statutory identity used on payroll compliance exports (Form 16, Form 24Q)." />
 
   <app-card>
@@ -7,17 +7,17 @@
     } @else {
       <!-- Logo -->
       <div class="border-b border-border p-5">
-        <p class="mb-3 text-sm font-medium text-fg">Company logo</p>
+        <p class="mb-3 text-[13px] font-medium text-fg">Company logo</p>
         <div class="flex items-center gap-4">
           @if (logoUrl()) {
-            <img [src]="logoUrl()" alt="Company logo" class="size-16 rounded-xl border border-border object-contain p-1" />
+            <img [src]="logoUrl()" alt="Company logo" class="size-16 rounded-[5px] border border-border object-contain p-1" />
           } @else {
             <div class="flex size-16 items-center justify-center rounded-xl border border-dashed border-border bg-surface-hover">
               <app-icon name="photo" [size]="6" class="text-fg-subtle" />
             </div>
           }
           <div class="flex flex-col gap-2">
-            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-hover" [class.opacity-50]="uploadingLogo()">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover" [class.opacity-50]="uploadingLogo()">
               <app-icon name="paperclip" [size]="3.5" />
               {{ uploadingLogo() ? 'Uploading…' : logoUrl() ? 'Change logo' : 'Upload logo' }}
               <input type="file" class="hidden" accept=".png,.jpg,.jpeg,.svg,.webp" [disabled]="uploadingLogo()" (change)="onLogoSelected($event)" />
@@ -27,7 +27,7 @@
                 type="button"
                 (click)="deleteLogo()"
                 [disabled]="deletingLogo()"
-                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-bg disabled:opacity-50"
+                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-danger hover:bg-danger-bg disabled:opacity-50"
               >
                 <app-icon name="trash" [size]="3.5" />
                 Remove
@@ -35,27 +35,27 @@
             }
           </div>
         </div>
-        <p class="mt-2 text-xs text-fg-muted">PNG, JPEG, SVG or WebP · appears on payslips and compliance documents.</p>
+        <p class="mt-2 text-[11px] text-fg-muted">PNG, JPEG, SVG or WebP · appears on payslips and compliance documents.</p>
       </div>
 
       <!-- Fields -->
       <form (ngSubmit)="save()" class="grid gap-4 p-5 sm:grid-cols-2">
-        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Tax registrations</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Tax registrations</p>
         <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
         <app-input label="TAN" [(ngModel)]="form.tan" name="tan" placeholder="AAAA99999A" />
         <app-input label="CIN" [(ngModel)]="form.cin" name="cin" placeholder="U12345AB1234PLC123456" />
         <app-input label="GSTIN" [(ngModel)]="form.gstin" name="gstin" placeholder="29ABCDE1234F1Z5" />
         <app-input label="Default GST %" type="number" [(ngModel)]="form.defaultGstPct" name="defaultGstPct" placeholder="e.g. 18" />
 
-        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Social security</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Social security</p>
         <app-input label="PF Establishment code" [(ngModel)]="form.pfEstablishmentCode" name="pfEstablishmentCode" placeholder="MH/BAN/12345" />
         <app-input label="ESI employer code" [(ngModel)]="form.esiEmployerCode" name="esiEmployerCode" placeholder="12-34-56789-000-0001" />
 
-        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Authorized signatory</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Authorized signatory</p>
         <app-input label="Name" [(ngModel)]="form.authorizedSignatory" name="authorizedSignatory" placeholder="Full legal name" />
         <app-input label="Designation" [(ngModel)]="form.authorizedSignatoryDesignation" name="authorizedSignatoryDesignation" placeholder="e.g. Director" />
 
-        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Address</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Address</p>
         <div class="sm:col-span-2">
           <app-textarea label="Registered address" [(ngModel)]="form.registeredAddress" name="registeredAddress" [rows]="3" placeholder="Full registered address as it appears on statutory documents" />
         </div>

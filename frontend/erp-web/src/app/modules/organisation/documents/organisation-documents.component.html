@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header
     title="Company Documents"
     subtitle="Policies, templates, and contracts shared with everyone in the org."
@@ -9,13 +9,13 @@
       <select
         [(ngModel)]="uploadCategory"
         name="uploadCategory"
-        class="rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-xs text-fg outline-none focus:border-primary"
+        class="rounded-lg border border-border-strong bg-surface px-2 py-1.5 text-[11px] text-fg outline-none focus:border-primary"
       >
         @for (option of categoryOptions; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
         }
       </select>
-      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover">
+      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover">
         <app-icon name="paperclip" [size]="3.5" />
         {{ uploading() ? 'Uploading…' : 'Upload' }}
         <input type="file" class="hidden" [disabled]="uploading()" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
@@ -24,7 +24,7 @@
   </app-page-header>
 
   @if (uploadError()) {
-    <p class="mb-3 text-sm text-danger">{{ uploadError() }}</p>
+    <p class="mb-3 text-[13px] text-danger">{{ uploadError() }}</p>
   }
 
   @if (!loading() && documents().length > 0) {
@@ -50,13 +50,13 @@
                   <app-icon name="file-text" [size]="4" />
                 </span>
                 <div>
-                  <p class="text-sm font-medium text-fg">
+                  <p class="text-[13px] font-medium text-fg">
                     {{ document.fileName }}
                     @if (document.versionNumber > 1) {
-                      <span class="ml-1 rounded-full bg-surface-hover px-1.5 py-0.5 text-xs font-normal text-fg-muted">v{{ document.versionNumber }}</span>
+                      <span class="ml-1 rounded-full bg-surface-hover px-1.5 py-0.5 text-[11px] font-normal text-fg-muted">v{{ document.versionNumber }}</span>
                     }
                   </p>
-                  <p class="text-xs text-fg-muted">
+                  <p class="text-[11px] text-fg-muted">
                     {{ document.category }} · {{ formatFileSize(document.sizeBytes) }} · {{ document.uploadedAt | date: 'mediumDate' }}
                   </p>
                 </div>
@@ -111,19 +111,19 @@
                 @if (loadingVersionsRootId() === document.rootDocumentId) {
                   <app-skeleton [rows]="2" />
                 } @else if (versionsFor(document).length <= 1) {
-                  <p class="text-xs text-fg-muted">No earlier versions — this is the only upload.</p>
+                  <p class="text-[11px] text-fg-muted">No earlier versions — this is the only upload.</p>
                 } @else {
                   <div class="space-y-1.5">
                     @for (version of versionsFor(document); track version.id) {
                       <div class="flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2">
                         <div>
-                          <p class="text-xs font-medium text-fg">
+                          <p class="text-[11px] font-medium text-fg">
                             v{{ version.versionNumber }}
                             @if (version.id === document.id) {
                               <span class="text-fg-subtle">(current)</span>
                             }
                           </p>
-                          <p class="text-xs text-fg-muted">{{ formatFileSize(version.sizeBytes) }} · {{ version.uploadedAt | date: 'medium' }}</p>
+                          <p class="text-[11px] text-fg-muted">{{ formatFileSize(version.sizeBytes) }} · {{ version.uploadedAt | date: 'medium' }}</p>
                         </div>
                         <button
                           type="button"

@@ -26,15 +26,15 @@
       (searchValueChange)="setSearch($event)"
       [resultCount]="filteredDocuments().length"
     >
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
         @for (option of statusFilterOptions; track option.value) {
           <button
             type="button"
             (click)="setStatusFilter(option.value)"
             [class]="
               statusFilter() === option.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
             "
           >
             {{ option.label }}
@@ -56,8 +56,8 @@
                     <app-icon name="file-text" [size]="4.5" />
                   </span>
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium text-fg">{{ document.fileName }}</p>
-                    <p class="text-xs text-fg-muted">{{ document.category }} · {{ document.uploadedAt | date: 'mediumDate' }}</p>
+                    <p class="truncate text-[13px] font-medium text-fg">{{ document.fileName }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ document.category }} · {{ document.uploadedAt | date: 'mediumDate' }}</p>
                   </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
@@ -91,14 +91,14 @@
 
   @if (selectedDocument(); as document) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeSignModal()">
-      <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
         <div class="flex items-center gap-3 border-b border-border px-6 py-4">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
             <app-icon name="pencil" [size]="4" />
           </span>
           <div class="min-w-0">
-            <h2 class="truncate text-sm font-semibold text-fg">Sign "{{ document.fileName }}"</h2>
-            <p class="text-xs text-fg-muted">Type your full name to acknowledge this document.</p>
+            <h2 class="truncate text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Sign "{{ document.fileName }}"</h2>
+            <p class="text-[11px] text-fg-muted">Type your full name to acknowledge this document.</p>
           </div>
         </div>
 

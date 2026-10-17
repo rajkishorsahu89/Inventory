@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+﻿<div class="">
   @if (loading()) {
     <app-skeleton [rows]="6" />
   } @else if (template(); as tpl) {
@@ -19,7 +19,7 @@
 
     <app-card>
       <div class="p-5">
-        <p class="mb-4 text-xs text-fg-muted">
+        <p class="mb-4 text-[11px] text-fg-muted">
           Placeholders: {{ tpl.placeholders.join(', ') }} — use them anywhere in Subject or Response, e.g. <code>{{ '{{ SenderName }}' }}</code>.
           Conditionals and filters work too, e.g. <code>{{ '{% if RoleName == "Admin" %}...{% endif %}' }}</code>.
         </p>
@@ -32,11 +32,11 @@
     </app-card>
 
     <div class="mt-5">
-      <p class="mb-2 text-sm font-semibold text-fg">Preview</p>
+      <p class="mb-2 text-[13px] font-semibold text-fg">Preview</p>
       <app-card>
         <div class="p-5">
-          <p class="mb-2 text-sm font-medium text-fg">{{ form.subject }}</p>
-          <div class="rounded-lg bg-surface-hover px-3 py-2 text-sm text-fg-muted" [innerHTML]="form.body"></div>
+          <p class="mb-2 text-[13px] font-medium text-fg">{{ form.subject }}</p>
+          <div class="rounded-lg bg-surface-hover px-3 py-2 text-[13px] text-fg-muted" [innerHTML]="form.body"></div>
         </div>
       </app-card>
     </div>

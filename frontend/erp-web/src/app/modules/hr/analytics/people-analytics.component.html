@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="People Analytics" subtitle="Headcount, hiring trends, and workforce composition at a glance." />
 
   @if (loading()) {
@@ -22,7 +22,7 @@
     <div class="grid gap-6 lg:grid-cols-2">
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Headcount by Department</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Headcount by Department</h2>
           @if (deptBreakdown().length === 0) {
             <app-empty-state icon="building" title="No departments" description="" />
           } @else {
@@ -35,7 +35,7 @@
 
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Hiring Trend — Last 12 Months</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Hiring Trend — Last 12 Months</h2>
           <div class="h-56">
             <canvas baseChart [data]="joiningChartData()" [options]="barOptions" type="bar"></canvas>
           </div>
@@ -47,7 +47,7 @@
     <div class="grid gap-6 lg:grid-cols-2">
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Gender Distribution</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Gender Distribution</h2>
           @if (genderBreakdown().length === 0) {
             <app-empty-state icon="users" title="No gender data" description="" />
           } @else {
@@ -60,14 +60,14 @@
 
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Headcount by Branch</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Headcount by Branch</h2>
           @if (branchBreakdown().length === 0) {
-            <p class="text-sm text-fg-muted">No branch data available.</p>
+            <p class="text-[13px] text-fg-muted">No branch data available.</p>
           } @else {
             <div class="space-y-2.5">
               @for (b of branchBreakdown(); track b.name) {
                 <div>
-                  <div class="mb-1 flex items-center justify-between text-xs">
+                  <div class="mb-1 flex items-center justify-between text-[11px]">
                     <span class="font-medium text-fg truncate max-w-[60%]">{{ b.name }}</span>
                     <span class="tabular-nums text-fg-muted">{{ b.count }} <span class="text-fg-muted/60">({{ b.pct }}%)</span></span>
                   </div>

@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs()" [title]="isEdit() ? 'Edit Salary Structure' : 'Set Salary Structure'" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.employeeId" (click)="save()">Save</app-button>
@@ -10,15 +10,15 @@
         <div class="col-span-full">
           @if (isEdit()) {
             <div>
-              <p class="mb-1 text-xs font-medium text-fg-muted">Employee</p>
-              <p class="text-sm font-medium text-fg">{{ editEmployeeName() }}</p>
+              <p class="mb-1 text-[11px] font-medium text-fg-muted">Employee</p>
+              <p class="text-[13px] font-medium text-fg">{{ editEmployeeName() }}</p>
             </div>
           } @else {
             <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
           }
         </div>
 
-        <p class="col-span-2 -mb-1 text-sm font-semibold text-fg">Pay components (monthly)</p>
+        <p class="col-span-2 -mb-1 text-[13px] font-semibold text-fg">Pay components (monthly)</p>
         <div class="col-span-2 border-t border-border"></div>
 
         <app-input label="Basic" type="number" [required]="true" [(ngModel)]="form.basic" name="basic" />
@@ -27,12 +27,12 @@
         <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
       </div>
 
-      <p class="mt-5 rounded-lg bg-surface-hover px-3.5 py-2.5 text-sm text-fg-muted">
+      <p class="mt-5 rounded-lg bg-surface-hover px-3.5 py-2.5 text-[13px] text-fg-muted">
         Gross: <span class="font-medium text-fg">{{ previewGross() | currency: 'INR' }}</span> / month
       </p>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>

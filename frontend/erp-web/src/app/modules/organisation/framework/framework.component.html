@@ -1,4 +1,4 @@
-<div class="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-black/60 px-4 py-10 backdrop-blur-sm">
+﻿<div class="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-black/60 px-4 py-10 backdrop-blur-sm">
   <button
     type="button"
     (click)="close()"
@@ -18,14 +18,14 @@
             <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white transition-transform duration-150 hover:scale-105">
               <app-icon [name]="tile.icon" [size]="6" />
             </div>
-            <p class="text-sm font-medium text-fg">{{ tile.label }}</p>
+            <p class="text-[13px] font-medium text-fg">{{ tile.label }}</p>
           </a>
         } @else {
           <div class="flex flex-col items-center gap-2.5 text-center opacity-50" [attr.title]="tile.label + ' — coming soon'">
             <div class="flex size-14 items-center justify-center rounded-2xl bg-fg-muted/70 text-white">
               <app-icon [name]="tile.icon" [size]="6" />
             </div>
-            <p class="inline-flex items-center gap-1 text-sm font-medium text-fg-subtle">
+            <p class="inline-flex items-center gap-1 text-[13px] font-medium text-fg-subtle">
               {{ tile.label }}
             </p>
           </div>

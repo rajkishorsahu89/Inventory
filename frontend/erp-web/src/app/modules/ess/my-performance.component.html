@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="My Performance" subtitle="Track your goals and view your performance reviews." />
 
   @if (loading()) {
@@ -17,8 +17,8 @@
       <div class="p-5">
         <div class="mb-4 flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-semibold text-fg">My Goals</h2>
-            <p class="mt-0.5 text-xs text-fg-muted">Set targets and track your progress.</p>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My Goals</h2>
+            <p class="mt-0.5 text-[11px] text-fg-muted">Set targets and track your progress.</p>
           </div>
           <app-button (click)="openGoalModal()">
             <app-icon name="plus" [size]="4" />
@@ -35,14 +35,14 @@
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                      <p class="text-sm font-medium text-fg">{{ goal.title }}</p>
+                      <p class="text-[13px] font-medium text-fg">{{ goal.title }}</p>
                       <app-badge [tone]="goalStatusTone(goal.status)">{{ goal.status }}</app-badge>
                     </div>
                     @if (goal.description) {
-                      <p class="mt-0.5 text-xs text-fg-muted">{{ goal.description }}</p>
+                      <p class="mt-0.5 text-[11px] text-fg-muted">{{ goal.description }}</p>
                     }
                     @if (goal.dueDate) {
-                      <p class="mt-0.5 text-xs text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
+                      <p class="mt-0.5 text-[11px] text-fg-subtle">Due {{ goal.dueDate | date: 'mediumDate' }}</p>
                     }
                     <!-- Progress bar -->
                     @if (goal.status === 'Active' || goal.status === 'Completed') {
@@ -54,7 +54,7 @@
                             [style.width.%]="goal.progressPercent"
                           ></div>
                         </div>
-                        <span class="shrink-0 text-xs font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
+                        <span class="shrink-0 text-[11px] font-medium text-fg-muted">{{ goal.progressPercent }}%</span>
                       </div>
                     }
                   </div>
@@ -80,8 +80,8 @@
     <app-card>
       <div class="p-5">
         <div class="mb-4">
-          <h2 class="text-sm font-semibold text-fg">Performance Reviews</h2>
-          <p class="mt-0.5 text-xs text-fg-muted">Reviews your manager has initiated for you.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Performance Reviews</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Reviews your manager has initiated for you.</p>
         </div>
 
         @if (reviews().length === 0) {
@@ -97,10 +97,10 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="text-sm font-medium text-fg">
+                      <p class="text-[13px] font-medium text-fg">
                         {{ review.periodStart | date: 'MMM yyyy' }} – {{ review.periodEnd | date: 'MMM yyyy' }}
                       </p>
-                      <p class="mt-0.5 text-xs text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
+                      <p class="mt-0.5 text-[11px] text-fg-muted">Reviewer: {{ review.reviewerName }}</p>
                       @if (review.overallRating) {
                         <div class="mt-1 flex items-center gap-1">
                           @for (star of [1,2,3,4,5]; track star) {
@@ -110,16 +110,16 @@
                               [class]="star <= review.overallRating! ? 'text-warning' : 'text-border'"
                             />
                           }
-                          <span class="ml-1 text-xs text-fg-muted">{{ review.overallRating }}/5</span>
+                          <span class="ml-1 text-[11px] text-fg-muted">{{ review.overallRating }}/5</span>
                         </div>
                       }
                       @if (review.managerComments) {
-                        <p class="mt-1.5 rounded-lg bg-surface-hover px-3 py-2 text-xs text-fg-muted">
+                        <p class="mt-1.5 rounded-[5px] bg-surface-hover px-3 py-2 text-[11px] text-fg-muted">
                           <span class="font-medium text-fg">Manager:</span> {{ review.managerComments }}
                         </p>
                       }
                       @if (review.selfAssessedAt) {
-                        <p class="mt-1 text-xs text-fg-subtle">Self-assessed {{ review.selfAssessedAt | date: 'mediumDate' }}</p>
+                        <p class="mt-1 text-[11px] text-fg-subtle">Self-assessed {{ review.selfAssessedAt | date: 'mediumDate' }}</p>
                       }
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-2">
@@ -145,14 +145,14 @@
 <!-- Add goal modal -->
 @if (showGoalModal()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeGoalModal()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="target" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Add a goal</h2>
-          <p class="text-xs text-fg-muted">Set a target to work towards.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add a goal</h2>
+          <p class="text-[11px] text-fg-muted">Set a target to work towards.</p>
         </div>
       </div>
 
@@ -160,17 +160,17 @@
         <app-input label="Title" [(ngModel)]="goalForm.title" name="title" placeholder="What do you want to achieve?" [required]="true" />
         <app-input label="Description (optional)" [(ngModel)]="goalForm.description" name="description" placeholder="Add more detail about this goal" />
         <div>
-          <label class="mb-1 block text-xs font-medium text-fg-muted">Due date (optional)</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Due date (optional)</label>
           <input
             type="date"
             [(ngModel)]="goalForm.dueDate"
             name="dueDate"
             [min]="todayIso"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
           />
         </div>
         @if (goalFormError()) {
-          <p class="text-sm text-danger">{{ goalFormError() }}</p>
+          <p class="text-[13px] text-danger">{{ goalFormError() }}</p>
         }
       </div>
 
@@ -185,23 +185,23 @@
 <!-- Update progress modal -->
 @if (showProgressModal()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeProgressModal()">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="trending-up" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Update progress</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Update progress</h2>
           @if (selectedGoal(); as g) {
-            <p class="truncate text-xs text-fg-muted">{{ g.title }}</p>
+            <p class="truncate text-[11px] text-fg-muted">{{ g.title }}</p>
           }
         </div>
       </div>
 
       <div class="p-6">
         <div class="mb-2 flex items-center justify-between">
-          <label class="text-xs font-medium text-fg-muted">Progress</label>
-          <span class="text-sm font-semibold text-fg">{{ progressDraft() }}%</span>
+          <label class="text-[11px] font-medium text-fg-muted">Progress</label>
+          <span class="text-[13px] font-semibold text-fg">{{ progressDraft() }}%</span>
         </div>
         <input
           type="range"
@@ -213,7 +213,7 @@
           name="progress"
           class="w-full accent-primary"
         />
-        <div class="mt-1 flex justify-between text-xs text-fg-subtle">
+        <div class="mt-1 flex justify-between text-[11px] text-fg-subtle">
           <span>0%</span>
           <span>50%</span>
           <span>100%</span>
@@ -231,22 +231,22 @@
 <!-- Self-assessment modal -->
 @if (showAssessModal()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeAssessModal()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
           <app-icon name="star" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Self-assessment</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Self-assessment</h2>
           @if (selectedReview(); as r) {
-            <p class="text-xs text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }}</p>
+            <p class="text-[11px] text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }}</p>
           }
         </div>
       </div>
 
       <div class="space-y-4 p-6">
         <div>
-          <p class="mb-2 text-xs font-medium text-fg-muted">How would you rate your performance this period?</p>
+          <p class="mb-2 text-[11px] font-medium text-fg-muted">How would you rate your performance this period?</p>
           <div class="flex gap-2">
             @for (star of [1,2,3,4,5]; track star) {
               <button
@@ -261,7 +261,7 @@
               </button>
             }
             @if (assessForm.selfRating) {
-              <span class="ml-1 self-center text-sm font-medium text-fg">{{ assessForm.selfRating }}/5</span>
+              <span class="ml-1 self-center text-[13px] font-medium text-fg">{{ assessForm.selfRating }}/5</span>
             }
           </div>
         </div>
@@ -272,7 +272,7 @@
           placeholder="Describe your achievements, challenges, and areas for growth."
         />
         @if (assessFormError()) {
-          <p class="text-sm text-danger">{{ assessFormError() }}</p>
+          <p class="text-[13px] text-danger">{{ assessFormError() }}</p>
         }
       </div>
 
@@ -287,15 +287,15 @@
 <!-- Acknowledge review modal -->
 @if (showAckModal()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="closeAckModal()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
           <app-icon name="check-circle" [size]="4.5" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Acknowledge review</h2>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Acknowledge review</h2>
           @if (selectedAckReview(); as r) {
-            <p class="text-xs text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }} · Rated {{ r.overallRating }}/5</p>
+            <p class="text-[11px] text-fg-muted">{{ r.periodStart | date: 'MMM yyyy' }} – {{ r.periodEnd | date: 'MMM yyyy' }} · Rated {{ r.overallRating }}/5</p>
           }
         </div>
       </div>
@@ -303,7 +303,7 @@
       <div class="space-y-4 p-6">
         @if (selectedAckReview(); as r) {
           @if (r.managerComments) {
-            <div class="rounded-xl bg-surface-hover px-4 py-3 text-xs text-fg-muted">
+            <div class="rounded-[5px] bg-surface-hover px-4 py-3 text-[11px] text-fg-muted">
               <p class="mb-1 font-medium text-fg">Manager's comments</p>
               <p>{{ r.managerComments }}</p>
             </div>

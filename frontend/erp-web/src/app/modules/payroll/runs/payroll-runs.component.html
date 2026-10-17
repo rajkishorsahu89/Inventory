@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Payroll runs" subtitle="Run payroll for a period and review completed runs.">
     <app-button variant="secondary" (click)="exportCsv()" [disabled]="filteredRuns().length === 0">
       <app-icon name="download" [size]="3.5" />
@@ -21,15 +21,15 @@
 
   @if (runs().length > 0) {
     <app-table-toolbar searchPlaceholder="Search by period…" [(searchValue)]="search" [resultCount]="filteredRuns().length">
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
         @for (option of statusOptions; track option.value) {
           <button
             type="button"
             (click)="setStatusFilter(option.value)"
             [class]="
               statusFilter() === option.value
-                ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-                : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+                ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
             "
           >
             {{ option.label }}
@@ -79,7 +79,7 @@
                 <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
               </td>
               <td class="text-right">
-                <a [routerLink]="['/payroll/runs', run.id]" class="text-xs font-medium text-primary hover:underline">View details</a>
+                <a [routerLink]="['/payroll/runs', run.id]" class="text-[11px] font-medium text-primary hover:underline">View details</a>
               </td>
             </tr>
           }
@@ -92,12 +92,12 @@
 
 @if (addingRun()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelRunPayroll()">
-    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="banknote" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Run payroll</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Run payroll</h2>
       </div>
       <div class="grid gap-4 p-6">
         <div class="grid grid-cols-2 gap-4">
@@ -105,32 +105,32 @@
           <app-input label="Year" type="number" [required]="true" [(ngModel)]="runForm.year" name="runYear" />
         </div>
 
-        <label class="flex items-center gap-2 text-sm text-fg">
+        <label class="flex items-center gap-2 text-[13px] text-fg">
           <input type="checkbox" [(ngModel)]="runForm.offCycle" name="runOffCycle" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
           Off-cycle run
         </label>
 
         @if (!runForm.offCycle) {
-          <p class="text-sm text-fg-muted">
+          <p class="text-[13px] text-fg-muted">
             Processes every active employee with a salary structure set, calculating PF and tax for each.
           </p>
         } @else {
-          <div class="space-y-4 rounded-xl border border-border bg-surface-hover p-4">
-            <p class="text-sm text-fg-muted">
+          <div class="space-y-4 rounded-[5px] border border-border bg-surface-hover p-4">
+            <p class="text-[13px] text-fg-muted">
               An off-cycle run can coexist with a regular run — useful for a bonus, final settlement, or correction.
             </p>
             <app-textarea label="Reason" [required]="true" [(ngModel)]="runForm.reason" name="runReason" [rows]="2" placeholder="Why is this run off-cycle?" />
             <div>
-              <span class="mb-1.5 block text-sm font-medium text-fg">
+              <span class="mb-1.5 block text-[13px] font-medium text-fg">
                 Employees
                 <span class="font-normal text-fg-muted">(optional — empty = all active)</span>
               </span>
               @if (runLoadingEmployees()) {
-                <p class="text-sm text-fg-muted">Loading employees…</p>
+                <p class="text-[13px] text-fg-muted">Loading employees…</p>
               } @else {
                 <div class="max-h-48 space-y-0.5 overflow-y-auto rounded-lg border border-border bg-surface p-2">
                   @for (employee of runFormEmployees(); track employee.id) {
-                    <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-fg hover:bg-surface-hover">
+                    <label class="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-fg hover:bg-surface-hover">
                       <input
                         type="checkbox"
                         [checked]="isRunEmployeeSelected(employee.id)"
@@ -139,7 +139,7 @@
                       />
                       {{ employeeDisplayName(employee) }}
                       @if (employee.status !== 'Active') {
-                        <span class="text-xs text-fg-muted">({{ employee.status }})</span>
+                        <span class="text-[11px] text-fg-muted">({{ employee.status }})</span>
                       }
                     </label>
                   }
@@ -150,7 +150,7 @@
         }
 
         @if (runError()) {
-          <p class="text-sm text-danger">{{ runError() }}</p>
+          <p class="text-[13px] text-danger">{{ runError() }}</p>
         }
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

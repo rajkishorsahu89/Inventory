@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div>
   <app-page-header [breadcrumbs]="breadcrumbs" title="Role Permissions">
     <app-button variant="secondary" (click)="addingRole.set(true)">
       <app-icon name="plus" [size]="3.5" />
@@ -12,7 +12,7 @@
     <div class="space-y-4">
       <app-card>
         <div class="flex items-center gap-3 border-b border-border p-4">
-          <span class="text-sm font-medium text-fg-muted">Role</span>
+          <span class="text-[13px] font-medium text-fg-muted">Role</span>
           <div class="w-56">
             <app-select
               [options]="roleOptions()"
@@ -24,16 +24,16 @@
         </div>
 
         @if (!selectedRole()) {
-          <div class="flex items-center justify-center p-10 text-sm text-fg-muted">Select a role to manage its permissions.</div>
+          <div class="flex items-center justify-center p-10 text-[13px] text-fg-muted">Select a role to manage its permissions.</div>
         } @else {
           <div class="p-4">
             <div class="space-y-4">
               @for (group of permissionGroups(); track group.name) {
                 <div>
-                  <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-fg-subtle">{{ group.name }}</p>
+                  <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{{ group.name }}</p>
                   <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
                     @for (code of group.codes; track code) {
-                      <label class="flex items-center gap-2 text-sm text-fg" [class.opacity-50]="isPending(code)">
+                      <label class="flex items-center gap-2 text-[13px] text-fg" [class.opacity-50]="isPending(code)">
                         <input
                           type="checkbox"
                           class="size-4 rounded border-border"
@@ -57,12 +57,12 @@
 
 @if (addingRole()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingRole.set(false); newRoleName = ''">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="plus" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">New role</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New role</h2>
       </div>
       <div class="p-6">
         <app-input label="Role name" [(ngModel)]="newRoleName" name="newRoleName" placeholder="e.g. Recruiter" />

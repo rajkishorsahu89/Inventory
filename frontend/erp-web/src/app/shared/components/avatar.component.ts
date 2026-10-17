@@ -1,8 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+﻿import { Component, computed, input } from '@angular/core';
 
 const SIZE_CLASSES = {
   sm: 'size-7 text-[11px]',
-  md: 'size-8 text-xs',
+  md: 'size-8 text-[11px]',
   lg: 'size-14 text-lg',
 } as const;
 

@@ -1,4 +1,4 @@
-<div class="space-y-5">
+﻿<div class="space-y-6">
 <app-page-header title="Expense Claims" subtitle="Submit and manage employee expense reimbursements.">
   <app-button variant="primary" (click)="openModal()">New Claim</app-button>
 </app-page-header>
@@ -15,7 +15,7 @@
 
   <div>
     <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search claims…" />
-    <div class="mt-4 rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+    <div class="mt-4 rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
       <table class="app-table">
         <thead>
           <tr>
@@ -56,7 +56,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="py-12 text-center text-sm text-fg-muted">No expense claims found.</td>
+              <td colspan="7" class="py-12 text-center text-[13px] text-fg-muted">No expense claims found.</td>
             </tr>
           }
         </tbody>
@@ -76,17 +76,17 @@
     </div>
 
     <div class="mt-5 mb-3 flex items-center justify-between">
-      <p class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Expense Lines</p>
+      <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Expense Lines</p>
       <app-button size="md" (click)="addLine()">+ Add Line</app-button>
     </div>
 
     <div class="space-y-3">
       @for (line of lines; track $index) {
-        <div class="rounded-xl border border-border p-4">
+        <div class="rounded-[5px] border border-border p-4">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label class="block">
-              <span class="mb-1 block text-xs font-medium text-fg">Category</span>
-              <select [(ngModel)]="line.category" class="w-full appearance-none rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <span class="mb-1 block text-[11px] font-medium text-fg">Category</span>
+              <select [(ngModel)]="line.category" class="w-full appearance-none rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
                 <option value="">Select…</option>
                 <option>Travel</option>
                 <option>Meals</option>
@@ -100,12 +100,12 @@
               <app-input label="Description" [(ngModel)]="line.description" />
             </div>
             <label class="block">
-              <span class="mb-1 block text-xs font-medium text-fg">Amount</span>
-              <input type="number" min="0" step="0.01" [(ngModel)]="line.amount" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              <span class="mb-1 block text-[11px] font-medium text-fg">Amount</span>
+              <input type="number" min="0" step="0.01" [(ngModel)]="line.amount" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </label>
             <label class="block">
-              <span class="mb-1 block text-xs font-medium text-fg">Date</span>
-              <input type="date" [(ngModel)]="line.expenseDate" class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              <span class="mb-1 block text-[11px] font-medium text-fg">Date</span>
+              <input type="date" [(ngModel)]="line.expenseDate" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
             </label>
             <div class="sm:col-span-2 flex items-end">
               <app-button size="md" (click)="removeLine($index)">Remove</app-button>
@@ -116,7 +116,7 @@
     </div>
 
     @if (error()) {
-      <p class="mt-3 text-sm text-danger">{{ error() }}</p>
+      <p class="mt-3 text-[13px] text-danger">{{ error() }}</p>
     }
     <div class="mt-5 flex justify-end gap-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
@@ -131,25 +131,25 @@
   <app-modal [title]="selected()!.claimNumber" subtitle="Expense claim detail" (close)="showDetail.set(false)" maxWidth="640px">
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
       <div>
-        <p class="text-xs text-fg-muted mb-0.5">Employee</p>
-        <p class="text-sm font-medium text-fg">{{ selected()!.employeeName }}</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Employee</p>
+        <p class="text-[13px] font-medium text-fg">{{ selected()!.employeeName }}</p>
       </div>
       <div>
-        <p class="text-xs text-fg-muted mb-0.5">Department</p>
-        <p class="text-sm font-medium text-fg">{{ selected()!.department }}</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Department</p>
+        <p class="text-[13px] font-medium text-fg">{{ selected()!.department }}</p>
       </div>
       <div>
-        <p class="text-xs text-fg-muted mb-0.5">Status</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Status</p>
         <app-badge [tone]="tone(selected()!.status)">{{ selected()!.status }}</app-badge>
       </div>
       <div>
-        <p class="text-xs text-fg-muted mb-0.5">Total</p>
-        <p class="text-sm font-semibold text-fg tabular-nums">{{ selected()!.totalAmount | currency }}</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Total</p>
+        <p class="text-[13px] font-semibold text-fg tabular-nums">{{ selected()!.totalAmount | currency }}</p>
       </div>
     </div>
 
     @if (selected()!.rejectionReason) {
-      <div class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
+      <div class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-[13px] text-danger">
         Rejection reason: {{ selected()!.rejectionReason }}
       </div>
     }

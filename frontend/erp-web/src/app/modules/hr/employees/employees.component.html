@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+﻿<div class="flex flex-col gap-6 lg:flex-row lg:items-start">
 <div class="min-w-0 flex-1">
   <app-page-header title="Employees" subtitle="Add employees and link their accounts for self service.">
     <app-button routerLink="/hr/org-chart" variant="secondary">
@@ -10,7 +10,7 @@
       Export CSV
     </app-button>
     <label
-      class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-fg shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:bg-surface-hover"
+      class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-border-strong hover:bg-surface-hover"
       [class.pointer-events-none]="importing()"
       [class.opacity-50]="importing()"
     >
@@ -27,8 +27,8 @@
   @if (importErrors().length > 0) {
     <app-card class="mb-5 border-warning/30">
       <div class="p-4">
-        <p class="mb-2 text-sm font-semibold text-fg">{{ importErrors().length }} row(s) skipped</p>
-        <ul class="space-y-1 text-xs text-fg-muted">
+        <p class="mb-2 text-[13px] font-semibold text-fg">{{ importErrors().length }} row(s) skipped</p>
+        <ul class="space-y-1 text-[11px] text-fg-muted">
           @for (error of importErrors(); track error.rowNumber) {
             <li>Row {{ error.rowNumber }} ({{ error.email || 'no email' }}): {{ error.message }}</li>
           }
@@ -49,15 +49,15 @@
     [(searchValue)]="search"
     [resultCount]="loading() ? null : filteredEmployees().length"
   >
-    <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
       @for (option of statusOptions; track option.value) {
         <button
           type="button"
           (click)="setStatusFilter(option.value)"
           [class]="
             statusFilter() === option.value
-              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'
+              ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+              : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'
           "
         >
           {{ option.label }}
@@ -94,7 +94,7 @@
                   <app-avatar [name]="employee.firstName + ' ' + employee.lastName" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
                   <span>
                     <span class="block font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</span>
-                    <span class="block text-xs text-fg-muted">{{ employee.employeeCode }} · {{ employee.email }}</span>
+                    <span class="block text-[11px] text-fg-muted">{{ employee.employeeCode }} · {{ employee.email }}</span>
                   </span>
                 </a>
               </td>
@@ -114,7 +114,7 @@
                   <button
                     type="button"
                     (click)="openLinkModal(employee)"
-                    class="text-xs font-medium text-fg-muted hover:text-primary hover:underline"
+                    class="text-[11px] font-medium text-fg-muted hover:text-primary hover:underline"
                   >
                     Linked{{ linkedUserLabel(employee) ? ' to ' + linkedUserLabel(employee) : '' }}
                   </button>
@@ -122,7 +122,7 @@
                   <button
                     type="button"
                     (click)="openLinkModal(employee)"
-                    class="text-xs font-medium text-primary hover:underline"
+                    class="text-[11px] font-medium text-primary hover:underline"
                   >
                     Link user…
                   </button>
@@ -145,7 +145,7 @@
     <!-- Linked accounts card -->
     <app-card>
       <div class="p-4">
-        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Account linking</p>
+        <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Account linking</p>
         <div class="flex items-center gap-3">
           <div class="flex-1">
             <div class="mb-1 flex items-end justify-between">
@@ -167,7 +167,7 @@
     <!-- Department breakdown -->
     <app-card>
       <div class="p-4">
-        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">By department</p>
+        <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">By department</p>
         @if (loading()) {
           <div class="space-y-2.5">
             @for (_ of [1,2,3,4]; track $index) {
@@ -175,7 +175,7 @@
             }
           </div>
         } @else if (departmentBreakdown().length === 0) {
-          <p class="text-xs text-fg-muted">No data yet.</p>
+          <p class="text-[11px] text-fg-muted">No data yet.</p>
         } @else {
           <div class="space-y-2">
             @for (dept of departmentBreakdown(); track dept.name) {
@@ -200,7 +200,7 @@
     <!-- Recent hires -->
     <app-card>
       <div class="p-4">
-        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-fg-subtle">Recent hires</p>
+        <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">Recent hires</p>
         @if (loading()) {
           <div class="space-y-3">
             @for (_ of [1,2,3]; track $index) {
@@ -214,7 +214,7 @@
             }
           </div>
         } @else if (recentHires().length === 0) {
-          <p class="text-xs text-fg-muted">No employees yet.</p>
+          <p class="text-[11px] text-fg-muted">No employees yet.</p>
         } @else {
           <div class="space-y-3">
             @for (e of recentHires(); track e.id) {
@@ -235,9 +235,9 @@
 
   @if (linkingEmployee(); as employee) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeLinkModal()">
-      <div class="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
-        <h2 class="mb-1 text-sm font-semibold text-fg">Link login account</h2>
-        <p class="mb-4 text-xs text-fg-muted">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface p-5 shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Link login account</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">
           {{ employee.firstName }} {{ employee.lastName }} will be able to sign in and use My Workspace as this employee.
         </p>
 
@@ -250,9 +250,9 @@
             name="linkUserId"
           />
         } @else if (orgUsersAvailable()) {
-          <p class="text-sm text-fg-muted">No users found for this organization.</p>
+          <p class="text-[13px] text-fg-muted">No users found for this organization.</p>
         } @else {
-          <p class="text-sm text-fg-muted">
+          <p class="text-[13px] text-fg-muted">
             You don't have permission to browse the user list. You can still link this employee to your own account.
           </p>
         }

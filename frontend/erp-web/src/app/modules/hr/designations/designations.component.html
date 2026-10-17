@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Designations" subtitle="Job titles employees can be assigned to.">
     <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -78,12 +78,12 @@
 
 @if (addingDesignation()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
           <app-icon name="plus" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Add designation</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add designation</h2>
       </div>
       <div class="p-6">
         <app-input label="Designation name" [required]="true" [(ngModel)]="addName" name="addName" placeholder="e.g. Software Engineer" />
@@ -98,14 +98,14 @@
 
 @if (editingDesignation(); as designation) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeEditModal()">
-    <div class="w-full max-w-sm rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
           <app-icon name="pencil" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Rename designation</h2>
-          <p class="text-xs text-fg-muted">{{ designation.name }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Rename designation</h2>
+          <p class="text-[11px] text-fg-muted">{{ designation.name }}</p>
         </div>
       </div>
       <div class="p-6">

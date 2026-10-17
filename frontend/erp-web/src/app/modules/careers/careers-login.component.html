@@ -1,4 +1,4 @@
-<div class="flex min-h-screen items-center justify-center bg-bg px-4">
+﻿<div class="flex min-h-screen items-center justify-center bg-bg px-4">
   <div class="w-full max-w-sm">
     <app-card>
       <div class="p-6">
@@ -8,13 +8,13 @@
               <app-icon name="check-circle" [size]="6" />
             </span>
             <h1 class="text-lg font-semibold text-fg">Check your email</h1>
-            <p class="mt-2 text-sm text-fg-muted">
+            <p class="mt-2 text-[13px] text-fg-muted">
               If <strong>{{ email }}</strong> has an application on file, we've sent a sign-in link. It expires in 15 minutes.
             </p>
           </div>
         } @else {
           <h1 class="text-lg font-semibold text-fg">Check your application status</h1>
-          <p class="mt-1 text-sm text-fg-muted">Enter the email you applied with and we'll send you a sign-in link.</p>
+          <p class="mt-1 text-[13px] text-fg-muted">Enter the email you applied with and we'll send you a sign-in link.</p>
 
           <div class="mt-5 space-y-4">
             <app-input label="Email" type="email" [required]="true" [(ngModel)]="email" name="email" placeholder="you@example.com" />
@@ -24,7 +24,7 @@
           </div>
         }
 
-        <a [routerLink]="['/careers', organisationId]" class="mt-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+        <a [routerLink]="['/careers', organisationId]" class="mt-6 inline-flex items-center gap-1.5 text-[13px] text-fg-muted hover:text-fg">
           <app-icon name="chevron-left" [size]="3.5" />
           Back to open positions
         </a>

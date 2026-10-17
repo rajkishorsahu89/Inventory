@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Shifts" subtitle="Define work schedules employees can be assigned to.">
     <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -83,12 +83,12 @@
 
 @if (addingShift()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="plus" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Add shift</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add shift</h2>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
         <app-input label="Shift name" [(ngModel)]="addForm.name" name="addName" class="sm:col-span-2" [required]="true" />
@@ -96,7 +96,7 @@
         <app-input label="End time" type="time" [(ngModel)]="addForm.endTime" name="addEndTime" />
         <div class="sm:col-span-2">
           <app-input label="Grace period (minutes)" type="number" [(ngModel)]="addForm.graceMinutes" name="addGraceMinutes" />
-          <p class="mt-1 text-xs text-fg-muted">Check-ins within this many minutes after start time are not marked late.</p>
+          <p class="mt-1 text-[11px] text-fg-muted">Check-ins within this many minutes after start time are not marked late.</p>
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
@@ -109,14 +109,14 @@
 
 @if (editingShift(); as shift) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeEditModal()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="pencil" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Edit shift</h2>
-          <p class="text-xs text-fg-muted">{{ shift.name }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Edit shift</h2>
+          <p class="text-[11px] text-fg-muted">{{ shift.name }}</p>
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
@@ -125,7 +125,7 @@
         <app-input label="End time" type="time" [(ngModel)]="editingForm.endTime" name="editingEndTime" />
         <div class="sm:col-span-2">
           <app-input label="Grace period (minutes)" type="number" [(ngModel)]="editingForm.graceMinutes" name="editingGraceMinutes" />
-          <p class="mt-1 text-xs text-fg-muted">Check-ins within this many minutes after start time are not marked late.</p>
+          <p class="mt-1 text-[11px] text-fg-muted">Check-ins within this many minutes after start time are not marked late.</p>
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

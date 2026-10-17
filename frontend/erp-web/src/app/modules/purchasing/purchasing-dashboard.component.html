@@ -20,7 +20,7 @@
       <div class="p-5">
         <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Order status breakdown</h3>
         @if (orders().length === 0) {
-          <p class="py-8 text-center text-sm text-fg-muted">No orders yet.</p>
+          <p class="py-8 text-center text-[13px] text-fg-muted">No orders yet.</p>
         } @else {
           <div class="h-52">
             <canvas baseChart [data]="statusChartData()" [options]="statusChartOptions" type="doughnut"></canvas>
@@ -34,7 +34,7 @@
       <div class="p-5">
         <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly PO value (last 6 months)</h3>
         @if (orders().length === 0) {
-          <p class="py-8 text-center text-sm text-fg-muted">No orders yet.</p>
+          <p class="py-8 text-center text-[13px] text-fg-muted">No orders yet.</p>
         } @else {
           <div class="h-52">
             <canvas baseChart [data]="monthlyChartData()" [options]="monthlyChartOptions" type="bar"></canvas>
@@ -52,7 +52,7 @@
         <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top suppliers by spend</h3>
       </div>
       @if (topSuppliers().length === 0) {
-        <p class="px-5 pb-5 text-sm text-fg-muted">No orders yet.</p>
+        <p class="px-5 pb-5 text-[13px] text-fg-muted">No orders yet.</p>
       } @else {
         <div class="divide-y divide-border border-t border-border">
           @for (s of topSuppliers(); track s.name) {
@@ -84,7 +84,7 @@
         <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent purchase orders</h3>
       </div>
       @if (recentOrders().length === 0) {
-        <p class="px-5 pb-5 text-sm text-fg-muted">No orders yet.</p>
+        <p class="px-5 pb-5 text-[13px] text-fg-muted">No orders yet.</p>
       } @else {
         <div class="divide-y divide-border border-t border-border">
           @for (o of recentOrders(); track o.id) {

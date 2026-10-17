@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Quality Inspections">
   <app-button (click)="openAdd()">
     <app-icon name="plus" [size]="4" />
@@ -21,18 +21,18 @@
   } @else if (filteredInspections().length === 0) {
     <app-empty-state icon="clipboard-check" title="No inspections found" description="Create your first quality inspection." />
   } @else {
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="divide-y divide-border">
       @for (i of filteredInspections(); track i.id) {
         <div>
           <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(i.id)">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="text-sm font-semibold text-fg">{{ i.referenceType }}</span>
-                @if (i.referenceId) { <span class="text-xs text-fg-muted">#{{ i.referenceId }}</span> }
+                <span class="text-[13px] font-semibold text-fg">{{ i.referenceType }}</span>
+                @if (i.referenceId) { <span class="text-[11px] text-fg-muted">#{{ i.referenceId }}</span> }
                 <app-badge [tone]="statusTone(i.status)">{{ i.status }}</app-badge>
               </div>
-              <p class="text-xs text-fg-muted">Inspector: {{ i.inspectorName }} · {{ i.createdAt | date:'dd MMM yyyy' }} · {{ i.lines.length }} item(s)</p>
+              <p class="text-[11px] text-fg-muted">Inspector: {{ i.inspectorName }} · {{ i.createdAt | date:'dd MMM yyyy' }} · {{ i.lines.length }} item(s)</p>
             </div>
             <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
               @if (i.status === 'Pending') {
@@ -53,10 +53,10 @@
 
           @if (expandedId() === i.id) {
             <div class="border-t border-border bg-surface-hover px-4 py-3">
-              @if (i.notes) { <p class="mb-2 text-xs text-fg-muted">{{ i.notes }}</p> }
+              @if (i.notes) { <p class="mb-2 text-[11px] text-fg-muted">{{ i.notes }}</p> }
               <div class="space-y-1">
                 @for (l of i.lines; track l.id) {
-                  <div class="flex items-center justify-between text-xs">
+                  <div class="flex items-center justify-between text-[11px]">
                     <span class="text-fg">{{ l.productName }} × {{ l.qty }}</span>
                     <div class="flex items-center gap-2">
                       <app-badge [tone]="lineTone(l.result)">{{ l.result }}</app-badge>
@@ -87,14 +87,14 @@
 
     <div class="mt-4">
       <div class="mb-2 flex items-center justify-between">
-        <p class="text-sm font-medium text-fg">Items to inspect</p>
+        <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Items to inspect</p>
         <app-button variant="ghost" size="md" (click)="addLine()">
           <app-icon name="plus" [size]="3.5" /> Add item
         </app-button>
       </div>
       <div class="space-y-2">
         @for (line of formLines; track $index; let idx = $index) {
-          <div class="rounded-lg border border-border p-3 space-y-2">
+          <div class="rounded-[5px] border border-border p-3 space-y-2">
             <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'qlpid-' + idx" (ngModelChange)="pickProduct(idx, $event)" />
             <div class="flex items-end gap-2">
               <app-input label="Product name" [(ngModel)]="line.productName" [name]="'qln-' + idx" class="flex-1" />
@@ -106,7 +106,7 @@
       </div>
     </div>
 
-    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Create</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
@@ -121,8 +121,8 @@
     </div>
     <div class="space-y-2">
       @for (lr of closeForm.lineResults; track lr.lineId; let idx = $index) {
-        <div class="rounded-lg border border-border p-3">
-          <p class="mb-2 text-xs font-medium text-fg">{{ closingInspection()!.lines[idx]?.productName }} × {{ closingInspection()!.lines[idx]?.qty }}</p>
+        <div class="rounded-[5px] border border-border p-3">
+          <p class="mb-2 text-[11px] font-medium text-fg">{{ closingInspection()!.lines[idx]?.productName }} × {{ closingInspection()!.lines[idx]?.qty }}</p>
           <div class="grid grid-cols-2 gap-2">
             <app-select label="Result" [options]="lineResultOptions" [(ngModel)]="lr.result" [name]="'qlr-' + idx" />
             <app-input label="Notes" [(ngModel)]="lr.notes" [name]="'qln-' + idx" />

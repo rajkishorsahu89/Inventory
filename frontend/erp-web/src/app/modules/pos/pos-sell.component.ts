@@ -136,11 +136,13 @@ export class PosSellComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      if (e.key === 'Escape') { this.showProductDropdown.set(false); this.showCustomerDropdown.set(false); }
+    if (e.key === 'Escape') {
+      this.showProductDropdown.set(false);
+      this.showCustomerDropdown.set(false);
       return;
     }
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.key === 'F2') { e.preventDefault(); this.focusProductSearch(); }
     if (e.key === 'F9') { e.preventDefault(); this.completeSale(); }
   }
@@ -149,6 +151,7 @@ export class PosSellComponent implements OnInit {
   onDocClick(e: MouseEvent): void {
     if (!this.elRef.nativeElement.contains(e.target)) {
       this.showProductDropdown.set(false);
+      this.showCustomerDropdown.set(false);
     }
   }
 

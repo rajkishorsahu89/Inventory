@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-bg">
+﻿<div class="min-h-screen bg-bg">
   <div class="mx-auto max-w-2xl px-4 py-16 sm:px-6">
     @if (loading()) {
       <app-card><app-skeleton [rows]="6" /></app-card>
@@ -7,7 +7,7 @@
         <app-button variant="secondary" [routerLink]="['/careers', organisationId]">Back to open positions</app-button>
       </app-empty-state>
     } @else if (posting(); as posting) {
-      <a [routerLink]="['/careers', organisationId]" class="mb-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+      <a [routerLink]="['/careers', organisationId]" class="mb-6 inline-flex items-center gap-1.5 text-[13px] text-fg-muted hover:text-fg">
         <app-icon name="chevron-left" [size]="3.5" />
         All open positions at {{ organisationName() }}
       </a>
@@ -15,7 +15,7 @@
       <app-card class="mb-6">
         <div class="p-6">
           <h1 class="text-2xl font-bold tracking-tight text-fg">{{ posting.title }}</h1>
-          <p class="mt-1.5 text-sm text-fg-muted">
+          <p class="mt-1.5 text-[13px] text-fg-muted">
             {{ posting.departmentName ?? 'General' }} · {{ posting.employmentType | humanizeStatus }}
             @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
           </p>
@@ -43,11 +43,11 @@
               <app-input label="Phone" [(ngModel)]="form.phone" name="phone" placeholder="Optional" />
 
               <label class="block">
-                <span class="mb-1.5 block text-sm font-medium text-fg">
+                <span class="mb-1.5 block text-[13px] font-medium text-fg">
                   Resume <span class="text-danger">*</span>
                 </span>
                 <label
-                  class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-6 text-sm text-fg-muted transition-colors duration-150 hover:border-primary hover:bg-surface-hover"
+                  class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-6 text-[13px] text-fg-muted transition-colors duration-150 hover:border-primary hover:bg-surface-hover"
                 >
                   <app-icon name="paperclip" [size]="4" />
                   {{ resumeFile()?.name ?? 'Choose a PDF or Word document (max 10 MB)' }}
@@ -56,7 +56,7 @@
               </label>
 
               @if (error()) {
-                <p class="text-sm text-danger">{{ error() }}</p>
+                <p class="text-[13px] text-danger">{{ error() }}</p>
               }
 
               <app-button
@@ -74,7 +74,7 @@
     }
 
     <div class="mt-16 flex justify-center">
-      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-xs text-fg-subtle hover:text-fg-muted">
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-[11px] text-fg-subtle hover:text-fg-muted">
         Powered by
         <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
       </a>

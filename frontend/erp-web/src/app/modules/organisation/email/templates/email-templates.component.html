@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header
     [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
     title="Email Template"
@@ -21,12 +21,12 @@
         @for (template of templates(); track template.code) {
           <div class="flex items-start justify-between gap-4 px-5 py-3.5">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-fg">
+              <p class="text-[13px] font-medium text-fg">
                 {{ template.label }}
                 @if (template.isCustomised) { <app-badge tone="neutral" class="ml-1.5">Customised</app-badge> }
               </p>
-              <p class="mt-0.5 text-xs text-fg-muted">{{ template.subject }}</p>
-              <p class="mt-0.5 text-xs text-fg-subtle">Placeholders: {{ template.placeholders.join(', ') }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">{{ template.subject }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-subtle">Placeholders: {{ template.placeholders.join(', ') }}</p>
             </div>
             <div class="flex shrink-0 gap-2">
               @if (template.isCustomised) {
@@ -42,8 +42,8 @@
 
   <div class="mb-4 mt-8 flex items-center justify-between">
     <div>
-      <h2 class="text-sm font-semibold text-fg">Custom Templates</h2>
-      <p class="mt-0.5 text-xs text-fg-muted">A library of canned replies to pick from when composing an email.</p>
+      <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Custom Templates</h2>
+      <p class="mt-0.5 text-[11px] text-fg-muted">A library of canned replies to pick from when composing an email.</p>
     </div>
     <app-button routerLink="/organisation/email/templates/custom/new">
       <app-icon name="plus" [size]="3.5" />
@@ -61,8 +61,8 @@
         @for (template of savedTemplates(); track template.id) {
           <div class="flex items-center justify-between gap-4 px-5 py-3.5">
             <div class="min-w-0">
-              <p class="text-sm font-medium text-fg">{{ template.name }}</p>
-              <p class="mt-0.5 truncate text-xs text-fg-muted">{{ template.subject }}</p>
+              <p class="text-[13px] font-medium text-fg">{{ template.name }}</p>
+              <p class="mt-0.5 truncate text-[11px] text-fg-muted">{{ template.subject }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <app-button variant="secondary" [routerLink]="['/organisation/email/templates/custom', template.id]">Edit</app-button>

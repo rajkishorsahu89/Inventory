@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header title="Activity Log" subtitle="Who did what in your organisation — payroll approvals, employee offboarding, and team changes.">
     <app-button variant="secondary" [loading]="exporting()" (click)="exportCsv()">
       <app-icon name="download" [size]="3.5" />
@@ -17,7 +17,7 @@
   }
 
   <!-- Filter panel -->
-  <div class="mb-5 rounded-xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+  <div class="mb-5 rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
     <div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
       <app-input label="From" type="date" [(ngModel)]="filters.from" name="from" />
       <app-input label="To" type="date" [(ngModel)]="filters.to" name="to" />
@@ -30,7 +30,7 @@
         <app-button variant="secondary" (click)="clearFilters()">Clear</app-button>
       }
       @if (!loading() && hasActiveFilters()) {
-        <span class="ml-auto text-xs text-fg-muted">
+        <span class="ml-auto text-[11px] text-fg-muted">
           {{ entries().length }} result{{ entries().length === 1 ? '' : 's' }}
         </span>
       }
@@ -38,7 +38,7 @@
   </div>
 
   <!-- Timeline -->
-  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-xs)]">
+  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
     @if (loading()) {
       <div class="p-5">
         <app-skeleton [rows]="6" />
@@ -82,7 +82,7 @@
 
             <!-- Content -->
             <div class="min-w-0 flex-1">
-              <p class="text-sm leading-snug text-fg">
+              <p class="text-[13px] leading-snug text-fg">
                 <span class="font-semibold">{{ entry.actorName }}</span>
                 <span class="text-fg-muted"> {{ actionLabel(entry) }}</span>
               </p>
@@ -95,7 +95,7 @@
 
             <!-- Timestamp -->
             <div class="shrink-0 text-right">
-              <p class="text-xs font-medium text-fg-muted">{{ relativeTime(entry.occurredAt) }}</p>
+              <p class="text-[11px] font-medium text-fg-muted">{{ relativeTime(entry.occurredAt) }}</p>
               <p class="mt-0.5 text-[10px] text-fg-subtle">{{ entry.occurredAt | date: 'h:mm a' }}</p>
             </div>
           </div>

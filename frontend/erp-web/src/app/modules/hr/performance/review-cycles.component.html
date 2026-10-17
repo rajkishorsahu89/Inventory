@@ -1,4 +1,4 @@
-<div class="max-w-3xl space-y-5">
+﻿<div class=" space-y-6">
   <app-page-header
     title="Review cycles"
     subtitle="Launch a performance review cycle for every active employee at once, instead of each manager creating one report at a time."
@@ -10,8 +10,8 @@
         <app-icon name="clipboard-list" [size]="4.5" />
       </span>
       <div>
-        <h2 class="text-sm font-semibold text-fg">Launch a cycle</h2>
-        <p class="text-xs text-fg-muted">Pick the period every review in this cycle will cover.</p>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Launch a cycle</h2>
+        <p class="text-[11px] text-fg-muted">Pick the period every review in this cycle will cover.</p>
       </div>
     </div>
 
@@ -19,7 +19,7 @@
       <app-input label="Period start" type="date" [(ngModel)]="form.periodStart" name="periodStart" />
       <app-input label="Period end" type="date" [(ngModel)]="form.periodEnd" name="periodEnd" />
 
-      <p class="text-sm text-fg-muted sm:col-span-2">
+      <p class="text-[13px] text-fg-muted sm:col-span-2">
         Creates a draft review for every active employee who has a manager and doesn't already have one for this
         exact period. Each manager still fills in the rating and comments and submits it from My Team.
       </p>
@@ -34,14 +34,14 @@
   </app-card>
 
   @if (lastResult(); as result) {
-    <div class="mt-5 overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+    <div class="mt-5 overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="flex items-center gap-3 border-b border-border bg-surface-hover/50 px-5 py-3">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
           <app-icon name="check-circle" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Cycle launched</h2>
-          <p class="text-xs text-fg-muted">{{ form.periodStart | date: 'mediumDate' }} – {{ form.periodEnd | date: 'mediumDate' }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cycle launched</h2>
+          <p class="text-[11px] text-fg-muted">{{ form.periodStart | date: 'mediumDate' }} – {{ form.periodEnd | date: 'mediumDate' }}</p>
         </div>
       </div>
 
@@ -63,7 +63,7 @@
   }
 
   <div class="mt-8">
-    <h2 class="mb-4 text-sm font-semibold text-fg">Past cycles</h2>
+    <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Past cycles</h2>
 
     @if (loading()) {
       <app-card><app-skeleton [rows]="3" /></app-card>
@@ -74,7 +74,7 @@
     } @else {
       <div class="space-y-3">
         @for (group of cycleGroups(); track cycleKey(group)) {
-          <div class="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+          <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
             <button
               type="button"
               class="flex w-full items-center justify-between px-5 py-4 text-left hover:bg-surface-hover"
@@ -85,10 +85,10 @@
                   <app-icon name="clipboard-list" [size]="4" />
                 </span>
                 <div>
-                  <p class="text-sm font-semibold text-fg">
+                  <p class="text-[13px] font-semibold text-fg">
                     {{ group.periodStart | date: 'mediumDate' }} – {{ group.periodEnd | date: 'mediumDate' }}
                   </p>
-                  <p class="text-xs text-fg-muted">
+                  <p class="text-[11px] text-fg-muted">
                     {{ group.total }} review{{ group.total === 1 ? '' : 's' }} ·
                     {{ group.submitted }} submitted ·
                     {{ group.draft }} draft
@@ -100,9 +100,9 @@
               </div>
               <div class="flex items-center gap-3">
                 @if (group.draft === 0 && group.total > 0) {
-                  <span class="text-xs font-medium text-success">Complete</span>
+                  <span class="text-[11px] font-medium text-success">Complete</span>
                 } @else {
-                  <span class="text-xs font-medium text-warning">In progress</span>
+                  <span class="text-[11px] font-medium text-warning">In progress</span>
                 }
                 <app-icon
                   [name]="expandedCycle() === cycleKey(group) ? 'chevron-up' : 'chevron-down'"

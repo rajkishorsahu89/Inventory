@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Reorder Suggestions" subtitle="Products at or below reorder level that need replenishing." />
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -13,15 +13,15 @@
   <app-card>
     <div class="py-12 flex flex-col items-center gap-2">
       <app-icon name="check-circle" [size]="10" class="text-success" />
-      <p class="text-sm font-medium text-fg">All products are sufficiently stocked.</p>
-      <p class="text-xs text-fg-muted">No reorders needed right now.</p>
+      <p class="text-[13px] font-medium text-fg">All products are sufficiently stocked.</p>
+      <p class="text-[11px] text-fg-muted">No reorders needed right now.</p>
     </div>
   </app-card>
 } @else {
   <app-card>
     <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-border">
       <div>
-        <p class="text-xs text-fg-muted">Estimated restock cost</p>
+        <p class="text-[11px] text-fg-muted">Estimated restock cost</p>
         <p class="text-xl font-bold text-fg">₹{{ totalRestockCost() | number:'1.0-0' }}</p>
       </div>
       <app-badge tone="warning">{{ needsReorder().length }} items</app-badge>
@@ -32,26 +32,26 @@
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <p class="text-sm font-medium text-fg">{{ p.name }}</p>
+                <p class="text-[13px] font-medium text-fg">{{ p.name }}</p>
                 <app-badge [tone]="stockTone(p)">{{ urgencyLabel(p) }}</app-badge>
               </div>
-              <p class="text-xs text-fg-muted">{{ p.sku }} · {{ p.category ?? 'Uncategorized' }} · reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
+              <p class="text-[11px] text-fg-muted">{{ p.sku }} · {{ p.category ?? 'Uncategorized' }} · reorder at {{ p.reorderLevel }} {{ p.unit }}</p>
               <div class="mt-2 flex items-center gap-2">
                 <div class="flex-1 overflow-hidden rounded-full bg-surface-hover" style="height:4px">
                   <div class="h-full transition-all"
                     [class]="p.currentStock === 0 ? 'bg-danger' : stockFillPct(p) <= 25 ? 'bg-warning' : 'bg-accent'"
                     [style.width.%]="stockFillPct(p)"></div>
                 </div>
-                <span class="shrink-0 text-xs text-fg-muted tabular-nums">{{ p.currentStock }} / {{ p.reorderLevel }} {{ p.unit }}</span>
+                <span class="shrink-0 text-[11px] text-fg-muted tabular-nums">{{ p.currentStock }} / {{ p.reorderLevel }} {{ p.unit }}</span>
               </div>
-              <p class="mt-1.5 text-xs text-fg-muted">
+              <p class="mt-1.5 text-[11px] text-fg-muted">
                 Order <strong class="text-fg">{{ shortfall(p) }} {{ p.unit }}</strong>
                 · Est. cost <strong class="text-fg">₹{{ (shortfall(p) * p.unitPrice) | number:'1.0-0' }}</strong>
               </p>
               @let forecast = forecastBadge(p);
               <div class="mt-1 flex items-center gap-1.5">
                 <app-icon name="clock" [size]="3" class="text-fg-muted" />
-                <span class="text-xs text-fg-muted">Forecast:</span>
+                <span class="text-[11px] text-fg-muted">Forecast:</span>
                 <app-badge [tone]="forecast.tone">{{ forecast.label }}</app-badge>
               </div>
             </div>

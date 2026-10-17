@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Purchase Orders">
   @if (!loading() && orders().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -77,7 +77,7 @@
                     <div class="flex flex-1 items-center" [class.flex-none]="last">
                       <!-- Step -->
                       <div class="flex flex-col items-center gap-1">
-                        <div class="flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors"
+                        <div class="flex size-7 items-center justify-center rounded-full text-[11px] font-bold transition-colors"
                           [class.bg-success]="stepStatus(o.status, step) === 'done'"
                           [class.text-white]="stepStatus(o.status, step) === 'done'"
                           [class.bg-primary]="stepStatus(o.status, step) === 'current'"
@@ -92,7 +92,7 @@
                             <span>{{ ['Draft','Submitted','Approved','Received'].indexOf(step) + 1 }}</span>
                           }
                         </div>
-                        <span class="text-xs whitespace-nowrap"
+                        <span class="text-[11px] whitespace-nowrap"
                           [class.text-success]="stepStatus(o.status, step) === 'done'"
                           [class.font-semibold]="stepStatus(o.status, step) === 'done'"
                           [class.text-primary]="stepStatus(o.status, step) === 'current'"
@@ -113,7 +113,7 @@
               } @else {
                 <div class="flex items-center gap-2 px-6 py-3 bg-danger-subtle border-b border-border">
                   <app-icon name="x-circle" [size]="4" class="text-danger" />
-                  <span class="text-sm font-medium text-danger">This order was cancelled.</span>
+                  <span class="text-[13px] font-medium text-danger">This order was cancelled.</span>
                 </div>
               }
 
@@ -144,9 +144,9 @@
                     </div>
                   </div>
                   @if (o.notes) {
-                    <div class="rounded-lg bg-surface p-3 border border-border">
-                      <p class="text-xs font-medium text-fg-muted mb-1">Notes</p>
-                      <p class="text-sm text-fg">{{ o.notes }}</p>
+                    <div class="rounded-[5px] bg-surface p-3 border border-border">
+                      <p class="text-[11px] font-medium text-fg-muted mb-1">Notes</p>
+                      <p class="text-[13px] text-fg">{{ o.notes }}</p>
                     </div>
                   }
                 </div>
@@ -155,13 +155,13 @@
                 <div>
                   <h4 class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Line items</h4>
                   <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
-                    <table class="w-full text-xs">
+                    <table class="w-full text-[11px]">
                       <thead>
-                        <tr class="border-b border-border bg-surface-hover text-left text-fg-muted">
-                          <th class="px-3 py-2 font-medium">Product</th>
-                          <th class="px-3 py-2 font-medium text-right">Qty</th>
-                          <th class="px-3 py-2 font-medium text-right">Unit price</th>
-                          <th class="px-3 py-2 font-medium text-right">Total</th>
+                        <tr class="border-b border-border bg-surface-hover text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                          <th class="px-3 py-2">Product</th>
+                          <th class="px-3 py-2 text-right">Qty</th>
+                          <th class="px-3 py-2 text-right">Unit price</th>
+                          <th class="px-3 py-2 text-right">Total</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-border">
@@ -198,7 +198,7 @@
 @if (confirmApprove()) {
   <app-modal title="Approve Purchase Order" icon="check-circle" (close)="confirmApprove.set(null)">
     <div class="space-y-4">
-      <p class="text-sm text-fg-muted">
+      <p class="text-[13px] text-fg-muted">
         Approve <span class="font-semibold text-fg">{{ confirmApprove()!.poNumber }}</span> from
         <span class="font-semibold text-fg">{{ confirmApprove()!.supplierName }}</span>?
         This will authorise the order for fulfilment.
@@ -215,7 +215,7 @@
 @if (confirmReceive()) {
   <app-modal title="Mark as Received" icon="truck" (close)="confirmReceive.set(null)">
     <div class="space-y-4">
-      <p class="text-sm text-fg-muted">
+      <p class="text-[13px] text-fg-muted">
         Confirm goods received for <span class="font-semibold text-fg">{{ confirmReceive()!.poNumber }}</span> from
         <span class="font-semibold text-fg">{{ confirmReceive()!.supplierName }}</span>?
         This will close the order and update stock levels.
@@ -254,8 +254,8 @@
             <div class="flex items-end gap-2">
               <app-input label="Unit price (₹)" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" class="flex-1" />
               <div class="pb-1 text-right">
-                <p class="text-xs text-fg-muted mb-0.5">Line total</p>
-                <p class="text-sm font-semibold text-fg">₹{{ lineTotal(line) | number:'1.0-0' }}</p>
+                <p class="text-[11px] text-fg-muted mb-0.5">Line total</p>
+                <p class="text-[13px] font-semibold text-fg">₹{{ lineTotal(line) | number:'1.0-0' }}</p>
               </div>
               <app-button variant="ghost" size="md" (click)="removeLine(i)" class="mb-0.5"><app-icon name="trash" [size]="3.5" /></app-button>
             </div>
@@ -264,7 +264,7 @@
       </div>
     </div>
 
-    @if (modalError()) { <p class="mt-2 text-sm text-danger">{{ modalError() }}</p> }
+    @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Create PO</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>

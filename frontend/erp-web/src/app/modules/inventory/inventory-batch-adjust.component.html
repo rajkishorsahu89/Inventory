@@ -1,4 +1,4 @@
-<div class="space-y-5">
+<div class="space-y-6">
 <app-page-header title="Batch Stock Adjustment" subtitle="Select products and set adjustments, then save all at once.">
   <div class="flex items-center gap-2">
     @if (selectedCount() > 0) {
@@ -16,9 +16,9 @@
 @if (selectedCount() > 0) {
   <div class="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary-bg px-4 py-2.5">
     <app-icon name="check-circle" [size]="4" class="text-primary shrink-0" />
-    <span class="text-sm font-medium text-primary">{{ selectedCount() }} product{{ selectedCount() === 1 ? '' : 's' }} selected</span>
+    <span class="text-[13px] font-medium text-primary">{{ selectedCount() }} product{{ selectedCount() === 1 ? '' : 's' }} selected</span>
     <div class="flex-1"></div>
-    <button class="text-xs font-medium text-primary hover:underline" (click)="clearAll()">Clear all</button>
+    <button class="text-[11px] font-medium text-primary hover:underline" (click)="clearAll()">Clear all</button>
   </div>
 }
 
@@ -29,16 +29,16 @@
 } @else {
   <app-card>
     <!-- Select all header -->
-    <div class="flex items-center gap-3 border-b border-border px-5 py-2.5 bg-surface-hover rounded-t-2xl">
+    <div class="flex items-center gap-3 border-b border-border px-5 py-2.5 bg-surface-hover rounded-t-[5px]">
       <input type="checkbox"
         [checked]="allSelected()"
         (change)="toggleAll()"
         class="size-4 rounded border-border accent-primary cursor-pointer" />
-      <span class="text-xs font-medium text-fg-muted uppercase tracking-wide">
+      <span class="text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
         Select all &nbsp;({{ filteredProducts().length }})
       </span>
       <div class="flex-1"></div>
-      <span class="text-xs text-fg-muted hidden sm:inline">Type · Qty · Reason</span>
+      <span class="text-[11px] text-fg-muted hidden sm:inline">Type · Qty · Reason</span>
     </div>
 
     <div class="divide-y divide-border">
@@ -52,33 +52,33 @@
 
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <p class="text-sm font-medium text-fg">{{ p.name }}</p>
-                <span class="text-xs text-fg-muted font-mono">{{ p.sku }}</span>
+                <p class="text-[13px] font-medium text-fg">{{ p.name }}</p>
+                <span class="text-[11px] text-fg-muted font-mono">{{ p.sku }}</span>
                 @if (p.category) {
-                  <span class="text-xs text-fg-muted">· {{ p.category }}</span>
+                  <span class="text-[11px] text-fg-muted">· {{ p.category }}</span>
                 }
               </div>
               <div class="mt-1 flex items-center gap-2">
                 <app-badge [tone]="stockTone(p)">{{ p.currentStock }} {{ p.unit }}</app-badge>
                 @if (p.currentStock === 0) {
-                  <span class="text-xs text-danger">Out of stock</span>
+                  <span class="text-[11px] text-danger">Out of stock</span>
                 } @else if (p.currentStock <= p.reorderLevel) {
-                  <span class="text-xs text-warning">Low — reorder at {{ p.reorderLevel }}</span>
+                  <span class="text-[11px] text-warning">Low — reorder at {{ p.reorderLevel }}</span>
                 }
               </div>
 
               @if (isSelected(p.id)) {
                 <div class="mt-3 grid gap-3 sm:grid-cols-3">
                   <div>
-                    <p class="mb-1 text-xs font-medium text-fg-muted">Movement type</p>
+                    <p class="mb-1 text-[11px] font-medium text-fg-muted">Movement type</p>
                     <app-select [options]="movementTypeOptions" [(ngModel)]="getAdj(p.id).movementType" [name]="'bt-' + p.id" />
                   </div>
                   <div>
-                    <p class="mb-1 text-xs font-medium text-fg-muted">Quantity</p>
+                    <p class="mb-1 text-[11px] font-medium text-fg-muted">Quantity</p>
                     <app-input type="number" [(ngModel)]="getAdj(p.id).quantity" [name]="'bq-' + p.id" placeholder="1" />
                   </div>
                   <div>
-                    <p class="mb-1 text-xs font-medium text-fg-muted">Reason (optional)</p>
+                    <p class="mb-1 text-[11px] font-medium text-fg-muted">Reason (optional)</p>
                     <app-input [(ngModel)]="getAdj(p.id).note" [name]="'bn-' + p.id" placeholder="e.g. Physical count" />
                   </div>
                 </div>

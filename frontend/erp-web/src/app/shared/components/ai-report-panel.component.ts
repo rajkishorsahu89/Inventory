@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+﻿import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,7 +27,7 @@ import { ModalComponent } from './modal.component';
         @if (activeProvider(); as provider) {
           <!-- Module badge + history toggle -->
           <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
               <app-icon name="sparkle" [size]="3" />
               {{ provider.moduleLabel }} Module
             </span>
@@ -35,7 +35,7 @@ import { ModalComponent } from './modal.component';
               <button
                 type="button"
                 (click)="toggleHistory()"
-                class="inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-primary"
+                class="inline-flex items-center gap-1 text-[11px] font-medium text-fg-muted hover:text-primary"
               >
                 <app-icon name="clock" [size]="3" />
                 {{ showHistory() ? 'New report' : 'History' }}
@@ -47,9 +47,9 @@ import { ModalComponent } from './modal.component';
           @if (showHistory()) {
             <div class="space-y-2">
               @if (historyLoading()) {
-                <p class="text-sm text-fg-muted">Loading history…</p>
+                <p class="text-[13px] text-fg-muted">Loading history…</p>
               } @else if (history().length === 0) {
-                <p class="text-sm text-fg-muted">No reports generated yet for this module.</p>
+                <p class="text-[13px] text-fg-muted">No reports generated yet for this module.</p>
               } @else {
                 @for (item of history(); track item.id) {
                   <button
@@ -57,8 +57,8 @@ import { ModalComponent } from './modal.component';
                     (click)="loadFromHistory(item)"
                     class="w-full rounded-xl border border-border bg-surface p-3.5 text-left hover:border-primary/40 hover:bg-primary/5 transition-colors"
                   >
-                    <p class="text-xs font-semibold text-fg">{{ item.templateLabel ?? 'Custom report' }}</p>
-                    <p class="mt-0.5 text-xs text-fg-muted line-clamp-1">{{ item.prompt }}</p>
+                    <p class="text-[11px] font-semibold text-fg">{{ item.templateLabel ?? 'Custom report' }}</p>
+                    <p class="mt-0.5 text-[11px] text-fg-muted line-clamp-1">{{ item.prompt }}</p>
                     <p class="mt-1 text-[11px] text-fg-subtle">{{ item.generatedAt | date:'d MMM y, h:mm a' }}</p>
                   </button>
                 }
@@ -69,15 +69,15 @@ import { ModalComponent } from './modal.component';
           <!-- Generate form -->
           @if (!showHistory() && !report()) {
             <div>
-              <p class="mb-2 text-xs font-semibold text-fg-muted">Quick templates</p>
+              <p class="mb-2 text-[11px] font-semibold text-fg-muted">Quick templates</p>
               <div class="flex flex-wrap gap-2">
                 @for (t of provider.templates; track t.id) {
                   <button
                     type="button"
                     (click)="applyTemplate(t)"
                     [class]="activeTemplateId() === t.id
-                      ? 'rounded-full border border-primary/50 bg-primary/10 px-3 py-1 text-xs font-medium text-primary'
-                      : 'rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-fg-muted hover:border-primary/40 hover:text-primary'"
+                      ? 'rounded-full border border-primary/50 bg-primary/10 px-3 py-1 text-[11px] font-medium text-primary'
+                      : 'rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-medium text-fg-muted hover:border-primary/40 hover:text-primary'"
                   >
                     {{ t.label }}
                   </button>
@@ -86,18 +86,18 @@ import { ModalComponent } from './modal.component';
             </div>
 
             <div>
-              <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Custom prompt (optional)</label>
+              <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Custom prompt (optional)</label>
               <textarea
                 [(ngModel)]="customPrompt"
                 name="aiPrompt"
                 rows="3"
                 placeholder="e.g. Focus on conversion rate trends and top performers…"
-                class="w-full resize-none rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-subtle outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                class="w-full resize-none rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               ></textarea>
             </div>
 
             @if (error()) {
-              <p class="text-sm text-danger">{{ error() }}</p>
+              <p class="text-[13px] text-danger">{{ error() }}</p>
             }
 
             <div class="flex justify-end border-t border-border pt-4">
@@ -120,7 +120,7 @@ import { ModalComponent } from './modal.component';
             </div>
           }
         } @else {
-          <p class="text-sm text-fg-muted">No AI report providers registered.</p>
+          <p class="text-[13px] text-fg-muted">No AI report providers registered.</p>
         }
       </div>
     </app-modal>

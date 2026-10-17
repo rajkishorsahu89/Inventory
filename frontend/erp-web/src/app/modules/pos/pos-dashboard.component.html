@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="POS Dashboard" subtitle="Today's activity and performance.">
     <app-button (click)="router.navigate(['/pos/sell'])">
       <app-icon name="shopping-cart" [size]="3.5" />
@@ -40,7 +40,7 @@
           }
         </div>
         @if (last7DaysBars().every(b => b.revenue === 0)) {
-          <p class="text-sm text-fg-muted">No sales in the last 7 days.</p>
+          <p class="text-[13px] text-fg-muted">No sales in the last 7 days.</p>
         } @else {
           <div class="overflow-x-auto pt-10">
             <div class="flex items-end gap-1.5 min-w-full" style="height:100px">
@@ -75,7 +75,7 @@
       <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
         <p class="mb-4 text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Today by Payment</p>
         @if (d.todayByPayment.length === 0) {
-          <p class="text-sm text-fg-muted">No sales today.</p>
+          <p class="text-[13px] text-fg-muted">No sales today.</p>
         } @else {
           <div class="flex flex-col gap-4">
             @for (row of d.todayByPayment; track row.method) {
@@ -111,10 +111,10 @@
         </button>
       </div>
       @if (d.recentSales.length === 0) {
-        <p class="px-4 py-5 text-sm text-fg-muted">No transactions yet.</p>
+        <p class="px-4 py-5 text-[13px] text-fg-muted">No transactions yet.</p>
       } @else {
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table class="w-full text-[13px]">
             <thead>
               <tr class="border-b border-border bg-surface-hover">
                 <th class="px-4 py-2.5 text-left text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">Receipt</th>

@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header title="Salary structures" subtitle="Basic, HRA and special allowance per employee, used when payroll runs.">
     <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -9,7 +9,7 @@
   @if (pendingRevisions().length > 0) {
     <app-card class="mb-5">
       <div class="flex items-center justify-between border-b border-border px-5 py-3">
-        <h2 class="text-sm font-semibold text-fg">Pending salary revisions</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending salary revisions</h2>
         <app-badge tone="warning">{{ pendingRevisions().length }} awaiting review</app-badge>
       </div>
       <div class="divide-y divide-border">
@@ -17,12 +17,12 @@
           <div class="px-5 py-3.5">
             <div class="flex items-start justify-between gap-4">
               <div class="min-w-0">
-                <p class="text-sm font-medium text-fg">{{ employeeName(revision.employeeId) }}</p>
-                <p class="text-xs text-fg-muted">
+                <p class="text-[13px] font-medium text-fg">{{ employeeName(revision.employeeId) }}</p>
+                <p class="text-[11px] text-fg-muted">
                   {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
                   · effective {{ revision.effectiveFrom | date: 'mediumDate' }}
                 </p>
-                <p class="mt-1 text-xs text-fg-muted">{{ revision.reason }}</p>
+                <p class="mt-1 text-[11px] text-fg-muted">{{ revision.reason }}</p>
               </div>
               <div class="flex shrink-0 gap-2">
                 <app-button
@@ -118,27 +118,27 @@
 
 @if (addingStructure()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
-    <div class="w-full max-w-lg rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="banknote" [size]="4" />
         </span>
-        <h2 class="text-sm font-semibold text-fg">Set salary structure</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Set salary structure</h2>
       </div>
       <div class="grid gap-4 p-6">
         <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
-        <p class="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Pay components (monthly)</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Pay components (monthly)</p>
         <div class="grid gap-4 sm:grid-cols-2">
           <app-input label="Basic" type="number" [required]="true" [(ngModel)]="addForm.basic" name="addBasic" />
           <app-input label="HRA" type="number" [(ngModel)]="addForm.hra" name="addHra" />
           <app-input label="Special allowance" type="number" [(ngModel)]="addForm.specialAllowance" name="addSpecialAllowance" />
           <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="addForm.effectiveFrom" name="addEffectiveFrom" />
         </div>
-        <div class="rounded-lg bg-surface-hover px-3.5 py-2.5 text-sm text-fg-muted">
+        <div class="rounded-lg bg-surface-hover px-3.5 py-2.5 text-[13px] text-fg-muted">
           Gross: <span class="font-medium text-fg">{{ ((addForm.basic || 0) + (addForm.hra || 0) + (addForm.specialAllowance || 0)) | currency: 'INR' }}</span> / month
         </div>
         @if (addError()) {
-          <p class="text-sm text-danger">{{ addError() }}</p>
+          <p class="text-[13px] text-danger">{{ addError() }}</p>
         }
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

@@ -1,5 +1,5 @@
 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
-  <p class="text-xs text-fg-muted">
+  <p class="text-[11px] text-fg-muted">
     @if (total() === 0) {
       No results
     } @else {
@@ -17,7 +17,7 @@
       >
         <app-icon name="chevron-left" [size]="4" />
       </button>
-      <span class="px-2 text-xs font-medium text-fg">Page {{ page() }} of {{ totalPages() }}</span>
+      <span class="px-2 text-[11px] font-medium text-fg">Page {{ page() }} of {{ totalPages() }}</span>
       <button
         type="button"
         [disabled]="page() >= totalPages()"

@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="HR Dashboard" subtitle="Your team at a glance.">
     <app-button routerLink="/hr/employees/new">
       <app-icon name="plus" [size]="3.5" />
@@ -40,23 +40,23 @@
       <!-- Left: stat tiles + monthly bar -->
       <div class="space-y-4 lg:col-span-2">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
-            <p class="text-xs text-fg-muted">Present today</p>
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-[11px] text-fg-muted">Present today</p>
             <p class="mt-1 text-2xl font-bold text-primary">{{ checkedInToday() }}</p>
             <p class="mt-0.5 text-[11px] text-fg-subtle">of {{ activeEmployees() }} active</p>
           </div>
-          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
-            <p class="text-xs text-fg-muted">Absent today</p>
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-[11px] text-fg-muted">Absent today</p>
             <p class="mt-1 text-2xl font-bold text-danger">{{ absentToday() }}</p>
             <p class="mt-0.5 text-[11px] text-fg-subtle">not checked in</p>
           </div>
-          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
-            <p class="text-xs text-fg-muted">Late arrivals</p>
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-[11px] text-fg-muted">Late arrivals</p>
             <p class="mt-1 text-2xl font-bold text-warning">{{ lateToday().length }}</p>
             <p class="mt-0.5 text-[11px] text-fg-subtle">arrived late</p>
           </div>
-          <div class="rounded-2xl border border-border/70 bg-surface p-4 shadow-[var(--shadow-card)]">
-            <p class="text-xs text-fg-muted">Still working</p>
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-[11px] text-fg-muted">Still working</p>
             <p class="mt-1 text-2xl font-bold text-success">{{ stillWorkingToday().length }}</p>
             <p class="mt-0.5 text-[11px] text-fg-subtle">not checked out</p>
           </div>
@@ -64,11 +64,11 @@
 
         <!-- Monthly attendance rate -->
         @if (attendanceSummary(); as summary) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
             <div class="mb-3 flex items-center justify-between">
               <div>
-                <h2 class="text-sm font-semibold text-fg">This month's attendance rate</h2>
-                <p class="mt-0.5 text-xs text-fg-muted">
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">This month's attendance rate</h2>
+                <p class="mt-0.5 text-[11px] text-fg-muted">
                   {{ summary.presentEmployeeDays }} present-days across {{ summary.workingDaysElapsed }} working day{{ summary.workingDaysElapsed === 1 ? '' : 's' }} elapsed
                 </p>
               </div>
@@ -83,7 +83,7 @@
                 [style.width.%]="summary.attendanceRatePercent"
               ></div>
             </div>
-            <div class="mt-3 flex gap-4 text-xs text-fg-muted">
+            <div class="mt-3 flex gap-4 text-[11px] text-fg-muted">
               <span><span class="font-medium text-fg">{{ summary.activeEmployeeCount }}</span> active employees</span>
               <span><span class="font-medium text-fg">{{ summary.workingDaysElapsed }}</span> working days logged</span>
             </div>
@@ -96,12 +96,12 @@
         @if (lateToday().length > 0) {
           <app-card>
             <div class="border-b border-border px-5 py-3.5">
-              <h2 class="text-sm font-semibold text-fg">Late today</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Late today</h2>
             </div>
             <div class="divide-y divide-border">
               @for (r of lateToday().slice(0, 5); track r.id) {
                 <a routerLink="/hr/attendance" class="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-surface-hover">
-                  <p class="truncate text-sm text-fg">{{ r.employeeName }}</p>
+                  <p class="truncate text-[13px] text-fg">{{ r.employeeName }}</p>
                   <span class="shrink-0 rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">
                     +{{ r.lateByMinutes }}m
                   </span>
@@ -114,8 +114,8 @@
         @if (hasAttendanceSourceData()) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-1 text-sm font-semibold text-fg">Check-in by source</h2>
-              <p class="mb-3 text-xs text-fg-muted">Web · Mobile · Biometric</p>
+              <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Check-in by source</h2>
+              <p class="mb-3 text-[11px] text-fg-muted">Web · Mobile · Biometric</p>
               <div class="h-36">
                 <canvas baseChart [data]="attendanceBySourceChartData()" [options]="attendanceSourceChartOptions" type="doughnut"></canvas>
               </div>
@@ -128,9 +128,9 @@
     @if (hasWorkforceData() || hasPipelineData()) {
       <div class="grid gap-4 lg:grid-cols-3">
         @if (hasPipelineData()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Applicants by open position</h2>
-            <p class="mb-4 text-xs text-fg-muted">Top {{ pipelineChartData().labels?.length }} open postings by pipeline size.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Applicants by open position</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Top {{ pipelineChartData().labels?.length }} open postings by pipeline size.</p>
             <div class="h-56">
               <canvas baseChart [data]="pipelineChartData()" [options]="barChartOptions" type="bar"></canvas>
             </div>
@@ -138,13 +138,13 @@
         }
 
         @if (hasWorkforceData()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasPipelineData()">
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]" [class.lg:col-span-3]="!hasPipelineData()">
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 class="mb-0.5 text-sm font-semibold text-fg">Workforce status</h2>
-                <p class="text-xs text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
+                <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Workforce status</h2>
+                <p class="text-[11px] text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'doughnut'" [class.text-primary-fg]="workforceChartType() === 'doughnut'" [class.text-fg-muted]="workforceChartType() !== 'doughnut'" (click)="workforceChartType.set('doughnut')">Donut</button>
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'pie'" [class.text-primary-fg]="workforceChartType() === 'pie'" [class.text-fg-muted]="workforceChartType() !== 'pie'" (click)="workforceChartType.set('pie')">Pie</button>
               </div>
@@ -163,24 +163,24 @@
 
     <!-- Headcount trend + department attendance -->
     <div class="grid gap-4 lg:grid-cols-2">
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 class="mb-1 text-sm font-semibold text-fg">New joiners (last 6 months)</h2>
-        <p class="mb-4 text-xs text-fg-muted">Headcount added each month.</p>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New joiners (last 6 months)</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">Headcount added each month.</p>
         <div class="h-48">
           <canvas baseChart [data]="headcountTrendChartData()" [options]="headcountTrendChartOptions" type="bar"></canvas>
         </div>
       </div>
 
-      <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 class="mb-1 text-sm font-semibold text-fg">Attendance by department — today</h2>
-        <p class="mb-4 text-xs text-fg-muted">Present vs active headcount per department.</p>
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Attendance by department — today</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">Present vs active headcount per department.</p>
         @if (deptAttendanceToday().length === 0) {
-          <p class="text-sm text-fg-muted">No data yet for today.</p>
+          <p class="text-[13px] text-fg-muted">No data yet for today.</p>
         } @else {
           <div class="space-y-3">
             @for (row of deptAttendanceToday(); track row.dept) {
               <div>
-                <div class="mb-1 flex items-center justify-between text-xs">
+                <div class="mb-1 flex items-center justify-between text-[11px]">
                   <span class="truncate font-medium text-fg">{{ row.dept }}</span>
                   <span class="shrink-0 text-fg-muted">{{ row.present }}/{{ row.total }}</span>
                 </div>
@@ -201,13 +201,13 @@
     @if (hasDeptChartData() || hasLeaveData()) {
       <div class="grid gap-4" [class.lg:grid-cols-2]="hasDeptChartData() && hasLeaveData()">
         @if (hasDeptChartData()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 class="mb-0.5 text-sm font-semibold text-fg">Headcount by department</h2>
-                <p class="text-xs text-fg-muted">Active employees per department.</p>
+                <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Headcount by department</h2>
+                <p class="text-[11px] text-fg-muted">Active employees per department.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'doughnut'" [class.text-primary-fg]="deptChartType() === 'doughnut'" [class.text-fg-muted]="deptChartType() !== 'doughnut'" (click)="deptChartType.set('doughnut')">Donut</button>
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'pie'" [class.text-primary-fg]="deptChartType() === 'pie'" [class.text-fg-muted]="deptChartType() !== 'pie'" (click)="deptChartType.set('pie')">Pie</button>
               </div>
@@ -222,13 +222,13 @@
           </div>
         }
         @if (hasLeaveData()) {
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 class="mb-0.5 text-sm font-semibold text-fg">Pending leave by type</h2>
-                <p class="text-xs text-fg-muted">{{ pendingLeave().length }} request{{ pendingLeave().length === 1 ? '' : 's' }} awaiting approval.</p>
+                <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending leave by type</h2>
+                <p class="text-[11px] text-fg-muted">{{ pendingLeave().length }} request{{ pendingLeave().length === 1 ? '' : 's' }} awaiting approval.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-xs font-medium">
+              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'doughnut'" [class.text-primary-fg]="leaveChartType() === 'doughnut'" [class.text-fg-muted]="leaveChartType() !== 'doughnut'" (click)="leaveChartType.set('doughnut')">Donut</button>
                 <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'pie'" [class.text-primary-fg]="leaveChartType() === 'pie'" [class.text-fg-muted]="leaveChartType() !== 'pie'" (click)="leaveChartType.set('pie')">Pie</button>
               </div>
@@ -249,7 +249,7 @@
       <div class="space-y-5 lg:col-span-2">
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Needs your attention</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Needs your attention</h2>
 
             @if (pendingLeave().length === 0 && openCasesCount() === 0 && openPostings().length === 0 && activeSurveys().length === 0) {
               <app-empty-state icon="check-circle" title="All caught up" description="Nothing needs your attention right now." />
@@ -262,8 +262,8 @@
                         <app-icon name="calendar" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ pendingLeave().length }} leave request{{ pendingLeave().length === 1 ? '' : 's' }} pending</p>
-                        <p class="text-xs text-fg-muted">Waiting on your approval</p>
+                        <p class="text-[13px] font-medium text-fg">{{ pendingLeave().length }} leave request{{ pendingLeave().length === 1 ? '' : 's' }} pending</p>
+                        <p class="text-[11px] text-fg-muted">Waiting on your approval</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -277,8 +277,8 @@
                         <app-icon name="alert-circle" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ openCasesCount() }} open case{{ openCasesCount() === 1 ? '' : 's' }}</p>
-                        <p class="text-xs text-fg-muted">Disciplinary actions and grievances awaiting resolution</p>
+                        <p class="text-[13px] font-medium text-fg">{{ openCasesCount() }} open case{{ openCasesCount() === 1 ? '' : 's' }}</p>
+                        <p class="text-[11px] text-fg-muted">Disciplinary actions and grievances awaiting resolution</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -292,8 +292,8 @@
                         <app-icon name="clipboard-list" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ openPostings().length }} open position{{ openPostings().length === 1 ? '' : 's' }}</p>
-                        <p class="text-xs text-fg-muted">{{ openApplicantCount() }} applicant{{ openApplicantCount() === 1 ? '' : 's' }} in the pipeline</p>
+                        <p class="text-[13px] font-medium text-fg">{{ openPostings().length }} open position{{ openPostings().length === 1 ? '' : 's' }}</p>
+                        <p class="text-[11px] text-fg-muted">{{ openApplicantCount() }} applicant{{ openApplicantCount() === 1 ? '' : 's' }} in the pipeline</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -307,8 +307,8 @@
                         <app-icon name="trending-up" [size]="4" />
                       </span>
                       <div>
-                        <p class="text-sm font-medium text-fg">{{ activeSurveys().length }} survey{{ activeSurveys().length === 1 ? '' : 's' }} running</p>
-                        <p class="text-xs text-fg-muted">Collecting responses now</p>
+                        <p class="text-[13px] font-medium text-fg">{{ activeSurveys().length }} survey{{ activeSurveys().length === 1 ? '' : 's' }} running</p>
+                        <p class="text-[11px] text-fg-muted">Collecting responses now</p>
                       </div>
                     </div>
                     <app-icon name="chevron-right" [size]="4" class="text-fg-subtle" />
@@ -322,30 +322,30 @@
         <app-card>
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-fg">Quick links</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Quick links</h2>
             </div>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <a routerLink="/hr/org-chart" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/hr/org-chart" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="sitemap" [size]="4" class="text-fg-muted" />
                 Org chart
               </a>
-              <a routerLink="/hr/skills" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/hr/skills" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="star" [size]="4" class="text-fg-muted" />
                 Skills
               </a>
-              <a routerLink="/hr/assets" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/hr/assets" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="briefcase" [size]="4" class="text-fg-muted" />
                 Assets
               </a>
-              <a routerLink="/hr/my-team" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/hr/my-team" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="users" [size]="4" class="text-fg-muted" />
                 My team
               </a>
-              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/reports" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="trending-up" [size]="4" class="text-fg-muted" />
                 Reports
               </a>
-              <a routerLink="/hr/employees/new" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-sm text-fg transition-colors duration-150 hover:bg-surface-hover">
+              <a routerLink="/hr/employees/new" class="flex items-center gap-2.5 rounded-lg border border-border px-3.5 py-2.5 text-[13px] text-fg transition-colors duration-150 hover:bg-surface-hover">
                 <app-icon name="plus" [size]="4" class="text-fg-muted" />
                 Add employee
               </a>
@@ -357,7 +357,7 @@
       <div class="space-y-5">
         <app-card>
           <div class="p-5">
-            <h2 class="mb-4 text-sm font-semibold text-fg">Recent joiners</h2>
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent joiners</h2>
             @if (recentJoiners().length === 0) {
               <app-empty-state icon="users" title="No employees yet" />
             } @else {
@@ -366,10 +366,10 @@
                   <a [routerLink]="['/hr/employees', employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
                     <app-avatar [name]="employee.firstName + ' ' + employee.lastName" size="sm" [photoUrl]="employee.hasPhoto ? employeeService.photoUrl(employee.id) : null" />
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
-                      <p class="truncate text-xs text-fg-muted">{{ employee.designationName ?? 'No designation set' }}</p>
+                      <p class="truncate text-[13px] font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</p>
+                      <p class="truncate text-[11px] text-fg-muted">{{ employee.designationName ?? 'No designation set' }}</p>
                     </div>
-                    <span class="shrink-0 text-xs text-fg-subtle">{{ employee.dateOfJoining | date: 'MMM d' }}</span>
+                    <span class="shrink-0 text-[11px] text-fg-subtle">{{ employee.dateOfJoining | date: 'MMM d' }}</span>
                   </a>
                 }
               </div>
@@ -380,7 +380,7 @@
         @if (probationEndingSoon().length > 0) {
           <app-card>
             <div class="border-b border-border px-5 py-3.5">
-              <h2 class="text-sm font-semibold text-fg">Probation ending soon</h2>
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Probation ending soon</h2>
             </div>
             <div class="divide-y divide-border">
               @for (item of probationEndingSoon(); track item.employee.id) {
@@ -388,8 +388,8 @@
                   <div class="flex min-w-0 items-center gap-2.5">
                     <app-avatar [name]="item.employee.firstName + ' ' + item.employee.lastName" size="sm" [photoUrl]="item.employee.hasPhoto ? employeeService.photoUrl(item.employee.id) : null" />
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
-                      <p class="text-xs text-fg-muted">{{ item.endDate | date: 'MMM d' }}</p>
+                      <p class="truncate text-[13px] font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ item.endDate | date: 'MMM d' }}</p>
                     </div>
                   </div>
                   <span
@@ -407,27 +407,27 @@
         @if (upcomingBirthdays().length > 0 || upcomingAnniversaries().length > 0) {
           <app-card>
             <div class="p-5">
-              <h2 class="mb-4 text-sm font-semibold text-fg">Coming up this fortnight</h2>
+              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Coming up this fortnight</h2>
               <div class="space-y-3">
                 @for (item of upcomingBirthdays(); track item.employee.id) {
                   <a [routerLink]="['/hr/employees', item.employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent text-xs">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent text-[11px]">
                       <app-icon name="calendar" [size]="3.5" />
                     </span>
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
-                      <p class="text-xs text-fg-muted">Birthday · {{ item.date | date: 'MMM d' }}</p>
+                      <p class="truncate text-[13px] font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-[11px] text-fg-muted">Birthday · {{ item.date | date: 'MMM d' }}</p>
                     </div>
                   </a>
                 }
                 @for (item of upcomingAnniversaries(); track item.employee.id) {
                   <a [routerLink]="['/hr/employees', item.employee.id]" class="flex items-center gap-2.5 hover:opacity-80">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success text-xs">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success text-[11px]">
                       <app-icon name="star" [size]="3.5" />
                     </span>
                     <div class="min-w-0 flex-1">
-                      <p class="truncate text-sm font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
-                      <p class="text-xs text-fg-muted">Work anniversary · {{ item.yearsCount }} yr{{ item.yearsCount === 1 ? '' : 's' }} · {{ item.date | date: 'MMM d' }}</p>
+                      <p class="truncate text-[13px] font-medium text-fg">{{ item.employee.firstName }} {{ item.employee.lastName }}</p>
+                      <p class="text-[11px] text-fg-muted">Work anniversary · {{ item.yearsCount }} yr{{ item.yearsCount === 1 ? '' : 's' }} · {{ item.date | date: 'MMM d' }}</p>
                     </div>
                   </a>
                 }

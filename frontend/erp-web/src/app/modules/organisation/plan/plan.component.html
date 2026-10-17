@@ -1,4 +1,4 @@
-<div class="max-w-2xl space-y-5">
+﻿<div class="max-w-2xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Plan &amp; Billing" subtitle="Your organisation's subscription and what it includes." />
 
   <app-card>
@@ -8,14 +8,14 @@
       <div class="p-5">
         <div class="flex items-start justify-between">
           <div>
-            <p class="text-xs text-fg-muted">Plan</p>
+            <p class="text-[11px] text-fg-muted">Plan</p>
             <p class="mt-0.5 text-lg font-semibold text-fg">{{ planName() }}</p>
           </div>
           <app-badge [tone]="statusTone(sub.status)">{{ sub.status }}</app-badge>
         </div>
 
         @if (sub.status === 'Trial') {
-          <p class="mt-3 rounded-lg bg-primary/10 px-3 py-2 text-sm text-primary">
+          <p class="mt-3 rounded-lg bg-primary/10 px-3 py-2 text-[13px] text-primary">
             @if (trialDaysRemaining() > 0) {
               {{ trialDaysRemaining() }} day{{ trialDaysRemaining() === 1 ? '' : 's' }} left in your trial.
             } @else {
@@ -24,17 +24,17 @@
           </p>
         }
         @if (sub.status === 'PastDue') {
-          <p class="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-sm text-warning">
+          <p class="mt-3 rounded-lg bg-warning-bg px-3 py-2 text-[13px] text-warning">
             There's a problem with your last payment. Contact your account team to avoid a service interruption.
           </p>
         }
         @if (sub.status === 'Cancelled' || sub.status === 'Expired') {
-          <p class="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
+          <p class="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-[13px] text-danger">
             This subscription is {{ sub.status === 'Cancelled' ? 'cancelled' : 'expired' }}. Contact your account team to restore access.
           </p>
         }
 
-        <dl class="mt-4 grid grid-cols-2 gap-y-3 border-t border-border pt-4 text-sm">
+        <dl class="mt-4 grid grid-cols-2 gap-y-3 border-t border-border pt-4 text-[13px]">
           <dt class="text-fg-muted">Started</dt>
           <dd class="text-fg">{{ sub.startDate | date: 'mediumDate' }}</dd>
           @if (sub.trialEndsAt) {
@@ -48,19 +48,19 @@
         </dl>
       </div>
     } @else {
-      <p class="p-5 text-sm text-fg-muted">No subscription information is available.</p>
+      <p class="p-5 text-[13px] text-fg-muted">No subscription information is available.</p>
     }
   </app-card>
 
   <app-card class="mt-5">
     <div class="p-5">
-      <h2 class="text-sm font-semibold text-fg">What's included</h2>
-      <p class="mt-1 text-sm text-fg-muted">Modules active on your plan today.</p>
+      <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">What's included</h2>
+      <p class="mt-1 text-[13px] text-fg-muted">Modules active on your plan today.</p>
 
       @if (loading()) {
         <app-skeleton [rows]="3" class="mt-4" />
       } @else if (entitledModules.modules().length === 0) {
-        <p class="mt-4 text-sm text-fg-muted">No modules are active on this organisation.</p>
+        <p class="mt-4 text-[13px] text-fg-muted">No modules are active on this organisation.</p>
       } @else {
         <div class="mt-4 grid gap-2 sm:grid-cols-2">
           @for (module of entitledModules.modules(); track module.code) {
@@ -68,7 +68,7 @@
               <span [class]="'flex size-7 shrink-0 items-center justify-center rounded-lg ' + tintClasses[module.tone]">
                 <app-icon [name]="module.icon" [size]="3.5" />
               </span>
-              <span class="text-sm font-medium text-fg">{{ module.title }}</span>
+              <span class="text-[13px] font-medium text-fg">{{ module.title }}</span>
             </div>
           }
         </div>

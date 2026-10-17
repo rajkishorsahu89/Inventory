@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+﻿import { Component, computed, input } from '@angular/core';
 
 export type BadgeTone = 'neutral' | 'success' | 'danger' | 'warning' | 'primary';
 
@@ -19,6 +19,6 @@ export class BadgeComponent {
   };
 
   classes = computed(
-    () => `inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${this.tones[this.tone()]}`
+    () => `inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${this.tones[this.tone()]}`
   );
 }

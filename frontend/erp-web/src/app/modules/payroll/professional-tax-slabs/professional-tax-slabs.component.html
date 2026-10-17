@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Professional Tax Slabs">
     <app-button variant="secondary" (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -6,7 +6,7 @@
     </app-button>
   </app-page-header>
 
-  <p class="-mt-4 mb-5 text-sm text-fg-muted">
+  <p class="-mt-4 mb-5 text-[13px] text-fg-muted">
     State-wise monthly Professional Tax bands used to calculate deductions during payroll. Leave "up to" empty for the
     top, open-ended bracket. An employee with no state set on their profile has no Professional Tax deducted.
   </p>
@@ -79,14 +79,14 @@
 
 @if (addingSlab()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingSlab.set(false)">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="plus" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Add slab</h2>
-          <p class="text-xs text-fg-muted">Define a monthly income band and its Professional Tax amount.</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add slab</h2>
+          <p class="text-[11px] text-fg-muted">Define a monthly income band and its Professional Tax amount.</p>
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
@@ -109,14 +109,14 @@
 
 @if (editingSlab(); as slab) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
-    <div class="w-full max-w-md rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
       <div class="flex items-center gap-3 border-b border-border px-6 py-4">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="pencil" [size]="4" />
         </span>
         <div>
-          <h2 class="text-sm font-semibold text-fg">Edit slab</h2>
-          <p class="text-xs text-fg-muted">{{ slab.state }}</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Edit slab</h2>
+          <p class="text-[11px] text-fg-muted">{{ slab.state }}</p>
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">

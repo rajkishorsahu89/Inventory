@@ -1,19 +1,19 @@
-<div class="max-w-6xl space-y-5">
+﻿<div class="space-y-6">
   <app-page-header title="Production Reports" subtitle="Efficiency metrics and output analysis.">
-    <a routerLink="/production/dashboard" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
+    <a routerLink="/production/dashboard" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
       <app-icon name="chevron-left" [size]="3.5" />
       Dashboard
     </a>
   </app-page-header>
 
   <!-- Tab bar -->
-  <div class="mb-6 flex gap-1 rounded-xl border border-border/70 bg-surface-hover/40 p-1 w-fit">
+  <div class="mb-6 flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
     <button
       type="button"
       (click)="activeTab.set('efficiency')"
       [class]="activeTab() === 'efficiency'
-        ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-sm'
-        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg'"
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+        : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
     >
       Efficiency
     </button>
@@ -21,8 +21,8 @@
       type="button"
       (click)="activeTab.set('output')"
       [class]="activeTab() === 'output'
-        ? 'rounded-lg bg-surface px-4 py-1.5 text-sm font-semibold text-fg shadow-sm'
-        : 'rounded-lg px-4 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:text-fg'"
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+        : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
     >
       Output
     </button>
@@ -73,9 +73,9 @@
 
       @if (completedRows().length > 0) {
         <!-- Efficiency chart -->
-        <div class="mb-6 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Efficiency per Work Order</h2>
-          <p class="mb-4 text-xs text-fg-muted">
+        <div class="mb-6 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Efficiency per Work Order</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">
             Last {{ minOf(completedRows().length, 10) }} completed work orders.
             <span class="text-success">Green ≥ 100%</span> ·
             <span class="text-primary">Blue ≥ 80%</span> ·
@@ -87,26 +87,26 @@
         </div>
 
         <!-- Efficiency table -->
-        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
-          <div class="border-b border-border/70 px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Completed Work Orders</h2>
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Completed Work Orders</h2>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-[13px]">
               <thead>
-                <tr class="border-b border-border/70 bg-surface-hover/50">
-                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">WO #</th>
-                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Planned Qty</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Actual Qty</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Efficiency %</th>
-                  <th class="px-5 py-3 text-center text-xs font-semibold uppercase tracking-wide text-fg-muted">On Time</th>
+                <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-5 py-3 text-left">WO #</th>
+                  <th class="px-5 py-3 text-left">Product</th>
+                  <th class="px-5 py-3 text-right">Planned Qty</th>
+                  <th class="px-5 py-3 text-right">Actual Qty</th>
+                  <th class="px-5 py-3 text-right">Efficiency %</th>
+                  <th class="px-5 py-3 text-center">On Time</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border/50">
                 @for (row of completedRows(); track row.id) {
                   <tr class="transition-colors hover:bg-surface-hover/40">
-                    <td class="px-5 py-3 font-mono text-xs text-fg-muted">{{ row.woNumber }}</td>
+                    <td class="px-5 py-3 font-mono text-[11px] text-fg-muted">{{ row.woNumber }}</td>
                     <td class="px-5 py-3 font-medium text-fg">{{ row.productName }}</td>
                     <td class="px-5 py-3 text-right text-fg">{{ row.plannedQty | number }}</td>
                     <td class="px-5 py-3 text-right text-fg">{{ row.actualQty | number }}</td>
@@ -119,12 +119,12 @@
                       @if (row.onTime) {
                         <span class="inline-flex items-center gap-1 text-success">
                           <app-icon name="check-circle" [size]="3.5" />
-                          <span class="text-xs">Yes</span>
+                          <span class="text-[11px]">Yes</span>
                         </span>
                       } @else {
                         <span class="inline-flex items-center gap-1 text-danger">
                           <app-icon name="x-circle" [size]="3.5" />
-                          <span class="text-xs">No</span>
+                          <span class="text-[11px]">No</span>
                         </span>
                       }
                     </td>
@@ -168,27 +168,27 @@
 
       @if (productOutput().length > 0) {
         <!-- Output chart -->
-        <div class="mb-6 rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Actual Output by Product</h2>
-          <p class="mb-4 text-xs text-fg-muted">Top {{ minOf(productOutput().length, 8) }} products by total actual output.</p>
+        <div class="mb-6 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Actual Output by Product</h2>
+          <p class="mb-4 text-[11px] text-fg-muted">Top {{ minOf(productOutput().length, 8) }} products by total actual output.</p>
           <div class="h-56">
             <canvas baseChart [data]="outputChartData()" [options]="outputChartOptions" type="bar"></canvas>
           </div>
         </div>
 
         <!-- Output table -->
-        <div class="rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
-          <div class="border-b border-border/70 px-5 py-4">
-            <h2 class="text-sm font-semibold text-fg">Output by Product</h2>
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Output by Product</h2>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-[13px]">
               <thead>
-                <tr class="border-b border-border/70 bg-surface-hover/50">
-                  <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Total Planned</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">Total Actual</th>
-                  <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-fg-muted">WO Count</th>
+                <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-5 py-3 text-left">Product</th>
+                  <th class="px-5 py-3 text-right">Total Planned</th>
+                  <th class="px-5 py-3 text-right">Total Actual</th>
+                  <th class="px-5 py-3 text-right">WO Count</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-border/50">

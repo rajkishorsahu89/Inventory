@@ -1,4 +1,4 @@
-@if (loading()) {
+﻿@if (loading()) {
   <app-card><app-skeleton [rows]="6" /></app-card>
 } @else if (run(); as run) {
   <div class="space-y-5">
@@ -27,15 +27,15 @@
       @if (run.runType === 'OffCycle') {
         <app-badge tone="primary">Off-cycle</app-badge>
       }
-      <p class="text-sm text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
+      <p class="text-[13px] text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
       @if (run.approvedByUserId) {
-        <p class="text-sm text-fg-muted">· Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
+        <p class="text-[13px] text-fg-muted">· Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
       }
       @if (run.reason) {
-        <p class="text-sm text-fg-muted">· Reason: {{ run.reason }}</p>
+        <p class="text-[13px] text-fg-muted">· Reason: {{ run.reason }}</p>
       }
       @if (run.status === 'Draft' && isOwnRun(run)) {
-        <p class="text-xs text-warning">· Payroll must be approved by someone other than whoever ran it.</p>
+        <p class="text-[11px] text-warning">· Payroll must be approved by someone other than whoever ran it.</p>
       }
     </div>
 
@@ -50,16 +50,16 @@
       <!-- Breakdown charts -->
       @if (hasDeptData()) {
         <div class="grid gap-5 lg:grid-cols-2">
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Net pay by department</h2>
-            <p class="mb-4 text-xs text-fg-muted">How total net pay splits across departments.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Net pay by department</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">How total net pay splits across departments.</p>
             <div class="h-48">
               <canvas baseChart [data]="deptBreakdownChartData()" [options]="deptDoughnutOptions" type="doughnut"></canvas>
             </div>
           </div>
-          <div class="rounded-2xl border border-border/70 bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 class="mb-1 text-sm font-semibold text-fg">Salary component totals</h2>
-            <p class="mb-4 text-xs text-fg-muted">Aggregate of each component across all employees.</p>
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Salary component totals</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">Aggregate of each component across all employees.</p>
             <div class="h-48">
               <canvas baseChart [data]="componentBreakdownChartData()" [options]="componentBarOptions" type="bar"></canvas>
             </div>
@@ -71,8 +71,8 @@
     @if (showDiscardConfirm()) {
       <app-card>
         <div class="p-5">
-          <h2 class="text-sm font-semibold text-fg">Discard this draft run?</h2>
-          <p class="mt-1 text-sm text-fg-muted">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Discard this draft run?</h2>
+          <p class="mt-1 text-[13px] text-fg-muted">
             Nothing has been paid out from a draft run, so this simply frees up the period so it can be run again. This cannot be undone.
           </p>
           <div class="mt-3 flex justify-end gap-2">
@@ -86,15 +86,15 @@
     @if (showReverseForm()) {
       <app-card>
         <div class="p-5">
-          <h2 class="text-sm font-semibold text-fg">Reverse this payroll run</h2>
-          <p class="mt-1 text-sm text-fg-muted">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reverse this payroll run</h2>
+          <p class="mt-1 text-[13px] text-fg-muted">
             This marks the run as reversed so the period can be re-run. Payslips already issued for it stay visible to employees, flagged as reversed.
           </p>
           <textarea
             [(ngModel)]="reverseReason"
             rows="2"
             placeholder="Reason (optional)"
-            class="mt-3 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="mt-3 w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/40"
           ></textarea>
           <div class="mt-3 flex justify-end gap-2">
             <app-button variant="secondary" (click)="showReverseForm.set(false)">Cancel</app-button>
@@ -108,8 +108,8 @@
     <div class="fixed inset-0 z-50 flex flex-col" style="background: rgba(0,0,0,0.80)">
       <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
         <div>
-          <h2 class="text-sm font-semibold text-fg">{{ employeeName(item.employeeId) }} — payslip preview</h2>
-          <p class="text-xs text-fg-muted">Draft preview · figures may change before approval</p>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ employeeName(item.employeeId) }} — payslip preview</h2>
+          <p class="text-[11px] text-fg-muted">Draft preview · figures may change before approval</p>
         </div>
         <div class="flex items-center gap-2">
           <app-button variant="secondary" [loading]="downloadingItemId() === item.id" (click)="downloadPayslip(item)">
@@ -123,9 +123,9 @@
       </div>
       <div class="flex flex-1 items-center justify-center p-6">
         @if (previewLoading()) {
-          <p class="text-sm text-white/70">Loading preview…</p>
+          <p class="text-[13px] text-white/70">Loading preview…</p>
         } @else if (previewSafeUrl(); as safeUrl) {
-          <iframe [src]="safeUrl" class="h-full max-h-[80vh] w-full max-w-4xl rounded-xl border border-border bg-white shadow-2xl"></iframe>
+          <iframe [src]="safeUrl" class="h-full max-h-[80vh] w-full rounded-[5px] border border-border bg-white shadow-2xl"></iframe>
         }
       </div>
     </div>
@@ -133,7 +133,7 @@
 
     <app-card>
       @if (run.items.length === 0) {
-        <p class="p-6 text-sm text-fg-muted">No employees were included in this run.</p>
+        <p class="p-6 text-[13px] text-fg-muted">No employees were included in this run.</p>
       } @else {
         <div class="overflow-x-auto"><table class="app-table">
           <thead>
@@ -197,7 +197,7 @@
                       type="button"
                       [disabled]="previewLoading() && previewItem()?.id === item.id"
                       (click)="openPreview(item)"
-                      class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
                     >
                       <app-icon name="file-text" [size]="3.5" />
                       Preview
@@ -207,7 +207,7 @@
                       type="button"
                       [disabled]="downloadingItemId() === item.id"
                       (click)="downloadPayslip(item)"
-                      class="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
                     >
                       <app-icon name="download" [size]="3.5" />
                       PDF

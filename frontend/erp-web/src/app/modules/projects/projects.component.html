@@ -1,4 +1,4 @@
-<div class="max-w-6xl">
+﻿<div>
   <app-page-header title="Projects" subtitle="Track your team's projects and deliverables.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -51,9 +51,9 @@
       <!-- Status distribution donut -->
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Status Distribution</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Distribution</h2>
           @if (statusBreakdown().total === 0) {
-            <p class="text-sm text-fg-subtle">No projects yet.</p>
+            <p class="text-[13px] text-fg-subtle">No projects yet.</p>
           } @else {
             <div class="flex items-center gap-4">
               <div class="relative shrink-0">
@@ -73,23 +73,23 @@
               <div class="min-w-0 flex-1 space-y-2">
                 <div class="flex items-center gap-2">
                   <span class="size-2.5 shrink-0 rounded-full bg-slate-400"></span>
-                  <span class="truncate text-xs text-fg-muted">Not Started</span>
-                  <span class="ml-auto text-xs font-semibold tabular-nums text-fg">{{ statusBreakdown().notStarted }}</span>
+                  <span class="truncate text-[11px] text-fg-muted">Not Started</span>
+                  <span class="ml-auto text-[11px] font-semibold tabular-nums text-fg">{{ statusBreakdown().notStarted }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="size-2.5 shrink-0 rounded-full bg-blue-500"></span>
-                  <span class="truncate text-xs text-fg-muted">In Progress</span>
-                  <span class="ml-auto text-xs font-semibold tabular-nums text-fg">{{ statusBreakdown().inProgress }}</span>
+                  <span class="truncate text-[11px] text-fg-muted">In Progress</span>
+                  <span class="ml-auto text-[11px] font-semibold tabular-nums text-fg">{{ statusBreakdown().inProgress }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="size-2.5 shrink-0 rounded-full bg-amber-400"></span>
-                  <span class="truncate text-xs text-fg-muted">On Hold</span>
-                  <span class="ml-auto text-xs font-semibold tabular-nums text-fg">{{ statusBreakdown().onHold }}</span>
+                  <span class="truncate text-[11px] text-fg-muted">On Hold</span>
+                  <span class="ml-auto text-[11px] font-semibold tabular-nums text-fg">{{ statusBreakdown().onHold }}</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="size-2.5 shrink-0 rounded-full bg-emerald-500"></span>
-                  <span class="truncate text-xs text-fg-muted">Completed</span>
-                  <span class="ml-auto text-xs font-semibold tabular-nums text-fg">{{ statusBreakdown().completed }}</span>
+                  <span class="truncate text-[11px] text-fg-muted">Completed</span>
+                  <span class="ml-auto text-[11px] font-semibold tabular-nums text-fg">{{ statusBreakdown().completed }}</span>
                 </div>
               </div>
             </div>
@@ -101,11 +101,11 @@
       <app-card>
         <div class="p-5">
           <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-fg">Portfolio Health</h2>
-            <span class="text-2xl font-bold tabular-nums text-fg">{{ portfolioHealth().completionRate }}<span class="text-sm font-normal text-fg-muted">%</span></span>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Portfolio Health</h2>
+            <span class="text-2xl font-bold tabular-nums text-fg">{{ portfolioHealth().completionRate }}<span class="text-[13px] font-normal text-fg-muted">%</span></span>
           </div>
           @if (portfolioHealth().total === 0) {
-            <p class="text-sm text-fg-subtle">No projects yet.</p>
+            <p class="text-[13px] text-fg-subtle">No projects yet.</p>
           } @else {
             <div class="mb-3 flex h-2.5 overflow-hidden rounded-full bg-border/30">
               @if (portfolioHealth().completed > 0) {
@@ -119,15 +119,15 @@
               }
             </div>
             <div class="space-y-2">
-              <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center justify-between text-[11px]">
                 <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500"></span><span class="text-fg-muted">Completed</span></div>
                 <span class="font-semibold tabular-nums text-fg">{{ portfolioHealth().completed }}</span>
               </div>
-              <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center justify-between text-[11px]">
                 <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-blue-500"></span><span class="text-fg-muted">Active / healthy</span></div>
                 <span class="font-semibold tabular-nums text-fg">{{ portfolioHealth().healthy }}</span>
               </div>
-              <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center justify-between text-[11px]">
                 <div class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-red-500"></span><span [class]="portfolioHealth().overdue > 0 ? 'text-danger' : 'text-fg-muted'">Overdue</span></div>
                 <span [class]="portfolioHealth().overdue > 0 ? 'font-semibold tabular-nums text-danger' : 'font-semibold tabular-nums text-fg'">{{ portfolioHealth().overdue }}</span>
               </div>
@@ -139,9 +139,9 @@
       <!-- Owner workload -->
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Owner Workload</h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Owner Workload</h2>
           @if (ownerWorkload().length === 0) {
-            <p class="text-sm text-fg-subtle">No projects yet.</p>
+            <p class="text-[13px] text-fg-subtle">No projects yet.</p>
           } @else {
             <div class="space-y-3.5">
               @for (owner of ownerWorkload(); track owner.name) {
@@ -151,7 +151,7 @@
                       <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
                         {{ owner.name.slice(0, 1) }}
                       </span>
-                      <span class="truncate text-xs font-medium text-fg">{{ owner.name }}</span>
+                      <span class="truncate text-[11px] font-medium text-fg">{{ owner.name }}</span>
                     </div>
                     <span class="shrink-0 text-[11px] text-fg-muted tabular-nums">{{ owner.completed }}/{{ owner.total }}</span>
                   </div>
@@ -169,15 +169,15 @@
       <!-- Upcoming deadlines -->
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Upcoming Deadlines <span class="ml-1 text-xs font-normal text-fg-muted">(next 14 days)</span></h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Upcoming Deadlines <span class="ml-1 text-[10px] font-normal text-fg-muted normal-case tracking-normal">(next 14 days)</span></h2>
           @if (upcomingDeadlines().length === 0) {
-            <p class="text-sm text-fg-subtle">No deadlines in the next 14 days.</p>
+            <p class="text-[13px] text-fg-subtle">No deadlines in the next 14 days.</p>
           } @else {
             <div class="space-y-3">
               @for (p of upcomingDeadlines(); track p.id) {
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <a [routerLink]="['/projects', p.id]" class="truncate text-xs font-medium text-fg hover:text-primary">{{ p.name }}</a>
+                    <a [routerLink]="['/projects', p.id]" class="truncate text-[11px] font-medium text-fg hover:text-primary">{{ p.name }}</a>
                     <p class="text-[11px] text-fg-muted">{{ p.endDate | date:'dd MMM yyyy' }}</p>
                   </div>
                   <app-badge [tone]="p.daysLeft <= 3 ? 'danger' : p.daysLeft <= 7 ? 'warning' : 'primary'" class="shrink-0">
@@ -193,19 +193,19 @@
       <!-- Budget overview -->
       <app-card>
         <div class="p-5">
-          <h2 class="mb-1 text-sm font-semibold text-fg">Budget Overview</h2>
+          <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Budget Overview</h2>
           @if (budgetOverview().withBudget === 0) {
-            <p class="mt-3 text-sm text-fg-subtle">No budgets assigned yet.</p>
+            <p class="mt-3 text-[13px] text-fg-subtle">No budgets assigned yet.</p>
           } @else {
             <p class="mb-1 text-2xl font-bold tabular-nums text-fg">
               {{ formatInr(budgetOverview().total) }}
             </p>
-            <p class="mb-4 text-xs text-fg-muted">{{ budgetOverview().withBudget }} of {{ projects().length }} projects budgeted</p>
+            <p class="mb-4 text-[11px] text-fg-muted">{{ budgetOverview().withBudget }} of {{ projects().length }} projects budgeted</p>
             <div class="space-y-2.5">
               @for (p of budgetOverview().top3; track p.id) {
                 <div>
                   <div class="mb-1 flex items-center justify-between gap-2">
-                    <span class="truncate text-xs font-medium text-fg">{{ p.name }}</span>
+                    <span class="truncate text-[11px] font-medium text-fg">{{ p.name }}</span>
                     <span class="shrink-0 text-[11px] tabular-nums text-fg-muted">{{ formatInr(p.budget ?? 0) }}</span>
                   </div>
                   <div class="h-1.5 overflow-hidden rounded-full bg-border/30">
@@ -222,9 +222,9 @@
       <!-- Timeline trend -->
       <app-card>
         <div class="p-5">
-          <h2 class="mb-4 text-sm font-semibold text-fg">Project Intake <span class="ml-1 text-xs font-normal text-fg-muted">(last 6 months)</span></h2>
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Project Intake <span class="ml-1 text-[10px] font-normal text-fg-muted normal-case tracking-normal">(last 6 months)</span></h2>
           @if (projects().length === 0) {
-            <p class="text-sm text-fg-subtle">No projects yet.</p>
+            <p class="text-[13px] text-fg-subtle">No projects yet.</p>
           } @else {
             <div class="space-y-2.5">
               @for (m of timelineTrend().months; track m.key) {
@@ -249,14 +249,14 @@
       [(searchValue)]="search"
       [resultCount]="loading() ? null : filteredProjects().length"
     >
-      <div class="inline-flex rounded-xl border border-border bg-surface-hover p-1">
+      <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
         @for (opt of statusFilterOptions; track opt.value) {
           <button
             type="button"
             (click)="statusFilter.set($any(opt.value))"
             [class]="statusFilter() === opt.value
-              ? 'rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg'
-              : 'rounded-lg px-3 py-1.5 text-sm font-medium text-fg-muted hover:text-fg'"
+              ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white'
+              : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted hover:bg-surface-hover'"
           >{{ opt.label }}</button>
         }
       </div>
@@ -274,9 +274,9 @@
         </div>
       } @else {
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table class="w-full text-[13px]">
             <thead>
-              <tr class="border-b border-border text-left text-xs font-semibold text-fg-muted">
+              <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
                 <th class="px-5 py-3">Project</th>
                 <th class="px-5 py-3">Status</th>
                 <th class="px-5 py-3">Owner</th>
@@ -294,7 +294,7 @@
                       {{ project.name }}
                     </a>
                     @if (project.description) {
-                      <p class="mt-0.5 max-w-xs truncate text-xs text-fg-muted">{{ project.description }}</p>
+                      <p class="mt-0.5 max-w-xs truncate text-[11px] text-fg-muted">{{ project.description }}</p>
                     }
                   </td>
                   <td class="px-5 py-3.5">
@@ -320,7 +320,7 @@
                             [style.width.%]="timelineProgress(project)">
                           </div>
                         </div>
-                        <span class="text-xs tabular-nums text-fg-muted">{{ timelineProgress(project) }}%</span>
+                        <span class="text-[11px] tabular-nums text-fg-muted">{{ timelineProgress(project) }}%</span>
                       </div>
                     } @else {
                       <span class="text-fg-subtle">—</span>
@@ -328,15 +328,15 @@
                   </td>
                   <td class="px-5 py-3.5">
                     <div class="flex items-center gap-3">
-                      <a [routerLink]="['/projects', project.id]" class="text-xs font-medium text-primary hover:underline">
+                      <a [routerLink]="['/projects', project.id]" class="text-[11px] font-medium text-primary hover:underline">
                         View
                       </a>
                       <button type="button" (click)="openEditModal(project)"
-                        class="text-xs font-medium text-fg-muted hover:text-fg">
+                        class="text-[11px] font-medium text-fg-muted hover:text-fg">
                         Edit
                       </button>
                       <button type="button" (click)="deleteProject(project)"
-                        class="text-xs font-medium text-fg-muted hover:text-danger">
+                        class="text-[11px] font-medium text-fg-muted hover:text-danger">
                         Delete
                       </button>
                     </div>
@@ -367,31 +367,31 @@
   <app-modal title="New project" icon="briefcase" (close)="showAddModal.set(false)" maxWidth="540px">
     <div class="space-y-4 p-6">
       <div>
-        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Project name *</label>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Project name *</label>
         <input
           type="text"
           [(ngModel)]="addForm.name"
           placeholder="e.g. Website Redesign Q4"
-          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         />
       </div>
 
       <div>
-        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Description</label>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Description</label>
         <textarea
           [(ngModel)]="addForm.description"
           rows="3"
           placeholder="Brief overview of the project…"
-          class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          class="w-full resize-none rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         ></textarea>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Status</label>
           <select
             [(ngModel)]="addForm.status"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           >
             @for (opt of addStatusOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
@@ -399,10 +399,10 @@
           </select>
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Owner</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Owner</label>
           <select
             [(ngModel)]="addForm.ownerId"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           >
             @for (opt of ownerOptions(); track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
@@ -413,37 +413,37 @@
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Budget (₹, optional)</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Budget (₹, optional)</label>
           <input
             type="number"
             [(ngModel)]="addForm.budget"
             placeholder="e.g. 500000"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Start date</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Start date</label>
           <input
             type="date"
             [(ngModel)]="addForm.startDate"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">End date (optional)</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">End date (optional)</label>
           <input
             type="date"
             [(ngModel)]="addForm.endDate"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
 
       @if (addError()) {
-        <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{{ addError() }}</p>
+        <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger">{{ addError() }}</p>
       }
 
       <div class="flex justify-end gap-2 pt-1">
@@ -458,7 +458,7 @@
 @if (deletingProject(); as proj) {
   <app-modal title="Delete project" icon="trash" (close)="deletingProject.set(null)" maxWidth="420px">
     <div class="p-6 space-y-4">
-      <p class="text-sm text-fg-muted">
+      <p class="text-[13px] text-fg-muted">
         Are you sure you want to delete <span class="font-semibold text-fg">{{ proj.name }}</span>?
         All tasks, milestones, and notes will be permanently removed. This cannot be undone.
       </p>
@@ -475,29 +475,29 @@
   <app-modal title="Edit project" icon="pencil" (close)="showEditModal.set(false)" maxWidth="540px">
     <div class="space-y-4 p-6">
       <div>
-        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Project name *</label>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Project name *</label>
         <input
           type="text"
           [(ngModel)]="editForm.name"
-          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         />
       </div>
 
       <div>
-        <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Description</label>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Description</label>
         <textarea
           [(ngModel)]="editForm.description"
           rows="3"
-          class="w-full resize-none rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          class="w-full resize-none rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
         ></textarea>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Status</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Status</label>
           <select
             [(ngModel)]="editForm.status"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           >
             @for (opt of addStatusOptions; track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
@@ -505,10 +505,10 @@
           </select>
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Owner</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Owner</label>
           <select
             [(ngModel)]="editForm.ownerId"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           >
             @for (opt of ownerOptions(); track opt.value) {
               <option [value]="opt.value">{{ opt.label }}</option>
@@ -519,36 +519,36 @@
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Budget (₹, optional)</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Budget (₹, optional)</label>
           <input
             type="number"
             [(ngModel)]="editForm.budget"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">Start date</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Start date</label>
           <input
             type="date"
             [(ngModel)]="editForm.startDate"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
         <div>
-          <label class="mb-1.5 block text-xs font-semibold text-fg-muted">End date (optional)</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">End date (optional)</label>
           <input
             type="date"
             [(ngModel)]="editForm.endDate"
-            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-fg outline-none focus:ring-2 focus:ring-primary/30"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>
 
       @if (editError()) {
-        <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{{ editError() }}</p>
+        <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger">{{ editError() }}</p>
       }
 
       <div class="flex justify-end gap-2 pt-1">

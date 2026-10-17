@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+﻿<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Convert Lead to Opportunity" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.opportunityTitle" (click)="save()">Convert</app-button>
@@ -6,7 +6,7 @@
 
   <app-card>
     <form (ngSubmit)="save()" class="p-6">
-      <p class="mb-5 text-sm text-fg-muted">
+      <p class="mb-5 text-[13px] text-fg-muted">
         This creates a Contact from the lead's details and a new Opportunity against it.
       </p>
 
@@ -19,7 +19,7 @@
       </div>
 
       @if (error()) {
-        <p class="mt-5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
     </form>
   </app-card>
