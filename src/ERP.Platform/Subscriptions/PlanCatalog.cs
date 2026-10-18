@@ -29,6 +29,7 @@ public static class PlanCatalog
                 "Organisation.ManageAnnouncements",
                 "Organisation.ManageDocuments",
                 "Organisation.ManageEmail",
+                "Billing.View", "Billing.Manage",
             ]),
 
         ["PROFESSIONAL"] = new PlanDefinition(
@@ -64,6 +65,7 @@ public static class PlanCatalog
                 "Organisation.ManageAnnouncements",
                 "Organisation.ManageDocuments",
                 "Organisation.ManageEmail",
+                "Billing.View", "Billing.Manage",
             ]),
 
         ["ENTERPRISE"] = new PlanDefinition(
@@ -108,6 +110,7 @@ public static class PlanCatalog
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
                 "Project.View", "Project.Manage",
+                "Billing.View", "Billing.Manage",
             ]),
 
         ["HRMS_ENTERPRISE"] = new PlanDefinition(
@@ -151,7 +154,8 @@ public static class PlanCatalog
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
-                "Project.View", "Project.Manage"
+                "Project.View", "Project.Manage",
+                "Billing.View", "Billing.Manage",
             ])
     };
 

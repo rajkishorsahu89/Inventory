@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Authorization;
 using ERP.Platform.Billing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,18 +21,22 @@ public class BillingController : ControllerBase
     }
 
     [HttpGet("overview")]
+    [RequirePermission("Billing.View")]
     public async Task<IActionResult> GetOverview()
         => Ok(await _billing.GetOverviewAsync(_tenant.TenantId));
 
     [HttpGet("plans")]
+    [RequirePermission("Billing.View")]
     public async Task<IActionResult> GetPlans()
         => Ok(await _billing.GetPlansAsync(_tenant.TenantId));
 
     [HttpPost("plans/order")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> CreatePlanOrder([FromBody] CreatePlanOrderRequest request)
         => Ok(await _billing.CreatePlanOrderAsync(_tenant.TenantId, request));
 
     [HttpPost("plans/confirm")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> ConfirmPlanPayment([FromBody] ConfirmPlanPaymentRequest request)
     {
         await _billing.ConfirmPlanPaymentAsync(_tenant.TenantId, request);
@@ -39,14 +44,17 @@ public class BillingController : ControllerBase
     }
 
     [HttpGet("addons")]
+    [RequirePermission("Billing.View")]
     public async Task<IActionResult> GetAddOns()
         => Ok(await _billing.GetAddOnsAsync(_tenant.TenantId));
 
     [HttpPost("addons/{moduleCode}/order")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> CreateAddOnOrder(string moduleCode)
         => Ok(await _billing.CreateAddOnOrderAsync(_tenant.TenantId, new CreateAddOnOrderRequest(moduleCode)));
 
     [HttpPost("addons/{moduleCode}/confirm")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> ConfirmAddOnPayment(string moduleCode, [FromBody] ConfirmPaymentRequest request)
     {
         await _billing.ConfirmAddOnPaymentAsync(_tenant.TenantId, request, moduleCode);
@@ -54,6 +62,7 @@ public class BillingController : ControllerBase
     }
 
     [HttpDelete("addons/{moduleCode}")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> DeactivateAddOn(string moduleCode)
     {
         await _billing.DeactivateAddOnAsync(_tenant.TenantId, moduleCode);
@@ -61,6 +70,7 @@ public class BillingController : ControllerBase
     }
 
     [HttpGet("invoices")]
+    [RequirePermission("Billing.View")]
     public async Task<IActionResult> GetInvoices()
         => Ok(await _billing.GetInvoicesAsync(_tenant.TenantId));
 
@@ -77,6 +87,7 @@ public class BillingController : ControllerBase
     }
 
     [HttpPost("cancel")]
+    [RequirePermission("Billing.Manage")]
     public async Task<IActionResult> CancelSubscription()
     {
         await _billing.CancelSubscriptionAsync(_tenant.TenantId);
