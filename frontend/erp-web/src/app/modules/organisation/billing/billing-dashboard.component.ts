@@ -1,4 +1,4 @@
-import { DatePipe, CurrencyPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
@@ -10,7 +10,7 @@ import { BillingService, BillingOverview } from './billing.service';
 @Component({
   selector: 'app-billing-dashboard',
   standalone: true,
-  imports: [DatePipe, CurrencyPipe, RouterLink, BadgeComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, RouterLink, BadgeComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './billing-dashboard.component.html',
 })
 export class BillingDashboardComponent implements OnInit {

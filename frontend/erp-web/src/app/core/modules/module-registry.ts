@@ -325,8 +325,8 @@ export const ORGANIZATION_SECTION: ModuleDef = {
       routerLink: '/organisation/billing', icon: 'wallet', label: 'Plan & Billing',
       children: [
         { routerLink: '/organisation/billing', icon: 'home', label: 'Overview' },
-        { routerLink: '/organisation/billing/plans', icon: 'zap', label: 'Plans' },
-        { routerLink: '/organisation/billing/addons', icon: 'puzzle', label: 'Add-ons' },
+        { routerLink: '/organisation/billing/plans', icon: 'sparkle', label: 'Plans' },
+        { routerLink: '/organisation/billing/addons', icon: 'grid', label: 'Add-ons' },
         { routerLink: '/organisation/billing/invoices', icon: 'file-text', label: 'Invoices' },
       ],
     },

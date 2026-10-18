@@ -1,8 +1,8 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
-import { BadgeComponent } from '../../../shared/components/badge.component';
 import { BillingService, BillingPlan } from './billing.service';
 
 declare const Razorpay: new (options: Record<string, unknown>) => { open(): void };
@@ -10,7 +10,7 @@ declare const Razorpay: new (options: Record<string, unknown>) => { open(): void
 @Component({
   selector: 'app-billing-plans',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, SkeletonComponent, BadgeComponent],
+  imports: [DecimalPipe, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './billing-plans.component.html',
 })
 export class BillingPlansComponent implements OnInit {

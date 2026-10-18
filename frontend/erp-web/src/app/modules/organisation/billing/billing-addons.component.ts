@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { BadgeComponent } from '../../../shared/components/badge.component';
@@ -10,7 +9,7 @@ declare const Razorpay: new (options: Record<string, unknown>) => { open(): void
 @Component({
   selector: 'app-billing-addons',
   standalone: true,
-  imports: [IconComponent, PageHeaderComponent, SkeletonComponent, BadgeComponent],
+  imports: [PageHeaderComponent, SkeletonComponent, BadgeComponent],
   templateUrl: './billing-addons.component.html',
 })
 export class BillingAddonsComponent implements OnInit {
