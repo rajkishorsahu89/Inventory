@@ -32,7 +32,7 @@ public class BillingController : ControllerBase
         => Ok(await _billing.CreatePlanOrderAsync(_tenant.TenantId, request));
 
     [HttpPost("plans/confirm")]
-    public async Task<IActionResult> ConfirmPlanPayment([FromBody] ConfirmPaymentRequest request)
+    public async Task<IActionResult> ConfirmPlanPayment([FromBody] ConfirmPlanPaymentRequest request)
     {
         await _billing.ConfirmPlanPaymentAsync(_tenant.TenantId, request);
         return Ok(new { success = true });

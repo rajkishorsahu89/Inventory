@@ -67,12 +67,13 @@ export class BillingService {
     return firstValueFrom(this.http.post<RazorpayOrder>('/api/billing/plans/order', { planCode, billingCycle }));
   }
 
-  confirmPlanPayment(orderId: string, paymentId: string, signature: string): Promise<void> {
+  confirmPlanPayment(orderId: string, paymentId: string, signature: string, planCode: string): Promise<void> {
     return firstValueFrom(
       this.http.post<void>('/api/billing/plans/confirm', {
         razorpayOrderId: orderId,
         razorpayPaymentId: paymentId,
         razorpaySignature: signature,
+        planCode,
       }),
     );
   }

@@ -49,6 +49,7 @@ public record RazorpayOrderDto(
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 public record CreatePlanOrderRequest(string PlanCode, string BillingCycle); // Monthly | Annual
+public record ConfirmPlanPaymentRequest(string RazorpayOrderId, string RazorpayPaymentId, string RazorpaySignature, string PlanCode);
 public record ConfirmPaymentRequest(string RazorpayOrderId, string RazorpayPaymentId, string RazorpaySignature);
 public record CreateAddOnOrderRequest(string ModuleCode);
 
@@ -59,7 +60,7 @@ public interface IBillingService
     Task<BillingOverviewDto> GetOverviewAsync(Guid organisationId);
     Task<IReadOnlyList<BillingPlanDto>> GetPlansAsync(Guid organisationId);
     Task<RazorpayOrderDto> CreatePlanOrderAsync(Guid organisationId, CreatePlanOrderRequest request);
-    Task ConfirmPlanPaymentAsync(Guid organisationId, ConfirmPaymentRequest request);
+    Task ConfirmPlanPaymentAsync(Guid organisationId, ConfirmPlanPaymentRequest request);
     Task<IReadOnlyList<AddOnDto>> GetAddOnsAsync(Guid organisationId);
     Task<RazorpayOrderDto> CreateAddOnOrderAsync(Guid organisationId, CreateAddOnOrderRequest request);
     Task ConfirmAddOnPaymentAsync(Guid organisationId, ConfirmPaymentRequest request, string moduleCode);

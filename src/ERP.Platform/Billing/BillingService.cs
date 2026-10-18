@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Persistence;
 using ERP.Platform.Subscriptions;
@@ -80,23 +81,58 @@ public class BillingService : IBillingService
         return new RazorpayOrderDto(order.Id, order.Amount, order.Currency, _razorpay.KeyId);
     }
 
-    public async Task ConfirmPlanPaymentAsync(Guid organisationId, ConfirmPaymentRequest request)
+    public async Task ConfirmPlanPaymentAsync(Guid organisationId, ConfirmPlanPaymentRequest request)
     {
         if (!_razorpay.VerifyPaymentSignature(request.RazorpayOrderId, request.RazorpayPaymentId, request.RazorpaySignature))
             throw new DomainException("Payment signature verification failed.");
+
+        var newPlan = PlanCatalog.Get(request.PlanCode);
 
         var sub = await _db.OrganisationSubscriptions
             .FirstOrDefaultAsync(s => s.OrganisationId == organisationId)
             ?? throw new DomainException("Subscription not found.");
 
-        // Determine plan from the pending order (stored on latest draft invoice or infer from the order receipt)
+        // Mark invoice paid if one was created for this order
         var pendingInvoice = await _db.Invoices
-            .Where(i => i.OrganisationId == organisationId && i.RazorpayOrderId == request.RazorpayOrderId)
-            .FirstOrDefaultAsync();
-
+            .FirstOrDefaultAsync(i => i.OrganisationId == organisationId && i.RazorpayOrderId == request.RazorpayOrderId);
         pendingInvoice?.MarkPaid(request.RazorpayPaymentId);
 
+        // Activate and switch plan
         sub.Activate();
+        sub.ChangePlan(request.PlanCode);
+
+        // Sync OrganisationModules to the new plan
+        var existingModules = await _db.OrganisationModules
+            .Where(m => m.OrganisationId == organisationId)
+            .ToListAsync();
+
+        var existingCodes = existingModules.Select(m => m.ModuleCode).ToHashSet();
+        var newCodes = newPlan.ModuleCodes.ToHashSet();
+
+        foreach (var m in existingModules)
+        {
+            if (newCodes.Contains(m.ModuleCode) && !m.IsActive) m.Reactivate();
+            if (!newCodes.Contains(m.ModuleCode) && m.IsActive) m.Deactivate();
+        }
+        foreach (var code in newCodes.Except(existingCodes))
+            _db.OrganisationModules.Add(OrganisationModule.Activate(organisationId, code));
+
+        // Sync Admin role permissions to the new plan
+        var adminRole = await _db.Roles
+            .Include(r => r.Permissions)
+            .FirstOrDefaultAsync(r => r.OrganisationId == organisationId && r.Name == "Admin");
+
+        if (adminRole is not null)
+        {
+            var currentPerms = adminRole.Permissions.Select(p => p.PermissionCode).ToHashSet();
+            var targetPerms = newPlan.PermissionCodes.ToHashSet();
+
+            foreach (var code in targetPerms.Except(currentPerms))
+                adminRole.Grant(code);
+            foreach (var code in currentPerms.Except(targetPerms))
+                adminRole.Revoke(code);
+        }
+
         await _db.SaveChangesAsync();
     }
 

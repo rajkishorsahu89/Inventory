@@ -43,7 +43,7 @@ export class BillingPlansComponent implements OnInit {
     try {
       const order = await this.billing.createPlanOrder(plan.planCode, this.billingCycle());
       await this.openRazorpay(order.orderId, order.amountPaise, order.keyId, async (paymentId, sig) => {
-        await this.billing.confirmPlanPayment(order.orderId, paymentId, sig);
+        await this.billing.confirmPlanPayment(order.orderId, paymentId, sig, plan.planCode);
         window.location.href = '/organisation/billing';
       });
     } catch (e) {

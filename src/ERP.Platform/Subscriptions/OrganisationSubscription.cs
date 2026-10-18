@@ -92,4 +92,6 @@ public class OrganisationSubscription
         Status = SubscriptionStatus.Active;
         ConvertedAt = DateTime.UtcNow;
     }
+
+    public void ChangePlan(string newPlanCode) => PlanCode = newPlanCode;
 }
