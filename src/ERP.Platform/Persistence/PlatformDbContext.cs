@@ -1,6 +1,7 @@
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Billing;
 using ERP.Platform.Documents;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
@@ -45,6 +46,10 @@ public class PlatformDbContext : DbContext
     public DbSet<EmailAccount> EmailAccounts => Set<EmailAccount>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<SavedEmailTemplate> SavedEmailTemplates => Set<SavedEmailTemplate>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
+    public DbSet<SubscribedAddOn> SubscribedAddOns => Set<SubscribedAddOn>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

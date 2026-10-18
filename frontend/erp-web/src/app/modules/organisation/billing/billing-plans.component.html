@@ -1,0 +1,92 @@
+<div class="space-y-6">
+  <app-page-header title="Choose a Plan" subtitle="All plans include a 14-day free trial." />
+
+  <!-- Billing cycle toggle -->
+  <div class="flex items-center gap-3">
+    <span class="text-[13px] text-fg-muted">Billing cycle:</span>
+    <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1">
+      <button type="button"
+        (click)="billingCycle.set('Monthly')"
+        [class]="billingCycle() === 'Monthly'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted hover:bg-surface-hover'">
+        Monthly
+      </button>
+      <button type="button"
+        (click)="billingCycle.set('Annual')"
+        [class]="billingCycle() === 'Annual'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted hover:bg-surface-hover'">
+        Annual
+        <span class="ml-1 rounded bg-success/15 px-1 py-0.5 text-[10px] font-bold text-success">Save 17%</span>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="rounded-[5px] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+          <app-skeleton [rows]="5" />
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="grid gap-4 sm:grid-cols-3">
+      @for (plan of plans(); track plan.planCode) {
+        <div [class]="plan.isCurrentPlan
+          ? 'rounded-[5px] border-2 border-primary bg-surface p-6 shadow-[var(--shadow-card)] relative'
+          : 'rounded-[5px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] relative'">
+
+          @if (plan.isCurrentPlan) {
+            <span class="absolute right-4 top-4 rounded-[3px] bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-white">Current</span>
+          }
+          @if (plan.planCode === 'PROFESSIONAL') {
+            <span class="absolute left-4 top-4 rounded-[3px] bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-warning">Most Popular</span>
+          }
+
+          <div [class]="(plan.isCurrentPlan || plan.planCode === 'PROFESSIONAL') ? 'mt-6' : ''">
+            <h2 class="text-[16px] font-bold text-fg">{{ plan.displayName }}</h2>
+            <p class="mt-1 text-[11px] text-fg-muted">{{ plan.description }}</p>
+
+            <div class="mt-4">
+              <span class="text-[28px] font-bold text-fg">₹{{ price(plan) | number: '1.0-0' }}</span>
+              <span class="text-[11px] text-fg-muted">/mo</span>
+            </div>
+
+            @if (billingCycle() === 'Annual' && annualSaving(plan) > 0) {
+              <p class="mt-1 text-[11px] text-success">Save ₹{{ annualSaving(plan) | number: '1.0-0' }}/yr vs monthly</p>
+            }
+
+            <p class="mt-1 text-[11px] text-fg-muted">
+              @if (plan.includedSeats > 10000) { Unlimited seats } @else { Up to {{ plan.includedSeats }} seats }
+              @if (plan.extraSeatMonthlyPrice > 0) { · ₹{{ plan.extraSeatMonthlyPrice }}/extra seat }
+            </p>
+
+            <div class="mt-4 space-y-2">
+              @for (mod of plan.moduleCodes; track mod) {
+                <div class="flex items-center gap-2 text-[12px] text-fg">
+                  <app-icon name="check" [size]="3" class="text-success" />
+                  {{ mod }}
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              [disabled]="plan.isCurrentPlan || processing() === plan.planCode"
+              (click)="selectPlan(plan)"
+              [class]="plan.isCurrentPlan
+                ? 'mt-5 w-full rounded-[5px] border border-border py-2.5 text-[13px] font-medium text-fg-muted cursor-not-allowed'
+                : 'mt-5 w-full rounded-[5px] bg-primary py-2.5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-60'"
+            >
+              @if (processing() === plan.planCode) { Processing… }
+              @else if (plan.isCurrentPlan) { Current Plan }
+              @else { Select {{ plan.displayName }} }
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

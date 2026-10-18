@@ -321,7 +321,15 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/team/roles', icon: 'shield-check', label: 'Role Permissions' },
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile', group: 'Company' },
-    { routerLink: '/organisation/plan', icon: 'wallet', label: 'Plan & Billing' },
+    {
+      routerLink: '/organisation/billing', icon: 'wallet', label: 'Plan & Billing',
+      children: [
+        { routerLink: '/organisation/billing', icon: 'home', label: 'Overview' },
+        { routerLink: '/organisation/billing/plans', icon: 'zap', label: 'Plans' },
+        { routerLink: '/organisation/billing/addons', icon: 'puzzle', label: 'Add-ons' },
+        { routerLink: '/organisation/billing/invoices', icon: 'file-text', label: 'Invoices' },
+      ],
+    },
     { routerLink: '/organisation/announcements', icon: 'bell', label: 'Announcements' },
     { routerLink: '/organisation/documents', icon: 'paperclip', label: 'Company Documents' },
     {

@@ -1,0 +1,46 @@
+<div class="space-y-6">
+  <app-page-header title="Invoices" subtitle="Your billing history." />
+
+  @if (loading()) {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="p-5"><app-skeleton [rows]="5" /></div>
+    </div>
+  } @else if (invoices().length === 0) {
+    <div class="rounded-[5px] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+      <p class="text-[13px] text-fg-muted">No invoices yet.</p>
+    </div>
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-5 py-3 text-left">Invoice #</th>
+              <th class="px-5 py-3 text-left">Period</th>
+              <th class="px-5 py-3 text-right">Amount</th>
+              <th class="px-5 py-3 text-left">Status</th>
+              <th class="px-5 py-3 text-left">Paid At</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/50">
+            @for (inv of invoices(); track inv.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-5 py-3 text-[13px] font-medium text-fg">{{ inv.invoiceNumber }}</td>
+                <td class="px-5 py-3 text-[13px] text-fg-muted">
+                  {{ inv.periodStart | date: 'dd MMM' }} – {{ inv.periodEnd | date: 'dd MMM yyyy' }}
+                </td>
+                <td class="px-5 py-3 text-right text-[13px] font-semibold text-fg">{{ formatAmount(inv.amountDue) }}</td>
+                <td class="px-5 py-3">
+                  <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
+                </td>
+                <td class="px-5 py-3 text-[13px] text-fg-muted">
+                  @if (inv.paidAt) { {{ inv.paidAt | date: 'dd MMM yyyy' }} } @else { — }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

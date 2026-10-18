@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Announcements;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
+using ERP.Platform.Billing;
 using ERP.Platform.Documents;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
@@ -35,6 +36,11 @@ public static class DependencyInjection
         services.AddScoped<IOrganisationAiSettingsService, OrganisationAiSettingsService>();
         services.AddScoped<IAiReportHistoryService, AiReportHistoryService>();
         services.AddScoped<SubscriptionService>();
+        services.AddScoped<IBillingService, BillingService>();
+        services.AddHttpClient<RazorpayClient>(client =>
+        {
+            client.BaseAddress = new Uri("https://api.razorpay.com/v1/");
+        });
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IPlatformStaffUserService, PlatformStaffUserService>();

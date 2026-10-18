@@ -1,0 +1,101 @@
+<div class="space-y-6">
+  <app-page-header title="Billing & Subscription" subtitle="Manage your plan, add-ons, and invoices." />
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+          <app-skeleton [rows]="3" />
+        </div>
+      }
+    </div>
+  } @else if (overview()) {
+    @let o = overview()!;
+
+    <!-- Status banner -->
+    @if (o.subscriptionStatus === 'Trial') {
+      <div class="flex items-center gap-3 rounded-[5px] border border-primary/20 bg-primary/5 px-4 py-3 text-[13px] text-fg">
+        <app-icon name="info" [size]="4" class="text-primary" />
+        <span>You're on a free trial. <a routerLink="/organisation/billing/plans" class="font-semibold text-primary underline">Upgrade your plan</a> to continue after the trial ends.</span>
+      </div>
+    }
+    @if (o.subscriptionStatus === 'PastDue') {
+      <div class="flex items-center gap-3 rounded-[5px] border border-danger/20 bg-danger/5 px-4 py-3 text-[13px] text-danger">
+        <app-icon name="alert-circle" [size]="4" />
+        Payment overdue — your account may be suspended. <a routerLink="/organisation/billing/plans" class="font-semibold underline">Pay now.</a>
+      </div>
+    }
+
+    <!-- KPI cards -->
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <p class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Current Plan</p>
+        <p class="text-[20px] font-bold text-fg">{{ o.planDisplayName }}</p>
+        <div class="mt-2">
+          <app-badge [tone]="statusTone(o.subscriptionStatus)">{{ o.subscriptionStatus }}</app-badge>
+        </div>
+      </div>
+
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <p class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly Amount</p>
+        <p class="text-[20px] font-bold text-fg">{{ formatAmount(o.monthlyAmount) }}</p>
+        <p class="mt-1 text-[11px] text-fg-muted">{{ o.activeAddOns }} active add-on{{ o.activeAddOns === 1 ? '' : 's' }}</p>
+      </div>
+
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <p class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+          @if (o.subscriptionStatus === 'Trial') { Trial Ends } @else { Next Billing }
+        </p>
+        <p class="text-[20px] font-bold text-fg">
+          @if (o.subscriptionStatus === 'Trial' && o.trialEndsAt) {
+            {{ o.trialEndsAt | date: 'dd MMM yyyy' }}
+          } @else if (o.nextBillingDate) {
+            {{ o.nextBillingDate | date: 'dd MMM yyyy' }}
+          } @else {
+            —
+          }
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="flex flex-wrap gap-3">
+      <a routerLink="/organisation/billing/plans"
+         class="inline-flex items-center gap-2 rounded-[5px] bg-primary px-4 py-2.5 text-[13px] font-medium text-white shadow-[var(--shadow-xs)] hover:opacity-90">
+        <app-icon name="zap" [size]="4" />
+        @if (o.subscriptionStatus === 'Trial') { Upgrade Plan } @else { Change Plan }
+      </a>
+      <a routerLink="/organisation/billing/addons"
+         class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-card)]">
+        <app-icon name="puzzle" [size]="4" />
+        Manage Add-ons
+      </a>
+      <a routerLink="/organisation/billing/invoices"
+         class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-card)]">
+        <app-icon name="file-text" [size]="4" />
+        View Invoices
+      </a>
+    </div>
+
+    <!-- Last invoice -->
+    @if (o.lastInvoice) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Last Invoice</h2>
+        </div>
+        <div class="flex items-center justify-between px-5 py-4">
+          <div>
+            <p class="text-[13px] font-medium text-fg">{{ o.lastInvoice.invoiceNumber }}</p>
+            <p class="text-[11px] text-fg-muted">
+              {{ o.lastInvoice.periodStart | date: 'dd MMM' }} – {{ o.lastInvoice.periodEnd | date: 'dd MMM yyyy' }}
+            </p>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="text-[13px] font-semibold text-fg">{{ formatAmount(o.lastInvoice.amountDue) }}</span>
+            <app-badge [tone]="invoiceStatusTone(o.lastInvoice.status)">{{ o.lastInvoice.status }}</app-badge>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

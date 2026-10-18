@@ -527,6 +527,26 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/organisation/plan/plan.component').then((m) => m.PlanComponent),
       },
       {
+        path: 'organisation/billing',
+        loadComponent: () =>
+          import('./modules/organisation/billing/billing-dashboard.component').then((m) => m.BillingDashboardComponent),
+      },
+      {
+        path: 'organisation/billing/plans',
+        loadComponent: () =>
+          import('./modules/organisation/billing/billing-plans.component').then((m) => m.BillingPlansComponent),
+      },
+      {
+        path: 'organisation/billing/addons',
+        loadComponent: () =>
+          import('./modules/organisation/billing/billing-addons.component').then((m) => m.BillingAddonsComponent),
+      },
+      {
+        path: 'organisation/billing/invoices',
+        loadComponent: () =>
+          import('./modules/organisation/billing/billing-invoices.component').then((m) => m.BillingInvoicesComponent),
+      },
+      {
         path: 'organisation/activity-log',
         loadComponent: () => import('./modules/organisation/activity-log/activity-log.component').then((m) => m.ActivityLogComponent),
       },
