@@ -28,7 +28,7 @@ export class FinanceReportsComponent implements OnInit {
   accounts = signal<AccountDto[]>([]);
   journalEntries = signal<JournalEntryDto[]>([]);
 
-  activeTab = signal<'pl' | 'bs'>('pl');
+  activeTab = signal<'pl' | 'bs' | 'tb'>('pl');
 
   // ── Shared derived state ──────────────────────────────────────────────────
 
@@ -155,6 +155,29 @@ export class FinanceReportsComponent implements OnInit {
   isBalanced = computed(
     () => Math.abs(this.totalAssets() - this.totalLiabilitiesAndEquity()) < 0.01,
   );
+
+  // ── Trial Balance ─────────────────────────────────────────────────────────
+
+  trialBalance = computed(() => {
+    const debitMap = new Map<string, number>();
+    const creditMap = new Map<string, number>();
+    for (const entry of this.postedEntries()) {
+      for (const line of entry.lines) {
+        debitMap.set(line.accountId, (debitMap.get(line.accountId) ?? 0) + line.debit);
+        creditMap.set(line.accountId, (creditMap.get(line.accountId) ?? 0) + line.credit);
+      }
+    }
+    return this.accounts()
+      .map((a) => ({
+        account: a,
+        totalDebit: debitMap.get(a.id) ?? 0,
+        totalCredit: creditMap.get(a.id) ?? 0,
+      }))
+      .filter((r) => r.totalDebit > 0 || r.totalCredit > 0 || r.account.balance !== 0);
+  });
+
+  trialBalanceTotalDebit = computed(() => this.trialBalance().reduce((s, r) => s + r.totalDebit, 0));
+  trialBalanceTotalCredit = computed(() => this.trialBalance().reduce((s, r) => s + r.totalCredit, 0));
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 

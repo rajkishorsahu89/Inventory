@@ -63,20 +63,23 @@
 
     <!-- Quick-access navigation -->
     <div class="mb-6 flex flex-wrap gap-3">
-      <a
-        routerLink="/finance/accounts"
-        class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
-      >
-        <app-icon name="file-text" [size]="4" />
-        Chart of Accounts
-      </a>
-      <a
-        routerLink="/finance/journal"
-        class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
-      >
-        <app-icon name="clipboard-list" [size]="4" />
-        Journal Entries
-      </a>
+      @for (link of [
+        { route: '/finance/accounts', icon: 'wallet', label: 'Chart of Accounts' },
+        { route: '/finance/journal', icon: 'clipboard-list', label: 'Journal Entries' },
+        { route: '/finance/budget', icon: 'target', label: 'Budget vs Actual' },
+        { route: '/finance/bank-reconciliation', icon: 'banknote', label: 'Bank Reconciliation' },
+        { route: '/finance/expense-claims', icon: 'file-text', label: 'Expense Claims' },
+        { route: '/finance/gst-returns', icon: 'percent', label: 'GST Returns' },
+        { route: '/finance/reports', icon: 'trending-up', label: 'Reports' }
+      ]; track link.route) {
+        <a
+          [routerLink]="link.route"
+          class="inline-flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-2.5 text-[13px] font-medium text-fg shadow-[var(--shadow-xs)] transition-shadow hover:shadow-[var(--shadow-card)]"
+        >
+          <app-icon [name]="link.icon" [size]="4" />
+          {{ link.label }}
+        </a>
+      }
     </div>
 
     <!-- Recent Journal Entries table -->
