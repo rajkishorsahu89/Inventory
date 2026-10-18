@@ -538,7 +538,7 @@
               }
             </div>
             <button (click)="closeConversation()" [disabled]="closing()"
-              class="rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-50">
+              class="rounded-[5px] border border-danger/30 px-3 py-1.5 text-[11px] text-danger transition-colors hover:bg-danger/5 disabled:opacity-50">
               {{ closing() ? 'Closing…' : 'Close' }}
             </button>
           } @else {
@@ -745,7 +745,7 @@
 
       <!-- ──────── Labels bar ──────── -->
       <div class="flex flex-wrap items-center gap-1.5 border-t border-border/50 bg-surface px-4 py-2">
-        <span class="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Labels</span>
+        <span class="shrink-0 text-[10px] font-bold uppercase tracking-[.8px] text-fg-subtle">Labels</span>
         @for (label of labels(); track label.id) {
           <button type="button" (click)="toggleLabel(label.id)"
             class="flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold transition-all"
