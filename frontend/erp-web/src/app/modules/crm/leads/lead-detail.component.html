@@ -1,6 +1,6 @@
 ﻿<div>
   @if (loading()) {
-    <div class="space-y-5">
+    <div class="space-y-6">
       <app-card><app-skeleton [rows]="3" /></app-card>
       <div class="grid gap-5 lg:grid-cols-[1fr_272px]">
         <app-card><app-skeleton [rows]="8" /></app-card>
@@ -71,7 +71,7 @@
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_300px] lg:items-start">
 
       <!-- ── LEFT ─────────────────────────────────────── -->
-      <div class="space-y-5">
+      <div class="space-y-6">
 
         <!-- Hero card -->
         <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
@@ -176,7 +176,7 @@
             } @else {
               <!-- Timeline -->
               <div class="px-5 py-5">
-                <div class="relative space-y-5">
+                <div class="relative space-y-6">
                   <div class="absolute left-[1.125rem] top-10 bottom-2 w-px bg-border/60"></div>
                   @for (activity of filteredActivityFeedItems(); track activity.id) {
                     <div class="relative flex gap-4">

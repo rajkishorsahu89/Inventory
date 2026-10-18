@@ -142,7 +142,7 @@
           @if (detailTab() === 'steps') {
           <div class="p-5">
             @if (seq.steps.length === 0) {
-              <div class="rounded-xl border border-dashed border-border py-10">
+              <div class="rounded-[5px] border border-dashed border-border py-10">
                 <app-empty-state icon="steps" title="No steps yet"
                   description="Add the first email step to start building this sequence." />
               </div>
@@ -274,7 +274,7 @@
             @if (loadingEnrollments()) {
               <app-skeleton [rows]="3" />
             } @else if (enrollments().length === 0) {
-              <div class="rounded-xl border border-dashed border-border py-10">
+              <div class="rounded-[5px] border border-dashed border-border py-10">
                 <app-empty-state icon="mail-open" title="No enrollments yet"
                   description="Enroll a lead or contact to start their outreach journey." />
               </div>

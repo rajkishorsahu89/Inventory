@@ -37,14 +37,14 @@
         </p>
         <p class="mt-0.5 text-[11px] text-fg-subtle">{{ forecastStats().openCount }} open deal{{ forecastStats().openCount !== 1 ? 's' : '' }}</p>
       </div>
-      <div class="rounded-2xl border border-primary/20 bg-primary/5 p-4 shadow-[var(--shadow-card)]">
+      <div class="rounded-[5px] border border-primary/20 bg-primary/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-primary/70">Weighted forecast</p>
         <p class="mt-1.5 text-xl font-bold text-primary">
           {{ forecastStats().totalWeighted | currency: 'INR' : 'symbol' : '1.0-0' }}
         </p>
         <p class="mt-0.5 text-[11px] text-primary/60">probability-adjusted</p>
       </div>
-      <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 shadow-[var(--shadow-card)]">
+      <div class="rounded-[5px] border border-emerald-500/20 bg-emerald-500/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Won this cycle</p>
         <p class="mt-1.5 text-xl font-bold text-emerald-700 dark:text-emerald-300">
           {{ forecastStats().wonValue | currency: 'INR' : 'symbol' : '1.0-0' }}
@@ -151,7 +151,7 @@
             }
 
             @if (col.items.length === 0) {
-              <div class="flex h-24 items-center justify-center rounded-xl border-2 border-dashed border-border/50">
+              <div class="flex h-24 items-center justify-center rounded-[5px] border-2 border-dashed border-border/50">
                 <p class="text-[11px] text-fg-subtle">No deals</p>
               </div>
             }

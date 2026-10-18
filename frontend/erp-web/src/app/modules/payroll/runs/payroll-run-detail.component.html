@@ -1,7 +1,7 @@
 ﻿@if (loading()) {
   <app-card><app-skeleton [rows]="6" /></app-card>
 } @else if (run(); as run) {
-  <div class="space-y-5">
+  <div class="space-y-6">
     <app-page-header
       [breadcrumbs]="[{ label: 'Payroll runs', routerLink: '/payroll/runs' }, { label: monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear }]"
       [title]="monthName(run.payPeriodMonth) + ' ' + run.payPeriodYear + ' payroll'"

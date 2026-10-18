@@ -36,7 +36,7 @@
     <!-- WhatsApp panel -->
     @if (activeTab() === 'WhatsApp') {
       <app-card class="mt-4 block">
-        <div class="space-y-5 p-5">
+        <div class="space-y-6 p-5">
 
           <div class="flex items-center justify-between">
             <div>
@@ -122,7 +122,7 @@
     <!-- Instagram panel -->
     @if (activeTab() === 'Instagram') {
       <app-card class="mt-4 block">
-        <div class="space-y-5 p-5">
+        <div class="space-y-6 p-5">
 
           <div class="flex items-center justify-between">
             <div>
@@ -196,7 +196,7 @@
     <!-- Email panel -->
     @if (activeTab() === 'Email') {
       <app-card class="mt-4 block">
-        <div class="space-y-5 p-5">
+        <div class="space-y-6 p-5">
 
           <div class="flex items-center justify-between">
             <div>
@@ -299,7 +299,7 @@
         @if (loadingRules()) {
           <app-skeleton [rows]="3" />
         } @else if (rules().length === 0 && !showRuleForm()) {
-          <div class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-12 text-center">
+          <div class="flex flex-col items-center gap-3 rounded-[5px] border border-dashed border-border py-12 text-center">
             <app-icon name="user-circle" [size]="8" class="text-fg-subtle" />
             <p class="text-[13px] text-fg-muted">No auto-assignment rules yet.</p>
             <app-button size="md" variant="ghost" (click)="openNewRule()">Create your first rule</app-button>
@@ -390,7 +390,7 @@
       </div>
 
       <!-- Modal body -->
-      <div class="space-y-5 px-6 py-5">
+      <div class="space-y-6 px-6 py-5">
 
         <!-- Channel + Strategy -->
         <div class="grid grid-cols-2 gap-4">

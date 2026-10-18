@@ -1,25 +1,27 @@
-﻿<div [class.]="viewMode() === 'list'">
+﻿<div class="space-y-6">
   <app-page-header title="Opportunities" subtitle="Deals in progress against a contact.">
     <label class="inline-flex items-center gap-1.5 text-[13px] text-fg-muted">
       <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
       My opportunities only
     </label>
-    <div class="inline-flex rounded-lg border border-border p-0.5">
+    <div class="inline-flex rounded-[5px] border border-border bg-surface p-1">
       <button
         type="button"
         (click)="viewMode.set('board')"
-        [class.bg-surface-hover]="viewMode() === 'board'"
-        [class.text-fg]="viewMode() === 'board'"
-        class="rounded-md px-3 py-1.5 text-[13px] font-medium text-fg-muted transition-colors"
+        class="rounded-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors"
+        [class.bg-primary]="viewMode() === 'board'"
+        [class.text-white]="viewMode() === 'board'"
+        [class.text-fg-muted]="viewMode() !== 'board'"
       >
         Board
       </button>
       <button
         type="button"
         (click)="viewMode.set('list')"
-        [class.bg-surface-hover]="viewMode() === 'list'"
-        [class.text-fg]="viewMode() === 'list'"
-        class="rounded-md px-3 py-1.5 text-[13px] font-medium text-fg-muted transition-colors"
+        class="rounded-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors"
+        [class.bg-primary]="viewMode() === 'list'"
+        [class.text-white]="viewMode() === 'list'"
+        [class.text-fg-muted]="viewMode() !== 'list'"
       >
         List
       </button>
