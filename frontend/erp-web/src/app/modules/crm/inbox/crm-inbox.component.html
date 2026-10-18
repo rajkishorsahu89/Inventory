@@ -54,11 +54,11 @@
       <div class="flex items-center gap-1.5 border-b border-border/60 bg-primary/5 px-3 py-2">
         <span class="flex-1 text-[11px] font-medium text-primary">{{ selectedCount() }} selected</span>
         <button type="button" (click)="bulkAction('Close')" [disabled]="bulking()"
-          class="rounded-lg bg-surface px-2.5 py-1 text-[10px] font-semibold text-fg-muted transition-colors hover:bg-surface-hover disabled:opacity-50">
+          class="rounded-[5px] bg-surface px-2.5 py-1 text-[10px] font-semibold text-fg-muted transition-colors hover:bg-surface-hover disabled:opacity-50">
           Close
         </button>
         <button type="button" (click)="bulkAction('Assign')" [disabled]="bulking()"
-          class="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+          class="rounded-[5px] bg-primary px-2.5 py-1 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
           Assign to me
         </button>
         <button type="button" (click)="toggleBulkMode()"
@@ -135,13 +135,13 @@
     <!-- Status + quick-filter bar -->
     <div class="border-b border-border/50 px-3 py-2 space-y-2">
       <!-- Status tabs -->
-      <div class="flex items-center gap-1 overflow-x-auto" style="scrollbar-width:none">
+      <div class="flex items-center rounded-[5px] border border-border bg-surface p-1 w-fit overflow-x-auto" style="scrollbar-width:none">
         @for (s of [['all','All'],['Open','Open'],['Pending','Pending'],['Closed','Closed'],['Snoozed','Snoozed']]; track s[0]) {
           <button type="button" (click)="statusFilter.set($any(s[0]))"
-            class="shrink-0 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors"
+            class="shrink-0 rounded-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors"
             [class]="statusFilter() === s[0]
-              ? (s[0] === 'Snoozed' ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400' : 'bg-primary/10 text-primary')
-              : 'text-fg-subtle hover:bg-surface-hover hover:text-fg-muted'">
+              ? 'bg-primary text-white'
+              : 'text-fg-muted hover:bg-surface-hover'">
             {{ s[1] }}
           </button>
         }
@@ -406,7 +406,7 @@
         <div class="flex shrink-0 items-center gap-1.5">
           <!-- Merge -->
           <button type="button" (click)="showMergeModal.set(true)"
-            class="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
             title="Merge with another conversation">
             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"/>
@@ -416,7 +416,7 @@
           </button>
           <!-- Profile panel toggle -->
           <button type="button" (click)="openProfile()"
-            class="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[11px] transition-colors"
+            class="flex items-center gap-1 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
             [class]="showProfile()
               ? 'border-primary/30 bg-primary/5 text-primary'
               : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
@@ -425,14 +425,14 @@
           </button>
           @if (conv.leadId) {
             <a [routerLink]="['/crm/leads', conv.leadId]"
-               class="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+               class="flex items-center gap-1.5 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
               <app-icon name="user-circle" [size]="3.5" />
               Lead
             </a>
           }
           <!-- Link button -->
           <button (click)="openLinkModal()"
-            class="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-[11px] transition-colors"
+            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] transition-colors"
             [class]="(conv.contactId || conv.leadId)
               ? 'border-success/30 bg-success/5 text-success hover:bg-success/10'
               : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
@@ -443,7 +443,7 @@
             <!-- Snooze dropdown -->
             <div class="relative" data-snooze-menu>
               <button type="button" (click)="showSnoozeMenu.update(v => !v)"
-                class="flex items-center gap-1 rounded-lg border px-3 py-1.5 text-[11px] transition-colors"
+                class="flex items-center gap-1 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
                 [class]="conv.snoozeUntil
                   ? 'border-violet-400/40 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-900/20 dark:text-violet-300'
                   : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'"
@@ -454,7 +454,7 @@
                 {{ conv.snoozeUntil ? 'Snoozed' : 'Snooze' }}
               </button>
               @if (showSnoozeMenu()) {
-                <div class="absolute right-0 top-full z-30 mt-1 w-44 rounded-lg border border-border bg-surface shadow-lg py-1"
+                <div class="absolute right-0 top-full z-30 mt-1 w-44 rounded-[5px] border border-border bg-surface shadow-lg py-1"
                      (click)="showSnoozeMenu.set(false)">
                   <button type="button" (click)="snoozeConversation(60)"
                     class="flex w-full items-center gap-2 px-3 py-2 text-[11px] text-fg transition-colors hover:bg-surface-hover">
@@ -490,7 +490,7 @@
             <!-- Agent assign dropdown -->
             <div class="relative" data-agent-dropdown>
               <button type="button" (click)="openAgentDropdown()"
-                class="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] transition-colors"
+                class="flex items-center gap-1.5 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
                 [class]="conv.assignedAgentId
                   ? 'border-primary/30 bg-primary/5 text-primary hover:bg-primary/10'
                   : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
@@ -499,7 +499,7 @@
                 <app-icon name="chevron-down" [size]="3" />
               </button>
               @if (showAgentDropdown()) {
-                <div class="absolute right-0 top-full z-30 mt-1 w-52 rounded-lg border border-border bg-surface shadow-lg"
+                <div class="absolute right-0 top-full z-30 mt-1 w-52 rounded-[5px] border border-border bg-surface shadow-lg"
                      (click)="$event.stopPropagation()">
                   <div class="border-b border-border/60 p-2">
                     <input type="text" placeholder="Search agents…"
@@ -510,14 +510,14 @@
                   <div class="max-h-48 overflow-y-auto p-1">
                     @if (conv.assignedAgentId) {
                       <button type="button" (click)="assignToAgent(null)"
-                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
+                        class="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
                         <app-icon name="x" [size]="3.5" />
                         Unassign
                       </button>
                     }
                     @for (agent of filteredAgents(); track agent.id) {
                       <button type="button" (click)="assignToAgent(agent)"
-                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] transition-colors hover:bg-surface-hover"
+                        class="flex w-full items-center gap-2 rounded-[5px] px-2.5 py-2 text-[11px] transition-colors hover:bg-surface-hover"
                         [class]="agent.id === conv.assignedAgentId ? 'bg-primary/8 text-primary font-semibold' : 'text-fg'">
                         <div class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
                           {{ agent.name.charAt(0).toUpperCase() }}
@@ -538,12 +538,12 @@
               }
             </div>
             <button (click)="closeConversation()" [disabled]="closing()"
-              class="rounded-lg border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-50">
+              class="rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-50">
               {{ closing() ? 'Closing…' : 'Close' }}
             </button>
           } @else {
             <button (click)="reopenConversation()" [disabled]="reopening()"
-              class="rounded-lg border border-success/40 bg-success/5 px-3 py-1.5 text-[11px] font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50">
+              class="rounded-[5px] border border-success/40 bg-success/5 px-3 py-1.5 text-[11px] font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50">
               {{ reopening() ? 'Reopening…' : 'Reopen' }}
             </button>
           }
@@ -581,11 +581,11 @@
             </div>
             <div class="mt-4 flex justify-end gap-2">
               <button type="button" (click)="showLinkModal.set(false)"
-                class="rounded-lg border border-border px-4 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
+                class="rounded-[5px] border border-border px-4 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
                 Cancel
               </button>
               <button type="button" (click)="confirmLink()" [disabled]="linking()"
-                class="rounded-lg bg-primary px-4 py-2 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+                class="rounded-[5px] bg-primary px-4 py-2 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50">
                 {{ linking() ? 'Saving…' : 'Save' }}
               </button>
             </div>
@@ -629,7 +629,7 @@
                 <!-- Note: centred pill -->
                 @if (msg.isNote) {
                   <div class="flex justify-center py-1">
-                    <div class="max-w-[70%] rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-2 text-[13px] leading-relaxed text-amber-900 shadow-sm dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200">
+                    <div class="max-w-[70%] rounded-[5px] border border-amber-300/60 bg-amber-50 px-4 py-2 text-[13px] leading-relaxed text-amber-900 shadow-sm dark:border-amber-700/40 dark:bg-amber-900/20 dark:text-amber-200">
                       <div class="mb-1 flex items-center gap-1.5">
                         <app-icon name="pencil" [size]="3" class="shrink-0 text-amber-500" />
                         <span class="text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Internal note · {{ msg.senderName }}</span>
@@ -784,7 +784,7 @@
                     (ngModelChange)="editingLabel.update(l => l ? {...l, name: $event} : l)"
                     class="min-w-0 flex-1 rounded-lg border border-primary/40 bg-surface px-2 py-1 text-[11px] text-fg focus:outline-none focus:ring-1 focus:ring-primary/30" />
                   <button type="button" (click)="saveLabelEdit()"
-                    class="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-semibold text-white transition-opacity hover:opacity-90">
+                    class="rounded-[5px] bg-primary px-2.5 py-1 text-[10px] font-semibold text-white transition-opacity hover:opacity-90">
                     Save
                   </button>
                   <button type="button" (click)="editingLabel.set(null)"
@@ -821,7 +821,7 @@
               (keyup.enter)="createLabel()"
               class="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/10" />
             <button type="button" (click)="createLabel()" [disabled]="!newLabelName().trim()"
-              class="rounded-lg bg-primary px-3 py-1.5 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40">
+              class="rounded-[5px] bg-primary px-3 py-1.5 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40">
               Add
             </button>
           </div>
@@ -988,112 +988,94 @@
           </div>
         }
 
-        <!-- Note/Message mode indicator -->
-        @if (isNote()) {
-          <div class="flex items-center gap-1.5 border-b border-amber-200/60 bg-amber-50/80 px-4 py-1.5 dark:border-amber-700/30 dark:bg-amber-900/10">
-            <app-icon name="pencil" [size]="3" class="shrink-0 text-amber-500" />
-            <span class="text-[11px] font-medium text-amber-700 dark:text-amber-400">Internal note — not sent to customer</span>
-          </div>
-        }
-
-        <!-- Bottom toolbar -->
-        <div class="flex items-end gap-2 px-3 py-2.5">
-
-          <!-- Quick replies toggle -->
-          <button type="button" (click)="showCanned.set(!showCanned()); showTemplates.set(false)"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full transition-all"
-            [class]="showCanned()
-              ? 'bg-primary text-white shadow-sm'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
-            <app-icon name="pencil" [size]="4" />
+        <!-- Compose tabs: Reply | Template | Note -->
+        <div class="flex gap-0.5 border-b border-border px-3 pt-2">
+          <button type="button"
+            (click)="isNote.set(false); showTemplates.set(false)"
+            [disabled]="conv.status === 'Closed'"
+            class="rounded-t-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-40"
+            [class]="!isNote() && !showTemplates()
+              ? 'border border-b-[1px] border-border border-b-surface bg-surface text-primary -mb-px'
+              : 'text-fg-muted hover:bg-surface-hover'">
+            Reply
           </button>
-
-          <!-- WhatsApp template picker (only on WhatsApp channel) -->
           @if (conv.channel === 'WhatsApp') {
-            <button type="button" (click)="toggleTemplates()" [disabled]="conv.status === 'Closed'"
-              class="flex size-9 shrink-0 items-center justify-center rounded-full transition-all disabled:opacity-40"
-              [class]="showTemplates()
-                ? 'bg-[#25D366] text-white shadow-sm'
-                : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
-              <svg class="size-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            </button>
-          }
-
-          <!-- Note toggle -->
-          <button type="button" (click)="isNote.set(!isNote())" [disabled]="conv.status === 'Closed'"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full transition-all disabled:opacity-40"
-            [class]="isNote()
-              ? 'bg-amber-400 text-white shadow-sm'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'"
-            title="Toggle internal note">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-          </button>
-
-          <!-- Attach file -->
-          <button type="button" (click)="fileInput.click()" [disabled]="uploading() || conv.status === 'Closed' || isNote()"
-            class="flex size-9 shrink-0 items-center justify-center rounded-full transition-all disabled:opacity-40"
-            [class]="pendingAttachmentUrl()
-              ? 'bg-primary/10 text-primary'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
-            <app-icon name="paperclip" [size]="4" />
-          </button>
-
-          <!-- Message input -->
-          <div class="flex min-h-[36px] flex-1 items-end rounded-full border px-4 py-2 transition-colors focus-within:ring-2"
-               [class]="isNote()
-                 ? 'border-amber-300/70 bg-amber-50/60 focus-within:border-amber-400/60 focus-within:ring-amber-200/40 dark:border-amber-700/40 dark:bg-amber-900/10'
-                 : 'border-border bg-surface-hover focus-within:border-primary/60 focus-within:bg-surface focus-within:ring-primary/10'">
-            <textarea
-              [ngModel]="replyText()"
-              (ngModelChange)="replyText.set($event)"
-              (keydown)="onReplyKeydown($event)"
-              (input)="onReplyInput()"
-              [placeholder]="conv.status === 'Closed' ? 'Conversation is closed' : isNote() ? 'Add internal note…' : 'Message…'"
+            <button type="button"
+              (click)="toggleTemplates(); isNote.set(false)"
               [disabled]="conv.status === 'Closed'"
-              rows="1"
-              style="max-height:120px;overflow-y:auto;resize:none;field-sizing:content"
-              class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none disabled:cursor-not-allowed"
-            ></textarea>
-          </div>
-
-          <!-- Send button -->
-          @if (replyText().trim() || pendingAttachmentUrl()) {
-            <button type="button" (click)="sendReply()" [disabled]="sending()"
-              class="flex size-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition-all hover:opacity-90 active:scale-95 disabled:opacity-60"
-              [style.background]="isNote()
-                ? '#f59e0b'
-                : conv.channel === 'WhatsApp'
-                ? '#25D366'
-                : conv.channel === 'Instagram'
-                ? 'linear-gradient(135deg,#833AB4,#E1306C)'
-                : 'var(--color-primary)'">
-              @if (sending()) {
-                <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                </svg>
-              } @else {
-                <svg class="ml-0.5 size-4" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-                </svg>
-              }
+              class="rounded-t-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-40"
+              [class]="showTemplates()
+                ? 'border border-b-[1px] border-border border-b-surface bg-surface text-[#25D366] -mb-px'
+                : 'text-fg-muted hover:bg-surface-hover'">
+              Template
             </button>
-          } @else {
-            <!-- Channel indicator when idle -->
-            <div class="flex size-9 shrink-0 items-center justify-center rounded-full"
-                 [class]="conv.channel === 'WhatsApp' ? 'bg-[#25D366]/10'
-                   : conv.channel === 'Instagram' ? 'bg-[#E1306C]/10' : 'bg-primary/10'">
-              @if (conv.channel === 'WhatsApp') {
-                <svg class="size-4" [class]="channelTextClass(conv.channel)" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-              } @else if (conv.channel === 'Instagram') {
-                <svg class="size-4" [class]="channelTextClass(conv.channel)" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-              } @else {
-                <app-icon name="inbox" [size]="4" class="text-primary" />
-              }
-            </div>
           }
+          <button type="button"
+            (click)="isNote.set(true); showTemplates.set(false)"
+            [disabled]="conv.status === 'Closed'"
+            class="rounded-t-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-40"
+            [class]="isNote()
+              ? 'border border-b-[1px] border-border border-b-surface bg-surface text-amber-600 dark:text-amber-400 -mb-px'
+              : 'text-fg-muted hover:bg-surface-hover'">
+            Note
+          </button>
+        </div>
+
+        <!-- Textarea -->
+        <div class="px-3.5 py-2.5" [class]="isNote() ? 'bg-amber-50/50 dark:bg-amber-900/10' : ''">
+          <textarea
+            [ngModel]="replyText()"
+            (ngModelChange)="replyText.set($event)"
+            (keydown)="onReplyKeydown($event)"
+            (input)="onReplyInput()"
+            [placeholder]="conv.status === 'Closed' ? 'Conversation is closed' : isNote() ? 'Add internal note…' : 'Type a message…'"
+            [disabled]="conv.status === 'Closed'"
+            rows="3"
+            style="resize:none;width:100%;min-height:60px;max-height:120px;overflow-y:auto"
+            class="bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none disabled:cursor-not-allowed"
+          ></textarea>
+        </div>
+
+        <!-- Compose footer: tools left, send right -->
+        <div class="flex items-center justify-between border-t border-border/40 px-3 py-2"
+             [class]="isNote() ? 'bg-amber-50/50 dark:bg-amber-900/10' : ''">
+          <div class="flex items-center gap-0.5">
+            <button type="button" (click)="fileInput.click()" [disabled]="uploading() || conv.status === 'Closed' || isNote()"
+              class="flex size-7 items-center justify-center rounded-[3px] transition-colors disabled:opacity-40"
+              [class]="pendingAttachmentUrl()
+                ? 'bg-primary/10 text-primary'
+                : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
+              <app-icon name="paperclip" [size]="3.5" />
+            </button>
+            <button type="button" (click)="showCanned.set(!showCanned()); showTemplates.set(false)" [disabled]="conv.status === 'Closed'"
+              class="flex size-7 items-center justify-center rounded-[3px] transition-colors disabled:opacity-40"
+              [class]="showCanned()
+                ? 'bg-primary/10 text-primary'
+                : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
+              <app-icon name="pencil" [size]="3.5" />
+            </button>
+          </div>
+          <button type="button" (click)="sendReply()"
+            [disabled]="sending() || conv.status === 'Closed' || (!replyText().trim() && !pendingAttachmentUrl())"
+            class="flex items-center gap-1.5 rounded-[5px] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            [style.background]="isNote()
+              ? '#f59e0b'
+              : conv.channel === 'WhatsApp'
+              ? '#25D366'
+              : conv.channel === 'Instagram'
+              ? 'linear-gradient(135deg,#833AB4,#E1306C)'
+              : 'var(--color-primary)'">
+            @if (sending()) {
+              <svg class="size-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+              </svg>
+            } @else {
+              <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            }
+            {{ sending() ? 'Sending…' : isNote() ? 'Add note' : 'Send' }}
+          </button>
         </div>
       </div>
 
@@ -1102,40 +1084,43 @@
     <!-- ──────────────────────── PROFILE PANEL ──────────────────────── -->
     @if (showProfile()) {
       <div class="flex w-[260px] shrink-0 flex-col overflow-y-auto border-l border-border bg-surface">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-border/60">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Contact Profile</span>
-          <button type="button" (click)="showProfile.set(false)"
-            class="rounded-full p-0.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
-            <app-icon name="x" [size]="4" />
-          </button>
-        </div>
 
         @if (loadingProfile()) {
           <div class="p-4"><app-skeleton [rows]="5" /></div>
         } @else if (profile(); as p) {
-          <div class="space-y-4 p-4">
-            <!-- Avatar + name -->
-            <div class="flex flex-col items-center gap-2 py-2">
-              <div class="flex size-14 items-center justify-center rounded-full text-xl font-bold text-white"
-                   [style.background]="p.isLead
-                     ? 'linear-gradient(135deg,var(--color-primary),#6366f1)'
-                     : 'linear-gradient(135deg,#25D366,#128C7E)'">
-                {{ p.name.charAt(0).toUpperCase() }}
-              </div>
-              <div class="text-center">
-                <p class="text-[13px] font-semibold text-fg">{{ p.name }}</p>
-                @if (p.company) {
-                  <p class="text-[11px] text-fg-muted">{{ p.company }}</p>
-                }
-                <span class="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                      [class]="p.isLead ? 'bg-primary/10 text-primary' : 'bg-[#25D366]/10 text-[#25D366]'">
-                  {{ p.isLead ? 'Lead' : 'Contact' }}
-                </span>
-              </div>
-            </div>
+          <!-- Banner -->
+          <div class="relative h-14 shrink-0"
+               [style.background]="p.isLead
+                 ? 'linear-gradient(135deg,rgba(91,91,214,.18),rgba(99,102,241,.12))'
+                 : 'linear-gradient(135deg,rgba(37,211,102,.15),rgba(18,140,126,.10))'">
+            <button type="button" (click)="showProfile.set(false)"
+              class="absolute right-2 top-2 rounded-full p-0.5 text-fg-subtle/60 transition-colors hover:bg-black/10 hover:text-fg-muted">
+              <app-icon name="x" [size]="3.5" />
+            </button>
+          </div>
 
-            <!-- Details -->
-            <div class="space-y-2 rounded-lg bg-surface-hover p-3">
+          <!-- Head: avatar overlap + name -->
+          <div class="px-3.5 pb-3">
+            <div class="flex size-12 -mt-6 items-center justify-center rounded-full border-[3px] border-surface text-base font-bold text-white shadow-sm"
+                 [style.background]="p.isLead
+                   ? 'linear-gradient(135deg,var(--color-primary),#6366f1)'
+                   : 'linear-gradient(135deg,#25D366,#128C7E)'">
+              {{ p.name.charAt(0).toUpperCase() }}
+            </div>
+            <p class="mt-2 text-[13px] font-bold text-fg">{{ p.name }}</p>
+            @if (p.company) {
+              <p class="text-[11px] text-fg-muted">{{ p.company }}</p>
+            }
+            <span class="mt-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  [class]="p.isLead ? 'bg-primary/10 text-primary' : 'bg-[#25D366]/10 text-[#25D366]'">
+              {{ p.isLead ? 'Lead' : 'Contact' }}
+            </span>
+          </div>
+
+          <!-- Details section -->
+          <div class="border-t border-border/60 px-3.5 py-3">
+            <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Contact Info</p>
+            <div class="space-y-2 rounded-[5px] bg-surface-hover p-3">
               @if (p.email) {
                 <div class="flex items-start gap-2">
                   <app-icon name="inbox" [size]="3.5" class="mt-0.5 shrink-0 text-fg-subtle" />
