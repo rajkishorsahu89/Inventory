@@ -101,6 +101,29 @@ public class SubscriptionService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    // Idempotent additive sync: grants any permissions the plan defines that the
+    // Admin role is currently missing. Never revokes — call from a dev endpoint or
+    // after PlanCatalog gains new permission codes so existing orgs stay current.
+    public async Task SyncAdminRolePermissionsAsync(Guid organisationId, CancellationToken cancellationToken)
+    {
+        var subscription = await _db.OrganisationSubscriptions
+            .SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("No subscription found for this organisation.");
+
+        var plan = PlanCatalog.Get(subscription.PlanCode);
+
+        var adminRole = await _db.Roles
+            .Include(r => r.Permissions)
+            .FirstOrDefaultAsync(r => r.OrganisationId == organisationId && r.Name == "Admin", cancellationToken)
+            ?? throw new DomainException("Admin role not found.");
+
+        var current = adminRole.Permissions.Select(p => p.PermissionCode).ToHashSet();
+        foreach (var code in plan.PermissionCodes.Where(c => !current.Contains(c)))
+            adminRole.Grant(code);
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public Task<OrganisationSubscription?> GetSubscription(Guid organisationId, CancellationToken cancellationToken)
         => _db.OrganisationSubscriptions.AsNoTracking().SingleOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken);
 

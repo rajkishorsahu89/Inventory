@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Authorization;
 using ERP.Platform.Billing;
+using ERP.Platform.Subscriptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,11 +14,13 @@ public class BillingController : ControllerBase
 {
     private readonly IBillingService _billing;
     private readonly ITenantContext _tenant;
+    private readonly SubscriptionService _subscriptions;
 
-    public BillingController(IBillingService billing, ITenantContext tenant)
+    public BillingController(IBillingService billing, ITenantContext tenant, SubscriptionService subscriptions)
     {
         _billing = billing;
         _tenant = tenant;
+        _subscriptions = subscriptions;
     }
 
     [HttpGet("overview")]
@@ -73,6 +76,13 @@ public class BillingController : ControllerBase
     [RequirePermission("Billing.View")]
     public async Task<IActionResult> GetInvoices()
         => Ok(await _billing.GetInvoicesAsync(_tenant.TenantId));
+
+    [HttpPost("refresh-entitlements")]
+    public async Task<IActionResult> RefreshEntitlements(CancellationToken ct)
+    {
+        await _subscriptions.SyncAdminRolePermissionsAsync(_tenant.TenantId, ct);
+        return Ok(new { synced = true });
+    }
 
     [HttpPost("webhook")]
     [AllowAnonymous]

@@ -1,6 +1,7 @@
 using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Purchasing.Application;
 using ERP.Platform.Authorization;
@@ -18,16 +19,17 @@ public class PurchasingController : ControllerBase
 {
     private readonly IPurchasingService _purchasing;
     private readonly IInventoryService _inventory;
+    private readonly IFinanceService _finance;
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
     private readonly PurchaseOrderPdfBuilder _purchaseOrderPdf;
 
-    public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, ITenantContext tenant,
-        ICurrentUserContext currentUser, INotificationService notifications,
+    public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, IFinanceService finance,
+        ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications,
         PurchaseOrderPdfBuilder purchaseOrderPdf)
     {
-        _purchasing = purchasing; _inventory = inventory; _tenant = tenant;
+        _purchasing = purchasing; _inventory = inventory; _finance = finance; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
         _purchaseOrderPdf = purchaseOrderPdf;
     }
@@ -235,6 +237,15 @@ public class PurchasingController : ControllerBase
         }
 
         await _purchasing.ConfirmGrn(id, ct);
+
+        // Auto-post: DR Inventory (Asset), CR Accounts Payable (Liability)
+        if (grn.TotalValue > 0)
+            _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
+                $"Goods received — {grn.GrnNumber}",
+                grn.GrnNumber,
+                [new("Asset", grn.TotalValue, 0), new("Liability", 0, grn.TotalValue)],
+                ct);
+
         return NoContent();
     }
 

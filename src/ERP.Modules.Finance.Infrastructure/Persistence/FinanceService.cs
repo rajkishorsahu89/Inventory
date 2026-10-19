@@ -9,6 +9,29 @@ public class FinanceService : IFinanceService
 
     public FinanceService(FinanceDbContext db) => _db = db;
 
+    // ── Cross-module auto-journal ─────────────────────────────────────────────
+
+    public async Task<bool> TryPostAutoJournalAsync(Guid tenantId, string description, string reference, IReadOnlyList<AutoJournalLine> lines, CancellationToken ct)
+    {
+        var types = lines.Select(l => l.AccountType).Distinct().ToList();
+        var accounts = await _db.Accounts
+            .Where(a => a.IsActive && types.Contains(a.Type))
+            .ToListAsync(ct);
+
+        var byType = types.ToDictionary(t => t, t => accounts.FirstOrDefault(a => a.Type == t));
+        if (byType.Values.Any(a => a is null)) return false;
+
+        var journalLines = lines.Select(l =>
+        {
+            var acc = byType[l.AccountType]!;
+            return new CreateJournalEntryLineRequest(acc.Id, acc.AccountCode, acc.Name, null, l.Debit, l.Credit);
+        }).ToList();
+
+        var id = await CreateJournalEntry(tenantId, new CreateJournalEntryRequest(DateTime.UtcNow, description, reference, journalLines), ct);
+        await PostJournalEntry(id, ct);
+        return true;
+    }
+
     // ── Accounts ──────────────────────────────────────────────────────────────
 
     public async Task<IReadOnlyList<AccountDto>> GetAccounts(CancellationToken ct)

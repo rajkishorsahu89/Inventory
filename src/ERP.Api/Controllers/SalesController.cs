@@ -1,6 +1,7 @@
 using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Sales.Application;
 using ERP.Platform.Authorization;
@@ -18,6 +19,7 @@ public class SalesController : ControllerBase
 {
     private readonly ISalesService _sales;
     private readonly IInventoryService _inventory;
+    private readonly IFinanceService _finance;
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
@@ -26,12 +28,12 @@ public class SalesController : ControllerBase
     private readonly QuotationPdfBuilder _quotationPdf;
     private readonly SalesOrderPdfBuilder _salesOrderPdf;
 
-    public SalesController(ISalesService sales, IInventoryService inventory, ITenantContext tenant,
-        ICurrentUserContext currentUser, INotificationService notifications,
+    public SalesController(ISalesService sales, IInventoryService inventory, IFinanceService finance,
+        ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications,
         InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
         QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf)
     {
-        _sales = sales; _inventory = inventory; _tenant = tenant;
+        _sales = sales; _inventory = inventory; _finance = finance; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
         _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
         _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
@@ -199,7 +201,17 @@ public class SalesController : ControllerBase
     [HttpPost("invoices/{id:guid}/pay")]
     public async Task<IActionResult> RecordPayment(Guid id, [FromBody] RecordInvoicePaymentRequest request, CancellationToken ct)
     {
+        var inv = await _sales.GetInvoice(id, ct);
         await _sales.RecordInvoicePayment(id, request, ct);
+
+        // Auto-post: DR Cash/Bank (Asset), CR Sales Revenue (Revenue)
+        if (inv is not null)
+            _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
+                $"Payment received — {inv.InvoiceNumber}",
+                inv.InvoiceNumber,
+                [new("Asset", request.Amount, 0), new("Revenue", 0, request.Amount)],
+                ct);
+
         return NoContent();
     }
 

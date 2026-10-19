@@ -30,10 +30,19 @@ public record BudgetVarianceLineDto(
     int Month, decimal Budgeted, decimal Actual, decimal Variance);
 public record BudgetVarianceDto(Guid BudgetId, string BudgetName, int Year, IReadOnlyList<BudgetVarianceLineDto> Lines);
 
+// ── Cross-module auto-journal ─────────────────────────────────────────────────
+
+// Lets Sales/Purchasing post a balanced journal entry without knowing specific
+// account IDs — looks up the first active account of each requested type.
+// Returns false (does not throw) when the org has no account of a required type.
+public record AutoJournalLine(string AccountType, decimal Debit, decimal Credit);
+
 // ── Interface ─────────────────────────────────────────────────────────────────
 
 public interface IFinanceService
 {
+    Task<bool> TryPostAutoJournalAsync(Guid tenantId, string description, string reference, IReadOnlyList<AutoJournalLine> lines, CancellationToken ct);
+
     Task<IReadOnlyList<AccountDto>> GetAccounts(CancellationToken ct);
     Task<Guid> CreateAccount(Guid tenantId, CreateAccountRequest request, CancellationToken ct);
     Task UpdateAccount(Guid id, UpdateAccountRequest request, CancellationToken ct);
