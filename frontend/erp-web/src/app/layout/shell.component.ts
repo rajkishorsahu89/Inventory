@@ -248,6 +248,6 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.auth.logout();
     this.closeProfileMenu();
     this.closeSwitcher();
-    this.router.navigate(['/signin']);
+    this.router.navigate(['/login']);
   }
 }
