@@ -35,7 +35,7 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
           candidateAuth.logout();
         } else {
           auth.logout();
-          router.navigate(['/signup']);
+          router.navigate(['/signin']);
         }
       } else if (error?.status === 403 && error?.error?.code === 'mfa_setup_required') {
         // Still authenticated, just missing a required step — send them to set it
