@@ -10,7 +10,8 @@ public class WorkOrder : Entity
     public string ProductName { get; private set; } = null!;
     public decimal PlannedQty { get; private set; }
     public decimal? ActualQty { get; private set; }
-    public string Status { get; private set; } = "Draft"; // Draft/InProgress/Completed/Cancelled
+    public string Status { get; private set; } = "Draft"; // Draft/InProgress/OnHold/Completed/Cancelled
+    public string Priority { get; private set; } = "Normal"; // Low/Normal/High/Urgent
     public DateTime PlannedStartDate { get; private set; }
     public DateTime PlannedEndDate { get; private set; }
     public DateTime? ActualCompletionDate { get; private set; }
@@ -27,15 +28,27 @@ public class WorkOrder : Entity
             Id = Guid.NewGuid(), TenantId = tenantId, WoNumber = woNumber,
             BomId = bomId, BomNumber = bomNumber, ProductName = productName.Trim(),
             PlannedQty = plannedQty, PlannedStartDate = plannedStartDate, PlannedEndDate = plannedEndDate,
-            Notes = notes?.Trim(), Status = "Draft", CreatedAt = DateTime.UtcNow,
+            Notes = notes?.Trim(), Status = "Draft", Priority = "Normal", CreatedAt = DateTime.UtcNow,
         };
 
     public void AddLine(Guid componentProductId, string componentName, decimal requiredQty)
         => Lines.Add(WorkOrderLine.Create(TenantId, Id, componentProductId, componentName, requiredQty));
 
+    public void SetPriority(string priority) => Priority = priority;
+
     public void Start()
     {
         if (Status == "Draft") Status = "InProgress";
+    }
+
+    public void Hold()
+    {
+        if (Status == "InProgress") Status = "OnHold";
+    }
+
+    public void Resume()
+    {
+        if (Status == "OnHold") Status = "InProgress";
     }
 
     public void Complete(decimal actualQty)

@@ -36,6 +36,17 @@ public class ProductionService : IProductionService
         return bom.Id;
     }
 
+    public async Task UpdateBom(Guid id, UpdateBomRequest request, CancellationToken ct)
+    {
+        var bom = await _db.Boms.Include(b => b.Lines).SingleOrDefaultAsync(b => b.Id == id, ct)
+            ?? throw new InvalidOperationException("BOM not found.");
+        bom.Update(request.ProductId, request.ProductName, request.OutputQty, request.Unit);
+        bom.ClearLines();
+        foreach (var l in request.Lines)
+            bom.AddLine(l.ComponentProductId, l.ComponentName, l.Qty, l.Unit, l.Notes);
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task ToggleBom(Guid id, CancellationToken ct)
     {
         var bom = await _db.Boms.FindAsync([id], ct) ?? throw new InvalidOperationException("BOM not found.");
@@ -67,6 +78,7 @@ public class ProductionService : IProductionService
         var woNumber = $"WO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var wo = WorkOrder.Create(tenantId, woNumber, bom.Id, bom.BomNumber, bom.ProductName,
             request.PlannedQty, request.PlannedStartDate, request.PlannedEndDate, request.Notes);
+        wo.SetPriority(request.Priority);
         foreach (var l in bom.Lines)
             wo.AddLine(l.ComponentProductId, l.ComponentName, l.Qty * request.PlannedQty / bom.OutputQty);
         _db.WorkOrders.Add(wo);
@@ -78,6 +90,20 @@ public class ProductionService : IProductionService
     {
         var wo = await _db.WorkOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Work order not found.");
         wo.Start();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task HoldWorkOrder(Guid id, CancellationToken ct)
+    {
+        var wo = await _db.WorkOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Work order not found.");
+        wo.Hold();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ResumeWorkOrder(Guid id, CancellationToken ct)
+    {
+        var wo = await _db.WorkOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Work order not found.");
+        wo.Resume();
         await _db.SaveChangesAsync(ct);
     }
 
@@ -101,7 +127,7 @@ public class ProductionService : IProductionService
             b.Lines.Select(l => new BomLineDto(l.Id, l.ComponentProductId, l.ComponentName, l.Qty, l.Unit, l.Notes)).ToList());
 
     private static WorkOrderDto ToDto(WorkOrder w)
-        => new(w.Id, w.WoNumber, w.BomId, w.BomNumber, w.ProductName, w.PlannedQty, w.ActualQty, w.Status,
+        => new(w.Id, w.WoNumber, w.BomId, w.BomNumber, w.ProductName, w.PlannedQty, w.ActualQty, w.Status, w.Priority,
             w.PlannedStartDate, w.PlannedEndDate, w.ActualCompletionDate, w.Notes, w.CreatedAt,
             w.Lines.Select(l => new WorkOrderLineDto(l.Id, l.ComponentProductId, l.ComponentName, l.RequiredQty, l.IssuedQty)).ToList());
 }

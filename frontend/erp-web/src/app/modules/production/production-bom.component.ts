@@ -11,7 +11,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { ProductionService, Bom, CreateBomLineRequest } from './production.service';
+import { ProductionService, Bom, CreateBomLineRequest, UpdateBomRequest } from './production.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
@@ -32,6 +32,7 @@ export class ProductionBomComponent implements OnInit {
   search = signal('');
 
   showModal = signal(false);
+  editingId = signal<string | null>(null);
   saving = signal(false);
   modalError = signal('');
 
@@ -54,8 +55,17 @@ export class ProductionBomComponent implements OnInit {
   }
 
   openCreate() {
+    this.editingId.set(null);
     this.form = { productName: '', outputQty: 1, unit: 'pcs' };
     this.formLines = [{ componentName: '', qty: 1, unit: 'pcs' }];
+    this.modalError.set('');
+    this.showModal.set(true);
+  }
+
+  openEdit(bom: Bom) {
+    this.editingId.set(bom.id);
+    this.form = { productName: bom.productName, outputQty: bom.outputQty, unit: bom.unit };
+    this.formLines = bom.lines.map(l => ({ componentName: l.componentName, qty: l.qty, unit: l.unit }));
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -63,31 +73,43 @@ export class ProductionBomComponent implements OnInit {
   addLine() { this.formLines.push({ componentName: '', qty: 1, unit: 'pcs' }); }
   removeLine(i: number) { this.formLines.splice(i, 1); }
 
-  async saveCreate() {
+  async saveBom() {
     if (!this.form.productName.trim()) { this.modalError.set('Product name is required.'); return; }
     if (this.formLines.length === 0 || this.formLines.some(l => !l.componentName.trim())) {
       this.modalError.set('All components must have a name.'); return;
     }
     this.saving.set(true);
     this.modalError.set('');
+    const lines: CreateBomLineRequest[] = this.formLines.map(l => ({
+      componentProductId: '00000000-0000-0000-0000-000000000000',
+      componentName: l.componentName,
+      qty: l.qty,
+      unit: l.unit,
+      notes: null,
+    }));
     try {
-      const lines: CreateBomLineRequest[] = this.formLines.map(l => ({
-        componentProductId: '00000000-0000-0000-0000-000000000000',
-        componentName: l.componentName,
-        qty: l.qty,
-        unit: l.unit,
-        notes: null,
-      }));
-      await this.service.createBom({
-        productId: '00000000-0000-0000-0000-000000000000',
-        productName: this.form.productName,
-        outputQty: this.form.outputQty,
-        unit: this.form.unit,
-        lines,
-      });
+      const editId = this.editingId();
+      if (editId) {
+        const req: UpdateBomRequest = {
+          productId: '00000000-0000-0000-0000-000000000000',
+          productName: this.form.productName,
+          outputQty: this.form.outputQty,
+          unit: this.form.unit,
+          lines,
+        };
+        await this.service.updateBom(editId, req);
+      } else {
+        await this.service.createBom({
+          productId: '00000000-0000-0000-0000-000000000000',
+          productName: this.form.productName,
+          outputQty: this.form.outputQty,
+          unit: this.form.unit,
+          lines,
+        });
+      }
       this.boms.set(await this.service.getBoms());
       this.showModal.set(false);
-    } catch { this.modalError.set('Failed to create BOM.'); }
+    } catch { this.modalError.set(this.editingId() ? 'Failed to update BOM.' : 'Failed to create BOM.'); }
     this.saving.set(false);
   }
 

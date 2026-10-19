@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Production.Application;
 using ERP.Platform.Authorization;
@@ -15,12 +16,14 @@ public class ProductionController : ControllerBase
 {
     private readonly IProductionService _production;
     private readonly IInventoryService _inventory;
+    private readonly IFinanceService _finance;
     private readonly ITenantContext _tenant;
 
-    public ProductionController(IProductionService production, IInventoryService inventory, ITenantContext tenant)
+    public ProductionController(IProductionService production, IInventoryService inventory, IFinanceService finance, ITenantContext tenant)
     {
         _production = production;
         _inventory = inventory;
+        _finance = finance;
         _tenant = tenant;
     }
 
@@ -39,6 +42,13 @@ public class ProductionController : ControllerBase
     [HttpPost("boms")]
     public async Task<IActionResult> CreateBom([FromBody] CreateBomRequest request, CancellationToken ct)
         => Ok(new { id = await _production.CreateBom(_tenant.TenantId, request, ct) });
+
+    [HttpPut("boms/{id:guid}")]
+    public async Task<IActionResult> UpdateBom(Guid id, [FromBody] UpdateBomRequest request, CancellationToken ct)
+    {
+        await _production.UpdateBom(id, request, ct);
+        return NoContent();
+    }
 
     [HttpPost("boms/{id:guid}/toggle")]
     public async Task<IActionResult> ToggleBom(Guid id, CancellationToken ct)
@@ -70,24 +80,49 @@ public class ProductionController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("work-orders/{id:guid}/hold")]
+    public async Task<IActionResult> HoldWorkOrder(Guid id, CancellationToken ct)
+    {
+        await _production.HoldWorkOrder(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("work-orders/{id:guid}/resume")]
+    public async Task<IActionResult> ResumeWorkOrder(Guid id, CancellationToken ct)
+    {
+        await _production.ResumeWorkOrder(id, ct);
+        return NoContent();
+    }
+
     [HttpPost("work-orders/{id:guid}/complete")]
     public async Task<IActionResult> CompleteWorkOrder(Guid id, [FromBody] CompleteWorkOrderRequest request, CancellationToken ct)
     {
         var wo = await _production.GetWorkOrder(id, ct);
         await _production.CompleteWorkOrder(id, request, ct);
 
-        // Deduct consumed components from inventory (best-effort — skip if product not found)
         if (wo is not null)
         {
+            // Deduct consumed components from inventory
             foreach (var line in wo.Lines)
             {
-                try
-                {
-                    await _inventory.AdjustStock(line.ComponentProductId,
-                        new AdjustStockRequest("Out", (int)line.RequiredQty, $"Consumed by work order {wo.WoNumber}"), ct);
-                }
-                catch { /* component may not exist in inventory — skip */ }
+                try { await _inventory.AdjustStock(line.ComponentProductId, new AdjustStockRequest("Out", (int)line.RequiredQty, $"Consumed by {wo.WoNumber}"), ct); }
+                catch { }
             }
+
+            // Add finished goods to inventory
+            var bom = await _production.GetBom(wo.BomId, ct);
+            if (bom is not null)
+            {
+                try { await _inventory.AdjustStock(bom.ProductId, new AdjustStockRequest("In", (int)request.ActualQty, $"Produced by {wo.WoNumber}"), ct); }
+                catch { }
+            }
+
+            // Finance: DR Asset (finished goods), CR Expense (manufacturing cost)
+            _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
+                $"Production completed — {wo.WoNumber}",
+                wo.WoNumber,
+                [new AutoJournalLine("Asset", request.ActualQty, 0), new AutoJournalLine("Expense", 0, request.ActualQty)],
+                ct);
         }
 
         return NoContent();

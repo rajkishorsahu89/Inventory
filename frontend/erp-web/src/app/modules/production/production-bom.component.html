@@ -36,6 +36,7 @@
             <div class="text-[11px] text-fg-muted">{{ bom.createdAt | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
+            <app-button variant="ghost" (click)="openEdit(bom)">Edit</app-button>
             <app-button variant="ghost" (click)="toggle(bom)" [loading]="actingId() === bom.id">
               {{ bom.isActive ? 'Deactivate' : 'Activate' }}
             </app-button>
@@ -72,7 +73,7 @@
 }
 
 @if (showModal()) {
-  <app-modal title="New Bill of Materials" (close)="showModal.set(false)">
+  <app-modal [title]="editingId() ? 'Edit Bill of Materials' : 'New Bill of Materials'" (close)="showModal.set(false)">
     <div class="flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="md:col-span-2">
@@ -110,7 +111,7 @@
       @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create BOM</app-button>
+        <app-button variant="primary" [loading]="saving()" (click)="saveBom()">{{ editingId() ? 'Save Changes' : 'Create BOM' }}</app-button>
       </div>
     </div>
   </app-modal>

@@ -34,6 +34,9 @@
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-[13px] font-medium text-fg">{{ wo.woNumber }}</span>
               <app-badge [tone]="tone(wo.status)">{{ statusLabel(wo.status) }}</app-badge>
+              @if (wo.priority !== 'Normal') {
+                <app-badge [tone]="priorityTone(wo.priority)">{{ wo.priority }}</app-badge>
+              }
             </div>
             <div class="text-[13px] text-fg-muted mt-0.5">
               {{ wo.productName }} · BOM: {{ wo.bomNumber }} · Qty: {{ wo.plannedQty }}
@@ -51,6 +54,11 @@
             }
             @if (wo.status === 'InProgress') {
               <app-button variant="primary" (click)="openComplete(wo)">Complete</app-button>
+              <app-button variant="ghost" (click)="confirmHold.set(wo)" [loading]="actingId() === wo.id">Hold</app-button>
+              <app-button variant="ghost" (click)="confirmCancel.set(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
+            }
+            @if (wo.status === 'OnHold') {
+              <app-button variant="primary" (click)="confirmResume.set(wo)" [loading]="actingId() === wo.id">Resume</app-button>
               <app-button variant="ghost" (click)="confirmCancel.set(wo)" [loading]="actingId() === wo.id">Cancel</app-button>
             }
           </div>
@@ -98,6 +106,7 @@
         <app-input label="Start Date *" [(ngModel)]="form.plannedStartDate" type="date" />
         <app-input label="End Date *" [(ngModel)]="form.plannedEndDate" type="date" />
       </div>
+      <app-select label="Priority" [(ngModel)]="form.priority" [options]="priorityOptions" />
       <app-input label="Notes" [(ngModel)]="form.notes" />
       @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
       <div class="flex gap-3 justify-end">
@@ -115,6 +124,30 @@
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmStart.set(null)">Cancel</app-button>
         <app-button variant="primary" (click)="confirmAndStart()">Start Work Order</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmHold()) {
+  <app-modal title="Hold Work Order" icon="clock" (close)="confirmHold.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">Put work order <span class="font-semibold text-fg">{{ confirmHold()!.woNumber }}</span> on hold? You can resume it later.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmHold.set(null)">Cancel</app-button>
+        <app-button variant="primary" (click)="confirmAndHold()">Hold Work Order</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (confirmResume()) {
+  <app-modal title="Resume Work Order" icon="arrow-right" (close)="confirmResume.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">Resume work order <span class="font-semibold text-fg">{{ confirmResume()!.woNumber }}</span>? It will move back to In Progress.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmResume.set(null)">Cancel</app-button>
+        <app-button variant="primary" (click)="confirmAndResume()">Resume Work Order</app-button>
       </div>
     </div>
   </app-modal>

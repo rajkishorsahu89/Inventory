@@ -26,6 +26,16 @@ public class BillOfMaterials : Entity
     public void AddLine(Guid componentProductId, string componentName, decimal qty, string unit, string? notes)
         => Lines.Add(BomLine.Create(TenantId, Id, componentProductId, componentName, qty, unit, notes));
 
+    public void Update(Guid productId, string productName, decimal outputQty, string unit)
+    {
+        ProductId = productId;
+        ProductName = productName.Trim();
+        OutputQty = outputQty;
+        Unit = unit.Trim();
+    }
+
+    public void ClearLines() => Lines.Clear();
+
     public void Toggle() => IsActive = !IsActive;
 }
 

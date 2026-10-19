@@ -53,6 +53,7 @@ public class ProductionDbContext : DbContext
             e.Property(w => w.PlannedQty).HasColumnType("decimal(18,4)");
             e.Property(w => w.ActualQty).HasColumnType("decimal(18,4)");
             e.Property(w => w.Status).HasMaxLength(20).IsRequired();
+            e.Property(w => w.Priority).HasMaxLength(20).IsRequired().HasDefaultValue("Normal");
             e.Property(w => w.Notes).HasMaxLength(1000);
             e.HasMany(w => w.Lines).WithOne().HasForeignKey(l => l.WorkOrderId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(w => w.TenantId == _tenantContext.TenantId);

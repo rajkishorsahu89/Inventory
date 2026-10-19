@@ -44,7 +44,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   completingId = signal<string | null>(null);
   completingActualQty = 0;
 
-  form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '' };
+  form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal' };
 
   bomOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select BOM —' },
@@ -55,12 +55,23 @@ export class ProductionWorkOrdersComponent implements OnInit {
     { value: '', label: 'All Statuses' },
     { value: 'Draft', label: 'Draft' },
     { value: 'InProgress', label: 'In Progress' },
+    { value: 'OnHold', label: 'On Hold' },
     { value: 'Completed', label: 'Completed' },
     { value: 'Cancelled', label: 'Cancelled' },
   ];
 
+  priorityOptions: SelectOption[] = [
+    { value: 'Low', label: 'Low' },
+    { value: 'Normal', label: 'Normal' },
+    { value: 'High', label: 'High' },
+    { value: 'Urgent', label: 'Urgent' },
+  ];
+
+  confirmHold = signal<WorkOrder | null>(null);
+  confirmResume = signal<WorkOrder | null>(null);
+
   totalDraft = computed(() => this.workOrders().filter(w => w.status === 'Draft').length);
-  totalInProgress = computed(() => this.workOrders().filter(w => w.status === 'InProgress').length);
+  totalInProgress = computed(() => this.workOrders().filter(w => w.status === 'InProgress' || w.status === 'OnHold').length);
   totalCompleted = computed(() => this.workOrders().filter(w => w.status === 'Completed').length);
 
   filtered = computed(() => {
@@ -84,7 +95,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   }
 
   openCreate() {
-    this.form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '' };
+    this.form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal' };
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -101,6 +112,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
         plannedStartDate: this.form.plannedStartDate,
         plannedEndDate: this.form.plannedEndDate,
         notes: this.form.notes || null,
+        priority: this.form.priority,
       });
       this.workOrders.set(await this.service.getWorkOrders());
       this.showModal.set(false);
@@ -137,6 +149,26 @@ export class ProductionWorkOrdersComponent implements OnInit {
     this.saving.set(false);
   }
 
+  async confirmAndHold() {
+    const wo = this.confirmHold();
+    if (!wo) return;
+    this.confirmHold.set(null);
+    this.actingId.set(wo.id);
+    try { await this.service.holdWorkOrder(wo.id); this.workOrders.set(await this.service.getWorkOrders()); }
+    catch { this.toast.error('Failed to hold work order.'); }
+    this.actingId.set(null);
+  }
+
+  async confirmAndResume() {
+    const wo = this.confirmResume();
+    if (!wo) return;
+    this.confirmResume.set(null);
+    this.actingId.set(wo.id);
+    try { await this.service.resumeWorkOrder(wo.id); this.workOrders.set(await this.service.getWorkOrders()); }
+    catch { this.toast.error('Failed to resume work order.'); }
+    this.actingId.set(null);
+  }
+
   async confirmAndCancel() {
     const wo = this.confirmCancel();
     if (!wo) return;
@@ -170,12 +202,21 @@ export class ProductionWorkOrdersComponent implements OnInit {
   tone(status: string): BadgeTone {
     if (status === 'Completed') return 'success';
     if (status === 'InProgress') return 'primary';
+    if (status === 'OnHold') return 'warning';
     if (status === 'Cancelled') return 'danger';
     return 'neutral';
   }
 
   statusLabel(status: string): string {
     if (status === 'InProgress') return 'In Progress';
+    if (status === 'OnHold') return 'On Hold';
     return status;
+  }
+
+  priorityTone(priority: string): BadgeTone {
+    if (priority === 'Urgent') return 'danger';
+    if (priority === 'High') return 'warning';
+    if (priority === 'Normal') return 'primary';
+    return 'neutral';
   }
 }
