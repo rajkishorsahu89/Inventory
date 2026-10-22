@@ -167,83 +167,84 @@
           </div>
         }
       </div>
+    </div>
 
+    <!-- Cart items (scrollable) — loyalty block leads so it scrolls with cart lines -->
+    <div class="flex-1 overflow-y-auto min-h-0">
       @if (customerLoyalty(); as loyalty) {
-        <div class="mt-2 rounded-[5px] border border-border bg-bg text-[11.5px] overflow-hidden">
-          <!-- Tier row -->
-          <div class="flex items-center gap-2 px-3 py-2">
-            <app-icon name="star" [size]="3.5" class="shrink-0"
-              [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'" />
-            <span class="font-bold text-[12px]"
-              [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'">
-              {{ loyalty.tier }}
-            </span>
-            <span class="text-fg-muted">{{ loyalty.totalOrders }} orders</span>
-            <span class="flex-1"></span>
-            @if (!loyaltyApplied()) {
-              <button type="button"
-                class="rounded px-2 py-0.5 text-[10.5px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                (click)="applyLoyaltyDiscount(loyalty)">
-                {{ loyaltyDiscountPct(loyalty) }}% off
-              </button>
-            } @else {
-              <span class="text-[10.5px] text-success font-semibold">✓ {{ loyaltyDiscountPct(loyalty) }}% applied</span>
-              <button type="button" class="ml-1 size-4 flex items-center justify-center rounded text-fg-muted hover:text-danger hover:bg-danger/10 transition-colors text-[13px] leading-none" (click)="removeLoyaltyDiscount()">×</button>
-            }
-          </div>
-          <!-- Points redemption row -->
-          <div class="border-t border-border/60 bg-surface-hover px-3 py-2">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-fg-muted text-[10.5px] uppercase tracking-[.6px] font-bold">Loyalty Points</span>
-              <span class="font-bold text-fg text-[12px]">{{ loyalty.availablePoints | number }} pts
-                <span class="text-[10.5px] font-normal text-fg-muted">= {{ (loyalty.availablePoints * 0.10) | orgCurrency:'1.2-2' }}</span>
+        <div class="border-b border-border px-4 pb-3">
+          <div class="mt-2 rounded-[5px] border border-border bg-bg text-[11.5px] overflow-hidden">
+            <!-- Tier row -->
+            <div class="flex items-center gap-2 px-3 py-2">
+              <app-icon name="star" [size]="3.5" class="shrink-0"
+                [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'" />
+              <span class="font-bold text-[12px]"
+                [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'">
+                {{ loyalty.tier }}
               </span>
+              <span class="text-fg-muted">{{ loyalty.totalOrders }} orders</span>
+              <span class="flex-1"></span>
+              @if (!loyaltyApplied()) {
+                <button type="button"
+                  class="rounded px-2 py-0.5 text-[10.5px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  (click)="applyLoyaltyDiscount(loyalty)">
+                  {{ loyaltyDiscountPct(loyalty) }}% off
+                </button>
+              } @else {
+                <span class="text-[10.5px] text-success font-semibold">✓ {{ loyaltyDiscountPct(loyalty) }}% applied</span>
+                <button type="button" class="ml-1 size-4 flex items-center justify-center rounded text-fg-muted hover:text-danger hover:bg-danger/10 transition-colors text-[13px] leading-none" (click)="removeLoyaltyDiscount()">×</button>
+              }
             </div>
-            @if (maxRedeemablePoints() > 0) {
-              <div class="flex items-center gap-2">
-                <span class="text-fg-muted flex-1 text-[10.5px]">Redeem points</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button"
-                    class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
-                    (click)="loyaltyPointsToRedeem = Math.max(0, loyaltyPointsToRedeem - 10)">−</button>
-                  <input type="number" min="0" [max]="maxRedeemablePoints()"
-                    [ngModel]="loyaltyPointsToRedeem"
-                    (ngModelChange)="loyaltyPointsToRedeem = $event"
-                    class="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-[11.5px] font-semibold text-fg outline-none focus:border-primary text-center" />
-                  <button type="button"
-                    class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
-                    (click)="loyaltyPointsToRedeem = Math.min(maxRedeemablePoints(), loyaltyPointsToRedeem + 10)">+</button>
+            <!-- Points redemption row -->
+            <div class="border-t border-border/60 bg-surface-hover px-3 py-2">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-fg-muted text-[10.5px] uppercase tracking-[.6px] font-bold">Loyalty Points</span>
+                <span class="font-bold text-fg text-[12px]">{{ loyalty.availablePoints | number }} pts
+                  <span class="text-[10.5px] font-normal text-fg-muted">= {{ (loyalty.availablePoints * 0.10) | orgCurrency:'1.2-2' }}</span>
+                </span>
+              </div>
+              @if (maxRedeemablePoints() > 0) {
+                <div class="flex items-center gap-2">
+                  <span class="text-fg-muted flex-1 text-[10.5px]">Redeem points</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button"
+                      class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
+                      (click)="loyaltyPointsToRedeem = Math.max(0, loyaltyPointsToRedeem - 10)">−</button>
+                    <input type="number" min="0" [max]="maxRedeemablePoints()"
+                      [ngModel]="loyaltyPointsToRedeem"
+                      (ngModelChange)="loyaltyPointsToRedeem = $event"
+                      class="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-[11.5px] font-semibold text-fg outline-none focus:border-primary text-center" />
+                    <button type="button"
+                      class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
+                      (click)="loyaltyPointsToRedeem = Math.min(maxRedeemablePoints(), loyaltyPointsToRedeem + 10)">+</button>
+                  </div>
+                  @if (effectivePointsDiscount() > 0) {
+                    <span class="text-success font-bold text-[12px] min-w-[52px] text-right">−{{ effectivePointsDiscount() | orgCurrency:'1.2-2' }}</span>
+                  }
                 </div>
-                @if (effectivePointsDiscount() > 0) {
-                  <span class="text-success font-bold text-[12px] min-w-[52px] text-right">−{{ effectivePointsDiscount() | orgCurrency:'1.2-2' }}</span>
-                }
-              </div>
-              <div class="mt-1 flex gap-1.5">
-                <button type="button"
-                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
-                  (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 4)">25%</button>
-                <button type="button"
-                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
-                  (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 2)">50%</button>
-                <button type="button"
-                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
-                  (click)="loyaltyPointsToRedeem = maxRedeemablePoints()">Max</button>
-                @if (loyaltyPointsToRedeem > 0) {
+                <div class="mt-1 flex gap-1.5">
                   <button type="button"
-                    class="text-[9.5px] text-danger hover:underline ml-auto"
-                    (click)="loyaltyPointsToRedeem = 0">Clear</button>
-                }
-              </div>
-            } @else {
-              <p class="text-fg-muted text-[10.5px]">No points available to redeem on this order.</p>
-            }
+                    class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                    (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 4)">25%</button>
+                  <button type="button"
+                    class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                    (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 2)">50%</button>
+                  <button type="button"
+                    class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                    (click)="loyaltyPointsToRedeem = maxRedeemablePoints()">Max</button>
+                  @if (loyaltyPointsToRedeem > 0) {
+                    <button type="button"
+                      class="text-[9.5px] text-danger hover:underline ml-auto"
+                      (click)="loyaltyPointsToRedeem = 0">Clear</button>
+                  }
+                </div>
+              } @else {
+                <p class="text-fg-muted text-[10.5px]">No points available to redeem on this order.</p>
+              }
+            </div>
           </div>
         </div>
       }
-    </div>
-
-    <!-- Cart items (scrollable) -->
-    <div class="flex-1 overflow-y-auto divide-y divide-border min-h-0">
       @if (cart().length === 0) {
         <div class="flex h-full flex-col items-center justify-center gap-2 p-5 text-center text-fg-muted">
           <app-icon name="shopping-cart" [size]="8" class="opacity-20" />
@@ -252,7 +253,7 @@
         </div>
       }
       @for (line of cart(); track $index) {
-        <div class="flex items-center gap-2 px-3 py-2">
+        <div class="flex items-center gap-2 px-3 py-2 border-b border-border last:border-b-0">
           <div class="flex-1 min-w-0">
             <p class="text-[12.5px] font-semibold text-fg truncate">{{ line.productName }}</p>
             <p class="text-[11px] text-fg-muted tabular-nums">{{ line.unitPrice | orgCurrency:'1.0-2' }}</p>
@@ -264,7 +265,8 @@
               (click)="updateLineQty($index, line.quantity - 1)">−</button>
             <span class="min-w-[22px] text-center text-[13px] font-bold text-fg tabular-nums">{{ line.quantity }}</span>
             <button type="button"
-              class="flex h-[22px] w-[22px] items-center justify-center rounded border border-border bg-bg text-[13px] font-bold text-fg-muted hover:border-primary hover:text-primary transition-colors"
+              [disabled]="lineAtMaxStock($index)"
+              class="flex h-[22px] w-[22px] items-center justify-center rounded border border-border bg-bg text-[13px] font-bold text-fg-muted hover:border-primary hover:text-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               (click)="updateLineQty($index, line.quantity + 1)">+</button>
           </div>
           <p class="min-w-[54px] text-right text-[13px] font-bold text-fg tabular-nums shrink-0">

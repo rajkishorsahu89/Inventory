@@ -198,8 +198,8 @@ export class PosSellComponent implements OnInit {
   }
 
   subTotal = computed(() => this.cart().reduce((s, l) => s + l.quantity * l.unitPrice * (1 - l.discountPct / 100), 0));
-  taxAmount = computed(() => (this.subTotal() - this._discountAmount()) * (this._taxPct() / 100));
-  grandTotal = computed(() => this.subTotal() - this._discountAmount() + this.taxAmount());
+  taxAmount = computed(() => (this.subTotal() - this._discountAmount() - this.effectivePointsDiscount()) * (this._taxPct() / 100));
+  grandTotal = computed(() => this.subTotal() - this._discountAmount() - this.effectivePointsDiscount() + this.taxAmount());
   cgstAmount = computed(() => this.taxAmount() / 2);
   sgstAmount = computed(() => this.taxAmount() / 2);
   changeAmount = computed(() => Math.max(0, this._cashTendered() - this.grandTotal()));
@@ -208,7 +208,8 @@ export class PosSellComponent implements OnInit {
   maxRedeemablePoints = computed(() => {
     const loyalty = this.customerLoyalty();
     if (!loyalty) return 0;
-    return Math.min(loyalty.availablePoints, Math.floor(this.grandTotal() / 0.10));
+    // Use pre-discount subtotal as base to avoid circular dependency with grandTotal
+    return Math.min(loyalty.availablePoints, Math.floor((this.subTotal() - this._discountAmount()) / 0.10));
   });
 
   effectivePointsDiscount = computed(() => {
@@ -292,8 +293,15 @@ export class PosSellComponent implements OnInit {
     this.newLine.unitPrice = p.unitPrice;
     this.productSearch.set(p.name);
     this.showProductDropdown.set(false);
-    if (this.isOutOfStock(p)) this.toast.warning(`"${p.name}" is out of stock.`);
-    else if (this.isLowStock(p)) this.toast.warning(`Low stock: only ${p.currentStock} ${p.unit} remaining.`);
+    const inCart = this.cartQtyForProduct(p.id);
+    const available = p.currentStock - inCart;
+    if (available <= 0) {
+      // addLine() fires immediately after and will show the precise "already at max" message
+    } else if (this.isOutOfStock(p)) {
+      this.toast.warning(`"${p.name}" is out of stock.`);
+    } else if (available <= (p.reorderLevel || 5)) {
+      this.toast.warning(`Low stock: only ${available} ${p.unit} remaining.`);
+    }
   }
 
   onCustomerSearchInput(val: string): void {
@@ -312,8 +320,36 @@ export class PosSellComponent implements OnInit {
     this.posService.getCustomerLoyalty(c.name).then(l => this.customerLoyalty.set(l));
   }
 
+  private cartQtyForProduct(productId: string, excludeIndex = -1): number {
+    return this.cart()
+      .filter((l, i) => i !== excludeIndex && l.productId === productId)
+      .reduce((s, l) => s + l.quantity, 0);
+  }
+
+  lineAtMaxStock(index: number): boolean {
+    const line = this.cart()[index];
+    if (!line?.productId) return false;
+    const product = this.products().find(p => p.id === line.productId);
+    if (!product) return false;
+    const otherQty = this.cartQtyForProduct(line.productId, index);
+    return line.quantity >= product.currentStock - otherQty;
+  }
+
   updateLineQty(index: number, qty: number): void {
     const n = Math.max(1, Math.round(Number(qty) || 1));
+    const line = this.cart()[index];
+    if (line?.productId) {
+      const product = this.products().find(p => p.id === line.productId);
+      if (product) {
+        const otherQty = this.cartQtyForProduct(line.productId, index);
+        const maxQty = product.currentStock - otherQty;
+        if (n > maxQty) {
+          this.toast.warning(`Only ${product.currentStock} in stock.`);
+          this.cart.update(c => c.map((l, i) => i === index ? { ...l, quantity: Math.max(1, maxQty) } : l));
+          return;
+        }
+      }
+    }
     this.cart.update(c => c.map((l, i) => i === index ? { ...l, quantity: n } : l));
   }
 
@@ -321,6 +357,33 @@ export class PosSellComponent implements OnInit {
     if (!this.newLine.productName.trim() || this.newLine.unitPrice <= 0) {
       this.error.set('Product name and unit price are required.');
       return;
+    }
+    const requested = this.newLine.quantity || 1;
+    if (this.newLine.productId) {
+      const product = this.products().find(p => p.id === this.newLine.productId);
+      if (product) {
+        const inCart = this.cartQtyForProduct(this.newLine.productId);
+        const available = product.currentStock - inCart;
+        if (available <= 0) {
+          this.toast.warning(`"${product.name}" is already at max stock in cart (${product.currentStock}).`);
+          return;
+        }
+        const addQty = Math.min(requested, available);
+        if (addQty < requested) {
+          this.toast.warning(`Only ${available} more of "${product.name}" available (${product.currentStock} in stock, ${inCart} in cart).`);
+        }
+        // Merge into existing cart line for this product
+        const existingIndex = this.cart().findIndex(l => l.productId === this.newLine.productId);
+        if (existingIndex !== -1) {
+          this.cart.update(c => c.map((l, i) => i === existingIndex ? { ...l, quantity: l.quantity + addQty } : l));
+          this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
+          this.productSearch.set('');
+          this.showProductDropdown.set(false);
+          this.focusProductSearch();
+          return;
+        }
+        this.newLine.quantity = addQty;
+      }
     }
     this.error.set('');
     this.cart.update((c) => [...c, {
@@ -354,6 +417,8 @@ export class PosSellComponent implements OnInit {
     this.success.set('');
     this.lastSale.set(null);
     this.customerLoyalty.set(null);
+    this.loyaltyApplied.set(false);
+    this.loyaltyPointsToRedeem = 0;
     this.newLine = { productId: undefined, productCode: '', productName: '', quantity: 1, unitPrice: 0, discountPct: 0 };
     this.productSearch.set('');
     this.customerSearch.set('');
@@ -463,7 +528,7 @@ export class PosSellComponent implements OnInit {
         customerName: this.customerName.trim() || null,
         customerPhone: this.customerPhone.trim() || null,
         customerAddress: this.customerAddress.trim() || null,
-        discountAmount: this.discountAmount,
+        discountAmount: this.discountAmount + this.effectivePointsDiscount(),
         taxAmount: this.taxAmount(),
         paymentMethod: this.paymentMethodStr(),
         notes: this.notes.trim() || null,
@@ -478,6 +543,7 @@ export class PosSellComponent implements OnInit {
       // Restore lastSale after clearCart resets it (clearCart clears success too so we reset)
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
       if (saleDetail) this.lastSale.set(saleDetail);
+      this.posService.getProducts().then(p => this.products.set(p)).catch(() => {});
       this.posService.getCustomers().then(c => this.customers.set(c)).catch(() => {});
     } catch {
       this.error.set('Could not record sale. Please try again.');
