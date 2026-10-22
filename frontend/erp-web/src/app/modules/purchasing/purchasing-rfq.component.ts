@@ -15,12 +15,13 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, PurchaseRfq, CreateRfqLineRequest, Supplier } from './purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-purchasing-rfq',
   standalone: true,
   imports: [FormsModule, CurrencyPipe, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-rfq.component.html',
 })
 export class PurchasingRfqComponent implements OnInit {

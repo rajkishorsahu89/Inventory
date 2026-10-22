@@ -69,7 +69,7 @@
                   <tr class="border-t border-border">
                     <td class="py-2 pr-4 text-fg">{{ l.productName }}</td>
                     <td class="py-2 pr-4 text-right text-fg">{{ l.qty }}</td>
-                    <td class="py-2 text-right text-fg">{{ l.unitPrice != null ? (l.unitPrice | currency) : '—' }}</td>
+                    <td class="py-2 text-right text-fg">{{ l.unitPrice != null ? (l.unitPrice | orgCurrency) : '—' }}</td>
                   </tr>
                 }
               </tbody>

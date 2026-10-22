@@ -14,16 +14,19 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { FinanceService, AccountDto } from './finance.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 @Component({
   selector: 'app-finance-accounts',
   standalone: true,
   imports: [FormsModule, CurrencyPipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './finance-accounts.component.html',
 })
 export class FinanceAccountsComponent implements OnInit {
   private readonly service = inject(FinanceService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   accounts = signal<AccountDto[]>([]);

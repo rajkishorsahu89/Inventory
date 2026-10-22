@@ -271,6 +271,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/production/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials', group: 'Manufacturing' },
       { routerLink: '/production/work-orders', icon: 'settings', label: 'Work Orders' },
+      { routerLink: '/production/gantt', icon: 'calendar', label: 'Gantt Schedule' },
       { routerLink: '/production/reports', icon: 'trending-up', label: 'Reports', group: 'Reports' },
     ],
   },
@@ -286,6 +287,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/pos/history', icon: 'clock', label: 'Sales History' },
       { routerLink: '/pos/reports', icon: 'bar-chart', label: 'Reports', group: 'Analytics' },
       { routerLink: '/pos/gst-report', icon: 'file-text', label: 'GST Summary' },
+      { routerLink: '/pos/shift-close', icon: 'calendar', label: 'Shift Close' },
+      { routerLink: '/pos/profit-loss', icon: 'trending-up', label: 'Profit & Loss' },
     ],
   },
   {

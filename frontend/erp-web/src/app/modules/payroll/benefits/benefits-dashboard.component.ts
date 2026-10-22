@@ -12,6 +12,7 @@ import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { EsiProfile, EsiProfileService } from './esi-profile.service';
 import { InsuranceEnrollment, InsurancePlan, InsurancePlanService } from './insurance-plan.service';
 import { PfProfile, PfProfileService } from './pf-profile.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const TYPE_COLORS: Record<string, string> = {
   Health: '#4f46e5',
@@ -24,22 +25,6 @@ const TYPE_ICONS: Record<string, IconName> = {
   Life: 'user-circle',
   Accident: 'alert-circle',
 };
-
-function formatInr(amount: number): string {
-  if (amount >= 1_00_00_000) {
-    const v = amount / 1_00_00_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}Cr`;
-  }
-  if (amount >= 1_00_000) {
-    const v = amount / 1_00_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}L`;
-  }
-  if (amount >= 1_000) {
-    const v = amount / 1_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}K`;
-  }
-  return `₹${amount}`;
-}
 
 interface PlanRow {
   plan: InsurancePlan;
@@ -62,6 +47,7 @@ export class BenefitsDashboardComponent implements OnInit {
   private readonly pfService = inject(PfProfileService);
   private readonly esiService = inject(EsiProfileService);
   private readonly insuranceService = inject(InsurancePlanService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
@@ -70,7 +56,7 @@ export class BenefitsDashboardComponent implements OnInit {
   insurancePlans = signal<InsurancePlan[]>([]);
   enrollments = signal<InsuranceEnrollment[]>([]);
 
-  readonly formatInr = formatInr;
+  readonly formatInr = (n: number) => this.orgCurrency.abbr(n);
   readonly typeIcons: Record<string, IconName> = TYPE_ICONS;
 
   readonly activeEmployeeCount = computed(

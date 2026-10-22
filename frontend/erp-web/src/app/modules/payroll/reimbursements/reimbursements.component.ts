@@ -16,6 +16,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { ReimbursementClaim, ReimbursementClaimService, ReimbursementPolicy, ReimbursementReceipt } from './reimbursement-claim.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const CATEGORY_LABELS: Record<string, string> = {
   Travel: 'Travel',
@@ -43,7 +44,7 @@ const PAGE_SIZE = 20;
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './reimbursements.component.html',
 })
 export class ReimbursementsComponent implements OnInit {

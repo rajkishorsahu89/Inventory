@@ -11,6 +11,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PayslipService, PayslipSummary } from './payslip.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-payslips-admin',
@@ -19,7 +20,7 @@ import { PayslipService, PayslipSummary } from './payslip.service';
     CurrencyPipe, DatePipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './payslips-admin.component.html',
 })
 export class PayslipsAdminComponent implements OnInit {

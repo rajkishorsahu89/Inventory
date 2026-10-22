@@ -2,7 +2,7 @@
 <div class="-m-4 lg:-m-6 flex overflow-hidden" style="height:calc(100vh - 68px)">
 
   <!-- ── Product panel (left) ──────────────────────────────────────────── -->
-  <div class="flex flex-1 flex-col min-w-0 border-r border-border overflow-hidden">
+  <div [class]="'flex flex-col min-w-0 border-r border-border overflow-hidden ' + (mobileTab() === 'products' ? 'flex-1' : 'flex-1 max-md:hidden')">
 
     <!-- Toolbar -->
     <div class="flex-shrink-0 border-b border-border bg-surface px-4 py-3 flex flex-col gap-2.5">
@@ -25,6 +25,12 @@
           @if (productSearch()) {
             <button type="button" class="shrink-0 text-fg-muted hover:text-fg text-[15px] leading-none" (click)="onProductSearchInput(''); showProductDropdown.set(false)">×</button>
           }
+          <button type="button"
+            class="shrink-0 text-fg-muted hover:text-primary transition-colors"
+            title="Barcode scanner"
+            (click)="openBarcodeScanner()">
+            <app-icon name="photo" [size]="3.5" />
+          </button>
         </div>
 
         <!-- Product dropdown -->
@@ -40,7 +46,7 @@
                   <p class="text-[11px] text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
                 </div>
                 <div class="ml-4 shrink-0 text-right">
-                  <p class="text-[12.5px] font-bold text-fg tabular-nums">₹{{ p.unitPrice | number:'1.0-2' }}</p>
+                  <p class="text-[12.5px] font-bold text-fg tabular-nums">{{ p.unitPrice | orgCurrency:'1.0-2' }}</p>
                   @if (isOutOfStock(p)) {
                     <p class="text-[11px] font-medium text-danger">Out of stock</p>
                   } @else if (isLowStock(p)) {
@@ -75,7 +81,7 @@
     </div>
 
     <!-- Product grid -->
-    <div class="flex-1 overflow-y-auto p-3">
+    <div class="flex-1 overflow-y-auto px-3 pt-3 pb-16 md:pb-3">
       @if (products().length === 0) {
         <div class="flex h-full items-center justify-center text-[13px] text-fg-muted">
           No products. Add products in Inventory.
@@ -87,18 +93,29 @@
               type="button"
               [disabled]="isOutOfStock(p)"
               (click)="showCustomerDropdown.set(false); selectProduct(p); addLine()"
-              class="flex flex-col gap-1 rounded border p-3 text-left transition-all"
+              class="flex flex-col gap-[7px] rounded border p-3 text-left transition-all"
               [class]="isOutOfStock(p)
                 ? 'border-border bg-surface opacity-45 cursor-not-allowed'
                 : 'border-border bg-surface cursor-pointer hover:border-primary hover:shadow-[0_0_0_3px_rgb(var(--color-primary)/0.08)]'">
+              @if (p.imageUrl) {
+                <img
+                  [src]="p.imageUrl"
+                  alt="{{ p.name }}"
+                  class="size-[38px] shrink-0 rounded object-cover border border-border hover:opacity-80 transition-opacity"
+                  (click)="$event.stopPropagation(); previewImageUrl.set(p.imageUrl)" />
+              } @else {
+                <span class="flex size-[38px] shrink-0 items-center justify-center rounded bg-accent-bg text-accent">
+                  <app-icon name="box" [size]="4.5" />
+                </span>
+              }
               <p class="text-[12.5px] font-semibold text-fg leading-snug line-clamp-2">{{ p.name }}</p>
               <p class="text-[10.5px] text-fg-muted">{{ p.sku }}</p>
-              <p class="mt-1 text-[14px] font-bold tabular-nums" style="color:var(--color-primary)">₹{{ p.unitPrice | number:'1.0-0' }}</p>
+              <p class="text-[14px] font-bold tabular-nums" style="color:var(--color-primary)">{{ p.unitPrice | orgCurrency:'1.0-0' }}</p>
               <p class="text-[10.5px]"
                 [class]="isOutOfStock(p) ? 'text-danger' : isLowStock(p) ? 'text-warning' : 'text-fg-muted'">
                 @if (isOutOfStock(p)) { Out of stock }
-                @else if (isLowStock(p)) { {{ p.currentStock }} {{ p.unit }} left }
-                @else { {{ p.currentStock }} {{ p.unit }} }
+                @else if (isLowStock(p)) { {{ effectiveStock(p) }} {{ p.unit }} left }
+                @else { {{ effectiveStock(p) }} {{ p.unit }} }
               </p>
             </button>
           }
@@ -108,7 +125,7 @@
   </div>
 
   <!-- ── Cart panel (right) ────────────────────────────────────────────── -->
-  <div class="w-[290px] lg:w-[310px] flex-shrink-0 flex flex-col bg-surface overflow-hidden">
+  <div [class]="'flex-shrink-0 flex flex-col bg-surface overflow-hidden ' + (mobileTab() === 'cart' ? 'w-full md:w-[290px] lg:w-[310px]' : 'w-[290px] lg:w-[310px] max-md:hidden')">
 
     <!-- Cart header -->
     <div class="flex-shrink-0 border-b border-border px-4 py-3">
@@ -152,13 +169,75 @@
       </div>
 
       @if (customerLoyalty(); as loyalty) {
-        <div class="mt-2 flex items-center gap-2 rounded border border-border bg-bg px-2.5 py-1.5 text-[11.5px]">
-          <app-icon name="star" [size]="3" />
-          <span class="font-semibold"
-            [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#64748b' : '#ea580c'">
-            {{ loyalty.tier }}
-          </span>
-          <span class="text-fg-muted">{{ loyalty.totalOrders }} orders · ₹{{ loyalty.totalSpend | number:'1.0-0' }}</span>
+        <div class="mt-2 rounded-[5px] border border-border bg-bg text-[11.5px] overflow-hidden">
+          <!-- Tier row -->
+          <div class="flex items-center gap-2 px-3 py-2">
+            <app-icon name="star" [size]="3.5" class="shrink-0"
+              [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'" />
+            <span class="font-bold text-[12px]"
+              [style.color]="loyalty.tier === 'Gold' ? '#d97706' : loyalty.tier === 'Silver' ? '#94a3b8' : '#ea580c'">
+              {{ loyalty.tier }}
+            </span>
+            <span class="text-fg-muted">{{ loyalty.totalOrders }} orders</span>
+            <span class="flex-1"></span>
+            @if (!loyaltyApplied()) {
+              <button type="button"
+                class="rounded px-2 py-0.5 text-[10.5px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                (click)="applyLoyaltyDiscount(loyalty)">
+                {{ loyaltyDiscountPct(loyalty) }}% off
+              </button>
+            } @else {
+              <span class="text-[10.5px] text-success font-semibold">✓ {{ loyaltyDiscountPct(loyalty) }}% applied</span>
+              <button type="button" class="ml-1 size-4 flex items-center justify-center rounded text-fg-muted hover:text-danger hover:bg-danger/10 transition-colors text-[13px] leading-none" (click)="removeLoyaltyDiscount()">×</button>
+            }
+          </div>
+          <!-- Points redemption row -->
+          <div class="border-t border-border/60 bg-surface-hover px-3 py-2">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-fg-muted text-[10.5px] uppercase tracking-[.6px] font-bold">Loyalty Points</span>
+              <span class="font-bold text-fg text-[12px]">{{ loyalty.availablePoints | number }} pts
+                <span class="text-[10.5px] font-normal text-fg-muted">= {{ (loyalty.availablePoints * 0.10) | orgCurrency:'1.2-2' }}</span>
+              </span>
+            </div>
+            @if (maxRedeemablePoints() > 0) {
+              <div class="flex items-center gap-2">
+                <span class="text-fg-muted flex-1 text-[10.5px]">Redeem points</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button"
+                    class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
+                    (click)="loyaltyPointsToRedeem = Math.max(0, loyaltyPointsToRedeem - 10)">−</button>
+                  <input type="number" min="0" [max]="maxRedeemablePoints()"
+                    [ngModel]="loyaltyPointsToRedeem"
+                    (ngModelChange)="loyaltyPointsToRedeem = $event"
+                    class="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-[11.5px] font-semibold text-fg outline-none focus:border-primary text-center" />
+                  <button type="button"
+                    class="size-5 flex items-center justify-center rounded border border-border bg-surface text-fg-muted hover:border-primary hover:text-primary transition-colors text-[14px] leading-none font-bold"
+                    (click)="loyaltyPointsToRedeem = Math.min(maxRedeemablePoints(), loyaltyPointsToRedeem + 10)">+</button>
+                </div>
+                @if (effectivePointsDiscount() > 0) {
+                  <span class="text-success font-bold text-[12px] min-w-[52px] text-right">−{{ effectivePointsDiscount() | orgCurrency:'1.2-2' }}</span>
+                }
+              </div>
+              <div class="mt-1 flex gap-1.5">
+                <button type="button"
+                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                  (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 4)">25%</button>
+                <button type="button"
+                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                  (click)="loyaltyPointsToRedeem = Math.floor(maxRedeemablePoints() / 2)">50%</button>
+                <button type="button"
+                  class="text-[9.5px] text-fg-muted hover:text-primary underline"
+                  (click)="loyaltyPointsToRedeem = maxRedeemablePoints()">Max</button>
+                @if (loyaltyPointsToRedeem > 0) {
+                  <button type="button"
+                    class="text-[9.5px] text-danger hover:underline ml-auto"
+                    (click)="loyaltyPointsToRedeem = 0">Clear</button>
+                }
+              </div>
+            } @else {
+              <p class="text-fg-muted text-[10.5px]">No points available to redeem on this order.</p>
+            }
+          </div>
         </div>
       }
     </div>
@@ -176,7 +255,7 @@
         <div class="flex items-center gap-2 px-3 py-2">
           <div class="flex-1 min-w-0">
             <p class="text-[12.5px] font-semibold text-fg truncate">{{ line.productName }}</p>
-            <p class="text-[11px] text-fg-muted tabular-nums">₹{{ line.unitPrice | number:'1.0-2' }}</p>
+            <p class="text-[11px] text-fg-muted tabular-nums">{{ line.unitPrice | orgCurrency:'1.0-2' }}</p>
           </div>
           <!-- Qty controls -->
           <div class="flex items-center gap-1 shrink-0">
@@ -189,7 +268,7 @@
               (click)="updateLineQty($index, line.quantity + 1)">+</button>
           </div>
           <p class="min-w-[54px] text-right text-[13px] font-bold text-fg tabular-nums shrink-0">
-            ₹{{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-0' }}
+            {{ (line.quantity * line.unitPrice * (1 - line.discountPct / 100)) | orgCurrency:'1.0-0' }}
           </p>
           <button type="button"
             class="shrink-0 text-[14px] leading-none text-fg-muted hover:text-danger transition-colors"
@@ -199,12 +278,12 @@
     </div>
 
     <!-- Footer: totals + payment + charge -->
-    <div class="flex-shrink-0 border-t border-border px-3 py-3 flex flex-col gap-2.5">
+    <div class="flex-shrink-0 border-t border-border px-3 pt-3 pb-16 md:pb-3 flex flex-col gap-2.5">
 
       <!-- Discount + Tax row -->
       <div class="flex gap-2">
         <div class="flex-1">
-          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Discount (₹)</p>
+          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Discount ({{ orgCurrency.symbol() }})</p>
           <input type="number" [ngModel]="discountAmount" (ngModelChange)="discountAmount = $event" min="0"
             class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
         </div>
@@ -219,25 +298,31 @@
       <div class="text-[12.5px] flex flex-col gap-0.5 tabular-nums">
         <div class="flex justify-between">
           <span class="text-fg-muted">Sub-total</span>
-          <span class="text-fg">₹{{ subTotal() | number:'1.0-2' }}</span>
+          <span class="text-fg">{{ subTotal() | orgCurrency:'1.0-2' }}</span>
         </div>
         @if (discountAmount > 0) {
           <div class="flex justify-between">
             <span class="text-fg-muted">Discount</span>
-            <span class="text-danger">−₹{{ discountAmount | number:'1.0-2' }}</span>
+            <span class="text-danger">−{{ discountAmount | orgCurrency:'1.0-2' }}</span>
+          </div>
+        }
+        @if (effectivePointsDiscount() > 0) {
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Points ({{ loyaltyPointsToRedeem }} pts)</span>
+            <span class="text-success">−{{ effectivePointsDiscount() | orgCurrency:'1.0-2' }}</span>
           </div>
         }
         @if (taxPct > 0) {
           @if (gstTypeStr() === 'CGST_SGST') {
-            <div class="flex justify-between"><span class="text-fg-muted">CGST ({{ taxPct/2 }}%)</span><span class="text-fg">₹{{ cgstAmount() | number:'1.0-2' }}</span></div>
-            <div class="flex justify-between"><span class="text-fg-muted">SGST ({{ taxPct/2 }}%)</span><span class="text-fg">₹{{ sgstAmount() | number:'1.0-2' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">CGST ({{ taxPct/2 }}%)</span><span class="text-fg">{{ cgstAmount() | orgCurrency:'1.0-2' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">SGST ({{ taxPct/2 }}%)</span><span class="text-fg">{{ sgstAmount() | orgCurrency:'1.0-2' }}</span></div>
           } @else {
-            <div class="flex justify-between"><span class="text-fg-muted">IGST ({{ taxPct }}%)</span><span class="text-fg">₹{{ taxAmount() | number:'1.0-2' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">IGST ({{ taxPct }}%)</span><span class="text-fg">{{ taxAmount() | orgCurrency:'1.0-2' }}</span></div>
           }
         }
         <div class="flex justify-between border-t border-border pt-1.5 mt-0.5">
           <span class="text-[15px] font-bold text-fg">Total</span>
-          <span class="text-[17px] font-bold text-fg">₹{{ grandTotal() | number:'1.0-2' }}</span>
+          <span class="text-[17px] font-bold text-fg">{{ grandTotal() | orgCurrency:'1.0-2' }}</span>
         </div>
       </div>
 
@@ -249,9 +334,9 @@
             class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
           @if (cashTendered > 0) {
             @if (changeAmount() > 0) {
-              <p class="mt-1 text-[12px] font-semibold text-success">Change due: ₹{{ changeAmount() | number:'1.0-2' }}</p>
+              <p class="mt-1 text-[12px] font-semibold text-success">Change due: {{ changeAmount() | orgCurrency:'1.0-2' }}</p>
             } @else if (shortfall() > 0) {
-              <p class="mt-1 text-[12px] font-semibold text-danger">Shortfall: ₹{{ shortfall() | number:'1.0-2' }}</p>
+              <p class="mt-1 text-[12px] font-semibold text-danger">Shortfall: {{ shortfall() | orgCurrency:'1.0-2' }}</p>
             } @else {
               <p class="mt-1 text-[12px] font-medium text-success">Exact amount</p>
             }
@@ -271,7 +356,7 @@
                 : 'border-border bg-bg text-fg-muted hover:border-primary'"
               (click)="paymentValue = opt.value">
               <span class="block text-[17px] leading-none">
-                {{ opt.value === 'Cash' ? '₹' : opt.value === 'Card' ? '◈' : opt.value === 'UPI' ? '⟁' : '⊞' }}
+                {{ opt.value === 'Cash' ? orgCurrency.symbol() : opt.value === 'Card' ? '◈' : opt.value === 'UPI' ? '⟁' : '⊞' }}
               </span>
               <span class="mt-[3px] block text-[10.5px] font-semibold leading-none">{{ opt.label }}</span>
             </button>
@@ -299,9 +384,156 @@
           Processing…
         } @else {
           <app-icon name="check-circle" [size]="4" />
-          Charge ₹{{ grandTotal() | number:'1.0-2' }}
+          Charge {{ grandTotal() | orgCurrency:'1.0-2' }}
         }
+      </button>
+      <button type="button"
+        class="flex w-full items-center justify-center gap-1.5 text-[12px] text-fg-muted hover:text-danger transition-colors py-1"
+        (click)="showReturnModal.set(true)">
+        <app-icon name="arrow-left" [size]="3.5" />
+        Process Return / Refund
       </button>
     </div>
   </div>
 </div>
+
+<!-- Mobile tab bar (hidden on md+) -->
+<div class="fixed bottom-0 left-0 right-0 z-30 flex md:hidden border-t border-border bg-surface shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
+  <button type="button"
+    class="flex flex-1 flex-col items-center justify-center py-3 gap-0.5 transition-colors"
+    [class]="mobileTab() === 'products' ? 'text-primary' : 'text-fg-muted'"
+    (click)="mobileTab.set('products')">
+    <app-icon name="tag" [size]="5" />
+    <span class="text-[10px] font-semibold leading-none mt-0.5">Products</span>
+  </button>
+  <button type="button"
+    class="flex flex-1 flex-col items-center justify-center py-3 gap-0.5 transition-colors"
+    [class]="mobileTab() === 'cart' ? 'text-primary' : 'text-fg-muted'"
+    (click)="mobileTab.set('cart')">
+    <app-icon name="shopping-cart" [size]="5" />
+    <span class="text-[10px] font-semibold leading-none mt-0.5">
+      Cart @if (cart().length > 0) { ({{ cart().length }}) }
+    </span>
+  </button>
+</div>
+
+<!-- ── Barcode Scanner Modal ─────────────────────────────────────────────── -->
+@if (showScanner()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" (click)="closeScanner()">
+    <div class="relative w-full max-w-sm rounded-xl bg-surface p-5 shadow-2xl" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-base">Barcode / QR Scanner</h2>
+        <button type="button" class="text-fg-muted hover:text-fg" (click)="closeScanner()">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+      <p class="text-[12px] text-fg-muted mb-3">Point camera at product barcode. Or type barcode below.</p>
+      <video #scannerVideo autoplay playsinline class="w-full rounded border border-border bg-black aspect-video mb-3"></video>
+      <div class="flex gap-2">
+        <input type="text" [(ngModel)]="manualBarcode" placeholder="Type barcode / SKU and press Enter"
+          (keydown.enter)="lookupBarcode(manualBarcode)"
+          class="flex-1 rounded border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-primary" />
+        <button type="button" class="rounded bg-primary px-3 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover"
+          (click)="lookupBarcode(manualBarcode)">Go</button>
+      </div>
+      @if (scannerError()) {
+        <p class="mt-2 text-[12px] text-danger">{{ scannerError() }}</p>
+      }
+    </div>
+  </div>
+}
+
+<!-- ── POS Return Modal ───────────────────────────────────────────────────── -->
+@if (showReturnModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" (click)="showReturnModal.set(false)">
+    <div class="w-full max-w-lg rounded-xl bg-surface p-5 shadow-2xl" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold text-base">Process Return</h2>
+        <button type="button" (click)="showReturnModal.set(false)"><app-icon name="x" [size]="4" /></button>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <input type="text" [(ngModel)]="returnReceiptSearch" placeholder="Receipt number (e.g. POS/24-25/00001)"
+          class="flex-1 rounded border border-border bg-bg px-3 py-2 text-[13px] text-fg outline-none focus:border-primary" />
+        <button type="button" class="rounded bg-primary px-4 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover"
+          (click)="lookupReturnSale()">Find</button>
+      </div>
+      @if (returnSaleLoading()) {
+        <p class="text-[12px] text-fg-muted">Loading…</p>
+      } @else if (returnSaleDetail()) {
+        <div class="border border-border rounded p-3 mb-4 text-[12.5px]">
+          <div class="flex justify-between mb-1">
+            <span class="font-semibold">{{ returnSaleDetail()!.receiptNumber }}</span>
+            <span class="text-fg-muted">{{ returnSaleDetail()!.saleDate | date:'mediumDate' }}</span>
+          </div>
+          @if (returnSaleDetail()!.customerName) {
+            <p class="text-fg-muted">Customer: {{ returnSaleDetail()!.customerName }}</p>
+          }
+          <table class="w-full mt-2">
+            <thead><tr class="text-[10px] uppercase text-fg-muted border-b border-border">
+              <th class="py-1 text-left">Item</th>
+              <th class="py-1 text-right">Qty</th>
+              <th class="py-1 text-right">Return Qty</th>
+            </tr></thead>
+            <tbody>
+              @for (line of returnSaleDetail()!.lines; track line.id) {
+                <tr class="border-b border-border/50">
+                  <td class="py-1.5">{{ line.productName }}</td>
+                  <td class="py-1.5 text-right">{{ line.quantity }}</td>
+                  <td class="py-1.5 text-right">
+                    <input type="number" min="0" [max]="line.quantity"
+                      [ngModel]="returnQtys()[line.id] ?? 0"
+                      (ngModelChange)="setReturnQty(line.id, $event)"
+                      class="w-16 rounded border border-border bg-bg px-2 py-0.5 text-right text-[12px] outline-none focus:border-primary" />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="mt-3">
+            <input type="text" [(ngModel)]="returnReason" placeholder="Reason for return"
+              class="w-full rounded border border-border bg-bg px-3 py-2 text-[12.5px] outline-none focus:border-primary" />
+          </div>
+        </div>
+        @if (returnError()) {
+          <p class="text-[12px] text-danger mb-2">{{ returnError() }}</p>
+        }
+        <div class="flex gap-3 justify-end">
+          <button type="button" class="rounded border border-border px-4 py-2 text-[13px] text-fg hover:bg-surface-hover" (click)="showReturnModal.set(false)">Cancel</button>
+          <button type="button" [disabled]="returnSaving()"
+            class="rounded bg-primary px-4 py-2 text-[13px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            (click)="processReturn()">
+            {{ returnSaving() ? 'Processing…' : 'Process Return' }}
+          </button>
+        </div>
+      } @else if (returnError()) {
+        <p class="text-[12px] text-danger">{{ returnError() }}</p>
+      }
+    </div>
+  </div>
+}
+
+<!-- Image / video lightbox -->
+@if (previewImageUrl()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+    (click)="previewImageUrl.set(null)">
+    @if (previewImageUrl()!.endsWith('.mp4') || previewImageUrl()!.endsWith('.mov')) {
+      <video
+        [src]="previewImageUrl()!"
+        controls autoplay
+        class="max-h-[90vh] max-w-[90vw] rounded-lg"
+        (click)="$event.stopPropagation()">
+      </video>
+    } @else {
+      <img
+        [src]="previewImageUrl()!"
+        class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain"
+        (click)="$event.stopPropagation()" />
+    }
+    <button
+      class="absolute right-4 top-4 flex size-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+      (click)="previewImageUrl.set(null)">
+      <app-icon name="x" [size]="4" />
+    </button>
+  </div>
+}

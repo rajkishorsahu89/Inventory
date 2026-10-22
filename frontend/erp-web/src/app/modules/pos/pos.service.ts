@@ -73,6 +73,7 @@ export interface PosProductDto {
   currentStock: number;
   reorderLevel: number;
   unit: string;
+  imageUrl: string | null;
 }
 
 export interface PosDailySalesDto { date: string; count: number; revenue: number; }
@@ -111,6 +112,7 @@ export interface CreatePosSaleRequest {
   paymentMethod: string;
   notes: string | null;
   lines: CreatePosSaleLineRequest[];
+  loyaltyPointsUsed?: number;
 }
 
 export interface ReturnLineRequest { saleLineId: string; returnQty: number; }
@@ -122,6 +124,33 @@ export interface CustomerLoyaltyDto {
   totalSpend: number;
   lastPurchase: string | null;
   tier: 'Bronze' | 'Silver' | 'Gold';
+  earnedPoints: number;
+  usedPoints: number;
+  availablePoints: number;
+}
+
+export interface ShiftClosePaymentRow { method: string; count: number; revenue: number; }
+export interface ShiftCloseDto {
+  shiftDate: string;
+  totalSales: number;
+  totalRevenue: number;
+  voidCount: number;
+  returnCount: number;
+  returnAmount: number;
+  netRevenue: number;
+  byPaymentMethod: ShiftClosePaymentRow[];
+}
+
+export interface ProfitLossLineDto { label: string; amount: number; }
+export interface ProfitLossDto {
+  from: string;
+  to: string;
+  grossRevenue: number;
+  returns: number;
+  netRevenue: number;
+  taxCollected: number;
+  discountsGiven: number;
+  revenueByDay: ProfitLossLineDto[];
 }
 
 export interface GstPeriodRowDto {
@@ -181,5 +210,16 @@ export class PosService {
   getCustomerLoyalty(name: string): Promise<CustomerLoyaltyDto | null> {
     return firstValueFrom(this.http.get<CustomerLoyaltyDto>(`${this.base}/customers/loyalty`, { params: { name } }))
       .catch(() => null);
+  }
+  getShiftClose(date?: string): Promise<ShiftCloseDto> {
+    const params: Record<string, string> = {};
+    if (date) params['date'] = date;
+    return firstValueFrom(this.http.get<ShiftCloseDto>(`${this.base}/shift-close`, { params }));
+  }
+  getProfitLoss(from?: string, to?: string): Promise<ProfitLossDto> {
+    const params: Record<string, string> = {};
+    if (from) params['from'] = from;
+    if (to) params['to'] = to;
+    return firstValueFrom(this.http.get<ProfitLossDto>(`${this.base}/reports/profit-loss`, { params }));
   }
 }

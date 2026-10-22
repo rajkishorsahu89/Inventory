@@ -13,6 +13,7 @@ import { Employee, EmployeeService } from '../employees/employee.service';
 import { LeaveAdminService, LeaveRequestAdmin } from '../leave/leave-admin.service';
 import { SalaryRevisionRequest, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
 import { ReimbursementClaim, ReimbursementClaimService } from '../../payroll/reimbursements/reimbursement-claim.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 type Tab = 'leave' | 'revisions' | 'reimbursements';
 
@@ -32,7 +33,7 @@ const REIMBURSEMENT_CATEGORY_LABELS: Record<string, string> = {
     CurrencyPipe, DatePipe, FormsModule,
     ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './approvals.component.html',
 })
 export class ApprovalsComponent implements OnInit {

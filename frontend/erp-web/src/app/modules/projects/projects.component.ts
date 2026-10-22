@@ -16,6 +16,7 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../team/users.service';
 import { CreateProjectRequest, Project, ProjectService, ProjectStatus } from './project.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   NotStarted: 'neutral',
@@ -46,6 +47,7 @@ const PAGE_SIZE = 20;
 })
 export class ProjectsComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
 
@@ -381,17 +383,17 @@ export class ProjectsComponent implements OnInit {
   formatInr(value: number): string {
     if (value >= 10_000_000) {
       const v = +(value / 10_000_000).toFixed(2);
-      return `₹${v % 1 === 0 ? v.toFixed(0) : v % 0.1 === 0 ? v.toFixed(1) : v.toFixed(2)}Cr`;
+      return `${this.orgCurrency.symbol()}${v % 1 === 0 ? v.toFixed(0) : v % 0.1 === 0 ? v.toFixed(1) : v.toFixed(2)}Cr`;
     }
     if (value >= 100_000) {
       const v = +(value / 100_000).toFixed(2);
-      return `₹${v % 1 === 0 ? v.toFixed(0) : v % 0.1 === 0 ? v.toFixed(1) : v.toFixed(2)}L`;
+      return `${this.orgCurrency.symbol()}${v % 1 === 0 ? v.toFixed(0) : v % 0.1 === 0 ? v.toFixed(1) : v.toFixed(2)}L`;
     }
     if (value >= 1_000) {
       const v = +(value / 1_000).toFixed(1);
-      return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}K`;
+      return `${this.orgCurrency.symbol()}${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}K`;
     }
-    return `₹${value}`;
+    return `${this.orgCurrency.symbol()}${value}`;
   }
 
   timelineProgress(project: Project): number {

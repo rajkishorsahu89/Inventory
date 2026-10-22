@@ -2,8 +2,8 @@
 <app-page-header title="Purchasing Dashboard" subtitle="Overview of purchase orders and supplier spend." />
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-  <app-stat-card label="Total spend (received)" [value]="'₹' + (totalSpend() | number:'1.0-0')" icon="wallet" tone="primary" />
-  <app-stat-card label="Total PO value" [value]="'₹' + (totalOrderValue() | number:'1.0-0')" icon="file-text" tone="accent" />
+  <app-stat-card label="Total spend (received)" [value]="totalSpend() | orgCurrency:'1.0-0'" icon="wallet" tone="primary" />
+  <app-stat-card label="Total PO value" [value]="totalOrderValue() | orgCurrency:'1.0-0'" icon="file-text" tone="accent" />
   <app-stat-card label="Draft" [value]="draftPOs()" icon="edit" tone="primary" />
   <app-stat-card label="Pending approval" [value]="pendingApproval()" icon="clock" tone="warning" />
   <app-stat-card label="Approved / in transit" [value]="approvedPOs()" icon="truck" tone="accent" />
@@ -65,7 +65,7 @@
                   <span class="text-[13px] text-fg">{{ s.name }}</span>
                 </div>
                 <div class="text-right">
-                  <p class="text-[13px] font-semibold text-fg">₹{{ s.spend | number:'1.0-0' }}</p>
+                  <p class="text-[13px] font-semibold text-fg">{{ s.spend | orgCurrency:'1.0-0' }}</p>
                   <p class="text-[11px] text-fg-muted">{{ s.count }} order{{ s.count !== 1 ? 's' : '' }}</p>
                 </div>
               </div>
@@ -94,7 +94,7 @@
                 <p class="text-[11px] text-fg-muted">{{ o.lines.length }} line{{ o.lines.length !== 1 ? 's' : '' }}</p>
               </div>
               <div class="ml-3 flex shrink-0 items-center gap-3">
-                <span class="text-[13px] font-semibold text-fg">₹{{ orderTotal(o) | number:'1.0-0' }}</span>
+                <span class="text-[13px] font-semibold text-fg">{{ orderTotal(o) | orgCurrency:'1.0-0' }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
               </div>
             </div>

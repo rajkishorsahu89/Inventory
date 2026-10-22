@@ -10,12 +10,13 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
 
 @Component({
   selector: 'app-sales-support-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
+  imports: [CommonModule, FormsModule, DatePipe, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent, EmptyStateComponent],
   templateUrl: './sales-support-tickets.component.html',
 })
 export class SalesSupportTicketsComponent implements OnInit {
@@ -121,5 +122,10 @@ export class SalesSupportTicketsComponent implements OnInit {
     if (priority === 'Critical') return 'danger';
     if (priority === 'High') return 'warning';
     return 'neutral';
+  }
+
+  statusLabel(status: string): string {
+    if (status === 'InProgress') return 'In Progress';
+    return status;
   }
 }

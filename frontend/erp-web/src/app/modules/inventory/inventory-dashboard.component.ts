@@ -12,15 +12,18 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InventoryService, Product } from './inventory.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-inventory-dashboard',
   standalone: true,
   imports: [DecimalPipe, RouterLink, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent,
-    BadgeComponent, SkeletonComponent, ButtonComponent, IconComponent],
+    BadgeComponent, SkeletonComponent, ButtonComponent, IconComponent, OrgCurrencyPipe],
   templateUrl: './inventory-dashboard.component.html',
 })
 export class InventoryDashboardComponent implements OnInit {
   private readonly service = inject(InventoryService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   products = signal<Product[]>([]);
   loading = signal(true);
@@ -95,7 +98,7 @@ export class InventoryDashboardComponent implements OnInit {
     return {
       labels: top.map(p => p.name.length > 14 ? p.name.slice(0, 12) + '…' : p.name),
       datasets: [{
-        label: 'Book value (₹)',
+        label: `Book value (${this.orgCurrency.symbol()})`,
         data: top.map(p => p.value),
         backgroundColor: '#4f46e5',
         borderRadius: 4,
@@ -127,7 +130,7 @@ export class InventoryDashboardComponent implements OnInit {
     return {
       labels: cats.map(c => c.name.length > 15 ? c.name.slice(0, 13) + '…' : c.name),
       datasets: [{
-        label: 'Value (₹)',
+        label: `Value (${this.orgCurrency.symbol()})`,
         data: cats.map(c => c.value),
         backgroundColor: 'rgba(79,70,229,0.75)',
         borderRadius: 4,

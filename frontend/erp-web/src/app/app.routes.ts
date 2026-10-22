@@ -874,6 +874,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/production/production-reports.component').then((m) => m.ProductionReportsComponent),
       },
       {
+        path: 'production/gantt',
+        loadComponent: () => import('./modules/production/production-gantt.component').then((m) => m.ProductionGanttComponent),
+      },
+      {
         path: 'assets/dashboard',
         loadComponent: () => import('./modules/assets/assets-dashboard.component').then((m) => m.AssetsDashboardComponent),
       },
@@ -900,6 +904,14 @@ export const routes: Routes = [
       {
         path: 'pos/gst-report',
         loadComponent: () => import('./modules/pos/pos-gst-report.component').then((m) => m.PosGstReportComponent),
+      },
+      {
+        path: 'pos/shift-close',
+        loadComponent: () => import('./modules/pos/pos-shift-close.component').then((m) => m.PosShiftCloseComponent),
+      },
+      {
+        path: 'pos/profit-loss',
+        loadComponent: () => import('./modules/pos/pos-profit-loss.component').then((m) => m.PosProfitLossComponent),
       },
       {
         path: 'projects',

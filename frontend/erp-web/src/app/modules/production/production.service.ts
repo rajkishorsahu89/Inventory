@@ -33,6 +33,7 @@ export interface WorkOrderLine {
   componentName: string;
   requiredQty: number;
   issuedQty: number;
+  unit: string;
 }
 
 export interface WorkOrder {
@@ -49,11 +50,14 @@ export interface WorkOrder {
   plannedEndDate: string;
   actualCompletionDate: string | null;
   notes: string | null;
+  labourCost: number;
+  materialCost: number;
   createdAt: string;
   lines: WorkOrderLine[];
 }
 
 export interface CreateWorkOrderRequest { bomId: string; plannedQty: number; plannedStartDate: string; plannedEndDate: string; notes: string | null; priority?: string; }
+export interface UpdateWorkOrderCostsRequest { labourCost: number; materialCost: number; }
 export interface UpdateBomRequest { productId: string; productName: string; outputQty: number; unit: string; lines: CreateBomLineRequest[]; }
 
 @Injectable({ providedIn: 'root' })
@@ -75,4 +79,8 @@ export class ProductionService {
   resumeWorkOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/work-orders/${id}/resume`, {})); }
   completeWorkOrder(id: string, actualQty: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/work-orders/${id}/complete`, { actualQty })); }
   cancelWorkOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/work-orders/${id}/cancel`, {})); }
+  updateWorkOrderCosts(id: string, r: UpdateWorkOrderCostsRequest): Promise<void> { return firstValueFrom(this.http.patch<void>(`${this.base}/work-orders/${id}/costs`, r)); }
+  issueWorkOrderMaterials(woId: string, lineId: string, componentProductId: string, qty: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.base}/work-orders/${woId}/issue`, { lineId, componentProductId, qty }));
+  }
 }

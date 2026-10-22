@@ -19,6 +19,7 @@ import {
   currentFinancialYearStartYear,
   financialYearDisplay,
 } from './tax-slab.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +44,7 @@ function emptyForm(): SlabForm {
 })
 export class TaxSlabsComponent implements OnInit {
   private readonly taxSlabService = inject(TaxSlabService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];

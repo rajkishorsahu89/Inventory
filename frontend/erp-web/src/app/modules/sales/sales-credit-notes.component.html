@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Credit Notes" subtitle="Issue credit notes against customer invoices.">
   <app-button variant="primary" (click)="openModal()">New Credit Note</app-button>
 </app-page-header>
@@ -9,7 +9,7 @@
   <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
     <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
-    <app-stat-card label="Total Value" [value]="(totalAmount() | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
+    <app-stat-card label="Total Value" [value]="(totalAmount() | orgCurrency:'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search credit notes…" />
@@ -34,7 +34,7 @@
               <td>{{ n.invoiceNumber }}</td>
               <td>{{ n.customerName }}</td>
               <td>{{ n.creditNoteDate | date:'dd MMM yyyy' }}</td>
-              <td class="text-right tabular-nums">{{ n.amount | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="text-right tabular-nums">{{ n.amount | orgCurrency:'1.2-2' }}</td>
               <td class="max-w-xs truncate">{{ n.reason }}</td>
               <td><app-badge [tone]="tone(n.status)">{{ n.status }}</app-badge></td>
               <td>
@@ -73,7 +73,7 @@
         </div>
         <div class="flex justify-between border-t border-border pt-2">
           <span class="text-fg-muted">Credit Amount</span>
-          <span class="text-lg font-semibold text-fg">{{ confirmApprove()!.amount | currency:'INR':'symbol':'1.2-2' }}</span>
+          <span class="text-lg font-semibold text-fg">{{ confirmApprove()!.amount | orgCurrency:'1.2-2' }}</span>
         </div>
         @if (confirmApprove()!.reason) {
           <div class="border-t border-border pt-2 text-[11px] text-fg-muted">{{ confirmApprove()!.reason }}</div>

@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="Salary structures" subtitle="Basic, HRA and special allowance per employee, used when payroll runs.">
     <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -19,7 +19,7 @@
               <div class="min-w-0">
                 <p class="text-[13px] font-medium text-fg">{{ employeeName(revision.employeeId) }}</p>
                 <p class="text-[11px] text-fg-muted">
-                  {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                  {{ revision.currentGross | orgCurrency:'1.0-0' }} → {{ revision.proposedGross | orgCurrency:'1.0-0' }}
                   · effective {{ revision.effectiveFrom | date: 'mediumDate' }}
                 </p>
                 <p class="mt-1 text-[11px] text-fg-muted">{{ revision.reason }}</p>
@@ -59,7 +59,7 @@
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Employees with structure" [value]="structures().length" icon="users" tone="primary" />
       <app-stat-card label="Pending revisions" [value]="pendingRevisions().length" icon="clock" tone="warning" />
-      <app-stat-card label="Avg gross salary" [value]="(avgGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+      <app-stat-card label="Avg gross salary" [value]="(avgGross() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
     </div>
   }
 
@@ -93,10 +93,10 @@
           @for (structure of pagedStructures(); track structure.id) {
             <tr>
               <td class="font-medium text-fg">{{ employeeName(structure.employeeId) }}</td>
-              <td class="text-fg-muted">{{ structure.basic | currency: 'INR' }}</td>
-              <td class="text-fg-muted">{{ structure.hra | currency: 'INR' }}</td>
-              <td class="text-fg-muted">{{ structure.specialAllowance | currency: 'INR' }}</td>
-              <td class="font-medium text-fg">{{ structure.gross | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ structure.basic | orgCurrency }}</td>
+              <td class="text-fg-muted">{{ structure.hra | orgCurrency }}</td>
+              <td class="text-fg-muted">{{ structure.specialAllowance | orgCurrency }}</td>
+              <td class="font-medium text-fg">{{ structure.gross | orgCurrency }}</td>
               <td class="text-fg-muted">{{ structure.effectiveFrom | date: 'mediumDate' }}</td>
               <td>
                 <a
@@ -135,7 +135,7 @@
           <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="addForm.effectiveFrom" name="addEffectiveFrom" />
         </div>
         <div class="rounded-lg bg-surface-hover px-3.5 py-2.5 text-[13px] text-fg-muted">
-          Gross: <span class="font-medium text-fg">{{ ((addForm.basic || 0) + (addForm.hra || 0) + (addForm.specialAllowance || 0)) | currency: 'INR' }}</span> / month
+          Gross: <span class="font-medium text-fg">{{ ((addForm.basic || 0) + (addForm.hra || 0) + (addForm.specialAllowance || 0)) | orgCurrency }}</span> / month
         </div>
         @if (addError()) {
           <p class="text-[13px] text-danger">{{ addError() }}</p>

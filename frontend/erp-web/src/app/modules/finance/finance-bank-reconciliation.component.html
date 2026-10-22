@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Bank Reconciliation" subtitle="Manage bank accounts and reconcile transactions.">
   <app-button variant="primary" (click)="openAccountModal()">Add Bank Account</app-button>
 </app-page-header>
@@ -45,7 +45,7 @@
         <div class="grid grid-cols-3 gap-4 mb-5">
           <app-stat-card label="Reconciled" [value]="reconciledCount()" icon="check-circle" tone="success" />
           <app-stat-card label="Unreconciled" [value]="unreconciledCount()" icon="clock" tone="warning" />
-          <app-stat-card label="Unreconciled Balance" [value]="(unreconciledBalance() | currency:'INR':'symbol':'1.2-2') ?? '0'" icon="banknote" tone="accent" />
+          <app-stat-card label="Unreconciled Balance" [value]="(unreconciledBalance() | orgCurrency:'1.2-2') ?? '0'" icon="banknote" tone="accent" />
         </div>
 
         @if (loadingLines()) {
@@ -70,7 +70,7 @@
                     <td>{{ l.description }}</td>
                     <td>{{ l.reference ?? '—' }}</td>
                     <td class="text-right tabular-nums" [class.text-success]="l.amount > 0" [class.text-danger]="l.amount < 0">
-                      {{ l.amount | currency:'INR':'symbol':'1.2-2' }}
+                      {{ l.amount | orgCurrency:'1.2-2' }}
                     </td>
                     <td><app-badge [tone]="lineTone(l)">{{ l.isReconciled ? 'Reconciled' : 'Pending' }}</app-badge></td>
                     <td>

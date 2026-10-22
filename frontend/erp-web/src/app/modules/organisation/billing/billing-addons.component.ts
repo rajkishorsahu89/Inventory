@@ -3,6 +3,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { BillingService, AddOn } from './billing.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 declare const Razorpay: new (options: Record<string, unknown>) => { open(): void };
 
@@ -14,6 +15,7 @@ declare const Razorpay: new (options: Record<string, unknown>) => { open(): void
 })
 export class BillingAddonsComponent implements OnInit {
   private readonly billing = inject(BillingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   addOns = signal<AddOn[]>([]);
@@ -55,7 +57,7 @@ export class BillingAddonsComponent implements OnInit {
   }
 
   formatAmount(v: number): string {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
+    return this.orgCurrency.symbol() + Math.round(v).toLocaleString();
   }
 
   private openRazorpay(

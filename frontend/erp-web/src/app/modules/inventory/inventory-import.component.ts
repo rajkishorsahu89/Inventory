@@ -5,6 +5,7 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { BulkImportProductRequest, BulkImportResult, InventoryService } from './inventory.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 @Component({
   selector: 'app-inventory-import',
@@ -14,6 +15,7 @@ import { BulkImportProductRequest, BulkImportResult, InventoryService } from './
 })
 export class InventoryImportComponent {
   private readonly service = inject(InventoryService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   importing = signal(false);
   result = signal<BulkImportResult | null>(null);

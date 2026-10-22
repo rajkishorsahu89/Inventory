@@ -6,14 +6,8 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 import { PosDashboardDto, PosService } from './pos.service';
-
-function formatInr(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000)    return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000)      return `₹${(n / 1_000).toFixed(1)}K`;
-  return `₹${n.toFixed(0)}`;
-}
 
 @Component({
   selector: 'app-pos-dashboard',
@@ -24,6 +18,7 @@ function formatInr(n: number): string {
 export class PosDashboardComponent implements OnInit {
   private readonly posService = inject(PosService);
   readonly router = inject(Router);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   dashboard = signal<PosDashboardDto | null>(null);
@@ -75,8 +70,6 @@ export class PosDashboardComponent implements OnInit {
   formatPct(value: number, max: number): string {
     return max > 0 ? `${Math.round((value / max) * 100)}%` : '0%';
   }
-
-  formatInr = formatInr;
 
   formatDate(iso: string): string {
     return new Date(iso).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });

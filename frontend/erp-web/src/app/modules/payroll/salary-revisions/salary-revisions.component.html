@@ -1,4 +1,4 @@
-﻿<div class=" space-y-6">
+<div class=" space-y-6">
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Salary Revision Requests"
@@ -65,14 +65,14 @@
                   <div>
                     <p class="text-[11px] text-fg-muted">Current gross</p>
                     <p class="text-[13px] font-medium text-fg">
-                      {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                      {{ revision.currentGross | orgCurrency:'1.0-0' }}
                     </p>
                   </div>
                   <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-muted" />
                   <div>
                     <p class="text-[11px] text-fg-muted">Proposed gross</p>
                     <p class="text-[13px] font-semibold text-success">
-                      {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                      {{ revision.proposedGross | orgCurrency:'1.0-0' }}
                     </p>
                   </div>
                   <span class="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-1 text-[11px] font-semibold text-success">

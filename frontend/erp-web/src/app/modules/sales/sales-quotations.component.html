@@ -9,7 +9,7 @@
   <app-stat-card label="Draft" [value]="totalDraft()" icon="file-text" tone="accent" />
   <app-stat-card label="Sent" [value]="totalSent()" icon="arrow-right" tone="primary" />
   <app-stat-card label="Accepted" [value]="totalAccepted()" icon="check-circle" tone="success" />
-  <app-stat-card label="Total Value" [value]="totalValue().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="banknote" tone="success" />
+  <app-stat-card label="Total Value" [value]="orgCurrency.abbr(totalValue())" icon="banknote" tone="success" />
 </div>
 
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search quotations…" />
@@ -35,7 +35,7 @@
             </div>
           </div>
           <div class="text-right text-[13px] shrink-0">
-            <div class="font-semibold text-fg">{{ quoteTotal(q) | currency }}</div>
+            <div class="font-semibold text-fg">{{ quoteTotal(q) | orgCurrency }}</div>
             <div class="text-[11px] text-fg-muted">{{ q.quoteDate | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
@@ -69,15 +69,15 @@
                   <tr class="border-t border-border">
                     <td class="py-2 pr-4 text-fg">{{ l.productName }}</td>
                     <td class="py-2 pr-4 text-right text-fg">{{ l.qty }}</td>
-                    <td class="py-2 pr-4 text-right text-fg">{{ l.unitPrice | currency }}</td>
-                    <td class="py-2 text-right font-medium text-fg">{{ l.qty * l.unitPrice | currency }}</td>
+                    <td class="py-2 pr-4 text-right text-fg">{{ l.unitPrice | orgCurrency }}</td>
+                    <td class="py-2 text-right font-medium text-fg">{{ l.qty * l.unitPrice | orgCurrency }}</td>
                   </tr>
                 }
               </tbody>
               <tfoot>
                 <tr class="border-t border-border">
                   <td colspan="3" class="py-2 text-right font-semibold text-fg">Total</td>
-                  <td class="py-2 text-right font-bold text-fg">{{ quoteTotal(q) | currency }}</td>
+                  <td class="py-2 text-right font-bold text-fg">{{ quoteTotal(q) | orgCurrency }}</td>
                 </tr>
               </tfoot>
             </table>
@@ -110,7 +110,7 @@
       <p class="text-[13px] text-fg-muted">Convert quotation <span class="font-semibold text-fg">{{ confirmConvert()!.quoteNumber }}</span> to a Sales Order? The quotation will be marked as Converted.</p>
       <div class="rounded-[5px] border border-border bg-surface-hover p-3 text-[13px]">
         <div class="flex justify-between"><span class="text-fg-muted">Customer</span><span class="font-medium text-fg">{{ confirmConvert()!.customerName }}</span></div>
-        <div class="mt-1 flex justify-between border-t border-border pt-1"><span class="text-fg-muted">Value</span><span class="font-semibold text-fg">{{ quoteTotal(confirmConvert()!) | currency }}</span></div>
+        <div class="mt-1 flex justify-between border-t border-border pt-1"><span class="text-fg-muted">Value</span><span class="font-semibold text-fg">{{ quoteTotal(confirmConvert()!) | orgCurrency }}</span></div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmConvert.set(null)">Cancel</app-button>
@@ -155,7 +155,7 @@
           </div>
         }
         @if (formLines.length > 0) {
-          <div class="text-right text-[13px] font-semibold mt-2 text-fg">Total: {{ formTotal() | currency }}</div>
+          <div class="text-right text-[13px] font-semibold mt-2 text-fg">Total: {{ formTotal() | orgCurrency }}</div>
         }
       </div>
 

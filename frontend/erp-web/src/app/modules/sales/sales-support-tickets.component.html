@@ -13,52 +13,57 @@
   </div>
 
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search tickets…" />
-  <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th>Ticket #</th>
-            <th>Customer</th>
-            <th>Subject</th>
-            <th>Priority</th>
-            <th>Status</th>
-            <th>Assigned To</th>
-            <th>Created</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of filtered(); track t.id) {
+
+  @if (filtered().length === 0) {
+    <app-empty-state
+      icon="inbox"
+      [title]="tickets().length === 0 ? 'No tickets yet' : 'No tickets match your search'"
+      [description]="tickets().length === 0 ? 'Create your first support ticket to start tracking customer issues.' : 'Try a different search term.'"
+    />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]"><div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
             <tr>
-              <td class="font-medium">
-                <button class="text-primary hover:underline" (click)="openDetail(t.id)">{{ t.ticketNumber }}</button>
-              </td>
-              <td>{{ t.customerName }}</td>
-              <td>{{ t.subject }}</td>
-              <td><app-badge [tone]="priorityTone(t.priority)">{{ t.priority }}</app-badge></td>
-              <td><app-badge [tone]="statusTone(t.status)">{{ t.status }}</app-badge></td>
-              <td>{{ t.assignedTo ?? '—' }}</td>
-              <td>{{ t.createdAt | date:'dd MMM yyyy' }}</td>
-              <td>
-                <div class="flex items-center gap-1">
-                  <app-button size="md" (click)="openDetail(t.id)" [loading]="actingId() === t.id">View</app-button>
-                  @if (t.status === 'Open' || t.status === 'InProgress') {
-                    <app-button size="md" (click)="resolve(t.id)">Resolve</app-button>
-                  }
-                  @if (t.status === 'Resolved') {
-                    <app-button size="md" (click)="close(t.id)">Close</app-button>
-                  }
-                </div>
-              </td>
+              <th>Ticket #</th>
+              <th>Customer</th>
+              <th>Subject</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assigned To</th>
+              <th>Created</th>
+              <th></th>
             </tr>
-          } @empty {
-            <tr>
-              <td colspan="8" class="py-12 text-center text-[13px] text-fg-muted">No tickets found.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div></div>
+          </thead>
+          <tbody>
+            @for (t of filtered(); track t.id) {
+              <tr>
+                <td class="font-medium">
+                  <button class="text-primary hover:underline" (click)="openDetail(t.id)">{{ t.ticketNumber }}</button>
+                </td>
+                <td>{{ t.customerName }}</td>
+                <td>{{ t.subject }}</td>
+                <td><app-badge [tone]="priorityTone(t.priority)">{{ t.priority }}</app-badge></td>
+                <td><app-badge [tone]="statusTone(t.status)">{{ statusLabel(t.status) }}</app-badge></td>
+                <td>{{ t.assignedTo ?? '—' }}</td>
+                <td>{{ t.createdAt | date:'dd MMM yyyy' }}</td>
+                <td>
+                  <div class="flex items-center gap-1">
+                    <app-button size="md" (click)="openDetail(t.id)" [loading]="actingId() === t.id">View</app-button>
+                    @if (t.status === 'Open' || t.status === 'InProgress') {
+                      <app-button size="md" (click)="resolve(t.id)">Resolve</app-button>
+                    }
+                    @if (t.status === 'Resolved') {
+                      <app-button size="md" (click)="close(t.id)">Close</app-button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div></div>
+  }
 }
 </div>
 
@@ -104,7 +109,7 @@
       </div>
       <div>
         <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Status</p>
-        <app-badge [tone]="statusTone(detail()!.status)">{{ detail()!.status }}</app-badge>
+        <app-badge [tone]="statusTone(detail()!.status)">{{ statusLabel(detail()!.status) }}</app-badge>
       </div>
       <div>
         <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Assigned</p>

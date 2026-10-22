@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Asset, AssetsService } from './assets.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const CHART_PALETTE = ['#4f46e5', '#16a34a', '#7c3aed', '#d97706', '#0ea5e9', '#db2777'];
 
@@ -31,6 +32,7 @@ interface CategorySummary {
 })
 export class AssetReportsComponent implements OnInit {
   private readonly assetsService = inject(AssetsService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   assets = signal<Asset[]>([]);
@@ -161,11 +163,7 @@ export class AssetReportsComponent implements OnInit {
   };
 
   formatAmount(v: number): string {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(v);
+    return this.orgCurrency.symbol() + Math.round(v).toLocaleString();
   }
 
   depreciationTone(pct: number): BadgeTone {

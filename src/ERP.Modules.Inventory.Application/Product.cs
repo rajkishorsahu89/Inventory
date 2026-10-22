@@ -2,6 +2,16 @@ using ERP.BuildingBlocks.Domain;
 
 namespace ERP.Modules.Inventory.Application;
 
+public class ProductImage
+{
+    public Guid Id { get; set; }
+    public Guid ProductId { get; set; }
+    public string Url { get; set; } = null!;
+    public bool IsPrimary { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 public class Product : Entity
 {
     public string Name { get; private set; } = null!;
@@ -12,13 +22,17 @@ public class Product : Entity
     public int ReorderLevel { get; private set; }
     public int CurrentStock { get; private set; }
     public string Unit { get; private set; } = null!;
+    public string? HsnCode { get; private set; }
+    public string? Barcode { get; private set; }
+    public string? Location { get; private set; }
+    public string? ImageUrl { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
     private Product() { }
 
-    public static Product Create(Guid tenantId, string name, string sku, string? category, string? description, decimal unitPrice, int reorderLevel, string unit)
+    public static Product Create(Guid tenantId, string name, string sku, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new InvalidOperationException("Name is required.");
         if (string.IsNullOrWhiteSpace(sku)) throw new InvalidOperationException("SKU is required.");
@@ -34,13 +48,16 @@ public class Product : Entity
             ReorderLevel = reorderLevel,
             CurrentStock = 0,
             Unit = unit.Trim(),
+            HsnCode = hsnCode?.Trim(),
+            Barcode = barcode?.Trim(),
+            Location = location?.Trim(),
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
         };
     }
 
-    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit)
+    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null)
     {
         Name = name.Trim();
         Category = category?.Trim();
@@ -48,6 +65,9 @@ public class Product : Entity
         UnitPrice = unitPrice;
         ReorderLevel = reorderLevel;
         Unit = unit.Trim();
+        HsnCode = hsnCode?.Trim();
+        Barcode = barcode?.Trim();
+        Location = location?.Trim();
         UpdatedAt = DateTime.UtcNow;
     }
 
@@ -60,6 +80,12 @@ public class Product : Entity
     public void SetActive(bool active)
     {
         IsActive = active;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void SetImageUrl(string? imageUrl)
+    {
+        ImageUrl = imageUrl;
         UpdatedAt = DateTime.UtcNow;
     }
 }

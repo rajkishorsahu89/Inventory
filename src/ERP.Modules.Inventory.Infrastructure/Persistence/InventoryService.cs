@@ -25,8 +25,13 @@ public class InventoryService : IInventoryService
 
     public async Task<Guid> Create(Guid tenantId, CreateProductRequest request, CancellationToken ct)
     {
-        var product = Product.Create(tenantId, request.Name, request.Sku, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit);
+        var product = Product.Create(tenantId, request.Name, request.Sku, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location);
         _db.Products.Add(product);
+        if (request.InitialStock > 0)
+        {
+            product.AdjustStock(request.InitialStock);
+            _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", request.InitialStock, "Opening stock"));
+        }
         await _db.SaveChangesAsync(ct);
         return product.Id;
     }
@@ -35,7 +40,7 @@ public class InventoryService : IInventoryService
     {
         var product = await _db.Products.FindAsync([id], ct)
             ?? throw new InvalidOperationException("Product not found.");
-        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit);
+        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -108,8 +113,16 @@ public class InventoryService : IInventoryService
         return new BulkImportResult(created, skipped, errors);
     }
 
+    public async Task SetImageUrl(Guid id, string? imageUrl, CancellationToken ct)
+    {
+        var product = await _db.Products.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Product not found.");
+        product.SetImageUrl(imageUrl);
+        await _db.SaveChangesAsync(ct);
+    }
+
     private static ProductDto ToDto(Product p)
-        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.IsActive, p.CreatedAt);
+        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt);
 
     // Stock transfers
     public async Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct)
@@ -261,4 +274,65 @@ public class InventoryService : IInventoryService
 
     private static SupplierProductDto ToSupplierProductDto(SupplierProduct s)
         => new(s.Id, s.SupplierId, s.SupplierName, s.ProductId, s.ProductName, s.Sku, s.SupplierSku, s.UnitPrice, s.LeadTimeDays, s.IsPreferred);
+
+    // Product images
+    public async Task<IReadOnlyList<ProductImageDto>> GetProductImages(Guid productId, CancellationToken ct)
+    {
+        var images = await _db.ProductImages.AsNoTracking()
+            .Where(i => i.ProductId == productId)
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt)
+            .ToListAsync(ct);
+        return images.Select(i => new ProductImageDto(i.Id, i.ProductId, i.Url, i.IsPrimary, i.SortOrder, i.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> AddProductImage(Guid productId, string url, CancellationToken ct)
+    {
+        var existing = await _db.ProductImages.Where(i => i.ProductId == productId).ToListAsync(ct);
+        var image = new ProductImage
+        {
+            Id = Guid.NewGuid(),
+            ProductId = productId,
+            Url = url,
+            IsPrimary = existing.Count == 0,
+            SortOrder = existing.Count,
+            CreatedAt = DateTime.UtcNow,
+        };
+        _db.ProductImages.Add(image);
+        if (image.IsPrimary)
+        {
+            var product = await _db.Products.FindAsync([productId], ct);
+            product?.SetImageUrl(url);
+        }
+        await _db.SaveChangesAsync(ct);
+        return image.Id;
+    }
+
+    public async Task DeleteProductImageById(Guid imageId, CancellationToken ct)
+    {
+        var image = await _db.ProductImages.FindAsync([imageId], ct);
+        if (image is null) return;
+        var wasPrimary = image.IsPrimary;
+        var productId = image.ProductId;
+        _db.ProductImages.Remove(image);
+        await _db.SaveChangesAsync(ct);
+        if (wasPrimary)
+        {
+            var next = await _db.ProductImages.Where(i => i.ProductId == productId)
+                .OrderBy(i => i.SortOrder).FirstOrDefaultAsync(ct);
+            if (next is not null) { next.IsPrimary = true; await _db.SaveChangesAsync(ct); }
+        }
+    }
+
+    public async Task SetPrimaryProductImage(Guid imageId, Guid productId, CancellationToken ct)
+    {
+        var all = await _db.ProductImages.Where(i => i.ProductId == productId).ToListAsync(ct);
+        foreach (var img in all) img.IsPrimary = img.Id == imageId;
+        var primary = all.FirstOrDefault(i => i.Id == imageId);
+        if (primary is not null)
+        {
+            var product = await _db.Products.FindAsync([productId], ct);
+            product?.SetImageUrl(primary.Url);
+        }
+        await _db.SaveChangesAsync(ct);
+    }
 }

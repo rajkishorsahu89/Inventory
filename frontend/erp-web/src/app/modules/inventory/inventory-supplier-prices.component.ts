@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -16,14 +16,14 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { InventoryService, Product, SupplierProduct, CreateSupplierProductRequest } from './inventory.service';
 import { PurchasingService } from '../purchasing/purchasing.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-inventory-supplier-prices',
   standalone: true,
   imports: [
     FormsModule, DecimalPipe, PageHeaderComponent, StatCardComponent, ButtonComponent,
     BadgeComponent, IconComponent, SkeletonComponent, ModalComponent,
-    InputComponent, SelectComponent, TableToolbarComponent, EmptyStateComponent,
-  ],
+    InputComponent, SelectComponent, TableToolbarComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './inventory-supplier-prices.component.html',
 })
 export class InventorySupplierPricesComponent implements OnInit {

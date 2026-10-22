@@ -9,9 +9,13 @@ public record WorkOrderLineDto(Guid Id, Guid ComponentProductId, string Componen
 public record WorkOrderDto(Guid Id, string WoNumber, Guid BomId, string BomNumber, string ProductName,
     decimal PlannedQty, decimal? ActualQty, string Status, string Priority,
     DateTime PlannedStartDate, DateTime PlannedEndDate,
-    DateTime? ActualCompletionDate, string? Notes, DateTime CreatedAt, IReadOnlyList<WorkOrderLineDto> Lines);
+    DateTime? ActualCompletionDate, string? Notes,
+    decimal LabourCost, decimal MaterialCost,
+    DateTime CreatedAt, IReadOnlyList<WorkOrderLineDto> Lines);
 public record CreateWorkOrderRequest(Guid BomId, decimal PlannedQty, DateTime PlannedStartDate, DateTime PlannedEndDate, string? Notes, string Priority = "Normal");
 public record CompleteWorkOrderRequest(decimal ActualQty);
+public record UpdateWorkOrderCostsRequest(decimal LabourCost, decimal MaterialCost);
+public record IssueWorkOrderMaterialsRequest(Guid LineId, Guid ComponentProductId, decimal Qty);
 public record UpdateBomRequest(Guid ProductId, string ProductName, decimal OutputQty, string Unit, List<CreateBomLineRequest> Lines);
 
 public interface IProductionService
@@ -30,4 +34,6 @@ public interface IProductionService
     Task ResumeWorkOrder(Guid id, CancellationToken ct);
     Task CompleteWorkOrder(Guid id, CompleteWorkOrderRequest request, CancellationToken ct);
     Task CancelWorkOrder(Guid id, CancellationToken ct);
+    Task UpdateWorkOrderCosts(Guid id, UpdateWorkOrderCostsRequest request, CancellationToken ct);
+    Task IssueMaterials(Guid woId, IssueWorkOrderMaterialsRequest request, CancellationToken ct);
 }

@@ -19,6 +19,7 @@ public class InventoryDbContext : DbContext
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
     public DbSet<SupplierProduct> SupplierProducts => Set<SupplierProduct>();
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,9 +31,13 @@ public class InventoryDbContext : DbContext
             e.Property(p => p.Name).HasMaxLength(200).IsRequired();
             e.Property(p => p.Sku).HasMaxLength(50).IsRequired();
             e.Property(p => p.Category).HasMaxLength(100);
-            e.Property(p => p.Description).HasMaxLength(1000);
+            e.Property(p => p.Description).HasMaxLength(2000);
             e.Property(p => p.UnitPrice).HasColumnType("decimal(18,4)");
             e.Property(p => p.Unit).HasMaxLength(20);
+            e.Property(p => p.HsnCode).HasMaxLength(20);
+            e.Property(p => p.Barcode).HasMaxLength(100);
+            e.Property(p => p.Location).HasMaxLength(100);
+            e.Property(p => p.ImageUrl).HasMaxLength(500);
             e.HasIndex(p => new { p.TenantId, p.Sku }).IsUnique();
             e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         });
@@ -80,6 +85,14 @@ public class InventoryDbContext : DbContext
             e.HasIndex(s => s.ProductId);
             e.HasIndex(s => s.SupplierId);
             e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ProductImage>(e =>
+        {
+            e.ToTable("ProductImages");
+            e.HasKey(i => i.Id);
+            e.Property(i => i.Url).HasMaxLength(500).IsRequired();
+            e.HasIndex(i => i.ProductId);
         });
     }
 }

@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="My Team" subtitle="Your direct reports, their pending leave, and today's attendance." />
 
   @if (loading()) {
@@ -238,7 +238,7 @@
                 <div class="flex items-center justify-between gap-4 px-5 py-3">
                   <div class="min-w-0">
                     <p class="truncate text-[13px] font-medium text-fg">
-                      {{ revision.currentGross | currency: 'INR' : 'symbol' : '1.0-0' }} → {{ revision.proposedGross | currency: 'INR' : 'symbol' : '1.0-0' }}
+                      {{ revision.currentGross | orgCurrency:'1.0-0' }} → {{ revision.proposedGross | orgCurrency:'1.0-0' }}
                     </p>
                     <p class="text-[11px] text-fg-muted">
                       {{ revision.reason }} · effective {{ revision.effectiveFrom | date: 'mediumDate' }}

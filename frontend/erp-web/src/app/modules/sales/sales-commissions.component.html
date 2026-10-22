@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Sales Commissions" subtitle="Track and approve commissions by salesperson and period.">
   <app-button (click)="openModal()">+ New Commission</app-button>
 </app-page-header>
@@ -9,7 +9,7 @@
   <div class="grid grid-cols-3 gap-4">
     <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="primary" />
-    <app-stat-card label="Total Paid (₹)" [value]="(totalPaid() | number:'1.0-0') || '0'" icon="banknote" tone="success" />
+    <app-stat-card [label]="'Total Paid (' + orgCurrency.symbol() + ')'" [value]="(totalPaid() | number:'1.0-0') || '0'" icon="banknote" tone="success" />
   </div>
 
   <app-table-toolbar [(searchValue)]="search" [searchPlaceholder]="'Search commissions…'" />
@@ -31,9 +31,9 @@
           <tr class="hover:bg-surface-hover">
             <td class="px-3 py-3 font-medium text-fg">{{ c.salesPerson }}</td>
             <td class="px-3 py-3 text-fg-muted">{{ c.periodFrom | date:'dd MMM' }} – {{ c.periodTo | date:'dd MMM yyyy' }}</td>
-            <td class="px-3 py-3 text-right text-fg">₹{{ c.totalSales | number:'1.0-0' }}</td>
+            <td class="px-3 py-3 text-right text-fg">{{ c.totalSales | orgCurrency:'1.0-0' }}</td>
             <td class="px-3 py-3 text-right text-fg-muted">{{ c.commissionRate }}%</td>
-            <td class="px-3 py-3 text-right font-semibold text-fg">₹{{ c.commissionAmount | number:'1.2-2' }}</td>
+            <td class="px-3 py-3 text-right font-semibold text-fg">{{ c.commissionAmount | orgCurrency:'1.2-2' }}</td>
             <td class="px-3 py-3"><app-badge [tone]="statusTone(c.status)">{{ c.status }}</app-badge></td>
             <td class="px-3 py-3">
               <div class="flex gap-1">
@@ -72,7 +72,7 @@
       </div>
       <div class="flex justify-between border-t border-border pt-2">
         <span class="text-fg-muted">Commission Amount</span>
-        <span class="text-lg font-semibold text-fg">₹{{ confirmApprove()!.commissionAmount | number:'1.2-2' }}</span>
+        <span class="text-lg font-semibold text-fg">{{ confirmApprove()!.commissionAmount | orgCurrency:'1.2-2' }}</span>
       </div>
     </div>
     <div class="flex justify-end gap-2 pt-1">
@@ -99,7 +99,7 @@
       </div>
       <div class="flex justify-between border-t border-border pt-2">
         <span class="text-fg-muted">Commission Amount</span>
-        <span class="text-lg font-semibold text-fg">₹{{ confirmPay()!.commissionAmount | number:'1.2-2' }}</span>
+        <span class="text-lg font-semibold text-fg">{{ confirmPay()!.commissionAmount | orgCurrency:'1.2-2' }}</span>
       </div>
     </div>
     <div class="flex justify-end gap-2 pt-1">
@@ -119,10 +119,10 @@
       <app-input label="Period From" type="date" [(ngModel)]="form.periodFrom" />
       <app-input label="Period To" type="date" [(ngModel)]="form.periodTo" />
     </div>
-    <app-input label="Total Sales (₹)" type="number" [(ngModel)]="form.totalSales" />
+    <app-input [label]="'Total Sales (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="form.totalSales" />
     <app-input label="Commission Rate (%)" type="number" [(ngModel)]="form.commissionRate" />
     @if (previewAmount() > 0) {
-      <p class="text-[13px] text-fg-muted">Commission amount: <span class="font-semibold text-fg">₹{{ previewAmount() | number:'1.2-2' }}</span></p>
+      <p class="text-[13px] text-fg-muted">Commission amount: <span class="font-semibold text-fg">{{ previewAmount() | orgCurrency:'1.2-2' }}</span></p>
     }
     <app-input label="Notes" [multiline]="true" [rows]="3" [(ngModel)]="form.notes" />
     @if (modalError()) { <p class="text-[13px] text-error">{{ modalError() }}</p> }

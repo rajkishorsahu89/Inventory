@@ -13,6 +13,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { OrgUser, UsersService } from '../team/users.service';
 import { Project, ProjectMilestone, ProjectService, ProjectStatus, ProjectTask } from './project.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   NotStarted: 'neutral',
@@ -55,22 +56,6 @@ function todayIso(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function formatInr(amount: number): string {
-  if (amount >= 1_00_00_000) {
-    const v = amount / 1_00_00_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}Cr`;
-  }
-  if (amount >= 1_00_000) {
-    const v = amount / 1_00_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}L`;
-  }
-  if (amount >= 1_000) {
-    const v = amount / 1_000;
-    return `₹${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}K`;
-  }
-  return `₹${amount}`;
-}
-
 @Component({
   selector: 'app-projects-dashboard',
   standalone: true,
@@ -83,6 +68,7 @@ export function formatInr(amount: number): string {
 })
 export class ProjectsDashboardComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly usersService = inject(UsersService);
 
   loading = signal(true);
@@ -94,7 +80,7 @@ export class ProjectsDashboardComponent implements OnInit {
 
   readonly statusTones = STATUS_TONES;
   readonly statusLabels = STATUS_LABELS;
-  readonly formatInr = formatInr;
+  readonly formatInr = (n: number) => this.orgCurrency.abbr(n);
   readonly Math = Math;
   readonly today = todayIso();
 
@@ -179,7 +165,7 @@ export class ProjectsDashboardComponent implements OnInit {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (ctx) => ` ${formatInr(ctx.parsed.x ?? 0)}`,
+            label: (ctx) => ` ${this.orgCurrency.abbr(ctx.parsed.x ?? 0)}`,
           },
         },
       },
@@ -188,7 +174,7 @@ export class ProjectsDashboardComponent implements OnInit {
           grid: { color: 'rgba(128,128,128,0.15)' },
           ticks: {
             font: { size: 11 },
-            callback: (v) => formatInr(Number(v)),
+            callback: (v) => this.orgCurrency.abbr(Number(v)),
             maxTicksLimit: 5,
           },
           max: max * 1.1,

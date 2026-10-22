@@ -13,6 +13,10 @@ export interface Product {
   reorderLevel: number;
   currentStock: number;
   unit: string;
+  hsnCode: string | null;
+  barcode: string | null;
+  location: string | null;
+  imageUrl: string | null;
   isActive: boolean;
   createdAt: string;
 }
@@ -34,6 +38,10 @@ export interface CreateProductRequest {
   unitPrice: number;
   reorderLevel: number;
   unit: string;
+  hsnCode?: string | null;
+  barcode?: string | null;
+  location?: string | null;
+  initialStock?: number;
 }
 
 export interface UpdateProductRequest {
@@ -43,6 +51,9 @@ export interface UpdateProductRequest {
   unitPrice: number;
   reorderLevel: number;
   unit: string;
+  hsnCode?: string | null;
+  barcode?: string | null;
+  location?: string | null;
 }
 
 export interface AdjustStockRequest {
@@ -134,6 +145,27 @@ export interface SupplierProduct {
   isPreferred: boolean;
 }
 
+export interface ProductImage {
+  id: string;
+  productId: string;
+  url: string;
+  isPrimary: boolean;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface ReorderSuggestion {
+  id: string;
+  name: string;
+  sku: string;
+  category: string | null;
+  unit: string;
+  currentStock: number;
+  reorderLevel: number;
+  suggestedOrderQty: number;
+  urgency: 'OutOfStock' | 'Critical' | 'Low';
+}
+
 export interface CreateSupplierProductRequest {
   supplierId: string;
   supplierName: string;
@@ -187,6 +219,16 @@ export class InventoryService {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/products/${id}`));
   }
 
+  uploadImage(id: string, file: File): Promise<{ url: string }> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<{ url: string }>(`${this.baseUrl}/products/${id}/image`, form));
+  }
+
+  deleteImage(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/products/${id}/image`));
+  }
+
   // Categories
   getCategories(): Promise<Category[]> {
     return firstValueFrom(this.http.get<Category[]>(`${this.baseUrl}/categories`));
@@ -231,5 +273,27 @@ export class InventoryService {
 
   setPreferredSupplier(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/supplier-products/${id}/set-preferred`, {}));
+  }
+
+  getReorderSuggestions(): Promise<ReorderSuggestion[]> {
+    return firstValueFrom(this.http.get<ReorderSuggestion[]>(`${this.baseUrl}/reorder-suggestions`));
+  }
+
+  getProductImages(productId: string): Promise<ProductImage[]> {
+    return firstValueFrom(this.http.get<ProductImage[]>(`${this.baseUrl}/products/${productId}/images`));
+  }
+
+  addProductImage(productId: string, file: File): Promise<{ id: string; url: string }> {
+    const fd = new FormData();
+    fd.append('file', file);
+    return firstValueFrom(this.http.post<{ id: string; url: string }>(`${this.baseUrl}/products/${productId}/images`, fd));
+  }
+
+  deleteProductImage(productId: string, imageId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/products/${productId}/images/${imageId}`));
+  }
+
+  setPrimaryProductImage(productId: string, imageId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/products/${productId}/images/${imageId}/set-primary`, {}));
   }
 }

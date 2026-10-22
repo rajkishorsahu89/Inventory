@@ -4,7 +4,7 @@
   @if (!loading() && sales().length > 0) {
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <app-stat-card label="Transactions" [value]="filteredSales().length"   icon="shopping-cart" tone="primary" />
-      <app-stat-card label="Revenue"      [value]="'₹' + totalRevenue().toLocaleString('en-IN', {maximumFractionDigits:0})" icon="banknote" tone="success" />
+      <app-stat-card label="Revenue"      [value]="totalRevenue() | orgCurrency:'1.0-0'" icon="banknote" tone="success" />
       <app-stat-card label="Completed"    [value]="completedCount()"          icon="check-circle"  tone="accent"   />
       <app-stat-card label="Returns"      [value]="returnCount()"             icon="arrow-left"    tone="warning"  />
     </div>
@@ -49,7 +49,7 @@
                   <app-badge [tone]="paymentTone(sale.paymentMethod)">{{ sale.paymentMethod }}</app-badge>
                 </td>
                 <td class="px-4 py-2.5 text-right text-[13px] font-bold text-fg tabular-nums">
-                  ₹{{ sale.totalAmount | number:'1.0-2' }}
+                  {{ sale.totalAmount | orgCurrency:'1.0-2' }}
                 </td>
                 <td class="px-4 py-2.5">
                   <app-badge [tone]="statusTone(sale.status)">{{ sale.status }}</app-badge>
@@ -131,9 +131,9 @@
                       }
                     </td>
                     <td class="px-3 py-2 text-right text-fg tabular-nums">{{ line.quantity }}</td>
-                    <td class="px-3 py-2 text-right text-fg tabular-nums">₹{{ line.unitPrice | number:'1.0-2' }}</td>
+                    <td class="px-3 py-2 text-right text-fg tabular-nums">{{ line.unitPrice | orgCurrency:'1.0-2' }}</td>
                     <td class="px-3 py-2 text-right text-fg-muted">{{ line.discountPct }}%</td>
-                    <td class="px-3 py-2 text-right font-bold text-fg tabular-nums">₹{{ line.lineTotal | number:'1.0-2' }}</td>
+                    <td class="px-3 py-2 text-right font-bold text-fg tabular-nums">{{ line.lineTotal | orgCurrency:'1.0-2' }}</td>
                   </tr>
                 }
               </tbody>
@@ -142,16 +142,16 @@
 
           <!-- Totals summary -->
           <div class="flex flex-col gap-0.5 text-[13px] border-t border-border pt-3 tabular-nums">
-            <div class="flex justify-between"><span class="text-fg-muted">Sub-total</span><span class="text-fg">₹{{ d.subTotal | number:'1.0-2' }}</span></div>
+            <div class="flex justify-between"><span class="text-fg-muted">Sub-total</span><span class="text-fg">{{ d.subTotal | orgCurrency:'1.0-2' }}</span></div>
             @if (d.discountAmount > 0) {
-              <div class="flex justify-between"><span class="text-fg-muted">Discount</span><span class="text-danger">−₹{{ d.discountAmount | number:'1.0-2' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Discount</span><span class="text-danger">−{{ d.discountAmount | orgCurrency:'1.0-2' }}</span></div>
             }
             @if (d.taxAmount > 0) {
-              <div class="flex justify-between"><span class="text-fg-muted">CGST ({{ (d.taxAmount / 2) | number:'1.0-2' }})</span><span class="text-fg">₹{{ (d.taxAmount / 2) | number:'1.0-2' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">SGST ({{ (d.taxAmount / 2) | number:'1.0-2' }})</span><span class="text-fg">₹{{ (d.taxAmount / 2) | number:'1.0-2' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">CGST ({{ (d.taxAmount / 2) | number:'1.0-2' }})</span><span class="text-fg">{{ (d.taxAmount / 2) | orgCurrency:'1.0-2' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">SGST ({{ (d.taxAmount / 2) | number:'1.0-2' }})</span><span class="text-fg">{{ (d.taxAmount / 2) | orgCurrency:'1.0-2' }}</span></div>
             }
             <div class="flex justify-between border-t border-border pt-1.5 mt-0.5 text-[16px] font-bold">
-              <span class="text-fg">Total</span><span class="text-fg">₹{{ d.totalAmount | number:'1.0-2' }}</span>
+              <span class="text-fg">Total</span><span class="text-fg">{{ d.totalAmount | orgCurrency:'1.0-2' }}</span>
             </div>
           </div>
 
@@ -216,7 +216,7 @@
                       />
                     </td>
                     <td class="px-3 py-2 text-right text-fg tabular-nums">
-                      ₹{{ (getReturnQty(line.id) * line.unitPrice * (1 - line.discountPct / 100)) | number:'1.0-2' }}
+                      {{ (getReturnQty(line.id) * line.unitPrice * (1 - line.discountPct / 100)) | orgCurrency:'1.0-2' }}
                     </td>
                   </tr>
                 }
@@ -226,7 +226,7 @@
 
           <div class="flex justify-between items-center text-[13px] font-semibold border-t border-border pt-3">
             <span class="text-fg">Total refund</span>
-            <span class="text-[17px] text-fg tabular-nums">₹{{ returnTotal() | number:'1.0-2' }}</span>
+            <span class="text-[17px] text-fg tabular-nums">{{ returnTotal() | orgCurrency:'1.0-2' }}</span>
           </div>
 
           <app-input label="Reason (optional)" [(ngModel)]="returnReason"

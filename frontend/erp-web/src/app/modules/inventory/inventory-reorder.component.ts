@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -11,11 +11,12 @@ import { CardComponent } from '../../shared/components/card.component';
 import { InventoryService, Product, StockMovement } from './inventory.service';
 import { PurchasingService, Supplier } from '../purchasing/purchasing.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-inventory-reorder',
   standalone: true,
   imports: [DecimalPipe, PageHeaderComponent, StatCardComponent, ButtonComponent,
-    BadgeComponent, SkeletonComponent, IconComponent, CardComponent],
+    BadgeComponent, SkeletonComponent, IconComponent, CardComponent, OrgCurrencyPipe],
   templateUrl: './inventory-reorder.component.html',
 })
 export class InventoryReorderComponent implements OnInit {

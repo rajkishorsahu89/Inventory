@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="Payroll Dashboard" subtitle="This period's run, at a glance.">
     <app-ai-summarize-button
       moduleId="payroll"
@@ -40,14 +40,14 @@
       <a routerLink="/payroll/runs">
         <app-stat-card
           label="Net pay (latest completed)"
-          [value]="latestRunDetail() ? ((latestCompletedNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          [value]="latestRunDetail() ? ((latestCompletedNetPay() | orgCurrency:'1.0-0') ?? '—') : '—'"
           hint="total across employees"
           icon="banknote"
           tone="success"
         />
       </a>
       <a routerLink="/payroll/benefits">
-        <app-stat-card label="PF + ESI liability" [value]="(pfLiability() + esiLiability() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" hint="latest completed run" icon="shield" tone="accent" />
+        <app-stat-card label="PF + ESI liability" [value]="(pfLiability() + esiLiability() | orgCurrency:'1.0-0') ?? '—'" hint="latest completed run" icon="shield" tone="accent" />
       </a>
       <a routerLink="/payroll/loans">
         <app-stat-card label="Pending approvals" [value]="pendingApprovalCount()" hint="loans, claims, revisions" icon="clock" tone="warning" />
@@ -68,7 +68,7 @@
       <a routerLink="/payroll/salary-structures">
         <app-stat-card
           label="Monthly gross payroll"
-          [value]="(monthlyGrossPayroll() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          [value]="(monthlyGrossPayroll() | orgCurrency:'1.0-0') ?? '—'"
           hint="sum across all structures"
           icon="banknote"
           tone="success"
@@ -77,7 +77,7 @@
       <a routerLink="/payroll/loans">
         <app-stat-card
           label="Active loan balance"
-          [value]="activeLoans().length > 0 ? ((activeLoanOutstanding() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          [value]="activeLoans().length > 0 ? ((activeLoanOutstanding() | orgCurrency:'1.0-0') ?? '—') : '—'"
           [hint]="activeLoans().length + ' active loan' + (activeLoans().length === 1 ? '' : 's')"
           icon="briefcase"
           tone="warning"
@@ -86,7 +86,7 @@
       <a routerLink="/payroll/bonuses">
         <app-stat-card
           label="Pending bonus payout"
-          [value]="pendingBonuses().length > 0 ? ((pendingBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'"
+          [value]="pendingBonuses().length > 0 ? ((pendingBonusAmount() | orgCurrency:'1.0-0') ?? '—') : '—'"
           [hint]="pendingBonuses().length + ' bonus' + (pendingBonuses().length === 1 ? '' : 'es') + ' awaiting payroll'"
           icon="star"
           tone="accent"
@@ -208,7 +208,7 @@
                       <div>
                         <p class="text-[13px] font-medium text-fg">{{ pendingReimbursements().length }} reimbursement claim{{ pendingReimbursements().length === 1 ? '' : 's' }} pending</p>
                         <p class="text-[11px] text-fg-muted">
-                          {{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }} total
+                          {{ pendingReimbursementAmount() | orgCurrency:'1.0-0' }} total
                         </p>
                       </div>
                     </div>
@@ -297,7 +297,7 @@
                   <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>
                 </div>
                 <p class="mt-1.5 text-[11px] text-fg-muted">{{ run.employeeCount }} employee{{ run.employeeCount === 1 ? '' : 's' }}</p>
-                <p class="mt-2 text-lg font-semibold text-fg">{{ run.totalNetPay | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                <p class="mt-2 text-lg font-semibold text-fg">{{ run.totalNetPay | orgCurrency:'1.0-0' }}</p>
                 <p class="text-[11px] text-fg-muted">net pay</p>
               </a>
             } @else {
@@ -308,15 +308,15 @@
               <div class="mt-4 space-y-2 border-t border-border pt-4 text-[11px]">
                 <div class="flex items-center justify-between">
                   <span class="text-fg-muted">Tax + professional tax</span>
-                  <span class="font-medium text-fg">{{ taxLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span class="font-medium text-fg">{{ taxLiability() | orgCurrency:'1.0-0' }}</span>
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-fg-muted">PF (employee + employer)</span>
-                  <span class="font-medium text-fg">{{ pfLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span class="font-medium text-fg">{{ pfLiability() | orgCurrency:'1.0-0' }}</span>
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-fg-muted">ESI (employee + employer)</span>
-                  <span class="font-medium text-fg">{{ esiLiability() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span class="font-medium text-fg">{{ esiLiability() | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
             }
@@ -334,7 +334,7 @@
               <p class="text-[13px] text-fg-muted">No active loans.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
-                <span class="text-xl font-semibold text-fg">{{ activeLoanOutstanding() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xl font-semibold text-fg">{{ activeLoanOutstanding() | orgCurrency:'1.0-0' }}</span>
                 <span class="text-[11px] text-fg-muted">outstanding</span>
               </div>
               <div class="space-y-1 text-[11px]">
@@ -350,7 +350,7 @@
                   <span>Avg monthly EMI</span>
                   <span class="font-medium text-fg">
                     {{ activeLoans().length > 0
-                        ? ((activeLoans().reduce((s, l) => s + l.monthlyEmi, 0) / activeLoans().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—')
+                        ? ((activeLoans().reduce((s, l) => s + l.monthlyEmi, 0) / activeLoans().length | orgCurrency:'1.0-0') ?? '—')
                         : '—' }}
                   </span>
                 </div>
@@ -370,7 +370,7 @@
               <p class="text-[13px] text-fg-muted">No bonuses awaiting payout.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
-                <span class="text-xl font-semibold text-fg">{{ pendingBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xl font-semibold text-fg">{{ pendingBonusAmount() | orgCurrency:'1.0-0' }}</span>
                 <span class="text-[11px] text-fg-muted">pending</span>
               </div>
               <div class="space-y-1 text-[11px]">
@@ -381,13 +381,13 @@
                 <div class="flex justify-between text-fg-muted">
                   <span>Avg bonus</span>
                   <span class="font-medium text-fg">
-                    {{ (pendingBonusAmount() / pendingBonuses().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                    {{ (pendingBonusAmount() / pendingBonuses().length | orgCurrency:'1.0-0') ?? '—' }}
                   </span>
                 </div>
                 <div class="flex justify-between text-fg-muted">
                   <span>Total paid out</span>
                   <span class="font-medium text-fg">
-                    {{ (allBonuses().filter(b => b.status === 'Paid').reduce((s, b) => s + b.amount, 0) | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                    {{ (allBonuses().filter(b => b.status === 'Paid').reduce((s, b) => s + b.amount, 0) | orgCurrency:'1.0-0') ?? '—' }}
                   </span>
                 </div>
               </div>
@@ -406,7 +406,7 @@
               <p class="text-[13px] text-fg-muted">No pending reimbursement claims.</p>
             } @else {
               <div class="mb-3 flex items-baseline gap-1.5">
-                <span class="text-xl font-semibold text-fg">{{ pendingReimbursementAmount() | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                <span class="text-xl font-semibold text-fg">{{ pendingReimbursementAmount() | orgCurrency:'1.0-0' }}</span>
                 <span class="text-[11px] text-fg-muted">pending approval</span>
               </div>
               <div class="space-y-1 text-[11px]">
@@ -417,7 +417,7 @@
                 <div class="flex justify-between text-fg-muted">
                   <span>Avg claim</span>
                   <span class="font-medium text-fg">
-                    {{ (pendingReimbursementAmount() / pendingReimbursements().length | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}
+                    {{ (pendingReimbursementAmount() / pendingReimbursements().length | orgCurrency:'1.0-0') ?? '—' }}
                   </span>
                 </div>
               </div>

@@ -34,7 +34,7 @@
   @if (tab() === 'list') {
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Total budgets" [value]="budgets().length" icon="file-text" tone="primary" />
-      <app-stat-card label="Total budgeted" [value]="'₹' + (totalBudgeted() | number:'1.0-0')" icon="banknote" tone="accent" />
+      <app-stat-card label="Total budgeted" [value]="totalBudgeted() | orgCurrency:'1.0-0'" icon="banknote" tone="accent" />
       <app-stat-card label="Current year" [value]="budgets().filter(b => b.year === currentYear).length" icon="calendar" tone="success" />
     </div>
 
@@ -69,7 +69,7 @@
                   <td class="px-4 py-3 font-medium text-fg">{{ budget.name }}</td>
                   <td class="px-4 py-3 text-fg-muted">{{ budget.year }}</td>
                   <td class="px-4 py-3 text-right text-fg-muted">{{ budget.lineCount }}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ budget.totalBudget | number:'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-fg">{{ budget.totalBudget | orgCurrency:'1.0-0' }}</td>
                   <td class="px-4 py-3 text-right">
                     <app-button variant="ghost" size="md" (click)="openDetail(budget)">
                       <app-icon name="arrow-right" [size]="3.5" />
@@ -123,7 +123,7 @@
                       <app-badge tone="neutral">{{ line.accountType }}</app-badge>
                     </td>
                     <td class="px-4 py-3 text-fg-muted">{{ monthName(line.month) }}</td>
-                    <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ line.amount | number:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-fg">{{ line.amount | orgCurrency:'1.0-0' }}</td>
                   </tr>
                 }
               </tbody>
@@ -143,11 +143,11 @@
       </div>
 
       <div class="mb-5 grid gap-4 sm:grid-cols-3">
-        <app-stat-card label="Total budgeted" [value]="'₹' + (totalBudgetedVariance() | number:'1.0-0')" icon="file-text" tone="primary" />
-        <app-stat-card label="Total actual" [value]="'₹' + (totalActual() | number:'1.0-0')" icon="banknote" tone="accent" />
+        <app-stat-card label="Total budgeted" [value]="totalBudgetedVariance() | orgCurrency:'1.0-0'" icon="file-text" tone="primary" />
+        <app-stat-card label="Total actual" [value]="totalActual() | orgCurrency:'1.0-0'" icon="banknote" tone="accent" />
         <app-stat-card
           label="Net variance"
-          [value]="'₹' + (totalVariance() | number:'1.0-0')"
+          [value]="totalVariance() | orgCurrency:'1.0-0'"
           icon="trending-up"
           [tone]="totalVariance() >= 0 ? 'success' : 'warning'" />
       </div>
@@ -182,10 +182,10 @@
                       <p class="text-[11px] text-fg-muted">{{ line.accountCode }}</p>
                     </td>
                     <td class="px-4 py-3 text-fg-muted">{{ monthName(line.month) }}</td>
-                    <td class="px-4 py-3 text-right text-fg">₹{{ line.budgeted | number:'1.0-0' }}</td>
-                    <td class="px-4 py-3 text-right text-fg">₹{{ line.actual | number:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right text-fg">{{ line.budgeted | orgCurrency:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right text-fg">{{ line.actual | orgCurrency:'1.0-0' }}</td>
                     <td class="px-4 py-3 text-right font-semibold" [class]="varianceClass(line.variance)">
-                      {{ line.variance >= 0 ? '+' : '' }}₹{{ line.variance | number:'1.0-0' }}
+                      {{ line.variance >= 0 ? '+' : '' }}{{ line.variance | orgCurrency:'1.0-0' }}
                     </td>
                     <td class="px-4 py-3 text-right text-fg-muted">{{ variancePct(line) }}</td>
                   </tr>
@@ -222,7 +222,7 @@
     <div class="flex flex-col gap-3">
       <app-select label="Account *" [options]="accountOptions()" [(ngModel)]="lineForm.accountId" />
       <app-select label="Month *" [options]="monthOptions" [(ngModel)]="lineMonthValue" />
-      <app-input label="Budgeted amount (₹) *" type="number" [(ngModel)]="lineForm.amount" />
+      <app-input [label]="'Budgeted amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="lineForm.amount" />
       @if (lineError()) { <p class="text-[13px] text-danger">{{ lineError() }}</p> }
       <div class="flex gap-2 justify-end">
         <app-button variant="ghost" (click)="showLineModal.set(false)">Cancel</app-button>

@@ -10,6 +10,7 @@ import { SelectComponent, SelectOption } from '../../../shared/components/select
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryStructureService } from './salary-structure.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -18,7 +19,7 @@ function today(): string {
 @Component({
   selector: 'app-salary-structure-form',
   standalone: true,
-  imports: [CurrencyPipe, FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [CurrencyPipe, FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent, OrgCurrencyPipe],
   templateUrl: './salary-structure-form.component.html',
 })
 export class SalaryStructureFormComponent implements OnInit {

@@ -9,6 +9,8 @@ import { BadgeComponent, BadgeTone } from '../../shared/components/badge.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { SalesService, SalesOrder } from './sales.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const STATUS_COLORS: Record<string, string> = {
   Draft: '#9498b0',
@@ -20,11 +22,12 @@ const STATUS_COLORS: Record<string, string> = {
 @Component({
   selector: 'app-sales-dashboard',
   standalone: true,
-  imports: [DecimalPipe, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent, BadgeComponent, IconComponent, SkeletonComponent],
+  imports: [DecimalPipe, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent, BadgeComponent, IconComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './sales-dashboard.component.html',
 })
 export class SalesDashboardComponent implements OnInit {
   private readonly service = inject(SalesService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   orders = signal<SalesOrder[]>([]);
   loading = signal(true);
@@ -101,10 +104,10 @@ export class SalesDashboardComponent implements OnInit {
     responsive: true, maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => ` ${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
     },
     scales: {
-      y: { ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      y: { ticks: { callback: (v) => `${this.orgCurrency.symbol()}${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
       x: { grid: { display: false } },
     },
   };

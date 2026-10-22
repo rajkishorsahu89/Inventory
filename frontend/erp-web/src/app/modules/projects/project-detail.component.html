@@ -1,4 +1,4 @@
-﻿<div>
+<div>
   @if (loading()) {
     <app-card><app-skeleton [rows]="6" /></app-card>
   } @else if (project(); as p) {
@@ -426,7 +426,7 @@
                 @if (p.budget !== null) {
                   <div class="flex items-start gap-3">
                     <dt class="w-20 shrink-0 text-[11px] font-semibold text-fg-muted">Budget</dt>
-                    <dd class="text-[13px] font-semibold text-fg">{{ p.budget | currency: 'INR' : 'symbol' : '1.0-0' }}</dd>
+                    <dd class="text-[13px] font-semibold text-fg">{{ p.budget | orgCurrency:'1.0-0' }}</dd>
                   </div>
                 }
                 <div class="flex items-start gap-3">
@@ -1351,7 +1351,7 @@
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Budget (₹, optional)</label>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Budget ({{ orgCurrency.symbol() }}, optional)</label>
           <input
             type="number"
             [(ngModel)]="editProjectForm.budget"

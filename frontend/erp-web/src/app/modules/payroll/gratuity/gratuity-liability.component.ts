@@ -14,6 +14,7 @@ import { SortableThComponent, SortState } from '../../../shared/components/sorta
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { GratuityEstimateSummary, GratuityService } from './gratuity.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const PAGE_SIZE = 20;
 
@@ -27,7 +28,7 @@ function todayIso(): string {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './gratuity-liability.component.html',
 })
 export class GratuityLiabilityComponent implements OnInit {

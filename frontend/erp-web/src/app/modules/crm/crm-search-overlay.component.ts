@@ -1,10 +1,11 @@
-﻿import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IconComponent, IconName } from '../../shared/components/icon.component';
 import { Contact, ContactService } from './contacts/contact.service';
 import { Lead, LeadService } from './leads/lead.service';
 import { Opportunity, OpportunityService } from './opportunities/opportunity.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 interface SearchResult {
   id: string;
@@ -91,6 +92,7 @@ interface SearchResult {
 })
 export class CrmSearchOverlayComponent implements OnInit {
   private readonly router = inject(Router);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly leadService = inject(LeadService);
   private readonly contactService = inject(ContactService);
   private readonly opportunityService = inject(OpportunityService);
@@ -136,7 +138,7 @@ export class CrmSearchOverlayComponent implements OnInit {
       .map((o) => ({
         id: o.id,
         title: o.title,
-        subtitle: `${o.stage} · ₹${o.estimatedValue.toLocaleString('en-IN')}`,
+        subtitle: `${o.stage} · ${this.orgCurrency.symbol()}${o.estimatedValue.toLocaleString('en-IN')}`,
         type: 'opportunity' as const,
         link: ['/crm/opportunities', o.id],
       }));

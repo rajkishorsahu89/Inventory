@@ -16,6 +16,7 @@ public class PosSale
     public string PaymentMethod { get; private set; } = string.Empty;
     public string Status { get; private set; } = string.Empty;
     public string? Notes { get; private set; }
+    public int PointsUsed { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public List<PosSaleLine> Lines { get; private set; } = new();
 
@@ -24,7 +25,7 @@ public class PosSale
     public static PosSale Create(Guid tenantId, string receiptNumber, DateTime saleDate,
         string? customerName, string? customerPhone, string? customerAddress,
         decimal subTotal, decimal discountAmount, decimal taxAmount,
-        string paymentMethod, string? notes)
+        string paymentMethod, string? notes, int pointsUsed = 0)
     {
         var total = subTotal - discountAmount + taxAmount;
         return new PosSale
@@ -43,6 +44,7 @@ public class PosSale
             PaymentMethod = paymentMethod,
             Status = "Completed",
             Notes = notes,
+            PointsUsed = pointsUsed,
             CreatedAt = DateTime.UtcNow,
         };
     }

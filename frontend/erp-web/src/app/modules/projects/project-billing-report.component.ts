@@ -5,6 +5,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 interface BillingRow extends ProjectBillingSummary {
   status: string;
@@ -13,7 +14,7 @@ interface BillingRow extends ProjectBillingSummary {
 @Component({
   selector: 'app-project-billing-report',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, DecimalPipe, StatCardComponent, TableToolbarComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [CommonModule, CurrencyPipe, DecimalPipe, StatCardComponent, TableToolbarComponent, PageHeaderComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './project-billing-report.component.html',
 })
 export class ProjectBillingReportComponent implements OnInit {

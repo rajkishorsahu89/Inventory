@@ -70,7 +70,7 @@
                     <div class="flex items-center gap-2">
                       <app-icon name="banknote" [size]="4" class="text-primary" />
                       <p class="text-[13px] text-fg">
-                        Offered <span class="font-semibold">{{ offer.offeredCtc | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                        Offered <span class="font-semibold">{{ offer.offeredCtc | orgCurrency:'1.0-0' }}</span>
                         @if (offer.proposedStartDate) {
                           · starting {{ offer.proposedStartDate | date: 'mediumDate' }}
                         }

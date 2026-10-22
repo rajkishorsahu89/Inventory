@@ -10,11 +10,12 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-finance-bank-reconciliation',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, StatCardComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent, OrgCurrencyPipe],
   templateUrl: './finance-bank-reconciliation.component.html',
 })
 export class FinanceBankReconciliationComponent implements OnInit {

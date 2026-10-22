@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Customer Statement" subtitle="View invoice history and balances for a customer." />
 
 @if (loading()) {
@@ -26,15 +26,15 @@
       <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <p class="text-[11px] text-fg-muted">Total invoiced</p>
-          <p class="mt-1 text-2xl font-bold text-fg">₹{{ statement()!.totalInvoiced | number:'1.0-0' }}</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ statement()!.totalInvoiced | orgCurrency:'1.0-0' }}</p>
         </div>
         <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <p class="text-[11px] text-fg-muted">Total paid</p>
-          <p class="mt-1 text-2xl font-bold text-success">₹{{ statement()!.totalPaid | number:'1.0-0' }}</p>
+          <p class="mt-1 text-2xl font-bold text-success">{{ statement()!.totalPaid | orgCurrency:'1.0-0' }}</p>
         </div>
         <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
           <p class="text-[11px] text-fg-muted">Outstanding</p>
-          <p class="mt-1 text-2xl font-bold text-warning">₹{{ statement()!.totalOutstanding | number:'1.0-0' }}</p>
+          <p class="mt-1 text-2xl font-bold text-warning">{{ statement()!.totalOutstanding | orgCurrency:'1.0-0' }}</p>
         </div>
       </div>
 
@@ -64,9 +64,9 @@
                     <td class="font-medium">{{ line.invoiceNumber }}</td>
                     <td>{{ line.invoiceDate | date:'dd MMM yyyy' }}</td>
                     <td>{{ line.dueDate ? (line.dueDate | date:'dd MMM yyyy') : '—' }}</td>
-                    <td class="text-right tabular-nums">₹{{ line.totalAmount | number:'1.0-0' }}</td>
-                    <td class="text-right tabular-nums text-success">₹{{ line.amountPaid | number:'1.0-0' }}</td>
-                    <td class="text-right tabular-nums font-semibold" [class.text-warning]="line.balance > 0" [class.text-fg]="line.balance === 0">₹{{ line.balance | number:'1.0-0' }}</td>
+                    <td class="text-right tabular-nums">{{ line.totalAmount | orgCurrency:'1.0-0' }}</td>
+                    <td class="text-right tabular-nums text-success">{{ line.amountPaid | orgCurrency:'1.0-0' }}</td>
+                    <td class="text-right tabular-nums font-semibold" [class.text-warning]="line.balance > 0" [class.text-fg]="line.balance === 0">{{ line.balance | orgCurrency:'1.0-0' }}</td>
                     <td><app-badge [tone]="statusTone(line.status)">{{ line.status }}</app-badge></td>
                   </tr>
                 }

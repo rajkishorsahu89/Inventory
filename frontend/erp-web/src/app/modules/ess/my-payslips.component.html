@@ -20,8 +20,8 @@
   } @else {
     <div class="grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Total payslips" [value]="payslips().length" icon="banknote" tone="primary" />
-      <app-stat-card label="Net pay this year" [value]="(ytdNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="trending-up" tone="success" hint="{{ currentYear }}" />
-      <app-stat-card label="Latest net pay" [value]="currentPayslip() ? ((currentPayslip()!.netPay | currency: 'INR' : 'symbol' : '1.0-0') ?? '—') : '—'" icon="wallet" tone="accent" />
+      <app-stat-card label="Net pay this year" [value]="(ytdNetPay() | orgCurrency:'1.0-0') ?? '—'" icon="trending-up" tone="success" hint="{{ currentYear }}" />
+      <app-stat-card label="Latest net pay" [value]="currentPayslip() ? ((currentPayslip()!.netPay | orgCurrency:'1.0-0') ?? '—') : '—'" icon="wallet" tone="accent" />
     </div>
 
     <div>
@@ -66,39 +66,39 @@
 
             <div class="mt-5 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <p class="col-span-2 mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
-              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | orgCurrency }}</span></div>
               @if (detail.bonusAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
+              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | orgCurrency }}</span></div>
 
               <p class="col-span-2 mb-1 mt-3 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
-              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | orgCurrency }}</span></div>
               @if (detail.esiEmployeeDeduction > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | orgCurrency }}</span></div>
               @if (detail.professionalTaxDeducted > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Professional tax</span><span class="text-fg">{{ detail.professionalTaxDeducted | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Professional tax</span><span class="text-fg">{{ detail.professionalTaxDeducted | orgCurrency }}</span></div>
               }
               @if (detail.loanDeduction > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | orgCurrency }}</span></div>
               }
               @if (detail.reimbursementAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | orgCurrency }}</span></div>
               }
               @if (detail.gratuityAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | orgCurrency }}</span></div>
               }
               @if (detail.leaveEncashmentAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | orgCurrency }}</span></div>
               }
 
               <div class="col-span-2 mt-3 flex justify-between border-t border-border pt-3 text-base font-semibold">
                 <span class="text-fg">Net pay</span>
-                <span class="text-fg">{{ detail.netPay | currency: 'INR' }}</span>
+                <span class="text-fg">{{ detail.netPay | orgCurrency }}</span>
               </div>
             </div>
           </div>
@@ -174,7 +174,7 @@
                         }
                       </span>
                       <span class="flex items-center gap-3">
-                        <span class="text-[13px] text-fg-muted">{{ item.netPay | currency: 'INR' }}</span>
+                        <span class="text-[13px] text-fg-muted">{{ item.netPay | orgCurrency }}</span>
                         <button
                           type="button"
                           [disabled]="downloadingId() === item.payrollRunId"
@@ -247,39 +247,39 @@
           } @else if (payslipDetails()[payslipId]; as detail) {
             <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <p class="col-span-2 mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Earnings</p>
-              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Basic</span><span class="text-fg">{{ detail.basic | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">HRA</span><span class="text-fg">{{ detail.hra | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Special allowance</span><span class="text-fg">{{ detail.specialAllowance | orgCurrency }}</span></div>
               @if (detail.bonusAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Bonus</span><span class="text-fg">{{ detail.bonusAmount | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | currency: 'INR' }}</span></div>
+              <div class="flex justify-between font-medium"><span class="text-fg">Gross pay</span><span class="text-fg">{{ detail.grossPay | orgCurrency }}</span></div>
 
               <p class="col-span-2 mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Deductions</p>
-              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">PF (employee)</span><span class="text-fg">{{ detail.pfEmployeeContribution | orgCurrency }}</span></div>
               @if (detail.esiEmployeeDeduction > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">ESI (employee)</span><span class="text-fg">{{ detail.esiEmployeeDeduction | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Tax</span><span class="text-fg">{{ detail.taxDeducted | orgCurrency }}</span></div>
               @if (detail.professionalTaxDeducted > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Professional tax</span><span class="text-fg">{{ detail.professionalTaxDeducted | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Professional tax</span><span class="text-fg">{{ detail.professionalTaxDeducted | orgCurrency }}</span></div>
               }
               @if (detail.loanDeduction > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Loan EMI</span><span class="text-fg">{{ detail.loanDeduction | orgCurrency }}</span></div>
               }
               @if (detail.reimbursementAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Reimbursement (non-taxable)</span><span class="text-success">+ {{ detail.reimbursementAmount | orgCurrency }}</span></div>
               }
               @if (detail.gratuityAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Gratuity (non-taxable)</span><span class="text-success">+ {{ detail.gratuityAmount | orgCurrency }}</span></div>
               }
               @if (detail.leaveEncashmentAmount > 0) {
-                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | currency: 'INR' }}</span></div>
+                <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Leave encashment (non-taxable)</span><span class="text-success">+ {{ detail.leaveEncashmentAmount | orgCurrency }}</span></div>
               }
 
               <div class="col-span-2 mt-2 flex justify-between border-t border-border pt-2 text-[13px] font-semibold">
                 <span class="text-fg">Net pay</span>
-                <span class="text-fg">{{ detail.netPay | currency: 'INR' }}</span>
+                <span class="text-fg">{{ detail.netPay | orgCurrency }}</span>
               </div>
             </div>
           }

@@ -1,4 +1,4 @@
-﻿<div class="min-h-screen bg-surface-muted">
+<div class="min-h-screen bg-surface-muted">
   <!-- Header -->
   <header class="bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3">
@@ -24,9 +24,9 @@
       <!-- KPI cards -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <app-stat-card label="Open Orders" [value]="openOrderCount()" icon="shopping-cart" tone="primary" />
-        <app-stat-card label="Total Orders Value" [value]="(totalOrdersValue() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="banknote" tone="success" />
+        <app-stat-card label="Total Orders Value" [value]="(totalOrdersValue() | orgCurrency:'1.0-0') ?? ''" icon="banknote" tone="success" />
         <app-stat-card label="Unpaid Invoices" [value]="unpaidInvoiceCount()" icon="file-text" tone="warning" />
-        <app-stat-card label="Outstanding" [value]="(totalOutstanding() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="alert-circle" tone="warning" />
+        <app-stat-card label="Outstanding" [value]="(totalOutstanding() | orgCurrency:'1.0-0') ?? ''" icon="alert-circle" tone="warning" />
       </div>
 
       <!-- Tabs -->
@@ -78,7 +78,7 @@
                     <p class="text-[11px] text-fg-muted mt-0.5">{{ order.lines.length }} item{{ order.lines.length === 1 ? '' : 's' }}</p>
                   </div>
                   <div class="text-right text-[13px] shrink-0">
-                    <div class="font-semibold text-fg">{{ order.totalAmount | currency:'INR':'symbol':'1.0-0' }}</div>
+                    <div class="font-semibold text-fg">{{ order.totalAmount | orgCurrency:'1.0-0' }}</div>
                     <div class="text-[11px] text-fg-muted">{{ order.orderDate | date:'mediumDate' }}</div>
                   </div>
                 </div>
@@ -99,8 +99,8 @@
                           <tr class="border-b border-border/50">
                             <td class="py-2 pr-4 text-fg">{{ line.productName }}</td>
                             <td class="py-2 pr-4 text-right text-fg">{{ line.qty }}</td>
-                            <td class="py-2 pr-4 text-right font-mono text-fg-muted">{{ line.unitPrice | currency:'INR':'symbol':'1.2-2' }}</td>
-                            <td class="py-2 text-right font-mono text-fg font-medium">{{ line.lineTotal | currency:'INR':'symbol':'1.0-0' }}</td>
+                            <td class="py-2 pr-4 text-right font-mono text-fg-muted">{{ line.unitPrice | orgCurrency:'1.2-2' }}</td>
+                            <td class="py-2 text-right font-mono text-fg font-medium">{{ line.lineTotal | orgCurrency:'1.0-0' }}</td>
                           </tr>
                         }
                       </tbody>
@@ -146,9 +146,9 @@
                     <td class="px-4 py-3 text-fg-muted text-[11px]">
                       @if (inv.dueDate) { {{ inv.dueDate | date:'mediumDate' }} } @else { — }
                     </td>
-                    <td class="px-4 py-3 text-right font-mono text-fg">{{ inv.totalAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-right font-mono text-fg">{{ inv.totalAmount | orgCurrency:'1.0-0' }}</td>
                     <td class="px-4 py-3 text-right font-mono" [class.text-success]="inv.amountPaid > 0" [class.text-fg-muted]="inv.amountPaid === 0">
-                      {{ inv.amountPaid | currency:'INR':'symbol':'1.0-0' }}
+                      {{ inv.amountPaid | orgCurrency:'1.0-0' }}
                     </td>
                     <td class="px-4 py-3">
                       <app-badge [tone]="invoiceTone(inv.status)">

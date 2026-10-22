@@ -12,6 +12,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
 import { EssService, InsuranceEnrollment, InsurancePlan } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Active: 'success',
@@ -39,7 +40,7 @@ const TYPE_ICON_CLASSES: Record<string, string> = {
   imports: [
     CurrencyPipe, DatePipe, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-insurance.component.html',
 })
 export class MyInsuranceComponent implements OnInit {

@@ -15,6 +15,7 @@ import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
 import { Activity, Opportunity, OpportunityService } from './opportunity.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -42,7 +43,7 @@ function toLocalDateTimeInputValue(date: Date): string {
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
     BadgeComponent, ButtonComponent, CardComponent, EditOpportunityModalComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './opportunity-detail.component.html',
 })
 export class OpportunityDetailComponent implements OnInit {

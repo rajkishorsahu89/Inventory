@@ -1,11 +1,11 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="Loans" subtitle="Review loan requests submitted from My Workspace and track repayment." />
 
   @if (!loading() && loans().length > 0) {
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Active loans" [value]="activeLoanCount()" icon="banknote" tone="success" />
       <app-stat-card label="Pending approval" [value]="pendingLoanCount()" icon="clock" tone="warning" />
-      <app-stat-card label="Total outstanding" [value]="(totalOutstanding() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="trending-up" tone="primary" />
+      <app-stat-card label="Total outstanding" [value]="(totalOutstanding() | orgCurrency:'1.0-0') ?? '—'" icon="trending-up" tone="primary" />
     </div>
   }
 
@@ -54,10 +54,10 @@
           @for (loan of pagedLoans(); track loan.id) {
             <tr>
               <td class="font-medium text-fg">{{ employeeName(loan.employeeId) }}</td>
-              <td class="text-fg-muted">{{ loan.principalAmount | currency: 'INR' }}</td>
-              <td class="text-fg-muted">{{ loan.monthlyEmi | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ loan.principalAmount | orgCurrency }}</td>
+              <td class="text-fg-muted">{{ loan.monthlyEmi | orgCurrency }}</td>
               <td class="text-fg-muted">
-                {{ loan.status === 'Pending' || loan.status === 'Rejected' ? '—' : (loan.outstandingBalance | currency: 'INR') }}
+                {{ loan.status === 'Pending' || loan.status === 'Rejected' ? '—' : (loan.outstandingBalance | orgCurrency) }}
               </td>
               <td class="max-w-xs truncate text-fg-muted" [title]="loan.purpose">{{ loan.purpose }}</td>
               <td class="text-fg-muted">{{ loan.requestedAt | date: 'mediumDate' }}</td>

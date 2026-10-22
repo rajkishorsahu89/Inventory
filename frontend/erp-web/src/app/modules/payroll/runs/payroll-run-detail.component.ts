@@ -20,6 +20,8 @@ import { OrgUser, UsersService } from '../../team/users.service';
 import { Loan, LoanService } from '../loans/loan.service';
 import { PayslipService } from '../payslips/payslip.service';
 import { PayrollItem, PayrollRunDetail, PayrollRunService } from './payroll-run.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -39,11 +41,12 @@ const MONTH_NAMES = [
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './payroll-run-detail.component.html',
 })
 export class PayrollRunDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly payrollRunService = inject(PayrollRunService);
   private readonly employeeService = inject(EmployeeService);
   private readonly payslipService = inject(PayslipService);
@@ -87,7 +90,7 @@ export class PayrollRunDetailComponent implements OnInit {
     responsive: true, maintainAspectRatio: false, cutout: '68%',
     plugins: {
       legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
-      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => ` ${this.orgCurrency.symbol()}${Number(ctx.parsed).toLocaleString('en-IN')}` } },
     },
   };
 
@@ -124,10 +127,10 @@ export class PayrollRunDetailComponent implements OnInit {
     responsive: true, maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => ` ${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
     },
     scales: {
-      y: { ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      y: { ticks: { callback: (v) => `${this.orgCurrency.symbol()}${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
       x: { grid: { display: false } },
     },
   };

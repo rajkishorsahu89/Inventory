@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Choose a Plan" subtitle="All plans include a 14-day free trial." />
 
   <!-- Billing cycle toggle -->
@@ -50,17 +50,17 @@
             <p class="mt-1 text-[11px] text-fg-muted">{{ plan.description }}</p>
 
             <div class="mt-4">
-              <span class="text-[28px] font-bold text-fg">₹{{ price(plan) | number: '1.0-0' }}</span>
+              <span class="text-[28px] font-bold text-fg">{{ price(plan) | orgCurrency: '1.0-0' }}</span>
               <span class="text-[11px] text-fg-muted">/mo</span>
             </div>
 
             @if (billingCycle() === 'Annual' && annualSaving(plan) > 0) {
-              <p class="mt-1 text-[11px] text-success">Save ₹{{ annualSaving(plan) | number: '1.0-0' }}/yr vs monthly</p>
+              <p class="mt-1 text-[11px] text-success">Save {{ annualSaving(plan) | orgCurrency: '1.0-0' }}/yr vs monthly</p>
             }
 
             <p class="mt-1 text-[11px] text-fg-muted">
               @if (plan.includedSeats > 10000) { Unlimited seats } @else { Up to {{ plan.includedSeats }} seats }
-              @if (plan.extraSeatMonthlyPrice > 0) { · ₹{{ plan.extraSeatMonthlyPrice }}/extra seat }
+              @if (plan.extraSeatMonthlyPrice > 0) { · {{ orgCurrency.symbol() }}{{ plan.extraSeatMonthlyPrice }}/extra seat }
             </p>
 
             <div class="mt-4 space-y-2">

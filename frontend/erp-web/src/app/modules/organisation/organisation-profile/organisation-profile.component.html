@@ -1,10 +1,56 @@
 ﻿<div class="max-w-2xl space-y-6">
-  <app-page-header [breadcrumbs]="breadcrumbs" title="Organisation Profile" subtitle="Display name, logo, timezone, and locale for your organisation." />
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Organisation Profile" subtitle="Display name, logo, timezone, locale, and default currency for your organisation." />
 
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
+    } @else if (!editing()) {
+      <!-- ── View mode ─────────────────────────────────────────────────── -->
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <p class="text-[13px] font-semibold text-fg">Organisation details</p>
+        <app-button variant="ghost" (click)="startEdit()">
+          <app-icon name="pencil" [size]="3.5" />Edit
+        </app-button>
+      </div>
+
+      <div class="px-5 py-4 space-y-4">
+        <!-- Name + logo row -->
+        <div class="flex items-center gap-4">
+          @if (form.logoUrl) {
+            <img [src]="form.logoUrl" alt="Organisation logo" class="size-12 rounded-[5px] border border-border object-contain p-1" />
+          } @else {
+            <div class="flex size-12 items-center justify-center rounded-[5px] border border-dashed border-border bg-surface-hover">
+              <app-icon name="building" [size]="5" class="text-fg-muted" />
+            </div>
+          }
+          <div>
+            <p class="text-[15px] font-semibold text-fg leading-snug">{{ form.name || '—' }}</p>
+            <p class="text-[11px] text-fg-muted">{{ form.logoUrl ? 'Logo set via URL' : 'No logo set' }}</p>
+          </div>
+        </div>
+
+        <div class="border-t border-border/60 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Timezone</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.timezone || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Locale</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.locale || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Default currency</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.currency || '—' }}</p>
+          </div>
+        </div>
+      </div>
+
     } @else {
+      <!-- ── Edit mode ──────────────────────────────────────────────────── -->
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <p class="text-[13px] font-semibold text-fg">Edit organisation profile</p>
+      </div>
+
       <form (ngSubmit)="save()" class="grid gap-4 p-5 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <app-input label="Name" [required]="true" [(ngModel)]="form.name" name="name" />
@@ -20,9 +66,16 @@
         </div>
         <app-select label="Timezone" [options]="timezoneOptions" [(ngModel)]="form.timezone" name="timezone" />
         <app-select label="Locale" [options]="localeOptions" [(ngModel)]="form.locale" name="locale" />
-
         <div class="sm:col-span-2">
-          <app-button type="submit" [loading]="saving()" [disabled]="!form.name.trim()">Save</app-button>
+          <app-select label="Default Currency" [options]="currencyOptions" [(ngModel)]="form.currency" name="currency" />
+          @if (form.currency) {
+            <p class="mt-1.5 text-[11px] text-fg-muted">Used as the display currency across all modules (invoices, PO, payroll, etc.).</p>
+          }
+        </div>
+
+        <div class="sm:col-span-2 flex gap-3">
+          <app-button type="submit" [loading]="saving()" [disabled]="!form.name.trim()">Save changes</app-button>
+          <app-button type="button" variant="ghost" (click)="cancelEdit()" [disabled]="saving()">Cancel</app-button>
         </div>
       </form>
     }

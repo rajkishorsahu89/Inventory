@@ -1,4 +1,4 @@
-﻿<div class=" space-y-6">
+<div class=" space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Prior Employer Incomes" />
 
   <p class="-mt-4 text-[13px] text-fg-muted">
@@ -83,11 +83,11 @@
                 <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-4">
                   <div>
                     <p class="text-[11px] text-fg-muted">Income earned</p>
-                    <p class="text-fg">{{ entry.incomeEarned | currency: 'INR' }}</p>
+                    <p class="text-fg">{{ entry.incomeEarned | orgCurrency }}</p>
                   </div>
                   <div>
                     <p class="text-[11px] text-fg-muted">Tax deducted</p>
-                    <p class="text-fg">{{ entry.taxDeducted | currency: 'INR' }}</p>
+                    <p class="text-fg">{{ entry.taxDeducted | orgCurrency }}</p>
                   </div>
                 </div>
               </div>

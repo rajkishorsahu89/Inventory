@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -21,6 +21,8 @@ const MONTH_NAMES = [
 
 const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String(i + 1), label: m }));
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-asset-depreciation',
   standalone: true,
@@ -36,14 +38,14 @@ const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String
     PageHeaderComponent,
     SelectComponent,
     SkeletonComponent,
-    StatCardComponent,
-  ],
+    StatCardComponent, OrgCurrencyPipe],
   templateUrl: './asset-depreciation.component.html',
 })
 export class AssetDepreciationComponent implements OnInit {
   @Input() assetId!: string;
 
   private readonly assetsService = inject(AssetsService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly monthOptions = MONTH_OPTIONS;

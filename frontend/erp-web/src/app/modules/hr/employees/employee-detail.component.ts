@@ -48,6 +48,7 @@ import {
   OnboardingTaskEntry,
   PriorEmploymentEntry,
 } from './employee.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const EXIT_REASON_OPTIONS = [
   { value: 'BetterOpportunity', label: 'Better opportunity' },
@@ -113,7 +114,7 @@ const MONTH_NAMES = [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, ProficiencyMeterComponent, SelectComponent,
     SkeletonComponent, StatCardComponent, TabsComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './employee-detail.component.html',
 })
 export class EmployeeDetailComponent implements OnInit {

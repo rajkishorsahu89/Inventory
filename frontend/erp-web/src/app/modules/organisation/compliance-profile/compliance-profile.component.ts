@@ -25,6 +25,7 @@ export class ComplianceProfileComponent implements OnInit {
 
   loading = signal(true);
   saving = signal(false);
+  editing = signal(false);
   logoUrl = signal<string | null>(null);
   uploadingLogo = signal(false);
   deletingLogo = signal(false);
@@ -41,6 +42,11 @@ export class ComplianceProfileComponent implements OnInit {
     registeredAddress: '',
     defaultGstPct: null as number | null,
   };
+
+  private snapshot = { ...this.form };
+
+  startEdit() { this.snapshot = { ...this.form }; this.editing.set(true); }
+  cancelEdit() { this.form = { ...this.snapshot }; this.editing.set(false); }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -115,6 +121,8 @@ export class ComplianceProfileComponent implements OnInit {
         registeredAddress: this.form.registeredAddress.trim() || null,
         defaultGstPct: this.form.defaultGstPct,
       });
+      this.snapshot = { ...this.form };
+      this.editing.set(false);
       this.toast.success('Compliance profile saved.');
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Could not save the compliance profile.');

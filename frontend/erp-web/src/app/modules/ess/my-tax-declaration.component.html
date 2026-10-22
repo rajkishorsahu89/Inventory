@@ -12,17 +12,17 @@
   } @else {
     @if (payrollSummaryAvailable()) {
       <div class="grid gap-4 sm:grid-cols-3">
-        <app-stat-card label="Annual CTC" [value]="(annualCtc() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+        <app-stat-card label="Annual CTC" [value]="(annualCtc() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="primary" />
         <app-stat-card
           label="Earned this year"
-          [value]="(displayGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          [value]="(displayGross() | orgCurrency:'1.0-0') ?? '—'"
           icon="trending-up"
           tone="success"
           [hint]="displayGrossHint()"
         />
         <app-stat-card
           label="Tax deducted (TDS)"
-          [value]="(displayTds() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+          [value]="(displayTds() | orgCurrency:'1.0-0') ?? '—'"
           icon="shield-check"
           tone="warning"
           [hint]="displayTdsHint()"
@@ -53,23 +53,23 @@
                 <tbody class="divide-y divide-border">
                   <tr>
                     <td class="px-4 py-2 text-fg-muted">Basic</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic | currency: 'INR' }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic * 12 | currency: 'INR' }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic | orgCurrency }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic * 12 | orgCurrency }}</td>
                   </tr>
                   <tr>
                     <td class="px-4 py-2 text-fg-muted">HRA</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra | currency: 'INR' }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra * 12 | currency: 'INR' }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra | orgCurrency }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra * 12 | orgCurrency }}</td>
                   </tr>
                   <tr>
                     <td class="px-4 py-2 text-fg-muted">Special allowance</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance | currency: 'INR' }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance * 12 | currency: 'INR' }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance | orgCurrency }}</td>
+                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance * 12 | orgCurrency }}</td>
                   </tr>
                   <tr class="bg-surface-hover/30 font-semibold">
                     <td class="px-4 py-2.5 text-fg">Gross (CTC)</td>
-                    <td class="px-4 py-2.5 text-right text-fg">{{ salaryStructure()!.gross | currency: 'INR' }}</td>
-                    <td class="px-4 py-2.5 text-right text-primary">{{ (annualCtc() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—' }}</td>
+                    <td class="px-4 py-2.5 text-right text-fg">{{ salaryStructure()!.gross | orgCurrency }}</td>
+                    <td class="px-4 py-2.5 text-right text-primary">{{ (annualCtc() | orgCurrency:'1.0-0') ?? '—' }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -99,16 +99,16 @@
                   @for (item of projectedMonthlyBreakdown(); track item.year + '-' + item.month) {
                     <tr class="text-fg-muted">
                       <td class="px-3 py-2">{{ monthName(item.month) }} {{ item.year }}</td>
-                      <td class="px-3 py-2 text-right">{{ item.gross | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                      <td class="px-3 py-2 text-right">{{ item.tds | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                      <td class="px-3 py-2 text-right">{{ item.gross | orgCurrency:'1.0-0' }}</td>
+                      <td class="px-3 py-2 text-right">{{ item.tds | orgCurrency:'1.0-0' }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr class="border-t-2 border-border font-semibold">
                     <td class="px-3 py-2.5 text-fg">Annual total</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ annualCtc() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ taxComputation()!.breakup.totalTaxLiability | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ annualCtc() | orgCurrency:'1.0-0' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ taxComputation()!.breakup.totalTaxLiability | orgCurrency:'1.0-0' }}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -129,20 +129,20 @@
                   @for (item of monthlyEarnings(); track item.payPeriodYear + '-' + item.payPeriodMonth) {
                     <tr>
                       <td class="px-3 py-2 text-fg">{{ monthName(item.payPeriodMonth) }} {{ item.payPeriodYear }}</td>
-                      <td class="px-3 py-2 text-right text-fg">{{ item.grossPay | currency: 'INR' }}</td>
-                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.bonusAmount | currency: 'INR' }}</td>
-                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
-                      <td class="px-3 py-2 text-right text-fg">{{ item.taxDeducted | currency: 'INR' }}</td>
+                      <td class="px-3 py-2 text-right text-fg">{{ item.grossPay | orgCurrency }}</td>
+                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.bonusAmount | orgCurrency }}</td>
+                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.pfEmployeeContribution | orgCurrency }}</td>
+                      <td class="px-3 py-2 text-right text-fg">{{ item.taxDeducted | orgCurrency }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr class="border-t-2 border-border font-semibold">
                     <td class="px-3 py-2.5 text-fg">Total YTD</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdGross() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdGross() | orgCurrency:'1.0-0' }}</td>
                     <td></td>
                     <td></td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdTaxDeducted() | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdTaxDeducted() | orgCurrency:'1.0-0' }}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -179,28 +179,28 @@
             <app-empty-state icon="shield-check" title="Nothing computed yet" description="Ask HR or Payroll to set up your salary structure — this needs at least that to estimate your tax." />
           } @else if (taxComputation(); as tc) {
             <div class="space-y-1.5 text-[13px]">
-              <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ tc.breakup.grossSalary | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Standard deduction</span><span class="text-danger">− {{ tc.breakup.standardDeduction | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Standard deduction</span><span class="text-danger">− {{ tc.breakup.standardDeduction | orgCurrency }}</span></div>
               @if (tc.breakup.hraExemption > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ tc.breakup.hraExemption | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ tc.breakup.hraExemption | orgCurrency }}</span></div>
               }
               @if (tc.breakup.section80CAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ tc.breakup.section80CAmount | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ tc.breakup.section80CAmount | orgCurrency }}</span></div>
               }
               @if (tc.breakup.section80DAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | orgCurrency }}</span></div>
               }
               @if (tc.breakup.priorEmployerIncome > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ tc.breakup.priorEmployerIncome | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ tc.breakup.priorEmployerIncome | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between border-t border-border pt-1.5 font-medium"><span class="text-fg">Taxable income</span><span class="text-fg">{{ tc.breakup.taxableIncome | currency: 'INR' }}</span></div>
+              <div class="flex justify-between border-t border-border pt-1.5 font-medium"><span class="text-fg">Taxable income</span><span class="text-fg">{{ tc.breakup.taxableIncome | orgCurrency }}</span></div>
               @if (tc.breakup.surcharge > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ tc.breakup.surcharge | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ tc.breakup.surcharge | orgCurrency }}</span></div>
               }
               @if (tc.breakup.priorEmployerTaxDeducted > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Tax deducted by prior employer</span><span class="text-fg">{{ tc.breakup.priorEmployerTaxDeducted | currency: 'INR' }}</span></div>
+                <div class="flex justify-between"><span class="text-fg-muted">Tax deducted by prior employer</span><span class="text-fg">{{ tc.breakup.priorEmployerTaxDeducted | orgCurrency }}</span></div>
               }
-              <div class="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span class="text-fg">Total tax liability</span><span class="text-primary">{{ tc.breakup.totalTaxLiability | currency: 'INR' }}</span></div>
+              <div class="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span class="text-fg">Total tax liability</span><span class="text-primary">{{ tc.breakup.totalTaxLiability | orgCurrency }}</span></div>
             </div>
           }
         </div>
@@ -279,8 +279,8 @@
                   <app-input label="Other" type="number" [(ngModel)]="form.otherSection80CAmount" name="otherSection80CAmount" />
                 </div>
                 <p class="mt-1.5 text-[11px] text-fg-muted">
-                  Declared: {{ section80CDeclaredTotal | currency: 'INR' }} · Counted toward your deduction (capped at 1,50,000):
-                  {{ section80CCappedTotal | currency: 'INR' }}
+                  Declared: {{ section80CDeclaredTotal | orgCurrency }} · Counted toward your deduction (capped at 1,50,000):
+                  {{ section80CCappedTotal | orgCurrency }}
                 </p>
               </div>
 
@@ -307,40 +307,40 @@
             <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <div class="flex justify-between"><span class="text-fg-muted">Regime</span><span class="text-fg">{{ d.regime }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">City</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | orgCurrency }}</span></div>
             </div>
 
             <div class="mt-4">
               <p class="mb-1.5 text-[11px] font-medium text-fg-muted">Section 80C</p>
               <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
                 @if (d.ppfAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">PPF</span><span class="text-fg">{{ d.ppfAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">PPF</span><span class="text-fg">{{ d.ppfAmount | orgCurrency }}</span></div>
                 }
                 @if (d.elssAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">ELSS</span><span class="text-fg">{{ d.elssAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">ELSS</span><span class="text-fg">{{ d.elssAmount | orgCurrency }}</span></div>
                 }
                 @if (d.lifeInsurancePremiumAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Life insurance premium</span><span class="text-fg">{{ d.lifeInsurancePremiumAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">Life insurance premium</span><span class="text-fg">{{ d.lifeInsurancePremiumAmount | orgCurrency }}</span></div>
                 }
                 @if (d.homeLoanPrincipalAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Home loan principal</span><span class="text-fg">{{ d.homeLoanPrincipalAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">Home loan principal</span><span class="text-fg">{{ d.homeLoanPrincipalAmount | orgCurrency }}</span></div>
                 }
                 @if (d.tuitionFeesAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Tuition fees</span><span class="text-fg">{{ d.tuitionFeesAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">Tuition fees</span><span class="text-fg">{{ d.tuitionFeesAmount | orgCurrency }}</span></div>
                 }
                 @if (d.otherSection80CAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Other</span><span class="text-fg">{{ d.otherSection80CAmount | currency: 'INR' }}</span></div>
+                  <div class="flex justify-between"><span class="text-fg-muted">Other</span><span class="text-fg">{{ d.otherSection80CAmount | orgCurrency }}</span></div>
                 }
               </div>
               <div class="mt-1.5 flex justify-between text-[13px] font-medium">
                 <span class="text-fg-muted">Counted toward your deduction</span>
-                <span class="text-fg">{{ d.section80CAmount | currency: 'INR' }}</span>
+                <span class="text-fg">{{ d.section80CAmount | orgCurrency }}</span>
               </div>
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | currency: 'INR' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | currency: 'INR' }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | orgCurrency }}</span></div>
+              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | orgCurrency }}</span></div>
               <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
             </div>
           }
@@ -375,7 +375,7 @@
                         <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
                       </p>
                       <p class="text-[11px] text-fg-muted">
-                        {{ entry.incomeEarned | currency: 'INR' }} earned · {{ entry.taxDeducted | currency: 'INR' }} deducted
+                        {{ entry.incomeEarned | orgCurrency }} earned · {{ entry.taxDeducted | orgCurrency }} deducted
                         @if (entry.status === 'Rejected' && entry.rejectionReason) {
                           · {{ entry.rejectionReason }}
                         }

@@ -16,6 +16,8 @@ public class WorkOrder : Entity
     public DateTime PlannedEndDate { get; private set; }
     public DateTime? ActualCompletionDate { get; private set; }
     public string? Notes { get; private set; }
+    public decimal LabourCost { get; private set; }
+    public decimal MaterialCost { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public List<WorkOrderLine> Lines { get; private set; } = [];
 
@@ -35,6 +37,12 @@ public class WorkOrder : Entity
         => Lines.Add(WorkOrderLine.Create(TenantId, Id, componentProductId, componentName, requiredQty));
 
     public void SetPriority(string priority) => Priority = priority;
+
+    public void UpdateCosts(decimal labourCost, decimal materialCost)
+    {
+        LabourCost = labourCost;
+        MaterialCost = materialCost;
+    }
 
     public void Start()
     {

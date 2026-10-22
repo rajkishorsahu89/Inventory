@@ -13,9 +13,9 @@
 
     <!-- Asset summary -->
     <div class="mb-5 grid gap-4 sm:grid-cols-4">
-      <app-stat-card label="Purchase cost" [value]="'₹' + (asset()!.purchaseCost | number:'1.0-0')" icon="tag" tone="primary" />
-      <app-stat-card label="Current value" [value]="'₹' + (asset()!.currentValue | number:'1.0-0')" icon="trending-up" tone="accent" />
-      <app-stat-card label="Total depreciated" [value]="'₹' + (totalDepreciated() | number:'1.0-0')" icon="arrow-down" tone="warning" />
+      <app-stat-card label="Purchase cost" [value]="asset()!.purchaseCost | orgCurrency:'1.0-0'" icon="tag" tone="primary" />
+      <app-stat-card label="Current value" [value]="asset()!.currentValue | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
+      <app-stat-card label="Total depreciated" [value]="totalDepreciated() | orgCurrency:'1.0-0'" icon="arrow-down" tone="warning" />
       <app-stat-card label="Useful life" [value]="asset()!.usefulLifeYears + ' yrs'" icon="clock" tone="primary" />
     </div>
 
@@ -26,11 +26,11 @@
         <div class="grid gap-3 sm:grid-cols-4">
           <app-input label="Year" type="number" [(ngModel)]="form.periodYear" name="depYear" />
           <app-select label="Month" [options]="monthOptions" [(ngModel)]="monthValue" name="depMonth" />
-          <app-input label="Amount (₹) *" type="number" [(ngModel)]="form.amount" name="depAmount" />
+          <app-input [label]="'Amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="form.amount" name="depAmount" />
           <app-input label="Notes (optional)" [(ngModel)]="form.notes" name="depNotes" />
         </div>
         <p class="mt-1.5 text-[11px] text-fg-muted">
-          {{ depreciationLabel(asset()!.depreciationMethod) }} · Suggested monthly: ₹{{ suggestedMonthlyDepreciation() | number:'1.0-2' }}
+          {{ depreciationLabel(asset()!.depreciationMethod) }} · Suggested monthly: {{ suggestedMonthlyDepreciation() | orgCurrency:'1.0-2' }}
         </p>
         @if (error()) {
           <p class="mt-2 text-[13px] text-danger">{{ error() }}</p>
@@ -61,8 +61,8 @@
               @for (dep of depreciations(); track dep.id) {
                 <tr class="hover:bg-surface-hover">
                   <td class="px-4 py-3 font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-danger">−₹{{ dep.amount | number:'1.0-2' }}</td>
-                  <td class="px-4 py-3 text-right text-fg">₹{{ dep.closingValue | number:'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-danger">−{{ dep.amount | orgCurrency:'1.0-2' }}</td>
+                  <td class="px-4 py-3 text-right text-fg">{{ dep.closingValue | orgCurrency:'1.0-0' }}</td>
                   <td class="px-4 py-3 text-fg-muted">{{ dep.notes ?? '—' }}</td>
                   <td class="px-4 py-3 text-fg-muted">{{ dep.recordedAt | date:'dd MMM yyyy' }}</td>
                 </tr>

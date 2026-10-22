@@ -13,6 +13,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryRevisionRequest, SalaryStructureService } from '../salary-structures/salary-structure.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-salary-revisions',
@@ -21,7 +22,7 @@ import { SalaryRevisionRequest, SalaryStructureService } from '../salary-structu
     CurrencyPipe, DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
     TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './salary-revisions.component.html',
 })
 export class SalaryRevisionsComponent implements OnInit {

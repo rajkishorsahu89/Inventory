@@ -15,6 +15,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../payroll/tax-slabs/tax-slab.service';
 import { EmployeeTaxDeclaration, EssService, PayrollItemPeriod, PriorEmployerIncome, SalaryStructure, TaxComputationResult, TaxRegime } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -55,7 +56,7 @@ function emptyEntryForm() {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-tax-declaration.component.html',
 })
 export class MyTaxDeclarationComponent implements OnInit {

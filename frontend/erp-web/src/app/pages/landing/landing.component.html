@@ -260,7 +260,7 @@
 
               <div class="mt-7 flex items-end gap-1">
                 @if (priceFor(plan) !== null) {
-                  <span class="text-4xl font-bold tracking-tight text-fg">₹{{ priceFor(plan)! | number }}</span>
+                  <span class="text-4xl font-bold tracking-tight text-fg">{{ priceFor(plan)! | orgCurrency }}</span>
                   <span class="mb-1 text-[13px] text-fg-muted">/month</span>
                 } @else {
                   <span class="text-4xl font-bold tracking-tight text-fg">Custom</span>

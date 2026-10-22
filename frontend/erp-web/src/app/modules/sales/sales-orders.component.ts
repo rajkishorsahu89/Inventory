@@ -16,16 +16,19 @@ import { ToastService } from '../../core/toast/toast.service';
 import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-sales-orders',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './sales-orders.component.html',
 })
 export class SalesOrdersComponent implements OnInit {
   private readonly service = inject(SalesService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
 
@@ -52,7 +55,7 @@ export class SalesOrdersComponent implements OnInit {
     { value: '', label: '— Select product —' },
     ...this.products().filter(p => p.isActive).map(p => ({
       value: p.id,
-      label: `${p.name} (${p.currentStock} ${p.unit} · ₹${p.unitPrice})`,
+      label: `${p.name} (${p.currentStock} ${p.unit} · ${this.orgCurrency.symbol()}${p.unitPrice})`,
     })),
   ]);
 
@@ -187,7 +190,7 @@ export class SalesOrdersComponent implements OnInit {
 
   exportCsv(): void {
     const rows = this.filteredOrders();
-    const header = ['SO Number', 'Customer', 'Email', 'Status', 'Order Date', 'Lines', 'Total (₹)'];
+    const header = ['SO Number', 'Customer', 'Email', 'Status', 'Order Date', 'Lines', `Total (${this.orgCurrency.symbol()})`];
     const lines = rows.map(o => [
       o.soNumber, o.customerName, o.customerEmail ?? '', o.status, o.orderDate,
       o.lines.length.toString(), this.orderTotal(o).toFixed(2),

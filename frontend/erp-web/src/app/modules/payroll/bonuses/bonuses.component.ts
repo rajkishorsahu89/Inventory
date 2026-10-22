@@ -18,6 +18,8 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { Bonus, BonusService } from './bonus.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -34,11 +36,12 @@ const PAGE_SIZE = 20;
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './bonuses.component.html',
 })
 export class BonusesComponent implements OnInit {
   private readonly bonusService = inject(BonusService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly employeeService = inject(EmployeeService);
   private readonly toast = inject(ToastService);
 

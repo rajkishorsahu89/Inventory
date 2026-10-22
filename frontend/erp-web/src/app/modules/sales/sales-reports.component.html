@@ -31,11 +31,11 @@
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div class="rounded-[5px] border border-border bg-surface p-4">
         <p class="text-[11px] text-fg-muted">Total revenue (paid)</p>
-        <p class="mt-1 text-2xl font-bold text-fg">₹{{ totalRevenue() | number:'1.0-0' }}</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ totalRevenue() | orgCurrency:'1.0-0' }}</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
         <p class="text-[11px] text-fg-muted">Outstanding AR</p>
-        <p class="mt-1 text-2xl font-bold text-warning">₹{{ outstanding() | number:'1.0-0' }}</p>
+        <p class="mt-1 text-2xl font-bold text-warning">{{ outstanding() | orgCurrency:'1.0-0' }}</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
         <p class="text-[11px] text-fg-muted">Total orders</p>
@@ -59,7 +59,7 @@
             <div class="px-5 py-3">
               <div class="mb-1 flex items-center justify-between text-[13px]">
                 <span class="text-fg">{{ m[0] }}</span>
-                <span class="font-semibold text-fg">₹{{ m[1] | number:'1.0-0' }}</span>
+                <span class="font-semibold text-fg">{{ m[1] | orgCurrency:'1.0-0' }}</span>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
                 <div class="h-full bg-accent transition-all" [style.width.%]="m[1] / maxMonthly() * 100"></div>
@@ -113,7 +113,7 @@
                 </div>
                 <div class="flex items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ c.orders }} order{{ c.orders !== 1 ? 's' : '' }}</span>
-                  <span class="font-semibold text-fg">₹{{ c.revenue | number:'1.0-0' }}</span>
+                  <span class="font-semibold text-fg">{{ c.revenue | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
@@ -145,7 +145,7 @@
                 </div>
                 <div class="flex items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ p.qty }} units</span>
-                  <span class="font-semibold text-fg">₹{{ p.revenue | number:'1.0-0' }}</span>
+                  <span class="font-semibold text-fg">{{ p.revenue | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">

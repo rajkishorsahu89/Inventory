@@ -15,6 +15,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { IconName } from '../../shared/components/icon.component';
 import { EssService, Loan } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -37,7 +38,7 @@ const STATUS_ICONS: Record<string, IconName> = {
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-loans.component.html',
 })
 export class MyLoansComponent implements OnInit {

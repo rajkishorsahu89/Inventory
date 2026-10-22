@@ -18,6 +18,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Goal, Review } from '../../ess/ess.service';
 import { SalaryRevisionRequest } from '../../payroll/salary-structures/salary-structure.service';
 import { DirectReport, MyTeamService, TeamAttendanceRecord, TeamLeaveRequest } from './my-team.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -58,7 +59,7 @@ function todayIsoDate(): string {
     SkeletonComponent,
     StatCardComponent,
     TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-team.component.html',
 })
 export class MyTeamComponent implements OnInit {

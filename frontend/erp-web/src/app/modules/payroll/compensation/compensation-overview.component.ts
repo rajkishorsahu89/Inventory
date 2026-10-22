@@ -8,12 +8,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryStructure, SalaryStructureService } from '../salary-structures/salary-structure.service';
-
-function formatInr(n: number): string {
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n}`;
-}
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 interface DeptSummary {
   department: string;
@@ -40,6 +35,7 @@ const RANGE_LIMITS = [20_000, 40_000, 60_000, 80_000, 100_000, Infinity];
 export class CompensationOverviewComponent implements OnInit {
   private readonly salaryStructureService = inject(SalaryStructureService);
   private readonly employeeService = inject(EmployeeService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   structures = signal<SalaryStructure[]>([]);
@@ -145,7 +141,7 @@ export class CompensationOverviewComponent implements OnInit {
     },
   };
 
-  readonly formatInr = formatInr;
+  readonly formatInr = (n: number) => this.orgCurrency.abbr(n);
 
   async ngOnInit(): Promise<void> {
     const [structures, employees] = await Promise.allSettled([

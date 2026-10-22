@@ -37,7 +37,7 @@
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             <app-button variant="ghost" (click)="openEdit(bom)">Edit</app-button>
-            <app-button variant="ghost" (click)="toggle(bom)" [loading]="actingId() === bom.id">
+            <app-button variant="ghost" (click)="confirmToggle.set(bom)" [loading]="actingId() === bom.id">
               {{ bom.isActive ? 'Deactivate' : 'Activate' }}
             </app-button>
           </div>
@@ -70,6 +70,54 @@
       </div>
     }
   </div>
+}
+
+@if (confirmToggle()) {
+  <app-modal [title]="confirmToggle()!.isActive ? 'Deactivate BOM' : 'Activate BOM'" (close)="confirmToggle.set(null)" maxWidth="480px">
+    <div class="space-y-5">
+
+      <!-- Icon + headline -->
+      <div class="flex flex-col items-center gap-3 py-2 text-center">
+        <div [class]="confirmToggle()!.isActive
+          ? 'flex size-14 items-center justify-center rounded-full bg-danger/10 text-danger'
+          : 'flex size-14 items-center justify-center rounded-full bg-success/10 text-success'">
+          <app-icon [name]="confirmToggle()!.isActive ? 'x-circle' : 'check-circle'" [size]="7" />
+        </div>
+        <p class="text-[14px] text-fg-muted leading-snug max-w-[320px]">
+          @if (confirmToggle()!.isActive) {
+            This BOM will be <strong class="text-fg">hidden from work order creation</strong> until reactivated.
+          } @else {
+            This BOM will become <strong class="text-fg">available for new work orders</strong> immediately.
+          }
+        </p>
+      </div>
+
+      <!-- BOM detail card -->
+      <div class="rounded-[6px] border border-border bg-surface px-4 py-3 flex items-center gap-3">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-[5px] bg-surface-hover">
+          <app-icon name="clipboard-list" [size]="4.5" class="text-fg-muted" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[13px] font-semibold text-fg">{{ confirmToggle()!.bomNumber }}</span>
+            <app-badge [tone]="tone(confirmToggle()!.isActive)">{{ confirmToggle()!.isActive ? 'Active' : 'Inactive' }}</app-badge>
+          </div>
+          <div class="text-[12px] text-fg-muted mt-0.5 truncate">
+            {{ confirmToggle()!.productName }} · {{ confirmToggle()!.lines.length }} component{{ confirmToggle()!.lines.length === 1 ? '' : 's' }} · Output: {{ confirmToggle()!.outputQty }} {{ confirmToggle()!.unit }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="confirmToggle.set(null)">Cancel</app-button>
+        <app-button [variant]="confirmToggle()!.isActive ? 'danger' : 'primary'" (click)="confirmAndToggle()">
+          {{ confirmToggle()!.isActive ? 'Deactivate BOM' : 'Activate BOM' }}
+        </app-button>
+      </div>
+
+    </div>
+  </app-modal>
 }
 
 @if (showModal()) {

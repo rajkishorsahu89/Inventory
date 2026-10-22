@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="Reimbursement claims" subtitle="Review claims submitted from My Workspace. Approved claims are paid out in the next payroll run.">
     <app-button variant="secondary" (click)="showPolicy.set(!showPolicy())">
       <app-icon name="shield-check" [size]="3.5" />
@@ -51,7 +51,7 @@
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Pending approval" [value]="pendingClaimsCount()" icon="clock" tone="warning" />
       <app-stat-card label="Approved" [value]="approvedClaimsCount()" icon="check-circle" tone="success" />
-      <app-stat-card label="Pending amount" [value]="(totalPendingAmount() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+      <app-stat-card label="Pending amount" [value]="(totalPendingAmount() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="primary" />
     </div>
   }
 
@@ -100,7 +100,7 @@
             <tr>
               <td class="font-medium text-fg">{{ employeeName(claim.employeeId) }}</td>
               <td class="text-fg-muted">{{ claim.category }}</td>
-              <td class="text-fg-muted">{{ claim.amount | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ claim.amount | orgCurrency }}</td>
               <td class="max-w-xs truncate text-fg-muted" [title]="claim.description">{{ claim.description }}</td>
               <td class="text-fg-muted">{{ claim.claimDate | date: 'mediumDate' }}</td>
               <td>

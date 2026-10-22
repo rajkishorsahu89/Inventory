@@ -13,6 +13,8 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Lead, LeadService } from './leads/lead.service';
 import { Opportunity, OpportunityService } from './opportunities/opportunity.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -24,13 +26,6 @@ function last6Months(): { year: number; month: number; label: string }[] {
     result.push({ year: m.getFullYear(), month: m.getMonth() + 1, label: `${MONTH_SHORT[m.getMonth()]} ${String(m.getFullYear()).slice(2)}` });
   }
   return result;
-}
-
-function formatInr(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(1)}Cr`;
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n}`;
 }
 
 const STAGE_ORDER = ['Prospecting', 'Qualification', 'Proposal', 'Negotiation', 'ClosedWon', 'ClosedLost'];
@@ -59,11 +54,12 @@ const STAGE_WIN_PROB: Record<string, number> = {
     CurrencyPipe, BaseChartDirective,
     AiReportPanelComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './crm-reports.component.html',
 })
 export class CrmReportsComponent implements OnInit {
   private readonly leadService = inject(LeadService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly opportunityService = inject(OpportunityService);
   protected readonly aiFeature = inject(AiFeatureService);
 
@@ -151,9 +147,9 @@ export class CrmReportsComponent implements OnInit {
     }],
   }));
 
-  readonly pipelineValueLabel = computed(() => formatInr(this.totalPipelineValue()));
-  readonly wonValueLabel = computed(() => formatInr(this.totalWonValue()));
-  readonly avgDealLabel = computed(() => formatInr(this.avgDealSize()));
+  readonly pipelineValueLabel = computed(() => this.orgCurrency.abbr(this.totalPipelineValue()));
+  readonly wonValueLabel = computed(() => this.orgCurrency.abbr(this.totalWonValue()));
+  readonly avgDealLabel = computed(() => this.orgCurrency.abbr(this.avgDealSize()));
 
   // ── Deal Forecasting ─────────────────────────────────────────────────────
   readonly weightedPipelineValue = computed(() =>
@@ -198,7 +194,7 @@ export class CrmReportsComponent implements OnInit {
     ],
   }));
 
-  readonly weightedPipelineLabel = computed(() => formatInr(this.weightedPipelineValue()));
+  readonly weightedPipelineLabel = computed(() => this.orgCurrency.abbr(this.weightedPipelineValue()));
   readonly forecastCoverageLabel = computed(() => {
     const total = this.totalPipelineValue();
     return total === 0 ? '—' : `${Math.round((this.weightedPipelineValue() / total) * 100)}%`;

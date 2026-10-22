@@ -4,6 +4,7 @@ using ERP.Modules.Inventory.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.Api.Controllers;
@@ -14,17 +15,22 @@ namespace ERP.Api.Controllers;
 [RequireModule("INVENTORY")]
 public class InventoryController : ControllerBase
 {
+    private static readonly HashSet<string> AllowedImageMime = new(StringComparer.OrdinalIgnoreCase)
+        { "image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/quicktime" };
+
     private readonly IInventoryService _service;
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly IWebHostEnvironment _env;
 
-    public InventoryController(IInventoryService service, ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications)
+    public InventoryController(IInventoryService service, ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications, IWebHostEnvironment env)
     {
         _service = service;
         _tenant = tenant;
         _currentUser = currentUser;
         _notifications = notifications;
+        _env = env;
     }
 
     [HttpGet("products")]
@@ -72,6 +78,60 @@ public class InventoryController : ControllerBase
                 ct);
         }
 
+        return NoContent();
+    }
+
+    [HttpPost("products/{id:guid}/image")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    public async Task<IActionResult> UploadProductImage(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { error = "No file provided." });
+        if (!AllowedImageMime.Contains(file.ContentType))
+            return BadRequest(new { error = "Only images (JPEG, PNG, WebP, GIF) and videos (MP4) are allowed." });
+
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"product-{id}{ext}";
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "products");
+        Directory.CreateDirectory(dir);
+        var filePath = Path.Combine(dir, fileName);
+        await using var stream = System.IO.File.Create(filePath);
+        await file.CopyToAsync(stream, ct);
+
+        var url = $"/uploads/products/{fileName}";
+        await _service.SetImageUrl(id, url, ct);
+        return Ok(new { url });
+    }
+
+    [HttpGet("reorder-suggestions")]
+    public async Task<IActionResult> GetReorderSuggestions(CancellationToken ct)
+    {
+        var products = await _service.GetAll(ct);
+        var suggestions = products
+            .Where(p => p.IsActive && p.CurrentStock <= p.ReorderLevel)
+            .Select(p => new
+            {
+                p.Id, p.Name, p.Sku, p.Category, p.Unit,
+                p.CurrentStock, p.ReorderLevel,
+                suggestedOrderQty = Math.Max(p.ReorderLevel * 2 - p.CurrentStock, p.ReorderLevel),
+                urgency = p.CurrentStock <= 0 ? "OutOfStock" : p.CurrentStock <= p.ReorderLevel / 2 ? "Critical" : "Low",
+            })
+            .OrderByDescending(p => p.urgency == "OutOfStock").ThenByDescending(p => p.urgency == "Critical")
+            .ToList();
+        return Ok(suggestions);
+    }
+
+    [HttpDelete("products/{id:guid}/image")]
+    public async Task<IActionResult> DeleteProductImage(Guid id, CancellationToken ct)
+    {
+        var product = await _service.GetById(id, ct);
+        if (product?.ImageUrl is not null)
+        {
+            var filePath = Path.Combine(_env.WebRootPath, product.ImageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            if (System.IO.File.Exists(filePath))
+                System.IO.File.Delete(filePath);
+        }
+        await _service.SetImageUrl(id, null, ct);
         return NoContent();
     }
 
@@ -204,6 +264,56 @@ public class InventoryController : ControllerBase
     public async Task<IActionResult> SetPreferredSupplier(Guid id, CancellationToken ct)
     {
         await _service.SetPreferredSupplier(id, ct);
+        return NoContent();
+    }
+
+    // Product image gallery
+    [HttpGet("products/{id:guid}/images")]
+    public async Task<IActionResult> GetProductImages(Guid id, CancellationToken ct)
+        => Ok(await _service.GetProductImages(id, ct));
+
+    [HttpPost("products/{id:guid}/images")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    public async Task<IActionResult> AddProductImage(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { error = "No file provided." });
+        if (!AllowedImageMime.Contains(file.ContentType))
+            return BadRequest(new { error = "Only images (JPEG, PNG, WebP, GIF) are allowed." });
+
+        var existing = await _service.GetProductImages(id, ct);
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"product-{id}-{Guid.NewGuid():N}{ext}";
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "products");
+        Directory.CreateDirectory(dir);
+        var filePath = Path.Combine(dir, fileName);
+        await using var stream = System.IO.File.Create(filePath);
+        await file.CopyToAsync(stream, ct);
+
+        var url = $"/uploads/products/{fileName}";
+        var imageId = await _service.AddProductImage(id, url, ct);
+        return Ok(new { id = imageId, url });
+    }
+
+    [HttpDelete("products/{id:guid}/images/{imageId:guid}")]
+    public async Task<IActionResult> DeleteProductImageById(Guid id, Guid imageId, CancellationToken ct)
+    {
+        var images = await _service.GetProductImages(id, ct);
+        var img = images.FirstOrDefault(i => i.Id == imageId);
+        if (img is not null)
+        {
+            var filePath = Path.Combine(_env.WebRootPath, img.Url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            if (System.IO.File.Exists(filePath))
+                System.IO.File.Delete(filePath);
+        }
+        await _service.DeleteProductImageById(imageId, ct);
+        return NoContent();
+    }
+
+    [HttpPost("products/{id:guid}/images/{imageId:guid}/set-primary")]
+    public async Task<IActionResult> SetPrimaryProductImage(Guid id, Guid imageId, CancellationToken ct)
+    {
+        await _service.SetPrimaryProductImage(imageId, id, ct);
         return NoContent();
     }
 }

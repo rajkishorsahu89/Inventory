@@ -14,14 +14,17 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { InventoryService, Product, StockMovement } from './inventory.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-inventory-reports',
   standalone: true,
-  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [DecimalPipe, BaseChartDirective, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './inventory-reports.component.html',
 })
 export class InventoryReportsComponent implements OnInit {
   private readonly service = inject(InventoryService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   constructor() {
     effect(() => { if (this.activeTab() === 'deadstock') this.loadMovementsForDeadStock(); });
@@ -132,7 +135,7 @@ export class InventoryReportsComponent implements OnInit {
     return {
       labels: cats.map(c => c.name.length > 16 ? c.name.slice(0, 14) + '…' : c.name),
       datasets: [{
-        label: 'Value (₹)',
+        label: `Value (${this.orgCurrency.symbol()})`,
         data: cats.map(c => c.value),
         backgroundColor: 'rgba(79,70,229,0.75)',
         borderRadius: 4,
@@ -156,7 +159,7 @@ export class InventoryReportsComponent implements OnInit {
     return {
       labels: top.map(p => p.name.length > 16 ? p.name.slice(0, 14) + '…' : p.name),
       datasets: [{
-        label: 'Book value (₹)',
+        label: `Book value (${this.orgCurrency.symbol()})`,
         data: top.map(p => p.bookValue),
         backgroundColor: 'rgba(16,185,129,0.75)',
         borderRadius: 4,

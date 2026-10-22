@@ -12,11 +12,12 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { InputComponent } from '../../shared/components/input.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-sales-credit-notes',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, CardComponent, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent],
+  imports: [CommonModule, FormsModule, DatePipe, CurrencyPipe, CardComponent, StatCardComponent, TableToolbarComponent, BadgeComponent, ButtonComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, InputComponent, OrgCurrencyPipe],
   templateUrl: './sales-credit-notes.component.html',
 })
 export class SalesCreditNotesComponent implements OnInit {

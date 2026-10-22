@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header
     title="Insurance Plans"
     subtitle="Define the insurance plans employees can enrol in."
@@ -19,7 +19,7 @@
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Total plans" [value]="plans().length" icon="shield-check" tone="primary" />
       <app-stat-card label="Active" [value]="activePlanCount()" icon="check-circle" tone="success" />
-      <app-stat-card label="Active monthly premium" [value]="(totalActivePremium() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+      <app-stat-card label="Active monthly premium" [value]="(totalActivePremium() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
     </div>
   }
 
@@ -59,8 +59,8 @@
               <td>
                 <app-badge [tone]="typeTone(plan.type)">{{ plan.type }}</app-badge>
               </td>
-              <td class="text-fg-muted">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-              <td class="text-fg-muted">{{ plan.monthlyPremium | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ plan.coverageAmount | orgCurrency:'1.0-0' }}</td>
+              <td class="text-fg-muted">{{ plan.monthlyPremium | orgCurrency }}</td>
               <td>
                 <app-badge [tone]="plan.isActive ? 'success' : 'neutral'">{{ plan.isActive ? 'Active' : 'Inactive' }}</app-badge>
               </td>
@@ -106,8 +106,8 @@
           <label class="mb-1.5 block text-[11px] font-medium text-fg-muted">Type</label>
           <app-select [options]="typeOptions" [(ngModel)]="addForm.type" name="addType" />
         </div>
-        <app-input label="Coverage (₹)" type="number" [(ngModel)]="addForm.coverageAmount" name="addCoverage" placeholder="e.g. 500000" />
-        <app-input label="Monthly premium (₹)" type="number" [(ngModel)]="addForm.monthlyPremium" name="addPremium" placeholder="e.g. 1200" />
+        <app-input [label]="'Coverage (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="addForm.coverageAmount" name="addCoverage" placeholder="e.g. 500000" />
+        <app-input [label]="'Monthly premium (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="addForm.monthlyPremium" name="addPremium" placeholder="e.g. 1200" />
         @if (addError()) {
           <p class="text-[13px] text-danger sm:col-span-2">{{ addError() }}</p>
         }
@@ -145,9 +145,9 @@
           <label class="mb-1.5 block text-[11px] font-medium text-fg-muted">Type</label>
           <app-select [options]="typeOptions" [(ngModel)]="editingForm.type" name="editingType" />
         </div>
-        <app-input label="Coverage (₹)" type="number" [(ngModel)]="editingForm.coverageAmount" name="editingCoverage" />
+        <app-input [label]="'Coverage (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="editingForm.coverageAmount" name="editingCoverage" />
         <div class="sm:col-span-2">
-          <app-input label="Monthly premium (₹)" type="number" [(ngModel)]="editingForm.monthlyPremium" name="editingPremium" />
+          <app-input [label]="'Monthly premium (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="editingForm.monthlyPremium" name="editingPremium" />
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

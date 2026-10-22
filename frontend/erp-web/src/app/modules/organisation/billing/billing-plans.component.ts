@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+﻿import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
@@ -7,14 +7,17 @@ import { BillingService, BillingPlan } from './billing.service';
 
 declare const Razorpay: new (options: Record<string, unknown>) => { open(): void };
 
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-billing-plans',
   standalone: true,
-  imports: [DecimalPipe, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, IconComponent, PageHeaderComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './billing-plans.component.html',
 })
 export class BillingPlansComponent implements OnInit {
   private readonly billing = inject(BillingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   plans = signal<BillingPlan[]>([]);

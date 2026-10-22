@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent } from '../../shared/components/badge.component';
@@ -35,6 +35,8 @@ const YEAR_OPTIONS: SelectOption[] = Array.from({ length: 6 }, (_, i) => {
 
 type Tab = 'list' | 'detail' | 'variance';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-finance-budget',
   standalone: true,
@@ -52,12 +54,12 @@ type Tab = 'list' | 'detail' | 'variance';
     SelectComponent,
     SkeletonComponent,
     StatCardComponent,
-    TableToolbarComponent,
-  ],
+    TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './finance-budget.component.html',
 })
 export class FinanceBudgetComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly monthNames = MONTH_NAMES;

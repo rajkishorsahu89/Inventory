@@ -1,4 +1,4 @@
-﻿<app-page-header title="Payroll Reports" subtitle="Payroll cost trends and run history">
+<app-page-header title="Payroll Reports" subtitle="Payroll cost trends and run history">
   @if (aiFeature.isModuleEnabled('payroll')) {
     <app-button variant="ghost" (click)="showAiPanel.set(!showAiPanel())">
       <app-icon name="sparkle" [size]="3.5" />AI Report
@@ -67,7 +67,7 @@
                 <div class="h-full rounded-full bg-primary transition-all"
                   [style.width.%]="(row.total / maxTypeTotal()) * 100"></div>
               </div>
-              <div class="text-[11px] text-fg-muted mt-0.5">{{ row.total | currency:'INR':'symbol':'1.0-0' }}</div>
+              <div class="text-[11px] text-fg-muted mt-0.5">{{ row.total | orgCurrency:'1.0-0' }}</div>
             </div>
           }
         </div>
@@ -127,7 +127,7 @@
               <td class="px-4 py-3 text-fg-muted">{{ r.runType }}</td>
               <td class="px-4 py-3"><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
               <td class="px-4 py-3 text-right tabular-nums text-fg">{{ r.employeeCount }}</td>
-              <td class="px-4 py-3 text-right tabular-nums font-medium text-fg">{{ r.totalNetPay | currency:'INR':'symbol':'1.0-0' }}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-medium text-fg">{{ r.totalNetPay | orgCurrency:'1.0-0' }}</td>
               <td class="px-4 py-3 text-fg-muted text-[11px]">{{ r.runDate | date:'mediumDate' }}</td>
             </tr>
           }

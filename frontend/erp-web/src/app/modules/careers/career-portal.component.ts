@@ -13,6 +13,7 @@ import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { CandidateAuthService } from './candidate-auth.service';
 import { CandidatePortalService, CandidateProfile, MyApplication, MyOffer } from './candidate-portal.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Applied: 'neutral',
@@ -29,7 +30,7 @@ const STAGE_TONES: Record<string, BadgeTone> = {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     HumanizeStatusPipe, IconComponent, InputComponent, SkeletonComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './career-portal.component.html',
 })
 export class CareerPortalComponent implements OnInit {

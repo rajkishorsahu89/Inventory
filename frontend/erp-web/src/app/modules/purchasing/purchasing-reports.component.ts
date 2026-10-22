@@ -12,14 +12,17 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { PurchasingService, PurchaseOrder, SupplierInvoice, ApAging } from './purchasing.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-purchasing-reports',
   standalone: true,
-  imports: [DecimalPipe, SlicePipe, BaseChartDirective, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [DecimalPipe, SlicePipe, BaseChartDirective, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-reports.component.html',
 })
 export class PurchasingReportsComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   protected readonly aiFeature = inject(AiFeatureService);
 
   orders = signal<PurchaseOrder[]>([]);
@@ -88,7 +91,7 @@ export class PurchasingReportsComponent implements OnInit {
         const [y, mo] = m[0].split('-');
         return new Date(+y, +mo - 1).toLocaleString('en-IN', { month: 'short', year: '2-digit' });
       }),
-      datasets: [{ label: 'Spend (₹)', data: months.map(m => m[1]), backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 4 }],
+      datasets: [{ label: `Spend (${this.orgCurrency.symbol()})`, data: months.map(m => m[1]), backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 4 }],
     };
   });
 
@@ -106,7 +109,7 @@ export class PurchasingReportsComponent implements OnInit {
     const top = this.topSuppliers().slice(0, 7);
     return {
       labels: top.map(s => s.name.length > 16 ? s.name.slice(0, 14) + '…' : s.name),
-      datasets: [{ label: 'Spend (₹)', data: top.map(s => s.spend), backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 4 }],
+      datasets: [{ label: `Spend (${this.orgCurrency.symbol()})`, data: top.map(s => s.spend), backgroundColor: 'rgba(16,185,129,0.75)', borderRadius: 4 }],
     };
   });
 

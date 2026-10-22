@@ -1,4 +1,4 @@
-﻿@if (loading()) {
+@if (loading()) {
   <div class="max-w-5xl">
     <app-card><app-skeleton [rows]="6" /></app-card>
   </div>
@@ -83,7 +83,7 @@
                 <div class="mt-2 flex items-center gap-2 rounded-lg border border-border bg-surface-hover/40 px-3 py-2">
                   <app-icon name="banknote" [size]="3.5" class="text-fg-muted" />
                   <p class="text-[11px] text-fg">
-                    Offered <span class="font-semibold">{{ offer.offeredCtc | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                    Offered <span class="font-semibold">{{ offer.offeredCtc | orgCurrency:'1.0-0' }}</span>
                     @if (offer.proposedStartDate) {
                       · starting {{ offer.proposedStartDate | date: 'mediumDate' }}
                     }

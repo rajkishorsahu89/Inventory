@@ -7,15 +7,9 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function formatInr(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n}`;
-}
 
 @Component({
   selector: 'app-payroll-analytics',
@@ -29,6 +23,7 @@ function formatInr(n: number): string {
 })
 export class PayrollAnalyticsComponent implements OnInit {
   private readonly payrollRunService = inject(PayrollRunService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   runs = signal<PayrollRunSummary[]>([]);
@@ -51,8 +46,8 @@ export class PayrollAnalyticsComponent implements OnInit {
     this.completedRuns().reduce<PayrollRunSummary | null>((best, r) =>
       !best || r.totalNetPay > best.totalNetPay ? r : best, null));
 
-  readonly totalYtdLabel = computed(() => formatInr(this.totalYtd()));
-  readonly avgPerRunLabel = computed(() => formatInr(this.avgPerRun()));
+  readonly totalYtdLabel = computed(() => this.orgCurrency.abbr(this.totalYtd()));
+  readonly avgPerRunLabel = computed(() => this.orgCurrency.abbr(this.avgPerRun()));
   readonly peakLabel = computed(() => {
     const r = this.peakRun();
     return r ? `${MONTH_SHORT[r.payPeriodMonth - 1]} ${r.payPeriodYear}` : '—';
@@ -122,7 +117,7 @@ export class PayrollAnalyticsComponent implements OnInit {
     plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 14, font: { size: 11 } } } },
   };
 
-  readonly formatInr = formatInr;
+  readonly formatInr = (n: number) => this.orgCurrency.abbr(n);
 
   async ngOnInit(): Promise<void> {
     try {

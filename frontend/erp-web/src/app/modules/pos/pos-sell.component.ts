@@ -33,15 +33,18 @@ const GST_TYPE_OPTIONS: SelectOption[] = [
   { value: 'IGST', label: 'Inter-state (IGST)' },
 ];
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-pos-sell',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, OrgCurrencyPipe],
   templateUrl: './pos-sell.component.html',
 })
 export class PosSellComponent implements OnInit {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly elRef = inject(ElementRef);
   private readonly complianceService = inject(ComplianceProfileService);
   private readonly profileService = inject(OrganisationProfileService);
@@ -112,6 +115,88 @@ export class PosSellComponent implements OnInit {
   get cashTendered(): number { return this._cashTendered(); }
   set cashTendered(v: number) { this._cashTendered.set(Number(v) || 0); }
 
+  readonly Math = Math;
+  mobileTab = signal<'products' | 'cart'>('products');
+  previewImageUrl = signal<string | null>(null);
+
+  showScanner = signal(false);
+  manualBarcode = '';
+  scannerError = signal('');
+
+  openBarcodeScanner(): void { this.showScanner.set(true); this.manualBarcode = ''; this.scannerError.set(''); }
+  closeScanner(): void { this.showScanner.set(false); }
+  lookupBarcode(barcode: string): void {
+    const b = barcode.trim().toLowerCase();
+    if (!b) return;
+    const product = this.products().find(p => p.sku.toLowerCase() === b || p.name.toLowerCase() === b);
+    if (product) { this.selectProduct(product); this.addLine(); this.closeScanner(); }
+    else { this.scannerError.set(`No product found for "${barcode}".`); }
+  }
+
+  effectiveStock(p: PosProductDto): number { return p.currentStock; }
+
+  loyaltyApplied = signal(false);
+  private _loyaltyPointsToRedeem = signal(0);
+  get loyaltyPointsToRedeem(): number { return this._loyaltyPointsToRedeem(); }
+  set loyaltyPointsToRedeem(v: number) { this._loyaltyPointsToRedeem.set(Number(v) || 0); }
+
+  showReturnModal = signal(false);
+  returnReceiptSearch = '';
+  returnSaleLoading = signal(false);
+  returnSaleDetail = signal<PosSaleDetailDto | null>(null);
+  returnQtys = signal<Record<string, number>>({});
+  returnReason = '';
+  returnError = signal('');
+  returnSaving = signal(false);
+
+  setReturnQty(lineId: string, qty: number): void {
+    this.returnQtys.update(m => ({ ...m, [lineId]: Math.max(0, Number(qty) || 0) }));
+  }
+
+  async lookupReturnSale(): Promise<void> {
+    const receipt = this.returnReceiptSearch.trim();
+    if (!receipt) return;
+    this.returnSaleLoading.set(true);
+    this.returnError.set('');
+    this.returnSaleDetail.set(null);
+    try {
+      const sales = await this.posService.getSales();
+      const found = sales.find(s => s.receiptNumber === receipt);
+      if (!found) { this.returnError.set('Sale not found.'); return; }
+      const detail = await this.posService.getSale(found.id);
+      this.returnSaleDetail.set(detail);
+      this.returnQtys.set({});
+    } catch {
+      this.returnError.set('Failed to load sale.');
+    } finally {
+      this.returnSaleLoading.set(false);
+    }
+  }
+
+  async processReturn(): Promise<void> {
+    const detail = this.returnSaleDetail();
+    if (!detail) return;
+    const lines = detail.lines
+      .map(l => ({ saleLineId: l.id, returnQty: this.returnQtys()[l.id] ?? 0 }))
+      .filter(l => l.returnQty > 0);
+    if (!lines.length) { this.returnError.set('Select at least one item to return.'); return; }
+    this.returnSaving.set(true);
+    this.returnError.set('');
+    try {
+      await this.posService.returnSale(detail.id, { lines, reason: this.returnReason.trim() });
+      this.toast.success('Return processed successfully.');
+      this.showReturnModal.set(false);
+      this.returnSaleDetail.set(null);
+      this.returnReceiptSearch = '';
+      this.returnReason = '';
+      this.returnQtys.set({});
+    } catch {
+      this.returnError.set('Failed to process return.');
+    } finally {
+      this.returnSaving.set(false);
+    }
+  }
+
   subTotal = computed(() => this.cart().reduce((s, l) => s + l.quantity * l.unitPrice * (1 - l.discountPct / 100), 0));
   taxAmount = computed(() => (this.subTotal() - this._discountAmount()) * (this._taxPct() / 100));
   grandTotal = computed(() => this.subTotal() - this._discountAmount() + this.taxAmount());
@@ -119,6 +204,33 @@ export class PosSellComponent implements OnInit {
   sgstAmount = computed(() => this.taxAmount() / 2);
   changeAmount = computed(() => Math.max(0, this._cashTendered() - this.grandTotal()));
   shortfall = computed(() => Math.max(0, this.grandTotal() - this._cashTendered()));
+
+  maxRedeemablePoints = computed(() => {
+    const loyalty = this.customerLoyalty();
+    if (!loyalty) return 0;
+    return Math.min(loyalty.availablePoints, Math.floor(this.grandTotal() / 0.10));
+  });
+
+  effectivePointsDiscount = computed(() => {
+    const pts = Math.min(this._loyaltyPointsToRedeem(), this.maxRedeemablePoints());
+    return pts * 0.10;
+  });
+
+  loyaltyDiscountPct(loyalty: CustomerLoyaltyDto): number {
+    if (loyalty.tier === 'Gold') return 10;
+    if (loyalty.tier === 'Silver') return 5;
+    return 2;
+  }
+
+  applyLoyaltyDiscount(loyalty: CustomerLoyaltyDto): void {
+    this.discountAmount = this.subTotal() * this.loyaltyDiscountPct(loyalty) / 100;
+    this.loyaltyApplied.set(true);
+  }
+
+  removeLoyaltyDiscount(): void {
+    this.discountAmount = 0;
+    this.loyaltyApplied.set(false);
+  }
 
   async ngOnInit(): Promise<void> {
     const [products, customers, compliance, profile] = await Promise.all([
@@ -258,15 +370,15 @@ export class PosSellComponent implements OnInit {
       <tr>
         <td>${l.productName}${l.productCode ? `<br/><small>${l.productCode}</small>` : ''}</td>
         <td class="num">${l.quantity}</td>
-        <td class="num">₹${l.unitPrice.toFixed(2)}</td>
+        <td class="num">${this.orgCurrency.symbol()}${l.unitPrice.toFixed(2)}</td>
         <td class="num">${l.discountPct}%</td>
-        <td class="num">₹${l.lineTotal.toFixed(2)}</td>
+        <td class="num">${this.orgCurrency.symbol()}${l.lineTotal.toFixed(2)}</td>
       </tr>`).join('');
 
     let gstRows = '';
     if (d.taxAmount > 0) {
       const half = (d.taxAmount / 2).toFixed(2);
-      gstRows = `<tr><td>CGST</td><td>₹${half}</td></tr><tr><td>SGST</td><td>₹${half}</td></tr>`;
+      gstRows = `<tr><td>CGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr><tr><td>SGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr>`;
     }
     const receiptTitle = compliance?.gstin ? 'Tax Invoice' : 'Sale Receipt';
 
@@ -317,11 +429,11 @@ export class PosSellComponent implements OnInit {
   <tbody>${lines}</tbody>
 </table>
 <table class="totals"><tbody>
-  <tr><td>Sub-total</td><td>₹${d.subTotal.toFixed(2)}</td></tr>
-  ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−₹${d.discountAmount.toFixed(2)}</td></tr>` : ''}
+  <tr><td>Sub-total</td><td>${this.orgCurrency.symbol()}${d.subTotal.toFixed(2)}</td></tr>
+  ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−${this.orgCurrency.symbol()}${d.discountAmount.toFixed(2)}</td></tr>` : ''}
   ${gstRows}
-  ${d.taxAmount > 0 ? `<tr><td><em>Total GST</em></td><td><em>₹${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
-  <tr class="total-row"><td>Total</td><td>₹${d.totalAmount.toFixed(2)}</td></tr>
+  ${d.taxAmount > 0 ? `<tr><td><em>Total GST</em></td><td><em>${this.orgCurrency.symbol()}${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
+  <tr class="total-row"><td>Total</td><td>${this.orgCurrency.symbol()}${d.totalAmount.toFixed(2)}</td></tr>
 </tbody></table>
 <p class="thanks">Thank you for your purchase!</p>
 <script>window.onload=()=>window.print()<\/script>

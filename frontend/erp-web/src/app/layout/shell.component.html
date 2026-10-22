@@ -66,6 +66,9 @@
               @if (item.routerLink === '/crm/inbox' && inboxState.inboxUnreadCount() > 0 && sidebarCollapsed()) {
                 <span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary ring-1 ring-sidebar-bg"></span>
               }
+              @if (item.routerLink === '/inventory/reorder' && inventoryAlerts.lowStockCount() > 0 && sidebarCollapsed()) {
+                <span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-danger ring-1 ring-sidebar-bg"></span>
+              }
             </div>
 
             @if (!sidebarCollapsed()) {
@@ -73,6 +76,11 @@
               @if (item.routerLink === '/crm/inbox' && inboxState.inboxUnreadCount() > 0) {
                 <span class="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-white">
                   {{ inboxState.inboxUnreadCount() > 99 ? '99+' : inboxState.inboxUnreadCount() }}
+                </span>
+              }
+              @if (item.routerLink === '/inventory/reorder' && inventoryAlerts.lowStockCount() > 0) {
+                <span class="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
+                  {{ inventoryAlerts.lowStockCount() > 99 ? '99+' : inventoryAlerts.lowStockCount() }}
                 </span>
               }
             }

@@ -43,16 +43,35 @@ public record PosReportsDto(
 public record GstPeriodRowDto(string Period, int InvoiceCount, decimal TaxableAmount, decimal CgstAmount, decimal SgstAmount, decimal TotalGst);
 public record GstSummaryDto(int Year, IReadOnlyList<GstPeriodRowDto> Rows, decimal TotalTaxable, decimal TotalCgst, decimal TotalSgst, decimal TotalGst);
 
-public record CustomerLoyaltyDto(string Name, int TotalOrders, decimal TotalSpend, DateTime? LastPurchase, string Tier);
+public record CustomerLoyaltyDto(string Name, int TotalOrders, decimal TotalSpend, DateTime? LastPurchase, string Tier, int EarnedPoints, int UsedPoints, int AvailablePoints);
 
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, Guid? ProductId = null);
-public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines);
+public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines, int LoyaltyPointsUsed = 0);
 public record CreateSaleResult(Guid Id, string ReceiptNumber);
 
 public record ReturnLineRequest(Guid SaleLineId, int ReturnQty);
 public record CreateReturnRequest(Guid OriginalSaleId, List<ReturnLineRequest> Lines, string Reason);
+
+// ── Shift Close DTOs ─────────────────────────────────────────────────────────
+
+public record ShiftClosePaymentRow(string Method, int Count, decimal Revenue);
+public record ShiftCloseDto(
+    DateTime ShiftDate,
+    int TotalSales, decimal TotalRevenue,
+    int VoidCount, int ReturnCount, decimal ReturnAmount,
+    decimal NetRevenue,
+    IReadOnlyList<ShiftClosePaymentRow> ByPaymentMethod);
+
+// ── P&L DTOs ─────────────────────────────────────────────────────────────────
+
+public record ProfitLossLineDto(string Label, decimal Amount);
+public record ProfitLossDto(
+    DateTime From, DateTime To,
+    decimal GrossRevenue, decimal Returns, decimal NetRevenue,
+    decimal TaxCollected, decimal DiscountsGiven,
+    IReadOnlyList<ProfitLossLineDto> RevenueByDay);
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 
@@ -70,4 +89,6 @@ public interface IPosService
     Task<CustomerLoyaltyDto?> GetCustomerLoyalty(string name, CancellationToken ct);
     Task<GstSummaryDto> GetGstSummary(int? year, DateTime? from, DateTime? to, CancellationToken ct);
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
+    Task<ShiftCloseDto> GetShiftClose(DateTime? date, CancellationToken ct);
+    Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct);
 }

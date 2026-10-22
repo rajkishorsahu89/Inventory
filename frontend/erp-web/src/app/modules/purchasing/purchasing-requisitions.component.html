@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Purchase Requisitions" subtitle="Raise and approve internal purchase requests.">
   <app-button variant="primary" (click)="openModal()">New Requisition</app-button>
 </app-page-header>
@@ -10,7 +10,7 @@
     <app-stat-card label="Draft" [value]="draftCount()" icon="clipboard-list" tone="primary" />
     <app-stat-card label="Submitted" [value]="submittedCount()" icon="arrow-right" tone="accent" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
-    <app-stat-card label="Total Estimated" [value]="(totalEstimated() | currency) ?? ''" icon="banknote" tone="warning" />
+    <app-stat-card label="Total Estimated" [value]="(totalEstimated() | orgCurrency) ?? ''" icon="banknote" tone="warning" />
   </div>
 
   <div>
@@ -38,7 +38,7 @@
               <td>{{ r.requestedBy }}</td>
               <td>{{ r.department }}</td>
               <td>{{ r.requestDate | date:'dd MMM yyyy' }}</td>
-              <td class="text-right tabular-nums">{{ r.totalEstimated | currency }}</td>
+              <td class="text-right tabular-nums">{{ r.totalEstimated | orgCurrency }}</td>
               <td class="text-right">{{ r.lines.length }}</td>
               <td><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
               <td>
@@ -137,7 +137,7 @@
       </div>
       <div>
         <p class="text-[11px] text-fg-muted mb-0.5">Est. Total</p>
-        <p class="text-[13px] font-semibold text-fg tabular-nums">{{ selected()!.totalEstimated | currency }}</p>
+        <p class="text-[13px] font-semibold text-fg tabular-nums">{{ selected()!.totalEstimated | orgCurrency }}</p>
       </div>
     </div>
 
@@ -163,8 +163,8 @@
             <tr>
               <td>{{ l.productName }}</td>
               <td class="text-right tabular-nums">{{ l.qty }}</td>
-              <td class="text-right tabular-nums">{{ l.estimatedUnitPrice | currency }}</td>
-              <td class="text-right tabular-nums font-medium">{{ l.qty * l.estimatedUnitPrice | currency }}</td>
+              <td class="text-right tabular-nums">{{ l.estimatedUnitPrice | orgCurrency }}</td>
+              <td class="text-right tabular-nums font-medium">{{ l.qty * l.estimatedUnitPrice | orgCurrency }}</td>
               <td>{{ l.notes ?? '—' }}</td>
             </tr>
           }

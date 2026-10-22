@@ -17,6 +17,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../tax-slabs/tax-slab.service';
 import { PriorEmployerIncome, PriorEmployerIncomeService } from './prior-employer-income.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Submitted: 'warning',
@@ -35,7 +36,7 @@ function emptyAddForm() {
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent,
     TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './prior-employer-incomes.component.html',
 })
 export class PriorEmployerIncomesComponent implements OnInit {

@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Tax Declarations" />
 
   <p class="-mt-4 mb-5 text-[13px] text-fg-muted">
@@ -74,7 +74,7 @@
             <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-4">
               <div>
                 <p class="text-[11px] text-fg-muted">Rent paid (annual)</p>
-                <p class="text-fg">{{ declaration.rentPaidAnnual | currency: 'INR' }}</p>
+                <p class="text-fg">{{ declaration.rentPaidAnnual | orgCurrency }}</p>
               </div>
               <div>
                 <p class="text-[11px] text-fg-muted">City</p>
@@ -82,32 +82,32 @@
               </div>
               <div>
                 <p class="text-[11px] text-fg-muted">Section 80C (counted)</p>
-                <p class="text-fg">{{ declaration.section80CAmount | currency: 'INR' }}</p>
+                <p class="text-fg">{{ declaration.section80CAmount | orgCurrency }}</p>
               </div>
               <div>
                 <p class="text-[11px] text-fg-muted">Section 80D (self + parents)</p>
-                <p class="text-fg">{{ (declaration.section80DSelfAndFamily + declaration.section80DParents) | currency: 'INR' }}</p>
+                <p class="text-fg">{{ (declaration.section80DSelfAndFamily + declaration.section80DParents) | orgCurrency }}</p>
               </div>
             </div>
 
             <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-fg-muted">
               @if (declaration.ppfAmount > 0) {
-                <span>PPF {{ declaration.ppfAmount | currency: 'INR' }}</span>
+                <span>PPF {{ declaration.ppfAmount | orgCurrency }}</span>
               }
               @if (declaration.elssAmount > 0) {
-                <span>ELSS {{ declaration.elssAmount | currency: 'INR' }}</span>
+                <span>ELSS {{ declaration.elssAmount | orgCurrency }}</span>
               }
               @if (declaration.lifeInsurancePremiumAmount > 0) {
-                <span>Life insurance {{ declaration.lifeInsurancePremiumAmount | currency: 'INR' }}</span>
+                <span>Life insurance {{ declaration.lifeInsurancePremiumAmount | orgCurrency }}</span>
               }
               @if (declaration.homeLoanPrincipalAmount > 0) {
-                <span>Home loan principal {{ declaration.homeLoanPrincipalAmount | currency: 'INR' }}</span>
+                <span>Home loan principal {{ declaration.homeLoanPrincipalAmount | orgCurrency }}</span>
               }
               @if (declaration.tuitionFeesAmount > 0) {
-                <span>Tuition fees {{ declaration.tuitionFeesAmount | currency: 'INR' }}</span>
+                <span>Tuition fees {{ declaration.tuitionFeesAmount | orgCurrency }}</span>
               }
               @if (declaration.otherSection80CAmount > 0) {
-                <span>Other {{ declaration.otherSection80CAmount | currency: 'INR' }}</span>
+                <span>Other {{ declaration.otherSection80CAmount | orgCurrency }}</span>
               }
             </div>
           </div>

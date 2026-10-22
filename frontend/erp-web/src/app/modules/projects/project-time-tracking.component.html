@@ -1,4 +1,4 @@
-﻿<app-page-header title="Time Tracking" subtitle="Log and approve billable project hours.">
+<app-page-header title="Time Tracking" subtitle="Log and approve billable project hours.">
   <app-button variant="primary" (click)="openModal()">Log Time</app-button>
 </app-page-header>
 
@@ -8,7 +8,7 @@
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-6">
     <app-stat-card label="Total Hours" [value]="(totalHours() | number:'1.1-2') ?? '0'" icon="clock" tone="primary" />
     <app-stat-card label="Billable Hours" [value]="(billableHours() | number:'1.1-2') ?? '0'" icon="trending-up" tone="accent" />
-    <app-stat-card label="Billable Amount" [value]="(billableAmount() | currency) ?? ''" icon="banknote" tone="success" />
+    <app-stat-card label="Billable Amount" [value]="(billableAmount() | orgCurrency) ?? ''" icon="banknote" tone="success" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="warning" />
   </div>
 
@@ -38,7 +38,7 @@
               <td class="text-right tabular-nums">{{ e.hours | number:'1.1-2' }}</td>
               <td class="max-w-xs truncate">{{ e.description }}</td>
               <td>{{ e.isBillable ? 'Yes' : 'No' }}</td>
-              <td class="text-right tabular-nums">{{ e.isBillable ? (e.billableAmount | currency) : '—' }}</td>
+              <td class="text-right tabular-nums">{{ e.isBillable ? (e.billableAmount | orgCurrency) : '—' }}</td>
               <td><app-badge [tone]="tone(e.status)">{{ e.status }}</app-badge></td>
               <td>
                 @if (e.status === 'Draft') {

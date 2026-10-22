@@ -19,6 +19,7 @@ import { Employee, EmployeeService } from '../employees/employee.service';
 import { Interview, InterviewService } from './interview.service';
 import { Offer, OfferService } from './offer.service';
 import { Candidate, JobApplication, JobPosting, RecruitmentService } from './recruitment.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STAGE_ORDER = ['Applied', 'Screening', 'Interview', 'Offer'];
 
@@ -76,7 +77,7 @@ function todayIso(): string {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, BaseChartDirective,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './job-posting-detail.component.html',
 })
 export class JobPostingDetailComponent implements OnInit {

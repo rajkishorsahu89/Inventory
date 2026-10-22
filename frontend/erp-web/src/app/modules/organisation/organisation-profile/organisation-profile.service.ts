@@ -8,6 +8,7 @@ export interface OrganisationProfile {
   logoUrl: string | null;
   timezone: string | null;
   locale: string | null;
+  currency: string | null;
 }
 
 export interface UpdateOrganisationProfileRequest {
@@ -15,6 +16,7 @@ export interface UpdateOrganisationProfileRequest {
   logoUrl: string | null;
   timezone: string | null;
   locale: string | null;
+  currency: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

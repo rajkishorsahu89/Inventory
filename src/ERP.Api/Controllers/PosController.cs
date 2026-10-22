@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Pos.Application;
 using ERP.Modules.Sales.Application;
@@ -18,13 +19,15 @@ public class PosController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly IInventoryService _inventory;
     private readonly ISalesService _sales;
+    private readonly IFinanceService _finance;
 
-    public PosController(IPosService pos, ITenantContext tenant, IInventoryService inventory, ISalesService sales)
+    public PosController(IPosService pos, ITenantContext tenant, IInventoryService inventory, ISalesService sales, IFinanceService finance)
     {
         _pos = pos;
         _tenant = tenant;
         _inventory = inventory;
         _sales = sales;
+        _finance = finance;
     }
 
     [HttpGet("products")]
@@ -33,7 +36,7 @@ public class PosController : ControllerBase
         var products = await _inventory.GetAll(ct);
         return Ok(products
             .Where(p => p.IsActive)
-            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel, p.Unit })
+            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel, p.Unit, imageUrl = p.ImageUrl })
             .OrderBy(p => p.Name));
     }
 
@@ -69,6 +72,16 @@ public class PosController : ControllerBase
             }
             catch { /* best-effort */ }
         }
+
+        // Auto-post to Finance: DR Cash/Bank (Asset), CR Sales Revenue (Revenue)
+        var subTotal = request.Lines.Sum(l => l.Quantity * l.UnitPrice * (1 - l.DiscountPct / 100m));
+        var totalAmount = subTotal - request.DiscountAmount + request.TaxAmount;
+        if (totalAmount > 0)
+            _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
+                $"POS sale — {result.ReceiptNumber}",
+                result.ReceiptNumber,
+                [new AutoJournalLine("Asset", totalAmount, 0), new AutoJournalLine("Revenue", 0, totalAmount)],
+                ct);
 
         return Ok(new { id = result.Id, receiptNumber = result.ReceiptNumber });
     }
@@ -127,6 +140,18 @@ public class PosController : ControllerBase
         if (string.IsNullOrWhiteSpace(name)) return BadRequest("name is required");
         var loyalty = await _pos.GetCustomerLoyalty(name, ct);
         return loyalty is null ? NotFound() : Ok(loyalty);
+    }
+
+    [HttpGet("shift-close")]
+    public async Task<IActionResult> GetShiftClose([FromQuery] DateTime? date, CancellationToken ct)
+        => Ok(await _pos.GetShiftClose(date, ct));
+
+    [HttpGet("reports/profit-loss")]
+    public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
+    {
+        var f = from ?? DateTime.UtcNow.AddDays(-29).Date;
+        var t = to ?? DateTime.UtcNow.Date;
+        return Ok(await _pos.GetProfitLoss(f, t, ct));
     }
 
     [HttpGet("customers")]

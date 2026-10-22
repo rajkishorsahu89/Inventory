@@ -28,6 +28,8 @@ const MONTH_OPTIONS: SelectOption[] = [
     .map((m, i) => ({ value: String(i + 1), label: m })),
 ];
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-pos-history',
   standalone: true,
@@ -35,12 +37,12 @@ const MONTH_OPTIONS: SelectOption[] = [
     DatePipe, DecimalPipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent,
-    SkeletonComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    SkeletonComponent, StatCardComponent, TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './pos-history.component.html',
 })
 export class PosHistoryComponent implements OnInit {
   private readonly posService = inject(PosService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
   private readonly complianceService = inject(ComplianceProfileService);
   private readonly profileService = inject(OrganisationProfileService);
@@ -187,9 +189,9 @@ export class PosHistoryComponent implements OnInit {
       <tr>
         <td>${l.productName}${l.productCode ? `<br/><small>${l.productCode}</small>` : ''}</td>
         <td class="num">${l.quantity}</td>
-        <td class="num">₹${l.unitPrice.toFixed(2)}</td>
+        <td class="num">${this.orgCurrency.symbol()}${l.unitPrice.toFixed(2)}</td>
         <td class="num">${l.discountPct}%</td>
-        <td class="num">₹${l.lineTotal.toFixed(2)}</td>
+        <td class="num">${this.orgCurrency.symbol()}${l.lineTotal.toFixed(2)}</td>
       </tr>`).join('');
 
     // GST breakdown (CGST + SGST assumed for retail POS; intra-state default)
@@ -197,8 +199,8 @@ export class PosHistoryComponent implements OnInit {
     if (d.taxAmount > 0) {
       const half = (d.taxAmount / 2).toFixed(2);
       gstRows = `
-        <tr><td>CGST</td><td>₹${half}</td></tr>
-        <tr><td>SGST</td><td>₹${half}</td></tr>`;
+        <tr><td>CGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr>
+        <tr><td>SGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr>`;
     }
 
     const isReturn = d.status === 'Return';
@@ -262,11 +264,11 @@ ${d.status === 'Return' ? '<div class="status-badge returned">CREDIT NOTE / RETU
 </table>
 <table class="totals">
   <tbody>
-    <tr><td>Sub-total</td><td>₹${d.subTotal.toFixed(2)}</td></tr>
-    ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−₹${d.discountAmount.toFixed(2)}</td></tr>` : ''}
+    <tr><td>Sub-total</td><td>${this.orgCurrency.symbol()}${d.subTotal.toFixed(2)}</td></tr>
+    ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−${this.orgCurrency.symbol()}${d.discountAmount.toFixed(2)}</td></tr>` : ''}
     ${gstRows}
-    ${d.taxAmount > 0 ? `<tr><td style="color:#666"><em>Total GST</em></td><td><em>₹${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
-    <tr class="total-row"><td>Total</td><td>₹${d.totalAmount.toFixed(2)}</td></tr>
+    ${d.taxAmount > 0 ? `<tr><td style="color:#666"><em>Total GST</em></td><td><em>${this.orgCurrency.symbol()}${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
+    <tr class="total-row"><td>Total</td><td>${this.orgCurrency.symbol()}${d.totalAmount.toFixed(2)}</td></tr>
   </tbody>
 </table>
 ${d.notes ? `<p style="font-size:11px;color:#555"><strong>Notes:</strong> ${d.notes}</p>` : ''}

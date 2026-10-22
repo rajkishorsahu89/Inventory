@@ -723,6 +723,9 @@ namespace ERP.Platform.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Currency")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<decimal?>("DefaultGstPct")
                         .HasColumnType("decimal(5,2)");
 

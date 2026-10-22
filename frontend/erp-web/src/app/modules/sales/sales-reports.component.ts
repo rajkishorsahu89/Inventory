@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
@@ -9,10 +9,11 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { SalesService, SalesOrder, CustomerInvoice } from './sales.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-sales-reports',
   standalone: true,
-  imports: [DecimalPipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DecimalPipe, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './sales-reports.component.html',
 })
 export class SalesReportsComponent implements OnInit {

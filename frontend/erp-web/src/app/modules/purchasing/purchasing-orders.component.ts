@@ -17,16 +17,19 @@ import { PurchasingService, PurchaseOrder, Supplier, CreatePoLineRequest } from 
 import { InventoryService, Product } from '../inventory/inventory.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-purchasing-orders',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-orders.component.html',
 })
 export class PurchasingOrdersComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
 
@@ -60,7 +63,7 @@ export class PurchasingOrdersComponent implements OnInit {
     { value: '', label: '— Select product —' },
     ...this.products().filter(p => p.isActive).map(p => ({
       value: p.id,
-      label: `${p.name} (${p.currentStock} ${p.unit} · ₹${p.unitPrice})`,
+      label: `${p.name} (${p.currentStock} ${p.unit} · ${this.orgCurrency.symbol()}${p.unitPrice})`,
     })),
   ]);
 
@@ -171,7 +174,7 @@ export class PurchasingOrdersComponent implements OnInit {
 
   exportCsv(): void {
     const rows = this.filteredOrders();
-    const header = ['PO Number', 'Supplier', 'Status', 'Order Date', 'Expected Date', 'Lines', 'Total (₹)'];
+    const header = ['PO Number', 'Supplier', 'Status', 'Order Date', 'Expected Date', 'Lines', `Total (${this.orgCurrency.symbol()})`];
     const lines = rows.map(o => [
       o.poNumber, o.supplierName, o.status, o.orderDate,
       o.expectedDate ?? '', o.lines.length.toString(), this.orderTotal(o).toFixed(2),

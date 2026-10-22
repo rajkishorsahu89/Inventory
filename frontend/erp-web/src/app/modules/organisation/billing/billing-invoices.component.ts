@@ -4,6 +4,7 @@ import { BadgeComponent } from '../../../shared/components/badge.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { BillingService, BillingInvoice } from './billing.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 @Component({
   selector: 'app-billing-invoices',
@@ -13,6 +14,7 @@ import { BillingService, BillingInvoice } from './billing.service';
 })
 export class BillingInvoicesComponent implements OnInit {
   private readonly billing = inject(BillingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   invoices = signal<BillingInvoice[]>([]);
@@ -26,7 +28,7 @@ export class BillingInvoicesComponent implements OnInit {
   }
 
   formatAmount(v: number): string {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
+    return this.orgCurrency.symbol() + Math.round(v).toLocaleString();
   }
 
   statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' {

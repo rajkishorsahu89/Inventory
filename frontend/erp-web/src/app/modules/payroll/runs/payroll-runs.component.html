@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
   <app-page-header title="Payroll runs" subtitle="Run payroll for a period and review completed runs.">
     <app-button variant="secondary" (click)="exportCsv()" [disabled]="filteredRuns().length === 0">
       <app-icon name="download" [size]="3.5" />
@@ -15,7 +15,7 @@
       <app-stat-card label="Total runs" [value]="runs().length" icon="calendar" tone="primary" />
       <app-stat-card label="Completed" [value]="completedCount()" icon="check-circle" tone="success" />
       <app-stat-card label="Draft" [value]="draftCount()" icon="clock" tone="warning" />
-      <app-stat-card label="Total net pay" [value]="(totalNetPayCompleted() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+      <app-stat-card label="Total net pay" [value]="(totalNetPayCompleted() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
     </div>
   }
 
@@ -73,7 +73,7 @@
                 }
               </td>
               <td class="text-fg-muted">{{ run.employeeCount }}</td>
-              <td class="text-fg-muted">{{ run.totalNetPay | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ run.totalNetPay | orgCurrency }}</td>
               <td class="text-fg-muted">{{ run.runDate | date: 'mediumDate' }}</td>
               <td>
                 <app-badge [tone]="statusTone(run.status)">{{ run.status }}</app-badge>

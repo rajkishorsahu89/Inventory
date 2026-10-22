@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Goods Receipt Notes" subtitle="Record received goods against purchase orders.">
     <app-button (click)="openCreate()">
       <app-icon name="plus" [size]="3.5" />
@@ -40,7 +40,7 @@
                 <td class="px-4 py-3 font-mono text-[11px] text-fg-muted">{{ grn.poNumber }}</td>
                 <td class="px-4 py-3 text-fg">{{ grn.supplierName }}</td>
                 <td class="px-4 py-3 text-fg-muted">{{ grn.receivedDate | date:'dd MMM yyyy' }}</td>
-                <td class="px-4 py-3 text-right font-semibold text-fg">₹{{ grn.totalValue | number:'1.0-2' }}</td>
+                <td class="px-4 py-3 text-right font-semibold text-fg">{{ grn.totalValue | orgCurrency:'1.0-2' }}</td>
                 <td class="px-4 py-3"><app-badge [tone]="statusTone(grn.status)">{{ grn.status }}</app-badge></td>
                 <td class="px-4 py-3 text-right">
                   <app-button variant="ghost" size="md" (click)="openDetail(grn)">
@@ -90,8 +90,8 @@
                 <tr>
                   <td class="px-3 py-2 font-medium text-fg">{{ line.productName }}</td>
                   <td class="px-3 py-2 text-right text-fg">{{ line.receivedQty }}</td>
-                  <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
-                  <td class="px-3 py-2 text-right font-semibold text-fg">₹{{ line.lineTotal | number:'1.0-2' }}</td>
+                  <td class="px-3 py-2 text-right text-fg">{{ line.unitPrice | orgCurrency:'1.0-2' }}</td>
+                  <td class="px-3 py-2 text-right font-semibold text-fg">{{ line.lineTotal | orgCurrency:'1.0-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -100,7 +100,7 @@
 
         <div class="flex justify-between items-center border-t border-border pt-3 text-[13px]">
           <span class="font-medium text-fg">GRN Total</span>
-          <span class="text-base font-bold text-fg">₹{{ d.totalValue | number:'1.0-2' }}</span>
+          <span class="text-base font-bold text-fg">{{ d.totalValue | orgCurrency:'1.0-2' }}</span>
         </div>
 
         <!-- Three-way match -->
@@ -115,20 +115,20 @@
             <div class="grid grid-cols-3 gap-3 text-[13px]">
               <div class="text-center">
                 <p class="text-[11px] text-fg-subtle">PO Value</p>
-                <p class="font-semibold text-fg">₹{{ m.poValue | number:'1.0-2' }}</p>
+                <p class="font-semibold text-fg">{{ m.poValue | orgCurrency:'1.0-2' }}</p>
               </div>
               <div class="text-center">
                 <p class="text-[11px] text-fg-subtle">GRN Received</p>
-                <p class="font-semibold text-fg">₹{{ m.grnValue | number:'1.0-2' }}</p>
+                <p class="font-semibold text-fg">{{ m.grnValue | orgCurrency:'1.0-2' }}</p>
               </div>
               <div class="text-center">
                 <p class="text-[11px] text-fg-subtle">Invoice(s)</p>
-                <p class="font-semibold text-fg">₹{{ m.invoiceValue | number:'1.0-2' }}</p>
+                <p class="font-semibold text-fg">{{ m.invoiceValue | orgCurrency:'1.0-2' }}</p>
               </div>
             </div>
             @if (!m.isMatched && m.variance !== 0) {
               <p class="text-[11px] text-center" [style.color]="m.variance > 0 ? '#ef4444' : '#22c55e'">
-                Variance: {{ m.variance > 0 ? '+' : '' }}₹{{ m.variance | number:'1.0-2' }}
+                Variance: {{ m.variance > 0 ? '+' : '' }}{{ m.variance | orgCurrency:'1.0-2' }}
                 {{ m.variance > 0 ? '(invoiced more than received)' : '(invoiced less than received)' }}
               </p>
             }
@@ -194,7 +194,7 @@
                           class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
                         />
                       </td>
-                      <td class="px-3 py-2 text-right text-fg">₹{{ line.unitPrice | number:'1.0-2' }}</td>
+                      <td class="px-3 py-2 text-right text-fg">{{ line.unitPrice | orgCurrency:'1.0-2' }}</td>
                     </tr>
                   }
                 </tbody>

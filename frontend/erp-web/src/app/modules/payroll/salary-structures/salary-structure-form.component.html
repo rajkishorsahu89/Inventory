@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header [breadcrumbs]="breadcrumbs()" [title]="isEdit() ? 'Edit Salary Structure' : 'Set Salary Structure'" badge="Not saved">
     <app-button variant="secondary" (click)="cancel()">Cancel</app-button>
     <app-button [loading]="saving()" [disabled]="!form.employeeId" (click)="save()">Save</app-button>
@@ -28,7 +28,7 @@
       </div>
 
       <p class="mt-5 rounded-lg bg-surface-hover px-3.5 py-2.5 text-[13px] text-fg-muted">
-        Gross: <span class="font-medium text-fg">{{ previewGross() | currency: 'INR' }}</span> / month
+        Gross: <span class="font-medium text-fg">{{ previewGross() | orgCurrency }}</span> / month
       </p>
 
       @if (error()) {

@@ -11,15 +11,18 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { SupplierAuthService } from './supplier-auth.service';
 import { SupplierPortalService, SupplierMe, SupplierPo, SupplierInvoice } from './supplier-portal.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-supplier-portal',
   standalone: true,
-  imports: [FormsModule, DatePipe, CurrencyPipe, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, SkeletonComponent, StatCardComponent],
+  imports: [FormsModule, DatePipe, CurrencyPipe, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, SkeletonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './supplier-portal.component.html',
 })
 export class SupplierPortalComponent implements OnInit {
   private readonly service = inject(SupplierPortalService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly auth = inject(SupplierAuthService);
   private readonly router = inject(Router);
 
@@ -37,7 +40,7 @@ export class SupplierPortalComponent implements OnInit {
   invoiceForm = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
 
   poOptions = computed<SelectOption[]>(() =>
-    this.pos().map(po => ({ value: po.id, label: `${po.poNumber} — ₹${po.totalAmount.toLocaleString('en-IN')}` })));
+    this.pos().map(po => ({ value: po.id, label: `${po.poNumber} — ${this.orgCurrency.symbol()}${po.totalAmount.toLocaleString('en-IN')}` })));
 
   openPoCount = computed(() => this.pos().filter(po => po.status !== 'Cancelled' && po.status !== 'Closed').length);
   pendingInvoiceCount = computed(() => this.invoices().filter(i => i.status !== 'Paid').length);

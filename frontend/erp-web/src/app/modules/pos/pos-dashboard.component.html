@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
   <app-page-header title="POS Dashboard" subtitle="Today's activity and performance.">
     <app-button (click)="router.navigate(['/pos/sell'])">
       <app-icon name="shopping-cart" [size]="3.5" />
@@ -19,11 +19,11 @@
     <!-- KPI strip -->
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <app-stat-card label="Sales today"       [value]="d.totalSalesToday"         icon="shopping-cart" tone="primary" />
-      <app-stat-card label="Revenue today"     [value]="formatInr(d.revenuToday)"  icon="banknote"      tone="accent"  />
-      <app-stat-card label="Avg sale today"    [value]="formatInr(d.avgSaleToday)" icon="trending-up"   tone="success" />
+      <app-stat-card label="Revenue today"     [value]="orgCurrency.abbr(d.revenuToday)"  icon="banknote"      tone="accent"  />
+      <app-stat-card label="Avg sale today"    [value]="orgCurrency.abbr(d.avgSaleToday)" icon="trending-up"   tone="success" />
       <app-stat-card label="Sales this month"  [value]="d.totalSalesThisMonth"     icon="calendar"      tone="primary" />
-      <app-stat-card label="Revenue this month"[value]="formatInr(d.revenueThisMonth)" icon="wallet"   tone="accent"  />
-      <app-stat-card label="All-time revenue"  [value]="formatInr(d.allTimeRevenue)"  icon="bar-chart" tone="success" />
+      <app-stat-card label="Revenue this month"[value]="orgCurrency.abbr(d.revenueThisMonth)" icon="wallet"   tone="accent"  />
+      <app-stat-card label="All-time revenue"  [value]="orgCurrency.abbr(d.allTimeRevenue)"  icon="bar-chart" tone="success" />
     </div>
 
     <!-- 7-day chart + payment split -->
@@ -35,7 +35,7 @@
           <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Last 7 Days Revenue</p>
           @if (!last7DaysBars().every(b => b.revenue === 0)) {
             <span class="text-[11.5px] text-fg-muted">
-              {{ formatInr(last7DaysTotal()) }} · {{ last7DaysCount() }} sales
+              {{ orgCurrency.abbr(last7DaysTotal()) }} · {{ last7DaysCount() }} sales
             </span>
           }
         </div>
@@ -47,7 +47,7 @@
               @for (bar of last7DaysBars(); track bar.date) {
                 <div class="relative group flex-1 min-w-[18px] flex flex-col justify-end">
                   <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                    {{ formatDate(bar.date) }} · {{ formatInr(bar.revenue) }} · {{ bar.count }} sales
+                    {{ formatDate(bar.date) }} · {{ orgCurrency.abbr(bar.revenue) }} · {{ bar.count }} sales
                   </div>
                   <div class="w-full rounded-t-[3px] transition-colors"
                     [class]="bar.isToday
@@ -83,7 +83,7 @@
                 <div class="mb-1.5 flex items-center justify-between text-[12.5px]">
                   <span class="font-semibold text-fg">{{ row.method }}</span>
                   <div class="flex items-center gap-1.5 tabular-nums">
-                    <span class="text-fg">{{ formatInr(row.revenue) }}</span>
+                    <span class="text-fg">{{ orgCurrency.abbr(row.revenue) }}</span>
                     <span class="text-fg-muted">·</span>
                     <span class="font-bold text-primary">{{ formatPct(row.revenue, maxTodayPayRevenue()) }}</span>
                   </div>
@@ -133,7 +133,7 @@
                   <td class="px-4 py-2.5">
                     <span class="inline-block rounded px-2 py-0.5 text-[11px] font-semibold bg-surface-hover text-fg-muted">{{ s.paymentMethod }}</span>
                   </td>
-                  <td class="px-4 py-2.5 text-right text-[13px] font-bold text-fg tabular-nums">{{ formatInr(s.totalAmount) }}</td>
+                  <td class="px-4 py-2.5 text-right text-[13px] font-bold text-fg tabular-nums">{{ orgCurrency.abbr(s.totalAmount) }}</td>
                   <td class="px-4 py-2.5 text-right text-[11.5px] text-fg-muted">{{ formatTime(s.saleDate) }}</td>
                 </tr>
               }

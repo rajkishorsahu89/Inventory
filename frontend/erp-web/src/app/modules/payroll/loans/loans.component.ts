@@ -15,6 +15,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { Loan, LoanService } from './loan.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -33,7 +34,7 @@ const PAGE_SIZE = 20;
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './loans.component.html',
 })
 export class LoansComponent implements OnInit {

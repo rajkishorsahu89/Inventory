@@ -12,6 +12,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../team/users.service';
 import { Contact, ContactService } from './contacts/contact.service';
 import { Opportunity, OpportunityService } from './opportunities/opportunity.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -39,7 +40,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
     CurrencyPipe, DatePipe, RouterLink,
     ButtonComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './crm-pipeline.component.html',
 })
 export class CrmPipelineComponent implements OnInit {

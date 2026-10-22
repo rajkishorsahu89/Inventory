@@ -81,8 +81,8 @@
         <div class="overflow-x-auto"><table class="app-table">
           <thead>
             <tr>
-              <th>From (₹/year)</th>
-              <th>Up to (₹/year)</th>
+              <th>From ({{ orgCurrency.symbol() }}/year)</th>
+              <th>Up to ({{ orgCurrency.symbol() }}/year)</th>
               <th>Rate</th>
               <th></th>
             </tr>
@@ -135,8 +135,8 @@
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
-        <app-input label="From (₹/year)" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
-        <app-input label="Up to (₹/year)" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Leave empty for open-ended" />
+        <app-input [label]="'From (' + orgCurrency.symbol() + '/year)'" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
+        <app-input [label]="'Up to (' + orgCurrency.symbol() + '/year)'" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Leave empty for open-ended" />
         <div class="sm:col-span-2">
           <app-input label="Rate (%)" type="number" [(ngModel)]="newForm.ratePercent" name="newRate" placeholder="e.g. 5 for 5%" />
         </div>
@@ -162,8 +162,8 @@
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
-        <app-input label="From (₹/year)" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
-        <app-input label="Up to (₹/year)" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Leave empty for open-ended" />
+        <app-input [label]="'From (' + orgCurrency.symbol() + '/year)'" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
+        <app-input [label]="'Up to (' + orgCurrency.symbol() + '/year)'" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Leave empty for open-ended" />
         <div class="sm:col-span-2">
           <app-input label="Rate (%)" type="number" [(ngModel)]="editForm.ratePercent" name="editRate" placeholder="e.g. 5 for 5%" />
         </div>

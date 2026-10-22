@@ -6,6 +6,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { PosReportsDto, PosService } from './pos.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const PERIOD_OPTIONS = [
   { days: 7,   label: '7 days' },
@@ -13,13 +14,6 @@ const PERIOD_OPTIONS = [
   { days: 90,  label: '90 days' },
   { days: 365, label: '12 months' },
 ];
-
-function formatInr(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000)    return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000)      return `₹${(n / 1_000).toFixed(1)}K`;
-  return `₹${n.toFixed(0)}`;
-}
 
 function fmtHour(h: number): string {
   if (h === 0) return '12am';
@@ -40,6 +34,7 @@ function fmtHour(h: number): string {
 })
 export class PosReportsComponent implements OnInit {
   private readonly posService = inject(PosService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly periodOptions = PERIOD_OPTIONS;
   selectedDays = signal(30);
@@ -174,7 +169,7 @@ export class PosReportsComponent implements OnInit {
     return `${this.selectedDays()} days`;
   }
 
-  formatInr = formatInr;
+  formatInr = (n: number) => this.orgCurrency.abbr(n);
   fmtHour = fmtHour;
 
   formatDate(iso: string): string {

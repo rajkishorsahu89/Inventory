@@ -13,6 +13,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { SalesGoal, SalesGoalService } from './sales-goal.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 function currentMonthKey(): string {
   const d = new Date();
@@ -44,11 +46,12 @@ function oppInPeriod(opp: Opportunity, periodKey: string, period: string): boole
     CurrencyPipe, FormsModule,
     ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     ModalComponent, PageHeaderComponent, SkeletonComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './crm-goals.component.html',
 })
 export class CrmGoalsComponent implements OnInit {
   private readonly goalService = inject(SalesGoalService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly opportunityService = inject(OpportunityService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);

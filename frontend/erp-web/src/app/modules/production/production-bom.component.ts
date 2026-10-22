@@ -12,6 +12,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ProductionService, Bom, CreateBomLineRequest, UpdateBomRequest } from './production.service';
+import { InventoryService, Product } from '../inventory/inventory.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
@@ -23,7 +24,10 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 })
 export class ProductionBomComponent implements OnInit {
   private readonly service = inject(ProductionService);
+  private readonly inventory = inject(InventoryService);
   private readonly toast = inject(ToastService);
+
+  private inventoryProducts: Product[] = [];
 
   boms = signal<Bom[]>([]);
   loading = signal(true);
@@ -33,6 +37,7 @@ export class ProductionBomComponent implements OnInit {
 
   showModal = signal(false);
   editingId = signal<string | null>(null);
+  confirmToggle = signal<Bom | null>(null);
   saving = signal(false);
   modalError = signal('');
 
@@ -50,8 +55,28 @@ export class ProductionBomComponent implements OnInit {
   });
 
   async ngOnInit() {
+    [this.inventoryProducts] = await Promise.all([
+      this.inventory.getAll().catch(() => [] as Product[]),
+    ]);
     this.boms.set(await this.service.getBoms());
     this.loading.set(false);
+  }
+
+  // Find an existing inventory product by name (case-insensitive) or create one.
+  private async findOrCreateProduct(name: string, unit: string): Promise<string> {
+    const key = name.trim().toLowerCase();
+    let product = this.inventoryProducts.find(p => p.name.toLowerCase() === key);
+    if (!product) {
+      const sku = name.trim().toUpperCase().replace(/\s+/g, '-').slice(0, 20);
+      const { id } = await this.inventory.create({
+        name: name.trim(), sku, category: 'Production', description: null,
+        unitPrice: 0, reorderLevel: 0, unit,
+      });
+      const created = await this.inventory.getById(id);
+      this.inventoryProducts.push(created);
+      return id;
+    }
+    return product.id;
   }
 
   openCreate() {
@@ -80,32 +105,24 @@ export class ProductionBomComponent implements OnInit {
     }
     this.saving.set(true);
     this.modalError.set('');
-    const lines: CreateBomLineRequest[] = this.formLines.map(l => ({
-      componentProductId: '00000000-0000-0000-0000-000000000000',
-      componentName: l.componentName,
-      qty: l.qty,
-      unit: l.unit,
-      notes: null,
-    }));
     try {
+      // Resolve or auto-create inventory products for the finished good and all components
+      const productId = await this.findOrCreateProduct(this.form.productName, this.form.unit);
+      const lines: CreateBomLineRequest[] = await Promise.all(
+        this.formLines.map(async l => ({
+          componentProductId: await this.findOrCreateProduct(l.componentName, l.unit),
+          componentName: l.componentName,
+          qty: l.qty,
+          unit: l.unit,
+          notes: null,
+        }))
+      );
+
       const editId = this.editingId();
       if (editId) {
-        const req: UpdateBomRequest = {
-          productId: '00000000-0000-0000-0000-000000000000',
-          productName: this.form.productName,
-          outputQty: this.form.outputQty,
-          unit: this.form.unit,
-          lines,
-        };
-        await this.service.updateBom(editId, req);
+        await this.service.updateBom(editId, { productId, productName: this.form.productName, outputQty: this.form.outputQty, unit: this.form.unit, lines });
       } else {
-        await this.service.createBom({
-          productId: '00000000-0000-0000-0000-000000000000',
-          productName: this.form.productName,
-          outputQty: this.form.outputQty,
-          unit: this.form.unit,
-          lines,
-        });
+        await this.service.createBom({ productId, productName: this.form.productName, outputQty: this.form.outputQty, unit: this.form.unit, lines });
       }
       this.boms.set(await this.service.getBoms());
       this.showModal.set(false);
@@ -113,7 +130,10 @@ export class ProductionBomComponent implements OnInit {
     this.saving.set(false);
   }
 
-  async toggle(bom: Bom) {
+  async confirmAndToggle() {
+    const bom = this.confirmToggle();
+    if (!bom) return;
+    this.confirmToggle.set(null);
     this.actingId.set(bom.id);
     try { await this.service.toggleBom(bom.id); this.boms.set(await this.service.getBoms()); }
     catch { this.toast.error('Failed to update BOM.'); }

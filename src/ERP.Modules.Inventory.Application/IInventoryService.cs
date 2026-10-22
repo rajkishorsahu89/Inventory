@@ -2,16 +2,20 @@ namespace ERP.Modules.Inventory.Application;
 
 public record ProductDto(
     Guid Id, string Name, string Sku, string? Category, string? Description,
-    decimal UnitPrice, int ReorderLevel, int CurrentStock, string Unit, bool IsActive, DateTime CreatedAt);
+    decimal UnitPrice, int ReorderLevel, int CurrentStock, string Unit,
+    string? HsnCode, string? Barcode, string? Location, string? ImageUrl,
+    bool IsActive, DateTime CreatedAt);
 
 public record StockMovementDto(Guid Id, Guid ProductId, string MovementType, int Quantity, string? Note, DateTime OccurredAt);
 
-public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
-public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit);
+public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0);
+public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
 public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
 public record BulkImportProductRequest(string Name, string Sku, string? Category, decimal UnitPrice, int ReorderLevel, string Unit, int InitialStock);
 public record BulkImportResult(int Created, int Skipped, List<string> Errors);
+
+public record ProductImageDto(Guid Id, Guid ProductId, string Url, bool IsPrimary, int SortOrder, DateTime CreatedAt);
 
 // Category master
 public record CategoryDto(Guid Id, string Name, string? Description, string? Color, int SortOrder, bool IsActive, int ProductCount, DateTime CreatedAt);
@@ -35,6 +39,7 @@ public interface IInventoryService
     Task Update(Guid id, UpdateProductRequest request, CancellationToken ct);
     Task AdjustStock(Guid id, AdjustStockRequest request, CancellationToken ct);
     Task Delete(Guid id, CancellationToken ct);
+    Task SetImageUrl(Guid id, string? imageUrl, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
     Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct);
 
@@ -57,4 +62,10 @@ public interface IInventoryService
     Task UpdateSupplierProduct(Guid id, UpdateSupplierProductRequest request, CancellationToken ct);
     Task DeleteSupplierProduct(Guid id, CancellationToken ct);
     Task SetPreferredSupplier(Guid id, CancellationToken ct);
+
+    // Product images (multi-image gallery)
+    Task<IReadOnlyList<ProductImageDto>> GetProductImages(Guid productId, CancellationToken ct);
+    Task<Guid> AddProductImage(Guid productId, string url, CancellationToken ct);
+    Task DeleteProductImageById(Guid imageId, CancellationToken ct);
+    Task SetPrimaryProductImage(Guid imageId, Guid productId, CancellationToken ct);
 }

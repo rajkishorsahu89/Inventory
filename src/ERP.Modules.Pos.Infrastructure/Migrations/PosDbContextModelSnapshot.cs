@@ -56,6 +56,10 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int>("PointsUsed")
+                        .HasDefaultValue(0)
+                        .HasColumnType("int");
+
                     b.Property<string>("ReceiptNumber")
                         .IsRequired()
                         .HasMaxLength(20)

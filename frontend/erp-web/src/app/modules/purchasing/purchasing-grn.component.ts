@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -15,6 +15,7 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { ToastService } from '../../core/toast/toast.service';
 import { CreateGrnLineRequest, Grn, PurchaseOrder, PurchasingService, ThreeWayMatch } from './purchasing.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-purchasing-grn',
   standalone: true,
@@ -22,8 +23,7 @@ import { CreateGrnLineRequest, Grn, PurchaseOrder, PurchasingService, ThreeWayMa
     DatePipe, DecimalPipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, ModalComponent, PageHeaderComponent,
-    SelectComponent, SkeletonComponent, TableToolbarComponent,
-  ],
+    SelectComponent, SkeletonComponent, TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-grn.component.html',
 })
 export class PurchasingGrnComponent implements OnInit {

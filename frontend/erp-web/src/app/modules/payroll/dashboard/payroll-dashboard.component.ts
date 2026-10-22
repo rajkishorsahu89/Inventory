@@ -19,6 +19,8 @@ import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from '
 import { PayrollRunDetail, PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 import { EmployeeTaxDeclaration, TaxDeclarationService } from '../tax-declarations/tax-declaration.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -40,11 +42,12 @@ const CHART_PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#7c3aed'];
   imports: [
     CurrencyPipe, RouterLink, AiSummarizeButtonComponent, BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './payroll-dashboard.component.html',
 })
 export class PayrollDashboardComponent implements OnInit {
   private readonly payrollRunService = inject(PayrollRunService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly loanService = inject(LoanService);
   private readonly reimbursementClaimService = inject(ReimbursementClaimService);
   private readonly salaryStructureService = inject(SalaryStructureService);
@@ -210,10 +213,10 @@ export class PayrollDashboardComponent implements OnInit {
     maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (ctx) => `₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => `${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
     },
     scales: {
-      y: { ticks: { callback: (v) => `₹${(Number(v) / 1000).toLocaleString('en-IN')}k` }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
+      y: { ticks: { callback: (v) => `${this.orgCurrency.symbol()}${(Number(v) / 1000).toLocaleString('en-IN')}k` }, grid: { color: 'rgba(148, 152, 176, 0.15)' } },
       x: { grid: { display: false } },
     },
   };
@@ -233,7 +236,7 @@ export class PayrollDashboardComponent implements OnInit {
     cutout: '68%',
     plugins: {
       legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
-      tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ₹${Number(ctx.parsed).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${this.orgCurrency.symbol()}${Number(ctx.parsed).toLocaleString('en-IN')}` } },
     },
   };
 

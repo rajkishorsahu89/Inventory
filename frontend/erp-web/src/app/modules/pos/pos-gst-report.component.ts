@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ChartConfiguration, ChartData } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
@@ -9,7 +11,9 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { CardComponent } from '../../shared/components/card.component';
+import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { GstSummaryDto, PosService } from './pos.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const MONTH_LABELS: Record<string, string> = {
   '01': 'January', '02': 'February', '03': 'March', '04': 'April',
@@ -17,15 +21,18 @@ const MONTH_LABELS: Record<string, string> = {
   '09': 'September', '10': 'October', '11': 'November', '12': 'December',
 };
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-pos-gst-report',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, ButtonComponent, IconComponent, InputComponent,
-    PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent, CardComponent],
+  imports: [DecimalPipe, FormsModule, BaseChartDirective, ButtonComponent, IconComponent, InputComponent,
+    PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent, CardComponent,
+    TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './pos-gst-report.component.html',
 })
 export class PosGstReportComponent implements OnInit {
   private readonly posService = inject(PosService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly currentYear = new Date().getFullYear();
   readonly yearOptions: SelectOption[] = Array.from({ length: 5 }, (_, i) => {
@@ -72,6 +79,42 @@ export class PosGstReportComponent implements OnInit {
       invoices: rows.reduce((a, r) => a + r.invoiceCount, 0),
     };
   });
+
+  gstTrendChartData = computed<ChartData<'bar'>>(() => {
+    const rows = this.filteredRows();
+    return {
+      labels: rows.map(r => this.monthLabel(r.period)),
+      datasets: [
+        { label: 'CGST', data: rows.map(r => r.cgstAmount), backgroundColor: '#4f46e5', borderRadius: 4, maxBarThickness: 24 },
+        { label: 'SGST', data: rows.map(r => r.sgstAmount), backgroundColor: '#06b6d4', borderRadius: 4, maxBarThickness: 24 },
+      ],
+    };
+  });
+
+  readonly gstBarOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { font: { size: 11 }, color: '#9ca3af', padding: 12 } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+        },
+      },
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#9ca3af' } },
+      y: {
+        grid: { color: 'rgba(148,152,176,0.15)' },
+        border: { display: false },
+        ticks: {
+          font: { size: 11 },
+          color: '#9ca3af',
+          callback: v => `${this.orgCurrency.symbol()}${Number(v) >= 100000 ? (Number(v) / 100000).toFixed(1) + 'L' : Number(v) >= 1000 ? (Number(v) / 1000).toFixed(0) + 'K' : v}`,
+        },
+      },
+    },
+  };
 
   async ngOnInit(): Promise<void> {
     await this.load();

@@ -95,6 +95,7 @@ public class OrganisationController : ControllerBase
             dataUri,
             current.Timezone,
             current.Locale,
+            current.Currency,
             cancellationToken);
 
         return Ok(new { logoUrl = dataUri });
@@ -113,6 +114,7 @@ public class OrganisationController : ControllerBase
             null,
             current.Timezone,
             current.Locale,
+            current.Currency,
             cancellationToken);
 
         return NoContent();
@@ -135,7 +137,7 @@ public class OrganisationController : ControllerBase
     [RequirePermission("Organisation.ManageComplianceProfile")]
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest body, CancellationToken cancellationToken)
     {
-        await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, cancellationToken);
+        await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, body.Currency, cancellationToken);
         return NoContent();
     }
 
@@ -178,7 +180,7 @@ public class OrganisationController : ControllerBase
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress, decimal? DefaultGstPct);
 
-public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale);
+public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale, string? Currency);
 
 public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
 

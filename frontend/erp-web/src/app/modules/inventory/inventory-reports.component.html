@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Inventory Reports" subtitle="Stock health, valuation, and category breakdown.">
   <div class="flex items-center gap-2">
     @if (aiFeature.isModuleEnabled('inventory')) {
@@ -74,7 +74,7 @@
     <app-card>
       <div class="px-5 pt-5 pb-3 flex items-center justify-between">
         <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">By category</h3>
-        <span class="text-[11px] text-fg-muted">Total value: ₹{{ totalValue() | number:'1.0-0' }}</span>
+        <span class="text-[11px] text-fg-muted">Total value: {{ totalValue() | orgCurrency:'1.0-0' }}</span>
       </div>
       @if (categoryBreakdown().length === 0) {
         <p class="px-5 pb-5 text-[13px] text-fg-muted">No products yet.</p>
@@ -86,7 +86,7 @@
                 <span class="text-fg font-medium">{{ cat.name }}</span>
                 <div class="flex items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
-                  <span class="font-semibold text-fg">₹{{ cat.value | number:'1.0-0' }}</span>
+                  <span class="font-semibold text-fg">{{ cat.value | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
@@ -102,10 +102,10 @@
   <!-- Valuation tab -->
   @if (activeTab() === 'value') {
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <app-stat-card label="Total stock value" [value]="'₹' + (totalValue() | number:'1.0-0')" icon="wallet" tone="primary" />
-      <app-stat-card label="In-stock value" [value]="'₹' + (inStockValue() | number:'1.0-0')" icon="check-circle" tone="success" />
-      <app-stat-card label="At-risk value" [value]="'₹' + (atRiskValue() | number:'1.0-0')" icon="alert-circle" tone="warning" />
-      <app-stat-card label="Avg per SKU" [value]="'₹' + ((totalProducts() > 0 ? totalValue() / totalProducts() : 0) | number:'1.0-0')" icon="bar-chart" tone="accent" />
+      <app-stat-card label="Total stock value" [value]="totalValue() | orgCurrency:'1.0-0'" icon="wallet" tone="primary" />
+      <app-stat-card label="In-stock value" [value]="inStockValue() | orgCurrency:'1.0-0'" icon="check-circle" tone="success" />
+      <app-stat-card label="At-risk value" [value]="atRiskValue() | orgCurrency:'1.0-0'" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Avg per SKU" [value]="(totalProducts() > 0 ? totalValue() / totalProducts() : 0) | orgCurrency:'1.0-0'" icon="bar-chart" tone="accent" />
     </div>
 
     @if (topByValue().length > 0) {
@@ -135,8 +135,8 @@
                   <span class="truncate text-[13px] text-fg">{{ p.name }}</span>
                 </div>
                 <div class="shrink-0 text-right ml-4">
-                  <p class="text-[13px] font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</p>
-                  <p class="text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+                  <p class="text-[13px] font-semibold text-fg">{{ p.bookValue | orgCurrency:'1.0-0' }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × {{ p.unitPrice | orgCurrency:'1.2-2' }}</p>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:4px">
@@ -201,7 +201,7 @@
               [class]="cls === 'A' ? 'bg-success-bg text-success' : cls === 'B' ? 'bg-accent-bg text-accent' : 'bg-primary-bg text-primary'">{{ cls }}</span>
             <div>
               <p class="text-[11px] text-fg-muted">{{ cls === 'A' ? 'High value (top 70%)' : cls === 'B' ? 'Medium value (70–90%)' : 'Low value (bottom 10%)' }}</p>
-              <p class="text-[13px] font-bold text-fg">₹{{ grp.value | number:'1.0-0' }}</p>
+              <p class="text-[13px] font-bold text-fg">{{ grp.value | orgCurrency:'1.0-0' }}</p>
             </div>
           </div>
           <p class="text-[11px] text-fg-muted">{{ grp.count }} SKU{{ grp.count !== 1 ? 's' : '' }}</p>
@@ -227,7 +227,7 @@
               </div>
             </div>
             <div class="shrink-0 text-right">
-              <p class="text-[13px] font-semibold text-fg">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }}</p>
+              <p class="text-[13px] font-semibold text-fg">{{ (p.currentStock * p.unitPrice) | orgCurrency:'1.0-0' }}</p>
               <p class="text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }}</p>
             </div>
           </div>
@@ -245,7 +245,7 @@
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
         <p class="text-[11px] text-fg-muted">Capital tied up</p>
-        <p class="mt-1 text-2xl font-bold text-fg">₹{{ deadStockValue() | number:'1.0-0' }}</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ deadStockValue() | orgCurrency:'1.0-0' }}</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
         <p class="text-[11px] text-fg-muted">Threshold</p>
@@ -282,7 +282,7 @@
               </div>
               <div class="shrink-0 text-right">
                 <p class="text-[13px] font-semibold text-fg">{{ p.currentStock }} {{ p.unit }}</p>
-                <p class="text-[11px] text-warning">₹{{ (p.currentStock * p.unitPrice) | number:'1.0-0' }} tied up</p>
+                <p class="text-[11px] text-warning">{{ (p.currentStock * p.unitPrice) | orgCurrency:'1.0-0' }} tied up</p>
               </div>
             </div>
           }

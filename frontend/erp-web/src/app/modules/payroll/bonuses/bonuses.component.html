@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header title="Bonuses" subtitle="Grant a one-off bonus. It's paid out — and taxed — in the employee's next payroll run.">
     <app-button (click)="startAdd()">
       <app-icon name="plus" [size]="3.5" />
@@ -9,7 +9,7 @@
   @if (!loading() && bonuses().length > 0) {
     <div class="mb-5 grid gap-4 sm:grid-cols-4">
       <app-stat-card label="Total bonuses" [value]="bonuses().length" icon="star" tone="primary" />
-      <app-stat-card label="Total amount" [value]="(totalBonusAmount() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+      <app-stat-card label="Total amount" [value]="(totalBonusAmount() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
       <app-stat-card label="Pending payout" [value]="pendingBonusCount()" icon="clock" tone="warning" />
       <app-stat-card label="Paid" [value]="paidBonusCount()" icon="check-circle" tone="success" />
     </div>
@@ -59,7 +59,7 @@
           @for (bonus of pagedBonuses(); track bonus.id) {
             <tr>
               <td class="font-medium text-fg">{{ employeeName(bonus.employeeId) }}</td>
-              <td class="text-fg-muted">{{ bonus.amount | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ bonus.amount | orgCurrency }}</td>
               <td class="max-w-xs truncate text-fg-muted" [title]="bonus.reason">{{ bonus.reason }}</td>
               <td class="text-fg-muted">{{ bonus.grantedAt | date: 'mediumDate' }}</td>
               <td><app-badge [tone]="statusTone(bonus.status)">{{ bonus.status }}</app-badge></td>
@@ -83,7 +83,7 @@
       </div>
       <div class="grid gap-4 p-6">
         <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
-        <app-input label="Amount (₹)" type="number" [required]="true" [(ngModel)]="form.amount" name="amount" placeholder="e.g. 10000" />
+        <app-input [label]="'Amount (' + orgCurrency.symbol() + ')'" type="number" [required]="true" [(ngModel)]="form.amount" name="amount" placeholder="e.g. 10000" />
         <app-input label="Reason" [required]="true" [(ngModel)]="form.reason" name="reason" placeholder="e.g. Diwali bonus, performance award" />
         @if (formError()) {
           <p class="text-[13px] text-danger">{{ formError() }}</p>

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -14,16 +14,19 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { PurchasingService, SupplierInvoice, PurchaseOrder } from './purchasing.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-purchasing-invoices',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-invoices.component.html',
 })
 export class PurchasingInvoicesComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   invoices = signal<SupplierInvoice[]>([]);
   receivedPOs = signal<PurchaseOrder[]>([]);

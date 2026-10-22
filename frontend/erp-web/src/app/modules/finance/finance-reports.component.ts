@@ -7,6 +7,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header.compone
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 @Component({
   selector: 'app-finance-reports',
@@ -23,6 +24,7 @@ import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
 })
 export class FinanceReportsComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   accounts = signal<AccountDto[]>([]);
@@ -129,12 +131,12 @@ export class FinanceReportsComponent implements OnInit {
     plugins: {
       legend: { position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 12 } } },
       tooltip: {
-        callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` },
+        callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN')}` },
       },
     },
     scales: {
       y: {
-        ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` },
+        ticks: { callback: (v) => `${this.orgCurrency.symbol()}${Number(v).toLocaleString('en-IN')}` },
         grid: { color: 'rgba(148,152,176,0.15)' },
       },
       x: { grid: { display: false } },
@@ -182,11 +184,7 @@ export class FinanceReportsComponent implements OnInit {
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   formatAmount(v: number): string {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(v);
+    return this.orgCurrency.symbol() + Math.round(v).toLocaleString();
   }
 
   netIncomeTone(): 'success' | 'warning' | 'primary' {

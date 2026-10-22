@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -14,7 +14,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ModalComponent } from '../../shared/components/modal.component';
-import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, StockMovement } from './inventory.service';
+import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, ProductImage, StockMovement } from './inventory.service';
 
 const STOCK_STATUS_TONES: Record<string, BadgeTone> = {
   ok: 'success',
@@ -37,6 +37,8 @@ const UNIT_OPTIONS: SelectOption[] = [
   { value: 'mtr', label: 'Metres' },
 ];
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-inventory',
   standalone: true,
@@ -55,12 +57,12 @@ const UNIT_OPTIONS: SelectOption[] = [
     SelectComponent,
     SkeletonComponent,
     StatCardComponent,
-    TableToolbarComponent,
-  ],
+    TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './inventory.component.html',
 })
 export class InventoryComponent implements OnInit {
   private readonly inventoryService = inject(InventoryService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly movementTypeOptions = MOVEMENT_TYPE_OPTIONS;
@@ -110,13 +112,100 @@ export class InventoryComponent implements OnInit {
   showAddModal = signal(false);
   addSaving = signal(false);
   addError = signal('');
-  addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+  addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '' };
+  addShowMore = signal(false);
+  addImageFile = signal<File | null>(null);
+  addImagePreview = signal<string | null>(null);
+
+  clearAddImage(): void {
+    this.addImageFile.set(null);
+    this.addImagePreview.set(null);
+  }
 
   // Edit product modal
   editingId = signal<string | null>(null);
   editSaving = signal(false);
   editError = signal('');
-  editForm = { name: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+  editForm = { name: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', hsnCode: '', barcode: '', location: '' };
+  editShowMore = signal(false);
+  editImageFile = signal<File | null>(null);
+  editImagePreview = signal<string | null>(null);
+  editCurrentImageUrl = signal<string | null>(null);
+  editRemoveImage = signal(false);
+
+  clearEditImage(): void {
+    if (this.editImageFile()) {
+      this.editImageFile.set(null);
+      this.editImagePreview.set(null);
+    } else {
+      this.editRemoveImage.set(true);
+    }
+  }
+
+  onImageFileSelected(event: Event, context: 'add' | 'edit'): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    if (context === 'add') {
+      this.addImageFile.set(file);
+      reader.onload = e => this.addImagePreview.set(e.target?.result as string);
+    } else {
+      this.editImageFile.set(file);
+      reader.onload = e => this.editImagePreview.set(e.target?.result as string);
+    }
+    reader.readAsDataURL(file);
+  }
+
+  // Gallery
+  galleryProductId = signal<string | null>(null);
+  galleryProduct = computed(() => this.products().find(p => p.id === this.galleryProductId()) ?? null);
+  galleryImages = signal<ProductImage[]>([]);
+  galleryLoading = signal(false);
+  galleryUploading = signal(false);
+
+  openGallery(product: Product): void {
+    this.galleryProductId.set(product.id);
+    this.galleryLoading.set(true);
+    this.galleryImages.set([]);
+    this.inventoryService.getProductImages(product.id).then(imgs => {
+      this.galleryImages.set(imgs);
+    }).finally(() => this.galleryLoading.set(false));
+  }
+
+  closeGallery(): void {
+    this.galleryProductId.set(null);
+  }
+
+  async setPrimaryGalleryImage(img: ProductImage): Promise<void> {
+    const id = this.galleryProductId();
+    if (!id) return;
+    await this.inventoryService.setPrimaryProductImage(id, img.id);
+    const imgs = await this.inventoryService.getProductImages(id);
+    this.galleryImages.set(imgs);
+  }
+
+  async removeGalleryImage(img: ProductImage): Promise<void> {
+    const id = this.galleryProductId();
+    if (!id) return;
+    await this.inventoryService.deleteProductImage(id, img.id);
+    this.galleryImages.update(list => list.filter(i => i.id !== img.id));
+  }
+
+  async onGalleryFileSelected(event: Event): Promise<void> {
+    const id = this.galleryProductId();
+    if (!id) return;
+    const files = (event.target as HTMLInputElement).files;
+    if (!files?.length) return;
+    this.galleryUploading.set(true);
+    try {
+      for (const file of Array.from(files)) {
+        await this.inventoryService.addProductImage(id, file);
+      }
+      this.galleryImages.set(await this.inventoryService.getProductImages(id));
+    } finally {
+      this.galleryUploading.set(false);
+    }
+  }
 
   // Stock adjustment panel
   adjustingProductId = signal<string | null>(null);
@@ -186,8 +275,10 @@ export class InventoryComponent implements OnInit {
 
   // Add
   openAddModal(): void {
-    this.addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs' };
+    this.addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '' };
     this.addError.set('');
+    this.addShowMore.set(false);
+    this.clearAddImage();
     this.showAddModal.set(true);
   }
 
@@ -228,7 +319,15 @@ export class InventoryComponent implements OnInit {
       unitPrice: product.unitPrice,
       reorderLevel: product.reorderLevel,
       unit: product.unit,
+      hsnCode: (product as any).hsnCode ?? '',
+      barcode: (product as any).barcode ?? '',
+      location: (product as any).location ?? '',
     };
+    this.editCurrentImageUrl.set(product.imageUrl);
+    this.editRemoveImage.set(false);
+    this.editImageFile.set(null);
+    this.editImagePreview.set(null);
+    this.editShowMore.set(false);
     this.editError.set('');
   }
 

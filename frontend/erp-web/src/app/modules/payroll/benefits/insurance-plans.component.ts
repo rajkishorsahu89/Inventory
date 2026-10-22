@@ -16,6 +16,8 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { InsurancePlan, InsurancePlanRequest, InsurancePlanService, InsurancePlanType } from './insurance-plan.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const PAGE_SIZE = 20;
 
@@ -37,11 +39,12 @@ const TYPE_TONES: Record<string, BadgeTone> = {
   imports: [
     CurrencyPipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './insurance-plans.component.html',
 })
 export class InsurancePlansComponent implements OnInit {
   private readonly planService = inject(InsurancePlanService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly typeOptions = TYPE_OPTIONS;

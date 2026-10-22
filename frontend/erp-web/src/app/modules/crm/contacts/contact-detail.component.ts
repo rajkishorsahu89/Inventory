@@ -16,6 +16,7 @@ import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactActivity, ContactService } from './contact.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -43,7 +44,7 @@ function toLocalDateTimeInputValue(date: Date): string {
     CurrencyPipe, DatePipe, FormsModule, RouterLink, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './contact-detail.component.html',
 })
 export class ContactDetailComponent implements OnInit {

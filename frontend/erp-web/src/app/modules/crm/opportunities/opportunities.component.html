@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
   <app-page-header title="Opportunities" subtitle="Deals in progress against a contact.">
     <label class="inline-flex items-center gap-1.5 text-[13px] text-fg-muted">
       <input type="checkbox" [(ngModel)]="mineOnly" name="mineOnly" class="rounded border-border-strong text-primary" />
@@ -120,7 +120,7 @@
               <span class="text-[11px] font-medium text-fg-subtle">{{ column.items.length }}</span>
             </div>
             @if (column.totalValue > 0) {
-              <span class="text-[11px] font-semibold text-fg-muted">{{ column.totalValue | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+              <span class="text-[11px] font-semibold text-fg-muted">{{ column.totalValue | orgCurrency:'1.0-0' }}</span>
             }
           </div>
 
@@ -138,7 +138,7 @@
                 </a>
                 <p class="mt-1 text-[11px] text-fg-muted">{{ contactName(opportunity.contactId) }}</p>
                 <div class="mt-2.5 flex items-center justify-between text-[11px]">
-                  <span class="font-semibold text-fg">{{ opportunity.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                  <span class="font-semibold text-fg">{{ opportunity.estimatedValue | orgCurrency:'1.0-0' }}</span>
                   @if (opportunity.expectedCloseDate) {
                     <span class="text-fg-subtle">{{ opportunity.expectedCloseDate | date: 'MMM d' }}</span>
                   }
@@ -192,7 +192,7 @@
                 <a [routerLink]="['/crm/opportunities', opportunity.id]" class="hover:underline">{{ opportunity.title }}</a>
               </td>
               <td class="text-fg-muted">{{ contactName(opportunity.contactId) }}</td>
-              <td class="text-fg-muted">{{ opportunity.estimatedValue | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ opportunity.estimatedValue | orgCurrency }}</td>
               <td class="text-fg-muted">{{ opportunity.expectedCloseDate ? (opportunity.expectedCloseDate | date) : '—' }}</td>
               <td>
                 <app-badge [tone]="stageTone(opportunity.stage)">{{ opportunity.stage }}</app-badge>

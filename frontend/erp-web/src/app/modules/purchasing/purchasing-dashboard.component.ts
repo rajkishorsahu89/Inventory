@@ -10,14 +10,17 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { PurchasingService, PurchaseOrder } from './purchasing.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-purchasing-dashboard',
   standalone: true,
-  imports: [DecimalPipe, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent, BadgeComponent, IconComponent, SkeletonComponent],
+  imports: [DecimalPipe, BaseChartDirective, PageHeaderComponent, StatCardComponent, CardComponent, BadgeComponent, IconComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-dashboard.component.html',
 })
 export class PurchasingDashboardComponent implements OnInit {
   private readonly service = inject(PurchasingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   orders = signal<PurchaseOrder[]>([]);
   loading = signal(true);
@@ -86,7 +89,7 @@ export class PurchasingDashboardComponent implements OnInit {
         const [y, mo] = m[0].split('-');
         return new Date(+y, +mo - 1).toLocaleString('en-IN', { month: 'short', year: '2-digit' });
       }),
-      datasets: [{ label: 'PO Value (₹)', data: months.map(m => m[1]), backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 4 }],
+      datasets: [{ label: `PO Value (${this.orgCurrency.symbol()})`, data: months.map(m => m[1]), backgroundColor: 'rgba(79,70,229,0.75)', borderRadius: 4 }],
     };
   });
 

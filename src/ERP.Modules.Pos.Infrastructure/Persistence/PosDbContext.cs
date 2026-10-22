@@ -35,6 +35,7 @@ public class PosDbContext : DbContext
             e.Property(s => s.PaymentMethod).HasMaxLength(20).IsRequired();
             e.Property(s => s.Status).HasMaxLength(20).IsRequired();
             e.Property(s => s.Notes).HasMaxLength(500);
+            e.Property(s => s.PointsUsed).HasDefaultValue(0);
             e.HasMany(s => s.Lines).WithOne().HasForeignKey(l => l.SaleId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(s => new { s.TenantId, s.ReceiptNumber }).IsUnique();
             e.HasIndex(s => new { s.TenantId, s.SaleDate });

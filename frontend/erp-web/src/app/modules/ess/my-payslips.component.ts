@@ -15,6 +15,7 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
 import { EssService, Payslip, PayslipSummary } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -34,7 +35,7 @@ type StatusFilter = 'All' | 'Completed' | 'Reversed';
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-payslips.component.html',
 })
 export class MyPayslipsComponent implements OnInit {

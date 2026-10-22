@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Insurance Enrollments"
@@ -14,7 +14,7 @@
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Active enrollments" [value]="activeEnrollmentCount()" icon="check-circle" tone="success" />
       <app-stat-card label="Cancelled" [value]="cancelledCount()" icon="x-circle" tone="accent" />
-      <app-stat-card label="Active monthly premium" [value]="(totalMonthlyPremium() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
+      <app-stat-card label="Active monthly premium" [value]="(totalMonthlyPremium() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
     </div>
   }
 
@@ -66,7 +66,7 @@
               <td class="font-medium text-fg">{{ employeeName(enrollment.employeeId) }}</td>
               <td class="text-fg-muted">{{ enrollment.planName }}</td>
               <td><app-badge [tone]="typeTone(enrollment.planType)">{{ enrollment.planType }}</app-badge></td>
-              <td class="text-fg-muted">{{ enrollment.monthlyPremium | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ enrollment.monthlyPremium | orgCurrency }}</td>
               <td class="text-fg-muted">{{ enrollment.enrolledAt | date: 'mediumDate' }}</td>
               <td>
                 <app-badge [tone]="statusTone(enrollment.status)">{{ enrollment.status }}</app-badge>

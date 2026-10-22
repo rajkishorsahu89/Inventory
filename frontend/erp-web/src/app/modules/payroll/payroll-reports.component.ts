@@ -11,6 +11,8 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { PayrollRunService, PayrollRunSummary } from './runs/payroll-run.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CHART_COLORS = ['#4f46e5', '#16a34a', '#d97706', '#0ea5e9', '#7c3aed', '#db2777'];
@@ -21,13 +23,6 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   Reversed: 'danger', Discarded: 'danger',
 };
 
-function formatInr(n: number): string {
-  if (n >= 10_000_000) return `₹${(n / 10_000_000).toFixed(2)}Cr`;
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n.toFixed(0)}`;
-}
-
 @Component({
   selector: 'app-payroll-reports',
   standalone: true,
@@ -35,11 +30,12 @@ function formatInr(n: number): string {
     CurrencyPipe, DatePipe, BaseChartDirective,
     AiReportPanelComponent, BadgeComponent, ButtonComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './payroll-reports.component.html',
 })
 export class PayrollReportsComponent implements OnInit {
   private readonly runService = inject(PayrollRunService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   readonly aiFeature = inject(AiFeatureService);
 
   loading = signal(true);
@@ -63,8 +59,8 @@ export class PayrollReportsComponent implements OnInit {
   readonly avgEmployeesPerRun = computed(() =>
     this.totalRuns() === 0 ? 0 : Math.round(this.totalEmployeeMonths() / this.totalRuns()));
 
-  readonly totalNetPayLabel = computed(() => formatInr(this.totalNetPay()));
-  readonly avgNetPayLabel = computed(() => formatInr(this.avgNetPayPerRun()));
+  readonly totalNetPayLabel = computed(() => this.orgCurrency.abbr(this.totalNetPay()));
+  readonly avgNetPayLabel = computed(() => this.orgCurrency.abbr(this.avgNetPayPerRun()));
 
   // Monthly trend — last 12 months of completed runs
   readonly monthlyTrendData = computed((): ChartData<'bar'> => {
@@ -101,7 +97,7 @@ export class PayrollReportsComponent implements OnInit {
     maintainAspectRatio: false,
     plugins: { legend: { display: true, position: 'top' } },
     scales: {
-      y: { beginAtZero: true, ticks: { callback: (v) => formatInr(Number(v)) } },
+      y: { beginAtZero: true, ticks: { callback: (v) => this.orgCurrency.abbr(Number(v)) } },
       y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } },
     },
   };

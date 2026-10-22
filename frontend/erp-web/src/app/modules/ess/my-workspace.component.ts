@@ -25,6 +25,7 @@ import { LeavePolicyService } from '../hr/leave/leave-policy.service';
 import { Certification, EmployeeSkill } from '../hr/skills/skill.service';
 import { Survey } from '../hr/surveys/survey.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const LEAVE_STATUS_TONE: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -96,7 +97,7 @@ interface MonthlyLeaveBar {
     SkeletonComponent,
     StatCardComponent,
     TabsComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './my-workspace.component.html',
 })
 export class MyWorkspaceComponent implements OnInit {

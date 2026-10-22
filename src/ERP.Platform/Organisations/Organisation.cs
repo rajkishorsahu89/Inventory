@@ -29,6 +29,7 @@ public class Organisation
     public string? LogoUrl { get; private set; }
     public string? Timezone { get; private set; }
     public string? Locale { get; private set; }
+    public string? Currency { get; private set; }
 
     // Org-wide security policy, distinct from branding/display above — a tenant
     // admin can require every user in the org to have TOTP MFA enabled (§6.6) on
@@ -84,7 +85,7 @@ public class Organisation
         DefaultGstPct = defaultGstPct;
     }
 
-    public void UpdateProfile(string name, string? logoUrl, string? timezone, string? locale)
+    public void UpdateProfile(string name, string? logoUrl, string? timezone, string? locale, string? currency = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Organisation name is required.");
@@ -97,6 +98,7 @@ public class Organisation
         LogoUrl = string.IsNullOrWhiteSpace(logoUrl) ? null : logoUrl;
         Timezone = string.IsNullOrWhiteSpace(timezone) ? null : timezone;
         Locale = string.IsNullOrWhiteSpace(locale) ? null : locale;
+        Currency = string.IsNullOrWhiteSpace(currency) ? null : currency.ToUpperInvariant();
     }
 
     public void SetMfaRequirement(bool required)

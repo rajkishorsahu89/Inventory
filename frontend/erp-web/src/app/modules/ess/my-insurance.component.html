@@ -16,8 +16,8 @@
   } @else {
     <div class="grid gap-4 sm:grid-cols-3">
       <app-stat-card label="Active plans" [value]="activeEnrollments().length" icon="shield-check" tone="primary" />
-      <app-stat-card label="Monthly premium" [value]="(monthlyPremiumTotal() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="success" />
-      <app-stat-card label="Total coverage" [value]="(totalCoverage() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="trending-up" tone="accent" />
+      <app-stat-card label="Monthly premium" [value]="(monthlyPremiumTotal() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="success" />
+      <app-stat-card label="Total coverage" [value]="(totalCoverage() | orgCurrency:'1.0-0') ?? '—'" icon="trending-up" tone="accent" />
     </div>
 
     @if (enrollments().length > 0) {
@@ -34,7 +34,7 @@
                   <div class="min-w-0">
                     <p class="truncate text-[13px] font-medium text-fg">{{ enrollment.planName }}</p>
                     <p class="text-[11px] text-fg-muted">
-                      {{ enrollment.planType }} · {{ enrollment.monthlyPremium | currency: 'INR' }}/mo · Enrolled {{ enrollment.enrolledAt | date: 'mediumDate' }}
+                      {{ enrollment.planType }} · {{ enrollment.monthlyPremium | orgCurrency }}/mo · Enrolled {{ enrollment.enrolledAt | date: 'mediumDate' }}
                     </p>
                   </div>
                 </div>
@@ -82,11 +82,11 @@
                 <div class="flex items-center gap-4 border-t border-border pt-3 text-[11px]">
                   <div>
                     <p class="text-fg-subtle">Coverage</p>
-                    <p class="mt-0.5 font-medium text-fg">{{ plan.coverageAmount | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                    <p class="mt-0.5 font-medium text-fg">{{ plan.coverageAmount | orgCurrency:'1.0-0' }}</p>
                   </div>
                   <div>
                     <p class="text-fg-subtle">Premium</p>
-                    <p class="mt-0.5 font-medium text-fg">{{ plan.monthlyPremium | currency: 'INR' }}/mo</p>
+                    <p class="mt-0.5 font-medium text-fg">{{ plan.monthlyPremium | orgCurrency }}/mo</p>
                   </div>
                   @if (!enrolledPlanIds().has(plan.id)) {
                     <app-button class="ml-auto" [loading]="actingPlanId() === plan.id" (click)="enrol(plan)">Enrol</app-button>

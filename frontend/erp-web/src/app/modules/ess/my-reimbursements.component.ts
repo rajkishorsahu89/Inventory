@@ -16,6 +16,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { Employee } from '../hr/employees/employee.service';
 import { EssService, ReimbursementClaim, ReimbursementReceipt } from './ess.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Pending: 'warning',
@@ -49,7 +50,7 @@ const ACCEPTED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 @Component({
   selector: 'app-my-reimbursements',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent],
+  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './my-reimbursements.component.html',
 })
 export class MyReimbursementsComponent implements OnInit {

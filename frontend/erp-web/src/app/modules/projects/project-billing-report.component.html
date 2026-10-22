@@ -9,7 +9,7 @@
     <app-stat-card label="Active Projects" [value]="activeProjects()" icon="briefcase" tone="primary" />
     <app-stat-card label="Total Hours" [value]="(totalHours() | number:'1.1-2') ?? '0'" icon="clock" tone="accent" />
     <app-stat-card label="Billable Hours" [value]="(totalBillable() | number:'1.1-2') ?? '0'" icon="trending-up" tone="success" />
-    <app-stat-card label="Billable Amount" [value]="(totalAmount() | currency) ?? ''" icon="banknote" tone="warning" />
+    <app-stat-card label="Billable Amount" [value]="(totalAmount() | orgCurrency) ?? ''" icon="banknote" tone="warning" />
   </div>
 
   <div class="px-6 pb-6">
@@ -42,7 +42,7 @@
                   —
                 }
               </td>
-              <td class="text-right tabular-nums">{{ r.billableAmount | currency }}</td>
+              <td class="text-right tabular-nums">{{ r.billableAmount | orgCurrency }}</td>
             </tr>
           } @empty {
             <tr>
@@ -61,7 +61,7 @@
                   {{ (totalBillable() / totalHours() * 100) | number:'1.0-0' }}%
                 }
               </td>
-              <td class="px-4 py-3 text-right tabular-nums text-[13px]">{{ totalAmount() | currency }}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-[13px]">{{ totalAmount() | orgCurrency }}</td>
             </tr>
           </tfoot>
         }

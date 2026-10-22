@@ -134,4 +134,21 @@ public class ProductionController : ControllerBase
         await _production.CancelWorkOrder(id, ct);
         return NoContent();
     }
+
+    [HttpPatch("work-orders/{id:guid}/costs")]
+    public async Task<IActionResult> UpdateWorkOrderCosts(Guid id, [FromBody] UpdateWorkOrderCostsRequest request, CancellationToken ct)
+    {
+        await _production.UpdateWorkOrderCosts(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost("work-orders/{id:guid}/issue")]
+    public async Task<IActionResult> IssueMaterials(Guid id, [FromBody] IssueWorkOrderMaterialsRequest request, CancellationToken ct)
+    {
+        await _production.IssueMaterials(id, request, ct);
+        // Deduct issued qty from inventory
+        try { await _inventory.AdjustStock(request.ComponentProductId, new AdjustStockRequest("Out", (int)request.Qty, $"Issued to work order"), ct); }
+        catch { }
+        return NoContent();
+    }
 }

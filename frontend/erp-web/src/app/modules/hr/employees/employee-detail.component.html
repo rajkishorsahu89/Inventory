@@ -1,4 +1,4 @@
-﻿@if (loading()) {
+@if (loading()) {
   <app-card><app-skeleton [rows]="8" /></app-card>
 } @else if (employee(); as employee) {
   <div class="space-y-6">
@@ -779,9 +779,9 @@
             <div class="border-b border-border px-5 py-3.5">
               <p class="mb-2 text-[11px] font-medium uppercase tracking-wide text-fg-subtle">Salary</p>
               <dl class="space-y-1.5 text-[13px]">
-                <div class="flex justify-between"><dt class="text-fg-muted">Gross</dt><dd class="font-semibold text-fg">{{ structure.gross | currency: 'INR' }}</dd></div>
-                <div class="flex justify-between"><dt class="text-fg-muted">Basic</dt><dd class="text-fg">{{ structure.basic | currency: 'INR' }}</dd></div>
-                <div class="flex justify-between"><dt class="text-fg-muted">HRA</dt><dd class="text-fg">{{ structure.hra | currency: 'INR' }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Gross</dt><dd class="font-semibold text-fg">{{ structure.gross | orgCurrency }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Basic</dt><dd class="text-fg">{{ structure.basic | orgCurrency }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">HRA</dt><dd class="text-fg">{{ structure.hra | orgCurrency }}</dd></div>
               </dl>
             </div>
           } @else {
@@ -818,7 +818,7 @@
               <dl class="space-y-1.5 text-[13px]">
                 <div class="flex justify-between"><dt class="text-fg-muted">Completed years</dt><dd class="text-fg">{{ estimate.completedYears }}</dd></div>
                 <div class="flex justify-between"><dt class="text-fg-muted">Eligible</dt><dd><app-badge [tone]="estimate.eligible ? 'success' : 'neutral'">{{ estimate.eligible ? 'Yes' : 'Not yet' }}</app-badge></dd></div>
-                <div class="flex justify-between"><dt class="text-fg-muted">Estimated amount</dt><dd class="font-medium text-fg">{{ estimate.amount | currency: 'INR' }}</dd></div>
+                <div class="flex justify-between"><dt class="text-fg-muted">Estimated amount</dt><dd class="font-medium text-fg">{{ estimate.amount | orgCurrency }}</dd></div>
               </dl>
             }
           </div>
@@ -834,7 +834,7 @@
               </p>
               @if (leaveEncashmentPreview() > 0) {
                 <p class="mb-3 text-[11px] text-fg-muted">
-                  Estimated leave encashment: <span class="font-medium text-fg">{{ leaveEncashmentPreview() | currency: 'INR' }}</span>
+                  Estimated leave encashment: <span class="font-medium text-fg">{{ leaveEncashmentPreview() | orgCurrency }}</span>
                 </p>
               }
               <div class="mb-3">
@@ -859,7 +859,7 @@
                   <div class="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                     <div>
                       <p class="text-[13px] font-medium text-fg">{{ monthName(payslip.payPeriodMonth) }} {{ payslip.payPeriodYear }}</p>
-                      <p class="text-[11px] text-fg-muted">{{ payslip.netPay | currency: 'INR' : 'symbol' : '1.0-0' }}
+                      <p class="text-[11px] text-fg-muted">{{ payslip.netPay | orgCurrency:'1.0-0' }}
                         @if (payslip.runStatus === 'Reversed') {
                           · <span class="text-danger">Reversed</span>
                         }

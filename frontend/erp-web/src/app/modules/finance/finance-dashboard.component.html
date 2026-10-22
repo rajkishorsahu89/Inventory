@@ -9,13 +9,27 @@
     </div>
   } @else {
     <!-- KPI stat cards -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <app-stat-card
-        label="Total Accounts"
-        [value]="totalAccounts()"
-        icon="file-text"
-        tone="primary"
-        [trend]="{ text: draftEntries().length + ' draft entr' + (draftEntries().length === 1 ? 'y' : 'ies'), tone: 'warning' }"
+        label="Revenue"
+        [value]="formatAmount(revenue())"
+        icon="trending-up"
+        tone="success"
+        [trend]="{ text: 'From posted entries', tone: 'up' }"
+      />
+      <app-stat-card
+        label="Expenses"
+        [value]="formatAmount(expenses())"
+        icon="tag"
+        tone="warning"
+        [trend]="null"
+      />
+      <app-stat-card
+        label="Net Income"
+        [value]="formatAmount(netIncome())"
+        icon="bar-chart"
+        [tone]="netIncome() >= 0 ? 'primary' : 'warning'"
+        [trend]="{ text: netIncome() >= 0 ? 'Profitable' : 'Loss', tone: netIncome() >= 0 ? 'up' : 'warning' }"
       />
       <app-stat-card
         label="Total Assets"
@@ -34,7 +48,7 @@
       <app-stat-card
         label="Net Equity"
         [value]="formatAmount(netEquity())"
-        icon="trending-up"
+        icon="wallet"
         tone="primary"
         [trend]="{ text: netEquity() >= 0 ? 'Positive' : 'Negative', tone: netEquity() >= 0 ? 'up' : 'warning' }"
       />
@@ -58,6 +72,15 @@
         <div class="h-56">
           <canvas baseChart [data]="monthlyDebitChartData()" [options]="barOptions" type="bar"></canvas>
         </div>
+      </div>
+    </div>
+
+    <!-- Revenue vs Expense line chart -->
+    <div class="mb-6 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Revenue vs Expenses</h2>
+      <p class="mb-4 text-[11px] text-fg-muted">Monthly trend from posted journal entries — last 6 months.</p>
+      <div class="h-56">
+        <canvas baseChart [data]="monthlyRevenueExpenseChartData()" [options]="lineOptions" type="line"></canvas>
       </div>
     </div>
 

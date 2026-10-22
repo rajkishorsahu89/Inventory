@@ -16,6 +16,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { InsuranceEnrollment, InsurancePlan, InsurancePlanService } from './insurance-plan.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 type StatusFilter = 'All' | 'Active' | 'Cancelled';
 
@@ -34,7 +35,7 @@ const PAGE_SIZE = 20;
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
     SortableThComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './insurance-enrollments.component.html',
 })
 export class InsuranceEnrollmentsComponent implements OnInit {

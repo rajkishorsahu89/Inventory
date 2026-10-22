@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -11,16 +11,19 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { SalesService, SalesCommission } from './sales.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-sales-commissions',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, OrgCurrencyPipe],
   templateUrl: './sales-commissions.component.html',
 })
 export class SalesCommissionsComponent implements OnInit {
   private readonly service = inject(SalesService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   commissions = signal<SalesCommission[]>([]);
   loading = signal(true);

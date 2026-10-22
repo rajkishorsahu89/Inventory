@@ -4,7 +4,102 @@
   <app-card>
     @if (loading()) {
       <app-skeleton [rows]="6" />
+    } @else if (!editing()) {
+      <!-- ── View mode ─────────────────────────────────────────────────── -->
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <p class="text-[13px] font-semibold text-fg">Compliance details</p>
+        <app-button variant="ghost" (click)="startEdit()">
+          <app-icon name="pencil" [size]="3.5" />Edit
+        </app-button>
+      </div>
+
+      <!-- Logo -->
+      <div class="border-b border-border px-5 py-4 flex items-center gap-4">
+        @if (logoUrl()) {
+          <img [src]="logoUrl()" alt="Company logo" class="size-14 rounded-[5px] border border-border object-contain p-1" />
+        } @else {
+          <div class="flex size-14 items-center justify-center rounded-[5px] border border-dashed border-border bg-surface-hover">
+            <app-icon name="photo" [size]="6" class="text-fg-muted" />
+          </div>
+        }
+        <div>
+          <p class="text-[13px] font-medium text-fg">Company logo</p>
+          <p class="text-[11px] text-fg-muted">{{ logoUrl() ? 'Logo uploaded' : 'No logo uploaded' }} · appears on payslips and compliance documents.</p>
+        </div>
+      </div>
+
+      <!-- Fields grid -->
+      <div class="px-5 py-4 space-y-5">
+        <!-- Tax registrations -->
+        <div>
+          <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Tax registrations</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">PAN</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.pan || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">TAN</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.tan || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">CIN</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.cin || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">GSTIN</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.gstin || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">Default GST %</p>
+              <p class="text-[13px] font-medium text-fg">{{ form.defaultGstPct != null ? form.defaultGstPct + '%' : '—' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Social security -->
+        <div class="border-t border-border/60 pt-4">
+          <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Social security</p>
+          <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">PF Establishment code</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.pfEstablishmentCode || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">ESI employer code</p>
+              <p class="text-[13px] font-medium text-fg font-mono">{{ form.esiEmployerCode || '—' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authorized signatory -->
+        <div class="border-t border-border/60 pt-4">
+          <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Authorized signatory</p>
+          <div class="grid grid-cols-2 gap-x-6 gap-y-3">
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">Name</p>
+              <p class="text-[13px] font-medium text-fg">{{ form.authorizedSignatory || '—' }}</p>
+            </div>
+            <div>
+              <p class="text-[10px] text-fg-muted mb-0.5">Designation</p>
+              <p class="text-[13px] font-medium text-fg">{{ form.authorizedSignatoryDesignation || '—' }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registered address -->
+        <div class="border-t border-border/60 pt-4">
+          <p class="mb-1.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Registered address</p>
+          <p class="text-[13px] text-fg whitespace-pre-line">{{ form.registeredAddress || '—' }}</p>
+        </div>
+      </div>
+
     } @else {
+      <!-- ── Edit mode ──────────────────────────────────────────────────── -->
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <p class="text-[13px] font-semibold text-fg">Edit compliance profile</p>
+      </div>
+
       <!-- Logo -->
       <div class="border-b border-border p-5">
         <p class="mb-3 text-[13px] font-medium text-fg">Company logo</p>
@@ -23,14 +118,9 @@
               <input type="file" class="hidden" accept=".png,.jpg,.jpeg,.svg,.webp" [disabled]="uploadingLogo()" (change)="onLogoSelected($event)" />
             </label>
             @if (logoUrl()) {
-              <button
-                type="button"
-                (click)="deleteLogo()"
-                [disabled]="deletingLogo()"
-                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-danger hover:bg-danger-bg disabled:opacity-50"
-              >
-                <app-icon name="trash" [size]="3.5" />
-                Remove
+              <button type="button" (click)="deleteLogo()" [disabled]="deletingLogo()"
+                class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium text-danger hover:bg-danger-bg disabled:opacity-50">
+                <app-icon name="trash" [size]="3.5" />Remove
               </button>
             }
           </div>
@@ -38,30 +128,30 @@
         <p class="mt-2 text-[11px] text-fg-muted">PNG, JPEG, SVG or WebP · appears on payslips and compliance documents.</p>
       </div>
 
-      <!-- Fields -->
       <form (ngSubmit)="save()" class="grid gap-4 p-5 sm:grid-cols-2">
-        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Tax registrations</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted sm:col-span-2">Tax registrations</p>
         <app-input label="PAN" [(ngModel)]="form.pan" name="pan" placeholder="AAAAA9999A" />
         <app-input label="TAN" [(ngModel)]="form.tan" name="tan" placeholder="AAAA99999A" />
         <app-input label="CIN" [(ngModel)]="form.cin" name="cin" placeholder="U12345AB1234PLC123456" />
         <app-input label="GSTIN" [(ngModel)]="form.gstin" name="gstin" placeholder="29ABCDE1234F1Z5" />
         <app-input label="Default GST %" type="number" [(ngModel)]="form.defaultGstPct" name="defaultGstPct" placeholder="e.g. 18" />
 
-        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Social security</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted sm:col-span-2">Social security</p>
         <app-input label="PF Establishment code" [(ngModel)]="form.pfEstablishmentCode" name="pfEstablishmentCode" placeholder="MH/BAN/12345" />
         <app-input label="ESI employer code" [(ngModel)]="form.esiEmployerCode" name="esiEmployerCode" placeholder="12-34-56789-000-0001" />
 
-        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Authorized signatory</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted sm:col-span-2">Authorized signatory</p>
         <app-input label="Name" [(ngModel)]="form.authorizedSignatory" name="authorizedSignatory" placeholder="Full legal name" />
         <app-input label="Designation" [(ngModel)]="form.authorizedSignatoryDesignation" name="authorizedSignatoryDesignation" placeholder="e.g. Director" />
 
-        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle sm:col-span-2">Address</p>
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted sm:col-span-2">Address</p>
         <div class="sm:col-span-2">
           <app-textarea label="Registered address" [(ngModel)]="form.registeredAddress" name="registeredAddress" [rows]="3" placeholder="Full registered address as it appears on statutory documents" />
         </div>
 
-        <div class="sm:col-span-2">
-          <app-button type="submit" [loading]="saving()">Save</app-button>
+        <div class="sm:col-span-2 flex gap-3">
+          <app-button type="submit" [loading]="saving()">Save changes</app-button>
+          <app-button type="button" variant="ghost" (click)="cancelEdit()" [disabled]="saving()">Cancel</app-button>
         </div>
       </form>
     }

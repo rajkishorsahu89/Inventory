@@ -18,6 +18,7 @@ import { TextareaComponent } from '../../../shared/components/textarea.component
 import { exportToCsv } from '../../../shared/utils/csv-export';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PayrollRunService, PayrollRunSummary } from './payroll-run.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Draft: 'warning',
@@ -47,7 +48,7 @@ function currentPeriod() {
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent,
     StatCardComponent, TableToolbarComponent, TextareaComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './payroll-runs.component.html',
 })
 export class PayrollRunsComponent implements OnInit {

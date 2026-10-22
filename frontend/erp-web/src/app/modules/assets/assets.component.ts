@@ -47,6 +47,8 @@ const DISPOSAL_METHOD_OPTIONS: SelectOption[] = [
   { value: 'Written Off', label: 'Written Off' },
 ];
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-assets',
   standalone: true,
@@ -64,12 +66,12 @@ const DISPOSAL_METHOD_OPTIONS: SelectOption[] = [
     SelectComponent,
     SkeletonComponent,
     StatCardComponent,
-    TableToolbarComponent,
-  ],
+    TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './assets.component.html',
 })
 export class AssetsComponent implements OnInit {
   private readonly assetsService = inject(AssetsService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly statusOptions = STATUS_OPTIONS;
@@ -289,7 +291,7 @@ export class AssetsComponent implements OnInit {
       const disposalNote = [
         `[Disposed: ${this.disposeForm.method}]`,
         this.disposeForm.method === 'Sold' && this.disposeForm.saleProceeds > 0
-          ? `Sale proceeds: ₹${this.disposeForm.saleProceeds.toLocaleString('en-IN')}`
+          ? `Sale proceeds: ${this.orgCurrency.symbol()}${this.disposeForm.saleProceeds.toLocaleString('en-IN')}`
           : null,
         this.disposeForm.notes || null,
       ].filter(Boolean).join(' — ');

@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Inventory Dashboard" subtitle="Stock health and value at a glance.">
   <div class="flex items-center gap-2">
     <app-button variant="ghost" routerLink="/inventory/reorder">
@@ -73,7 +73,7 @@
   <app-card>
     <div class="p-5">
       <h3 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Inventory value</h3>
-      <p class="text-3xl font-bold text-fg">₹{{ totalValue() | number:'1.0-0' }}</p>
+      <p class="text-3xl font-bold text-fg">{{ totalValue() | orgCurrency:'1.0-0' }}</p>
       <p class="mt-1 text-[11px] text-fg-muted">Current stock × unit price across all products</p>
 
       @if (!loading()) {
@@ -127,7 +127,7 @@
               <span class="text-fg">{{ cat.name }}</span>
               <div class="flex items-center gap-3 text-fg-muted">
                 <span>{{ cat.count }} SKU{{ cat.count !== 1 ? 's' : '' }}</span>
-                <span class="font-semibold text-fg">₹{{ cat.value | number:'1.0-0' }}</span>
+                <span class="font-semibold text-fg">{{ cat.value | orgCurrency:'1.0-0' }}</span>
               </div>
             </div>
           }
@@ -192,14 +192,14 @@
               <p class="text-[11px] font-medium text-fg-muted">In-stock value</p>
               <p class="text-[11px] text-fg-muted">Products above reorder level</p>
             </div>
-            <p class="text-lg font-bold text-success">₹{{ inStockValue() | number:'1.0-0' }}</p>
+            <p class="text-lg font-bold text-success">{{ inStockValue() | orgCurrency:'1.0-0' }}</p>
           </div>
           <div class="flex items-center justify-between rounded-lg bg-warning-bg p-3">
             <div>
               <p class="text-[11px] font-medium text-fg-muted">At-risk value</p>
               <p class="text-[11px] text-fg-muted">Low-stock products (not yet zero)</p>
             </div>
-            <p class="text-lg font-bold text-warning">₹{{ atRiskValue() | number:'1.0-0' }}</p>
+            <p class="text-lg font-bold text-warning">{{ atRiskValue() | orgCurrency:'1.0-0' }}</p>
           </div>
           @if ((inStockValue() + atRiskValue()) > 0) {
             <div class="mt-2 overflow-hidden rounded-full bg-surface-hover" style="height:6px">
@@ -228,12 +228,12 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between">
                   <span class="truncate text-[13px] text-fg">{{ p.name }}</span>
-                  <span class="ml-2 shrink-0 text-[11px] font-semibold text-fg">₹{{ p.bookValue | number:'1.0-0' }}</span>
+                  <span class="ml-2 shrink-0 text-[11px] font-semibold text-fg">{{ p.bookValue | orgCurrency:'1.0-0' }}</span>
                 </div>
                 <div class="mt-1 overflow-hidden rounded-full bg-surface-hover" style="height:4px">
                   <div class="h-full bg-primary" [style.width.%]="p.bookValue / topValueProducts()[0].bookValue * 100"></div>
                 </div>
-                <p class="mt-0.5 text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × ₹{{ p.unitPrice | number:'1.2-2' }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ p.currentStock }} {{ p.unit }} × {{ p.unitPrice | orgCurrency:'1.2-2' }}</p>
               </div>
             </div>
           }

@@ -3,11 +3,13 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrganisationProfileService } from './organisation-profile.service';
 import { OrganisationSecurityPolicyService } from './organisation-security-policy.service';
@@ -37,25 +39,98 @@ const LOCALE_OPTIONS: SelectOption[] = [
   { value: 'en-AU', label: 'English (Australia)' },
 ];
 
+const CURRENCY_OPTIONS: SelectOption[] = [
+  { value: '', label: 'Not set' },
+  // Major / most-used
+  { value: 'USD', label: 'USD — US Dollar ($)' },
+  { value: 'EUR', label: 'EUR — Euro (€)' },
+  { value: 'GBP', label: 'GBP — British Pound (£)' },
+  { value: 'INR', label: 'INR — Indian Rupee (₹)' },
+  { value: 'JPY', label: 'JPY — Japanese Yen (¥)' },
+  { value: 'CNY', label: 'CNY — Chinese Yuan (¥)' },
+  { value: 'AUD', label: 'AUD — Australian Dollar (A$)' },
+  { value: 'CAD', label: 'CAD — Canadian Dollar (C$)' },
+  { value: 'CHF', label: 'CHF — Swiss Franc (CHF)' },
+  { value: 'HKD', label: 'HKD — Hong Kong Dollar (HK$)' },
+  { value: 'SGD', label: 'SGD — Singapore Dollar (S$)' },
+  { value: 'NZD', label: 'NZD — New Zealand Dollar (NZ$)' },
+  // Asia-Pacific
+  { value: 'AED', label: 'AED — UAE Dirham (د.إ)' },
+  { value: 'SAR', label: 'SAR — Saudi Riyal (﷼)' },
+  { value: 'QAR', label: 'QAR — Qatari Riyal (ر.ق)' },
+  { value: 'KWD', label: 'KWD — Kuwaiti Dinar (KD)' },
+  { value: 'BHD', label: 'BHD — Bahraini Dinar (BD)' },
+  { value: 'OMR', label: 'OMR — Omani Rial (﷼)' },
+  { value: 'MYR', label: 'MYR — Malaysian Ringgit (RM)' },
+  { value: 'IDR', label: 'IDR — Indonesian Rupiah (Rp)' },
+  { value: 'THB', label: 'THB — Thai Baht (฿)' },
+  { value: 'PHP', label: 'PHP — Philippine Peso (₱)' },
+  { value: 'VND', label: 'VND — Vietnamese Dong (₫)' },
+  { value: 'KRW', label: 'KRW — South Korean Won (₩)' },
+  { value: 'TWD', label: 'TWD — Taiwan Dollar (NT$)' },
+  { value: 'PKR', label: 'PKR — Pakistani Rupee (₨)' },
+  { value: 'BDT', label: 'BDT — Bangladeshi Taka (৳)' },
+  { value: 'LKR', label: 'LKR — Sri Lankan Rupee (Rs)' },
+  { value: 'NPR', label: 'NPR — Nepalese Rupee (Rs)' },
+  { value: 'MMK', label: 'MMK — Myanmar Kyat (K)' },
+  { value: 'KHR', label: 'KHR — Cambodian Riel (៛)' },
+  // Europe
+  { value: 'SEK', label: 'SEK — Swedish Krona (kr)' },
+  { value: 'NOK', label: 'NOK — Norwegian Krone (kr)' },
+  { value: 'DKK', label: 'DKK — Danish Krone (kr)' },
+  { value: 'PLN', label: 'PLN — Polish Złoty (zł)' },
+  { value: 'CZK', label: 'CZK — Czech Koruna (Kč)' },
+  { value: 'HUF', label: 'HUF — Hungarian Forint (Ft)' },
+  { value: 'RON', label: 'RON — Romanian Leu (lei)' },
+  { value: 'BGN', label: 'BGN — Bulgarian Lev (лв)' },
+  { value: 'HRK', label: 'HRK — Croatian Kuna (kn)' },
+  { value: 'RUB', label: 'RUB — Russian Ruble (₽)' },
+  { value: 'UAH', label: 'UAH — Ukrainian Hryvnia (₴)' },
+  { value: 'TRY', label: 'TRY — Turkish Lira (₺)' },
+  // Americas
+  { value: 'MXN', label: 'MXN — Mexican Peso (MX$)' },
+  { value: 'BRL', label: 'BRL — Brazilian Real (R$)' },
+  { value: 'ARS', label: 'ARS — Argentine Peso ($)' },
+  { value: 'CLP', label: 'CLP — Chilean Peso ($)' },
+  { value: 'COP', label: 'COP — Colombian Peso ($)' },
+  { value: 'PEN', label: 'PEN — Peruvian Sol (S/)' },
+  // Africa
+  { value: 'ZAR', label: 'ZAR — South African Rand (R)' },
+  { value: 'NGN', label: 'NGN — Nigerian Naira (₦)' },
+  { value: 'KES', label: 'KES — Kenyan Shilling (KSh)' },
+  { value: 'GHS', label: 'GHS — Ghanaian Cedi (₵)' },
+  { value: 'EGP', label: 'EGP — Egyptian Pound (£)' },
+  { value: 'MAD', label: 'MAD — Moroccan Dirham (MAD)' },
+  { value: 'ETB', label: 'ETB — Ethiopian Birr (Br)' },
+  { value: 'TZS', label: 'TZS — Tanzanian Shilling (TSh)' },
+];
+
 @Component({
   selector: 'app-organisation-profile',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   templateUrl: './organisation-profile.component.html',
 })
 export class OrganisationProfileComponent implements OnInit {
   private readonly organisationProfileService = inject(OrganisationProfileService);
   private readonly securityPolicyService = inject(OrganisationSecurityPolicyService);
   private readonly auth = inject(AuthService);
+  private readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Organization' }];
   readonly timezoneOptions = TIMEZONE_OPTIONS;
   readonly localeOptions = LOCALE_OPTIONS;
+  readonly currencyOptions = CURRENCY_OPTIONS;
 
   loading = signal(true);
   saving = signal(false);
-  form = { name: '', logoUrl: '', timezone: '', locale: '' };
+  editing = signal(false);
+  form = { name: '', logoUrl: '', timezone: '', locale: '', currency: '' };
+  private snapshot = { ...this.form };
+
+  startEdit() { this.snapshot = { ...this.form }; this.editing.set(true); }
+  cancelEdit() { this.form = { ...this.snapshot }; this.editing.set(false); }
 
   securityPolicyLoading = signal(true);
   requireMfaForAllUsers = signal(false);
@@ -70,6 +145,7 @@ export class OrganisationProfileComponent implements OnInit {
         logoUrl: profile.logoUrl ?? '',
         timezone: profile.timezone ?? '',
         locale: profile.locale ?? '',
+        currency: profile.currency ?? '',
       };
     } finally {
       this.loading.set(false);
@@ -112,8 +188,12 @@ export class OrganisationProfileComponent implements OnInit {
         logoUrl: this.form.logoUrl.trim() || null,
         timezone: this.form.timezone || null,
         locale: this.form.locale || null,
+        currency: this.form.currency || null,
       });
       this.auth.setOrganisationName(this.form.name.trim());
+      this.orgCurrency.set(this.form.currency);
+      this.snapshot = { ...this.form };
+      this.editing.set(false);
       this.toast.success('Organisation profile saved.');
     } catch (err) {
       this.toast.error(this.extractErrorMessage(err) ?? 'Could not save the organisation profile.');

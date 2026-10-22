@@ -35,9 +35,9 @@
           <thead>
             <tr>
               <th>State</th>
-              <th>From (₹/mo)</th>
-              <th>Up to (₹/mo)</th>
-              <th>Amount (₹/mo)</th>
+              <th>From ({{ orgCurrency.symbol() }}/mo)</th>
+              <th>Up to ({{ orgCurrency.symbol() }}/mo)</th>
+              <th>Amount ({{ orgCurrency.symbol() }}/mo)</th>
               <th></th>
             </tr>
           </thead>
@@ -93,10 +93,10 @@
         <div class="sm:col-span-2">
           <app-select label="State" [options]="stateOptions.slice(1)" [(ngModel)]="newState" name="newState" />
         </div>
-        <app-input label="From (₹/mo)" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
-        <app-input label="Up to (₹/mo)" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Leave empty for open-ended" />
+        <app-input [label]="'From (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="newForm.minIncome" name="newMinIncome" />
+        <app-input [label]="'Up to (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="newForm.maxIncomeInput" name="newMaxIncome" placeholder="Leave empty for open-ended" />
         <div class="sm:col-span-2">
-          <app-input label="Tax amount (₹/mo)" type="number" [(ngModel)]="newForm.amount" name="newAmount" />
+          <app-input [label]="'Tax amount (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="newForm.amount" name="newAmount" />
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
@@ -120,10 +120,10 @@
         </div>
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
-        <app-input label="From (₹/mo)" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
-        <app-input label="Up to (₹/mo)" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Leave empty for open-ended" />
+        <app-input [label]="'From (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="editForm.minIncome" name="editMinIncome" />
+        <app-input [label]="'Up to (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="editForm.maxIncomeInput" name="editMaxIncome" placeholder="Leave empty for open-ended" />
         <div class="sm:col-span-2">
-          <app-input label="Tax amount (₹/mo)" type="number" [(ngModel)]="editForm.amount" name="editAmount" />
+          <app-input [label]="'Tax amount (' + orgCurrency.symbol() + '/mo)'" type="number" [(ngModel)]="editForm.amount" name="editAmount" />
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">

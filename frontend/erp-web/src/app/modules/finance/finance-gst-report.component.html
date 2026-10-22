@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="GST Returns" subtitle="View GST breakdown and manage filing for each period.">
   <div class="flex items-center gap-2">
     <label class="block">
@@ -29,10 +29,10 @@
   <app-skeleton [rows]="5" />
 } @else if (summary()) {
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-    <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="trending-up" tone="primary" />
-    <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="percent" tone="accent" />
-    <app-stat-card label="Input Tax Credit" [value]="(summary()!.inputTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="arrow-down-circle" tone="success" />
-    <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | currency:'INR':'symbol':'1.0-0') ?? '0'" icon="banknote" tone="warning" />
+    <app-stat-card label="Total Sales" [value]="(summary()!.totalSales | orgCurrency:'1.0-0') ?? '0'" icon="trending-up" tone="primary" />
+    <app-stat-card label="Output Tax" [value]="(summary()!.outputTax | orgCurrency:'1.0-0') ?? '0'" icon="percent" tone="accent" />
+    <app-stat-card label="Input Tax Credit" [value]="(summary()!.inputTax | orgCurrency:'1.0-0') ?? '0'" icon="arrow-down-circle" tone="success" />
+    <app-stat-card label="Net GST Payable" [value]="(summary()!.netTax | orgCurrency:'1.0-0') ?? '0'" icon="banknote" tone="warning" />
   </div>
 
   <div class="space-y-6">
@@ -84,10 +84,10 @@
               @for (l of summary()!.outputLines; track l.period) {
                 <tr>
                   <td>{{ l.period }}</td>
-                  <td class="text-right tabular-nums">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.taxableAmount | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.cgst | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.sgst | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | orgCurrency:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -115,10 +115,10 @@
               @for (l of summary()!.inputLines; track l.period) {
                 <tr>
                   <td>{{ l.period }}</td>
-                  <td class="text-right tabular-nums">{{ l.taxableAmount | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums">{{ l.cgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums">{{ l.sgst | currency:'INR':'symbol':'1.2-2' }}</td>
-                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | currency:'INR':'symbol':'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.taxableAmount | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.cgst | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums">{{ l.sgst | orgCurrency:'1.2-2' }}</td>
+                  <td class="text-right tabular-nums font-medium">{{ (l.cgst + l.sgst) | orgCurrency:'1.2-2' }}</td>
                 </tr>
               }
             </tbody>
@@ -133,15 +133,15 @@
     <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
       <div class="flex items-center justify-between px-5 py-3 border-b border-border">
         <span class="text-[13px] text-fg-muted">Output Tax</span>
-        <span class="text-[13px] font-medium text-fg tabular-nums">{{ summary()!.outputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] font-medium text-fg tabular-nums">{{ summary()!.outputTax | orgCurrency:'1.2-2' }}</span>
       </div>
       <div class="flex items-center justify-between px-5 py-3 border-b border-border">
         <span class="text-[13px] text-fg-muted">Input Tax Credit</span>
-        <span class="text-[13px] font-medium text-success tabular-nums">– {{ summary()!.inputTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] font-medium text-success tabular-nums">– {{ summary()!.inputTax | orgCurrency:'1.2-2' }}</span>
       </div>
       <div class="flex items-center justify-between px-5 py-4 bg-surface-hover">
         <span class="text-[13px] font-semibold text-fg">Net GST Payable</span>
-        <span class="text-[13px] font-bold text-fg tabular-nums">{{ summary()!.netTax | currency:'INR':'symbol':'1.2-2' }}</span>
+        <span class="text-[13px] font-bold text-fg tabular-nums">{{ summary()!.netTax | orgCurrency:'1.2-2' }}</span>
       </div>
     </div>
   </div>
@@ -169,9 +169,9 @@
             <tr>
               <td class="font-medium">{{ r.returnNumber }}</td>
               <td>{{ monthName(r.month) }} {{ r.year }}</td>
-              <td class="text-right tabular-nums">{{ r.outputTax | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td class="text-right tabular-nums">{{ r.inputTax | currency:'INR':'symbol':'1.2-2' }}</td>
-              <td class="text-right tabular-nums font-medium">{{ r.netTax | currency:'INR':'symbol':'1.2-2' }}</td>
+              <td class="text-right tabular-nums">{{ r.outputTax | orgCurrency:'1.2-2' }}</td>
+              <td class="text-right tabular-nums">{{ r.inputTax | orgCurrency:'1.2-2' }}</td>
+              <td class="text-right tabular-nums font-medium">{{ r.netTax | orgCurrency:'1.2-2' }}</td>
               <td><app-badge [tone]="tone(r.status)">{{ r.status }}</app-badge></td>
               <td>{{ r.filedAt ? (r.filedAt | date:'dd MMM yyyy') : '—' }}</td>
             </tr>

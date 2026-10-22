@@ -12,6 +12,7 @@ import { AppNotification, NotificationService } from '../core/notifications/noti
 import { NotificationsHubService } from '../core/notifications/notifications-hub.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
+import { OrgCurrencyService } from '../core/organisation/org-currency.service';
 import { OrganisationProfileService } from '../modules/organisation/organisation-profile/organisation-profile.service';
 import { AiReportPanelComponent } from '../shared/components/ai-report-panel.component';
 import { IconComponent } from '../shared/components/icon.component';
@@ -19,6 +20,7 @@ import { GlobalSearchStore } from '../core/search/global-search.store';
 import { GlobalSearchComponent } from './global-search.component';
 import { GlobalSearchPaletteComponent } from './global-search-palette.component';
 import { InboxStateService } from '../modules/crm/inbox/inbox-state.service';
+import { InventoryAlertStore } from '../modules/inventory/inventory-alert.store';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
@@ -52,6 +54,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   private readonly notificationsHub = inject(NotificationsHubService);
   private readonly accountService = inject(AccountService);
   private readonly organisationProfileService = inject(OrganisationProfileService);
+  private readonly orgCurrency = inject(OrgCurrencyService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly routerSub: Subscription;
@@ -92,6 +95,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   });
 
   readonly inboxState = inject(InboxStateService);
+  readonly inventoryAlerts = inject(InventoryAlertStore);
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
@@ -130,6 +134,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     try {
       const profile = await this.organisationProfileService.get();
       this.organisationLogoUrl.set(profile.logoUrl);
+      this.orgCurrency.set(profile.currency);
     } catch {
       this.organisationLogoUrl.set(null);
     }
@@ -139,6 +144,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     } catch {
       // Non-critical — the dropdown still renders with initials fallback '?'
     }
+
+    this.inventoryAlerts.load();
   }
 
   ngOnDestroy(): void {

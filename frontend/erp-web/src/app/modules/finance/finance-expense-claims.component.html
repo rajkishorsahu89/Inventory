@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Expense Claims" subtitle="Submit and manage employee expense reimbursements.">
   <app-button variant="primary" (click)="openModal()">New Claim</app-button>
 </app-page-header>
@@ -10,7 +10,7 @@
     <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
     <app-stat-card label="Submitted" [value]="submittedCount()" icon="arrow-right" tone="accent" />
     <app-stat-card label="Approved" [value]="approvedCount()" icon="check-circle" tone="success" />
-    <app-stat-card label="Total Amount" [value]="(totalAmount() | currency) ?? ''" icon="banknote" tone="warning" />
+    <app-stat-card label="Total Amount" [value]="(totalAmount() | orgCurrency) ?? ''" icon="banknote" tone="warning" />
   </div>
 
   <div>
@@ -37,7 +37,7 @@
               <td>{{ c.employeeName }}</td>
               <td>{{ c.department }}</td>
               <td>{{ c.submittedAt | date:'dd MMM yyyy' }}</td>
-              <td class="text-right tabular-nums">{{ c.totalAmount | currency }}</td>
+              <td class="text-right tabular-nums">{{ c.totalAmount | orgCurrency }}</td>
               <td><app-badge [tone]="tone(c.status)">{{ c.status }}</app-badge></td>
               <td>
                 <div class="flex items-center gap-1">
@@ -144,7 +144,7 @@
       </div>
       <div>
         <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Total</p>
-        <p class="text-[13px] font-semibold text-fg tabular-nums">{{ selected()!.totalAmount | currency }}</p>
+        <p class="text-[13px] font-semibold text-fg tabular-nums">{{ selected()!.totalAmount | orgCurrency }}</p>
       </div>
     </div>
 
@@ -170,7 +170,7 @@
               <td>{{ l.category }}</td>
               <td>{{ l.description }}</td>
               <td>{{ l.expenseDate | date:'dd MMM yyyy' }}</td>
-              <td class="text-right tabular-nums">{{ l.amount | currency }}</td>
+              <td class="text-right tabular-nums">{{ l.amount | orgCurrency }}</td>
             </tr>
           }
         </tbody>

@@ -29,8 +29,8 @@
   <!-- Spend tab -->
   @if (activeTab() === 'spend') {
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <app-stat-card label="Total spend (paid)" [value]="'₹' + (totalSpend() | number:'1.0-0')" icon="wallet" tone="primary" />
-      <app-stat-card label="Outstanding AP" [value]="'₹' + (outstanding() | number:'1.0-0')" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Total spend (paid)" [value]="totalSpend() | orgCurrency:'1.0-0'" icon="wallet" tone="primary" />
+      <app-stat-card label="Outstanding AP" [value]="outstanding() | orgCurrency:'1.0-0'" icon="alert-circle" tone="warning" />
       <app-stat-card label="Total orders" [value]="totalOrders()" icon="file-text" tone="accent" />
       <app-stat-card label="Orders received" [value]="receivedOrders()" icon="check-circle" tone="success" />
     </div>
@@ -62,7 +62,7 @@
             <div class="px-5 py-3">
               <div class="mb-1 flex items-center justify-between text-[13px]">
                 <span class="text-fg">{{ m[0] }}</span>
-                <span class="font-semibold text-fg">₹{{ m[1] | number:'1.0-0' }}</span>
+                <span class="font-semibold text-fg">{{ m[1] | orgCurrency:'1.0-0' }}</span>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
                 <div class="h-full bg-accent transition-all" [style.width.%]="m[1] / maxMonthlySpend() * 100"></div>
@@ -104,7 +104,7 @@
                 </div>
                 <div class="flex items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ s.count }} invoice{{ s.count !== 1 ? 's' : '' }}</span>
-                  <span class="font-semibold text-fg">₹{{ s.spend | number:'1.0-0' }}</span>
+                  <span class="font-semibold text-fg">{{ s.spend | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
               <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
@@ -167,7 +167,7 @@
     } @else {
       <div class="mb-4 flex items-center justify-between">
         <p class="text-[11px] text-fg-muted">As of {{ apAging()!.asOf | slice:0:10 }}</p>
-        <p class="text-[13px] font-semibold text-fg">Grand total: ₹{{ apAging()!.grandTotal | number:'1.0-0' }}</p>
+        <p class="text-[13px] font-semibold text-fg">Grand total: {{ apAging()!.grandTotal | orgCurrency:'1.0-0' }}</p>
       </div>
       <app-card>
         <div class="overflow-x-auto">
@@ -188,7 +188,7 @@
                       [class.text-success]="b.bucket === 'Current'"
                       [class.text-warning]="b.bucket === '1–30 days' || b.bucket === '31–60 days'"
                       [class.text-danger]="b.bucket === '61–90 days' || b.bucket === '90+ days'">
-                    ₹{{ b.totalOutstanding | number:'1.0-0' }}
+                    {{ b.totalOutstanding | orgCurrency:'1.0-0' }}
                   </td>
                 </tr>
               }
@@ -197,7 +197,7 @@
               <tr class="border-t-2 border-border font-semibold">
                 <td class="px-4 py-3 text-fg">Total</td>
                 <td class="px-4 py-3 text-right text-fg">{{ agingTotalCount() }}</td>
-                <td class="px-4 py-3 text-right text-fg">₹{{ apAging()!.grandTotal | number:'1.0-0' }}</td>
+                <td class="px-4 py-3 text-right text-fg">{{ apAging()!.grandTotal | orgCurrency:'1.0-0' }}</td>
               </tr>
             </tfoot>
           </table>

@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Supplier Price List" subtitle="Manage preferred suppliers and negotiated prices per product.">
   <app-button variant="primary" (click)="openAdd()">
     <app-icon name="plus" [size]="4" />Add Link
@@ -49,7 +49,7 @@
             </td>
             <td class="px-4 py-3 text-fg-muted">{{ sp.supplierName }}</td>
             <td class="px-4 py-3 text-fg-muted">{{ sp.supplierSku ?? '—' }}</td>
-            <td class="px-4 py-3 text-right font-medium tabular-nums text-fg">₹{{ sp.unitPrice | number:'1.2-2' }}</td>
+            <td class="px-4 py-3 text-right font-medium tabular-nums text-fg">{{ sp.unitPrice | orgCurrency:'1.2-2' }}</td>
             <td class="px-4 py-3 text-right tabular-nums text-fg-muted">{{ sp.leadTimeDays }}d</td>
             <td class="px-4 py-3">
               @if (sp.isPreferred) {

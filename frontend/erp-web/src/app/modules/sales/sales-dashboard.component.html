@@ -3,10 +3,10 @@
 
 <div class="space-y-6">
   <div class="grid gap-4 sm:grid-cols-4">
-    <app-stat-card label="Fulfilled revenue" [value]="'₹' + (totalRevenue() | number:'1.0-0')" icon="trending-up" tone="success" />
+    <app-stat-card label="Fulfilled revenue" [value]="totalRevenue() | orgCurrency:'1.0-0'" icon="trending-up" tone="success" />
     <app-stat-card label="Confirmed orders" [value]="confirmedCount()" icon="check-circle" tone="primary" />
     <app-stat-card label="Orders fulfilled" [value]="fulfilledCount()" icon="truck" tone="accent" />
-    <app-stat-card label="Avg. order value" [value]="'₹' + (avgOrderValue() | number:'1.0-0')" icon="wallet" tone="warning" />
+    <app-stat-card label="Avg. order value" [value]="avgOrderValue() | orgCurrency:'1.0-0'" icon="wallet" tone="warning" />
   </div>
 
   @if (loading()) {
@@ -73,7 +73,7 @@
                   <span class="text-[13px] text-fg">{{ p.name }}</span>
                 </div>
                 <div class="text-right">
-                  <p class="text-[13px] font-semibold text-fg">₹{{ p.revenue | number:'1.0-0' }}</p>
+                  <p class="text-[13px] font-semibold text-fg">{{ p.revenue | orgCurrency:'1.0-0' }}</p>
                   <p class="text-[11px] text-fg-muted">{{ p.qty }} units sold</p>
                 </div>
               </div>
@@ -99,7 +99,7 @@
                 <p class="text-[11px] text-fg-muted">{{ o.lines.length }} line{{ o.lines.length !== 1 ? 's' : '' }}</p>
               </div>
               <div class="flex items-center gap-3">
-                <span class="text-[13px] font-semibold text-fg">₹{{ orderTotal(o) | number:'1.0-0' }}</span>
+                <span class="text-[13px] font-semibold text-fg">{{ orderTotal(o) | orgCurrency:'1.0-0' }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
               </div>
             </div>

@@ -8,8 +8,8 @@
 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
   <app-stat-card label="Total Accounts" [value]="totalAccounts()" icon="clipboard-list" tone="primary" />
   <app-stat-card label="Active" [value]="activeAccounts()" icon="check-circle" tone="success" />
-  <app-stat-card label="Total Assets" [value]="totalAssets().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="trending-up" tone="success" />
-  <app-stat-card label="Total Liabilities" [value]="totalLiabilities().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="banknote" tone="warning" />
+  <app-stat-card label="Total Assets" [value]="orgCurrency.abbr(totalAssets())" icon="trending-up" tone="success" />
+  <app-stat-card label="Total Liabilities" [value]="orgCurrency.abbr(totalLiabilities())" icon="banknote" tone="warning" />
 </div>
 
 <div class="flex gap-3">
@@ -44,7 +44,7 @@
             <td class="px-4 py-3 font-medium text-fg">{{ a.name }}</td>
             <td class="px-4 py-3"><app-badge [tone]="tone(a.type)">{{ a.type }}</app-badge></td>
             <td class="px-4 py-3 text-fg-muted text-[11px] max-w-xs truncate">{{ a.description ?? '—' }}</td>
-            <td class="px-4 py-3 text-right font-mono text-fg">{{ a.balance | currency:'INR':'symbol':'1.0-0' }}</td>
+            <td class="px-4 py-3 text-right font-mono text-fg">{{ a.balance | orgCurrency:'1.0-0' }}</td>
             <td class="px-4 py-3 text-center">
               <app-button variant="ghost"
                 (click)="toggle(a)" [loading]="actingId() === a.id">

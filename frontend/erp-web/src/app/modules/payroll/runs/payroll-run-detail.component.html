@@ -1,4 +1,4 @@
-﻿@if (loading()) {
+@if (loading()) {
   <app-card><app-skeleton [rows]="6" /></app-card>
 } @else if (run(); as run) {
   <div class="space-y-6">
@@ -42,9 +42,9 @@
     @if (run.items.length > 0) {
       <div class="grid gap-4 sm:grid-cols-4">
         <app-stat-card label="Employees" [value]="run.items.length" icon="users" tone="primary" />
-        <app-stat-card label="Total gross" [value]="(totalGross() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="accent" />
-        <app-stat-card label="Total net pay" [value]="(totalNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="wallet" tone="success" />
-        <app-stat-card label="Total TDS" [value]="(totalTds() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="shield-check" tone="warning" />
+        <app-stat-card label="Total gross" [value]="(totalGross() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="accent" />
+        <app-stat-card label="Total net pay" [value]="(totalNetPay() | orgCurrency:'1.0-0') ?? '—'" icon="wallet" tone="success" />
+        <app-stat-card label="Total TDS" [value]="(totalTds() | orgCurrency:'1.0-0') ?? '—'" icon="shield-check" tone="warning" />
       </div>
 
       <!-- Breakdown charts -->
@@ -159,20 +159,20 @@
             @for (item of run.items; track item.id) {
               <tr>
                 <td class="font-medium text-fg">{{ employeeName(item.employeeId) }}</td>
-                <td class="text-fg-muted">{{ item.grossPay | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.grossPay | orgCurrency }}</td>
                 <td class="text-fg-muted">
-                  {{ item.bonusAmount > 0 ? (item.bonusAmount | currency: 'INR') : '—' }}
+                  {{ item.bonusAmount > 0 ? (item.bonusAmount | orgCurrency) : '—' }}
                 </td>
-                <td class="text-fg-muted">{{ item.pfEmployeeContribution | currency: 'INR' }}</td>
-                <td class="text-fg-muted">{{ item.pfEmployerContribution | currency: 'INR' }}</td>
-                <td class="text-fg-muted">{{ item.pensionContribution | currency: 'INR' }}</td>
-                <td class="text-fg-muted">{{ item.esiEmployeeDeduction | currency: 'INR' }}</td>
-                <td class="text-fg-muted">{{ item.taxDeducted | currency: 'INR' }}</td>
-                <td class="text-fg-muted">{{ item.professionalTaxDeducted | currency: 'INR' }}</td>
+                <td class="text-fg-muted">{{ item.pfEmployeeContribution | orgCurrency }}</td>
+                <td class="text-fg-muted">{{ item.pfEmployerContribution | orgCurrency }}</td>
+                <td class="text-fg-muted">{{ item.pensionContribution | orgCurrency }}</td>
+                <td class="text-fg-muted">{{ item.esiEmployeeDeduction | orgCurrency }}</td>
+                <td class="text-fg-muted">{{ item.taxDeducted | orgCurrency }}</td>
+                <td class="text-fg-muted">{{ item.professionalTaxDeducted | orgCurrency }}</td>
                 <td class="text-fg-muted">
                   @if (item.loanDeduction > 0) {
                     <span class="flex items-center gap-1.5">
-                      {{ item.loanDeduction | currency: 'INR' }}
+                      {{ item.loanDeduction | orgCurrency }}
                       @if (isPartialEmi(item)) {
                         <app-badge tone="warning">Partial</app-badge>
                       }
@@ -182,15 +182,15 @@
                   }
                 </td>
                 <td class="text-fg-muted">
-                  {{ item.reimbursementAmount > 0 ? (item.reimbursementAmount | currency: 'INR') : '—' }}
+                  {{ item.reimbursementAmount > 0 ? (item.reimbursementAmount | orgCurrency) : '—' }}
                 </td>
                 <td class="text-fg-muted">
-                  {{ item.gratuityAmount > 0 ? (item.gratuityAmount | currency: 'INR') : '—' }}
+                  {{ item.gratuityAmount > 0 ? (item.gratuityAmount | orgCurrency) : '—' }}
                 </td>
                 <td class="text-fg-muted">
-                  {{ item.leaveEncashmentAmount > 0 ? (item.leaveEncashmentAmount | currency: 'INR') : '—' }}
+                  {{ item.leaveEncashmentAmount > 0 ? (item.leaveEncashmentAmount | orgCurrency) : '—' }}
                 </td>
-                <td class="font-semibold text-fg">{{ item.netPay | currency: 'INR' }}</td>
+                <td class="font-semibold text-fg">{{ item.netPay | orgCurrency }}</td>
                 <td class="text-right">
                   @if (run.status === 'Draft') {
                     <button

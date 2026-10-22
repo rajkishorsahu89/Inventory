@@ -29,6 +29,8 @@ import {
   UpdateMilestoneRequest,
   UpdateTaskRequest,
 } from './project.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 type Tab = 'overview' | 'tasks' | 'milestones' | 'notes' | 'members';
 
@@ -68,11 +70,12 @@ const TASK_STATUS_LABELS: Record<string, string> = {
     CurrencyPipe, DatePipe, DecimalPipe, FormsModule, RouterLink,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './project-detail.component.html',
 })
 export class ProjectDetailComponent implements OnInit {
   private readonly projectService = inject(ProjectService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);

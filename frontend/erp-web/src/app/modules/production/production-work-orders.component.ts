@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -13,17 +13,20 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { ProductionService, WorkOrder, Bom } from './production.service';
+import { ProductionService, WorkOrder, WorkOrderLine, Bom } from './production.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
   selector: 'app-production-work-orders',
   standalone: true,
   imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './production-work-orders.component.html',
 })
 export class ProductionWorkOrdersComponent implements OnInit {
   private readonly service = inject(ProductionService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   workOrders = signal<WorkOrder[]>([]);
@@ -69,6 +72,102 @@ export class ProductionWorkOrdersComponent implements OnInit {
 
   confirmHold = signal<WorkOrder | null>(null);
   confirmResume = signal<WorkOrder | null>(null);
+
+  // Gantt view
+  ganttView = signal(false);
+
+  readonly legendItems = [
+    { label: 'Draft',       color: '#94a3b8' },
+    { label: 'In Progress', color: '#4f46e5' },
+    { label: 'On Hold',     color: '#f59e0b' },
+    { label: 'Completed',   color: '#10b981' },
+    { label: 'Cancelled',   color: '#ef4444' },
+  ];
+
+  ganttBarColor(status: string): string {
+    if (status === 'InProgress') return '#4f46e5';
+    if (status === 'OnHold') return '#f59e0b';
+    if (status === 'Completed') return '#10b981';
+    if (status === 'Cancelled') return '#ef4444';
+    return '#94a3b8';
+  }
+
+  ganttRows = computed(() => {
+    const wos = this.filtered().filter(w => w.plannedStartDate && w.plannedEndDate);
+    if (wos.length === 0) return { weeks: [], rows: [] };
+    const dates = wos.flatMap(w => [new Date(w.plannedStartDate!), new Date(w.plannedEndDate!)]);
+    const minT = Math.min(...dates.map(d => d.getTime()));
+    const maxT = Math.max(...dates.map(d => d.getTime()));
+    const spanMs = maxT - minT || 1;
+    const weeks: { label: string; leftPct: number }[] = [];
+    const cur = new Date(minT);
+    cur.setDate(cur.getDate() - cur.getDay());
+    while (cur.getTime() <= maxT) {
+      weeks.push({ label: cur.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }), leftPct: ((cur.getTime() - minT) / spanMs) * 100 });
+      cur.setDate(cur.getDate() + 7);
+    }
+    const rows = wos.map(wo => ({
+      wo,
+      leftPct: ((new Date(wo.plannedStartDate!).getTime() - minT) / spanMs) * 100,
+      widthPct: Math.max(1, ((new Date(wo.plannedEndDate!).getTime() - new Date(wo.plannedStartDate!).getTime()) / spanMs) * 100),
+    }));
+    return { weeks, rows };
+  });
+
+  // Material issuance
+  issuingLineId = signal<string | null>(null);
+  private issueQtyMap: Record<string, number> = {};
+
+  getIssueQty(lineId: string, remaining: number): number {
+    return this.issueQtyMap[lineId] ?? Math.max(remaining, 0);
+  }
+
+  setIssueQty(lineId: string, qty: number): void {
+    this.issueQtyMap[lineId] = qty;
+  }
+
+  async issueLine(wo: WorkOrder, line: WorkOrderLine): Promise<void> {
+    const qty = this.getIssueQty(line.id, line.requiredQty - line.issuedQty);
+    if (!qty || qty <= 0) return;
+    this.issuingLineId.set(line.id);
+    try {
+      await this.service.issueWorkOrderMaterials(wo.id, line.id, line.componentProductId, qty);
+      this.workOrders.set(await this.service.getWorkOrders());
+      delete this.issueQtyMap[line.id];
+      this.toast.success(`Issued ${qty} ${line.unit} of ${line.componentName}.`);
+    } catch {
+      this.toast.error('Failed to issue materials.');
+    } finally {
+      this.issuingLineId.set(null);
+    }
+  }
+
+  // Costs modal
+  showCostsModal = signal(false);
+  costsWo = signal<WorkOrder | null>(null);
+  costsForm = { labourCost: 0, materialCost: 0 };
+
+  openCosts(wo: WorkOrder): void {
+    this.costsWo.set(wo);
+    this.costsForm = { labourCost: wo.labourCost ?? 0, materialCost: wo.materialCost ?? 0 };
+    this.showCostsModal.set(true);
+  }
+
+  async saveCosts(): Promise<void> {
+    const wo = this.costsWo();
+    if (!wo) return;
+    this.saving.set(true);
+    try {
+      await this.service.updateWorkOrderCosts(wo.id, { labourCost: this.costsForm.labourCost, materialCost: this.costsForm.materialCost });
+      this.workOrders.set(await this.service.getWorkOrders());
+      this.showCostsModal.set(false);
+      this.toast.success('Costs updated.');
+    } catch {
+      this.toast.error('Failed to update costs.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   totalDraft = computed(() => this.workOrders().filter(w => w.status === 'Draft').length);
   totalInProgress = computed(() => this.workOrders().filter(w => w.status === 'InProgress' || w.status === 'OnHold').length);

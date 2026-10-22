@@ -18,6 +18,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from './salary-structure.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const PAGE_SIZE = 20;
 
@@ -46,7 +47,7 @@ function today(): string {
     SortableThComponent,
     StatCardComponent,
     TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './salary-structures.component.html',
 })
 export class SalaryStructuresComponent implements OnInit {

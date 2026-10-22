@@ -126,8 +126,27 @@ public class ProductionService : IProductionService
         => new(b.Id, b.BomNumber, b.ProductId, b.ProductName, b.OutputQty, b.Unit, b.IsActive, b.CreatedAt,
             b.Lines.Select(l => new BomLineDto(l.Id, l.ComponentProductId, l.ComponentName, l.Qty, l.Unit, l.Notes)).ToList());
 
+    public async Task UpdateWorkOrderCosts(Guid id, UpdateWorkOrderCostsRequest request, CancellationToken ct)
+    {
+        var wo = await _db.WorkOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Work order not found.");
+        wo.UpdateCosts(request.LabourCost, request.MaterialCost);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task IssueMaterials(Guid woId, IssueWorkOrderMaterialsRequest request, CancellationToken ct)
+    {
+        var wo = await _db.WorkOrders.Include(w => w.Lines).SingleOrDefaultAsync(w => w.Id == woId, ct)
+            ?? throw new InvalidOperationException("Work order not found.");
+        var line = wo.Lines.FirstOrDefault(l => l.Id == request.LineId)
+            ?? throw new InvalidOperationException("Line not found.");
+        line.Issue(request.Qty);
+        await _db.SaveChangesAsync(ct);
+    }
+
     private static WorkOrderDto ToDto(WorkOrder w)
         => new(w.Id, w.WoNumber, w.BomId, w.BomNumber, w.ProductName, w.PlannedQty, w.ActualQty, w.Status, w.Priority,
-            w.PlannedStartDate, w.PlannedEndDate, w.ActualCompletionDate, w.Notes, w.CreatedAt,
+            w.PlannedStartDate, w.PlannedEndDate, w.ActualCompletionDate, w.Notes,
+            w.LabourCost, w.MaterialCost,
+            w.CreatedAt,
             w.Lines.Select(l => new WorkOrderLineDto(l.Id, l.ComponentProductId, l.ComponentName, l.RequiredQty, l.IssuedQty)).ToList());
 }

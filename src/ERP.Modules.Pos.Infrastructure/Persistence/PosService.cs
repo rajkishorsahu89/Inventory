@@ -83,7 +83,7 @@ public class PosService : IPosService
         var sale = PosSale.Create(tenantId, receiptNumber, request.SaleDate,
             request.CustomerName, request.CustomerPhone, request.CustomerAddress,
             subTotal, request.DiscountAmount, request.TaxAmount,
-            request.PaymentMethod, request.Notes);
+            request.PaymentMethod, request.Notes, request.LoyaltyPointsUsed);
         foreach (var l in request.Lines)
             sale.AddLine(tenantId, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct);
         _db.Sales.Add(sale);
@@ -168,7 +168,11 @@ public class PosService : IPosService
             : totalOrders >= 5 || totalSpend >= 5000 ? "Silver"
             : "Bronze";
 
-        return new CustomerLoyaltyDto(name, totalOrders, totalSpend, lastPurchase, tier);
+        var earnedPoints = (int)(totalSpend / 10m);
+        var usedPoints = sales.Sum(s => s.PointsUsed);
+        var availablePoints = Math.Max(0, earnedPoints - usedPoints);
+
+        return new CustomerLoyaltyDto(name, totalOrders, totalSpend, lastPurchase, tier, earnedPoints, usedPoints, availablePoints);
     }
 
     public async Task<GstSummaryDto> GetGstSummary(int? year, DateTime? from, DateTime? to, CancellationToken ct)
@@ -290,6 +294,61 @@ public class PosService : IPosService
             avgItems, peakHour, voidedCount, growthPct,
             dailySales, paymentBreakdown, topProducts, topCustomers,
             salesByHour, salesByDow);
+    }
+
+    public async Task<ShiftCloseDto> GetShiftClose(DateTime? date, CancellationToken ct)
+    {
+        var shiftDate = (date ?? DateTime.UtcNow).Date;
+        var nextDay = shiftDate.AddDays(1);
+
+        var sales = await _db.Sales.AsNoTracking()
+            .Where(s => s.SaleDate >= shiftDate && s.SaleDate < nextDay)
+            .ToListAsync(ct);
+
+        var completed = sales.Where(s => s.Status == "Completed").ToList();
+        var returns = sales.Where(s => s.Status == "Return").ToList();
+
+        var byPayment = completed
+            .GroupBy(s => s.PaymentMethod)
+            .Select(g => new ShiftClosePaymentRow(g.Key, g.Count(), g.Sum(s => s.TotalAmount)))
+            .OrderByDescending(r => r.Revenue)
+            .ToList();
+
+        var returnAmount = returns.Sum(s => s.TotalAmount);
+
+        return new ShiftCloseDto(
+            shiftDate,
+            completed.Count, completed.Sum(s => s.TotalAmount),
+            sales.Count(s => s.Status == "Voided"),
+            returns.Count, returnAmount,
+            completed.Sum(s => s.TotalAmount) - returnAmount,
+            byPayment);
+    }
+
+    public async Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct)
+    {
+        var endDate = to.Date.AddDays(1);
+
+        var sales = await _db.Sales.AsNoTracking()
+            .Where(s => s.SaleDate >= from.Date && s.SaleDate < endDate)
+            .ToListAsync(ct);
+
+        var completed = sales.Where(s => s.Status == "Completed").ToList();
+        var returns = sales.Where(s => s.Status == "Return").ToList();
+
+        var grossRevenue = completed.Sum(s => s.TotalAmount);
+        var returnAmount = returns.Sum(s => s.TotalAmount);
+        var taxCollected = completed.Sum(s => s.TaxAmount);
+        var discountsGiven = completed.Sum(s => s.DiscountAmount);
+
+        var byDay = completed
+            .GroupBy(s => s.SaleDate.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new ProfitLossLineDto(g.Key.ToString("yyyy-MM-dd"), g.Sum(s => s.TotalAmount)))
+            .ToList();
+
+        return new ProfitLossDto(from, to, grossRevenue, returnAmount, grossRevenue - returnAmount,
+            taxCollected, discountsGiven, byDay);
     }
 
     // Indian financial year prefix (Apr–Mar) + per-FY sequence counter

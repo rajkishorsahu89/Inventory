@@ -10,7 +10,7 @@
   <app-stat-card label="Unpaid" [value]="unpaidCount()" icon="alert-circle" tone="warning" />
   <app-stat-card label="Partial" [value]="partialCount()" icon="clock" tone="accent" />
   <app-stat-card label="Paid" [value]="paidCount()" icon="check-circle" tone="success" />
-  <app-stat-card label="Outstanding" [value]="'₹' + (totalOutstanding() | number:'1.0-0')" icon="banknote" tone="primary" />
+  <app-stat-card label="Outstanding" [value]="totalOutstanding() | orgCurrency:'1.0-0'" icon="banknote" tone="primary" />
 </div>
 
 <div>
@@ -35,10 +35,10 @@
               @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
             </p>
             <div class="mt-1 flex items-center gap-3 text-[11px]">
-              <span class="text-fg">Total: <strong>₹{{ inv.totalAmount | number:'1.0-0' }}</strong></span>
-              <span class="text-success">Paid: ₹{{ inv.amountPaid | number:'1.0-0' }}</span>
+              <span class="text-fg">Total: <strong>{{ inv.totalAmount | orgCurrency:'1.0-0' }}</strong></span>
+              <span class="text-success">Paid: {{ inv.amountPaid | orgCurrency:'1.0-0' }}</span>
               @if (inv.totalAmount - inv.amountPaid > 0) {
-                <span class="text-danger">Due: ₹{{ (inv.totalAmount - inv.amountPaid) | number:'1.0-0' }}</span>
+                <span class="text-danger">Due: {{ (inv.totalAmount - inv.amountPaid) | orgCurrency:'1.0-0' }}</span>
               }
               @if (inv.attachmentFileName) {
                 <button type="button" class="flex items-center gap-1 text-primary hover:underline" (click)="downloadAttachment(inv.id)">
@@ -76,7 +76,7 @@
       </div>
       <div class="grid grid-cols-2 gap-3">
         <app-input label="Due date" type="date" [(ngModel)]="form.dueDate" name="invDue" />
-        <app-input label="Total amount (₹) *" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
+        <app-input [label]="'Total amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="form.totalAmount" name="invAmt" />
       </div>
       <app-input label="Notes" [(ngModel)]="form.notes" name="invNotes" [multiline]="true" [rows]="3" />
       <div>
@@ -101,7 +101,7 @@
 
 @if (showPayModal()) {
   <app-modal title="Record payment" (close)="closePayModal()">
-    <app-input label="Amount (₹)" type="number" [(ngModel)]="payForm.amount" name="payAmt" />
+    <app-input [label]="'Amount (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="payForm.amount" name="payAmt" />
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submitPay()">Save payment</app-button>
       <app-button variant="ghost" (click)="closePayModal()">Cancel</app-button>

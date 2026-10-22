@@ -9,7 +9,7 @@
   <app-stat-card label="Total Entries" [value]="totalEntries()" icon="file-text" tone="primary" />
   <app-stat-card label="Posted" [value]="postedEntries()" icon="check-circle" tone="success" />
   <app-stat-card label="Draft" [value]="draftEntries()" icon="pencil" tone="accent" />
-  <app-stat-card label="Posted Amount" [value]="totalPostedAmount().toLocaleString('en-IN', {style:'currency',currency:'INR',maximumFractionDigits:0})" icon="banknote" tone="success" />
+  <app-stat-card label="Posted Amount" [value]="orgCurrency.abbr(totalPostedAmount())" icon="banknote" tone="success" />
 </div>
 
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search entries…" />
@@ -35,7 +35,7 @@
             <div class="text-[13px] text-fg-muted mt-0.5 truncate">{{ e.description }}</div>
           </div>
           <div class="text-right text-[13px] shrink-0">
-            <div class="font-semibold text-fg">{{ e.totalDebit | currency:'INR':'symbol':'1.0-0' }}</div>
+            <div class="font-semibold text-fg">{{ e.totalDebit | orgCurrency:'1.0-0' }}</div>
             <div class="text-[11px] text-fg-muted">{{ e.entryDate | date:'mediumDate' }}</div>
           </div>
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
@@ -64,10 +64,10 @@
                     <td class="py-2 pr-4 text-[13px] text-fg">{{ l.accountName }}</td>
                     <td class="py-2 pr-4 text-fg-muted text-[11px]">{{ l.description ?? '—' }}</td>
                     <td class="py-2 pr-4 text-right font-mono text-fg">
-                      @if (l.debit > 0) { {{ l.debit | currency:'INR':'symbol':'1.0-0' }} } @else { — }
+                      @if (l.debit > 0) { {{ l.debit | orgCurrency:'1.0-0' }} } @else { — }
                     </td>
                     <td class="py-2 text-right font-mono text-fg">
-                      @if (l.credit > 0) { {{ l.credit | currency:'INR':'symbol':'1.0-0' }} } @else { — }
+                      @if (l.credit > 0) { {{ l.credit | orgCurrency:'1.0-0' }} } @else { — }
                     </td>
                   </tr>
                 }
@@ -75,8 +75,8 @@
               <tfoot>
                 <tr class="border-t border-border">
                   <td colspan="3" class="py-2 text-right font-semibold text-fg">Totals</td>
-                  <td class="py-2 pr-4 text-right font-bold font-mono text-fg">{{ e.totalDebit | currency:'INR':'symbol':'1.0-0' }}</td>
-                  <td class="py-2 text-right font-bold font-mono text-fg">{{ e.totalCredit | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="py-2 pr-4 text-right font-bold font-mono text-fg">{{ e.totalDebit | orgCurrency:'1.0-0' }}</td>
+                  <td class="py-2 text-right font-bold font-mono text-fg">{{ e.totalCredit | orgCurrency:'1.0-0' }}</td>
                 </tr>
               </tfoot>
             </table>
@@ -140,14 +140,14 @@
           <div class="flex justify-end gap-8 text-[13px] mt-2 px-3">
             <div>
               <span class="text-fg-muted">Total Debit: </span>
-              <span class="font-semibold font-mono text-fg">{{ lineDebitTotal() | currency:'INR':'symbol':'1.0-0' }}</span>
+              <span class="font-semibold font-mono text-fg">{{ lineDebitTotal() | orgCurrency:'1.0-0' }}</span>
             </div>
             <div>
               <span class="text-fg-muted">Total Credit: </span>
-              <span class="font-semibold font-mono text-fg">{{ lineCreditTotal() | currency:'INR':'symbol':'1.0-0' }}</span>
+              <span class="font-semibold font-mono text-fg">{{ lineCreditTotal() | orgCurrency:'1.0-0' }}</span>
             </div>
             @if (lineBalance() > 0.0001) {
-              <span class="text-danger font-medium">Unbalanced by {{ lineBalance() | currency:'INR':'symbol':'1.0-0' }}</span>
+              <span class="text-danger font-medium">Unbalanced by {{ lineBalance() | orgCurrency:'1.0-0' }}</span>
             } @else if (formLines.length > 0) {
               <span class="text-success font-medium">Balanced</span>
             }

@@ -17,6 +17,8 @@ import { Contact, ContactService } from '../contacts/contact.service';
 import { AddLeadModalComponent } from '../leads/add-lead-modal.component';
 import { Lead, LeadService } from '../leads/lead.service';
 import { Opportunity, OpportunityService, PipelineStageSummary } from '../opportunities/opportunity.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -46,11 +48,12 @@ const CLOSING_SOON_DAYS = 7;
     AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
     AddLeadModalComponent, CrmSearchOverlayComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './crm-dashboard.component.html',
 })
 export class CrmDashboardComponent implements OnInit {
   private readonly leadService = inject(LeadService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly contactService = inject(ContactService);
   private readonly opportunityService = inject(OpportunityService);
 
@@ -100,7 +103,7 @@ export class CrmDashboardComponent implements OnInit {
   readonly insightChips = computed(() => {
     const qualified = this.leads().filter((l) => l.status === 'Qualified').length;
     const pipelineValue = this.totalPipelineValue();
-    const formatted = pipelineValue >= 100000 ? `₹${(pipelineValue / 100000).toFixed(1)}L` : `₹${(pipelineValue / 1000).toFixed(0)}K`;
+    const formatted = pipelineValue >= 100000 ? `${this.orgCurrency.symbol()}${(pipelineValue / 100000).toFixed(1)}L` : `${this.orgCurrency.symbol()}${(pipelineValue / 1000).toFixed(0)}K`;
     return [
       `${qualified} qualified leads`,
       `${this.totalOpenDeals()} open deals`,
@@ -160,10 +163,10 @@ export class CrmDashboardComponent implements OnInit {
     maintainAspectRatio: false,
     plugins: {
       legend: { display: false },
-      tooltip: { callbacks: { label: (ctx) => ` ₹${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
+      tooltip: { callbacks: { label: (ctx) => ` ${this.orgCurrency.symbol()}${Number(ctx.parsed.y).toLocaleString('en-IN')}` } },
     },
     scales: {
-      y: { ticks: { callback: (v) => `₹${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
+      y: { ticks: { callback: (v) => `${this.orgCurrency.symbol()}${Number(v).toLocaleString('en-IN')}` }, grid: { color: 'rgba(148,152,176,0.15)' } },
       x: { grid: { display: false } },
     },
   };

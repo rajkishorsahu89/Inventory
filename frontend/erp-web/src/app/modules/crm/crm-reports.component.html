@@ -110,7 +110,7 @@
                     <tr class="border-b border-border/50 last:border-0">
                       <td class="py-2 font-medium text-fg">{{ s.stage.replace('Closed', 'Closed ') }}</td>
                       <td class="py-2 text-right tabular-nums text-fg-muted">{{ s.count }}</td>
-                      <td class="py-2 text-right tabular-nums text-fg">{{ s.value | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                      <td class="py-2 text-right tabular-nums text-fg">{{ s.value | orgCurrency:'1.0-0' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -162,8 +162,8 @@
                       <tr class="border-b border-border/50 last:border-0">
                         <td class="py-2 font-medium text-fg">{{ s.stage.replace('Closed', 'Closed ') }}</td>
                         <td class="py-2 text-right tabular-nums text-fg-muted">{{ s.stage === 'ClosedWon' ? '100' : s.stage === 'Prospecting' ? '10' : s.stage === 'Qualification' ? '25' : s.stage === 'Proposal' ? '50' : s.stage === 'Negotiation' ? '75' : '0' }}%</td>
-                        <td class="py-2 text-right tabular-nums text-fg">{{ s.value | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
-                        <td class="py-2 text-right tabular-nums font-semibold text-fg">{{ (s.value * (s.stage === 'ClosedWon' ? 1 : s.stage === 'Prospecting' ? 0.1 : s.stage === 'Qualification' ? 0.25 : s.stage === 'Proposal' ? 0.5 : s.stage === 'Negotiation' ? 0.75 : 0)) | currency: 'INR' : 'symbol' : '1.0-0' }}</td>
+                        <td class="py-2 text-right tabular-nums text-fg">{{ s.value | orgCurrency:'1.0-0' }}</td>
+                        <td class="py-2 text-right tabular-nums font-semibold text-fg">{{ (s.value * (s.stage === 'ClosedWon' ? 1 : s.stage === 'Prospecting' ? 0.1 : s.stage === 'Qualification' ? 0.25 : s.stage === 'Proposal' ? 0.5 : s.stage === 'Negotiation' ? 0.75 : 0)) | orgCurrency:'1.0-0' }}</td>
                       </tr>
                     }
                   }

@@ -9,11 +9,12 @@ import { BadgeComponent } from '../../shared/components/badge.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import type { BadgeTone } from '../../shared/components/badge.component';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-finance-gst-report',
   standalone: true,
-  imports: [CommonModule, FormsModule, CurrencyPipe, DatePipe, StatCardComponent, ButtonComponent, BadgeComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [CommonModule, FormsModule, CurrencyPipe, DatePipe, StatCardComponent, ButtonComponent, BadgeComponent, PageHeaderComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './finance-gst-report.component.html',
 })
 export class FinanceGstReportComponent implements OnInit {

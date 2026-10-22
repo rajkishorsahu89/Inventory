@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Reorder Suggestions" subtitle="Products at or below reorder level that need replenishing." />
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -22,7 +22,7 @@
     <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-border">
       <div>
         <p class="text-[11px] text-fg-muted">Estimated restock cost</p>
-        <p class="text-xl font-bold text-fg">₹{{ totalRestockCost() | number:'1.0-0' }}</p>
+        <p class="text-xl font-bold text-fg">{{ totalRestockCost() | orgCurrency:'1.0-0' }}</p>
       </div>
       <app-badge tone="warning">{{ needsReorder().length }} items</app-badge>
     </div>
@@ -46,7 +46,7 @@
               </div>
               <p class="mt-1.5 text-[11px] text-fg-muted">
                 Order <strong class="text-fg">{{ shortfall(p) }} {{ p.unit }}</strong>
-                · Est. cost <strong class="text-fg">₹{{ (shortfall(p) * p.unitPrice) | number:'1.0-0' }}</strong>
+                · Est. cost <strong class="text-fg">{{ (shortfall(p) * p.unitPrice) | orgCurrency:'1.0-0' }}</strong>
               </p>
               @let forecast = forecastBadge(p);
               <div class="mt-1 flex items-center gap-1.5">

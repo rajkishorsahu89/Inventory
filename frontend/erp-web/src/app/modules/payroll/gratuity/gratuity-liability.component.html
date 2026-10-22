@@ -1,4 +1,4 @@
-﻿<div class="">
+<div class="">
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Gratuity liability"
@@ -17,7 +17,7 @@
 
   @if (!loading()) {
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
-      <app-stat-card label="Total accrued liability" [value]="(totalLiability() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+      <app-stat-card label="Total accrued liability" [value]="(totalLiability() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="primary" />
       <app-stat-card label="Eligible employees" [value]="eligibleCount()" hint="of {{ estimates().length }} tracked" icon="users" tone="success" />
       <app-stat-card label="Not yet eligible" [value]="estimates().length - eligibleCount()" hint="under 5 years of service" icon="clock" tone="warning" />
     </div>
@@ -52,11 +52,11 @@
               <td class="font-medium text-fg">{{ estimate.employeeName }}</td>
               <td class="text-fg-muted">{{ estimate.dateOfJoining | date: 'mediumDate' }}</td>
               <td class="text-fg-muted">{{ estimate.completedYears }}</td>
-              <td class="text-fg-muted">{{ estimate.lastDrawnBasic | currency: 'INR' }}</td>
+              <td class="text-fg-muted">{{ estimate.lastDrawnBasic | orgCurrency }}</td>
               <td>
                 <app-badge [tone]="estimate.eligible ? 'success' : 'neutral'">{{ estimate.eligible ? 'Eligible' : 'Not yet' }}</app-badge>
               </td>
-              <td class="font-medium text-fg">{{ estimate.eligible ? (estimate.amount | currency: 'INR') : '—' }}</td>
+              <td class="font-medium text-fg">{{ estimate.eligible ? (estimate.amount | orgCurrency) : '—' }}</td>
             </tr>
           }
         </tbody>

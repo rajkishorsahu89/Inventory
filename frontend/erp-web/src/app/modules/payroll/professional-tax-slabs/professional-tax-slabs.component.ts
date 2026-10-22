@@ -13,6 +13,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { ProfessionalTaxSlab, ProfessionalTaxSlabService } from './professional-tax-slab.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const PAGE_SIZE = 20;
 
@@ -55,6 +56,7 @@ function emptyForm(): SlabForm {
 })
 export class ProfessionalTaxSlabsComponent implements OnInit {
   private readonly service = inject(ProfessionalTaxSlabService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];

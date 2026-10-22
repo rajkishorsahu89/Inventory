@@ -1,4 +1,4 @@
-﻿<div>
+<div>
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else if (contact(); as contact) {
@@ -265,7 +265,7 @@
                     <p class="truncate text-[13px] font-medium text-fg">{{ opp.title }}</p>
                     <div class="mt-0.5 flex items-center justify-between gap-2">
                       <app-badge [tone]="stageTone(opp.stage)">{{ opp.stage }}</app-badge>
-                      <span class="shrink-0 text-[11px] font-semibold text-fg-muted">{{ opp.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</span>
+                      <span class="shrink-0 text-[11px] font-semibold text-fg-muted">{{ opp.estimatedValue | orgCurrency:'1.0-0' }}</span>
                     </div>
                   </div>
                 </a>

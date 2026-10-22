@@ -6,6 +6,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { BillingService, BillingOverview } from './billing.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 @Component({
   selector: 'app-billing-dashboard',
@@ -15,6 +16,7 @@ import { BillingService, BillingOverview } from './billing.service';
 })
 export class BillingDashboardComponent implements OnInit {
   private readonly billing = inject(BillingService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   overview = signal<BillingOverview | null>(null);
@@ -28,7 +30,7 @@ export class BillingDashboardComponent implements OnInit {
   }
 
   formatAmount(v: number): string {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
+    return this.orgCurrency.symbol() + Math.round(v).toLocaleString();
   }
 
   statusTone(status: string): 'success' | 'primary' | 'warning' | 'danger' | 'neutral' {

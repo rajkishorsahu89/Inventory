@@ -1,107 +1,138 @@
 <div class="space-y-6">
-  <app-page-header title="GST Filing Summary" subtitle="Monthly CGST / SGST breakdown for GSTR-1 and GSTR-3B." />
+  <app-page-header title="GST Filing Summary" subtitle="Monthly CGST / SGST breakdown for GSTR-1 and GSTR-3B.">
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)] shrink-0">
+        <button type="button"
+          class="px-3.5 py-2 text-[12px] font-semibold transition-colors"
+          [class]="mode() === 'year' ? 'bg-primary text-white' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'"
+          (click)="setMode('year')">Year</button>
+        <div class="w-px bg-border self-stretch"></div>
+        <button type="button"
+          class="px-3.5 py-2 text-[12px] font-semibold transition-colors"
+          [class]="mode() === 'custom' ? 'bg-primary text-white' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'"
+          (click)="setMode('custom')">Custom Range</button>
+      </div>
 
-  @if (summary()) {
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <app-stat-card label="Taxable Value" [value]="'₹' + (filteredTotals().taxable | number:'1.0-0')" icon="trending-up" tone="primary" />
-      <app-stat-card label="CGST"          [value]="'₹' + (filteredTotals().cgst    | number:'1.0-0')" icon="percent"    tone="accent"  />
-      <app-stat-card label="SGST"          [value]="'₹' + (filteredTotals().sgst    | number:'1.0-0')" icon="percent"    tone="warning" />
-      <app-stat-card label="Total GST"     [value]="'₹' + (filteredTotals().gst     | number:'1.0-0')" icon="banknote"   tone="success" />
-    </div>
-  }
-
-  <!-- Filter toolbar -->
-  <div class="flex flex-wrap items-end gap-3">
-    <div class="flex overflow-hidden rounded border border-border shrink-0">
-      <button type="button"
-        class="px-3 py-1.5 text-[12px] font-semibold transition-colors"
-        [class]="mode() === 'year' ? 'bg-primary text-white' : 'text-fg-muted hover:text-fg'"
-        (click)="setMode('year')">Year</button>
-      <button type="button"
-        class="border-l border-border px-3 py-1.5 text-[12px] font-semibold transition-colors"
-        [class]="mode() === 'custom' ? 'bg-primary text-white' : 'text-fg-muted hover:text-fg'"
-        (click)="setMode('custom')">Custom Range</button>
-    </div>
-
-    @if (mode() === 'year') {
-      <app-select [options]="yearOptions" [(ngModel)]="selectedYear" name="year" class="w-28" />
-    } @else {
-      <div class="flex items-center gap-2">
+      @if (mode() === 'year') {
+        <app-select [options]="yearOptions" [(ngModel)]="selectedYear" name="year" class="w-28" />
+      } @else {
         <app-input type="date" [(ngModel)]="fromDate" name="fromDate" />
         <span class="text-[12px] text-fg-muted shrink-0">to</span>
         <app-input type="date" [(ngModel)]="toDate" name="toDate" />
-      </div>
-    }
+      }
 
-    <app-button (click)="load()" [loading]="loading()">
-      <app-icon name="refresh" [size]="3.5" />
-      Load
-    </app-button>
+      <app-button variant="primary" (click)="load()" [loading]="loading()">
+        <app-icon name="refresh" [size]="3.5" />
+        Load
+      </app-button>
+    </div>
+  </app-page-header>
 
-    @if (summary()) {
-      <div class="flex-1 min-w-40">
-        <app-input [(ngModel)]="search" name="search" placeholder="Search month…" />
+  @if (summary()) {
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <app-stat-card label="Taxable Value" [value]="filteredTotals().taxable | orgCurrency:'1.0-0'" icon="trending-up" tone="primary" />
+      <app-stat-card label="CGST"          [value]="filteredTotals().cgst    | orgCurrency:'1.0-0'" icon="percent"    tone="accent"  />
+      <app-stat-card label="SGST"          [value]="filteredTotals().sgst    | orgCurrency:'1.0-0'" icon="percent"    tone="warning" />
+      <app-stat-card label="Total GST"     [value]="filteredTotals().gst     | orgCurrency:'1.0-0'" icon="banknote"   tone="success" />
+    </div>
+  }
+
+  @if (summary() && filteredRows().length > 1) {
+    <app-card>
+      <div class="p-5">
+        <h3 class="font-semibold text-[15px] text-fg mb-5">Monthly GST Trend</h3>
+        <div class="h-60">
+          <canvas baseChart
+            [data]="gstTrendChartData()"
+            [options]="gstBarOptions"
+            type="bar">
+          </canvas>
+        </div>
       </div>
+    </app-card>
+  }
+
+  @if (summary()) {
+    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search month…" [resultCount]="filteredRows().length">
       <app-button variant="ghost" (click)="exportCsv()">
         <app-icon name="download" [size]="3.5" />
         Export CSV
       </app-button>
-    }
-  </div>
+    </app-table-toolbar>
+  }
 
-  <!-- Table -->
-  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
-    @if (loading()) {
-      <div class="p-5"><app-skeleton [rows]="6" /></div>
-    } @else if (!summary()) {
-      <div class="px-5 py-10 text-center text-[13px] text-fg-muted">
-        @if (mode() === 'custom') { Select a date range and click Load. }
-        @else { Select a year and click Load. }
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (!summary()) {
+    <div class="rounded-[5px] border border-border bg-surface p-10 text-center text-[13px] text-fg-muted shadow-[var(--shadow-card)]">
+      @if (mode() === 'custom') { Select a date range and click Load. }
+      @else { Select a year and click Load. }
+    </div>
+  } @else if (filteredRows().length === 0) {
+    <div class="rounded-[5px] border border-border bg-surface p-10 text-center text-[13px] text-fg-muted shadow-[var(--shadow-card)]">
+      @if (search) { No months match "{{ search }}". }
+      @else { No completed sales with tax found for this period. }
+    </div>
+  } @else {
+    <div class="flex flex-col gap-2">
+      @for (row of filteredRows(); track row.period) {
+        <div class="rounded-[5px] border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-card)]">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div class="min-w-[120px]">
+              <p class="text-[14px] font-semibold text-fg">{{ monthLabel(row.period) }}</p>
+              <p class="text-[11px] text-fg-muted mt-0.5">{{ row.invoiceCount }} invoice{{ row.invoiceCount === 1 ? '' : 's' }}</p>
+            </div>
+            <div class="flex items-center gap-6 flex-wrap">
+              <div class="text-right">
+                <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Taxable</p>
+                <p class="text-[13px] font-medium text-fg tabular-nums">{{ row.taxableAmount | orgCurrency:'1.0-2' }}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">CGST</p>
+                <p class="text-[13px] font-medium text-fg tabular-nums">{{ row.cgstAmount | orgCurrency:'1.0-2' }}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">SGST</p>
+                <p class="text-[13px] font-medium text-fg tabular-nums">{{ row.sgstAmount | orgCurrency:'1.0-2' }}</p>
+              </div>
+              <div class="text-right min-w-[80px]">
+                <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Total GST</p>
+                <p class="text-[14px] font-bold text-primary tabular-nums">{{ row.totalGst | orgCurrency:'1.0-2' }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Totals row -->
+      <div class="rounded-[5px] border border-border bg-surface-hover px-5 py-3.5 shadow-[var(--shadow-card)]">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div class="min-w-[120px]">
+            <p class="text-[13px] font-bold text-fg">Total</p>
+            <p class="text-[11px] text-fg-muted mt-0.5">{{ filteredTotals().invoices }} invoices</p>
+          </div>
+          <div class="flex items-center gap-6 flex-wrap">
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Taxable</p>
+              <p class="text-[13px] font-semibold text-fg tabular-nums">{{ filteredTotals().taxable | orgCurrency:'1.0-2' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">CGST</p>
+              <p class="text-[13px] font-semibold text-fg tabular-nums">{{ filteredTotals().cgst | orgCurrency:'1.0-2' }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">SGST</p>
+              <p class="text-[13px] font-semibold text-fg tabular-nums">{{ filteredTotals().sgst | orgCurrency:'1.0-2' }}</p>
+            </div>
+            <div class="text-right min-w-[80px]">
+              <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Total GST</p>
+              <p class="text-[14px] font-bold text-primary tabular-nums">{{ filteredTotals().gst | orgCurrency:'1.0-2' }}</p>
+            </div>
+          </div>
+        </div>
       </div>
-    } @else if (filteredRows().length === 0) {
-      <div class="px-5 py-10 text-center text-[13px] text-fg-muted">
-        @if (search) { No months match "{{ search }}". }
-        @else { No completed sales with tax found for this period. }
-      </div>
-    } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full">
-          <thead>
-            <tr class="border-b border-border bg-surface-hover">
-              <th class="px-4 py-2.5 text-left text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">Month</th>
-              <th class="px-4 py-2.5 text-right text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">Invoices</th>
-              <th class="px-4 py-2.5 text-right text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">Taxable Value</th>
-              <th class="px-4 py-2.5 text-right text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">CGST</th>
-              <th class="px-4 py-2.5 text-right text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">SGST</th>
-              <th class="px-4 py-2.5 text-right text-[10px] font-bold text-fg-muted uppercase tracking-[.6px]">Total GST</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            @for (row of filteredRows(); track row.period) {
-              <tr class="hover:bg-surface-hover transition-colors">
-                <td class="px-4 py-2.5 text-[13px] font-semibold text-fg">{{ monthLabel(row.period) }}</td>
-                <td class="px-4 py-2.5 text-right text-[12.5px] text-fg-muted tabular-nums">{{ row.invoiceCount }}</td>
-                <td class="px-4 py-2.5 text-right text-[12.5px] text-fg tabular-nums">₹{{ row.taxableAmount | number:'1.0-2' }}</td>
-                <td class="px-4 py-2.5 text-right text-[12.5px] text-fg tabular-nums">₹{{ row.cgstAmount | number:'1.0-2' }}</td>
-                <td class="px-4 py-2.5 text-right text-[12.5px] text-fg tabular-nums">₹{{ row.sgstAmount | number:'1.0-2' }}</td>
-                <td class="px-4 py-2.5 text-right text-[13px] font-bold text-fg tabular-nums">₹{{ row.totalGst | number:'1.0-2' }}</td>
-              </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr class="border-t-2 border-border bg-surface-hover">
-              <td class="px-4 py-2.5 text-[13px] font-bold text-fg">Total</td>
-              <td class="px-4 py-2.5 text-right text-[12.5px] font-semibold text-fg-muted tabular-nums">{{ filteredTotals().invoices }}</td>
-              <td class="px-4 py-2.5 text-right text-[12.5px] font-semibold text-fg tabular-nums">₹{{ filteredTotals().taxable | number:'1.0-2' }}</td>
-              <td class="px-4 py-2.5 text-right text-[12.5px] font-semibold text-fg tabular-nums">₹{{ filteredTotals().cgst | number:'1.0-2' }}</td>
-              <td class="px-4 py-2.5 text-right text-[12.5px] font-semibold text-fg tabular-nums">₹{{ filteredTotals().sgst | number:'1.0-2' }}</td>
-              <td class="px-4 py-2.5 text-right text-[13px] font-bold text-primary tabular-nums">₹{{ filteredTotals().gst | number:'1.0-2' }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    }
-  </div>
+    </div>
+  }
 
   <p class="text-[11.5px] text-fg-muted">
     CGST and SGST are estimated at 50% each of the total tax recorded at point of sale. IGST is not tracked separately.

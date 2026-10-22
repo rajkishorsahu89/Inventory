@@ -1,4 +1,4 @@
-﻿<div>
+<div>
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else if (opportunity(); as opportunity) {
@@ -45,7 +45,7 @@
             <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="rounded-[5px] bg-bg px-3.5 py-3">
                 <p class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">Value</p>
-                <p class="text-[13px] font-bold text-fg">{{ opportunity.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}</p>
+                <p class="text-[13px] font-bold text-fg">{{ opportunity.estimatedValue | orgCurrency:'1.0-0' }}</p>
               </div>
               <div class="rounded-[5px] bg-bg px-3.5 py-3">
                 <p class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">Expected close</p>

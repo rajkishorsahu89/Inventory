@@ -1,6 +1,6 @@
 namespace ERP.Platform.Organisations;
 
-public record OrganisationProfileDto(string Name, string? LogoUrl, string? Timezone, string? Locale);
+public record OrganisationProfileDto(string Name, string? LogoUrl, string? Timezone, string? Locale, string? Currency);
 
 // Read/write access to an org's own branding/display settings — deliberately
 // separate from IOrganisationComplianceService (PAN/TAN/registered address):
@@ -10,5 +10,5 @@ public interface IOrganisationProfileService
 {
     Task<OrganisationProfileDto?> Get(Guid organisationId, CancellationToken cancellationToken);
 
-    Task Update(Guid organisationId, string name, string? logoUrl, string? timezone, string? locale, CancellationToken cancellationToken);
+    Task Update(Guid organisationId, string name, string? logoUrl, string? timezone, string? locale, string? currency, CancellationToken cancellationToken);
 }

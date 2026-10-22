@@ -11,11 +11,12 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { CustomerAuthService } from './customer-auth.service';
 import { CustomerPortalService, CustomerMe, CustomerOrder, CustomerInvoice } from './customer-portal.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-customer-portal',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, SkeletonComponent, StatCardComponent],
+  imports: [FormsModule, CurrencyPipe, DatePipe, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, SkeletonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './customer-portal.component.html',
 })
 export class CustomerPortalComponent implements OnInit {

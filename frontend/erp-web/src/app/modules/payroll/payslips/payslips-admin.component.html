@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
   <app-page-header title="Payslip Explorer" subtitle="Browse and download payslips for any employee." />
 
   @if (loadingEmployees()) {
@@ -72,7 +72,7 @@
             />
             <app-stat-card
               label="Avg Net Pay (YTD)"
-              [value]="(avgNetPay() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'"
+              [value]="(avgNetPay() | orgCurrency:'1.0-0') ?? '—'"
               hint="Current year average"
               tone="success"
               icon="banknote"
@@ -118,7 +118,7 @@
                           <app-badge [tone]="statusTone(slip.runStatus)">{{ slip.runStatus }}</app-badge>
                         </td>
                         <td class="px-5 py-3 text-right font-bold tabular-nums text-fg">
-                          {{ slip.netPay | currency: 'INR' : 'symbol' : '1.0-0' }}
+                          {{ slip.netPay | orgCurrency:'1.0-0' }}
                         </td>
                         <td class="px-5 py-3 text-right">
                           <app-button variant="secondary"

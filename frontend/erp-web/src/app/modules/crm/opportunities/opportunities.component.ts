@@ -21,6 +21,8 @@ import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
 import { Opportunity, OpportunityService } from './opportunity.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const PAGE_SIZE = 20;
 
@@ -47,7 +49,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
     AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, EditOpportunityModalComponent,
     IconComponent, InputComponent, ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent, StatCardComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './opportunities.component.html',
 })
 export class OpportunitiesComponent implements OnInit {
@@ -56,6 +58,7 @@ export class OpportunitiesComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   opportunities = signal<Opportunity[]>([]);
   contacts = signal<Contact[]>([]);
@@ -135,9 +138,9 @@ export class OpportunitiesComponent implements OnInit {
 
   readonly pipelineValueFormatted = computed(() => {
     const v = this.totalPipelineValue();
-    if (v >= 10_000_000) return `₹${(v / 10_000_000).toFixed(1)}Cr`;
-    if (v >= 100_000) return `₹${(v / 100_000).toFixed(1)}L`;
-    return `₹${(v / 1_000).toFixed(0)}K`;
+    if (v >= 10_000_000) return `${this.orgCurrency.symbol()}${(v / 10_000_000).toFixed(1)}Cr`;
+    if (v >= 100_000) return `${this.orgCurrency.symbol()}${(v / 100_000).toFixed(1)}L`;
+    return `${this.orgCurrency.symbol()}${(v / 1_000).toFixed(0)}K`;
   });
 
   readonly wonDealsCount = computed(() =>
@@ -159,7 +162,7 @@ export class OpportunitiesComponent implements OnInit {
     const won = this.opportunities().filter((o) => o.stage === 'Won').length;
     const negotiation = open.filter((o) => o.stage === 'Negotiation').length;
     const totalValue = open.reduce((sum, o) => sum + o.estimatedValue, 0);
-    const formatted = totalValue >= 100000 ? `₹${(totalValue / 100000).toFixed(1)}L` : `₹${(totalValue / 1000).toFixed(0)}K`;
+    const formatted = totalValue >= 100000 ? `${this.orgCurrency.symbol()}${(totalValue / 100000).toFixed(1)}L` : `${this.orgCurrency.symbol()}${(totalValue / 1000).toFixed(0)}K`;
     return `${negotiation} in negotiation · ${won} deals won · ${formatted} total open pipeline value`;
   });
 

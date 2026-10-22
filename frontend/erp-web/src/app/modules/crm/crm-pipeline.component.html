@@ -1,4 +1,4 @@
-﻿<div class="max-w-[1400px]">
+<div class="max-w-[1400px]">
   <app-page-header title="Pipeline" subtitle="Your full sales pipeline — drag deals across stages.">
     <button
       type="button"
@@ -33,21 +33,21 @@
       <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-fg-muted">Open pipeline</p>
         <p class="mt-1.5 text-xl font-bold text-fg">
-          {{ forecastStats().totalPipeline | currency: 'INR' : 'symbol' : '1.0-0' }}
+          {{ forecastStats().totalPipeline | orgCurrency:'1.0-0' }}
         </p>
         <p class="mt-0.5 text-[11px] text-fg-subtle">{{ forecastStats().openCount }} open deal{{ forecastStats().openCount !== 1 ? 's' : '' }}</p>
       </div>
       <div class="rounded-[5px] border border-primary/20 bg-primary/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-primary/70">Weighted forecast</p>
         <p class="mt-1.5 text-xl font-bold text-primary">
-          {{ forecastStats().totalWeighted | currency: 'INR' : 'symbol' : '1.0-0' }}
+          {{ forecastStats().totalWeighted | orgCurrency:'1.0-0' }}
         </p>
         <p class="mt-0.5 text-[11px] text-primary/60">probability-adjusted</p>
       </div>
       <div class="rounded-[5px] border border-emerald-500/20 bg-emerald-500/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Won this cycle</p>
         <p class="mt-1.5 text-xl font-bold text-emerald-700 dark:text-emerald-300">
-          {{ forecastStats().wonValue | currency: 'INR' : 'symbol' : '1.0-0' }}
+          {{ forecastStats().wonValue | orgCurrency:'1.0-0' }}
         </p>
         <p class="mt-0.5 text-[11px] text-emerald-500/70">closed deals</p>
       </div>
@@ -74,7 +74,7 @@
             </div>
             @if (col.totalValue > 0) {
               <span class="text-[11px] font-bold text-fg">
-                {{ col.totalValue | currency: 'INR' : 'symbol' : '1.0-0' }}
+                {{ col.totalValue | orgCurrency:'1.0-0' }}
               </span>
             }
           </div>
@@ -84,7 +84,7 @@
             <div class="mb-2 flex items-center gap-1.5 rounded-[5px] bg-surface/60 px-2 py-1">
               <span class="text-[10px] text-fg-subtle">Weighted:</span>
               <span class="text-[11px] font-semibold text-primary">
-                {{ col.weightedValue | currency: 'INR' : 'symbol' : '1.0-0' }}
+                {{ col.weightedValue | orgCurrency:'1.0-0' }}
               </span>
               <span class="text-[10px] text-fg-subtle">({{ stageProbability(col.stage) }}%)</span>
             </div>
@@ -117,7 +117,7 @@
                 <!-- Value + probability -->
                 <div class="mt-2.5 flex items-end justify-between">
                   <span class="text-[13px] font-bold text-fg">
-                    {{ opp.estimatedValue | currency: 'INR' : 'symbol' : '1.0-0' }}
+                    {{ opp.estimatedValue | orgCurrency:'1.0-0' }}
                   </span>
                   <span class="text-[11px] font-medium text-fg-subtle">{{ stageProbability(opp.stage) }}%</span>
                 </div>

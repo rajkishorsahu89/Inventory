@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
 <app-page-header title="Sales Orders">
   @if (!loading() && orders().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -15,7 +15,7 @@
   <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
   <app-stat-card label="Confirmed" [value]="confirmedCount()" icon="check-circle" tone="accent" />
   <app-stat-card label="Fulfilled" [value]="fulfilledCount()" icon="truck" tone="success" />
-  <app-stat-card label="Revenue fulfilled" [value]="'₹' + (totalRevenue() | number:'1.0-0')" icon="trending-up" tone="success" />
+  <app-stat-card label="Revenue fulfilled" [value]="totalRevenue() | orgCurrency:'1.0-0'" icon="trending-up" tone="success" />
 </div>
 
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search SO# or customer…" />
@@ -34,7 +34,7 @@
                 <span class="text-[13px] font-semibold text-fg">{{ o.soNumber }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
               </div>
-              <p class="text-[11px] text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · ₹{{ orderTotal(o) | number:'1.0-0' }}</p>
+              <p class="text-[11px] text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · {{ orderTotal(o) | orgCurrency:'1.0-0' }}</p>
             </div>
             <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
               <app-button variant="ghost" (click)="downloadPdf(o)">
@@ -80,8 +80,8 @@
                     <tr>
                       <td class="py-1 text-fg">{{ l.productName }}</td>
                       <td class="py-1 text-right">{{ l.qty }}</td>
-                      <td class="py-1 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
-                      <td class="py-1 text-right font-medium">₹{{ (l.qty * l.unitPrice) | number:'1.0-0' }}</td>
+                      <td class="py-1 text-right">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
+                      <td class="py-1 text-right font-medium">{{ (l.qty * l.unitPrice) | orgCurrency:'1.0-0' }}</td>
                     </tr>
                   }
                 </tbody>
@@ -128,8 +128,8 @@
             <tr class="border-b border-border">
               <td class="py-2 text-fg">{{ l.productName }}</td>
               <td class="py-2 text-right">{{ l.qty }}</td>
-              <td class="py-2 text-right">₹{{ l.unitPrice | number:'1.2-2' }}</td>
-              <td class="py-2 text-right font-medium">₹{{ (l.qty * l.unitPrice) | number:'1.0-0' }}</td>
+              <td class="py-2 text-right">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
+              <td class="py-2 text-right font-medium">{{ (l.qty * l.unitPrice) | orgCurrency:'1.0-0' }}</td>
             </tr>
           }
         </tbody>
@@ -138,7 +138,7 @@
       <div class="mt-3 flex justify-end">
         <div class="text-right">
           <p class="text-[11px] text-fg-muted">Subtotal</p>
-          <p class="text-lg font-bold text-fg">₹{{ orderTotal(printingOrder()!) | number:'1.0-0' }}</p>
+          <p class="text-lg font-bold text-fg">{{ orderTotal(printingOrder()!) | orgCurrency:'1.0-0' }}</p>
         </div>
       </div>
     </div>
@@ -182,10 +182,10 @@
               <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'slq-' + i" />
             </div>
             <div class="flex items-end gap-2">
-              <app-input label="Unit price (₹)" type="number" [(ngModel)]="line.unitPrice" [name]="'slp-' + i" class="flex-1" />
+              <app-input [label]="'Unit price (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="line.unitPrice" [name]="'slp-' + i" class="flex-1" />
               <div class="pb-1 text-right">
                 <p class="text-[11px] text-fg-muted mb-0.5">Line total</p>
-                <p class="text-[13px] font-semibold text-fg">₹{{ lineTotal(line) | number:'1.0-0' }}</p>
+                <p class="text-[13px] font-semibold text-fg">{{ lineTotal(line) | orgCurrency:'1.0-0' }}</p>
               </div>
               <app-button variant="ghost" size="md" (click)="removeLine(i)" class="mb-0.5"><app-icon name="trash" [size]="3.5" /></app-button>
             </div>

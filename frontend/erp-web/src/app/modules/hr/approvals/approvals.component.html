@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
   <app-page-header title="Pending Approvals" subtitle="Leave requests, salary revisions, and expense claims waiting for a decision.">
   </app-page-header>
 
@@ -83,8 +83,8 @@
                 <div class="min-w-0">
                   <p class="text-[13px] font-medium text-fg">{{ employeeName(rev.employeeId) }}</p>
                   <p class="mt-0.5 text-[11px] text-fg-muted">
-                    Gross {{ rev.currentGross | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
-                    → {{ rev.proposedGross | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
+                    Gross {{ rev.currentGross | orgCurrency : '1.0-0' }}
+                    → {{ rev.proposedGross | orgCurrency : '1.0-0' }}
                     · Effective {{ rev.effectiveFrom | date: 'mediumDate' }}
                   </p>
                   @if (rev.reason) {
@@ -120,7 +120,7 @@
                 <div class="min-w-0">
                   <p class="text-[13px] font-medium text-fg">{{ employeeName(claim.employeeId) }}</p>
                   <p class="mt-0.5 text-[11px] text-fg-muted">
-                    {{ categoryLabel(claim.category) }} · {{ claim.amount | currency: 'INR' : 'symbol-narrow' : '1.0-0' }}
+                    {{ categoryLabel(claim.category) }} · {{ claim.amount | orgCurrency : '1.0-0' }}
                     · {{ claim.claimDate | date: 'mediumDate' }}
                     @if (claim.receiptCount > 0) { · {{ claim.receiptCount }} receipt{{ claim.receiptCount === 1 ? '' : 's' }} }
                   </p>

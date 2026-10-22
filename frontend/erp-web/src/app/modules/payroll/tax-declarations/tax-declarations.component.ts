@@ -15,6 +15,7 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { financialYearDisplay } from '../tax-slabs/tax-slab.service';
 import { EmployeeTaxDeclaration, TaxDeclarationService } from './tax-declaration.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 type StatusFilter = 'All' | 'Submitted' | 'Verified' | 'Rejected';
 
@@ -30,7 +31,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
-  ],
+    OrgCurrencyPipe],
   templateUrl: './tax-declarations.component.html',
 })
 export class TaxDeclarationsComponent implements OnInit {

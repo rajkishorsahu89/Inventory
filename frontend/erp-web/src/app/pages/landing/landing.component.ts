@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+﻿import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -148,10 +148,11 @@ export const PRICING_PLANS: PricingPlan[] = [
   },
 ];
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, BrandLogoComponent, ButtonComponent, IconComponent],
+  imports: [DecimalPipe, RouterLink, BrandLogoComponent, ButtonComponent, IconComponent, OrgCurrencyPipe],
   templateUrl: './landing.component.html',
 })
 export class LandingComponent {

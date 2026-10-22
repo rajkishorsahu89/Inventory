@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -9,11 +9,12 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { SalesService, Customer, CustomerStatement } from './sales.service';
 
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 @Component({
   selector: 'app-sales-customer-statement',
   standalone: true,
   imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, ButtonComponent,
-    SelectComponent, BadgeComponent, SkeletonComponent, CardComponent],
+    SelectComponent, BadgeComponent, SkeletonComponent, CardComponent, OrgCurrencyPipe],
   templateUrl: './sales-customer-statement.component.html',
 })
 export class SalesCustomerStatementComponent implements OnInit {
