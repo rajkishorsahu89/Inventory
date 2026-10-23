@@ -214,4 +214,19 @@ export class PurchasingOrdersComponent implements OnInit {
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch { this.toast.error('Could not download PDF.'); }
   }
+
+  emailingId = signal<string | null>(null);
+
+  async emailPo(order: PurchaseOrder) {
+    this.emailingId.set(order.id);
+    try {
+      await this.service.emailPurchaseOrder(order.id);
+      this.toast.success(`PO ${order.poNumber} emailed to supplier.`);
+    } catch (err: unknown) {
+      const msg = (err as { error?: { message?: string } })?.error?.message ?? 'Could not send email.';
+      this.toast.error(msg);
+    } finally {
+      this.emailingId.set(null);
+    }
+  }
 }

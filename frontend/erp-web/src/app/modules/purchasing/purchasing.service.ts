@@ -134,6 +134,7 @@ export class PurchasingService {
   receiveOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/receive`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
   downloadPurchaseOrderPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/orders/${id}/pdf`, { responseType: 'blob' })); }
+  emailPurchaseOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/email`, {})); }
 
   getInvoices(): Promise<SupplierInvoice[]> { return firstValueFrom(this.http.get<SupplierInvoice[]>(`${this.base}/invoices`)); }
   createInvoice(r: CreateSupplierInvoiceRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/invoices`, r)); }

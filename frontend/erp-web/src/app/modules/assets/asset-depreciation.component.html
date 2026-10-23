@@ -80,12 +80,17 @@
                     }
                   </td>
                   <td class="px-4 py-3">
-                    @if (row.asset.status === 'Active' && row.asset.currentValue > 0) {
-                      <app-button variant="ghost" size="md" (click)="openQuickDepreciate(row)">
-                        <app-icon name="arrow-down" [size]="3.5" />
-                        Record
+                    <div class="flex items-center gap-1">
+                      @if (row.asset.status === 'Active' && row.asset.currentValue > 0) {
+                        <app-button variant="ghost" size="md" (click)="openQuickDepreciate(row)">
+                          <app-icon name="arrow-down" [size]="3.5" />
+                          Record
+                        </app-button>
+                      }
+                      <app-button variant="ghost" size="md" (click)="downloadSchedule(row)" title="Download depreciation schedule PDF">
+                        <app-icon name="download" [size]="3.5" />
                       </app-button>
-                    }
+                    </div>
                   </td>
                 </tr>
               }

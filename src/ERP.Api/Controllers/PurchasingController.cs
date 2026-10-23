@@ -24,14 +24,15 @@ public class PurchasingController : ControllerBase
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
     private readonly PurchaseOrderPdfBuilder _purchaseOrderPdf;
+    private readonly PurchaseOrderEmailSender _purchaseOrderEmail;
 
     public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, IFinanceService finance,
         ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications,
-        PurchaseOrderPdfBuilder purchaseOrderPdf)
+        PurchaseOrderPdfBuilder purchaseOrderPdf, PurchaseOrderEmailSender purchaseOrderEmail)
     {
         _purchasing = purchasing; _inventory = inventory; _finance = finance; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
-        _purchaseOrderPdf = purchaseOrderPdf;
+        _purchaseOrderPdf = purchaseOrderPdf; _purchaseOrderEmail = purchaseOrderEmail;
     }
 
     [HttpGet("suppliers")]
@@ -123,6 +124,20 @@ public class PurchasingController : ControllerBase
         if (result is null) return NotFound();
         var (pdf, poNumber) = result.Value;
         return File(pdf, "application/pdf", $"{poNumber}.pdf");
+    }
+
+    [HttpPost("orders/{id:guid}/email")]
+    public async Task<IActionResult> EmailPurchaseOrder(Guid id, CancellationToken ct)
+    {
+        try
+        {
+            await _purchaseOrderEmail.Send(id, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     // RFQs

@@ -81,9 +81,11 @@
   }
 
   @if (!loading() && assets().length > 0) {
-    <app-table-toolbar searchPlaceholder="Search by name, code, category, location…" [(searchValue)]="search" [resultCount]="filteredAssets().length">
-      <app-select [options]="statusFilterOptions()" [(ngModel)]="statusFilterValue" name="statusFilter" class="w-44" />
-    </app-table-toolbar>
+    <div class="mt-6">
+      <app-table-toolbar searchPlaceholder="Search by name, code, category, location…" [(searchValue)]="search" [resultCount]="filteredAssets().length">
+        <app-select [options]="statusFilterOptions()" [(ngModel)]="statusFilterValue" name="statusFilter" class="w-44" />
+      </app-table-toolbar>
+    </div>
   }
 
   <app-card>

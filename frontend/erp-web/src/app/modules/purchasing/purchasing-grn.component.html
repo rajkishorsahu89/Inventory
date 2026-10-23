@@ -218,3 +218,24 @@
     </div>
   </app-modal>
 }
+
+@if (autoInvoiceGrn()) {
+  <app-modal title="Create Supplier Invoice?" (close)="autoInvoiceGrn.set(null)">
+    <p class="text-[13px] text-fg-muted mb-4">
+      GRN <strong>{{ autoInvoiceGrn()!.grnNumber }}</strong> has been confirmed.
+      Create a supplier invoice for <strong>{{ autoInvoiceGrn()!.supplierName }}</strong>
+      totalling <strong>{{ autoInvoiceGrn()!.totalValue | orgCurrency }}</strong>?
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Invoice number" [(ngModel)]="autoInvoiceForm.invoiceNumber" name="aiInvNum" />
+      <app-input label="Invoice date" type="date" [(ngModel)]="autoInvoiceForm.invoiceDate" name="aiInvDate" />
+      <app-input label="Due date (optional)" type="date" [(ngModel)]="autoInvoiceForm.dueDate" name="aiDueDate" />
+      <div></div>
+    </div>
+    @if (autoInvoiceError()) { <p class="mt-2 text-[13px] text-danger">{{ autoInvoiceError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="autoInvoiceSaving()" (click)="submitAutoInvoice()">Create Invoice</app-button>
+      <app-button variant="ghost" (click)="autoInvoiceGrn.set(null)">Skip</app-button>
+    </div>
+  </app-modal>
+}

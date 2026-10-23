@@ -209,6 +209,10 @@ export class AssetsService {
     return firstValueFrom(this.http.get(`${this.baseUrl}/export/pdf`, { responseType: 'blob' }));
   }
 
+  downloadDepreciationSchedulePdf(id: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.baseUrl}/${id}/depreciation-schedule/pdf`, { responseType: 'blob' }));
+  }
+
   getDepreciationPendingCount(year: number, month: number): Promise<{ pendingCount: number }> {
     return firstValueFrom(this.http.get<{ pendingCount: number }>(`${this.baseUrl}/bulk-depreciate/pending-count`, { params: { year, month } }));
   }

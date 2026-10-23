@@ -147,6 +147,50 @@
         </div>
       }
     </app-card>
+
+    <!-- Full valuation table by category -->
+    <app-card>
+      <div class="px-5 pt-5 pb-3 flex items-center justify-between">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Full stock valuation</h3>
+        <span class="text-[11px] text-fg-muted">Valued at avg unit price</span>
+      </div>
+      @for (cat of categoryBreakdown(); track cat.name) {
+        <div class="border-t border-border">
+          <div class="px-5 py-2 flex items-center justify-between bg-surface-hover">
+            <span class="text-[11px] font-semibold text-fg-muted uppercase tracking-[.6px]">{{ cat.name }}</span>
+            <span class="text-[12px] font-semibold text-fg">{{ cat.value | orgCurrency:'1.0-0' }}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[12px]">
+              <thead>
+                <tr class="text-[10px] text-fg-muted">
+                  <th class="px-5 py-1.5 text-left font-medium">Product</th>
+                  <th class="px-5 py-1.5 text-left font-medium">SKU</th>
+                  <th class="px-4 py-1.5 text-right font-medium">Stock</th>
+                  <th class="px-4 py-1.5 text-right font-medium">Unit price</th>
+                  <th class="px-5 py-1.5 text-right font-medium">Value</th>
+                  <th class="px-5 py-1.5 text-right font-medium">% of total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (p of products(); track p.id) {
+                  @if ((p.category ?? 'Uncategorized') === cat.name && p.currentStock > 0) {
+                    <tr class="hover:bg-surface-hover">
+                      <td class="px-5 py-2 text-fg">{{ p.name }}</td>
+                      <td class="px-5 py-2 text-fg-muted font-mono text-[11px]">{{ p.sku }}</td>
+                      <td class="px-4 py-2 text-right text-fg">{{ p.currentStock }} {{ p.unit }}</td>
+                      <td class="px-4 py-2 text-right text-fg-muted">{{ p.unitPrice | orgCurrency:'1.2-2' }}</td>
+                      <td class="px-5 py-2 text-right font-semibold text-fg">{{ p.currentStock * p.unitPrice | orgCurrency:'1.0-0' }}</td>
+                      <td class="px-5 py-2 text-right text-fg-muted">{{ totalValue() > 0 ? ((p.currentStock * p.unitPrice / totalValue() * 100) | number:'1.1-1') + '%' : '—' }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    </app-card>
   }
 
   <!-- Needs Attention tab -->

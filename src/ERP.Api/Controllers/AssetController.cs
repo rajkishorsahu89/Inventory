@@ -16,13 +16,15 @@ public class AssetController : ControllerBase
     private readonly IAssetService _service;
     private readonly ITenantContext _tenant;
     private readonly AssetRegisterPdfBuilder _pdfBuilder;
+    private readonly DepreciationSchedulePdfBuilder _depSchedulePdf;
     private readonly IFinanceService _finance;
 
-    public AssetController(IAssetService service, ITenantContext tenant, AssetRegisterPdfBuilder pdfBuilder, IFinanceService finance)
+    public AssetController(IAssetService service, ITenantContext tenant, AssetRegisterPdfBuilder pdfBuilder, DepreciationSchedulePdfBuilder depSchedulePdf, IFinanceService finance)
     {
         _service = service;
         _tenant = tenant;
         _pdfBuilder = pdfBuilder;
+        _depSchedulePdf = depSchedulePdf;
         _finance = finance;
     }
 
@@ -186,6 +188,15 @@ public class AssetController : ControllerBase
     {
         var pdf = await _pdfBuilder.Build(ct);
         return File(pdf, "application/pdf", "Asset-Register.pdf");
+    }
+
+    [HttpGet("{id:guid}/depreciation-schedule/pdf")]
+    public async Task<IActionResult> GetDepreciationSchedulePdf(Guid id, CancellationToken ct)
+    {
+        var result = await _depSchedulePdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, assetCode) = result.Value;
+        return File(pdf, "application/pdf", $"Depreciation-{assetCode}.pdf");
     }
 
     // Categories

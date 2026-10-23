@@ -171,6 +171,31 @@ export class SalesOrdersComponent implements OnInit {
     try { await fn(); await this.load(); } catch { } finally { this.actingId.set(null); }
   }
 
+  // Auto-invoice after fulfill
+  autoInvoiceOrder = signal<SalesOrder | null>(null);
+  autoInvoiceForm = { dueDate: '' };
+  autoInvoiceSaving = signal(false);
+  autoInvoiceError = signal('');
+
+  async submitAutoInvoice(): Promise<void> {
+    const order = this.autoInvoiceOrder();
+    if (!order) return;
+    this.autoInvoiceSaving.set(true);
+    this.autoInvoiceError.set('');
+    try {
+      await this.service.createInvoice({
+        soId: order.id,
+        invoiceDate: new Date().toISOString().split('T')[0],
+        dueDate: this.autoInvoiceForm.dueDate || null,
+        totalAmount: this.orderTotal(order),
+        notes: null,
+      });
+      this.toast.success(`Invoice created for ${order.soNumber}.`);
+      this.autoInvoiceOrder.set(null);
+    } catch { this.autoInvoiceError.set('Could not create invoice.'); }
+    finally { this.autoInvoiceSaving.set(false); }
+  }
+
   printingOrder = signal<SalesOrder | null>(null);
   showPrintModal = signal(false);
 
@@ -203,7 +228,15 @@ export class SalesOrdersComponent implements OnInit {
   }
 
   confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
-  fulfill$ = (id: string) => this.action(id, () => this.service.fulfillOrder(id));
+  fulfill$ = async (id: string) => {
+    const order = this.orders().find(o => o.id === id) ?? null;
+    await this.action(id, () => this.service.fulfillOrder(id));
+    if (order) {
+      this.autoInvoiceForm = { dueDate: '' };
+      this.autoInvoiceError.set('');
+      this.autoInvoiceOrder.set({ ...order, status: 'Fulfilled' });
+    }
+  };
   cancel$ = (id: string) => this.action(id, () => this.service.cancelOrder(id));
 
   exportCsv(): void {

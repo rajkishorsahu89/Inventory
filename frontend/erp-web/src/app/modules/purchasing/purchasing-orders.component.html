@@ -44,6 +44,11 @@
               <app-button variant="ghost" (click)="downloadPdf(o)">
                 <app-icon name="download" [size]="4" /> PDF
               </app-button>
+              @if (o.supplierName) {
+                <app-button variant="ghost" [loading]="emailingId() === o.id" (click)="emailPo(o)" title="Email PO to supplier">
+                  <app-icon name="mail" [size]="4" />
+                </app-button>
+              }
               @if (o.status === 'Draft') {
                 <app-button variant="secondary" size="md" [loading]="actingId() === o.id" (click)="submit$(o.id)">Submit</app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>

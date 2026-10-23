@@ -49,6 +49,32 @@ export class PurchasingGrnComponent implements OnInit {
   confirmingId = signal<string | null>(null);
   confirmSaving = signal(false);
 
+  // Auto-invoice after GRN confirm
+  autoInvoiceGrn = signal<Grn | null>(null);
+  autoInvoiceForm = { invoiceNumber: '', invoiceDate: '', dueDate: '', notes: '' };
+  autoInvoiceSaving = signal(false);
+  autoInvoiceError = signal('');
+
+  async submitAutoInvoice(): Promise<void> {
+    const grn = this.autoInvoiceGrn();
+    if (!grn) return;
+    this.autoInvoiceSaving.set(true);
+    this.autoInvoiceError.set('');
+    try {
+      await this.service.createInvoice({
+        poId: grn.purchaseOrderId,
+        invoiceNumber: this.autoInvoiceForm.invoiceNumber.trim() || grn.grnNumber,
+        invoiceDate: this.autoInvoiceForm.invoiceDate,
+        dueDate: this.autoInvoiceForm.dueDate || null,
+        totalAmount: grn.totalValue,
+        notes: this.autoInvoiceForm.notes.trim() || null,
+      });
+      this.toast.success('Supplier invoice created.');
+      this.autoInvoiceGrn.set(null);
+    } catch { this.autoInvoiceError.set('Could not create invoice.'); }
+    finally { this.autoInvoiceSaving.set(false); }
+  }
+
   // Create GRN modal
   showCreate = signal(false);
   createSaving = signal(false);
@@ -100,9 +126,12 @@ export class PurchasingGrnComponent implements OnInit {
     try {
       await this.service.confirmGrn(d.id);
       this.toast.success(`GRN ${d.grnNumber} confirmed and inventory updated.`);
+      const today = new Date().toISOString().split('T')[0];
+      this.autoInvoiceForm = { invoiceNumber: d.grnNumber, invoiceDate: today, dueDate: '', notes: '' };
       this.closeDetail();
       this.grns.set(await this.service.getGrns());
       this.orders.set(await this.service.getOrders());
+      this.autoInvoiceGrn.set(d);
     } catch {
       this.toast.error('Could not confirm GRN.');
     } finally {

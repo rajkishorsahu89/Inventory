@@ -189,6 +189,16 @@ export class AssetDepreciationComponent implements OnInit {
     }
   }
 
+  async downloadSchedule(row: AssetDepreciationRow): Promise<void> {
+    try {
+      const blob = await this.assetsService.downloadDepreciationSchedulePdf(row.asset.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `Depreciation-${row.asset.assetCode}.pdf`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch { this.toast.error('Could not download schedule.'); }
+  }
+
   monthName(m: number): string { return MONTH_NAMES[m - 1] ?? String(m); }
 
   behindTone(months: number): BadgeTone {
