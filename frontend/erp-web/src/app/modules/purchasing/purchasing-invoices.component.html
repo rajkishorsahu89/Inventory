@@ -29,6 +29,7 @@
             <div class="flex items-center gap-2">
               <span class="text-[13px] font-semibold text-fg">{{ inv.invoiceNumber }}</span>
               <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
+              @if (isOverdue(inv)) { <app-badge tone="danger">Overdue</app-badge> }
             </div>
             <p class="text-[11px] text-fg-muted">
               {{ inv.supplierName }} · {{ inv.poNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}

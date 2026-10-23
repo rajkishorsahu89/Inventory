@@ -81,6 +81,9 @@
       @if (form.referenceType === 'PO') {
         <app-select label="Purchase Order" [options]="poOptions()" [(ngModel)]="form.referenceId" name="qRefId" />
       }
+      @if (form.referenceType === 'WorkOrder') {
+        <app-select label="Work Order" [options]="woOptions()" [(ngModel)]="form.referenceId" name="qWoId" />
+      }
       <app-input label="Inspector name *" [(ngModel)]="form.inspectorName" name="qInspector" />
       <app-input label="Notes" [(ngModel)]="form.notes" name="qNotes" />
     </div>

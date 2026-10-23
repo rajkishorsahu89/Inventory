@@ -1,40 +1,76 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { DatePipe } from '@angular/common';
 import { IconComponent } from '../../shared/components/icon.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { CardComponent } from '../../shared/components/card.component';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
+import { SalesService, CustomerInvoice } from '../sales/sales.service';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-finance-reports',
   standalone: true,
   imports: [
     BaseChartDirective,
+    DatePipe,
     IconComponent,
     StatCardComponent,
     PageHeaderComponent,
     SkeletonComponent,
     CardComponent,
+    BadgeComponent,
+    OrgCurrencyPipe,
   ],
   templateUrl: './finance-reports.component.html',
 })
 export class FinanceReportsComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
+  private readonly salesService = inject(SalesService);
   readonly orgCurrency = inject(OrgCurrencyService);
 
   loading = signal(true);
   accounts = signal<AccountDto[]>([]);
   journalEntries = signal<JournalEntryDto[]>([]);
+  invoices = signal<CustomerInvoice[]>([]);
 
-  activeTab = signal<'pl' | 'bs' | 'tb'>('pl');
+  activeTab = signal<'pl' | 'bs' | 'tb' | 'ar'>('pl');
+
+  // ── P&L period filter ─────────────────────────────────────────────────────
+
+  readonly currentYear = new Date().getFullYear();
+
+  plYear = signal(this.currentYear);
+  plMonth = signal(0); // 0 = full year
+
+  plYearOptions = Array.from({ length: 5 }, (_, i) => this.currentYear - i).map(y => ({ value: y, label: String(y) }));
+  plMonthOptions = [
+    { value: 0, label: 'Full year' },
+    { value: 1, label: 'January' }, { value: 2, label: 'February' }, { value: 3, label: 'March' },
+    { value: 4, label: 'April' }, { value: 5, label: 'May' }, { value: 6, label: 'June' },
+    { value: 7, label: 'July' }, { value: 8, label: 'August' }, { value: 9, label: 'September' },
+    { value: 10, label: 'October' }, { value: 11, label: 'November' }, { value: 12, label: 'December' },
+  ];
 
   // ── Shared derived state ──────────────────────────────────────────────────
 
   postedEntries = computed(() => this.journalEntries().filter((e) => e.status === 'Posted'));
+
+  plEntries = computed(() => {
+    const year = this.plYear();
+    const month = this.plMonth();
+    return this.postedEntries().filter(e => {
+      const d = new Date(e.entryDate);
+      if (d.getFullYear() !== year) return false;
+      if (month !== 0 && (d.getMonth() + 1) !== month) return false;
+      return true;
+    });
+  });
 
   private accountTypeMap = computed(() => {
     const map = new Map<string, string>();
@@ -49,7 +85,7 @@ export class FinanceReportsComponent implements OnInit {
   revenue = computed(() => {
     const typeMap = this.accountTypeMap();
     let total = 0;
-    for (const entry of this.postedEntries()) {
+    for (const entry of this.plEntries()) {
       for (const line of entry.lines) {
         if (typeMap.get(line.accountId) === 'Revenue') {
           total += line.credit - line.debit;
@@ -62,7 +98,7 @@ export class FinanceReportsComponent implements OnInit {
   expenses = computed(() => {
     const typeMap = this.accountTypeMap();
     let total = 0;
-    for (const entry of this.postedEntries()) {
+    for (const entry of this.plEntries()) {
       for (const line of entry.lines) {
         if (typeMap.get(line.accountId) === 'Expense') {
           total += line.debit - line.credit;
@@ -75,21 +111,24 @@ export class FinanceReportsComponent implements OnInit {
   netIncome = computed(() => this.revenue() - this.expenses());
 
   monthlyPLChartData = computed<ChartData<'bar'>>(() => {
-    const now = new Date();
+    const year = this.plYear();
     const typeMap = this.accountTypeMap();
     const months: string[] = [];
     const revenueData: number[] = [];
     const expenseData: number[] = [];
 
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const monthCount = this.plMonth() === 0 ? 12 : 1;
+    const startMonth = this.plMonth() === 0 ? 0 : this.plMonth() - 1;
+
+    for (let m = startMonth; m < startMonth + monthCount; m++) {
+      const d = new Date(year, m, 1);
       months.push(d.toLocaleString('default', { month: 'short' }));
 
       let rev = 0;
       let exp = 0;
       const monthEntries = this.postedEntries().filter((e) => {
         const date = new Date(e.entryDate);
-        return date.getFullYear() === d.getFullYear() && date.getMonth() === d.getMonth();
+        return date.getFullYear() === year && date.getMonth() === m;
       });
 
       for (const entry of monthEntries) {
@@ -181,6 +220,46 @@ export class FinanceReportsComponent implements OnInit {
   trialBalanceTotalDebit = computed(() => this.trialBalance().reduce((s, r) => s + r.totalDebit, 0));
   trialBalanceTotalCredit = computed(() => this.trialBalance().reduce((s, r) => s + r.totalCredit, 0));
 
+  // ── AR Aging ──────────────────────────────────────────────────────────────
+
+  arAging = computed(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const open = this.invoices().filter(i => i.status !== 'Paid');
+
+    const buckets = {
+      current: { label: 'Current', invoices: [] as CustomerInvoice[], total: 0 },
+      b1_30:   { label: '1–30 days', invoices: [] as CustomerInvoice[], total: 0 },
+      b31_60:  { label: '31–60 days', invoices: [] as CustomerInvoice[], total: 0 },
+      b61_90:  { label: '61–90 days', invoices: [] as CustomerInvoice[], total: 0 },
+      b90plus: { label: '90+ days', invoices: [] as CustomerInvoice[], total: 0 },
+    };
+
+    for (const inv of open) {
+      const outstanding = inv.totalAmount - inv.amountPaid;
+      if (!inv.dueDate) {
+        buckets.current.invoices.push(inv); buckets.current.total += outstanding; continue;
+      }
+      const due = new Date(inv.dueDate); due.setHours(0, 0, 0, 0);
+      const days = Math.floor((today.getTime() - due.getTime()) / 86400000);
+      if (days <= 0) { buckets.current.invoices.push(inv); buckets.current.total += outstanding; }
+      else if (days <= 30) { buckets.b1_30.invoices.push(inv); buckets.b1_30.total += outstanding; }
+      else if (days <= 60) { buckets.b31_60.invoices.push(inv); buckets.b31_60.total += outstanding; }
+      else if (days <= 90) { buckets.b61_90.invoices.push(inv); buckets.b61_90.total += outstanding; }
+      else { buckets.b90plus.invoices.push(inv); buckets.b90plus.total += outstanding; }
+    }
+
+    return Object.values(buckets);
+  });
+
+  arTotalOutstanding = computed(() => this.arAging().reduce((s, b) => s + b.total, 0));
+
+  arBucketTone(label: string): BadgeTone {
+    if (label === 'Current') return 'success';
+    if (label === '1–30 days') return 'warning';
+    return 'danger';
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   formatAmount(v: number): string {
@@ -192,12 +271,14 @@ export class FinanceReportsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const [accounts, entries] = await Promise.allSettled([
+    const [accounts, entries, invoices] = await Promise.allSettled([
       this.financeService.getAccounts(),
       this.financeService.getJournalEntries(),
+      this.salesService.getInvoices(),
     ]);
     if (accounts.status === 'fulfilled') this.accounts.set(accounts.value);
     if (entries.status === 'fulfilled') this.journalEntries.set(entries.value);
+    if (invoices.status === 'fulfilled') this.invoices.set(invoices.value);
     this.loading.set(false);
   }
 }

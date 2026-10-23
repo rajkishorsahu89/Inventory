@@ -71,6 +71,10 @@ export class PurchasingInvoicesComponent implements OnInit {
     return ({ Unpaid: 'danger', PartiallyPaid: 'warning', Paid: 'success' } as Record<string, BadgeTone>)[status] ?? 'neutral';
   }
 
+  isOverdue(inv: SupplierInvoice): boolean {
+    return inv.status !== 'Paid' && !!inv.dueDate && new Date(inv.dueDate) < new Date();
+  }
+
   async ngOnInit() {
     this.loading.set(true);
     try {

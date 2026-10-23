@@ -14,6 +14,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
 import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { ProductionService, WorkOrder } from '../production/production.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 @Component({
@@ -27,6 +28,7 @@ export class QualityInspectionsComponent implements OnInit {
   private readonly service = inject(QualityService);
   private readonly purchasingService = inject(PurchasingService);
   private readonly inventoryService = inject(InventoryService);
+  private readonly productionService = inject(ProductionService);
 
   inspections = signal<QualityInspection[]>([]);
   products = signal<Product[]>([]);
@@ -47,13 +49,25 @@ export class QualityInspectionsComponent implements OnInit {
   closeForm = { overallResult: 'Passed', lineResults: [] as { lineId: string; result: string; notes: string }[] };
 
   approvedPOs = signal<PurchaseOrder[]>([]);
-  referenceTypeOptions: SelectOption[] = [{ value: 'General', label: 'General' }, { value: 'PO', label: 'Purchase Order' }];
+  workOrders = signal<WorkOrder[]>([]);
+  referenceTypeOptions: SelectOption[] = [
+    { value: 'General', label: 'General' },
+    { value: 'PO', label: 'Purchase Order' },
+    { value: 'WorkOrder', label: 'Work Order' },
+  ];
   resultOptions: SelectOption[] = [{ value: 'Passed', label: 'Passed' }, { value: 'Failed', label: 'Failed' }];
   lineResultOptions: SelectOption[] = [{ value: 'Pass', label: 'Pass' }, { value: 'Fail', label: 'Fail' }];
 
   poOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select PO —' },
     ...this.approvedPOs().map(po => ({ value: po.id, label: `${po.poNumber} · ${po.supplierName}` })),
+  ]);
+
+  woOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select work order —' },
+    ...this.workOrders()
+      .filter(wo => wo.status !== 'Cancelled')
+      .map(wo => ({ value: wo.id, label: `${wo.woNumber} · ${wo.productName} (${wo.status})` })),
   ]);
 
   productOptions = computed<SelectOption[]>(() => [
@@ -84,13 +98,15 @@ export class QualityInspectionsComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const [, pos, products] = await Promise.all([
+    const [, pos, products, wos] = await Promise.all([
       this.load(),
       this.purchasingService.getOrders(),
       this.inventoryService.getAll(),
+      this.productionService.getWorkOrders().catch(() => [] as WorkOrder[]),
     ]);
     this.approvedPOs.set(pos.filter(po => po.status === 'Approved'));
     this.products.set(products);
+    this.workOrders.set(wos);
   }
 
   private async load() {

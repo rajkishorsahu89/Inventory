@@ -85,9 +85,10 @@ export class PurchasingGrnComponent implements OnInit {
 
   get poOptions(): SelectOption[] {
     return [
-      { value: '', label: '— Select PO —' },
-      ...this.orders().filter(o => o.status === 'Approved' || o.status === 'PartiallyReceived')
-        .map(o => ({ value: o.id, label: `${o.poNumber} — ${o.supplierName}` })),
+      { value: '', label: 'Select a purchase order' },
+      ...this.orders()
+        .filter(o => o.status !== 'Cancelled')
+        .map(o => ({ value: o.id, label: `${o.poNumber} · ${o.supplierName} (${o.status})` })),
     ];
   }
 
