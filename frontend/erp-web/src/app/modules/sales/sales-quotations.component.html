@@ -61,6 +61,7 @@
                   <th class="py-1 pr-4">Product</th>
                   <th class="py-1 pr-4 text-right">Qty</th>
                   <th class="py-1 pr-4 text-right">Unit Price</th>
+                  <th class="py-1 pr-4 text-right">Tax</th>
                   <th class="py-1 text-right">Total</th>
                 </tr>
               </thead>
@@ -70,13 +71,27 @@
                     <td class="py-2 pr-4 text-fg">{{ l.productName }}</td>
                     <td class="py-2 pr-4 text-right text-fg">{{ l.qty }}</td>
                     <td class="py-2 pr-4 text-right text-fg">{{ l.unitPrice | orgCurrency }}</td>
-                    <td class="py-2 text-right font-medium text-fg">{{ l.qty * l.unitPrice | orgCurrency }}</td>
+                    <td class="py-2 pr-4 text-right text-fg-muted">
+                      @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% }
+                      @else { — }
+                    </td>
+                    <td class="py-2 text-right font-medium text-fg">{{ l.qty * l.unitPrice * (1 + l.taxRatePercent / 100) | orgCurrency }}</td>
                   </tr>
                 }
               </tbody>
               <tfoot>
+                @if (quoteTax(q) > 0) {
+                  <tr class="border-t border-border">
+                    <td colspan="4" class="py-1.5 text-right text-fg-muted text-[12px]">Subtotal</td>
+                    <td class="py-1.5 text-right text-fg-muted">{{ quoteSubtotal(q) | orgCurrency }}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="4" class="py-1 text-right text-fg-muted text-[12px]">Tax</td>
+                    <td class="py-1 text-right text-fg-muted">{{ quoteTax(q) | orgCurrency }}</td>
+                  </tr>
+                }
                 <tr class="border-t border-border">
-                  <td colspan="3" class="py-2 text-right font-semibold text-fg">Total</td>
+                  <td colspan="4" class="py-2 text-right font-semibold text-fg">Total</td>
                   <td class="py-2 text-right font-bold text-fg">{{ quoteTotal(q) | orgCurrency }}</td>
                 </tr>
               </tfoot>
@@ -140,14 +155,17 @@
         </div>
         @for (line of formLines; track $index) {
           <div class="flex gap-2 items-end mb-2">
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <app-select label="Product" [(ngModel)]="line.productId" [options]="productOptions()" (ngModelChange)="onProductSelect($index)" />
             </div>
-            <div class="w-20">
+            <div class="w-20 shrink-0">
               <app-input label="Qty" [(ngModel)]="line.qty" type="number" />
             </div>
-            <div class="w-28">
+            <div class="w-28 shrink-0">
               <app-input label="Unit Price" [(ngModel)]="line.unitPrice" type="number" />
+            </div>
+            <div class="w-32 shrink-0">
+              <app-select label="Tax Rate" [(ngModel)]="line.taxRate" [options]="taxRateOptions" />
             </div>
             <app-button variant="ghost" (click)="removeLine($index)">
               <app-icon name="x" [size]="3.5" />
@@ -155,7 +173,13 @@
           </div>
         }
         @if (formLines.length > 0) {
-          <div class="text-right text-[13px] font-semibold mt-2 text-fg">Total: {{ formTotal() | orgCurrency }}</div>
+          <div class="border-t border-border pt-2 mt-2 space-y-1 text-[13px] text-right">
+            <div class="text-fg-muted">Subtotal: <span class="font-medium text-fg">{{ formSubtotal() | orgCurrency }}</span></div>
+            @if (formTax() > 0) {
+              <div class="text-fg-muted">Tax: <span class="font-medium text-fg">{{ formTax() | orgCurrency }}</span></div>
+            }
+            <div class="font-semibold text-fg">Total: {{ formTotal() | orgCurrency }}</div>
+          </div>
         }
       </div>
 

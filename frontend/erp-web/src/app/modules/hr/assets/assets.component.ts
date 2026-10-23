@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -14,6 +15,7 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { ASSET_CATEGORY_OPTIONS, ASSET_CONDITION_OPTIONS, Asset, AssetService } from './asset.service';
+import { AssetsService, Asset as FixedAsset } from '../../assets/assets.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   Available: 'success',
@@ -48,7 +50,7 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   selector: 'app-assets',
   standalone: true,
   imports: [
-    FormsModule,
+    FormsModule, RouterLink,
     BadgeComponent,
     ButtonComponent,
     CardComponent,
@@ -65,6 +67,7 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
 })
 export class AssetsComponent implements OnInit {
   private readonly assetService = inject(AssetService);
+  private readonly assetsService = inject(AssetsService);
   private readonly employeeService = inject(EmployeeService);
   private readonly toast = inject(ToastService);
 
@@ -74,6 +77,7 @@ export class AssetsComponent implements OnInit {
 
   assets = signal<Asset[]>([]);
   employees = signal<Employee[]>([]);
+  fixedAssets = signal<FixedAsset[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
@@ -107,6 +111,16 @@ export class AssetsComponent implements OnInit {
     this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
   );
 
+  fixedAssetOptions = computed<SelectOption[]>(() => {
+    const usedTags = new Set(this.assets().map((a) => a.assetTag));
+    return [
+      { value: '', label: 'Select a fixed asset…' },
+      ...this.fixedAssets()
+        .filter((a) => a.status !== 'Disposed' && !usedTags.has(a.assetCode))
+        .map((a) => ({ value: a.assetCode, label: `${a.assetCode} · ${a.name}` })),
+    ];
+  });
+
   showAddModal = signal(false);
   addSaving = signal(false);
   addError = signal('');
@@ -119,11 +133,36 @@ export class AssetsComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [assets, employees] = await Promise.all([this.assetService.getAll(), this.employeeService.getAll()]);
+      const [assets, employees, fixedAssets] = await Promise.all([
+        this.assetService.getAll(),
+        this.employeeService.getAll(),
+        this.assetsService.getAssets(),
+      ]);
       this.assets.set(assets);
       this.employees.set(employees);
+      this.fixedAssets.set(fixedAssets);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  onFixedAssetSelect(assetCode: string): void {
+    const fa = this.fixedAssets().find((a) => a.assetCode === assetCode);
+    if (!fa) return;
+    this.addForm.name = fa.name;
+    const lower = (fa.category ?? '').toLowerCase();
+    if (lower.includes('laptop') || lower.includes('computer') || lower.includes('notebook')) {
+      this.addForm.category = 'Laptop';
+    } else if (lower.includes('mobile') || lower.includes('phone')) {
+      this.addForm.category = 'Mobile';
+    } else if (lower.includes('monitor') || lower.includes('screen') || lower.includes('display')) {
+      this.addForm.category = 'Monitor';
+    } else if (lower.includes('sim')) {
+      this.addForm.category = 'SimCard';
+    } else if (lower.includes('id') || lower.includes('card')) {
+      this.addForm.category = 'IdCard';
+    } else {
+      this.addForm.category = 'Other';
     }
   }
 
@@ -143,6 +182,12 @@ export class AssetsComponent implements OnInit {
     this.addForm = { assetTag: '', name: '', category: 'Laptop', serialNumber: '', condition: 'New' };
     this.addError.set('');
     this.showAddModal.set(true);
+  }
+
+  // Called from template when the fixed-asset select changes
+  onAssetTagSelect(assetCode: string): void {
+    this.addForm.assetTag = assetCode;
+    this.onFixedAssetSelect(assetCode);
   }
 
   closeAddModal(): void {

@@ -1,10 +1,15 @@
 ﻿<div class=" space-y-6">
-  <app-page-header title="Assets" subtitle="Laptops, ID cards, SIMs, and other equipment issued to employees.">
+  <app-page-header title="IT Assets" subtitle="Laptops, ID cards, SIMs, and other equipment issued to employees.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
       Add asset
     </app-button>
   </app-page-header>
+
+  <div class="flex items-center justify-between rounded-[6px] border border-border bg-surface-hover px-4 py-3 text-[13px]">
+    <span class="text-fg-muted">Looking for fixed assets with depreciation schedules?</span>
+    <a routerLink="/assets" class="font-medium text-primary hover:underline">Go to Fixed Assets →</a>
+  </div>
 
   <div class="mb-5 grid gap-4 sm:grid-cols-4">
     <app-stat-card label="Total" [value]="totalCount()" icon="briefcase" tone="primary" />
@@ -159,13 +164,18 @@
         </div>
 
         <form (ngSubmit)="submitAdd()" class="grid gap-4 p-6 sm:grid-cols-2">
-          <app-input label="Asset tag" [required]="true" [(ngModel)]="addForm.assetTag" name="assetTag" placeholder="e.g. LAP-0042" />
-          <app-input label="Name" [required]="true" [(ngModel)]="addForm.name" name="name" placeholder="e.g. Dell Latitude 5420" />
+          <div class="sm:col-span-2">
+            <app-select
+              label="Asset tag *"
+              [options]="fixedAssetOptions()"
+              [(ngModel)]="addForm.assetTag"
+              name="assetTag"
+              (ngModelChange)="onFixedAssetSelect($event)" />
+          </div>
+          <app-input label="Name" [required]="true" [(ngModel)]="addForm.name" name="name" placeholder="Auto-filled from fixed asset" />
           <app-select label="Category" [options]="categoryOptions" [(ngModel)]="addForm.category" name="category" />
           <app-select label="Condition" [options]="conditionOptions" [(ngModel)]="addForm.condition" name="condition" />
-          <div class="sm:col-span-2">
-            <app-input label="Serial number" [(ngModel)]="addForm.serialNumber" name="serialNumber" placeholder="Optional" />
-          </div>
+          <app-input label="Serial number" [(ngModel)]="addForm.serialNumber" name="serialNumber" placeholder="Optional" />
 
           @if (addError()) {
             <p class="sm:col-span-2 text-[13px] text-danger">{{ addError() }}</p>
@@ -176,7 +186,7 @@
           <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
           <app-button
             [loading]="addSaving()"
-            [disabled]="!addForm.assetTag.trim() || !addForm.name.trim()"
+            [disabled]="!addForm.assetTag || !addForm.name.trim()"
             (click)="submitAdd()"
           >
             Add asset

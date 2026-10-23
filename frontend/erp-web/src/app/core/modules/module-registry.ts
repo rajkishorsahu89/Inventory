@@ -53,7 +53,7 @@ export const MODULES: ModuleDef[] = [
         ],
       },
       { routerLink: '/hr/offboarding', icon: 'x-circle', label: 'Offboarding' },
-      { routerLink: '/hr/assets', icon: 'briefcase', label: 'Assets', group: 'Development' },
+      { routerLink: '/hr/assets', icon: 'briefcase', label: 'IT Assets', group: 'Development' },
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases' },
       { routerLink: '/hr/skills', icon: 'star', label: 'Skills' },
       {
@@ -302,6 +302,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/assets', icon: 'briefcase', label: 'Assets' },
       { routerLink: '/assets/depreciation', icon: 'trending-up', label: 'Depreciation' },
       { routerLink: '/assets/reports', icon: 'file-text', label: 'Reports', group: 'Reports' },
+      { routerLink: '/assets/categories', icon: 'tag', label: 'Categories', group: 'Setup' },
     ],
   },
 ];

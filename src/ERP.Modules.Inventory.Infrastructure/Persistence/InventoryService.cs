@@ -25,7 +25,7 @@ public class InventoryService : IInventoryService
 
     public async Task<Guid> Create(Guid tenantId, CreateProductRequest request, CancellationToken ct)
     {
-        var product = Product.Create(tenantId, request.Name, request.Sku, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location);
+        var product = Product.Create(tenantId, request.Name, request.Sku, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location, request.TaxRatePercent);
         _db.Products.Add(product);
         if (request.InitialStock > 0)
         {
@@ -40,7 +40,7 @@ public class InventoryService : IInventoryService
     {
         var product = await _db.Products.FindAsync([id], ct)
             ?? throw new InvalidOperationException("Product not found.");
-        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location);
+        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location, request.TaxRatePercent);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -122,7 +122,7 @@ public class InventoryService : IInventoryService
     }
 
     private static ProductDto ToDto(Product p)
-        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt);
+        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt, p.TaxRatePercent);
 
     // Stock transfers
     public async Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct)

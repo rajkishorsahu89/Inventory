@@ -75,7 +75,7 @@ public class PurchasingService : IPurchasingService
         var poNumber = $"PO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var order = PurchaseOrder.Create(tenantId, poNumber, request.SupplierId, request.SupplierName, request.ExpectedDate, request.Notes);
         foreach (var l in request.Lines)
-            order.AddLine(l.ProductId, l.ProductName, l.OrderedQty, l.UnitPrice);
+            order.AddLine(l.ProductId, l.ProductName, l.OrderedQty, l.UnitPrice, l.TaxRatePercent);
         _db.PurchaseOrders.Add(order);
         await _db.SaveChangesAsync(ct);
         return order.Id;
@@ -111,7 +111,7 @@ public class PurchasingService : IPurchasingService
 
     private static PurchaseOrderDto ToDto(PurchaseOrder p)
         => new(p.Id, p.PoNumber, p.SupplierId, p.SupplierName, p.Status, p.OrderDate, p.ExpectedDate, p.Notes,
-            p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice)).ToList());
+            p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice, l.TaxRatePercent)).ToList());
 
     // RFQs
     public async Task<IReadOnlyList<PurchaseRfqDto>> GetRfqs(CancellationToken ct)

@@ -9,6 +9,7 @@ export interface SoLine {
   productName: string;
   qty: number;
   unitPrice: number;
+  taxRatePercent: number;
 }
 
 export interface SalesOrder {
@@ -23,7 +24,7 @@ export interface SalesOrder {
   lines: SoLine[];
 }
 
-export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
+export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
 export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; }
 
 export interface Customer {
@@ -64,6 +65,7 @@ export interface SalesQuotationLine {
   productName: string;
   qty: number;
   unitPrice: number;
+  taxRatePercent: number;
 }
 export interface SalesQuotation {
   id: string;
@@ -77,7 +79,7 @@ export interface SalesQuotation {
   notes: string | null;
   lines: SalesQuotationLine[];
 }
-export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
+export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
 export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; }
 
 export interface Delivery {

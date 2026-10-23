@@ -26,8 +26,8 @@ public class SalesQuotation : Entity
             ExpiryDate = expiryDate, Notes = notes?.Trim(),
         };
 
-    public void AddLine(Guid productId, string productName, int qty, decimal unitPrice)
-        => Lines.Add(SalesQuotationLine.Create(TenantId, Id, productId, productName, qty, unitPrice));
+    public void AddLine(Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)
+        => Lines.Add(SalesQuotationLine.Create(TenantId, Id, productId, productName, qty, unitPrice, taxRatePercent));
 
     public void Send() => Status = "Sent";
     public void Accept() => Status = "Accepted";
@@ -42,9 +42,10 @@ public class SalesQuotationLine : Entity
     public string ProductName { get; private set; } = null!;
     public int Qty { get; private set; }
     public decimal UnitPrice { get; private set; }
+    public decimal TaxRatePercent { get; private set; }
 
     private SalesQuotationLine() { }
 
-    public static SalesQuotationLine Create(Guid tenantId, Guid quotationId, Guid productId, string productName, int qty, decimal unitPrice)
-        => new() { Id = Guid.NewGuid(), TenantId = tenantId, QuotationId = quotationId, ProductId = productId, ProductName = productName, Qty = qty, UnitPrice = unitPrice };
+    public static SalesQuotationLine Create(Guid tenantId, Guid quotationId, Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)
+        => new() { Id = Guid.NewGuid(), TenantId = tenantId, QuotationId = quotationId, ProductId = productId, ProductName = productName, Qty = qty, UnitPrice = unitPrice, TaxRatePercent = taxRatePercent };
 }

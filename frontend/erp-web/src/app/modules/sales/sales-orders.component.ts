@@ -59,7 +59,15 @@ export class SalesOrdersComponent implements OnInit {
     })),
   ]);
 
-  formLines: { productId: string; productName: string; qty: number; unitPrice: number }[] = [];
+  readonly taxRateOptions: SelectOption[] = [
+    { value: '0', label: 'No Tax (0%)' },
+    { value: '5', label: 'GST 5%' },
+    { value: '12', label: 'GST 12%' },
+    { value: '18', label: 'GST 18%' },
+    { value: '28', label: 'GST 28%' },
+  ];
+
+  formLines: { productId: string; productName: string; qty: number; unitPrice: number; taxRate: string }[] = [];
 
   filteredOrders = computed(() => {
     const q = this.search().toLowerCase();
@@ -73,13 +81,22 @@ export class SalesOrdersComponent implements OnInit {
   fulfilledCount = computed(() => this.orders().filter(o => o.status === 'Fulfilled').length);
   totalRevenue = computed(() => this.orders()
     .filter(o => o.status === 'Fulfilled')
-    .reduce((s, o) => s + o.lines.reduce((ls, l) => ls + l.qty * l.unitPrice, 0), 0));
+    .reduce((s, o) => s + this.orderTotal(o), 0));
 
   statusTone(status: string): BadgeTone {
     return ({ Draft: 'neutral', Confirmed: 'primary', Fulfilled: 'success', Cancelled: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
   }
 
-  orderTotal(o: SalesOrder) { return o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  private parseTaxRate(t: string): number { return parseFloat(t) || 0; }
+  formLineTax(l: { qty: number; unitPrice: number; taxRate: string }) { return l.qty * l.unitPrice * this.parseTaxRate(l.taxRate) / 100; }
+  formLineTotal(l: { qty: number; unitPrice: number; taxRate: string }) { return l.qty * l.unitPrice + this.formLineTax(l); }
+  formSubtotal() { return this.formLines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  formTax() { return this.formLines.reduce((s, l) => s + this.formLineTax(l), 0); }
+  formTotal() { return this.formSubtotal() + this.formTax(); }
+
+  orderSubtotal(o: SalesOrder) { return o.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  orderTax(o: SalesOrder) { return o.lines.reduce((s, l) => s + l.qty * l.unitPrice * l.taxRatePercent / 100, 0); }
+  orderTotal(o: SalesOrder) { return this.orderSubtotal(o) + this.orderTax(o); }
   lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
 
   async ngOnInit() {
@@ -101,7 +118,7 @@ export class SalesOrdersComponent implements OnInit {
 
   openAdd() {
     this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '' };
-    this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0 }];
+    this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -124,6 +141,7 @@ export class SalesOrdersComponent implements OnInit {
     if (p) {
       this.formLines[i].productName = p.name;
       this.formLines[i].unitPrice = p.unitPrice;
+      this.formLines[i].taxRate = String(p.taxRatePercent ?? 0);
     } else {
       this.formLines[i].productName = '';
       this.formLines[i].unitPrice = 0;
@@ -131,7 +149,7 @@ export class SalesOrdersComponent implements OnInit {
   }
 
   closeModal() { this.showModal.set(false); }
-  addLine() { this.formLines.push({ productId: '', productName: '', qty: 1, unitPrice: 0 }); }
+  addLine() { this.formLines.push({ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }); }
   removeLine(i: number) { this.formLines.splice(i, 1); }
 
   async submit() {
@@ -142,7 +160,7 @@ export class SalesOrdersComponent implements OnInit {
       await this.service.createOrder({
         customerName: this.form.customerName, customerEmail: this.form.customerEmail || null,
         customerPhone: this.form.customerPhone || null, notes: this.form.notes || null,
-        lines: this.formLines as CreateSoLineRequest[],
+        lines: this.formLines.map(l => ({ ...l, taxRatePercent: parseFloat(l.taxRate) || 0 })),
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }

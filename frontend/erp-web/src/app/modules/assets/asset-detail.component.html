@@ -1,0 +1,514 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <app-skeleton [rows]="8" />
+  } @else if (asset(); as a) {
+
+    <app-page-header
+      [title]="a.name"
+      [subtitle]="a.assetCode"
+      [breadcrumbs]="[{ label: 'Assets', routerLink: '/assets' }, { label: a.name }]">
+      <app-button variant="ghost" (click)="printLabel()">
+        <app-icon name="printer" [size]="3.5" />
+        Print label
+      </app-button>
+      @if (a.status !== 'Disposed') {
+        <app-button variant="ghost" (click)="openRevalueModal()">
+          <app-icon name="refresh" [size]="3.5" />
+          Revalue
+        </app-button>
+        <app-button variant="danger" (click)="openDisposeModal()">
+          <app-icon name="archive" [size]="3.5" />
+          Dispose
+        </app-button>
+      }
+    </app-page-header>
+
+    <!-- Summary cards -->
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="rounded-[6px] border border-border bg-surface p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Purchase Cost</p>
+        <p class="mt-1 text-[22px] font-bold text-fg">{{ a.purchaseCost | orgCurrency:'1.0-0' }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">{{ a.purchaseDate | date:'mediumDate' }}</p>
+      </div>
+      <div class="rounded-[6px] border border-border bg-surface p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Current Value</p>
+        <p class="mt-1 text-[22px] font-bold text-fg">{{ a.currentValue | orgCurrency:'1.0-0' }}</p>
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
+          <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="100 - depreciationPercent()"></div>
+        </div>
+        <p class="mt-1 text-[12px] text-fg-muted">{{ depreciationPercent() }}% depreciated</p>
+      </div>
+      <div class="rounded-[6px] border border-border bg-surface p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Total Depreciated</p>
+        <p class="mt-1 text-[22px] font-bold text-danger">{{ totalDepreciated() | orgCurrency:'1.0-0' }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">{{ depreciationMethodLabel(a.depreciationMethod) }} · {{ a.usefulLifeYears }}yr life</p>
+      </div>
+    </div>
+
+    <!-- Status chips -->
+    <div class="flex flex-wrap items-center gap-2">
+      <app-badge [tone]="statusTone(a.status)">{{ statusLabel(a.status) }}</app-badge>
+      @if (a.category) {
+        <span class="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-fg-muted">{{ a.category }}</span>
+      }
+      @if (a.location) {
+        <span class="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-fg-muted">Location: {{ a.location }}</span>
+      }
+      @if (a.assignedTo) {
+        <span class="rounded-full border border-border px-2.5 py-0.5 text-[12px] text-fg-muted">Assigned: {{ a.assignedTo }}</span>
+      }
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-border">
+      <nav class="flex overflow-x-auto">
+        @for (tab of [
+          {id:'overview',     label:'Overview'},
+          {id:'maintenance',  label:'Maintenance'},
+          {id:'depreciation', label:'Depreciation'},
+          {id:'assignments',  label:'Assignment History'},
+          {id:'schedule',     label:'Schedule'}
+        ]; track tab.id) {
+          <button
+            class="whitespace-nowrap border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors"
+            [class]="activeTab() === tab.id
+              ? 'border-primary text-primary'
+              : 'border-transparent text-fg-muted hover:text-fg'"
+            (click)="switchTab($any(tab.id))">
+            {{ tab.label }}
+          </button>
+        }
+      </nav>
+    </div>
+
+    <!-- OVERVIEW -->
+    @if (activeTab() === 'overview') {
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Asset Details card -->
+        <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+          <div class="border-b border-border/60 px-4 py-3">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Asset Details</h3>
+          </div>
+          <div class="divide-y divide-border/40">
+            @for (row of [
+              ['Asset code',    a.assetCode,                                    'mono'],
+              ['Category',      a.category ?? '—',                             ''],
+              ['Location',      a.location ?? '—',                             ''],
+              ['Assigned to',   a.assignedTo ?? '—',                           ''],
+              ['Purchase date', (a.purchaseDate | date:'mediumDate') ?? '',    ''],
+              ['Useful life',   a.usefulLifeYears + ' years',                  ''],
+              ['Method',        depreciationMethodLabel(a.depreciationMethod),  '']
+            ]; track $index) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">{{ row[0] }}</span>
+                <span [class]="row[2] === 'mono' ? 'font-mono text-fg' : 'text-right text-fg'">{{ row[1] }}</span>
+              </div>
+            }
+          </div>
+          @if (a.notes) {
+            <div class="border-t border-border/60 px-4 py-3">
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-fg-muted">Notes</p>
+              <p class="text-[13px] leading-relaxed text-fg-muted">{{ a.notes }}</p>
+            </div>
+          }
+        </div>
+
+        <!-- Warranty & Insurance card -->
+        <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+          <div class="border-b border-border/60 px-4 py-3">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Warranty &amp; Insurance</h3>
+          </div>
+          @if (!a.warrantyExpiry && !a.insurancePolicyNumber && !a.insuranceExpiry) {
+            <div class="px-4 py-6 text-center text-[13px] text-fg-muted">No warranty or insurance information recorded.</div>
+          } @else {
+            <div class="divide-y divide-border/40">
+              @if (a.warrantyExpiry) {
+                <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                  <span class="shrink-0 text-fg-muted">Warranty expiry</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-fg">{{ a.warrantyExpiry | date:'mediumDate' }}</span>
+                    <app-badge [tone]="expiryTone(a.warrantyExpiry)">
+                      @if ((daysUntil(a.warrantyExpiry) ?? 0) < 0) { Expired }
+                      @else { {{ daysUntil(a.warrantyExpiry) }}d left }
+                    </app-badge>
+                  </div>
+                </div>
+              }
+              @if (a.insurancePolicyNumber) {
+                <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                  <span class="shrink-0 text-fg-muted">Policy #</span>
+                  <span class="text-fg">{{ a.insurancePolicyNumber }}</span>
+                </div>
+              }
+              @if (a.insuranceExpiry) {
+                <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                  <span class="shrink-0 text-fg-muted">Insurance expiry</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-fg">{{ a.insuranceExpiry | date:'mediumDate' }}</span>
+                    <app-badge [tone]="expiryTone(a.insuranceExpiry)">
+                      @if ((daysUntil(a.insuranceExpiry) ?? 0) < 0) { Expired }
+                      @else { {{ daysUntil(a.insuranceExpiry) }}d left }
+                    </app-badge>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Disposal summary card (shown when disposed) -->
+      @if (a.status === 'Disposed') {
+        <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+          <div class="border-b border-border/60 px-4 py-3">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Disposal Details</h3>
+          </div>
+          <div class="divide-y divide-border/40">
+            @if (a.disposedAt) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">Disposed on</span>
+                <span class="text-fg">{{ a.disposedAt | date:'mediumDate' }}</span>
+              </div>
+            }
+            @if (a.disposalProceeds !== null && a.disposalProceeds !== undefined) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">Proceeds</span>
+                <span class="font-medium text-fg">{{ a.disposalProceeds | orgCurrency:'1.0-2' }}</span>
+              </div>
+            }
+            @if (a.disposalReason) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">Reason</span>
+                <span class="text-right text-fg">{{ a.disposalReason }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Linked IT Asset card -->
+      @if (linkedHrAsset(); as hr) {
+        <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+          <div class="border-b border-border/60 px-4 py-3 flex items-center justify-between">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Linked IT Asset</h3>
+            <app-badge [tone]="hrAssetStatusTone(hr.status)">{{ hr.status }}</app-badge>
+          </div>
+          <div class="divide-y divide-border/40">
+            <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+              <span class="shrink-0 text-fg-muted">Asset tag</span>
+              <span class="font-mono text-fg">{{ hr.assetTag }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+              <span class="shrink-0 text-fg-muted">Name</span>
+              <span class="text-right text-fg">{{ hr.name }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+              <span class="shrink-0 text-fg-muted">Category</span>
+              <span class="text-right text-fg">{{ hr.category }}</span>
+            </div>
+            @if (hr.serialNumber) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">Serial #</span>
+                <span class="font-mono text-fg">{{ hr.serialNumber }}</span>
+              </div>
+            }
+            <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+              <span class="shrink-0 text-fg-muted">Condition</span>
+              <span class="text-right text-fg">{{ hr.condition }}</span>
+            </div>
+            @if (hr.currentEmployeeName) {
+              <div class="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+                <span class="shrink-0 text-fg-muted">Issued to</span>
+                <div class="text-right">
+                  <p class="text-fg">{{ hr.currentEmployeeName }}</p>
+                  @if (hr.issuedAt) {
+                    <p class="text-[11px] text-fg-muted">Since {{ hr.issuedAt | date:'mediumDate' }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <!-- MAINTENANCE -->
+    @if (activeTab() === 'maintenance') {
+      <div class="flex items-center justify-between">
+        <p class="text-[13px] text-fg-muted">{{ maintenanceLogs().length }} record{{ maintenanceLogs().length === 1 ? '' : 's' }}</p>
+        <app-button (click)="openAddMaintenance()">
+          <app-icon name="plus" [size]="3.5" /> Add log
+        </app-button>
+      </div>
+      <app-card>
+        @if (maintenanceLoading() || !maintenanceLoaded()) {
+          <app-skeleton [rows]="4" />
+        } @else if (maintenanceLogs().length === 0) {
+          <app-empty-state icon="settings" title="No maintenance logs" description="Record maintenance events to track service history." />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Date</th>
+                  <th class="px-4 py-3 text-left">Description</th>
+                  <th class="px-4 py-3 text-left">Vendor</th>
+                  <th class="px-4 py-3 text-right">Cost</th>
+                  <th class="px-4 py-3 text-left">Status</th>
+                  <th class="px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (log of maintenanceLogs(); track log.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 text-fg-muted">{{ log.maintenanceDate | date:'mediumDate' }}</td>
+                    <td class="px-4 py-3">
+                      <p class="font-medium text-fg">{{ log.description }}</p>
+                      @if (log.notes) { <p class="text-[11px] text-fg-muted">{{ log.notes }}</p> }
+                    </td>
+                    <td class="px-4 py-3 text-fg-muted">{{ log.vendor ?? '—' }}</td>
+                    <td class="px-4 py-3 text-right text-fg">{{ log.cost | orgCurrency:'1.0-2' }}</td>
+                    <td class="px-4 py-3">
+                      <app-badge [tone]="maintenanceTone(log.status)">{{ maintenanceLabel(log.status) }}</app-badge>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center justify-end gap-1">
+                        <app-button variant="ghost" size="md" (click)="openEditMaintenance(log)">
+                          <app-icon name="edit" [size]="3.5" />
+                        </app-button>
+                        <app-button variant="ghost" size="md" [loading]="deletingMaintenanceId() === log.id" (click)="deleteMaintenance(log.id)">
+                          <app-icon name="trash" [size]="3.5" />
+                        </app-button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+
+    <!-- DEPRECIATION -->
+    @if (activeTab() === 'depreciation') {
+      <app-card>
+        @if (depreciationLoading() || !depreciationLoaded()) {
+          <app-skeleton [rows]="4" />
+        } @else if (depreciations().length === 0) {
+          <app-empty-state icon="arrow-down" title="No depreciation records" description="Use the Depreciation page to record entries for this asset." />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Period</th>
+                  <th class="px-4 py-3 text-right">Amount</th>
+                  <th class="px-4 py-3 text-right">Closing value</th>
+                  <th class="px-4 py-3 text-left">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (dep of depreciations(); track dep.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-danger">−{{ dep.amount | orgCurrency:'1.0-2' }}</td>
+                    <td class="px-4 py-3 text-right text-fg">{{ dep.closingValue | orgCurrency:'1.0-0' }}</td>
+                    <td class="px-4 py-3 text-fg-muted">{{ dep.notes ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+
+    <!-- ASSIGNMENT HISTORY -->
+    @if (activeTab() === 'assignments') {
+      <app-card>
+        @if (assignmentLoading() || !assignmentLoaded()) {
+          <app-skeleton [rows]="4" />
+        } @else if (assignmentHistory().length === 0) {
+          <app-empty-state icon="users" title="No assignment history" description="Assignment changes are tracked automatically when you update an asset." />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Assigned to</th>
+                  <th class="px-4 py-3 text-left">From</th>
+                  <th class="px-4 py-3 text-left">Until</th>
+                  <th class="px-4 py-3 text-left">Duration</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (h of assignmentHistory(); track h.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-medium text-fg">
+                      @if (h.assignedTo && employeeIdByName().get(h.assignedTo); as empId) {
+                        <a [routerLink]="['/hr/employees', empId]" class="text-primary hover:underline">{{ h.assignedTo }}</a>
+                      } @else {
+                        {{ h.assignedTo ?? 'Unassigned' }}
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-fg-muted">{{ h.assignedAt | date:'mediumDate' }}</td>
+                    <td class="px-4 py-3 text-fg-muted">
+                      @if (h.returnedAt) { {{ h.returnedAt | date:'mediumDate' }} }
+                      @else { <app-badge tone="success">Current</app-badge> }
+                    </td>
+                    <td class="px-4 py-3 text-fg-muted">
+                      @if (h.returnedAt) { {{ durationDays(h.assignedAt, h.returnedAt) }} days }
+                      @else { Ongoing }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+
+    <!-- SCHEDULE -->
+    @if (activeTab() === 'schedule') {
+      @if (depreciationLoading()) {
+        <app-skeleton [rows]="6" />
+      } @else if (fullDepreciationRows().length === 0) {
+        <app-card>
+          <app-empty-state icon="calendar" title="Fully depreciated" description="No further depreciation projected." />
+        </app-card>
+      } @else {
+        <!-- Context strip -->
+        <div class="grid grid-cols-2 divide-x divide-border overflow-hidden rounded-[5px] border border-border bg-surface sm:grid-cols-4">
+          <div class="px-4 py-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-fg-muted">Purchase cost</p>
+            <p class="mt-0.5 text-[15px] font-semibold text-fg">{{ a.purchaseCost | orgCurrency:'1.0-0' }}</p>
+          </div>
+          <div class="px-4 py-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-fg-muted">Actually depreciated</p>
+            <p class="mt-0.5 text-[15px] font-semibold text-fg">{{ totalActualDepreciated() | orgCurrency:'1.0-0' }}</p>
+          </div>
+          <div class="px-4 py-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-fg-muted">Projected to date</p>
+            <p class="mt-0.5 text-[15px] font-semibold" [class.text-warning]="totalActualDepreciated() < totalProjectedDepreciated() - 1" [class.text-fg]="totalActualDepreciated() >= totalProjectedDepreciated() - 1">{{ totalProjectedDepreciated() | orgCurrency:'1.0-0' }}</p>
+          </div>
+          <div class="px-4 py-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-fg-muted">Method</p>
+            <p class="mt-0.5 text-[15px] font-semibold text-fg">{{ depreciationMethodLabel(a.depreciationMethod) }}</p>
+          </div>
+        </div>
+
+        @if (scheduleHasActuals() && totalActualDepreciated() < totalProjectedDepreciated() - 1) {
+          <div class="flex items-start gap-2 rounded-[5px] border border-warning/40 bg-warning/8 px-4 py-3 text-[13px] text-warning">
+            <app-icon name="alert-circle" class="mt-0.5 size-4 shrink-0" />
+            <span>Behind schedule by <strong>{{ totalProjectedDepreciated() - totalActualDepreciated() | orgCurrency:'1.0-0' }}</strong> — actual depreciation is less than projected for the period to date.</span>
+          </div>
+        }
+
+        <app-card>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Month</th>
+                  <th class="px-4 py-3 text-right">Projected</th>
+                  <th class="px-4 py-3 text-right">Actual</th>
+                  <th class="px-4 py-3 text-right">Variance</th>
+                  <th class="px-4 py-3 text-right">Proj. closing</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (row of fullDepreciationRows(); track row.label) {
+                  <tr [class]="row.type === 'future' ? 'opacity-50 hover:opacity-100 hover:bg-surface-hover' : 'hover:bg-surface-hover'">
+                    <td class="px-4 py-2.5 font-medium" [class.text-fg]="row.type !== 'future'" [class.text-fg-muted]="row.type === 'future'">
+                      {{ row.label }}
+                      @if (row.type === 'current') {
+                        <span class="ml-1.5 inline-block rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-semibold text-primary">This month</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2.5 text-right text-fg-muted">{{ row.projected | orgCurrency:'1.0-2' }}</td>
+                    <td class="px-4 py-2.5 text-right font-medium" [class.text-fg]="row.actual !== null" [class.text-fg-muted]="row.actual === null || row.type === 'future'">
+                      @if (row.type === 'future') { <span class="text-fg-muted">—</span> }
+                      @else if (row.actual !== null) { {{ row.actual | orgCurrency:'1.0-2' }} }
+                      @else { <span class="italic text-fg-muted">Not run</span> }
+                    </td>
+                    <td class="px-4 py-2.5 text-right text-[12px]">
+                      @if (row.type !== 'future' && row.gap !== null) {
+                        @if (row.gap > 0.005) {
+                          <span class="font-medium text-warning">+{{ row.gap | orgCurrency:'1.0-2' }}</span>
+                        } @else if (row.gap < -0.005) {
+                          <span class="font-medium text-danger">{{ row.gap | orgCurrency:'1.0-2' }}</span>
+                        } @else {
+                          <span class="text-fg-muted">On track</span>
+                        }
+                      } @else {
+                        <span class="text-fg-muted">—</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2.5 text-right text-fg-muted">{{ row.projectedClosing | orgCurrency:'1.0-0' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </app-card>
+      }
+    }
+
+  }
+</div>
+
+<!-- Add / Edit maintenance modal -->
+@if (showAddMaintenanceModal()) {
+  <app-modal [title]="editingMaintenanceId() ? 'Edit maintenance log' : 'Add maintenance log'" (close)="showAddMaintenanceModal.set(false)">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Date *" type="date" [(ngModel)]="maintenanceForm.maintenanceDate" name="mDate" />
+      <app-select label="Status" [options]="maintenanceStatusOptions" [(ngModel)]="maintenanceForm.status" name="mStatus" />
+      <app-input label="Description *" [(ngModel)]="maintenanceForm.description" name="mDesc" class="sm:col-span-2" />
+      <app-input label="Vendor" [(ngModel)]="maintenanceForm.vendor" name="mVendor" />
+      <app-input [label]="'Cost (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="maintenanceForm.cost" name="mCost" />
+      <app-input label="Notes" [(ngModel)]="maintenanceForm.notes" name="mNotes" [multiline]="true" [rows]="2" class="sm:col-span-2" />
+    </div>
+    @if (maintenanceError()) { <p class="mt-2 text-[13px] text-danger">{{ maintenanceError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="maintenanceSaving()" (click)="submitMaintenance()">
+        {{ editingMaintenanceId() ? 'Save changes' : 'Add log' }}
+      </app-button>
+      <app-button variant="ghost" (click)="showAddMaintenanceModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Dispose asset modal -->
+@if (showDisposeModal()) {
+  <app-modal title="Dispose asset" (close)="showDisposeModal.set(false)">
+    <p class="mb-4 text-[13px] text-fg-muted">Recording a disposal will write off the net book value and post a GL journal entry. This action cannot be undone.</p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Disposal date *" type="date" [(ngModel)]="disposeForm.disposedAt" name="dDate" />
+      <app-input [label]="'Proceeds (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="disposeForm.proceeds" name="dProceeds" />
+      <app-input label="Reason" [(ngModel)]="disposeForm.reason" name="dReason" class="sm:col-span-2" />
+    </div>
+    @if (disposeError()) { <p class="mt-2 text-[13px] text-danger">{{ disposeError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button variant="danger" [loading]="disposeSaving()" (click)="submitDispose()">Confirm disposal</app-button>
+      <app-button variant="ghost" (click)="showDisposeModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Revalue asset modal -->
+@if (showRevalueModal()) {
+  <app-modal title="Revalue asset" (close)="showRevalueModal.set(false)">
+    <p class="mb-4 text-[13px] text-fg-muted">Updating the asset value will post an upward revaluation (surplus) or impairment (loss) GL journal entry.</p>
+    <div class="grid gap-3">
+      <app-input [label]="'New value (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="revalueForm.newValue" name="rvValue" />
+      <app-input label="Reason" [(ngModel)]="revalueForm.reason" name="rvReason" />
+    </div>
+    @if (revalueError()) { <p class="mt-2 text-[13px] text-danger">{{ revalueError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="revalueSaving()" (click)="submitRevalue()">Apply revaluation</app-button>
+      <app-button variant="ghost" (click)="showRevalueModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}

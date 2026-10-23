@@ -1,70 +1,92 @@
-<div>
+<div class="space-y-6">
+  <app-page-header title="Depreciation" subtitle="Track and record depreciation across all active assets.">
+    <app-button variant="ghost" (click)="openBulkModal()">
+      <app-icon name="refresh" [size]="3.5" />
+      Bulk depreciate
+    </app-button>
+  </app-page-header>
+
   @if (loading()) {
     <app-skeleton [rows]="6" />
-  } @else if (!asset()) {
-    <app-empty-state icon="package" title="Asset not found" description="The requested asset could not be loaded." />
   } @else {
-    <app-page-header [title]="asset()!.name" [subtitle]="asset()!.assetCode + ' · Depreciation schedule'">
-      <app-button (click)="submitDepreciation()">
-        <app-icon name="plus" [size]="3.5" />
-        Record depreciation
-      </app-button>
-    </app-page-header>
-
-    <!-- Asset summary -->
-    <div class="mb-5 grid gap-4 sm:grid-cols-4">
-      <app-stat-card label="Purchase cost" [value]="asset()!.purchaseCost | orgCurrency:'1.0-0'" icon="tag" tone="primary" />
-      <app-stat-card label="Current value" [value]="asset()!.currentValue | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
+    <!-- Summary -->
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total current value" [value]="totalCurrentValue() | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
       <app-stat-card label="Total depreciated" [value]="totalDepreciated() | orgCurrency:'1.0-0'" icon="arrow-down" tone="warning" />
-      <app-stat-card label="Useful life" [value]="asset()!.usefulLifeYears + ' yrs'" icon="clock" tone="primary" />
+      <app-stat-card label="Assets behind schedule" [value]="behindCount()" icon="alert-circle" tone="warning" />
     </div>
 
-    <!-- Record depreciation panel -->
-    <app-card class="mb-5">
-      <div class="px-5 py-4">
-        <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Record depreciation</p>
-        <div class="grid gap-3 sm:grid-cols-4">
-          <app-input label="Year" type="number" [(ngModel)]="form.periodYear" name="depYear" />
-          <app-select label="Month" [options]="monthOptions" [(ngModel)]="monthValue" name="depMonth" />
-          <app-input [label]="'Amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="form.amount" name="depAmount" />
-          <app-input label="Notes (optional)" [(ngModel)]="form.notes" name="depNotes" />
-        </div>
-        <p class="mt-1.5 text-[11px] text-fg-muted">
-          {{ depreciationLabel(asset()!.depreciationMethod) }} · Suggested monthly: {{ suggestedMonthlyDepreciation() | orgCurrency:'1.0-2' }}
-        </p>
-        @if (error()) {
-          <p class="mt-2 text-[13px] text-danger">{{ error() }}</p>
-        }
-        <div class="mt-3">
-          <app-button [loading]="saving()" (click)="submitDepreciation()">Record</app-button>
-        </div>
-      </div>
-    </app-card>
+    @if (rows().length > 0) {
+      <app-table-toolbar searchPlaceholder="Search by name, code or category…" [(searchValue)]="search" [resultCount]="filteredRows().length" />
+    }
 
-    <!-- Depreciation history -->
     <app-card>
-      @if (depreciations().length === 0) {
-        <app-empty-state icon="arrow-down" title="No depreciation records" description="Record the first depreciation entry above." />
+      @if (rows().length === 0) {
+        <app-empty-state icon="trending-down" title="No active assets" description="Add assets to start tracking depreciation." />
+      } @else if (filteredRows().length === 0) {
+        <app-empty-state icon="search" title="No matches" description="Try a different search term." />
       } @else {
         <div class="overflow-x-auto">
           <table class="w-full text-[13px]">
             <thead>
               <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                <th class="px-4 py-3 text-left">Period</th>
-                <th class="px-4 py-3 text-right">Amount</th>
-                <th class="px-4 py-3 text-right">Closing value</th>
-                <th class="px-4 py-3 text-left">Notes</th>
-                <th class="px-4 py-3 text-left">Recorded</th>
+                <th class="px-4 py-3 text-left">Asset</th>
+                <th class="px-4 py-3 text-right">Purchase cost</th>
+                <th class="px-4 py-3 text-right">Current value</th>
+                <th class="px-4 py-3 text-left">Progress</th>
+                <th class="px-4 py-3 text-left">Last run</th>
+                <th class="px-4 py-3 text-left">Status</th>
+                <th class="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
-              @for (dep of depreciations(); track dep.id) {
+              @for (row of filteredRows(); track row.asset.id) {
                 <tr class="hover:bg-surface-hover">
-                  <td class="px-4 py-3 font-medium text-fg">{{ monthName(dep.periodMonth) }} {{ dep.periodYear }}</td>
-                  <td class="px-4 py-3 text-right font-semibold text-danger">−{{ dep.amount | orgCurrency:'1.0-2' }}</td>
-                  <td class="px-4 py-3 text-right text-fg">{{ dep.closingValue | orgCurrency:'1.0-0' }}</td>
-                  <td class="px-4 py-3 text-fg-muted">{{ dep.notes ?? '—' }}</td>
-                  <td class="px-4 py-3 text-fg-muted">{{ dep.recordedAt | date:'dd MMM yyyy' }}</td>
+                  <td class="px-4 py-3">
+                    <a [routerLink]="['/assets', row.asset.id]" class="font-medium text-fg hover:text-primary hover:underline">
+                      {{ row.asset.name }}
+                    </a>
+                    <p class="text-[11px] text-fg-muted">{{ row.asset.assetCode }} · {{ row.asset.depreciationMethod === 'StraightLine' ? 'SL' : 'DB' }} · {{ row.asset.usefulLifeYears }}yr</p>
+                  </td>
+                  <td class="px-4 py-3 text-right text-fg-muted">{{ row.asset.purchaseCost | orgCurrency:'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-fg">{{ row.asset.currentValue | orgCurrency:'1.0-0' }}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-hover">
+                        <div class="h-full rounded-full bg-warning transition-all" [style.width.%]="row.depreciationPercent"></div>
+                      </div>
+                      <span class="text-[11px] text-fg-muted">{{ row.depreciationPercent }}%</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (row.lastDepreciation) {
+                      <p class="text-fg">{{ monthName(row.lastDepreciation.periodMonth) }} {{ row.lastDepreciation.periodYear }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ row.lastDepreciation.amount | orgCurrency:'1.0-2' }}</p>
+                    } @else {
+                      <span class="text-fg-muted">Never</span>
+                    }
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (row.asset.status === 'Active' && row.asset.currentValue > 0) {
+                      @if (row.monthsBehind === 0) {
+                        <app-badge tone="success">Up to date</app-badge>
+                      } @else {
+                        <app-badge [tone]="behindTone(row.monthsBehind)">{{ row.monthsBehind }}mo behind</app-badge>
+                      }
+                    } @else {
+                      <app-badge [tone]="statusTone(row.asset.status)">
+                        {{ row.asset.status === 'UnderMaintenance' ? 'Under Maintenance' : row.asset.status }}
+                      </app-badge>
+                    }
+                  </td>
+                  <td class="px-4 py-3">
+                    @if (row.asset.status === 'Active' && row.asset.currentValue > 0) {
+                      <app-button variant="ghost" size="md" (click)="openQuickDepreciate(row)">
+                        <app-icon name="arrow-down" [size]="3.5" />
+                        Record
+                      </app-button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -74,3 +96,39 @@
     </app-card>
   }
 </div>
+
+<!-- Quick depreciate modal -->
+@if (quickDepreciateRow(); as row) {
+  <app-modal [title]="'Depreciate — ' + row.asset.name" (close)="quickDepreciateRow.set(null)">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Year" type="number" [(ngModel)]="quickForm.periodYear" name="qYear" />
+      <app-select label="Month" [options]="monthOptions" [(ngModel)]="quickMonthValue" name="qMonth" />
+      <app-input [label]="'Amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="quickForm.amount" name="qAmount" class="sm:col-span-2" />
+      <app-input label="Notes (optional)" [(ngModel)]="quickForm.notes" name="qNotes" class="sm:col-span-2" />
+    </div>
+    @if (quickError()) { <p class="mt-2 text-[13px] text-danger">{{ quickError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="quickSaving()" (click)="submitQuickDepreciate()">Record</app-button>
+      <app-button variant="ghost" (click)="quickDepreciateRow.set(null)">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Bulk depreciate modal -->
+@if (showBulkModal()) {
+  <app-modal title="Run Bulk Depreciation" (close)="showBulkModal.set(false)">
+    <p class="mb-4 text-[13px] text-fg-muted">
+      Runs depreciation for all <strong>Active</strong> assets for the selected period.
+      Assets already processed for that period are skipped.
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Year" type="number" [(ngModel)]="bulkForm.periodYear" name="bYear" />
+      <app-select label="Month" [options]="monthOptions" [(ngModel)]="bulkMonthValue" name="bMonth" />
+    </div>
+    @if (bulkError()) { <p class="mt-2 text-[13px] text-danger">{{ bulkError() }}</p> }
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="bulkSaving()" (click)="submitBulkDepreciate()">Run depreciation</app-button>
+      <app-button variant="ghost" (click)="showBulkModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}

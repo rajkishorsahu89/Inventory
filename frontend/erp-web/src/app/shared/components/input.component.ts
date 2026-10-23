@@ -21,6 +21,7 @@ export class InputComponent implements ControlValueAccessor {
   required = input(false);
   multiline = input(false);
   rows = input(3);
+  list = input<string>('');
 
   value = '';
   private onChange: (value: string) => void = () => {};

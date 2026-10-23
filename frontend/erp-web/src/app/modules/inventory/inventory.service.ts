@@ -17,6 +17,7 @@ export interface Product {
   barcode: string | null;
   location: string | null;
   imageUrl: string | null;
+  taxRatePercent: number;
   isActive: boolean;
   createdAt: string;
 }
@@ -42,6 +43,7 @@ export interface CreateProductRequest {
   barcode?: string | null;
   location?: string | null;
   initialStock?: number;
+  taxRatePercent?: number;
 }
 
 export interface UpdateProductRequest {
@@ -54,6 +56,7 @@ export interface UpdateProductRequest {
   hsnCode?: string | null;
   barcode?: string | null;
   location?: string | null;
+  taxRatePercent?: number;
 }
 
 export interface AdjustStockRequest {

@@ -23,8 +23,8 @@ public class PurchaseOrder : Entity
             OrderDate = DateTime.UtcNow, ExpectedDate = expectedDate, Notes = notes?.Trim(),
         };
 
-    public void AddLine(Guid productId, string productName, int orderedQty, decimal unitPrice)
-        => Lines.Add(PurchaseOrderLine.Create(TenantId, Id, productId, productName, orderedQty, unitPrice));
+    public void AddLine(Guid productId, string productName, int orderedQty, decimal unitPrice, decimal taxRatePercent = 0m)
+        => Lines.Add(PurchaseOrderLine.Create(TenantId, Id, productId, productName, orderedQty, unitPrice, taxRatePercent));
 
     public void Submit() { if (Status == "Draft") Status = "Submitted"; }
     public void Approve() { if (Status == "Submitted") Status = "Approved"; }
@@ -41,14 +41,16 @@ public class PurchaseOrderLine : Entity
     public int OrderedQty { get; private set; }
     public int ReceivedQty { get; private set; }
     public decimal UnitPrice { get; private set; }
+    public decimal TaxRatePercent { get; private set; }
 
     private PurchaseOrderLine() { }
 
-    public static PurchaseOrderLine Create(Guid tenantId, Guid orderId, Guid productId, string productName, int orderedQty, decimal unitPrice)
+    public static PurchaseOrderLine Create(Guid tenantId, Guid orderId, Guid productId, string productName, int orderedQty, decimal unitPrice, decimal taxRatePercent = 0m)
         => new()
         {
             Id = Guid.NewGuid(), TenantId = tenantId, PurchaseOrderId = orderId,
             ProductId = productId, ProductName = productName, OrderedQty = orderedQty, UnitPrice = unitPrice,
+            TaxRatePercent = taxRatePercent,
         };
 
     public void MarkReceived(int qty) => ReceivedQty = qty;

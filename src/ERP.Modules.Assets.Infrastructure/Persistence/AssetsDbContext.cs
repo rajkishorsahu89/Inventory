@@ -16,6 +16,9 @@ public class AssetsDbContext : DbContext
 
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<AssetDepreciation> AssetDepreciations => Set<AssetDepreciation>();
+    public DbSet<AssetCategory> AssetCategories => Set<AssetCategory>();
+    public DbSet<AssetMaintenance> AssetMaintenances => Set<AssetMaintenance>();
+    public DbSet<AssetAssignmentHistory> AssetAssignmentHistories => Set<AssetAssignmentHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,8 +37,33 @@ public class AssetsDbContext : DbContext
             e.Property(a => a.AssignedTo).HasMaxLength(200);
             e.Property(a => a.Status).HasMaxLength(20).IsRequired();
             e.Property(a => a.Notes).HasMaxLength(1000);
+            e.Property(a => a.InsurancePolicyNumber).HasMaxLength(100);
+            e.Property(a => a.DisposalReason).HasMaxLength(500);
+            e.Property(a => a.DisposalProceeds).HasColumnType("decimal(18,4)");
             e.HasIndex(a => new { a.TenantId, a.AssetCode }).IsUnique();
             e.HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<AssetMaintenance>(e =>
+        {
+            e.HasKey(m => m.Id);
+            e.Property(m => m.Description).HasMaxLength(500).IsRequired();
+            e.Property(m => m.Vendor).HasMaxLength(200);
+            e.Property(m => m.Cost).HasColumnType("decimal(18,4)");
+            e.Property(m => m.Status).HasMaxLength(20).IsRequired();
+            e.Property(m => m.Notes).HasMaxLength(1000);
+            e.HasIndex(m => m.AssetId);
+            e.HasIndex(m => m.TenantId);
+            e.HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<AssetAssignmentHistory>(e =>
+        {
+            e.HasKey(h => h.Id);
+            e.Property(h => h.AssignedTo).HasMaxLength(200);
+            e.HasIndex(h => h.AssetId);
+            e.HasIndex(h => h.TenantId);
+            e.HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         });
 
         modelBuilder.Entity<AssetDepreciation>(e =>
@@ -47,6 +75,15 @@ public class AssetsDbContext : DbContext
             e.HasIndex(d => d.AssetId);
             e.HasIndex(d => d.TenantId);
             e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<AssetCategory>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Name).HasMaxLength(100).IsRequired();
+            e.Property(c => c.Description).HasMaxLength(500);
+            e.HasIndex(c => new { c.TenantId, c.Name }).IsUnique();
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         });
     }
 }

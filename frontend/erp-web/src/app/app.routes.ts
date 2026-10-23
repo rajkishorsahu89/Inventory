@@ -886,6 +886,14 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/assets/asset-reports.component').then((m) => m.AssetReportsComponent),
       },
       {
+        path: 'assets/categories',
+        loadComponent: () => import('./modules/assets/asset-categories.component').then((m) => m.AssetCategoriesComponent),
+      },
+      {
+        path: 'assets/:id',
+        loadComponent: () => import('./modules/assets/asset-detail.component').then((m) => m.AssetDetailComponent),
+      },
+      {
         path: 'pos/dashboard',
         loadComponent: () => import('./modules/pos/pos-dashboard.component').then((m) => m.PosDashboardComponent),
       },

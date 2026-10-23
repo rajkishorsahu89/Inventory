@@ -23,8 +23,8 @@ public class SalesOrder : Entity
             CustomerPhone = customerPhone?.Trim(), Notes = notes?.Trim(), OrderDate = DateTime.UtcNow,
         };
 
-    public void AddLine(Guid productId, string productName, int qty, decimal unitPrice)
-        => Lines.Add(SalesOrderLine.Create(TenantId, Id, productId, productName, qty, unitPrice));
+    public void AddLine(Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)
+        => Lines.Add(SalesOrderLine.Create(TenantId, Id, productId, productName, qty, unitPrice, taxRatePercent));
 
     public void Confirm() { if (Status == "Draft") Status = "Confirmed"; }
     public void Fulfill() { if (Status == "Confirmed") Status = "Fulfilled"; }
@@ -38,13 +38,15 @@ public class SalesOrderLine : Entity
     public string ProductName { get; private set; } = null!;
     public int Qty { get; private set; }
     public decimal UnitPrice { get; private set; }
+    public decimal TaxRatePercent { get; private set; }
 
     private SalesOrderLine() { }
 
-    public static SalesOrderLine Create(Guid tenantId, Guid orderId, Guid productId, string productName, int qty, decimal unitPrice)
+    public static SalesOrderLine Create(Guid tenantId, Guid orderId, Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)
         => new()
         {
             Id = Guid.NewGuid(), TenantId = tenantId, SalesOrderId = orderId,
             ProductId = productId, ProductName = productName, Qty = qty, UnitPrice = unitPrice,
+            TaxRatePercent = taxRatePercent,
         };
 }

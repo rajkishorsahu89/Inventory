@@ -213,6 +213,7 @@
         <app-input [label]="'Unit price (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="addForm.unitPrice" name="addPrice" />
         <app-input label="Reorder level" type="number" [(ngModel)]="addForm.reorderLevel" name="addReorder" />
         <app-input label="Initial stock" type="number" [(ngModel)]="addForm.initialStock" name="addInitialStock" />
+        <app-select label="Tax Rate (GST)" [options]="taxRateOptions" [(ngModel)]="addForm.taxRate" name="addTaxRate" />
       </div>
 
       <!-- Description textarea -->
@@ -273,6 +274,7 @@
         <app-select label="Category" [options]="activeCategoryOptions()" [(ngModel)]="editForm.category" name="editCategory" />
         <app-input [label]="'Unit price (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="editForm.unitPrice" name="editPrice" />
         <app-input label="Reorder level" type="number" [(ngModel)]="editForm.reorderLevel" name="editReorder" />
+        <app-select label="Tax Rate (GST)" [options]="taxRateOptions" [(ngModel)]="editForm.taxRate" name="editTaxRate" />
       </div>
 
       <div class="flex flex-col gap-1">

@@ -28,7 +28,7 @@ public class SalesService : ISalesService
         var soNumber = $"SO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var order = SalesOrder.Create(tenantId, soNumber, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.Notes);
         foreach (var l in request.Lines)
-            order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+            order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesOrders.Add(order);
         await _db.SaveChangesAsync(ct);
         return order.Id;
@@ -71,7 +71,7 @@ public class SalesService : ISalesService
 
     private static SalesOrderDto ToDto(SalesOrder o)
         => new(o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone, o.Status, o.OrderDate, o.Notes,
-            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList());
+            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList());
 
     // Customer master
     public async Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct)
@@ -123,7 +123,7 @@ public class SalesService : ISalesService
         var seq = (await _db.SalesQuotations.CountAsync(ct)) + 1;
         var qn = $"QT-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var q = SalesQuotation.Create(tenantId, qn, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.ExpiryDate, request.Notes);
-        foreach (var l in request.Lines) q.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        foreach (var l in request.Lines) q.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesQuotations.Add(q);
         await _db.SaveChangesAsync(ct);
         return q.Id;
@@ -154,7 +154,7 @@ public class SalesService : ISalesService
         var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
         var soNumber = $"SO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var order = SalesOrder.Create(q.TenantId, soNumber, q.CustomerName, q.CustomerEmail, q.CustomerPhone, q.Notes);
-        foreach (var l in q.Lines) order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        foreach (var l in q.Lines) order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesOrders.Add(order);
         q.MarkConverted();
         await _db.SaveChangesAsync(ct);
@@ -163,7 +163,7 @@ public class SalesService : ISalesService
 
     private static SalesQuotationDto ToQuotationDto(SalesQuotation q)
         => new(q.Id, q.QuoteNumber, q.CustomerName, q.CustomerEmail, q.CustomerPhone, q.QuoteDate, q.ExpiryDate, q.Status, q.Notes,
-            q.Lines.Select(l => new SalesQuotationLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList());
+            q.Lines.Select(l => new SalesQuotationLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList());
 
     // Customer invoices (AR)
     public async Task<IReadOnlyList<CustomerInvoiceDto>> GetInvoices(CancellationToken ct)
@@ -414,14 +414,20 @@ public class SalesService : ISalesService
         var from = new DateTime(year, month, 1);
         var to = from.AddMonths(1);
 
-        var salesInvoices = await _db.CustomerInvoices.AsNoTracking()
+        var invoices = await _db.CustomerInvoices.AsNoTracking()
             .Where(i => i.InvoiceDate >= from && i.InvoiceDate < to)
             .ToListAsync(ct);
 
-        var totalSales = salesInvoices.Sum(i => i.TotalAmount);
-        // GST-inclusive at 18%: taxable = amount / 1.18
-        var taxableOut = salesInvoices.Sum(i => Math.Round(i.TotalAmount / 1.18m, 2));
-        var outputTax = Math.Round(totalSales - taxableOut, 2);
+        var totalSales = invoices.Sum(i => i.TotalAmount);
+
+        // Compute tax from actual SO line rates
+        var soIds = invoices.Select(i => i.SoId).Distinct().ToList();
+        var lines = await _db.SalesOrderLines.AsNoTracking()
+            .Where(l => soIds.Contains(l.SalesOrderId))
+            .ToListAsync(ct);
+
+        var taxableOut = lines.Sum(l => Math.Round(l.Qty * l.UnitPrice, 2));
+        var outputTax = lines.Sum(l => Math.Round(l.Qty * l.UnitPrice * l.TaxRatePercent / 100m, 2));
         var cgst = Math.Round(outputTax / 2, 2);
         var sgst = outputTax - cgst;
 

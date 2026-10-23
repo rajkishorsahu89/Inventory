@@ -45,8 +45,16 @@ export class SalesQuotationsComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
+  readonly taxRateOptions: SelectOption[] = [
+    { value: '0', label: 'No Tax (0%)' },
+    { value: '5', label: 'GST 5%' },
+    { value: '12', label: 'GST 12%' },
+    { value: '18', label: 'GST 18%' },
+    { value: '28', label: 'GST 28%' },
+  ];
+
   form = { customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '' };
-  formLines: { productId: string; productName: string; qty: number; unitPrice: number }[] = [];
+  formLines: { productId: string; productName: string; qty: number; unitPrice: number; taxRate: string }[] = [];
 
   productOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select product —' },
@@ -65,7 +73,7 @@ export class SalesQuotationsComponent implements OnInit {
   totalAccepted = computed(() => this.quotations().filter(q => q.status === 'Accepted').length);
 
   totalValue = computed(() =>
-    this.quotations().filter(q => q.status !== 'Rejected').reduce((s, q) => s + q.lines.reduce((ls, l) => ls + l.qty * l.unitPrice, 0), 0)
+    this.quotations().filter(q => q.status !== 'Rejected').reduce((s, q) => s + this.quoteTotal(q), 0)
   );
 
   async ngOnInit() {
@@ -80,13 +88,13 @@ export class SalesQuotationsComponent implements OnInit {
 
   openCreate() {
     this.form = { customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '' };
-    this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0 }];
+    this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
   }
 
   addLine() {
-    this.formLines.push({ productId: '', productName: '', qty: 1, unitPrice: 0 });
+    this.formLines.push({ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' });
   }
 
   removeLine(i: number) {
@@ -98,12 +106,20 @@ export class SalesQuotationsComponent implements OnInit {
     if (p) {
       this.formLines[i].productName = p.name;
       this.formLines[i].unitPrice = p.unitPrice;
+      this.formLines[i].taxRate = String(p.taxRatePercent ?? 0);
     }
   }
 
-  lineTotal(l: { qty: number; unitPrice: number }) { return l.qty * l.unitPrice; }
-  formTotal() { return this.formLines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
-  quoteTotal(q: SalesQuotation) { return q.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  private parseTaxRate(taxRate: string): number { return parseFloat(taxRate) || 0; }
+  lineSubtotal(l: { qty: number; unitPrice: number }) { return l.qty * l.unitPrice; }
+  formLineTax(l: { qty: number; unitPrice: number; taxRate: string }) { return l.qty * l.unitPrice * this.parseTaxRate(l.taxRate) / 100; }
+  formLineTotal(l: { qty: number; unitPrice: number; taxRate: string }) { return this.lineSubtotal(l) + this.formLineTax(l); }
+  formSubtotal() { return this.formLines.reduce((s, l) => s + this.lineSubtotal(l), 0); }
+  formTax() { return this.formLines.reduce((s, l) => s + this.formLineTax(l), 0); }
+  formTotal() { return this.formSubtotal() + this.formTax(); }
+  quoteSubtotal(q: SalesQuotation) { return q.lines.reduce((s, l) => s + l.qty * l.unitPrice, 0); }
+  quoteTax(q: SalesQuotation) { return q.lines.reduce((s, l) => s + l.qty * l.unitPrice * l.taxRatePercent / 100, 0); }
+  quoteTotal(q: SalesQuotation) { return this.quoteSubtotal(q) + this.quoteTax(q); }
 
   async saveCreate() {
     if (!this.form.customerName.trim()) { this.modalError.set('Customer name is required.'); return; }
@@ -113,6 +129,7 @@ export class SalesQuotationsComponent implements OnInit {
     try {
       const lines: CreateQuotationLineRequest[] = this.formLines.map(l => ({
         productId: l.productId, productName: l.productName, qty: l.qty, unitPrice: l.unitPrice,
+        taxRatePercent: parseFloat(l.taxRate) || 0,
       }));
       await this.service.createQuotation({
         customerName: this.form.customerName,

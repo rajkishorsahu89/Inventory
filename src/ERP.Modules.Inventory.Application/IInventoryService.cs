@@ -4,12 +4,12 @@ public record ProductDto(
     Guid Id, string Name, string Sku, string? Category, string? Description,
     decimal UnitPrice, int ReorderLevel, int CurrentStock, string Unit,
     string? HsnCode, string? Barcode, string? Location, string? ImageUrl,
-    bool IsActive, DateTime CreatedAt);
+    bool IsActive, DateTime CreatedAt, decimal TaxRatePercent = 0m);
 
 public record StockMovementDto(Guid Id, Guid ProductId, string MovementType, int Quantity, string? Note, DateTime OccurredAt);
 
-public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0);
-public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null);
+public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0, decimal TaxRatePercent = 0m);
+public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, decimal TaxRatePercent = 0m);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
 public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
 public record BulkImportProductRequest(string Name, string Sku, string? Category, decimal UnitPrice, int ReorderLevel, string Unit, int InitialStock);

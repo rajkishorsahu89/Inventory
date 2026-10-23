@@ -48,8 +48,16 @@ export class PurchasingOrdersComponent implements OnInit {
   confirmApprove = signal<PurchaseOrder | null>(null);
   confirmReceive = signal<PurchaseOrder | null>(null);
 
+  readonly taxRateOptions: SelectOption[] = [
+    { value: '0', label: 'No Tax (0%)' },
+    { value: '5', label: 'GST 5%' },
+    { value: '12', label: 'GST 12%' },
+    { value: '18', label: 'GST 18%' },
+    { value: '28', label: 'GST 28%' },
+  ];
+
   form = { supplierId: '', expectedDate: '', notes: '' };
-  formLines: { productId: string; productName: string; orderedQty: number; unitPrice: number }[] = [];
+  formLines: { productId: string; productName: string; orderedQty: number; unitPrice: number; taxRate: string }[] = [];
 
   get supplierOptions(): SelectOption[] {
     return this.suppliers().map(s => ({ value: s.id, label: s.name }));
@@ -100,13 +108,13 @@ export class PurchasingOrdersComponent implements OnInit {
   openAdd() {
     const suppliers = this.suppliers();
     this.form = { supplierId: suppliers.length === 1 ? suppliers[0].id : '', expectedDate: '', notes: '' };
-    this.formLines = [{ productId: '', productName: '', orderedQty: 1, unitPrice: 0 }];
+    this.formLines = [{ productId: '', productName: '', orderedQty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
   }
 
   closeModal() { this.showModal.set(false); }
-  addLine() { this.formLines.push({ productId: '', productName: '', orderedQty: 1, unitPrice: 0 }); }
+  addLine() { this.formLines.push({ productId: '', productName: '', orderedQty: 1, unitPrice: 0, taxRate: '0' }); }
   removeLine(i: number) { this.formLines.splice(i, 1); }
 
   pickProduct(i: number, productId: string) {
@@ -114,14 +122,24 @@ export class PurchasingOrdersComponent implements OnInit {
     if (p) {
       this.formLines[i].productName = p.name;
       this.formLines[i].unitPrice = p.unitPrice;
+      this.formLines[i].taxRate = String(p.taxRatePercent ?? 0);
     } else {
       this.formLines[i].productName = '';
       this.formLines[i].unitPrice = 0;
     }
   }
 
+  private parseTaxRate(t: string): number { return parseFloat(t) || 0; }
+  formLineTax(l: { orderedQty: number; unitPrice: number; taxRate: string }) { return l.orderedQty * l.unitPrice * this.parseTaxRate(l.taxRate) / 100; }
+  formLineTotal(l: { orderedQty: number; unitPrice: number; taxRate: string }) { return l.orderedQty * l.unitPrice + this.formLineTax(l); }
+  formSubtotal() { return this.formLines.reduce((s, l) => s + l.orderedQty * l.unitPrice, 0); }
+  formTax() { return this.formLines.reduce((s, l) => s + this.formLineTax(l), 0); }
+  formTotal() { return this.formSubtotal() + this.formTax(); }
+
   lineTotal(line: typeof this.formLines[0]) { return line.orderedQty * line.unitPrice; }
-  orderTotal(o: PurchaseOrder) { return o.lines.reduce((s, l) => s + l.orderedQty * l.unitPrice, 0); }
+  orderSubtotal(o: PurchaseOrder) { return o.lines.reduce((s, l) => s + l.orderedQty * l.unitPrice, 0); }
+  orderTax(o: PurchaseOrder) { return o.lines.reduce((s, l) => s + l.orderedQty * l.unitPrice * l.taxRatePercent / 100, 0); }
+  orderTotal(o: PurchaseOrder) { return this.orderSubtotal(o) + this.orderTax(o); }
 
   async submit() {
     if (!this.form.supplierId) { this.modalError.set('Select a supplier.'); return; }
@@ -131,7 +149,7 @@ export class PurchasingOrdersComponent implements OnInit {
       await this.service.createOrder({
         supplierId: this.form.supplierId, supplierName: this.selectedSupplierName,
         expectedDate: this.form.expectedDate || null, notes: this.form.notes || null,
-        lines: this.formLines as CreatePoLineRequest[],
+        lines: this.formLines.map(l => ({ ...l, taxRatePercent: parseFloat(l.taxRate) || 0 })),
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }

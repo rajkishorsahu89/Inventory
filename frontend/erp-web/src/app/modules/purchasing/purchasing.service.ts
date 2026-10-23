@@ -19,6 +19,7 @@ export interface PoLine {
   orderedQty: number;
   receivedQty: number;
   unitPrice: number;
+  taxRatePercent: number;
 }
 
 export interface PurchaseOrder {
@@ -35,7 +36,7 @@ export interface PurchaseOrder {
 
 export interface CreateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
 export interface UpdateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
-export interface CreatePoLineRequest { productId: string; productName: string; orderedQty: number; unitPrice: number; }
+export interface CreatePoLineRequest { productId: string; productName: string; orderedQty: number; unitPrice: number; taxRatePercent?: number; }
 export interface CreatePurchaseOrderRequest { supplierId: string; supplierName: string; expectedDate: string | null; notes: string | null; lines: CreatePoLineRequest[]; }
 
 export interface SupplierInvoice {

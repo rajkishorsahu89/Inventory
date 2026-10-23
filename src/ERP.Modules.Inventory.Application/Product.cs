@@ -26,13 +26,14 @@ public class Product : Entity
     public string? Barcode { get; private set; }
     public string? Location { get; private set; }
     public string? ImageUrl { get; private set; }
+    public decimal TaxRatePercent { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
     private Product() { }
 
-    public static Product Create(Guid tenantId, string name, string sku, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null)
+    public static Product Create(Guid tenantId, string name, string sku, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null, decimal taxRatePercent = 0m)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new InvalidOperationException("Name is required.");
         if (string.IsNullOrWhiteSpace(sku)) throw new InvalidOperationException("SKU is required.");
@@ -51,13 +52,14 @@ public class Product : Entity
             HsnCode = hsnCode?.Trim(),
             Barcode = barcode?.Trim(),
             Location = location?.Trim(),
+            TaxRatePercent = taxRatePercent,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
         };
     }
 
-    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null)
+    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null, decimal taxRatePercent = 0m)
     {
         Name = name.Trim();
         Category = category?.Trim();
@@ -68,6 +70,7 @@ public class Product : Entity
         HsnCode = hsnCode?.Trim();
         Barcode = barcode?.Trim();
         Location = location?.Trim();
+        TaxRatePercent = taxRatePercent;
         UpdatedAt = DateTime.UtcNow;
     }
 

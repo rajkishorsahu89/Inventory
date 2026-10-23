@@ -161,6 +161,7 @@
                           <th class="px-3 py-2">Product</th>
                           <th class="px-3 py-2 text-right">Qty</th>
                           <th class="px-3 py-2 text-right">Unit price</th>
+                          <th class="px-3 py-2 text-right">Tax</th>
                           <th class="px-3 py-2 text-right">Total</th>
                         </tr>
                       </thead>
@@ -170,13 +171,26 @@
                             <td class="px-3 py-2 text-fg">{{ l.productName }}</td>
                             <td class="px-3 py-2 text-right">{{ l.orderedQty }}</td>
                             <td class="px-3 py-2 text-right">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
-                            <td class="px-3 py-2 text-right font-semibold text-fg">{{ (l.orderedQty * l.unitPrice) | orgCurrency:'1.0-0' }}</td>
+                            <td class="px-3 py-2 text-right text-fg-muted">
+                              @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% } @else { — }
+                            </td>
+                            <td class="px-3 py-2 text-right font-semibold text-fg">{{ l.orderedQty * l.unitPrice * (1 + l.taxRatePercent / 100) | orgCurrency:'1.0-0' }}</td>
                           </tr>
                         }
                       </tbody>
                       <tfoot>
+                        @if (orderTax(o) > 0) {
+                          <tr class="border-t border-border">
+                            <td class="px-3 py-1.5 text-right text-fg-muted text-[11px]" colspan="4">Subtotal</td>
+                            <td class="px-3 py-1.5 text-right text-fg-muted">{{ orderSubtotal(o) | orgCurrency:'1.0-0' }}</td>
+                          </tr>
+                          <tr>
+                            <td class="px-3 py-1 text-right text-fg-muted text-[11px]" colspan="4">Tax</td>
+                            <td class="px-3 py-1 text-right text-fg-muted">{{ orderTax(o) | orgCurrency:'1.0-0' }}</td>
+                          </tr>
+                        }
                         <tr class="border-t border-border bg-surface-hover font-semibold">
-                          <td class="px-3 py-2 text-fg" colspan="3">Total</td>
+                          <td class="px-3 py-2 text-fg" colspan="4">Total</td>
                           <td class="px-3 py-2 text-right text-fg">{{ orderTotal(o) | orgCurrency:'1.0-0' }}</td>
                         </tr>
                       </tfoot>
@@ -251,17 +265,29 @@
               <app-input label="Product name" [(ngModel)]="line.productName" [name]="'pln-' + i" class="col-span-2" />
               <app-input label="Qty" type="number" [(ngModel)]="line.orderedQty" [name]="'plq-' + i" />
             </div>
-            <div class="flex items-end gap-2">
-              <app-input [label]="'Unit price (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" class="flex-1" />
-              <div class="pb-1 text-right">
-                <p class="text-[11px] text-fg-muted mb-0.5">Line total</p>
-                <p class="text-[13px] font-semibold text-fg">{{ lineTotal(line) | orgCurrency:'1.0-0' }}</p>
+            <div class="grid grid-cols-3 gap-2">
+              <app-input [label]="'Unit price (' + orgCurrency.symbol() + ')'" type="number" [(ngModel)]="line.unitPrice" [name]="'plp-' + i" />
+              <app-select label="Tax Rate" [options]="taxRateOptions" [(ngModel)]="line.taxRate" [name]="'pltr-' + i" />
+              <div class="flex items-end gap-2 pb-0.5">
+                <div class="flex-1">
+                  <p class="text-[11px] text-fg-muted mb-0.5">Line total</p>
+                  <p class="text-[13px] font-semibold text-fg">{{ formLineTotal(line) | orgCurrency:'1.0-0' }}</p>
+                </div>
+                <app-button variant="ghost" size="md" (click)="removeLine(i)"><app-icon name="trash" [size]="3.5" /></app-button>
               </div>
-              <app-button variant="ghost" size="md" (click)="removeLine(i)" class="mb-0.5"><app-icon name="trash" [size]="3.5" /></app-button>
             </div>
           </div>
         }
       </div>
+      @if (formLines.length > 0) {
+        <div class="mt-3 border-t border-border pt-2 space-y-1 text-[13px] text-right">
+          <div class="text-fg-muted">Subtotal: <span class="font-medium text-fg">{{ formSubtotal() | orgCurrency }}</span></div>
+          @if (formTax() > 0) {
+            <div class="text-fg-muted">Tax: <span class="font-medium text-fg">{{ formTax() | orgCurrency }}</span></div>
+          }
+          <div class="font-semibold text-fg">Total: {{ formTotal() | orgCurrency }}</div>
+        </div>
+      }
     </div>
 
     @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }

@@ -35,6 +35,7 @@ public class InventoryDbContext : DbContext
             e.Property(p => p.UnitPrice).HasColumnType("decimal(18,4)");
             e.Property(p => p.Unit).HasMaxLength(20);
             e.Property(p => p.HsnCode).HasMaxLength(20);
+            e.Property(p => p.TaxRatePercent).HasColumnType("decimal(5,2)").HasDefaultValue(0m);
             e.Property(p => p.Barcode).HasMaxLength(100);
             e.Property(p => p.Location).HasMaxLength(100);
             e.Property(p => p.ImageUrl).HasMaxLength(500);

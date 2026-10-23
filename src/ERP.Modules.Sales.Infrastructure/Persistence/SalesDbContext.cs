@@ -46,6 +46,7 @@ public class SalesDbContext : DbContext
             e.HasKey(l => l.Id);
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.Property(l => l.TaxRatePercent).HasColumnType("decimal(5,2)").HasDefaultValue(0m);
             e.HasIndex(l => l.SalesOrderId);
         });
 
@@ -93,6 +94,7 @@ public class SalesDbContext : DbContext
             e.HasKey(l => l.Id);
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.Property(l => l.TaxRatePercent).HasColumnType("decimal(5,2)").HasDefaultValue(0m);
             e.HasIndex(l => l.QuotationId);
         });
 

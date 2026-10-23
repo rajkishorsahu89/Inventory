@@ -10,11 +10,11 @@ public record RecordPaymentRequest(decimal Amount);
 public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 public record UpdateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 
-public record PurchaseOrderLineDto(Guid Id, Guid ProductId, string ProductName, int OrderedQty, int ReceivedQty, decimal UnitPrice);
+public record PurchaseOrderLineDto(Guid Id, Guid ProductId, string ProductName, int OrderedQty, int ReceivedQty, decimal UnitPrice, decimal TaxRatePercent = 0m);
 public record PurchaseOrderDto(Guid Id, string PoNumber, Guid SupplierId, string SupplierName, string Status,
     DateTime OrderDate, DateTime? ExpectedDate, string? Notes, IReadOnlyList<PurchaseOrderLineDto> Lines);
 
-public record CreatePoLineRequest(Guid ProductId, string ProductName, int OrderedQty, decimal UnitPrice);
+public record CreatePoLineRequest(Guid ProductId, string ProductName, int OrderedQty, decimal UnitPrice, decimal TaxRatePercent = 0m);
 public record CreatePurchaseOrderRequest(Guid SupplierId, string SupplierName, DateTime? ExpectedDate, string? Notes, List<CreatePoLineRequest> Lines);
 
 public record PurchaseRfqLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal? UnitPrice);

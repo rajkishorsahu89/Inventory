@@ -1,0 +1,156 @@
+<div class="space-y-6">
+  <app-page-header title="Asset Categories" subtitle="Define categories for classifying fixed assets.">
+    <app-button (click)="openAddModal()">
+      <app-icon name="plus" [size]="3.5" />
+      Add category
+    </app-button>
+  </app-page-header>
+
+  @if (!loading() && categories().length > 0) {
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Total categories" [value]="categories().length" icon="tag" tone="warning" />
+    </div>
+  }
+
+  @if (!loading() && categories().length > 0) {
+    <app-table-toolbar
+      searchPlaceholder="Search categories…"
+      [(searchValue)]="search"
+      [resultCount]="filteredCategories().length"
+    />
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (categories().length === 0) {
+      <app-empty-state icon="tag" title="No categories yet" description="Add categories to organize and classify your fixed assets.">
+        <app-button (click)="openAddModal()">Add category</app-button>
+      </app-empty-state>
+    } @else if (filteredCategories().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (category of filteredCategories(); track category.id) {
+              <tr>
+                <td class="font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+                      <app-icon name="tag" [size]="3.5" />
+                    </span>
+                    {{ category.name }}
+                  </span>
+                </td>
+                <td class="text-[13px] text-fg-muted">{{ category.description || '—' }}</td>
+                <td class="text-[13px] text-fg-muted">{{ category.createdAt | date: 'mediumDate' }}</td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    (click)="openEditModal(category)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    aria-label="Edit"
+                  >
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="deletingId() === category.id"
+                    (click)="confirmDelete(category)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    aria-label="Delete"
+                  >
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-card>
+</div>
+
+@if (showAddModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeAddModal()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="plus" [size]="4" />
+        </span>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add category</h2>
+      </div>
+      <div class="space-y-4 p-6">
+        <app-input label="Name" [required]="true" [(ngModel)]="addForm.name" name="addName" placeholder="e.g. IT Equipment" />
+        <app-input label="Description" [(ngModel)]="addForm.description" name="addDesc" placeholder="Optional description" />
+        @if (addError()) {
+          <p class="text-[12px] text-danger">{{ addError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
+        <app-button [loading]="addSaving()" [disabled]="!addForm.name.trim()" (click)="submitAdd()">Add</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleteTarget(); as category) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelDelete()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="trash" [size]="4" />
+        </span>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Delete category</h2>
+      </div>
+      <div class="p-6">
+        <p class="text-[13px] text-fg">
+          Are you sure you want to delete <span class="font-semibold">{{ category.name }}</span>?
+        </p>
+        <p class="mt-1 text-[12px] text-fg-muted">This action cannot be undone.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelDelete()">Cancel</app-button>
+        <app-button variant="danger" [loading]="deletingId() === category.id" (click)="deleteCategory()">Delete</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingCategory(); as category) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeEditModal()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Edit category</h2>
+          <p class="text-[11px] text-fg-muted">{{ category.name }}</p>
+        </div>
+      </div>
+      <div class="space-y-4 p-6">
+        <app-input label="Name" [required]="true" [(ngModel)]="editForm.name" name="editName" />
+        <app-input label="Description" [(ngModel)]="editForm.description" name="editDesc" placeholder="Optional description" />
+        @if (editError()) {
+          <p class="text-[12px] text-danger">{{ editError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeEditModal()">Cancel</app-button>
+        <app-button [loading]="editSaving()" [disabled]="!editForm.name.trim()" (click)="submitEdit()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

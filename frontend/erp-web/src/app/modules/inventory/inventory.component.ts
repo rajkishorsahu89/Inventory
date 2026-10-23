@@ -37,6 +37,14 @@ const UNIT_OPTIONS: SelectOption[] = [
   { value: 'mtr', label: 'Metres' },
 ];
 
+const TAX_RATE_OPTIONS: SelectOption[] = [
+  { value: '0', label: 'No Tax (0%)' },
+  { value: '5', label: 'GST 5%' },
+  { value: '12', label: 'GST 12%' },
+  { value: '18', label: 'GST 18%' },
+  { value: '28', label: 'GST 28%' },
+];
+
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
@@ -67,6 +75,7 @@ export class InventoryComponent implements OnInit {
 
   readonly movementTypeOptions = MOVEMENT_TYPE_OPTIONS;
   readonly unitOptions = UNIT_OPTIONS;
+  readonly taxRateOptions = TAX_RATE_OPTIONS;
 
   products = signal<Product[]>([]);
   allCategories = signal<Category[]>([]);
@@ -112,7 +121,7 @@ export class InventoryComponent implements OnInit {
   showAddModal = signal(false);
   addSaving = signal(false);
   addError = signal('');
-  addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '' };
+  addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '', taxRate: '0' };
   addShowMore = signal(false);
   addImageFile = signal<File | null>(null);
   addImagePreview = signal<string | null>(null);
@@ -126,7 +135,7 @@ export class InventoryComponent implements OnInit {
   editingId = signal<string | null>(null);
   editSaving = signal(false);
   editError = signal('');
-  editForm = { name: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', hsnCode: '', barcode: '', location: '' };
+  editForm = { name: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', hsnCode: '', barcode: '', location: '', taxRate: '0' };
   editShowMore = signal(false);
   editImageFile = signal<File | null>(null);
   editImagePreview = signal<string | null>(null);
@@ -275,7 +284,7 @@ export class InventoryComponent implements OnInit {
 
   // Add
   openAddModal(): void {
-    this.addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '' };
+    this.addForm = { name: '', sku: '', category: '', description: '', unitPrice: 0, reorderLevel: 0, unit: 'pcs', initialStock: 0, hsnCode: '', barcode: '', location: '', taxRate: '0' };
     this.addError.set('');
     this.addShowMore.set(false);
     this.clearAddImage();
@@ -298,6 +307,7 @@ export class InventoryComponent implements OnInit {
         unitPrice: this.addForm.unitPrice,
         reorderLevel: this.addForm.reorderLevel,
         unit: this.addForm.unit,
+        taxRatePercent: parseFloat(this.addForm.taxRate) || 0,
       });
       this.showAddModal.set(false);
       await this.refresh();
@@ -322,6 +332,7 @@ export class InventoryComponent implements OnInit {
       hsnCode: (product as any).hsnCode ?? '',
       barcode: (product as any).barcode ?? '',
       location: (product as any).location ?? '',
+      taxRate: String(product.taxRatePercent ?? 0),
     };
     this.editCurrentImageUrl.set(product.imageUrl);
     this.editRemoveImage.set(false);
@@ -348,6 +359,7 @@ export class InventoryComponent implements OnInit {
         unitPrice: this.editForm.unitPrice,
         reorderLevel: this.editForm.reorderLevel,
         unit: this.editForm.unit,
+        taxRatePercent: parseFloat(this.editForm.taxRate) || 0,
       });
       this.editingId.set(null);
       await this.refresh();
