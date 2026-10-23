@@ -152,8 +152,74 @@ export class ProductionDashboardComponent implements OnInit {
     this.workOrders().some((wo) => wo.status === 'Completed'),
   );
 
+  readonly completedWOs = computed(() => this.workOrders().filter(wo => wo.status === 'Completed'));
+
+  readonly onTimeRate = computed(() => {
+    const done = this.completedWOs().filter(wo => wo.actualCompletionDate != null);
+    if (done.length === 0) return 0;
+    const onTime = done.filter(wo => wo.actualCompletionDate! <= wo.plannedEndDate).length;
+    return Math.round(onTime / done.length * 100);
+  });
+
+  readonly avgEfficiency = computed(() => {
+    const rows = this.completedWOs().filter(wo => wo.actualQty != null && wo.plannedQty > 0);
+    if (rows.length === 0) return 0;
+    return Math.round(rows.reduce((s, wo) => s + (wo.actualQty! / wo.plannedQty) * 100, 0) / rows.length);
+  });
+
+  readonly completionRate = computed(() => {
+    const nonDraft = this.workOrders().filter(wo => wo.status !== 'Draft').length;
+    return nonDraft === 0 ? 0 : Math.round(this.completedWOs().length / nonDraft * 100);
+  });
+
+  readonly overdueWOs = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.workOrders().filter(wo =>
+      (wo.status === 'InProgress' || wo.status === 'OnHold') && !!wo.plannedEndDate && wo.plannedEndDate < today
+    );
+  });
+
+  readonly priorityBreakdown = computed(() => {
+    const open = this.workOrders().filter(wo => wo.status === 'Draft' || wo.status === 'InProgress' || wo.status === 'OnHold');
+    const order = ['Urgent', 'High', 'Normal', 'Low'];
+    const colors: Record<string, string> = { Urgent: '#ef4444', High: '#f59e0b', Normal: '#4f46e5', Low: '#9498b0' };
+    return order.map(p => ({ priority: p, count: open.filter(wo => wo.priority === p).length, color: colors[p] }))
+      .filter(p => p.count > 0);
+  });
+
+  readonly maxPriority = computed(() => Math.max(...this.priorityBreakdown().map(p => p.count), 1));
+
+  readonly topProductOutput = computed(() => {
+    const map = new Map<string, number>();
+    for (const wo of this.completedWOs()) {
+      map.set(wo.productName, (map.get(wo.productName) ?? 0) + (wo.actualQty ?? 0));
+    }
+    const sorted = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const max = sorted[0]?.[1] ?? 1;
+    return sorted.map(([name, total]) => ({ name, total, pct: Math.round(total / max * 100) }));
+  });
+
+  readonly materialReadiness = computed(() => {
+    return this.workOrders()
+      .filter(wo => wo.status === 'InProgress' && wo.lines.length > 0)
+      .map(wo => {
+        const required = wo.lines.reduce((s, l) => s + l.requiredQty, 0);
+        const issued = wo.lines.reduce((s, l) => s + l.issuedQty, 0);
+        const pct = required > 0 ? Math.round(Math.min(issued, required) / required * 100) : 0;
+        return { wo, issued, required, pct };
+      })
+      .slice(0, 5);
+  });
+
   statusTone(status: string): BadgeTone {
     return WO_STATUS_TONES[status] ?? 'neutral';
+  }
+
+  priorityTone(priority: string): BadgeTone {
+    if (priority === 'Urgent') return 'danger';
+    if (priority === 'High') return 'warning';
+    if (priority === 'Normal') return 'primary';
+    return 'neutral';
   }
 
   async ngOnInit(): Promise<void> {

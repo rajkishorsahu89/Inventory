@@ -54,8 +54,10 @@
       />
     </div>
 
-    <!-- Charts -->
+    <!-- ── Charts ──────────────────────────────────────────────────────────── -->
     @if (hasWOData()) {
+
+      <!-- Row 1: Status doughnut + Performance KPIs -->
       <div class="mb-6 grid gap-4 lg:grid-cols-5">
         <!-- Doughnut: WO status breakdown -->
         <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-2">
@@ -66,6 +68,49 @@
           </div>
         </div>
 
+        <!-- Performance KPIs -->
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-3 flex flex-col justify-between gap-5">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Performance KPIs</h2>
+          <div class="space-y-4">
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-[12px]">
+                <span class="text-fg">Completion Rate</span>
+                <span class="font-semibold" [class.text-success]="completionRate() >= 70" [class.text-warning]="completionRate() > 0 && completionRate() < 70" [class.text-fg-muted]="completionRate() === 0">{{ completionRate() }}%</span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full transition-all" [style.width.%]="completionRate()"
+                  [class.bg-success]="completionRate() >= 70" [class.bg-warning]="completionRate() < 70 && completionRate() > 0" [class.bg-fg-muted]="completionRate() === 0"></div>
+              </div>
+              <p class="mt-1 text-[10px] text-fg-muted">{{ completedWOs().length }} of {{ workOrders().filter(w => w.status !== 'Draft').length }} non-draft WOs completed</p>
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-[12px]">
+                <span class="text-fg">On-Time Delivery</span>
+                <span class="font-semibold" [class.text-success]="onTimeRate() >= 80" [class.text-warning]="onTimeRate() > 0 && onTimeRate() < 80" [class.text-fg-muted]="onTimeRate() === 0">{{ onTimeRate() }}%</span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full transition-all" [style.width.%]="onTimeRate()"
+                  [class.bg-success]="onTimeRate() >= 80" [class.bg-warning]="onTimeRate() < 80 && onTimeRate() > 0" [class.bg-fg-muted]="onTimeRate() === 0"></div>
+              </div>
+              <p class="mt-1 text-[10px] text-fg-muted">Completed WOs finished on or before planned end date</p>
+            </div>
+            <div>
+              <div class="mb-1.5 flex items-center justify-between text-[12px]">
+                <span class="text-fg">Avg Output Efficiency</span>
+                <span class="font-semibold" [class.text-success]="avgEfficiency() >= 95" [class.text-warning]="avgEfficiency() > 0 && avgEfficiency() < 95" [class.text-fg-muted]="avgEfficiency() === 0">{{ avgEfficiency() }}%</span>
+              </div>
+              <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full transition-all" [style.width.%]="avgEfficiency() > 100 ? 100 : avgEfficiency()"
+                  [class.bg-success]="avgEfficiency() >= 95" [class.bg-warning]="avgEfficiency() < 95 && avgEfficiency() > 0" [class.bg-fg-muted]="avgEfficiency() === 0"></div>
+              </div>
+              <p class="mt-1 text-[10px] text-fg-muted">Average actual ÷ planned quantity across completed WOs</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Planned vs Actual bar + Open WOs by Priority -->
+      <div class="mb-6 grid gap-4 lg:grid-cols-5">
         <!-- Bar: planned vs actual for last 10 completed -->
         @if (hasCompletedData()) {
           <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] lg:col-span-3">
@@ -76,7 +121,103 @@
             </div>
           </div>
         }
+
+        <!-- Open WOs by Priority + Overdue alert -->
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] flex flex-col gap-4" [class.lg:col-span-2]="hasCompletedData()" [class.lg:col-span-5]="!hasCompletedData()">
+          <div>
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Open WOs by Priority</h2>
+            @if (priorityBreakdown().length === 0) {
+              <p class="text-[12px] text-fg-muted">No open work orders.</p>
+            } @else {
+              <div class="space-y-2.5">
+                @for (p of priorityBreakdown(); track p.priority) {
+                  <div>
+                    <div class="mb-1 flex items-center justify-between text-[12px]">
+                      <span class="text-fg">{{ p.priority }}</span>
+                      <span class="font-semibold text-fg">{{ p.count }}</span>
+                    </div>
+                    <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+                      <div class="h-full rounded-full transition-all" [style.width.%]="p.count / maxPriority() * 100" [style.background-color]="p.color"></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          @if (overdueWOs().length > 0) {
+            <div class="mt-auto rounded-[5px] border border-danger/30 bg-danger/5 p-3">
+              <p class="text-[12px] font-semibold text-danger">⚠ {{ overdueWOs().length }} overdue WO{{ overdueWOs().length > 1 ? 's' : '' }}</p>
+              <p class="text-[11px] text-fg-muted mt-0.5">In Progress or On Hold past their planned end date.</p>
+              <div class="mt-2 space-y-1">
+                @for (wo of overdueWOs().slice(0, 3); track wo.id) {
+                  <p class="text-[11px] font-mono text-danger">{{ wo.woNumber }} — {{ wo.productName }}</p>
+                }
+                @if (overdueWOs().length > 3) {
+                  <p class="text-[10px] text-fg-muted">+{{ overdueWOs().length - 3 }} more</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
       </div>
+
+      <!-- Row 3: Top Product Output + Material Readiness -->
+      <div class="mb-6 grid gap-4 lg:grid-cols-2">
+
+        <!-- Top product output -->
+        @if (topProductOutput().length > 0) {
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Products by Output</h2>
+            <div class="space-y-2.5">
+              @for (p of topProductOutput(); track p.name; let i = $index) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-[12px]">
+                    <span class="text-fg truncate max-w-[60%]">{{ p.name }}</span>
+                    <span class="font-semibold tabular-nums text-fg">{{ p.total | number }}</span>
+                  </div>
+                  <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="p.pct"
+                      [style.opacity]="1 - i * 0.1"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Material Readiness for in-progress WOs -->
+        @if (materialReadiness().length > 0) {
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Material Issuance Progress</h2>
+            <div class="space-y-3">
+              @for (r of materialReadiness(); track r.wo.id) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-[12px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="font-mono text-[11px] text-fg-muted shrink-0">{{ r.wo.woNumber }}</span>
+                      <span class="truncate text-fg">{{ r.wo.productName }}</span>
+                    </div>
+                    <span class="shrink-0 ml-2 font-semibold tabular-nums"
+                      [class.text-success]="r.pct >= 100"
+                      [class.text-warning]="r.pct > 0 && r.pct < 100"
+                      [class.text-danger]="r.pct === 0">{{ r.pct }}%</span>
+                  </div>
+                  <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full transition-all"
+                      [style.width.%]="r.pct"
+                      [class.bg-success]="r.pct >= 100"
+                      [class.bg-warning]="r.pct > 0 && r.pct < 100"
+                      [class.bg-danger]="r.pct === 0"></div>
+                  </div>
+                  <p class="mt-0.5 text-[10px] text-fg-muted">{{ r.issued | number:'1.0-1' }} / {{ r.required | number:'1.0-1' }} units issued</p>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+      </div>
+
     }
 
     <!-- Recent Work Orders table -->
