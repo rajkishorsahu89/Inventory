@@ -45,6 +45,7 @@
                   <app-button variant="ghost" (click)="deliver(d.id)" [disabled]="actingId() === d.id">Mark Delivered</app-button>
                   <app-button variant="danger" (click)="cancel(d.id)" [disabled]="actingId() === d.id">Cancel</app-button>
                 }
+                <app-button variant="ghost" size="md" [loading]="downloadingId() === d.id" (click)="downloadNote(d)" title="Download delivery note PDF">PDF</app-button>
               </div>
             </td>
           </tr>

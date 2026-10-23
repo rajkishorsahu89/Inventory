@@ -126,6 +126,19 @@ export class SalesDeliveryComponent implements OnInit {
     } finally { this.actingId.set(null); }
   }
 
+  downloadingId = signal<string | null>(null);
+
+  async downloadNote(d: Delivery) {
+    this.downloadingId.set(d.id);
+    try {
+      const blob = await this.service.downloadDeliveryNotePdf(d.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${d.deliveryNumber}.pdf`; a.click();
+      URL.revokeObjectURL(url);
+    } finally { this.downloadingId.set(null); }
+  }
+
   statusTone(s: string): BadgeTone {
     if (s === 'Delivered') return 'success';
     if (s === 'Dispatched') return 'primary';

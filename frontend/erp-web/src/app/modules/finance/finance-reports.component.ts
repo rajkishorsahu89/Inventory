@@ -39,7 +39,7 @@ export class FinanceReportsComponent implements OnInit {
   journalEntries = signal<JournalEntryDto[]>([]);
   invoices = signal<CustomerInvoice[]>([]);
 
-  activeTab = signal<'pl' | 'bs' | 'tb' | 'ar'>('pl');
+  activeTab = signal<'pl' | 'bs' | 'tb' | 'ar' | 'cf'>('pl');
 
   // ── P&L period filter ─────────────────────────────────────────────────────
 
@@ -259,6 +259,54 @@ export class FinanceReportsComponent implements OnInit {
     if (label === '1–30 days') return 'warning';
     return 'danger';
   }
+
+  // ── Cash Flow (indirect method approximation) ─────────────────────────────
+
+  cfOperating = computed(() => {
+    const typeMap = this.accountTypeMap();
+    let net = 0;
+    for (const entry of this.plEntries()) {
+      for (const line of entry.lines) {
+        const t = typeMap.get(line.accountId);
+        if (t === 'Revenue') net += line.credit - line.debit;
+        if (t === 'Expense') net -= line.debit - line.credit;
+      }
+    }
+    return net;
+  });
+
+  cfInvesting = computed(() => {
+    const typeMap = this.accountTypeMap();
+    let net = 0;
+    for (const entry of this.plEntries()) {
+      for (const line of entry.lines) {
+        if (typeMap.get(line.accountId) === 'Asset') {
+          net += line.credit - line.debit;
+        }
+      }
+    }
+    return net;
+  });
+
+  cfFinancing = computed(() => {
+    const typeMap = this.accountTypeMap();
+    let net = 0;
+    for (const entry of this.plEntries()) {
+      for (const line of entry.lines) {
+        const t = typeMap.get(line.accountId);
+        if (t === 'Liability' || t === 'Equity') {
+          net += line.credit - line.debit;
+        }
+      }
+    }
+    return net;
+  });
+
+  cfNetChange = computed(() => this.cfOperating() + this.cfInvesting() + this.cfFinancing());
+
+  cfTone(v: number): BadgeTone { return v >= 0 ? 'success' : 'danger'; }
+
+  readonly Math = Math;
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 

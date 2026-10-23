@@ -146,12 +146,14 @@ export class SalesService {
   downloadInvoicePdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/invoices/${id}/pdf`, { responseType: 'blob' })); }
   emailInvoice(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/invoices/${id}/email`, {})); }
   getCustomerStatement(customerId: string): Promise<CustomerStatement> { return firstValueFrom(this.http.get<CustomerStatement>(`${this.base}/customers/${customerId}/statement`)); }
+  downloadCustomerStatementPdf(customerId: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/customers/${customerId}/statement/pdf`, { responseType: 'blob' })); }
 
   getDeliveries(): Promise<Delivery[]> { return firstValueFrom(this.http.get<Delivery[]>(`${this.base}/deliveries`)); }
   createDelivery(r: CreateDeliveryRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/deliveries`, r)); }
   dispatchDelivery(id: string, r: DispatchDeliveryRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/dispatch`, r)); }
   deliverDelivery(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/deliver`, {})); }
   cancelDelivery(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/deliveries/${id}/cancel`, {})); }
+  downloadDeliveryNotePdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/deliveries/${id}/pdf`, { responseType: 'blob' })); }
 
   getCommissions(): Promise<SalesCommission[]> { return firstValueFrom(this.http.get<SalesCommission[]>(`${this.base}/commissions`)); }
   createCommission(r: CreateSalesCommissionRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/commissions`, r)); }

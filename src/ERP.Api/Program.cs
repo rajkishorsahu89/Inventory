@@ -306,6 +306,8 @@ builder.Services.AddScoped<ERP.Api.Documents.InvoicePdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.InvoiceEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.QuotationPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.SalesOrderPdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.DeliveryNotePdfBuilder>();
+builder.Services.AddScoped<ERP.Api.Documents.CustomerStatementPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PurchaseOrderPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.PurchaseOrderEmailSender>();
 builder.Services.AddScoped<ERP.Api.Documents.AssetRegisterPdfBuilder>();

@@ -69,6 +69,9 @@
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-1.5">
+              <app-button variant="ghost" size="md" [loading]="downloadingStatementId() === c.id" (click)="downloadStatement(c)" title="Download customer statement PDF">
+                <app-icon name="file-text" [size]="3.5" />
+              </app-button>
               <app-button variant="ghost" size="md" (click)="openEdit(c)">
                 <app-icon name="edit" [size]="3.5" />
               </app-button>

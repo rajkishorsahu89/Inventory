@@ -46,6 +46,15 @@
       >
         AR Aging
       </button>
+      <button
+        type="button"
+        (click)="activeTab.set('cf')"
+        [class]="activeTab() === 'cf'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Cash Flow
+      </button>
     </div>
 
     <!-- ── P&L Tab ─────────────────────────────────────────────────────── -->
@@ -331,6 +340,98 @@
           </div>
         </div>
       }
+    }
+
+    <!-- ── Cash Flow Tab ─────────────────────────────────────────────── -->
+    @if (activeTab() === 'cf') {
+      <!-- Period filter (reuse P&L selectors) -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Year</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plYear()" (change)="plYear.set(+$any($event.target).value)">
+            @for (opt of plYearOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Period</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plMonth()" (change)="plMonth.set(+$any($event.target).value)">
+            @for (opt of plMonthOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-4">
+        <app-stat-card label="Operating" [value]="formatAmount(cfOperating())" icon="activity" [tone]="cfTone(cfOperating())" [trend]="null" />
+        <app-stat-card label="Investing" [value]="formatAmount(cfInvesting())" icon="trending-up" [tone]="cfTone(cfInvesting())" [trend]="null" />
+        <app-stat-card label="Financing" [value]="formatAmount(cfFinancing())" icon="bank" [tone]="cfTone(cfFinancing())" [trend]="null" />
+        <app-stat-card label="Net Change" [value]="formatAmount(cfNetChange())" icon="wallet" [tone]="cfTone(cfNetChange())" [trend]="{ text: cfNetChange() >= 0 ? 'Positive' : 'Outflow', tone: cfNetChange() >= 0 ? 'up' : 'warning' }" />
+      </div>
+
+      <!-- Waterfall breakdown -->
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cash Flow Statement</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Derived from posted journal entries · {{ plYear() }}{{ plMonth() > 0 ? ' · ' + plMonthOptions[plMonth()].label : '' }}</p>
+        </div>
+        <div class="divide-y divide-border">
+          <!-- Operating -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Operating Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfOperating() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfOperating()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net income from Revenue and Expense account movements.</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfOperating() >= 0 ? 'bg-success' : 'bg-danger'"
+                   [style.width.%]="(Math.abs(cfOperating()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Investing -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Investing Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfInvesting() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfInvesting()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net change in Asset account balances (asset acquisitions and disposals).</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfInvesting() >= 0 ? 'bg-primary' : 'bg-warning'"
+                   [style.width.%]="(Math.abs(cfInvesting()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Financing -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Financing Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfFinancing() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfFinancing()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net change from Liability and Equity accounts (loans, equity injections).</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfFinancing() >= 0 ? 'bg-accent' : 'bg-danger'"
+                   [style.width.%]="(Math.abs(cfFinancing()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Net change -->
+          <div class="bg-surface-hover px-5 py-4">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-bold uppercase tracking-[.6px] text-fg">Net Cash Change</span>
+              <div class="flex items-center gap-2">
+                <app-badge [tone]="cfTone(cfNetChange())">{{ cfNetChange() >= 0 ? 'Inflow' : 'Outflow' }}</app-badge>
+                <span class="font-mono text-[15px] font-bold" [class]="cfNetChange() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfNetChange()) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     }
   }
 </div>

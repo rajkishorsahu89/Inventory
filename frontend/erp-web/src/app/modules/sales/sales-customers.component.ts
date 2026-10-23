@@ -113,6 +113,19 @@ export class SalesCustomersComponent implements OnInit {
 
   statusTone(active: boolean): BadgeTone { return active ? 'success' : 'neutral'; }
 
+  downloadingStatementId = signal<string | null>(null);
+
+  async downloadStatement(c: Customer) {
+    this.downloadingStatementId.set(c.id);
+    try {
+      const blob = await this.service.downloadCustomerStatementPdf(c.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `${c.name}-statement.pdf`; a.click();
+      URL.revokeObjectURL(url);
+    } finally { this.downloadingStatementId.set(null); }
+  }
+
   // Bulk selection
   selectedIds = signal<Set<string>>(new Set());
   confirmBulkDelete = signal(false);

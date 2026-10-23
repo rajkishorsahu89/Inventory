@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -65,7 +66,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
     SelectComponent,
     SkeletonComponent,
     StatCardComponent,
-    TableToolbarComponent, OrgCurrencyPipe],
+    TableToolbarComponent, OrgCurrencyPipe, RouterLink],
   templateUrl: './inventory.component.html',
 })
 export class InventoryComponent implements OnInit {
@@ -89,6 +90,7 @@ export class InventoryComponent implements OnInit {
 
   totalCount = computed(() => this.products().length);
   lowStockCount = computed(() => this.products().filter((p) => p.currentStock > 0 && p.currentStock <= p.reorderLevel).length);
+  lowStockProducts = computed(() => this.products().filter((p) => p.currentStock <= p.reorderLevel && p.reorderLevel > 0));
   outOfStockCount = computed(() => this.products().filter((p) => p.currentStock === 0).length);
   totalSkus = computed(() => new Set(this.products().map((p) => p.category ?? 'Uncategorized')).size);
 

@@ -3,6 +3,7 @@ using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
+using ERP.Modules.Purchasing.Application;
 using ERP.Modules.Sales.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
@@ -20,6 +21,7 @@ public class SalesController : ControllerBase
     private readonly ISalesService _sales;
     private readonly IInventoryService _inventory;
     private readonly IFinanceService _finance;
+    private readonly IPurchasingService _purchasing;
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
@@ -27,16 +29,20 @@ public class SalesController : ControllerBase
     private readonly InvoiceEmailSender _invoiceEmail;
     private readonly QuotationPdfBuilder _quotationPdf;
     private readonly SalesOrderPdfBuilder _salesOrderPdf;
+    private readonly DeliveryNotePdfBuilder _deliveryNotePdf;
+    private readonly CustomerStatementPdfBuilder _customerStatementPdf;
 
     public SalesController(ISalesService sales, IInventoryService inventory, IFinanceService finance,
-        ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications,
-        InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
-        QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf)
+        IPurchasingService purchasing, ITenantContext tenant, ICurrentUserContext currentUser,
+        INotificationService notifications, InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
+        QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf,
+        DeliveryNotePdfBuilder deliveryNotePdf, CustomerStatementPdfBuilder customerStatementPdf)
     {
-        _sales = sales; _inventory = inventory; _finance = finance; _tenant = tenant;
-        _currentUser = currentUser; _notifications = notifications;
+        _sales = sales; _inventory = inventory; _finance = finance; _purchasing = purchasing;
+        _tenant = tenant; _currentUser = currentUser; _notifications = notifications;
         _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
         _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
+        _deliveryNotePdf = deliveryNotePdf; _customerStatementPdf = customerStatementPdf;
     }
 
     [HttpGet("orders")]
@@ -222,6 +228,16 @@ public class SalesController : ControllerBase
         return stmt is null ? NotFound() : Ok(stmt);
     }
 
+    [HttpGet("customers/{id:guid}/statement/pdf")]
+    public async Task<IActionResult> GetCustomerStatementPdf(Guid id, CancellationToken ct)
+    {
+        var result = await _customerStatementPdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, customerName) = result.Value;
+        var safeName = string.Concat(customerName.Split(Path.GetInvalidFileNameChars()));
+        return File(pdf, "application/pdf", $"Statement-{safeName}.pdf");
+    }
+
     // Delivery
     [HttpGet("deliveries")]
     public async Task<IActionResult> GetDeliveries(CancellationToken ct) => Ok(await _sales.GetDeliveries(ct));
@@ -256,6 +272,15 @@ public class SalesController : ControllerBase
     {
         await _sales.CancelDelivery(id, ct);
         return NoContent();
+    }
+
+    [HttpGet("deliveries/{id:guid}/pdf")]
+    public async Task<IActionResult> GetDeliveryNotePdf(Guid id, CancellationToken ct)
+    {
+        var result = await _deliveryNotePdf.Build(id, ct);
+        if (result is null) return NotFound();
+        var (pdf, deliveryNumber) = result.Value;
+        return File(pdf, "application/pdf", $"{deliveryNumber}.pdf");
     }
 
     // Commissions
@@ -374,5 +399,30 @@ public class SalesController : ControllerBase
 
     [HttpGet("gst-summary")]
     public async Task<IActionResult> GetGstSummary([FromQuery] int year, [FromQuery] int month, CancellationToken ct)
-        => Ok(await _sales.GetGstSummary(year, month, ct));
+    {
+        // Base GST summary (output tax from sales)
+        var summary = await _sales.GetGstSummary(year, month, ct);
+
+        // Add input tax from purchase orders with invoices in the same period
+        var from = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var to = from.AddMonths(1);
+
+        var supplierInvoices = await _purchasing.GetInvoices(ct);
+        var invoicesInPeriod = supplierInvoices
+            .Where(i => i.InvoiceDate >= from && i.InvoiceDate < to)
+            .ToList();
+
+        var poIdsInPeriod = invoicesInPeriod.Select(i => i.PoId).Distinct().ToList();
+        var allOrders = await _purchasing.GetOrders(ct);
+        var ordersInPeriod = allOrders.Where(o => poIdsInPeriod.Contains(o.Id)).ToList();
+
+        var inputTax = ordersInPeriod
+            .SelectMany(o => o.Lines)
+            .Sum(l => Math.Round(l.OrderedQty * l.UnitPrice * l.TaxRatePercent / 100m, 2));
+
+        // Reconstruct with real inputTax
+        var netTax = summary.OutputTax - inputTax;
+        var updated = summary with { InputTax = inputTax, NetTaxPayable = netTax };
+        return Ok(updated);
+    }
 }
