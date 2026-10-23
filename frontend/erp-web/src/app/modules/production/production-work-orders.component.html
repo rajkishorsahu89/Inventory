@@ -145,6 +145,7 @@
                   <th class="py-1 pr-4">Component</th>
                   <th class="py-1 pr-4 text-right">Required</th>
                   <th class="py-1 pr-4 text-right">Issued</th>
+                  <th class="py-1 pr-4 text-right">Stock</th>
                   @if (wo.status === 'InProgress') {
                     <th class="py-1 text-right">Issue Now</th>
                   }
@@ -159,6 +160,11 @@
                       [class]="line.issuedQty >= line.requiredQty ? 'text-success font-medium' : line.issuedQty > 0 ? 'text-warning' : 'text-fg-muted'">
                       {{ line.issuedQty }}
                       @if (line.issuedQty >= line.requiredQty) { <span class="ml-1 text-[10px]">✓</span> }
+                    </td>
+                    <td class="py-2 pr-4 text-right">
+                      <app-badge [tone]="stockTone(line.componentProductId, line.requiredQty)">
+                        {{ stockLabel(line.componentProductId, line.requiredQty) }}
+                      </app-badge>
                     </td>
                     @if (wo.status === 'InProgress') {
                       <td class="py-2 text-right">

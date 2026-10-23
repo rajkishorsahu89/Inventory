@@ -12,6 +12,24 @@
   <app-stat-card label="Failed" [value]="failedCount()" icon="x-circle" tone="warning" />
 </div>
 
+<app-card>
+  <div class="p-5 flex items-center justify-between gap-6">
+    <div class="flex items-center gap-6">
+      <div>
+        <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-0.5">Open actions</p>
+        <p class="text-3xl font-bold" [class.text-warning]="openActionsCount() > 0" [class.text-fg-muted]="openActionsCount() === 0">{{ openActionsCount() }}</p>
+      </div>
+      <div class="border-l border-border pl-6">
+        <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-0.5">Overdue</p>
+        <p class="text-3xl font-bold" [class.text-danger]="overdueActionsCount() > 0" [class.text-fg-muted]="overdueActionsCount() === 0">{{ overdueActionsCount() }}</p>
+      </div>
+    </div>
+    <app-button variant="ghost" routerLink="/quality/corrective-actions">
+      View corrective actions
+    </app-button>
+  </div>
+</app-card>
+
 <div class="grid gap-6 sm:grid-cols-2">
 
   <app-card>

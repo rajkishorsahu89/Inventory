@@ -102,11 +102,13 @@ public class ProductionController : ControllerBase
 
         if (wo is not null)
         {
-            // Deduct consumed components from inventory
+            // Deduct only the un-issued portion of each component (issued materials were already deducted at issue time)
             foreach (var line in wo.Lines)
             {
-                try { await _inventory.AdjustStock(line.ComponentProductId, new AdjustStockRequest("Out", (int)line.RequiredQty, $"Consumed by {wo.WoNumber}"), ct); }
-                catch { }
+                var remaining = line.RequiredQty - line.IssuedQty;
+                if (remaining > 0)
+                    try { await _inventory.AdjustStock(line.ComponentProductId, new AdjustStockRequest("Out", (int)remaining, $"Consumed by {wo.WoNumber}"), ct); }
+                    catch { }
             }
 
             // Add finished goods to inventory
@@ -117,12 +119,14 @@ public class ProductionController : ControllerBase
                 catch { }
             }
 
-            // Finance: DR Asset (finished goods), CR Expense (manufacturing cost)
-            _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
-                $"Production completed — {wo.WoNumber}",
-                wo.WoNumber,
-                [new AutoJournalLine("Asset", request.ActualQty, 0), new AutoJournalLine("Expense", 0, request.ActualQty)],
-                ct);
+            // Finance: DR Asset (finished goods), CR Expense (manufacturing cost) — use actual production cost
+            var totalCost = wo.LabourCost + wo.MaterialCost;
+            if (totalCost > 0)
+                _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
+                    $"Production completed — {wo.WoNumber}",
+                    wo.WoNumber,
+                    [new AutoJournalLine("Asset", totalCost, 0), new AutoJournalLine("Expense", 0, totalCost)],
+                    ct);
         }
 
         return NoContent();

@@ -12,6 +12,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { QualityService, QualityInspection, CreateQualityLineRequest } from './quality.service';
+import { RouterLink } from '@angular/router';
 import { PurchasingService, PurchaseOrder } from '../purchasing/purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 import { ProductionService, WorkOrder } from '../production/production.service';
@@ -20,7 +21,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 @Component({
   selector: 'app-quality-inspections',
   standalone: true,
-  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, DatePipe, RouterLink, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './quality-inspections.component.html',
 })
@@ -47,6 +48,11 @@ export class QualityInspectionsComponent implements OnInit {
 
   closingId = signal<string | null>(null);
   closeForm = { overallResult: 'Passed', lineResults: [] as { lineId: string; result: string; notes: string }[] };
+
+  showCaModal = signal(false);
+  caInspectionId = signal<string | null>(null);
+  caForm = { title: '', assignedTo: '', dueDate: '' };
+  caSaving = signal(false);
 
   approvedPOs = signal<PurchaseOrder[]>([]);
   workOrders = signal<WorkOrder[]>([]);
@@ -165,13 +171,38 @@ export class QualityInspectionsComponent implements OnInit {
     const id = this.closingId();
     if (!id) return;
     this.saving.set(true);
+    const failed = this.closeForm.overallResult === 'Failed';
     try {
       await this.service.closeInspection(id, {
         overallResult: this.closeForm.overallResult,
         lineResults: this.closeForm.lineResults.map(l => ({ lineId: l.lineId, result: l.result, notes: l.notes || null })),
       });
-      await this.load(); this.closeCloseModal();
+      await this.load();
+      this.closeCloseModal();
+      if (failed) {
+        this.caInspectionId.set(id);
+        this.caForm = { title: '', assignedTo: '', dueDate: '' };
+        this.showCaModal.set(true);
+      }
     } catch { } finally { this.saving.set(false); }
+  }
+
+  closeCaModal() { this.showCaModal.set(false); this.caInspectionId.set(null); }
+
+  async submitCa() {
+    const inspectionId = this.caInspectionId();
+    if (!inspectionId || !this.caForm.title.trim()) return;
+    this.caSaving.set(true);
+    try {
+      await this.service.createCorrectiveAction({
+        inspectionId,
+        title: this.caForm.title,
+        description: null,
+        assignedTo: this.caForm.assignedTo || null,
+        dueDate: this.caForm.dueDate || null,
+      });
+      this.closeCaModal();
+    } catch { } finally { this.caSaving.set(false); }
   }
 
   reInspect(inspection: QualityInspection) {

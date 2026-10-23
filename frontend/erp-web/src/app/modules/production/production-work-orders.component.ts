@@ -14,7 +14,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ProductionService, WorkOrder, WorkOrderLine, Bom } from './production.service';
-
+import { InventoryService, Product } from '../inventory/inventory.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 @Component({
@@ -26,11 +26,13 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
 })
 export class ProductionWorkOrdersComponent implements OnInit {
   private readonly service = inject(ProductionService);
+  private readonly inventoryService = inject(InventoryService);
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
   workOrders = signal<WorkOrder[]>([]);
   boms = signal<Bom[]>([]);
+  products = signal<Product[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
@@ -134,7 +136,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
       await this.service.issueWorkOrderMaterials(wo.id, line.id, line.componentProductId, qty);
       this.workOrders.set(await this.service.getWorkOrders());
       delete this.issueQtyMap[line.id];
-      this.toast.success(`Issued ${qty} ${line.unit} of ${line.componentName}.`);
+      this.toast.success(`Issued ${qty} of ${line.componentName}.`);
     } catch {
       this.toast.error('Failed to issue materials.');
     } finally {
@@ -183,13 +185,33 @@ export class ProductionWorkOrdersComponent implements OnInit {
     });
   });
 
+  stockFor(productId: string): number {
+    return this.products().find(p => p.id === productId)?.currentStock ?? 0;
+  }
+
+  stockTone(productId: string, requiredQty: number): BadgeTone {
+    const stock = this.stockFor(productId);
+    if (stock >= requiredQty) return 'success';
+    if (stock > 0) return 'warning';
+    return 'danger';
+  }
+
+  stockLabel(productId: string, requiredQty: number): string {
+    const stock = this.stockFor(productId);
+    if (stock >= requiredQty) return 'In stock';
+    if (stock > 0) return `Low (${stock})`;
+    return 'No stock';
+  }
+
   async ngOnInit() {
-    const [workOrders, boms] = await Promise.all([
+    const [workOrders, boms, products] = await Promise.all([
       this.service.getWorkOrders(),
       this.service.getBoms(),
+      this.inventoryService.getAll(),
     ]);
     this.workOrders.set(workOrders);
     this.boms.set(boms);
+    this.products.set(products);
     this.loading.set(false);
   }
 

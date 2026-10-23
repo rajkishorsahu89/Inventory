@@ -7,7 +7,7 @@ import { CardComponent } from '../../shared/components/card.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ButtonComponent } from '../../shared/components/button.component';
-import { QualityService, QualityInspection } from './quality.service';
+import { QualityService, QualityInspection, CorrectiveAction } from './quality.service';
 
 @Component({
   selector: 'app-quality-dashboard',
@@ -20,6 +20,7 @@ export class QualityDashboardComponent implements OnInit {
   private readonly service = inject(QualityService);
 
   inspections = signal<QualityInspection[]>([]);
+  correctiveActions = signal<CorrectiveAction[]>([]);
   loading = signal(true);
 
   totalCount = computed(() => this.inspections().length);
@@ -53,12 +54,27 @@ export class QualityDashboardComponent implements OnInit {
       .slice(0, 5);
   });
 
+  openActionsCount = computed(() => this.correctiveActions().filter(a => a.status !== 'Closed').length);
+  overdueActionsCount = computed(() => {
+    const today = new Date(); today.setHours(0,0,0,0);
+    return this.correctiveActions().filter(a =>
+      a.status !== 'Closed' && !!a.dueDate && new Date(a.dueDate) < today
+    ).length;
+  });
+
   statusTone(status: string): BadgeTone {
     return ({ Pending: 'warning', Passed: 'success', Failed: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
   }
 
   async ngOnInit() {
     this.loading.set(true);
-    try { this.inspections.set(await this.service.getInspections()); } finally { this.loading.set(false); }
+    try {
+      const [inspections, actions] = await Promise.all([
+        this.service.getInspections(),
+        this.service.getCorrectiveActions(),
+      ]);
+      this.inspections.set(inspections);
+      this.correctiveActions.set(actions);
+    } finally { this.loading.set(false); }
   }
 }

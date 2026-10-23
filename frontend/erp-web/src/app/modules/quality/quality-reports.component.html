@@ -10,7 +10,7 @@
 
 <!-- Tabs -->
 <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
-  @for (tab of [['overview','Overview'],['inspector','By Inspector'],['product','By Product']]; track tab[0]) {
+  @for (tab of [['overview','Overview'],['inspector','By Inspector'],['product','By Product'],['trend','Monthly Trend']]; track tab[0]) {
     <button
       [class]="activeTab() === tab[0]
         ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
@@ -123,6 +123,61 @@
             }
           </div>
         }
+      </app-card>
+    </div>
+  }
+
+  <!-- Trend tab -->
+  @if (activeTab() === 'trend') {
+    <div class="px-6 pb-6">
+      <div class="mb-4 flex items-center gap-3">
+        <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Year</p>
+        <select [value]="trendYear()" (change)="trendYear.set(+$any($event.target).value)"
+          class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg outline-none focus:border-primary">
+          @for (opt of trendYearOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <app-card>
+        <div class="px-5 pt-5 pb-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly pass / fail trend — {{ trendYear() }}</h3>
+        </div>
+        <div class="divide-y divide-border border-t border-border">
+          @for (m of monthlyTrend(); track m.label) {
+            <div class="px-5 py-2.5">
+              <div class="mb-1 flex items-center justify-between">
+                <span class="w-10 text-[12px] font-medium text-fg">{{ m.label }}</span>
+                @if (m.total === 0) {
+                  <span class="text-[11px] text-fg-muted">No inspections</span>
+                } @else {
+                  <div class="flex items-center gap-3 text-[11px]">
+                    <span class="text-fg-muted">{{ m.total }} total</span>
+                    <span class="text-success">{{ m.passed }} passed</span>
+                    <span class="text-danger">{{ m.failed }} failed</span>
+                    @if (m.rate !== null) {
+                      <span class="font-semibold" [class.text-success]="m.rate >= 70" [class.text-warning]="m.rate < 70">{{ m.rate }}%</span>
+                    }
+                  </div>
+                }
+              </div>
+              @if (m.total > 0) {
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                    <div class="flex h-full">
+                      <div class="bg-success transition-all" [style.width.%]="m.passed / m.total * 100"></div>
+                      <div class="bg-warning transition-all" [style.width.%]="m.pending / m.total * 100"></div>
+                      <div class="bg-danger transition-all" [style.width.%]="m.failed / m.total * 100"></div>
+                    </div>
+                  </div>
+                  <div class="w-20 shrink-0 overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+                    <div class="h-full bg-primary transition-all" [style.width.%]="m.total / maxMonthTotal() * 100"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
       </app-card>
     </div>
   }

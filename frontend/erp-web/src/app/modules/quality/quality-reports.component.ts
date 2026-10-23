@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { BadgeTone } from '../../shared/components/badge.component';
@@ -12,7 +13,7 @@ import { QualityInspection, QualityService } from './quality.service';
 @Component({
   selector: 'app-quality-reports',
   standalone: true,
-  imports: [AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [FormsModule, AiReportPanelComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './quality-reports.component.html',
 })
 export class QualityReportsComponent implements OnInit {
@@ -21,7 +22,7 @@ export class QualityReportsComponent implements OnInit {
 
   inspections = signal<QualityInspection[]>([]);
   loading = signal(true);
-  activeTab = signal<'overview' | 'inspector' | 'product'>('overview');
+  activeTab = signal<'overview' | 'inspector' | 'product' | 'trend'>('overview');
   showAiPanel = signal(false);
 
   // --- summary ---
@@ -83,6 +84,32 @@ export class QualityReportsComponent implements OnInit {
       .sort((a, b) => b.failRate - a.failRate)
       .slice(0, 10);
   });
+
+  // --- monthly trend ---
+  readonly trendYear = signal(new Date().getFullYear());
+  readonly trendYearOptions = Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i)
+    .map(y => ({ value: y, label: String(y) }));
+
+  monthlyTrend = computed(() => {
+    const year = this.trendYear();
+    return Array.from({ length: 12 }, (_, m) => {
+      const monthInspections = this.inspections().filter(i => {
+        const d = new Date(i.createdAt);
+        return d.getFullYear() === year && d.getMonth() === m;
+      });
+      const total = monthInspections.length;
+      const passed = monthInspections.filter(i => i.status === 'Passed').length;
+      const failed = monthInspections.filter(i => i.status === 'Failed').length;
+      const pending = monthInspections.filter(i => i.status === 'Pending').length;
+      const rate = (passed + failed) > 0 ? Math.round(passed / (passed + failed) * 100) : null;
+      return {
+        label: new Date(year, m, 1).toLocaleString('default', { month: 'short' }),
+        total, passed, failed, pending, rate,
+      };
+    });
+  });
+
+  maxMonthTotal = computed(() => Math.max(...this.monthlyTrend().map(m => m.total), 1));
 
   statusTone(status: string): BadgeTone {
     return ({ Passed: 'success', Failed: 'danger', Pending: 'warning' } as Record<string, BadgeTone>)[status] ?? 'neutral';

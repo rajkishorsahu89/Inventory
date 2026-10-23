@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -30,6 +31,7 @@ interface ProductOutputRow {
   standalone: true,
   imports: [
     DecimalPipe,
+    FormsModule,
     RouterLink,
     CardComponent,
     EmptyStateComponent,
@@ -48,6 +50,9 @@ export class ProductionReportsComponent implements OnInit {
   workOrders = signal<WorkOrder[]>([]);
   activeTab = signal<'efficiency' | 'output'>('efficiency');
 
+  filterFrom = signal('');
+  filterTo = signal('');
+
   // ── Shared computed ──────────────────────────────────────────────────────────
 
   readonly nonDraftWOs = computed(() =>
@@ -57,6 +62,17 @@ export class ProductionReportsComponent implements OnInit {
   readonly completedWOs = computed(() =>
     this.workOrders().filter((wo) => wo.status === 'Completed'),
   );
+
+  readonly filteredCompletedWOs = computed(() => {
+    const from = this.filterFrom();
+    const to = this.filterTo();
+    return this.completedWOs().filter((wo) => {
+      const date = wo.actualCompletionDate ?? wo.plannedEndDate;
+      if (from && date < from) return false;
+      if (to && date > to) return false;
+      return true;
+    });
+  });
 
   // ── Efficiency tab ───────────────────────────────────────────────────────────
 
@@ -69,7 +85,7 @@ export class ProductionReportsComponent implements OnInit {
   });
 
   readonly completedRows = computed<CompletedWORow[]>(() =>
-    this.completedWOs().map((wo) => ({
+    this.filteredCompletedWOs().map((wo) => ({
       ...wo,
       efficiency:
         wo.actualQty != null && wo.plannedQty > 0
@@ -139,7 +155,7 @@ export class ProductionReportsComponent implements OnInit {
 
   readonly productOutput = computed<ProductOutputRow[]>(() => {
     const map = new Map<string, { planned: number; actual: number; count: number }>();
-    for (const wo of this.completedWOs()) {
+    for (const wo of this.filteredCompletedWOs()) {
       const existing = map.get(wo.productName) ?? { planned: 0, actual: 0, count: 0 };
       map.set(wo.productName, {
         planned: existing.planned + wo.plannedQty,

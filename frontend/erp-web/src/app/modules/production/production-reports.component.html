@@ -6,6 +6,20 @@
     </a>
   </app-page-header>
 
+  <!-- Date range filter -->
+  <div class="flex items-center gap-3 flex-wrap">
+    <label class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Period</label>
+    <input type="date" [value]="filterFrom()" (change)="filterFrom.set($any($event.target).value)"
+      class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+    <span class="text-[12px] text-fg-muted">→</span>
+    <input type="date" [value]="filterTo()" (change)="filterTo.set($any($event.target).value)"
+      class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+    @if (filterFrom() || filterTo()) {
+      <button type="button" (click)="filterFrom.set(''); filterTo.set('')"
+        class="text-[11px] text-fg-muted hover:text-fg underline-offset-2 hover:underline">Clear</button>
+    }
+  </div>
+
   <!-- Tab bar -->
   <div class="mb-6 flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
     <button

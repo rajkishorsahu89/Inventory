@@ -117,6 +117,22 @@
   </app-modal>
 }
 
+@if (showCaModal()) {
+  <app-modal title="Inspection Failed — Create Corrective Action?" (close)="closeCaModal()">
+    <p class="mb-4 text-[13px] text-fg-muted">This inspection was recorded as <strong class="text-danger">Failed</strong>. You can raise a corrective action now or skip and do it later from the Corrective Actions page.</p>
+    <div class="grid gap-3">
+      <app-input label="Action title *" [(ngModel)]="caForm.title" name="caTitle" />
+      <app-input label="Assigned to" [(ngModel)]="caForm.assignedTo" name="caAssignee" />
+      <app-input label="Due date" type="date" [(ngModel)]="caForm.dueDate" name="caDue" />
+    </div>
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="caSaving()" [disabled]="!caForm.title.trim()" (click)="submitCa()">Create action</app-button>
+      <app-button variant="ghost" (click)="closeCaModal()">Skip</app-button>
+      <a routerLink="/quality/corrective-actions" class="ml-auto text-[12px] text-primary underline-offset-2 hover:underline self-center">View all actions</a>
+    </div>
+  </app-modal>
+}
+
 @if (showCloseModal() && closingInspection()) {
   <app-modal title="Record inspection result" (close)="closeCloseModal()">
     <div class="mb-3">
