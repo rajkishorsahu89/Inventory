@@ -368,10 +368,10 @@
 
       <!-- Summary cards -->
       <div class="mb-6 grid gap-4 sm:grid-cols-4">
-        <app-stat-card label="Operating" [value]="formatAmount(cfOperating())" icon="activity" [tone]="cfTone(cfOperating())" [trend]="null" />
-        <app-stat-card label="Investing" [value]="formatAmount(cfInvesting())" icon="trending-up" [tone]="cfTone(cfInvesting())" [trend]="null" />
-        <app-stat-card label="Financing" [value]="formatAmount(cfFinancing())" icon="bank" [tone]="cfTone(cfFinancing())" [trend]="null" />
-        <app-stat-card label="Net Change" [value]="formatAmount(cfNetChange())" icon="wallet" [tone]="cfTone(cfNetChange())" [trend]="{ text: cfNetChange() >= 0 ? 'Positive' : 'Outflow', tone: cfNetChange() >= 0 ? 'up' : 'warning' }" />
+        <app-stat-card label="Operating" [value]="formatAmount(cfOperating())" icon="trending-up" [tone]="cfStatTone(cfOperating())" [trend]="null" />
+        <app-stat-card label="Investing" [value]="formatAmount(cfInvesting())" icon="arrow-down-circle" [tone]="cfStatTone(cfInvesting())" [trend]="null" />
+        <app-stat-card label="Financing" [value]="formatAmount(cfFinancing())" icon="banknote" [tone]="cfStatTone(cfFinancing())" [trend]="null" />
+        <app-stat-card label="Net Change" [value]="formatAmount(cfNetChange())" icon="wallet" [tone]="cfStatTone(cfNetChange())" [trend]="{ text: cfNetChange() >= 0 ? 'Positive' : 'Outflow', tone: cfNetChange() >= 0 ? 'up' : 'warning' }" />
       </div>
 
       <!-- Waterfall breakdown -->

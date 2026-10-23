@@ -304,6 +304,7 @@ export class FinanceReportsComponent implements OnInit {
 
   cfNetChange = computed(() => this.cfOperating() + this.cfInvesting() + this.cfFinancing());
 
+  cfStatTone(v: number): 'success' | 'warning' { return v >= 0 ? 'success' : 'warning'; }
   cfTone(v: number): BadgeTone { return v >= 0 ? 'success' : 'danger'; }
 
   readonly Math = Math;
