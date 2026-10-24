@@ -62,6 +62,8 @@ public class PayslipPdfBuilder
             payslip.BonusAmount,
             payslip.GratuityAmount,
             payslip.LeaveEncashmentAmount,
+            payslip.LopDays,
+            payslip.LopDeduction,
             payslip.NetPay);
 
         return new PayslipDocument(model).GeneratePdf();

@@ -20,4 +20,6 @@ public record PayrollItemDto(
     decimal BonusAmount,
     decimal GratuityAmount,
     decimal LeaveEncashmentAmount,
+    int LopDays,
+    decimal LopDeduction,
     decimal NetPay);

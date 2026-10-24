@@ -151,6 +151,7 @@
               <th>Reimbursement</th>
               <th>Gratuity</th>
               <th>Leave encashment</th>
+              <th>LOP</th>
               <th>Net pay</th>
               <th></th>
             </tr>
@@ -189,6 +190,16 @@
                 </td>
                 <td class="text-fg-muted">
                   {{ item.leaveEncashmentAmount > 0 ? (item.leaveEncashmentAmount | orgCurrency) : '—' }}
+                </td>
+                <td class="text-fg-muted">
+                  @if (item.lopDays > 0) {
+                    <span class="flex items-center gap-1.5">
+                      {{ item.lopDeduction | orgCurrency }}
+                      <app-badge tone="warning">{{ item.lopDays }}d</app-badge>
+                    </span>
+                  } @else {
+                    —
+                  }
                 </td>
                 <td class="font-semibold text-fg">{{ item.netPay | orgCurrency }}</td>
                 <td class="text-right">

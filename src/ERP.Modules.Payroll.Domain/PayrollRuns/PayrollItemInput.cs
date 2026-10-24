@@ -57,4 +57,9 @@ public record PayrollItemInput
     // same run, reasonable to net an outstanding loan against.
     public decimal GratuityAmount { get; init; }
     public decimal LeaveEncashmentAmount { get; init; }
+
+    // Loss of Pay — absent working days in the pay period, deducted at Basic/26
+    // per day. Zero on any run where attendance data is unavailable.
+    public int LopDays { get; init; }
+    public decimal LopDeduction { get; init; }
 }

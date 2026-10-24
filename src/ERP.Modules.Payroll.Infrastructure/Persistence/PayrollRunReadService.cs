@@ -28,7 +28,7 @@ public class PayrollRunReadService : IPayrollRunReadService
                 i.Id, i.EmployeeId, i.Basic, i.Hra, i.SpecialAllowance, i.GrossPay, i.PfEmployeeContribution, i.PfEmployerContribution,
                 i.PensionContribution, i.EsiEmployeeDeduction, i.EsiEmployerContribution,
                 i.TaxDeducted, i.ProfessionalTaxDeducted, i.LoanDeduction, i.LoanId, i.ReimbursementAmount, i.BonusAmount,
-                i.GratuityAmount, i.LeaveEncashmentAmount, i.NetPay))
+                i.GratuityAmount, i.LeaveEncashmentAmount, i.LopDays, i.LopDeduction, i.NetPay))
             .ToList();
 
         return new PayrollRunDto(

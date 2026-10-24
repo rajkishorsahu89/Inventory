@@ -115,6 +115,11 @@ public class PayslipDocument : IDocument
                     table.Cell().AlignRight().Text($"{_model.ProfessionalTaxDeducted:N2}");
                     table.Cell().Text("Loan EMI");
                     table.Cell().AlignRight().Text($"{_model.LoanDeduction:N2}");
+                    if (_model.LopDeduction > 0)
+                    {
+                        table.Cell().Text($"Loss of Pay ({_model.LopDays} day{(_model.LopDays == 1 ? "" : "s")})");
+                        table.Cell().AlignRight().Text($"{_model.LopDeduction:N2}");
+                    }
                 });
 
                 if (_model.ReimbursementAmount > 0)

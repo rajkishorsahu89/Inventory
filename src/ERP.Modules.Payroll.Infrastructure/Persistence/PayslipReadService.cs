@@ -42,6 +42,6 @@ public class PayslipReadService : IPayslipReadService
                 item.PfEmployeeContribution, item.PfEmployerContribution, item.PensionContribution,
                 item.EsiEmployeeDeduction, item.EsiEmployerContribution,
                 item.TaxDeducted, item.ProfessionalTaxDeducted, item.LoanDeduction, item.ReimbursementAmount, item.BonusAmount,
-                item.GratuityAmount, item.LeaveEncashmentAmount, item.NetPay))
+                item.GratuityAmount, item.LeaveEncashmentAmount, item.LopDays, item.LopDeduction, item.NetPay))
             .SingleOrDefaultAsync(cancellationToken);
 }

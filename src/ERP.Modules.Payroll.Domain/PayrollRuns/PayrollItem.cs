@@ -42,6 +42,10 @@ public class PayrollItem
     public decimal GratuityAmount { get; private set; }
     public decimal LeaveEncashmentAmount { get; private set; }
 
+    // Loss of Pay — absent working days and the corresponding deduction.
+    public int LopDays { get; private set; }
+    public decimal LopDeduction { get; private set; }
+
     public decimal NetPay { get; private set; }
 
     private PayrollItem()
@@ -57,7 +61,7 @@ public class PayrollItem
     internal static PayrollItem Create(Guid payrollRunId, PayrollItemInput input)
     {
         var netPay = input.GrossPay + input.BonusAmount - input.PfEmployeeContribution - input.EsiEmployeeDeduction
-            - input.TaxDeducted - input.ProfessionalTaxDeducted - input.LoanDeduction
+            - input.TaxDeducted - input.ProfessionalTaxDeducted - input.LoanDeduction - input.LopDeduction
             + input.ReimbursementAmount + input.GratuityAmount + input.LeaveEncashmentAmount;
 
         if (netPay < 0)
@@ -87,6 +91,8 @@ public class PayrollItem
             BonusAmount = input.BonusAmount,
             GratuityAmount = input.GratuityAmount,
             LeaveEncashmentAmount = input.LeaveEncashmentAmount,
+            LopDays = input.LopDays,
+            LopDeduction = input.LopDeduction,
             NetPay = netPay
         };
     }

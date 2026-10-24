@@ -5,6 +5,7 @@ using ERP.BuildingBlocks.Time;
 using ERP.Modules.Benefits.Application.EsiCalculation;
 using ERP.Modules.Benefits.Application.GratuityCalculation;
 using ERP.Modules.Benefits.Application.PfCalculation;
+using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.Payroll.Domain.Bonuses;
@@ -25,6 +26,7 @@ namespace ERP.Modules.Payroll.Application.PayrollRuns.RunPayroll;
 // net pay genuinely needs PF and tax figures in the same operation, not eventually.
 public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
 {
+    private readonly IAttendanceReadService _attendanceReadService;
     private readonly IEmployeeReadService _employeeReadService;
     private readonly ISalaryStructureRepository _salaryStructureRepository;
     private readonly IPfCalculationService _pfCalculationService;
@@ -42,6 +44,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
     private readonly IMediator _mediator;
 
     public RunPayrollCommandHandler(
+        IAttendanceReadService attendanceReadService,
         IEmployeeReadService employeeReadService,
         ISalaryStructureRepository salaryStructureRepository,
         IPfCalculationService pfCalculationService,
@@ -58,6 +61,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
         IUnitOfWork unitOfWork,
         IMediator mediator)
     {
+        _attendanceReadService = attendanceReadService;
         _employeeReadService = employeeReadService;
         _salaryStructureRepository = salaryStructureRepository;
         _pfCalculationService = pfCalculationService;
@@ -113,6 +117,27 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 activeEmployees.Select(e => e.Id).ToList(), cancellationToken))
             .GroupBy(b => b.EmployeeId)
             .ToDictionary(g => g.Key, g => g.ToList());
+
+        // Attendance for the pay period — used to compute LOP (Loss of Pay) days.
+        // Each employee's records for the pay period month are fetched here to avoid
+        // N separate calls inside the loop. Working days = all weekdays in the month;
+        // absent days = working days with no attendance record at all.
+        var payPeriodFrom = new DateOnly(request.PayPeriodYear, request.PayPeriodMonth, 1);
+        var payPeriodTo = payPeriodFrom.AddMonths(1).AddDays(-1);
+        var workingDaysInMonth = Enumerable.Range(0, payPeriodTo.DayNumber - payPeriodFrom.DayNumber + 1)
+            .Select(d => payPeriodFrom.AddDays(d))
+            .Count(d => d.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday);
+
+        var attendanceByEmployeeId = new Dictionary<Guid, HashSet<DateOnly>>();
+        foreach (var emp in activeEmployees)
+        {
+            var records = await _attendanceReadService.GetForEmployee(emp.Id, cancellationToken);
+            var presentDates = records
+                .Where(r => r.Date >= payPeriodFrom && r.Date <= payPeriodTo)
+                .Select(r => r.Date)
+                .ToHashSet();
+            attendanceByEmployeeId[emp.Id] = presentDates;
+        }
 
         // Annualized TDS (see TaxCalculationService) needs each employee's actuals
         // from earlier Completed runs in the same financial year — batched once for
@@ -222,6 +247,19 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 }
             }
 
+            // Loss of Pay — absent working days × (Basic / 26). Only applicable on
+            // Regular runs; an off-cycle or final-settlement run is for specific
+            // payouts and shouldn't silently dock a day rate on top of that.
+            int lopDays = 0;
+            decimal lopDeduction = 0;
+            if (request.RunType == PayrollRunType.Regular
+                && attendanceByEmployeeId.TryGetValue(employee.Id, out var presentDates))
+            {
+                lopDays = Math.Max(0, workingDaysInMonth - presentDates.Count);
+                if (lopDays > 0)
+                    lopDeduction = Math.Round(structure.Basic / 26m * lopDays, 2);
+            }
+
             // Non-taxable — a refund of the employee's own money, so it's added
             // after tax rather than folded into taxableIncome, and deliberately
             // excluded from the loan-affordability ceiling above.
@@ -256,7 +294,9 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
                 ReimbursementAmount = reimbursementAmount,
                 BonusAmount = bonusAmount,
                 GratuityAmount = gratuityAmount,
-                LeaveEncashmentAmount = leaveEncashmentAmount
+                LeaveEncashmentAmount = leaveEncashmentAmount,
+                LopDays = lopDays,
+                LopDeduction = lopDeduction
             });
         }
 

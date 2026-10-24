@@ -172,6 +172,13 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LoanId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("LopDays")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LopDeduction")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
                     b.Property<decimal>("NetPay")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");

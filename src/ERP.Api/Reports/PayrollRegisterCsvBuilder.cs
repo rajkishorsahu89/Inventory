@@ -30,7 +30,7 @@ public class PayrollRegisterCsvBuilder
         sb.AppendLine(
             "Employee Name,Employee Email,Basic,HRA,Special Allowance,Gross Pay," +
             "PF Employee,PF Employer,Pension,ESI Employee,ESI Employer,Tax Deducted,Professional Tax," +
-            "Loan Deduction,Reimbursement,Bonus,Gratuity,Leave Encashment,Net Pay");
+            "Loan Deduction,Reimbursement,Bonus,Gratuity,Leave Encashment,LOP Days,LOP Deduction,Net Pay");
 
         foreach (var item in run.Items.OrderBy(i => employeeById.TryGetValue(i.EmployeeId, out var e) ? $"{e.FirstName} {e.LastName}" : ""))
         {
@@ -45,6 +45,7 @@ public class PayrollRegisterCsvBuilder
                 item.TaxDeducted.ToString("F2"), item.ProfessionalTaxDeducted.ToString("F2"),
                 item.LoanDeduction.ToString("F2"), item.ReimbursementAmount.ToString("F2"),
                 item.BonusAmount.ToString("F2"), item.GratuityAmount.ToString("F2"), item.LeaveEncashmentAmount.ToString("F2"),
+                item.LopDays.ToString(), item.LopDeduction.ToString("F2"),
                 item.NetPay.ToString("F2")));
         }
 

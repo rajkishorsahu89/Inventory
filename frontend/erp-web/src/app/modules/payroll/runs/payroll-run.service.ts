@@ -31,6 +31,8 @@ export interface PayrollItem {
   bonusAmount: number;
   gratuityAmount: number;
   leaveEncashmentAmount: number;
+  lopDays: number;
+  lopDeduction: number;
   netPay: number;
 }
 

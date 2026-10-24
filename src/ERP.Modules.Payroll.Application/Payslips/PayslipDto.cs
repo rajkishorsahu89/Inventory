@@ -23,4 +23,6 @@ public record PayslipDto(
     decimal BonusAmount,
     decimal GratuityAmount,
     decimal LeaveEncashmentAmount,
+    int LopDays,
+    decimal LopDeduction,
     decimal NetPay);
