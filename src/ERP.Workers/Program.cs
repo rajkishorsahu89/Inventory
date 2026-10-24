@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Infrastructure;
 using ERP.Modules.Assets.Infrastructure;
+using ERP.Modules.Finance.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Platform;
 using ERP.Workers;
@@ -10,6 +11,7 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddPlatform(builder.Configuration);
 builder.Services.AddHrModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
+builder.Services.AddFinanceModule(builder.Configuration);
 
 // AddErpInfrastructure registers ISecretProtector + a matching-named DataProtection
 // key ring (needed to decrypt a device's vendor API credential — the same keys
@@ -27,6 +29,7 @@ builder.Services.AddHostedService<BiometricPullSyncWorker>();
 builder.Services.AddHostedService<DeadDeviceAlertWorker>();
 builder.Services.AddHostedService<SurveyAutoCloseWorker>();
 builder.Services.AddHostedService<AssetExpiryAlertWorker>();
+builder.Services.AddHostedService<RecurringJournalWorker>();
 
 var host = builder.Build();
 host.Run();

@@ -159,6 +159,13 @@ export class FinanceService {
   getGstReturns(): Promise<GstReturnDto[]> { return firstValueFrom(this.http.get<GstReturnDto[]>(`${this.base}/gst-returns`)); }
   draftGstReturn(r: DraftGstReturnRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/gst-returns`, r)); }
   fileGstReturn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/gst-returns/${id}/file`, {})); }
+
+  getRecurringTemplates(): Promise<RecurringTemplateSummaryDto[]> { return firstValueFrom(this.http.get<RecurringTemplateSummaryDto[]>(`${this.base}/recurring-templates`)); }
+  getRecurringTemplate(id: string): Promise<RecurringTemplateDetailDto> { return firstValueFrom(this.http.get<RecurringTemplateDetailDto>(`${this.base}/recurring-templates/${id}`)); }
+  createRecurringTemplate(r: CreateRecurringTemplateRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/recurring-templates`, r)); }
+  updateRecurringTemplate(id: string, r: UpdateRecurringTemplateRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/recurring-templates/${id}`, r)); }
+  deleteRecurringTemplate(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/recurring-templates/${id}`)); }
+  toggleRecurringTemplate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/recurring-templates/${id}/toggle`, {})); }
 }
 
 export interface BankAccount { id: string; accountName: string; accountNumber: string; bankName: string; openingBalance: number; createdAt: string; }
@@ -173,3 +180,10 @@ export interface CreateExpenseClaimRequest { employeeName: string; department: s
 
 export interface GstReturnDto { id: string; returnNumber: string; year: number; month: number; outputTax: number; inputTax: number; netTax: number; status: string; filedAt: string | null; createdAt: string; }
 export interface DraftGstReturnRequest { year: number; month: number; outputTax: number; inputTax: number; netTax: number; }
+
+export interface RecurringTemplateLineDto { id: string; accountId: string; accountCode: string; accountName: string; description: string | null; debit: number; credit: number; }
+export interface RecurringTemplateSummaryDto { id: string; name: string; description: string | null; frequency: string; dayOfPeriod: number; isActive: boolean; lastPostedAt: string | null; nextRunDate: string | null; lineCount: number; createdAt: string; }
+export interface RecurringTemplateDetailDto { id: string; name: string; description: string | null; frequency: string; dayOfPeriod: number; isActive: boolean; lastPostedAt: string | null; nextRunDate: string | null; createdAt: string; lines: RecurringTemplateLineDto[]; }
+export interface RecurringTemplateLineRequest { accountId: string; accountCode: string; accountName: string; description: string | null; debit: number; credit: number; }
+export interface CreateRecurringTemplateRequest { name: string; description: string | null; frequency: string; dayOfPeriod: number; lines: RecurringTemplateLineRequest[]; }
+export interface UpdateRecurringTemplateRequest { name: string; description: string | null; frequency: string; dayOfPeriod: number; lines: RecurringTemplateLineRequest[]; }

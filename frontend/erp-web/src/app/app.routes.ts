@@ -866,6 +866,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/finance/finance-expense-claims.component').then((m) => m.FinanceExpenseClaimsComponent),
       },
       {
+        path: 'finance/recurring-journals',
+        loadComponent: () => import('./modules/finance/finance-recurring.component').then((m) => m.FinanceRecurringComponent),
+      },
+      {
         path: 'production/dashboard',
         loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
       },

@@ -30,6 +30,16 @@ public record BudgetVarianceLineDto(
     int Month, decimal Budgeted, decimal Actual, decimal Variance);
 public record BudgetVarianceDto(Guid BudgetId, string BudgetName, int Year, IReadOnlyList<BudgetVarianceLineDto> Lines);
 
+// ── Recurring Journal Templates ───────────────────────────────────────────────
+
+public record RecurringTemplateLineDto(Guid Id, Guid AccountId, string AccountCode, string AccountName, string? Description, decimal Debit, decimal Credit);
+public record RecurringTemplateSummaryDto(Guid Id, string Name, string? Description, string Frequency, int DayOfPeriod, bool IsActive, DateTime? LastPostedAt, DateTime? NextRunDate, int LineCount, DateTime CreatedAt);
+public record RecurringTemplateDetailDto(Guid Id, string Name, string? Description, string Frequency, int DayOfPeriod, bool IsActive, DateTime? LastPostedAt, DateTime? NextRunDate, DateTime CreatedAt, IReadOnlyList<RecurringTemplateLineDto> Lines);
+
+public record CreateRecurringTemplateRequest(string Name, string? Description, string Frequency, int DayOfPeriod, List<RecurringTemplateLineRequest> Lines);
+public record UpdateRecurringTemplateRequest(string Name, string? Description, string Frequency, int DayOfPeriod, List<RecurringTemplateLineRequest> Lines);
+public record RecurringTemplateLineRequest(Guid AccountId, string AccountCode, string AccountName, string? Description, decimal Debit, decimal Credit);
+
 // ── Cross-module auto-journal ─────────────────────────────────────────────────
 
 // Lets Sales/Purchasing post a balanced journal entry without knowing specific
@@ -71,6 +81,14 @@ public interface IFinanceService
     Task<IReadOnlyList<GstReturnDto>> GetGstReturns(CancellationToken ct);
     Task<Guid> DraftGstReturn(Guid tenantId, DraftGstReturnRequest request, CancellationToken ct);
     Task FileGstReturn(Guid id, CancellationToken ct);
+
+    // Recurring Journal Templates
+    Task<IReadOnlyList<RecurringTemplateSummaryDto>> GetRecurringTemplates(CancellationToken ct);
+    Task<RecurringTemplateDetailDto?> GetRecurringTemplate(Guid id, CancellationToken ct);
+    Task<Guid> CreateRecurringTemplate(Guid tenantId, CreateRecurringTemplateRequest request, CancellationToken ct);
+    Task UpdateRecurringTemplate(Guid id, UpdateRecurringTemplateRequest request, CancellationToken ct);
+    Task DeleteRecurringTemplate(Guid id, CancellationToken ct);
+    Task ToggleRecurringTemplate(Guid id, CancellationToken ct);
 
     // Expense Claims
     Task<IReadOnlyList<ExpenseClaimDto>> GetExpenseClaims(CancellationToken ct);

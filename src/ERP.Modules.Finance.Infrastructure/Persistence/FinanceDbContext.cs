@@ -24,6 +24,8 @@ public class FinanceDbContext : DbContext
     public DbSet<ExpenseClaim> ExpenseClaims => Set<ExpenseClaim>();
     public DbSet<ExpenseClaimLine> ExpenseClaimLines => Set<ExpenseClaimLine>();
     public DbSet<GstReturn> GstReturns => Set<GstReturn>();
+    public DbSet<RecurringJournalTemplate> RecurringJournalTemplates => Set<RecurringJournalTemplate>();
+    public DbSet<RecurringJournalLine> RecurringJournalLines => Set<RecurringJournalLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -130,6 +132,29 @@ public class FinanceDbContext : DbContext
             e.Property(l => l.Description).HasMaxLength(500).IsRequired();
             e.Property(l => l.Amount).HasColumnType("decimal(18,4)");
             e.HasIndex(l => l.ExpenseClaimId);
+        });
+
+        modelBuilder.Entity<RecurringJournalTemplate>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.Name).HasMaxLength(200).IsRequired();
+            e.Property(t => t.Description).HasMaxLength(500);
+            e.Property(t => t.Frequency).HasMaxLength(10).IsRequired();
+            e.HasMany(t => t.Lines).WithOne().HasForeignKey(l => l.TemplateId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(t => t.TenantId);
+            e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<RecurringJournalLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.AccountCode).HasMaxLength(20).IsRequired();
+            e.Property(l => l.AccountName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.Description).HasMaxLength(500);
+            e.Property(l => l.Debit).HasColumnType("decimal(18,4)");
+            e.Property(l => l.Credit).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.TemplateId);
+            e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         });
 
         modelBuilder.Entity<GstReturn>(e =>

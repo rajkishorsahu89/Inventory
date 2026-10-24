@@ -323,4 +323,64 @@ public class FinanceService : IFinanceService
         ret.File();
         await _db.SaveChangesAsync(ct);
     }
+
+    // ── Recurring Journal Templates ───────────────────────────────────────────
+
+    public async Task<IReadOnlyList<RecurringTemplateSummaryDto>> GetRecurringTemplates(CancellationToken ct)
+    {
+        var rows = await _db.RecurringJournalTemplates.AsNoTracking()
+            .Include(t => t.Lines)
+            .OrderBy(t => t.Name)
+            .ToListAsync(ct);
+        return rows.Select(ToTemplateSummary).ToList();
+    }
+
+    public async Task<RecurringTemplateDetailDto?> GetRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        var t = await _db.RecurringJournalTemplates.AsNoTracking()
+            .Include(t => t.Lines)
+            .SingleOrDefaultAsync(t => t.Id == id, ct);
+        return t is null ? null : ToTemplateDetail(t);
+    }
+
+    public async Task<Guid> CreateRecurringTemplate(Guid tenantId, CreateRecurringTemplateRequest request, CancellationToken ct)
+    {
+        var t = RecurringJournalTemplate.Create(tenantId, request.Name, request.Description, request.Frequency, request.DayOfPeriod);
+        t.SetLines(request.Lines.Select(l => (l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)));
+        _db.RecurringJournalTemplates.Add(t);
+        await _db.SaveChangesAsync(ct);
+        return t.Id;
+    }
+
+    public async Task UpdateRecurringTemplate(Guid id, UpdateRecurringTemplateRequest request, CancellationToken ct)
+    {
+        var t = await _db.RecurringJournalTemplates.Include(t => t.Lines)
+            .SingleOrDefaultAsync(t => t.Id == id, ct) ?? throw new InvalidOperationException("Template not found.");
+        t.Update(request.Name, request.Description, request.Frequency, request.DayOfPeriod);
+        t.SetLines(request.Lines.Select(l => (l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)));
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        var t = await _db.RecurringJournalTemplates.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Template not found.");
+        _db.RecurringJournalTemplates.Remove(t);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ToggleRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        var t = await _db.RecurringJournalTemplates.SingleOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Template not found.");
+        t.ToggleActive();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static RecurringTemplateSummaryDto ToTemplateSummary(RecurringJournalTemplate t)
+        => new(t.Id, t.Name, t.Description, t.Frequency, t.DayOfPeriod, t.IsActive, t.LastPostedAt, t.NextRunDate, t.Lines.Count, t.CreatedAt);
+
+    private static RecurringTemplateDetailDto ToTemplateDetail(RecurringJournalTemplate t)
+        => new(t.Id, t.Name, t.Description, t.Frequency, t.DayOfPeriod, t.IsActive, t.LastPostedAt, t.NextRunDate, t.CreatedAt,
+            t.Lines.Select(l => new RecurringTemplateLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)).ToList());
 }

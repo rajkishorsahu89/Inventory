@@ -258,6 +258,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/finance/bank-reconciliation', icon: 'banknote', label: 'Bank Reconciliation' },
       { routerLink: '/finance/gst-returns', icon: 'percent', label: 'GST Returns', group: 'Tax' },
       { routerLink: '/finance/expense-claims', icon: 'file-text', label: 'Expense Claims' },
+      { routerLink: '/finance/recurring-journals', icon: 'repeat', label: 'Recurring Journals' },
       { routerLink: '/finance/reports', icon: 'trending-up', label: 'Reports', group: 'Reports' },
     ],
   },

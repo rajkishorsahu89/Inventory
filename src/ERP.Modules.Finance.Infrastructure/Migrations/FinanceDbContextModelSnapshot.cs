@@ -68,6 +68,81 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                     b.ToTable("Accounts", "finance");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Finance.Application.BankAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BankAccounts", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.BankStatementLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsReconciled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId");
+
+                    b.ToTable("BankStatementLines", "finance");
+                });
+
             modelBuilder.Entity("ERP.Modules.Finance.Application.Budget", b =>
                 {
                     b.Property<Guid>("Id")
@@ -139,6 +214,139 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("BudgetLines", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClaimNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ExpenseClaims", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("ExpenseClaimId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ExpenseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseClaimId");
+
+                    b.ToTable("ExpenseClaimLines", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.GstReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FiledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("InputTax")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("NetTax")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OutputTax")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("ReturnNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("GstReturns", "finance");
                 });
 
             modelBuilder.Entity("ERP.Modules.Finance.Application.JournalEntry", b =>
@@ -235,11 +443,107 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                     b.ToTable("JournalEntryLines", "finance");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Finance.Application.RecurringJournalLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Credit")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Debit")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("RecurringJournalLines", "finance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.RecurringJournalTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DayOfPeriod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastPostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("NextRunDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("RecurringJournalTemplates", "finance");
+                });
+
             modelBuilder.Entity("ERP.Modules.Finance.Application.BudgetLine", b =>
                 {
                     b.HasOne("ERP.Modules.Finance.Application.Budget", null)
                         .WithMany("Lines")
                         .HasForeignKey("BudgetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Finance.Application.ExpenseClaim", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ExpenseClaimId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -253,7 +557,21 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ERP.Modules.Finance.Application.RecurringJournalLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Finance.Application.RecurringJournalTemplate", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ERP.Modules.Finance.Application.Budget", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaim", b =>
                 {
                     b.Navigation("Lines");
                 });
@@ -263,76 +581,9 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                     b.Navigation("Lines");
                 });
 
-            modelBuilder.Entity("ERP.Modules.Finance.Application.BankAccount", b =>
+            modelBuilder.Entity("ERP.Modules.Finance.Application.RecurringJournalTemplate", b =>
                 {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("AccountName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<string>("AccountNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<string>("BankName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<decimal>("OpeningBalance").HasColumnType("decimal(18,4)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.ToTable("BankAccounts", "finance");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Finance.Application.BankStatementLine", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("BankAccountId").HasColumnType("uniqueidentifier");
-                    b.Property<DateTime>("TransactionDate").HasColumnType("datetime2");
-                    b.Property<string>("Description").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<decimal>("Amount").HasColumnType("decimal(18,4)");
-                    b.Property<bool>("IsReconciled").HasColumnType("bit");
-                    b.Property<string>("Reference").HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("BankAccountId");
-                    b.ToTable("BankStatementLines", "finance");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Finance.Application.BankStatementLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Finance.Application.BankAccount", null)
-                        .WithMany().HasForeignKey("BankAccountId").OnDelete(DeleteBehavior.Cascade).IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaim", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ClaimNumber").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("EmployeeName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<string>("Department").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<DateTime>("SubmittedAt").HasColumnType("datetime2");
-                    b.Property<decimal>("TotalAmount").HasColumnType("decimal(18,2)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
-                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<string>("RejectionReason").HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.ToTable("ExpenseClaims", "finance");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("ExpenseClaimId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("Category").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
-                    b.Property<string>("Description").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<decimal>("Amount").HasColumnType("decimal(18,2)");
-                    b.Property<DateTime>("ExpenseDate").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("ExpenseClaimId");
-                    b.ToTable("ExpenseClaimLines", "finance");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Finance.Application.ExpenseClaimLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Finance.Application.ExpenseClaim", null)
-                        .WithMany().HasForeignKey("ExpenseClaimId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

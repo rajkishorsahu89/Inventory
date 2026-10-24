@@ -167,6 +167,43 @@ public class FinanceController : ControllerBase
 
     [HttpPost("expense-claims/{id:guid}/reimburse")]
     public async Task<IActionResult> ReimburseExpenseClaim(Guid id, CancellationToken ct) { await _finance.ReimburseExpenseClaim(id, ct); return NoContent(); }
+
+    // ── Recurring Journal Templates ───────────────────────────────────────────
+
+    [HttpGet("recurring-templates")]
+    public async Task<IActionResult> GetRecurringTemplates(CancellationToken ct) => Ok(await _finance.GetRecurringTemplates(ct));
+
+    [HttpGet("recurring-templates/{id:guid}")]
+    public async Task<IActionResult> GetRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        var t = await _finance.GetRecurringTemplate(id, ct);
+        return t is null ? NotFound() : Ok(t);
+    }
+
+    [HttpPost("recurring-templates")]
+    public async Task<IActionResult> CreateRecurringTemplate([FromBody] CreateRecurringTemplateRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateRecurringTemplate(_tenant.TenantId, request, ct) });
+
+    [HttpPut("recurring-templates/{id:guid}")]
+    public async Task<IActionResult> UpdateRecurringTemplate(Guid id, [FromBody] UpdateRecurringTemplateRequest request, CancellationToken ct)
+    {
+        await _finance.UpdateRecurringTemplate(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("recurring-templates/{id:guid}")]
+    public async Task<IActionResult> DeleteRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        await _finance.DeleteRecurringTemplate(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("recurring-templates/{id:guid}/toggle")]
+    public async Task<IActionResult> ToggleRecurringTemplate(Guid id, CancellationToken ct)
+    {
+        await _finance.ToggleRecurringTemplate(id, ct);
+        return NoContent();
+    }
 }
 
 public record RejectExpenseRequest(string Reason);
