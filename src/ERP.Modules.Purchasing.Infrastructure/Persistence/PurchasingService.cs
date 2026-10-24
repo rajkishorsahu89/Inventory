@@ -73,7 +73,7 @@ public class PurchasingService : IPurchasingService
     {
         var seq = (await _db.PurchaseOrders.CountAsync(ct)) + 1;
         var poNumber = $"PO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
-        var order = PurchaseOrder.Create(tenantId, poNumber, request.SupplierId, request.SupplierName, request.ExpectedDate, request.Notes);
+        var order = PurchaseOrder.Create(tenantId, poNumber, request.SupplierId, request.SupplierName, request.ExpectedDate, request.Notes, request.Currency, request.ExchangeRate);
         foreach (var l in request.Lines)
             order.AddLine(l.ProductId, l.ProductName, l.OrderedQty, l.UnitPrice, l.TaxRatePercent);
         _db.PurchaseOrders.Add(order);
@@ -111,7 +111,8 @@ public class PurchasingService : IPurchasingService
 
     private static PurchaseOrderDto ToDto(PurchaseOrder p)
         => new(p.Id, p.PoNumber, p.SupplierId, p.SupplierName, p.Status, p.OrderDate, p.ExpectedDate, p.Notes,
-            p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice, l.TaxRatePercent)).ToList());
+            p.Lines.Select(l => new PurchaseOrderLineDto(l.Id, l.ProductId, l.ProductName, l.OrderedQty, l.ReceivedQty, l.UnitPrice, l.TaxRatePercent)).ToList(),
+            p.Currency, p.ExchangeRate);
 
     // RFQs
     public async Task<IReadOnlyList<PurchaseRfqDto>> GetRfqs(CancellationToken ct)

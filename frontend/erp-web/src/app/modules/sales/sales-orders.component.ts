@@ -44,7 +44,7 @@ export class SalesOrdersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
-  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1 };
 
   customerOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Type manually or pick a customer —' },
@@ -66,6 +66,21 @@ export class SalesOrdersComponent implements OnInit {
     { value: '18', label: 'GST 18%' },
     { value: '28', label: 'GST 28%' },
   ];
+
+  readonly currencyOptions: SelectOption[] = [
+    { value: 'INR', label: 'INR – Indian Rupee' },
+    { value: 'USD', label: 'USD – US Dollar' },
+    { value: 'EUR', label: 'EUR – Euro' },
+    { value: 'GBP', label: 'GBP – British Pound' },
+    { value: 'AED', label: 'AED – UAE Dirham' },
+    { value: 'SGD', label: 'SGD – Singapore Dollar' },
+    { value: 'JPY', label: 'JPY – Japanese Yen' },
+    { value: 'CNY', label: 'CNY – Chinese Yuan' },
+    { value: 'AUD', label: 'AUD – Australian Dollar' },
+    { value: 'CAD', label: 'CAD – Canadian Dollar' },
+  ];
+
+  isForeignCurrency(currency: string): boolean { return currency !== 'INR'; }
 
   formLines: { productId: string; productName: string; qty: number; unitPrice: number; taxRate: string }[] = [];
 
@@ -117,7 +132,7 @@ export class SalesOrdersComponent implements OnInit {
   toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
 
   openAdd() {
-    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '' };
+    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1 };
     this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -161,6 +176,7 @@ export class SalesOrdersComponent implements OnInit {
         customerName: this.form.customerName, customerEmail: this.form.customerEmail || null,
         customerPhone: this.form.customerPhone || null, notes: this.form.notes || null,
         lines: this.formLines.map(l => ({ ...l, taxRatePercent: parseFloat(l.taxRate) || 0 })),
+        currency: this.form.currency || 'INR', exchangeRate: this.form.exchangeRate || 1,
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }

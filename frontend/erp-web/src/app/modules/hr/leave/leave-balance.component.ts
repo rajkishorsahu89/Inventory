@@ -1,0 +1,113 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { LeaveAdminService, LeaveBalance } from './leave-admin.service';
+import { EmployeeService } from '../employees/employee.service';
+import { Employee } from '../employees/employee.service';
+import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { BadgeComponent } from '../../../shared/components/badge.component';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import type { BadgeTone } from '../../../shared/components/badge.component';
+
+interface EmployeeBalance {
+  employee: Employee;
+  balances: LeaveBalance[];
+  loading: boolean;
+  error: boolean;
+}
+
+@Component({
+  selector: 'app-leave-balance',
+  standalone: true,
+  imports: [
+    CommonModule, FormsModule,
+    PageHeaderComponent, TableToolbarComponent, SkeletonComponent,
+    EmptyStateComponent, BadgeComponent, SelectComponent, StatCardComponent,
+  ],
+  templateUrl: './leave-balance.component.html',
+})
+export class LeaveBalanceComponent implements OnInit {
+  private readonly leaveSvc = inject(LeaveAdminService);
+  private readonly empSvc = inject(EmployeeService);
+
+  employees = signal<Employee[]>([]);
+  rows = signal<EmployeeBalance[]>([]);
+  loading = signal(true);
+  search = signal('');
+  yearStr = signal(String(new Date().getFullYear()));
+
+  yearOptions: SelectOption[] = Array.from({ length: 5 }, (_, i) => {
+    const y = new Date().getFullYear() - i;
+    return { value: String(y), label: String(y) };
+  });
+
+  filtered = computed(() => {
+    const q = this.search().toLowerCase();
+    return this.rows().filter((r) => {
+      const name = `${r.employee.firstName} ${r.employee.lastName}`.toLowerCase();
+      const code = r.employee.employeeCode.toLowerCase();
+      return name.includes(q) || code.includes(q);
+    });
+  });
+
+  totalEmployees = computed(() => this.rows().length);
+  fullyLoaded = computed(() => this.rows().every((r) => !r.loading));
+
+  async ngOnInit() {
+    this.loading.set(true);
+    try {
+      const emps = await this.empSvc.getAll();
+      const active = emps.filter((e) => e.status === 'Active');
+      this.employees.set(active);
+      this.rows.set(active.map((e) => ({ employee: e, balances: [], loading: true, error: false })));
+      this.loading.set(false);
+      await this.loadBalances();
+    } catch {
+      this.loading.set(false);
+    }
+  }
+
+  async reload() {
+    this.rows.update((rs) => rs.map((r) => ({ ...r, loading: true, error: false, balances: [] })));
+    await this.loadBalances();
+  }
+
+  private async loadBalances() {
+    const year = parseInt(this.yearStr(), 10);
+    await Promise.all(
+      this.rows().map(async (row, i) => {
+        try {
+          const balances = await this.leaveSvc.getBalance(row.employee.id);
+          this.rows.update((rs) => {
+            const copy = [...rs];
+            copy[i] = { ...copy[i], balances, loading: false, error: false };
+            return copy;
+          });
+        } catch {
+          this.rows.update((rs) => {
+            const copy = [...rs];
+            copy[i] = { ...copy[i], loading: false, error: true };
+            return copy;
+          });
+        }
+      }),
+    );
+  }
+
+  remainingTone(remaining: number, entitlement: number): BadgeTone {
+    if (entitlement === 0) return 'primary';
+    const pct = remaining / entitlement;
+    if (pct > 0.5) return 'success';
+    if (pct > 0.2) return 'warning';
+    return 'danger' as BadgeTone;
+  }
+
+  usedPct(used: number, total: number): number {
+    const t = total + used;
+    return t === 0 ? 0 : Math.round((used / t) * 100);
+  }
+}

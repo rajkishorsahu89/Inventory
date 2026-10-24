@@ -26,7 +26,7 @@ public class SalesService : ISalesService
     {
         var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
         var soNumber = $"SO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
-        var order = SalesOrder.Create(tenantId, soNumber, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.Notes);
+        var order = SalesOrder.Create(tenantId, soNumber, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.Notes, request.Currency, request.ExchangeRate);
         foreach (var l in request.Lines)
             order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesOrders.Add(order);
@@ -71,7 +71,8 @@ public class SalesService : ISalesService
 
     private static SalesOrderDto ToDto(SalesOrder o)
         => new(o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone, o.Status, o.OrderDate, o.Notes,
-            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList());
+            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList(),
+            o.Currency, o.ExchangeRate);
 
     // Customer master
     public async Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct)

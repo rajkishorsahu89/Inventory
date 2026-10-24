@@ -211,12 +211,18 @@ public class SalesController : ControllerBase
         await _sales.RecordInvoicePayment(id, request, ct);
 
         // Auto-post: DR Cash/Bank (Asset), CR Sales Revenue (Revenue)
+        // Convert to base currency using the SO's exchange rate.
         if (inv is not null)
+        {
+            var so = await _sales.GetOrder(inv.SoId, ct);
+            var rate = so?.ExchangeRate ?? 1m;
+            var baseAmount = Math.Round(request.Amount * rate, 4);
             _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
                 $"Payment received — {inv.InvoiceNumber}",
                 inv.InvoiceNumber,
-                [new("Asset", request.Amount, 0), new("Revenue", 0, request.Amount)],
+                [new("Asset", baseAmount, 0), new("Revenue", 0, baseAmount)],
                 ct);
+        }
 
         return NoContent();
     }

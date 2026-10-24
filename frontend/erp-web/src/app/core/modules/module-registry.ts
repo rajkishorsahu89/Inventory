@@ -82,6 +82,7 @@ export const MODULES: ModuleDef[] = [
         children: [
           { routerLink: '/hr/leave/dashboard', icon: 'home', label: 'Dashboard' },
           { routerLink: '/hr/leave/types', icon: 'file-text', label: 'Leave Types' },
+          { routerLink: '/hr/leave/balances', icon: 'bar-chart-2', label: 'Balances' },
         ],
       },
       { routerLink: '/hr/approvals', icon: 'check-circle', label: 'Approvals' },

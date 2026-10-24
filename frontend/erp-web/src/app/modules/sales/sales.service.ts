@@ -22,10 +22,12 @@ export interface SalesOrder {
   orderDate: string;
   notes: string | null;
   lines: SoLine[];
+  currency: string;
+  exchangeRate: number;
 }
 
 export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
-export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; }
+export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; currency: string; exchangeRate: number; }
 
 export interface Customer {
   id: string;

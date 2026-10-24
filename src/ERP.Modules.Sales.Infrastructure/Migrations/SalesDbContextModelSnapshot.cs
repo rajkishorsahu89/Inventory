@@ -321,6 +321,13 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("INR");
+
                     b.Property<string>("CustomerEmail")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -333,6 +340,11 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                     b.Property<string>("CustomerPhone")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(14,6)")
+                        .HasDefaultValue(1m);
 
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)

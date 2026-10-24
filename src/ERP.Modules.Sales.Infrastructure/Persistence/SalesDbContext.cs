@@ -37,6 +37,8 @@ public class SalesDbContext : DbContext
             e.Property(o => o.CustomerPhone).HasMaxLength(50);
             e.Property(o => o.Status).HasMaxLength(30).IsRequired();
             e.Property(o => o.Notes).HasMaxLength(1000);
+            e.Property(o => o.Currency).HasMaxLength(10).HasDefaultValue("INR").IsRequired();
+            e.Property(o => o.ExchangeRate).HasColumnType("decimal(14,6)").HasDefaultValue(1m);
             e.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.SalesOrderId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
         });

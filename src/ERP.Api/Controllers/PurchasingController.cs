@@ -254,12 +254,18 @@ public class PurchasingController : ControllerBase
         await _purchasing.ConfirmGrn(id, ct);
 
         // Auto-post: DR Inventory (Asset), CR Accounts Payable (Liability)
+        // Convert to base currency using the PO's exchange rate.
         if (grn.TotalValue > 0)
+        {
+            var po = await _purchasing.GetOrder(grn.PurchaseOrderId, ct);
+            var rate = po?.ExchangeRate ?? 1m;
+            var baseValue = Math.Round(grn.TotalValue * rate, 4);
             _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
                 $"Goods received — {grn.GrnNumber}",
                 grn.GrnNumber,
-                [new("Asset", grn.TotalValue, 0), new("Liability", 0, grn.TotalValue)],
+                [new("Asset", baseValue, 0), new("Liability", 0, baseValue)],
                 ct);
+        }
 
         return NoContent();
     }

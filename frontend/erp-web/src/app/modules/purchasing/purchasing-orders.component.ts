@@ -56,7 +56,22 @@ export class PurchasingOrdersComponent implements OnInit {
     { value: '28', label: 'GST 28%' },
   ];
 
-  form = { supplierId: '', expectedDate: '', notes: '' };
+  form = { supplierId: '', expectedDate: '', notes: '', currency: 'INR', exchangeRate: 1 };
+
+  readonly currencyOptions: SelectOption[] = [
+    { value: 'INR', label: 'INR – Indian Rupee' },
+    { value: 'USD', label: 'USD – US Dollar' },
+    { value: 'EUR', label: 'EUR – Euro' },
+    { value: 'GBP', label: 'GBP – British Pound' },
+    { value: 'AED', label: 'AED – UAE Dirham' },
+    { value: 'SGD', label: 'SGD – Singapore Dollar' },
+    { value: 'JPY', label: 'JPY – Japanese Yen' },
+    { value: 'CNY', label: 'CNY – Chinese Yuan' },
+    { value: 'AUD', label: 'AUD – Australian Dollar' },
+    { value: 'CAD', label: 'CAD – Canadian Dollar' },
+  ];
+
+  isForeignCurrency(currency: string): boolean { return currency !== 'INR'; }
   formLines: { productId: string; productName: string; orderedQty: number; unitPrice: number; taxRate: string }[] = [];
 
   get supplierOptions(): SelectOption[] {
@@ -107,7 +122,7 @@ export class PurchasingOrdersComponent implements OnInit {
 
   openAdd() {
     const suppliers = this.suppliers();
-    this.form = { supplierId: suppliers.length === 1 ? suppliers[0].id : '', expectedDate: '', notes: '' };
+    this.form = { supplierId: suppliers.length === 1 ? suppliers[0].id : '', expectedDate: '', notes: '', currency: 'INR', exchangeRate: 1 };
     this.formLines = [{ productId: '', productName: '', orderedQty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -150,6 +165,7 @@ export class PurchasingOrdersComponent implements OnInit {
         supplierId: this.form.supplierId, supplierName: this.selectedSupplierName,
         expectedDate: this.form.expectedDate || null, notes: this.form.notes || null,
         lines: this.formLines.map(l => ({ ...l, taxRatePercent: parseFloat(l.taxRate) || 0 })),
+        currency: this.form.currency || 'INR', exchangeRate: this.form.exchangeRate || 1,
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }

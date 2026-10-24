@@ -45,6 +45,8 @@ public class PurchasingDbContext : DbContext
             e.Property(p => p.SupplierName).HasMaxLength(200).IsRequired();
             e.Property(p => p.Status).HasMaxLength(30).IsRequired();
             e.Property(p => p.Notes).HasMaxLength(1000);
+            e.Property(p => p.Currency).HasMaxLength(10).HasDefaultValue("INR").IsRequired();
+            e.Property(p => p.ExchangeRate).HasColumnType("decimal(14,6)").HasDefaultValue(1m);
             e.HasMany(p => p.Lines).WithOne().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         });

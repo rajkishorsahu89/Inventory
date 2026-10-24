@@ -7,9 +7,10 @@ public record CustomerInvoiceDto(Guid Id, Guid SoId, string SoNumber, string Cus
 public record CreateCustomerInvoiceRequest(Guid SoId, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
 public record RecordInvoicePaymentRequest(decimal Amount);
 public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone,
-    string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines);
+    string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines,
+    string Currency = "INR", decimal ExchangeRate = 1m);
 public record CreateSoLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
-public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines);
+public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines, string Currency = "INR", decimal ExchangeRate = 1m);
 
 // Customer master
 public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, bool IsActive, DateTime CreatedAt);

@@ -11,16 +11,21 @@ public class SalesOrder : Entity
     public string Status { get; private set; } = "Draft";
     public DateTime OrderDate { get; private set; }
     public string? Notes { get; private set; }
+    // ISO 4217 code (e.g. "USD"). Amounts on lines are in this currency.
+    public string Currency { get; private set; } = "INR";
+    // Units of org base-currency per 1 unit of Currency. 1.0 when same currency.
+    public decimal ExchangeRate { get; private set; } = 1m;
     public List<SalesOrderLine> Lines { get; private set; } = [];
 
     private SalesOrder() { }
 
-    public static SalesOrder Create(Guid tenantId, string soNumber, string customerName, string? customerEmail, string? customerPhone, string? notes)
+    public static SalesOrder Create(Guid tenantId, string soNumber, string customerName, string? customerEmail, string? customerPhone, string? notes, string currency = "INR", decimal exchangeRate = 1m)
         => new()
         {
             Id = Guid.NewGuid(), TenantId = tenantId, SoNumber = soNumber,
             CustomerName = customerName.Trim(), CustomerEmail = customerEmail?.Trim(),
             CustomerPhone = customerPhone?.Trim(), Notes = notes?.Trim(), OrderDate = DateTime.UtcNow,
+            Currency = currency, ExchangeRate = exchangeRate,
         };
 
     public void AddLine(Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)

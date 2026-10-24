@@ -287,6 +287,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent),
       },
       {
+        path: 'hr/leave/balances',
+        loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent),
+      },
+      {
         path: 'hr/my-team',
         loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
       },

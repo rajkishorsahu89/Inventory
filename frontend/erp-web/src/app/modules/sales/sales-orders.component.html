@@ -33,6 +33,9 @@
               <div class="flex items-center gap-2">
                 <span class="text-[13px] font-semibold text-fg">{{ o.soNumber }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
+                @if (o.currency && o.currency !== 'INR') {
+                  <app-badge tone="primary">{{ o.currency }}</app-badge>
+                }
               </div>
               <p class="text-[11px] text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · {{ orderTotal(o) | orgCurrency:'1.0-0' }}</p>
             </div>
@@ -198,6 +201,10 @@
       <div class="sm:col-span-2">
         <app-input label="Notes" [(ngModel)]="form.notes" name="soNotes" />
       </div>
+      <app-select label="Currency" [options]="currencyOptions" [(ngModel)]="form.currency" name="soCurrency" />
+      @if (isForeignCurrency(form.currency)) {
+        <app-input label="Exchange rate (to INR)" type="number" [(ngModel)]="form.exchangeRate" name="soFx" />
+      }
     </div>
 
     <div class="mt-4">
