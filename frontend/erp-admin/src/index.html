@@ -11,6 +11,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+<script>
+  (function(){
+    var t=localStorage.getItem('theme');
+    if(t==='dark'){document.documentElement.classList.add('dark');}
+    else if(t==='light'){document.documentElement.classList.add('light');}
+  })();
+</script>
 <body>
   <app-root></app-root>
 </body>

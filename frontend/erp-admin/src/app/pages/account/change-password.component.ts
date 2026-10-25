@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { StaffService } from '../../core/staff/staff.service';
 import { StaffSession, StaffSessionService } from '../../core/staff/staff-session.service';
 import { MfaEnrollment, MfaService } from '../../core/staff/mfa.service';
+import { ButtonComponent } from '../../shared/button.component';
+import { InputComponent } from '../../shared/input.component';
 
 type MfaViewState =
   | 'loading'
@@ -18,7 +20,7 @@ type MfaViewState =
 @Component({
   selector: 'app-change-password',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, ButtonComponent, InputComponent],
   templateUrl: './change-password.component.html',
 })
 export class ChangePasswordComponent implements OnInit {

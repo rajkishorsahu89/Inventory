@@ -2,10 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
-import { decodeJwt, userIdFromToken } from './jwt.util';
+import { decodeJwt, emailFromToken, userIdFromToken } from './jwt.util';
 
 const TOKEN_STORAGE_KEY = 'erp_access_token';
 const ORG_NAME_STORAGE_KEY = 'erp_organisation_name';
+const EMAIL_STORAGE_KEY = 'erp_user_email';
 
 export interface SignUpRequest {
   organisationName: string;
@@ -47,6 +48,7 @@ export class AuthService {
   // the form itself just submitted) — captured client-side either way, since
   // there's still no GET /api/organisation/name for a page load with neither.
   private readonly organisationNameSignal = signal<string | null>(localStorage.getItem(ORG_NAME_STORAGE_KEY));
+  private readonly emailSignal = signal<string | null>(localStorage.getItem(EMAIL_STORAGE_KEY));
 
   readonly token = this.tokenSignal.asReadonly();
   readonly isAuthenticated = computed(() => this.tokenSignal() !== null);
@@ -55,6 +57,9 @@ export class AuthService {
     return token ? decodeJwt(token) : null;
   });
   readonly userId = computed(() => userIdFromToken(this.claims()));
+  // Falls back to localStorage so the email is available for existing sessions
+  // that predate the email JWT claim (added Oct 2026).
+  readonly email = computed(() => emailFromToken(this.claims()) ?? this.emailSignal());
   readonly organisationId = computed(() => this.claims()?.['tid'] ?? null);
   readonly organisationName = computed(() => this.organisationNameSignal() ?? 'Your organisation');
 
@@ -64,6 +69,7 @@ export class AuthService {
     );
     this.setToken(response.access_token);
     this.setOrganisationName(request.organisationName);
+    this.setEmail(request.email);
   }
 
   async logIn(request: LoginRequest): Promise<LoginResult> {
@@ -77,6 +83,7 @@ export class AuthService {
 
     this.setToken(response.access_token);
     this.setOrganisationName(response.organisationName ?? 'Your organisation');
+    this.setEmail(request.email);
     return { mfaRequired: false };
   }
 
@@ -90,10 +97,17 @@ export class AuthService {
     this.organisationNameSignal.set(name);
   }
 
+  setEmail(email: string): void {
+    localStorage.setItem(EMAIL_STORAGE_KEY, email);
+    this.emailSignal.set(email);
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(ORG_NAME_STORAGE_KEY);
+    localStorage.removeItem(EMAIL_STORAGE_KEY);
     this.tokenSignal.set(null);
     this.organisationNameSignal.set(null);
+    this.emailSignal.set(null);
   }
 }

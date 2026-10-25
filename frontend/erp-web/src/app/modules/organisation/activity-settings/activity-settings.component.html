@@ -1,0 +1,109 @@
+<div class="space-y-6">
+  <app-page-header title="Activity Monitoring" subtitle="Track employee ERP usage and system activity across your organisation." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  } @else {
+    <app-card>
+      <div class="p-6 space-y-6">
+
+        <!-- Browser-based monitoring toggle -->
+        <div class="flex items-start justify-between gap-6">
+          <div class="flex items-start gap-4">
+            <span class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+              <app-icon name="laptop" [size]="5" class="text-primary" />
+            </span>
+            <div>
+              <p class="text-[13px] font-semibold text-fg">Browser Activity Monitoring</p>
+              <p class="mt-1 text-[12px] leading-relaxed text-fg-muted">
+                Track when employees are active or idle while using the ERP — based on mouse, keyboard and page focus.
+                Employees are shown a notice when they first log in.
+              </p>
+              <ul class="mt-2 space-y-0.5 text-[12px] text-fg-muted list-disc list-inside">
+                <li>Online / idle / offline status visible to HR Admins</li>
+                <li>Hours worked per day per employee (ERP usage only)</li>
+                <li>Which module the employee is currently using</li>
+                <li>Does <strong>not</strong> capture keystrokes, screenshots or content</li>
+              </ul>
+            </div>
+          </div>
+          <label class="relative inline-flex shrink-0 cursor-pointer items-center gap-2.5">
+            <input type="checkbox" class="sr-only peer"
+              [checked]="activityMonitoringEnabled()"
+              (change)="activityMonitoringEnabled.set($any($event.target).checked)" />
+            <div class="h-6 w-11 rounded-full bg-border peer-checked:bg-primary transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></div>
+            <span class="w-14 text-[12px] font-medium text-fg-muted">{{ activityMonitoringEnabled() ? 'Enabled' : 'Disabled' }}</span>
+          </label>
+        </div>
+
+        @if (activityMonitoringEnabled()) {
+          <div class="border-t border-border pt-6">
+            <!-- ActivityWatch sync toggle -->
+            <div class="flex items-start justify-between gap-6">
+              <div class="flex items-start gap-4">
+                <span class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10">
+                  <app-icon name="refresh" [size]="5" class="text-accent" />
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <p class="text-[13px] font-semibold text-fg">ActivityWatch Desktop Agent Sync</p>
+                    <span class="rounded-full bg-surface-hover px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-fg-muted border border-border">Optional</span>
+                  </div>
+                  <p class="mt-1 text-[12px] leading-relaxed text-fg-muted">
+                    Accept inbound sync from the open-source <strong>ActivityWatch</strong> desktop agent installed on employee machines.
+                    Provides full system-level tracking (active app, window title, idle time) beyond just the browser.
+                  </p>
+                  <div class="mt-3 rounded-xl bg-bg border border-border p-4 text-[12px] text-fg-muted space-y-2">
+                    <p class="font-semibold text-fg">Setup required per employee machine:</p>
+                    <p>1. Install ActivityWatch from <strong>activitywatch.net</strong> (free, open-source)</p>
+                    <p>2. Download and run the sync script below — it POSTs AFK events to this ERP every 30 min</p>
+                    <p>3. Schedule the script via Windows Task Scheduler to run every 30 minutes</p>
+
+                    <!-- Download sync script -->
+                    <div class="mt-3 rounded-lg border border-border bg-surface p-3 space-y-2">
+                      <p class="text-[11px] font-semibold text-fg">Download pre-configured sync script</p>
+                      <p class="text-[11px] text-fg-muted">Enter your ERP email — the script will be pre-filled with this server's URL and your email. You only need to add your password.</p>
+                      <div class="flex items-center gap-2">
+                        <input
+                          type="email"
+                          placeholder="your@email.com"
+                          [ngModel]="downloadEmail()"
+                          (ngModelChange)="downloadEmail.set($event)"
+                          class="h-8 flex-1 rounded-[5px] border border-border bg-bg px-2.5 text-[12px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none" />
+                        <app-button variant="secondary" (click)="downloadSyncScript()">
+                          <app-icon name="download" [size]="4" class="mr-1" />
+                          Download .ps1
+                        </app-button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <label class="relative inline-flex shrink-0 cursor-pointer items-center gap-2.5">
+                <input type="checkbox" class="sr-only peer"
+                  [checked]="activityWatchSyncEnabled()"
+                  (change)="activityWatchSyncEnabled.set($any($event.target).checked)" />
+                <div class="h-6 w-11 rounded-full bg-border peer-checked:bg-accent transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"></div>
+                <span class="w-14 text-[12px] font-medium text-fg-muted">{{ activityWatchSyncEnabled() ? 'Enabled' : 'Disabled' }}</span>
+              </label>
+            </div>
+          </div>
+        }
+
+        <!-- Privacy notice -->
+        <div class="rounded-xl border border-warning/40 bg-warning/5 p-4 flex gap-3">
+          <app-icon name="alert-circle" [size]="4" class="text-warning shrink-0 mt-0.5" />
+          <div class="text-[12px] text-fg-muted space-y-0.5">
+            <p class="font-semibold text-fg">Privacy &amp; Consent</p>
+            <p>When monitoring is enabled, employees see a notice on first login. Only HR Admins can view activity dashboards. Raw data is retained for 30 days; daily summaries for 1 year.</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <app-button [loading]="saving()" (click)="save()">Save Settings</app-button>
+        </div>
+
+      </div>
+    </app-card>
+  }
+</div>

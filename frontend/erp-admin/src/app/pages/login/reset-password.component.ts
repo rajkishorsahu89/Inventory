@@ -3,11 +3,13 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PasswordResetService } from '../../core/auth/password-reset.service';
+import { ButtonComponent } from '../../shared/button.component';
+import { InputComponent } from '../../shared/input.component';
 
 @Component({
   selector: 'app-reset-password',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ButtonComponent, InputComponent],
   templateUrl: './reset-password.component.html',
 })
 export class ResetPasswordComponent implements OnInit {

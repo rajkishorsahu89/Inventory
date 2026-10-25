@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/auth/auth.service';
 
 @Component({
@@ -12,12 +13,48 @@ export class ShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly navItems = [
-    { label: 'Dashboard', link: '/dashboard', icon: '◈', exact: true },
-    { label: 'Organisations', link: '/organisations', icon: '⊞', exact: false },
-    { label: 'Audit Log', link: '/audit-log', icon: '◎', exact: false },
-    { label: 'Staff', link: '/staff', icon: '◉', exact: false },
-  ];
+  isDark = false;
+  pageTitle = 'Dashboard';
+
+  private readonly pageTitles: Record<string, string> = {
+    '/dashboard': 'Dashboard',
+    '/organisations': 'Organisations',
+    '/audit-log': 'Audit Log',
+    '/staff': 'Staff',
+    '/account/change-password': 'Change Password',
+  };
+
+  constructor() {
+    const root = document.documentElement;
+    const saved = (() => { try { return localStorage.getItem('theme'); } catch { return null; } })();
+    if (saved === 'dark') {
+      this.isDark = true;
+      root.classList.add('dark'); root.classList.remove('light');
+    } else if (saved === 'light') {
+      this.isDark = false;
+      root.classList.add('light'); root.classList.remove('dark');
+    } else {
+      this.isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe((e: NavigationEnd) => {
+        const match = Object.keys(this.pageTitles).find(k => e.urlAfterRedirects.startsWith(k));
+        this.pageTitle = match ? this.pageTitles[match] : 'Admin';
+      });
+  }
+
+  toggleTheme(): void {
+    this.isDark = !this.isDark;
+    const root = document.documentElement;
+    if (this.isDark) {
+      root.classList.add('dark'); root.classList.remove('light');
+    } else {
+      root.classList.add('light'); root.classList.remove('dark');
+    }
+    try { localStorage.setItem('theme', this.isDark ? 'dark' : 'light'); } catch {}
+  }
 
   logout(): void {
     this.auth.logout();

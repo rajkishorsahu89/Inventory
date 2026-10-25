@@ -3,6 +3,7 @@ using ERP.Infrastructure;
 using ERP.Modules.Assets.Infrastructure;
 using ERP.Modules.Finance.Infrastructure;
 using ERP.Modules.HR.Infrastructure;
+using ERP.Modules.Sales.Infrastructure;
 using ERP.Platform;
 using ERP.Workers;
 
@@ -12,6 +13,7 @@ builder.Services.AddPlatform(builder.Configuration);
 builder.Services.AddHrModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
 builder.Services.AddFinanceModule(builder.Configuration);
+builder.Services.AddSalesModule(builder.Configuration);
 
 // AddErpInfrastructure registers ISecretProtector + a matching-named DataProtection
 // key ring (needed to decrypt a device's vendor API credential — the same keys
@@ -30,6 +32,7 @@ builder.Services.AddHostedService<DeadDeviceAlertWorker>();
 builder.Services.AddHostedService<SurveyAutoCloseWorker>();
 builder.Services.AddHostedService<AssetExpiryAlertWorker>();
 builder.Services.AddHostedService<RecurringJournalWorker>();
+builder.Services.AddHostedService<OverdueInvoiceReminderWorker>();
 
 var host = builder.Build();
 host.Run();

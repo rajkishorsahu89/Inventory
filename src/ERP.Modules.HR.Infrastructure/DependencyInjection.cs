@@ -1,4 +1,6 @@
 using ERP.Modules.HR.Application;
+using ERP.Modules.HR.Application.Activity;
+using ERP.Modules.HR.Application.FaceAttendance;
 using ERP.Modules.HR.Application.Assets;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Certifications;
@@ -139,6 +141,8 @@ public static class DependencyInjection
         services.AddScoped<IOfferRepository, OfferRepository>();
         services.AddScoped<IOfferReadService, OfferReadService>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IActivityService, ActivityService>();
+        services.AddScoped<IFaceAttendanceService, FaceAttendanceService>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(GetEmployeesQuery).Assembly));

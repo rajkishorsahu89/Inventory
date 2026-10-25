@@ -1,6 +1,9 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Employees.GetEmployeeUserId;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Platform.Notifications;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Leave.RejectLeave;
@@ -9,16 +12,25 @@ public class RejectLeaveCommandHandler : IRequestHandler<RejectLeaveCommand>
 {
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationService _notifications;
+    private readonly ISender _sender;
 
     public RejectLeaveCommandHandler(
         ILeaveRequestRepository leaveRequestRepository,
         ICurrentUserContext currentUserContext,
-        IUnitOfWork unitOfWork)
+        ITenantContext tenantContext,
+        IUnitOfWork unitOfWork,
+        INotificationService notifications,
+        ISender sender)
     {
         _leaveRequestRepository = leaveRequestRepository;
         _currentUserContext = currentUserContext;
+        _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
+        _notifications = notifications;
+        _sender = sender;
     }
 
     public async Task Handle(RejectLeaveCommand request, CancellationToken cancellationToken)
@@ -27,7 +39,23 @@ public class RejectLeaveCommandHandler : IRequestHandler<RejectLeaveCommand>
             ?? throw new DomainException("Leave request not found.");
 
         leaveRequest.Reject(_currentUserContext.UserId);
-
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        var userId = await _sender.Send(new GetEmployeeUserIdQuery(leaveRequest.EmployeeId), cancellationToken);
+        if (userId is not null)
+        {
+            var days = leaveRequest.StartDate == leaveRequest.EndDate
+                ? leaveRequest.StartDate.ToString("d MMM")
+                : $"{leaveRequest.StartDate:d MMM} – {leaveRequest.EndDate:d MMM}";
+
+            await _notifications.Create(
+                _tenantContext.TenantId,
+                userId.Value,
+                "Leave not approved",
+                $"Your {leaveRequest.LeaveType} leave request ({days}) was not approved.",
+                "/ess/my-leave",
+                NotificationCategory.LeaveDecision,
+                cancellationToken);
+        }
     }
 }

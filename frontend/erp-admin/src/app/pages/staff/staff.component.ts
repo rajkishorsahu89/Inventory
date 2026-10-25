@@ -3,6 +3,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { InviteStaffRequest, StaffRole, StaffService, StaffUser } from '../../core/staff/staff.service';
+import { ButtonComponent } from '../../shared/button.component';
+import { InputComponent } from '../../shared/input.component';
 
 interface InviteForm {
   email: string;
@@ -19,7 +21,7 @@ function emptyForm(): InviteForm {
 @Component({
   selector: 'app-staff',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, ButtonComponent, InputComponent],
   templateUrl: './staff.component.html',
 })
 export class StaffComponent implements OnInit {

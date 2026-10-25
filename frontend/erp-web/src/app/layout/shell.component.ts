@@ -21,6 +21,7 @@ import { GlobalSearchComponent } from './global-search.component';
 import { GlobalSearchPaletteComponent } from './global-search-palette.component';
 import { InboxStateService } from '../modules/crm/inbox/inbox-state.service';
 import { InventoryAlertStore } from '../modules/inventory/inventory-alert.store';
+import { ActivityTrackerService } from '../modules/hr/activity/activity-tracker.service';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
@@ -96,6 +97,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   readonly inboxState = inject(InboxStateService);
   readonly inventoryAlerts = inject(InventoryAlertStore);
+  private readonly activityTracker = inject(ActivityTrackerService);
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
@@ -146,6 +148,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     this.inventoryAlerts.load();
+    this.activityTracker.start();
   }
 
   ngOnDestroy(): void {
@@ -153,6 +156,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     if (this.notificationPoll) clearInterval(this.notificationPoll);
     this.hubUnsubscribe?.();
     this.notificationsHub.stop();
+    this.activityTracker.stop();
   }
 
   private async refreshUnreadCount(): Promise<void> {

@@ -1,0 +1,335 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Face Enrollment"
+    subtitle="Enrol employee faces for kiosk attendance — one capture per employee."
+  />
+
+  <!-- Status banner -->
+  <app-card>
+    <div class="flex items-center gap-3 px-5 py-3">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+        <app-icon name="camera" class="size-4 text-primary" />
+      </span>
+      <p class="text-sm text-fg-muted">{{ statusMsg() }}</p>
+    </div>
+  </app-card>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+
+    <!-- Camera panel -->
+    <app-card>
+      <div class="p-6 space-y-4">
+        <h2 class="text-sm font-semibold text-fg">Camera capture</h2>
+
+        <div class="relative overflow-hidden rounded-[5px] bg-zinc-900 aspect-video">
+          <video #videoEl autoplay muted playsinline class="w-full h-full object-cover"></video>
+          <canvas #canvasEl class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          @if (!cameraReady()) {
+            <div class="absolute inset-0 flex items-center justify-center">
+              <p class="text-sm text-white/60">Camera off</p>
+            </div>
+          }
+        </div>
+
+        <!-- Employee selector (Confluence-style) -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-fg-muted uppercase tracking-wide">Select employee</label>
+
+          @if (dropdownOpen()) {
+            <div class="fixed inset-0 z-10" (click)="dropdownOpen.set(false)"></div>
+          }
+
+          <div class="relative z-20">
+            <button
+              type="button"
+              (click)="dropdownOpen.set(!dropdownOpen())"
+              class="w-full flex items-center gap-2.5 rounded-[5px] border bg-surface px-3 py-2.5 text-sm text-left transition-all duration-150"
+              [class]="dropdownOpen()
+                ? 'border-primary ring-4 ring-primary/10'
+                : 'border-border hover:border-primary/50 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10'"
+            >
+              @if (selectedEmployee(); as emp) {
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-primary/15 text-[11px] font-bold text-primary leading-none">
+                  {{ initials(emp.firstName, emp.lastName) }}
+                </span>
+                <span class="flex-1 font-medium text-fg truncate">{{ emp.firstName }} {{ emp.lastName }}</span>
+                @if (isEnrolled(emp.id)) {
+                  <span class="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success">enrolled</span>
+                }
+              } @else {
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-surface-hover">
+                  <app-icon name="user-circle" class="size-4 text-fg-subtle" />
+                </span>
+                <span class="flex-1 text-fg-muted">Choose employee…</span>
+              }
+              <app-icon name="chevron-down" class="size-4 text-fg-muted shrink-0 transition-transform duration-150"
+                [class.rotate-180]="dropdownOpen()" />
+            </button>
+
+            @if (dropdownOpen()) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-[5px] border border-border bg-surface shadow-lg">
+                <div class="flex items-center gap-2 border-b border-border px-3 py-2">
+                  <app-icon name="search" class="size-4 shrink-0 text-fg-muted" />
+                  <input
+                    type="text"
+                    placeholder="Search employees…"
+                    [ngModel]="empSearch()"
+                    (ngModelChange)="empSearch.set($event)"
+                    (click)="$event.stopPropagation()"
+                    class="flex-1 bg-transparent text-sm text-fg placeholder:text-fg-muted outline-none"
+                    autofocus
+                  />
+                </div>
+                <div class="max-h-52 overflow-y-auto py-1">
+                  @if (filteredEmployees().length === 0) {
+                    <div class="px-4 py-6 text-center text-sm text-fg-muted">No employees found</div>
+                  } @else {
+                    @for (emp of filteredEmployees(); track emp.id) {
+                      <button
+                        type="button"
+                        (click)="selectEmployee(emp.id)"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors"
+                        [class]="selectedEmployeeId() === emp.id ? 'bg-primary/8' : 'hover:bg-surface-hover'"
+                      >
+                        <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-primary/15 text-[11px] font-bold text-primary leading-none">
+                          {{ initials(emp.firstName, emp.lastName) }}
+                        </span>
+                        <span class="flex-1 text-left font-medium text-fg truncate">{{ emp.firstName }} {{ emp.lastName }}</span>
+                        @if (isEnrolled(emp.id)) {
+                          <span class="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success">enrolled</span>
+                        }
+                        @if (selectedEmployeeId() === emp.id) {
+                          <app-icon name="check" class="size-3.5 shrink-0 text-primary" />
+                        }
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (captureError()) {
+          <div class="flex items-start gap-2 rounded-[5px] border border-danger/30 bg-danger-bg px-4 py-3">
+            <app-icon name="alert-circle" class="size-4 shrink-0 text-danger mt-0.5" />
+            <p class="text-sm text-danger">{{ captureError() }}</p>
+          </div>
+        }
+
+        @if (captureSuccess()) {
+          <div class="flex items-center gap-2 rounded-[5px] border border-success/30 bg-success-bg px-4 py-3">
+            <app-icon name="check-circle" class="size-4 text-success" />
+            <p class="text-sm text-success font-medium">Face enrolled successfully.</p>
+          </div>
+        }
+
+        <button
+          type="button"
+          [disabled]="!modelsLoaded() || !cameraReady() || !selectedEmployeeId() || capturing()"
+          (click)="capture()"
+          class="w-full flex items-center justify-center gap-2 rounded-[5px] bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px disabled:opacity-40 disabled:hover:translate-y-0"
+        >
+          <app-icon name="camera" class="size-4" />
+          @if (!modelsLoaded() && !modelsError()) { Loading models… }
+          @else if (modelsError()) { Models failed — reload }
+          @else if (capturing()) { Capturing… }
+          @else { Capture &amp; Enrol }
+        </button>
+      </div>
+    </app-card>
+
+    <!-- Enrolled list -->
+    <app-card>
+      <div class="border-b border-border px-6 py-4">
+        <h2 class="text-sm font-semibold text-fg">Enrolled employees</h2>
+        <p class="mt-0.5 text-xs text-fg-muted">{{ enrolled().length }} face{{ enrolled().length === 1 ? '' : 's' }} registered</p>
+      </div>
+
+      @if (enrolled().length === 0) {
+        <div class="flex flex-col items-center justify-center px-6 py-16 text-center">
+          <app-icon name="users" class="size-8 text-fg-subtle mb-3" />
+          <p class="text-sm font-medium text-fg">No faces enrolled</p>
+          <p class="mt-1 text-xs text-fg-muted">Capture your first employee above.</p>
+        </div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (face of enrolled(); track face.employeeId) {
+            <div class="flex items-center gap-4 px-5 py-3.5">
+              <div class="flex size-9 shrink-0 items-center justify-center rounded-[5px] bg-success/10 text-sm font-bold text-success">
+                {{ face.employeeName.charAt(0) }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-fg truncate">{{ face.employeeName }}</p>
+                <p class="text-xs text-fg-muted">
+                  @if (face.employeeCode) { {{ face.employeeCode }} · }
+                  Enrolled {{ face.enrolledAt | date: 'dd MMM yyyy' }}
+                </p>
+              </div>
+              <button
+                type="button"
+                [disabled]="deletingId() === face.employeeId"
+                (click)="confirmDelete(face.employeeId)"
+                class="flex size-8 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+              >
+                <app-icon name="trash-2" class="size-4" />
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  </div>
+</div>
+
+<!-- Kiosk Account Setup -->
+<app-card>
+  <div class="p-6">
+    <div class="mb-5 flex items-start gap-3">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+        <app-icon name="identification" class="size-5 text-primary" />
+      </span>
+      <div>
+        <h2 class="text-sm font-semibold text-fg">Kiosk Account Setup</h2>
+        <p class="mt-0.5 text-xs text-fg-muted">Create a dedicated login for the office kiosk tablet — it needs only the <span class="font-medium text-fg">Attendance.CheckIn</span> permission.</p>
+      </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="space-y-4">
+
+      <!-- Step 1: Role -->
+      <div class="flex gap-4">
+        <div class="flex flex-col items-center">
+          <div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            [class]="kioskRoleReady() ? 'bg-success/15 text-success' : 'bg-primary/15 text-primary'">
+            @if (kioskRoleReady()) { <app-icon name="check" class="size-3.5" /> } @else { 1 }
+          </div>
+          <div class="mt-1 flex-1 border-l border-border"></div>
+        </div>
+        <div class="pb-4 flex-1">
+          <p class="text-sm font-semibold text-fg">Create Kiosk Role</p>
+          <p class="mt-0.5 text-xs text-fg-muted">A role named "Kiosk" with only <code class="rounded bg-surface-hover px-1 py-0.5 font-mono text-[11px]">Attendance.CheckIn</code>.</p>
+          @if (!kioskRoleReady()) {
+            <button
+              type="button"
+              [disabled]="setupBusy()"
+              (click)="createKioskRole()"
+              class="mt-3 rounded-[5px] bg-primary px-4 py-1.5 text-xs font-semibold text-primary-fg disabled:opacity-50"
+            >
+              @if (setupBusy()) { Creating… } @else { Create Kiosk Role }
+            </button>
+          } @else {
+            <p class="mt-1.5 text-xs font-medium text-success">Kiosk role ready</p>
+          }
+        </div>
+      </div>
+
+      <!-- Step 2: Account -->
+      <div class="flex gap-4">
+        <div class="flex flex-col items-center">
+          <div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            [class]="setupDone() ? 'bg-success/15 text-success' : 'bg-primary/15 text-primary'">
+            @if (setupDone()) { <app-icon name="check" class="size-3.5" /> } @else { 2 }
+          </div>
+          <div class="mt-1 flex-1 border-l border-border"></div>
+        </div>
+        <div class="pb-4 flex-1">
+          <p class="text-sm font-semibold text-fg" [class.text-fg-muted]="!kioskRoleReady()">Create Kiosk Account</p>
+          @if (!setupDone()) {
+            <div class="mt-3 space-y-2" [class.pointer-events-none]="!kioskRoleReady()" [class.opacity-40]="!kioskRoleReady()">
+              <div class="grid gap-2 sm:grid-cols-2">
+                <div class="space-y-1">
+                  <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">First name</label>
+                  <input [ngModel]="kioskFirstName()" (ngModelChange)="kioskFirstName.set($event)"
+                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">Last name</label>
+                  <input [ngModel]="kioskLastName()" (ngModelChange)="kioskLastName.set($event)"
+                    class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
+                </div>
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">Email</label>
+                <input [ngModel]="kioskEmail()" (ngModelChange)="kioskEmail.set($event)" type="email"
+                  class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">Password</label>
+                <input [ngModel]="kioskPassword()" (ngModelChange)="kioskPassword.set($event)" type="password"
+                  placeholder="Set a strong password for the kiosk device"
+                  class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary focus:ring-4 focus:ring-primary/10" />
+              </div>
+              <button
+                type="button"
+                [disabled]="setupBusy() || !kioskRoleReady()"
+                (click)="createKioskAccount()"
+                class="rounded-[5px] bg-primary px-4 py-1.5 text-xs font-semibold text-primary-fg disabled:opacity-50"
+              >
+                @if (setupBusy()) { Creating… } @else { Create Account }
+              </button>
+            </div>
+          } @else {
+            <p class="mt-1.5 text-xs font-medium text-success">Kiosk account created</p>
+          }
+        </div>
+      </div>
+
+      <!-- Step 3: Done -->
+      <div class="flex gap-4">
+        <div class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+          [class]="setupDone() ? 'bg-success/15 text-success' : 'bg-surface-hover text-fg-subtle'">
+          @if (setupDone()) { <app-icon name="check" class="size-3.5" /> } @else { 3 }
+        </div>
+        <div class="flex-1">
+          <p class="text-sm font-semibold" [class]="setupDone() ? 'text-fg' : 'text-fg-muted'">Log in on the kiosk tablet</p>
+          <p class="mt-0.5 text-xs text-fg-muted">Sign in with the kiosk account, open <span class="font-mono text-[11px] rounded bg-surface-hover px-1 py-0.5">/hr/attendance/face-kiosk</span>, and tap the fullscreen button. Leave the screen running at reception.</p>
+        </div>
+      </div>
+
+    </div>
+
+    @if (setupError()) {
+      <div class="mt-4 flex items-start gap-2 rounded-[5px] border border-danger/30 bg-danger-bg px-4 py-3">
+        <app-icon name="alert-circle" class="size-4 shrink-0 text-danger mt-0.5" />
+        <p class="text-sm text-danger">{{ setupError() }}</p>
+      </div>
+    }
+  </div>
+</app-card>
+
+<!-- Delete confirmation modal -->
+@if (enrolledFaceByConfirmId(); as face) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cancelDelete()"></div>
+    <div class="relative z-10 w-full max-w-sm rounded-[5px] border border-border bg-surface p-6 shadow-2xl">
+      <div class="mb-4 flex size-10 items-center justify-center rounded-[5px] bg-danger/10">
+        <app-icon name="trash-2" class="size-5 text-danger" />
+      </div>
+      <h3 class="text-base font-semibold text-fg">Remove face enrolment?</h3>
+      <p class="mt-1.5 text-sm text-fg-muted">
+        This will remove <span class="font-medium text-fg">{{ face.employeeName }}</span>
+        @if (face.employeeCode) { ({{ face.employeeCode }}) }
+        from face attendance. They will no longer be able to check in via the kiosk.
+      </p>
+      <div class="mt-5 flex gap-3">
+        <button
+          type="button"
+          (click)="cancelDelete()"
+          class="flex-1 rounded-[5px] border border-border px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-hover"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          [disabled]="deletingId() === face.employeeId"
+          (click)="removeEnrollment(face.employeeId)"
+          class="flex-1 rounded-[5px] bg-danger px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-px disabled:opacity-50 disabled:hover:translate-y-0"
+        >
+          @if (deletingId() === face.employeeId) { Removing… } @else { Remove }
+        </button>
+      </div>
+    </div>
+  </div>
+}

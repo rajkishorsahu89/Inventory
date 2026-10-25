@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { moduleGuard } from './core/modules/module.guard';
 import { ShellComponent } from './layout/shell.component';
 import { candidatePortalGuard } from './modules/careers/candidate-portal.guard';
 import { supplierPortalGuard } from './modules/supplier-portal/supplier-portal.guard';
@@ -81,6 +82,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'desktop' },
+
+      // ── Always-available shell pages ─────────────────────────────────────
       {
         path: 'desktop',
         loadComponent: () => import('./pages/desktop/desktop.component').then((m) => m.DesktopComponent),
@@ -90,108 +93,25 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/reports/reports.component').then((m) => m.ReportsComponent),
       },
       {
-        path: 'hr/dashboard',
-        loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
-      },
-      {
-        path: 'hr/analytics',
-        loadComponent: () => import('./modules/hr/analytics/people-analytics.component').then((m) => m.PeopleAnalyticsComponent),
-      },
-      {
-        path: 'hr/directory',
-        loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent),
-      },
-      {
-        path: 'hr/employees',
-        loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
-      },
-      {
-        path: 'hr/employees/new',
-        loadComponent: () => import('./modules/hr/employees/employee-form.component').then((m) => m.EmployeeFormComponent),
-      },
-      {
-        path: 'hr/employees/:id/edit',
+        path: 'account/security',
         loadComponent: () =>
-          import('./modules/hr/employees/employee-edit-form.component').then((m) => m.EmployeeEditFormComponent),
+          import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),
       },
       {
-        path: 'hr/employees/:id',
-        loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
+        path: 'team/users',
+        loadComponent: () => import('./modules/team/users.component').then((m) => m.UsersComponent),
       },
       {
-        path: 'hr/onboarding/dashboard',
-        loadComponent: () => import('./modules/hr/onboarding/onboarding-dashboard.component').then((m) => m.OnboardingDashboardComponent),
+        path: 'team/users/new',
+        loadComponent: () => import('./modules/team/user-form.component').then((m) => m.UserFormComponent),
       },
       {
-        path: 'hr/onboarding',
-        loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent),
-      },
-      {
-        path: 'hr/offboarding',
-        loadComponent: () => import('./modules/hr/offboarding/hr-offboarding.component').then((m) => m.HrOffboardingComponent),
-      },
-      {
-        path: 'hr/org-chart',
-        loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent),
-      },
-      {
-        path: 'hr/departments',
-        loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent),
-      },
-      {
-        path: 'hr/departments/new',
+        path: 'team/roles',
         loadComponent: () =>
-          import('./modules/hr/departments/department-form.component').then((m) => m.DepartmentFormComponent),
+          import('./modules/team/role-permissions.component').then((m) => m.RolePermissionsComponent),
       },
-      {
-        path: 'hr/designations',
-        loadComponent: () => import('./modules/hr/designations/designations.component').then((m) => m.DesignationsComponent),
-      },
-      {
-        path: 'hr/designations/new',
-        loadComponent: () =>
-          import('./modules/hr/designations/designation-form.component').then((m) => m.DesignationFormComponent),
-      },
-      {
-        path: 'hr/branches',
-        loadComponent: () => import('./modules/hr/branches/branches.component').then((m) => m.BranchesComponent),
-      },
-      {
-        path: 'hr/branches/new',
-        loadComponent: () => import('./modules/hr/branches/branch-form.component').then((m) => m.BranchFormComponent),
-      },
-      {
-        path: 'hr/shifts',
-        loadComponent: () => import('./modules/hr/shifts/shifts.component').then((m) => m.ShiftsComponent),
-      },
-      {
-        path: 'hr/shifts/new',
-        loadComponent: () => import('./modules/hr/shifts/shift-form.component').then((m) => m.ShiftFormComponent),
-      },
-      {
-        path: 'hr/assets',
-        loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent),
-      },
-      {
-        path: 'hr/employee-cases',
-        loadComponent: () => import('./modules/hr/employee-cases/employee-cases.component').then((m) => m.EmployeeCasesComponent),
-      },
-      {
-        path: 'hr/skills',
-        loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
-      },
-      {
-        path: 'hr/training/dashboard',
-        loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent),
-      },
-      {
-        path: 'hr/training',
-        loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent),
-      },
-      {
-        path: 'hr/approvals',
-        loadComponent: () => import('./modules/hr/approvals/approvals.component').then((m) => m.ApprovalsComponent),
-      },
+
+      // ── Organisation admin ────────────────────────────────────────────────
       {
         path: 'organisation/email',
         loadComponent: () => import('./modules/organisation/email/email-shell.component').then((m) => m.EmailShellComponent),
@@ -234,277 +154,6 @@ export const routes: Routes = [
       {
         path: 'organisation/framework',
         loadComponent: () => import('./modules/organisation/framework/framework.component').then((m) => m.FrameworkComponent),
-      },
-      {
-        path: 'hr/surveys',
-        loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent),
-      },
-      {
-        path: 'hr/review-cycles/dashboard',
-        loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent),
-      },
-      {
-        path: 'hr/review-cycles',
-        loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent),
-      },
-      {
-        path: 'hr/holidays',
-        loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
-      },
-      {
-        path: 'hr/holidays/new',
-        loadComponent: () => import('./modules/hr/holidays/holiday-form.component').then((m) => m.HolidayFormComponent),
-      },
-      {
-        path: 'hr/attendance',
-        loadComponent: () =>
-          import('./modules/hr/attendance/attendance-admin.component').then((m) => m.AttendanceAdminComponent),
-      },
-      {
-        path: 'hr/attendance/new',
-        loadComponent: () =>
-          import('./modules/hr/attendance/attendance-manual-form.component').then((m) => m.AttendanceManualFormComponent),
-      },
-      {
-        path: 'hr/attendance/:id/regularize',
-        loadComponent: () =>
-          import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
-      },
-      {
-        path: 'hr/calendar',
-        loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent),
-      },
-      {
-        path: 'hr/leave/dashboard',
-        loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent),
-      },
-      {
-        path: 'hr/leave',
-        loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
-      },
-      {
-        path: 'hr/leave/types',
-        loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent),
-      },
-      {
-        path: 'hr/leave/balances',
-        loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent),
-      },
-      {
-        path: 'hr/my-team',
-        loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
-      },
-      {
-        path: 'hr/recruitment/dashboard',
-        loadComponent: () => import('./modules/hr/recruitment/recruitment-dashboard.component').then((m) => m.RecruitmentDashboardComponent),
-      },
-      {
-        path: 'hr/recruitment',
-        loadComponent: () => import('./modules/hr/recruitment/recruitment.component').then((m) => m.RecruitmentComponent),
-      },
-      {
-        path: 'hr/recruitment/:id',
-        loadComponent: () =>
-          import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
-      },
-      {
-        path: 'payroll/payslips',
-        loadComponent: () =>
-          import('./modules/payroll/payslips/payslips-admin.component').then((m) => m.PayslipsAdminComponent),
-      },
-      {
-        path: 'payroll/compensation',
-        loadComponent: () =>
-          import('./modules/payroll/compensation/compensation-overview.component').then((m) => m.CompensationOverviewComponent),
-      },
-      {
-        path: 'payroll/analytics',
-        loadComponent: () =>
-          import('./modules/payroll/analytics/payroll-analytics.component').then((m) => m.PayrollAnalyticsComponent),
-      },
-      {
-        path: 'payroll/dashboard',
-        loadComponent: () =>
-          import('./modules/payroll/dashboard/payroll-dashboard.component').then((m) => m.PayrollDashboardComponent),
-      },
-      {
-        path: 'payroll/salary-structures',
-        loadComponent: () =>
-          import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),
-      },
-      {
-        path: 'payroll/salary-revisions',
-        loadComponent: () =>
-          import('./modules/payroll/salary-revisions/salary-revisions.component').then((m) => m.SalaryRevisionsComponent),
-      },
-      {
-        path: 'payroll/salary-structures/new',
-        loadComponent: () =>
-          import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
-      },
-      {
-        path: 'payroll/salary-structures/:employeeId/edit',
-        loadComponent: () =>
-          import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
-      },
-      {
-        path: 'payroll/tax-slabs',
-        loadComponent: () => import('./modules/payroll/tax-slabs/tax-slabs.component').then((m) => m.TaxSlabsComponent),
-      },
-      {
-        path: 'payroll/professional-tax-slabs',
-        loadComponent: () =>
-          import('./modules/payroll/professional-tax-slabs/professional-tax-slabs.component').then((m) => m.ProfessionalTaxSlabsComponent),
-      },
-      {
-        path: 'payroll/tax-declarations',
-        loadComponent: () =>
-          import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),
-      },
-      {
-        path: 'payroll/prior-employer-incomes',
-        loadComponent: () =>
-          import('./modules/payroll/prior-employer-incomes/prior-employer-incomes.component').then((m) => m.PriorEmployerIncomesComponent),
-      },
-      {
-        path: 'payroll/compliance-exports',
-        loadComponent: () =>
-          import('./modules/payroll/compliance-exports/compliance-exports.component').then((m) => m.ComplianceExportsComponent),
-      },
-      {
-        path: 'payroll/runs',
-        loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
-      },
-      {
-        path: 'payroll/runs/new',
-        loadComponent: () => import('./modules/payroll/runs/payroll-run-form.component').then((m) => m.PayrollRunFormComponent),
-      },
-      {
-        path: 'payroll/runs/:id',
-        loadComponent: () =>
-          import('./modules/payroll/runs/payroll-run-detail.component').then((m) => m.PayrollRunDetailComponent),
-      },
-      {
-        path: 'payroll/loans',
-        loadComponent: () => import('./modules/payroll/loans/loans.component').then((m) => m.LoansComponent),
-      },
-      {
-        path: 'payroll/reimbursements',
-        loadComponent: () => import('./modules/payroll/reimbursements/reimbursements.component').then((m) => m.ReimbursementsComponent),
-      },
-      {
-        path: 'payroll/bonuses',
-        loadComponent: () => import('./modules/payroll/bonuses/bonuses.component').then((m) => m.BonusesComponent),
-      },
-      {
-        path: 'payroll/benefits/dashboard',
-        loadComponent: () => import('./modules/payroll/benefits/benefits-dashboard.component').then((m) => m.BenefitsDashboardComponent),
-      },
-      {
-        path: 'payroll/benefits',
-        loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
-      },
-      {
-        path: 'payroll/benefits/new',
-        loadComponent: () => import('./modules/payroll/benefits/pf-profile-form.component').then((m) => m.PfProfileFormComponent),
-      },
-      {
-        path: 'payroll/esi',
-        loadComponent: () => import('./modules/payroll/benefits/esi-profiles.component').then((m) => m.EsiProfilesComponent),
-      },
-      {
-        path: 'payroll/esi/new',
-        loadComponent: () => import('./modules/payroll/benefits/esi-profile-form.component').then((m) => m.EsiProfileFormComponent),
-      },
-      {
-        path: 'payroll/insurance-plans/enrollments',
-        loadComponent: () =>
-          import('./modules/payroll/benefits/insurance-enrollments.component').then((m) => m.InsuranceEnrollmentsComponent),
-      },
-      {
-        path: 'payroll/gratuity',
-        loadComponent: () =>
-          import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
-      },
-      {
-        path: 'payroll/reports',
-        loadComponent: () =>
-          import('./modules/payroll/payroll-reports.component').then((m) => m.PayrollReportsComponent),
-      },
-      {
-        path: 'payroll/insurance-plans',
-        loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
-      },
-      {
-        path: 'payroll/insurance-plans/new',
-        loadComponent: () =>
-          import('./modules/payroll/benefits/insurance-plan-form.component').then((m) => m.InsurancePlanFormComponent),
-      },
-      {
-        path: 'my-workspace',
-        loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
-      },
-      {
-        path: 'my-tasks',
-        loadComponent: () => import('./modules/ess/my-tasks.component').then((m) => m.MyTasksComponent),
-      },
-      {
-        path: 'my-leave',
-        loadComponent: () => import('./modules/ess/my-leave.component').then((m) => m.MyLeaveComponent),
-      },
-      {
-        path: 'my-performance',
-        loadComponent: () => import('./modules/ess/my-performance.component').then((m) => m.MyPerformanceComponent),
-      },
-      {
-        path: 'my-payslips',
-        loadComponent: () => import('./modules/ess/my-payslips.component').then((m) => m.MyPayslipsComponent),
-      },
-      {
-        path: 'my-loans',
-        loadComponent: () => import('./modules/ess/my-loans.component').then((m) => m.MyLoansComponent),
-      },
-      {
-        path: 'my-reimbursements',
-        loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
-      },
-      {
-        path: 'my-insurance',
-        loadComponent: () => import('./modules/ess/my-insurance.component').then((m) => m.MyInsuranceComponent),
-      },
-      {
-        path: 'my-tax-declaration',
-        loadComponent: () => import('./modules/ess/my-tax-declaration.component').then((m) => m.MyTaxDeclarationComponent),
-      },
-      {
-        path: 'my-documents',
-        loadComponent: () => import('./modules/ess/my-documents.component').then((m) => m.MyDocumentsComponent),
-      },
-      {
-        path: 'my-cases',
-        loadComponent: () => import('./modules/ess/my-cases.component').then((m) => m.MyCasesComponent),
-      },
-      {
-        path: 'my-training',
-        loadComponent: () => import('./modules/ess/my-training.component').then((m) => m.MyTrainingComponent),
-      },
-      {
-        path: 'account/security',
-        loadComponent: () =>
-          import('./pages/account/security-settings.component').then((m) => m.SecuritySettingsComponent),
-      },
-      {
-        path: 'team/users',
-        loadComponent: () => import('./modules/team/users.component').then((m) => m.UsersComponent),
-      },
-      {
-        path: 'team/users/new',
-        loadComponent: () => import('./modules/team/user-form.component').then((m) => m.UserFormComponent),
-      },
-      {
-        path: 'team/roles',
-        loadComponent: () =>
-          import('./modules/team/role-permissions.component').then((m) => m.RolePermissionsComponent),
       },
       {
         path: 'organisation/compliance-profile',
@@ -560,6 +209,11 @@ export const routes: Routes = [
           import('./modules/organisation/ai-settings/ai-settings.component').then((m) => m.AiSettingsComponent),
       },
       {
+        path: 'organisation/activity-settings',
+        loadComponent: () =>
+          import('./modules/organisation/activity-settings/activity-settings.component').then((m) => m.ActivitySettingsComponent),
+      },
+      {
         path: 'organisation/users',
         loadComponent: () =>
           import('./modules/organisation/users/users.component').then((m) => m.UsersComponent),
@@ -584,371 +238,862 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
       },
-      {
-        path: 'crm/reports',
-        loadComponent: () => import('./modules/crm/crm-reports.component').then((m) => m.CrmReportsComponent),
-      },
-      {
-        path: 'crm/dashboard',
-        loadComponent: () => import('./modules/crm/dashboard/crm-dashboard.component').then((m) => m.CrmDashboardComponent),
-      },
-      {
-        path: 'crm/leads',
-        loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
-      },
-      {
-        path: 'crm/leads/new',
-        loadComponent: () => import('./modules/crm/leads/lead-form.component').then((m) => m.LeadFormComponent),
-      },
-      {
-        path: 'crm/leads/:id',
-        loadComponent: () => import('./modules/crm/leads/lead-detail.component').then((m) => m.LeadDetailComponent),
-      },
-      {
-        path: 'crm/leads/:id/edit',
-        loadComponent: () => import('./modules/crm/leads/lead-edit-form.component').then((m) => m.LeadEditFormComponent),
-      },
-      {
-        path: 'crm/leads/:id/convert',
-        loadComponent: () => import('./modules/crm/leads/convert-lead.component').then((m) => m.ConvertLeadComponent),
-      },
-      {
-        path: 'crm/contacts',
-        loadComponent: () => import('./modules/crm/contacts/contacts.component').then((m) => m.ContactsComponent),
-      },
-      {
-        path: 'crm/contacts/new',
-        loadComponent: () => import('./modules/crm/contacts/contact-form.component').then((m) => m.ContactFormComponent),
-      },
-      {
-        path: 'crm/contacts/:id/edit',
-        loadComponent: () =>
-          import('./modules/crm/contacts/contact-edit-form.component').then((m) => m.ContactEditFormComponent),
-      },
-      {
-        path: 'crm/contacts/:id',
-        loadComponent: () =>
-          import('./modules/crm/contacts/contact-detail.component').then((m) => m.ContactDetailComponent),
-      },
-      {
-        path: 'crm/opportunities',
-        loadComponent: () => import('./modules/crm/opportunities/opportunities.component').then((m) => m.OpportunitiesComponent),
-      },
-      {
-        path: 'crm/opportunities/new',
-        loadComponent: () =>
-          import('./modules/crm/opportunities/opportunity-form.component').then((m) => m.OpportunityFormComponent),
-      },
-      {
-        path: 'crm/opportunities/:id',
-        loadComponent: () =>
-          import('./modules/crm/opportunities/opportunity-detail.component').then((m) => m.OpportunityDetailComponent),
-      },
-      {
-        path: 'crm/opportunities/:id/edit',
-        loadComponent: () =>
-          import('./modules/crm/opportunities/opportunity-edit-form.component').then((m) => m.OpportunityEditFormComponent),
-      },
-      {
-        path: 'crm/activities',
-        loadComponent: () => import('./modules/crm/activities/activities.component').then((m) => m.ActivitiesComponent),
-      },
-      {
-        path: 'crm/goals',
-        loadComponent: () => import('./modules/crm/goals/crm-goals.component').then((m) => m.CrmGoalsComponent),
-      },
-      {
-        path: 'crm/sequences',
-        loadComponent: () => import('./modules/crm/sequences/crm-sequences.component').then((m) => m.CrmSequencesComponent),
-      },
-      {
-        path: 'crm/pipeline',
-        loadComponent: () => import('./modules/crm/crm-pipeline.component').then((m) => m.CrmPipelineComponent),
-      },
-      {
-        path: 'crm/inbox',
-        loadComponent: () => import('./modules/crm/inbox/crm-inbox.component').then((m) => m.CrmInboxComponent),
-      },
-      {
-        path: 'crm/inbox/reports',
-        loadComponent: () => import('./modules/crm/inbox/crm-inbox-reports.component').then((m) => m.CrmInboxReportsComponent),
-      },
-      {
-        path: 'crm/inbox/settings',
-        loadComponent: () => import('./modules/crm/inbox/inbox-settings.component').then((m) => m.InboxSettingsComponent),
-      },
-      {
-        path: 'crm/inbox/whatsapp-templates',
-        loadComponent: () => import('./modules/crm/inbox/whatsapp-templates.component').then((m) => m.WhatsAppTemplatesComponent),
-      },
-      {
-        path: 'projects/dashboard',
-        loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
-      },
-      {
-        path: 'inventory/dashboard',
-        loadComponent: () => import('./modules/inventory/inventory-dashboard.component').then((m) => m.InventoryDashboardComponent),
-      },
-      {
-        path: 'inventory/products',
-        loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
-      },
-      {
-        path: 'inventory/categories',
-        loadComponent: () => import('./modules/inventory/inventory-categories.component').then((m) => m.InventoryCategoriesComponent),
-      },
-      {
-        path: 'inventory/reorder',
-        loadComponent: () => import('./modules/inventory/inventory-reorder.component').then((m) => m.InventoryReorderComponent),
-      },
-      {
-        path: 'inventory/batch-adjust',
-        loadComponent: () => import('./modules/inventory/inventory-batch-adjust.component').then((m) => m.InventoryBatchAdjustComponent),
-      },
-      {
-        path: 'inventory/reports',
-        loadComponent: () => import('./modules/inventory/inventory-reports.component').then((m) => m.InventoryReportsComponent),
-      },
-      {
-        path: 'inventory/import',
-        loadComponent: () => import('./modules/inventory/inventory-import.component').then((m) => m.InventoryImportComponent),
-      },
-      {
-        path: 'inventory/transfers',
-        loadComponent: () => import('./modules/inventory/inventory-transfers.component').then((m) => m.InventoryTransfersComponent),
-      },
-      {
-        path: 'inventory/cycle-count',
-        loadComponent: () => import('./modules/inventory/inventory-cycle-count.component').then((m) => m.InventoryCycleCountComponent),
-      },
-      {
-        path: 'inventory/supplier-prices',
-        loadComponent: () => import('./modules/inventory/inventory-supplier-prices.component').then((m) => m.InventorySupplierPricesComponent),
-      },
-      {
-        path: 'purchasing/dashboard',
-        loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
-      },
-      {
-        path: 'purchasing/suppliers',
-        loadComponent: () => import('./modules/purchasing/purchasing-suppliers.component').then((m) => m.PurchasingSuppliersComponent),
-      },
-      {
-        path: 'purchasing/orders',
-        loadComponent: () => import('./modules/purchasing/purchasing-orders.component').then((m) => m.PurchasingOrdersComponent),
-      },
-      {
-        path: 'purchasing/reports',
-        loadComponent: () => import('./modules/purchasing/purchasing-reports.component').then((m) => m.PurchasingReportsComponent),
-      },
-      {
-        path: 'purchasing/invoices',
-        loadComponent: () => import('./modules/purchasing/purchasing-invoices.component').then((m) => m.PurchasingInvoicesComponent),
-      },
-      {
-        path: 'purchasing/rfqs',
-        loadComponent: () => import('./modules/purchasing/purchasing-rfq.component').then((m) => m.PurchasingRfqComponent),
-      },
-      {
-        path: 'purchasing/grn',
-        loadComponent: () => import('./modules/purchasing/purchasing-grn.component').then((m) => m.PurchasingGrnComponent),
-      },
-      {
-        path: 'purchasing/debit-notes',
-        loadComponent: () => import('./modules/purchasing/purchasing-debit-notes.component').then((m) => m.PurchasingDebitNotesComponent),
-      },
-      {
-        path: 'purchasing/requisitions',
-        loadComponent: () => import('./modules/purchasing/purchasing-requisitions.component').then((m) => m.PurchasingRequisitionsComponent),
-      },
-      {
-        path: 'sales/dashboard',
-        loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
-      },
-      {
-        path: 'sales/orders',
-        loadComponent: () => import('./modules/sales/sales-orders.component').then((m) => m.SalesOrdersComponent),
-      },
-      {
-        path: 'sales/customers',
-        loadComponent: () => import('./modules/sales/sales-customers.component').then((m) => m.SalesCustomersComponent),
-      },
-      {
-        path: 'sales/reports',
-        loadComponent: () => import('./modules/sales/sales-reports.component').then((m) => m.SalesReportsComponent),
-      },
-      {
-        path: 'sales/invoices',
-        loadComponent: () => import('./modules/sales/sales-invoices.component').then((m) => m.SalesInvoicesComponent),
-      },
-      {
-        path: 'sales/quotations',
-        loadComponent: () => import('./modules/sales/sales-quotations.component').then((m) => m.SalesQuotationsComponent),
-      },
-      {
-        path: 'sales/delivery',
-        loadComponent: () => import('./modules/sales/sales-delivery.component').then((m) => m.SalesDeliveryComponent),
-      },
-      {
-        path: 'sales/commissions',
-        loadComponent: () => import('./modules/sales/sales-commissions.component').then((m) => m.SalesCommissionsComponent),
-      },
-      {
-        path: 'sales/customer-statement',
-        loadComponent: () => import('./modules/sales/sales-customer-statement.component').then((m) => m.SalesCustomerStatementComponent),
-      },
-      {
-        path: 'sales/credit-notes',
-        loadComponent: () => import('./modules/sales/sales-credit-notes.component').then((m) => m.SalesCreditNotesComponent),
-      },
-      {
-        path: 'sales/tickets',
-        loadComponent: () => import('./modules/sales/sales-support-tickets.component').then((m) => m.SalesSupportTicketsComponent),
-      },
-      {
-        path: 'quality/dashboard',
-        loadComponent: () => import('./modules/quality/quality-dashboard.component').then((m) => m.QualityDashboardComponent),
-      },
-      {
-        path: 'quality/inspections',
-        loadComponent: () => import('./modules/quality/quality-inspections.component').then((m) => m.QualityInspectionsComponent),
-      },
-      {
-        path: 'quality/reports',
-        loadComponent: () => import('./modules/quality/quality-reports.component').then((m) => m.QualityReportsComponent),
-      },
-      {
-        path: 'quality/corrective-actions',
-        loadComponent: () => import('./modules/quality/quality-corrective-actions.component').then((m) => m.QualityCorrectiveActionsComponent),
-      },
-      {
-        path: 'finance/accounts',
-        loadComponent: () => import('./modules/finance/finance-accounts.component').then((m) => m.FinanceAccountsComponent),
-      },
-      {
-        path: 'finance/journal',
-        loadComponent: () => import('./modules/finance/finance-journal.component').then((m) => m.FinanceJournalComponent),
-      },
-      {
-        path: 'production/bom',
-        loadComponent: () => import('./modules/production/production-bom.component').then((m) => m.ProductionBomComponent),
-      },
-      {
-        path: 'production/work-orders',
-        loadComponent: () => import('./modules/production/production-work-orders.component').then((m) => m.ProductionWorkOrdersComponent),
-      },
-      {
-        path: 'assets',
-        loadComponent: () => import('./modules/assets/assets.component').then((m) => m.AssetsComponent),
-      },
-      {
-        path: 'assets/depreciation',
-        loadComponent: () => import('./modules/assets/asset-depreciation.component').then((m) => m.AssetDepreciationComponent),
-      },
-      {
-        path: 'finance/dashboard',
-        loadComponent: () => import('./modules/finance/finance-dashboard.component').then((m) => m.FinanceDashboardComponent),
-      },
-      {
-        path: 'finance/reports',
-        loadComponent: () => import('./modules/finance/finance-reports.component').then((m) => m.FinanceReportsComponent),
-      },
-      {
-        path: 'finance/budget',
-        loadComponent: () => import('./modules/finance/finance-budget.component').then((m) => m.FinanceBudgetComponent),
-      },
-      {
-        path: 'finance/bank-reconciliation',
-        loadComponent: () => import('./modules/finance/finance-bank-reconciliation.component').then((m) => m.FinanceBankReconciliationComponent),
-      },
-      {
-        path: 'finance/gst-returns',
-        loadComponent: () => import('./modules/finance/finance-gst-report.component').then((m) => m.FinanceGstReportComponent),
-      },
-      {
-        path: 'finance/expense-claims',
-        loadComponent: () => import('./modules/finance/finance-expense-claims.component').then((m) => m.FinanceExpenseClaimsComponent),
-      },
-      {
-        path: 'finance/recurring-journals',
-        loadComponent: () => import('./modules/finance/finance-recurring.component').then((m) => m.FinanceRecurringComponent),
-      },
-      {
-        path: 'production/dashboard',
-        loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
-      },
-      {
-        path: 'production/reports',
-        loadComponent: () => import('./modules/production/production-reports.component').then((m) => m.ProductionReportsComponent),
-      },
-      {
-        path: 'production/gantt',
-        loadComponent: () => import('./modules/production/production-gantt.component').then((m) => m.ProductionGanttComponent),
-      },
-      {
-        path: 'assets/dashboard',
-        loadComponent: () => import('./modules/assets/assets-dashboard.component').then((m) => m.AssetsDashboardComponent),
-      },
-      {
-        path: 'assets/reports',
-        loadComponent: () => import('./modules/assets/asset-reports.component').then((m) => m.AssetReportsComponent),
-      },
-      {
-        path: 'assets/categories',
-        loadComponent: () => import('./modules/assets/asset-categories.component').then((m) => m.AssetCategoriesComponent),
-      },
-      {
-        path: 'assets/:id',
-        loadComponent: () => import('./modules/assets/asset-detail.component').then((m) => m.AssetDetailComponent),
-      },
-      {
-        path: 'pos/dashboard',
-        loadComponent: () => import('./modules/pos/pos-dashboard.component').then((m) => m.PosDashboardComponent),
-      },
-      {
-        path: 'pos/sell',
-        loadComponent: () => import('./modules/pos/pos-sell.component').then((m) => m.PosSellComponent),
-      },
-      {
-        path: 'pos/history',
-        loadComponent: () => import('./modules/pos/pos-history.component').then((m) => m.PosHistoryComponent),
-      },
-      {
-        path: 'pos/reports',
-        loadComponent: () => import('./modules/pos/pos-reports.component').then((m) => m.PosReportsComponent),
-      },
-      {
-        path: 'pos/gst-report',
-        loadComponent: () => import('./modules/pos/pos-gst-report.component').then((m) => m.PosGstReportComponent),
-      },
-      {
-        path: 'pos/shift-close',
-        loadComponent: () => import('./modules/pos/pos-shift-close.component').then((m) => m.PosShiftCloseComponent),
-      },
-      {
-        path: 'pos/profit-loss',
-        loadComponent: () => import('./modules/pos/pos-profit-loss.component').then((m) => m.PosProfitLossComponent),
-      },
-      {
-        path: 'projects',
-        loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
-      },
-      {
-        path: 'projects/time-tracking',
-        loadComponent: () => import('./modules/projects/project-time-tracking.component').then((m) => m.ProjectTimeTrackingComponent),
-      },
-      {
-        path: 'projects/billing-report',
-        loadComponent: () => import('./modules/projects/project-billing-report.component').then((m) => m.ProjectBillingReportComponent),
-      },
-      {
-        path: 'projects/:id/board',
-        loadComponent: () => import('./modules/projects/project-board.component').then((m) => m.ProjectBoardComponent),
-      },
-      {
-        path: 'projects/:id',
-        loadComponent: () => import('./modules/projects/project-detail.component').then((m) => m.ProjectDetailComponent),
-      },
+
+      // ── Employee self-service (ESS) ───────────────────────────────────────
+      {
+        path: 'my-workspace',
+        loadComponent: () => import('./modules/ess/my-workspace.component').then((m) => m.MyWorkspaceComponent),
+      },
+      {
+        path: 'my-tasks',
+        loadComponent: () => import('./modules/ess/my-tasks.component').then((m) => m.MyTasksComponent),
+      },
+      {
+        path: 'my-leave',
+        loadComponent: () => import('./modules/ess/my-leave.component').then((m) => m.MyLeaveComponent),
+      },
+      {
+        path: 'my-performance',
+        loadComponent: () => import('./modules/ess/my-performance.component').then((m) => m.MyPerformanceComponent),
+      },
+      {
+        path: 'my-payslips',
+        loadComponent: () => import('./modules/ess/my-payslips.component').then((m) => m.MyPayslipsComponent),
+      },
+      {
+        path: 'my-loans',
+        loadComponent: () => import('./modules/ess/my-loans.component').then((m) => m.MyLoansComponent),
+      },
+      {
+        path: 'my-reimbursements',
+        loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
+      },
+      {
+        path: 'my-insurance',
+        loadComponent: () => import('./modules/ess/my-insurance.component').then((m) => m.MyInsuranceComponent),
+      },
+      {
+        path: 'my-tax-declaration',
+        loadComponent: () => import('./modules/ess/my-tax-declaration.component').then((m) => m.MyTaxDeclarationComponent),
+      },
+      {
+        path: 'my-documents',
+        loadComponent: () => import('./modules/ess/my-documents.component').then((m) => m.MyDocumentsComponent),
+      },
+      {
+        path: 'my-cases',
+        loadComponent: () => import('./modules/ess/my-cases.component').then((m) => m.MyCasesComponent),
+      },
+      {
+        path: 'my-training',
+        loadComponent: () => import('./modules/ess/my-training.component').then((m) => m.MyTrainingComponent),
+      },
+
+      // ── HR module ─────────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'HR' },
+        children: [
+          {
+            path: 'hr/dashboard',
+            loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
+          },
+          {
+            path: 'hr/analytics',
+            loadComponent: () => import('./modules/hr/analytics/people-analytics.component').then((m) => m.PeopleAnalyticsComponent),
+          },
+          {
+            path: 'hr/directory',
+            loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent),
+          },
+          {
+            path: 'hr/employees',
+            loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
+          },
+          {
+            path: 'hr/employees/new',
+            loadComponent: () => import('./modules/hr/employees/employee-form.component').then((m) => m.EmployeeFormComponent),
+          },
+          {
+            path: 'hr/employees/:id/edit',
+            loadComponent: () =>
+              import('./modules/hr/employees/employee-edit-form.component').then((m) => m.EmployeeEditFormComponent),
+          },
+          {
+            path: 'hr/employees/:id',
+            loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
+          },
+          {
+            path: 'hr/onboarding/dashboard',
+            loadComponent: () => import('./modules/hr/onboarding/onboarding-dashboard.component').then((m) => m.OnboardingDashboardComponent),
+          },
+          {
+            path: 'hr/onboarding',
+            loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent),
+          },
+          {
+            path: 'hr/offboarding',
+            loadComponent: () => import('./modules/hr/offboarding/hr-offboarding.component').then((m) => m.HrOffboardingComponent),
+          },
+          {
+            path: 'hr/org-chart',
+            loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent),
+          },
+          {
+            path: 'hr/departments',
+            loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent),
+          },
+          {
+            path: 'hr/departments/new',
+            loadComponent: () =>
+              import('./modules/hr/departments/department-form.component').then((m) => m.DepartmentFormComponent),
+          },
+          {
+            path: 'hr/designations',
+            loadComponent: () => import('./modules/hr/designations/designations.component').then((m) => m.DesignationsComponent),
+          },
+          {
+            path: 'hr/designations/new',
+            loadComponent: () =>
+              import('./modules/hr/designations/designation-form.component').then((m) => m.DesignationFormComponent),
+          },
+          {
+            path: 'hr/branches',
+            loadComponent: () => import('./modules/hr/branches/branches.component').then((m) => m.BranchesComponent),
+          },
+          {
+            path: 'hr/branches/new',
+            loadComponent: () => import('./modules/hr/branches/branch-form.component').then((m) => m.BranchFormComponent),
+          },
+          {
+            path: 'hr/shifts',
+            loadComponent: () => import('./modules/hr/shifts/shifts.component').then((m) => m.ShiftsComponent),
+          },
+          {
+            path: 'hr/shifts/new',
+            loadComponent: () => import('./modules/hr/shifts/shift-form.component').then((m) => m.ShiftFormComponent),
+          },
+          {
+            path: 'hr/assets',
+            loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent),
+          },
+          {
+            path: 'hr/employee-cases',
+            loadComponent: () => import('./modules/hr/employee-cases/employee-cases.component').then((m) => m.EmployeeCasesComponent),
+          },
+          {
+            path: 'hr/skills',
+            loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
+          },
+          {
+            path: 'hr/training/dashboard',
+            loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent),
+          },
+          {
+            path: 'hr/training',
+            loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent),
+          },
+          {
+            path: 'hr/approvals',
+            loadComponent: () => import('./modules/hr/approvals/approvals.component').then((m) => m.ApprovalsComponent),
+          },
+          {
+            path: 'hr/surveys',
+            loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent),
+          },
+          {
+            path: 'hr/review-cycles/dashboard',
+            loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent),
+          },
+          {
+            path: 'hr/review-cycles',
+            loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent),
+          },
+          {
+            path: 'hr/holidays',
+            loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
+          },
+          {
+            path: 'hr/holidays/new',
+            loadComponent: () => import('./modules/hr/holidays/holiday-form.component').then((m) => m.HolidayFormComponent),
+          },
+          {
+            path: 'hr/activity',
+            loadComponent: () =>
+              import('./modules/hr/activity/activity-dashboard.component').then((m) => m.ActivityDashboardComponent),
+          },
+          {
+            path: 'hr/activity/my',
+            loadComponent: () =>
+              import('./modules/hr/activity/my-activity.component').then((m) => m.MyActivityComponent),
+          },
+          {
+            path: 'hr/activity/:employeeId',
+            loadComponent: () =>
+              import('./modules/hr/activity/activity-detail.component').then((m) => m.ActivityDetailComponent),
+          },
+          {
+            path: 'hr/attendance',
+            loadComponent: () =>
+              import('./modules/hr/attendance/attendance-admin.component').then((m) => m.AttendanceAdminComponent),
+          },
+          {
+            path: 'hr/attendance/new',
+            loadComponent: () =>
+              import('./modules/hr/attendance/attendance-manual-form.component').then((m) => m.AttendanceManualFormComponent),
+          },
+          {
+            path: 'hr/attendance/:id/regularize',
+            loadComponent: () =>
+              import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
+          },
+          {
+            path: 'hr/attendance/face-enroll',
+            loadComponent: () =>
+              import('./modules/hr/attendance/face-enroll.component').then((m) => m.FaceEnrollComponent),
+          },
+          {
+            path: 'hr/attendance/face-kiosk',
+            loadComponent: () =>
+              import('./modules/hr/attendance/face-kiosk.component').then((m) => m.FaceKioskComponent),
+          },
+          {
+            path: 'hr/calendar',
+            loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent),
+          },
+          {
+            path: 'hr/leave/dashboard',
+            loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent),
+          },
+          {
+            path: 'hr/leave',
+            loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
+          },
+          {
+            path: 'hr/leave/types',
+            loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent),
+          },
+          {
+            path: 'hr/leave/balances',
+            loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent),
+          },
+          {
+            path: 'hr/my-team',
+            loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
+          },
+          {
+            path: 'hr/recruitment/dashboard',
+            loadComponent: () => import('./modules/hr/recruitment/recruitment-dashboard.component').then((m) => m.RecruitmentDashboardComponent),
+          },
+          {
+            path: 'hr/recruitment',
+            loadComponent: () => import('./modules/hr/recruitment/recruitment.component').then((m) => m.RecruitmentComponent),
+          },
+          {
+            path: 'hr/recruitment/:id',
+            loadComponent: () =>
+              import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
+          },
+        ],
+      }, // end HR
+
+      // ── PAYROLL module ────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'PAYROLL' },
+        children: [
+          {
+            path: 'payroll/payslips',
+            loadComponent: () =>
+              import('./modules/payroll/payslips/payslips-admin.component').then((m) => m.PayslipsAdminComponent),
+          },
+          {
+            path: 'payroll/compensation',
+            loadComponent: () =>
+              import('./modules/payroll/compensation/compensation-overview.component').then((m) => m.CompensationOverviewComponent),
+          },
+          {
+            path: 'payroll/analytics',
+            loadComponent: () =>
+              import('./modules/payroll/analytics/payroll-analytics.component').then((m) => m.PayrollAnalyticsComponent),
+          },
+          {
+            path: 'payroll/dashboard',
+            loadComponent: () =>
+              import('./modules/payroll/dashboard/payroll-dashboard.component').then((m) => m.PayrollDashboardComponent),
+          },
+          {
+            path: 'payroll/salary-structures',
+            loadComponent: () =>
+              import('./modules/payroll/salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),
+          },
+          {
+            path: 'payroll/salary-revisions',
+            loadComponent: () =>
+              import('./modules/payroll/salary-revisions/salary-revisions.component').then((m) => m.SalaryRevisionsComponent),
+          },
+          {
+            path: 'payroll/salary-structures/new',
+            loadComponent: () =>
+              import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
+          },
+          {
+            path: 'payroll/salary-structures/:employeeId/edit',
+            loadComponent: () =>
+              import('./modules/payroll/salary-structures/salary-structure-form.component').then((m) => m.SalaryStructureFormComponent),
+          },
+          {
+            path: 'payroll/tax-slabs',
+            loadComponent: () => import('./modules/payroll/tax-slabs/tax-slabs.component').then((m) => m.TaxSlabsComponent),
+          },
+          {
+            path: 'payroll/professional-tax-slabs',
+            loadComponent: () =>
+              import('./modules/payroll/professional-tax-slabs/professional-tax-slabs.component').then((m) => m.ProfessionalTaxSlabsComponent),
+          },
+          {
+            path: 'payroll/tax-declarations',
+            loadComponent: () =>
+              import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),
+          },
+          {
+            path: 'payroll/prior-employer-incomes',
+            loadComponent: () =>
+              import('./modules/payroll/prior-employer-incomes/prior-employer-incomes.component').then((m) => m.PriorEmployerIncomesComponent),
+          },
+          {
+            path: 'payroll/compliance-exports',
+            loadComponent: () =>
+              import('./modules/payroll/compliance-exports/compliance-exports.component').then((m) => m.ComplianceExportsComponent),
+          },
+          {
+            path: 'payroll/runs',
+            loadComponent: () => import('./modules/payroll/runs/payroll-runs.component').then((m) => m.PayrollRunsComponent),
+          },
+          {
+            path: 'payroll/runs/new',
+            loadComponent: () => import('./modules/payroll/runs/payroll-run-form.component').then((m) => m.PayrollRunFormComponent),
+          },
+          {
+            path: 'payroll/runs/:id',
+            loadComponent: () =>
+              import('./modules/payroll/runs/payroll-run-detail.component').then((m) => m.PayrollRunDetailComponent),
+          },
+          {
+            path: 'payroll/loans',
+            loadComponent: () => import('./modules/payroll/loans/loans.component').then((m) => m.LoansComponent),
+          },
+          {
+            path: 'payroll/reimbursements',
+            loadComponent: () => import('./modules/payroll/reimbursements/reimbursements.component').then((m) => m.ReimbursementsComponent),
+          },
+          {
+            path: 'payroll/bonuses',
+            loadComponent: () => import('./modules/payroll/bonuses/bonuses.component').then((m) => m.BonusesComponent),
+          },
+          {
+            path: 'payroll/benefits/dashboard',
+            loadComponent: () => import('./modules/payroll/benefits/benefits-dashboard.component').then((m) => m.BenefitsDashboardComponent),
+          },
+          {
+            path: 'payroll/benefits',
+            loadComponent: () => import('./modules/payroll/benefits/pf-profiles.component').then((m) => m.PfProfilesComponent),
+          },
+          {
+            path: 'payroll/benefits/new',
+            loadComponent: () => import('./modules/payroll/benefits/pf-profile-form.component').then((m) => m.PfProfileFormComponent),
+          },
+          {
+            path: 'payroll/esi',
+            loadComponent: () => import('./modules/payroll/benefits/esi-profiles.component').then((m) => m.EsiProfilesComponent),
+          },
+          {
+            path: 'payroll/esi/new',
+            loadComponent: () => import('./modules/payroll/benefits/esi-profile-form.component').then((m) => m.EsiProfileFormComponent),
+          },
+          {
+            path: 'payroll/insurance-plans/enrollments',
+            loadComponent: () =>
+              import('./modules/payroll/benefits/insurance-enrollments.component').then((m) => m.InsuranceEnrollmentsComponent),
+          },
+          {
+            path: 'payroll/gratuity',
+            loadComponent: () =>
+              import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
+          },
+          {
+            path: 'payroll/reports',
+            loadComponent: () =>
+              import('./modules/payroll/payroll-reports.component').then((m) => m.PayrollReportsComponent),
+          },
+          {
+            path: 'payroll/insurance-plans',
+            loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
+          },
+          {
+            path: 'payroll/insurance-plans/new',
+            loadComponent: () =>
+              import('./modules/payroll/benefits/insurance-plan-form.component').then((m) => m.InsurancePlanFormComponent),
+          },
+        ],
+      }, // end PAYROLL
+
+      // ── CRM module ────────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'CRM' },
+        children: [
+          {
+            path: 'crm/reports',
+            loadComponent: () => import('./modules/crm/crm-reports.component').then((m) => m.CrmReportsComponent),
+          },
+          {
+            path: 'crm/dashboard',
+            loadComponent: () => import('./modules/crm/dashboard/crm-dashboard.component').then((m) => m.CrmDashboardComponent),
+          },
+          {
+            path: 'crm/leads',
+            loadComponent: () => import('./modules/crm/leads/leads.component').then((m) => m.LeadsComponent),
+          },
+          {
+            path: 'crm/leads/new',
+            loadComponent: () => import('./modules/crm/leads/lead-form.component').then((m) => m.LeadFormComponent),
+          },
+          {
+            path: 'crm/leads/:id',
+            loadComponent: () => import('./modules/crm/leads/lead-detail.component').then((m) => m.LeadDetailComponent),
+          },
+          {
+            path: 'crm/leads/:id/edit',
+            loadComponent: () => import('./modules/crm/leads/lead-edit-form.component').then((m) => m.LeadEditFormComponent),
+          },
+          {
+            path: 'crm/leads/:id/convert',
+            loadComponent: () => import('./modules/crm/leads/convert-lead.component').then((m) => m.ConvertLeadComponent),
+          },
+          {
+            path: 'crm/contacts',
+            loadComponent: () => import('./modules/crm/contacts/contacts.component').then((m) => m.ContactsComponent),
+          },
+          {
+            path: 'crm/contacts/new',
+            loadComponent: () => import('./modules/crm/contacts/contact-form.component').then((m) => m.ContactFormComponent),
+          },
+          {
+            path: 'crm/contacts/:id/edit',
+            loadComponent: () =>
+              import('./modules/crm/contacts/contact-edit-form.component').then((m) => m.ContactEditFormComponent),
+          },
+          {
+            path: 'crm/contacts/:id',
+            loadComponent: () =>
+              import('./modules/crm/contacts/contact-detail.component').then((m) => m.ContactDetailComponent),
+          },
+          {
+            path: 'crm/opportunities',
+            loadComponent: () => import('./modules/crm/opportunities/opportunities.component').then((m) => m.OpportunitiesComponent),
+          },
+          {
+            path: 'crm/opportunities/new',
+            loadComponent: () =>
+              import('./modules/crm/opportunities/opportunity-form.component').then((m) => m.OpportunityFormComponent),
+          },
+          {
+            path: 'crm/opportunities/:id',
+            loadComponent: () =>
+              import('./modules/crm/opportunities/opportunity-detail.component').then((m) => m.OpportunityDetailComponent),
+          },
+          {
+            path: 'crm/opportunities/:id/edit',
+            loadComponent: () =>
+              import('./modules/crm/opportunities/opportunity-edit-form.component').then((m) => m.OpportunityEditFormComponent),
+          },
+          {
+            path: 'crm/activities',
+            loadComponent: () => import('./modules/crm/activities/activities.component').then((m) => m.ActivitiesComponent),
+          },
+          {
+            path: 'crm/goals',
+            loadComponent: () => import('./modules/crm/goals/crm-goals.component').then((m) => m.CrmGoalsComponent),
+          },
+          {
+            path: 'crm/sequences',
+            loadComponent: () => import('./modules/crm/sequences/crm-sequences.component').then((m) => m.CrmSequencesComponent),
+          },
+          {
+            path: 'crm/pipeline',
+            loadComponent: () => import('./modules/crm/crm-pipeline.component').then((m) => m.CrmPipelineComponent),
+          },
+          {
+            path: 'crm/inbox',
+            loadComponent: () => import('./modules/crm/inbox/crm-inbox.component').then((m) => m.CrmInboxComponent),
+          },
+          {
+            path: 'crm/inbox/reports',
+            loadComponent: () => import('./modules/crm/inbox/crm-inbox-reports.component').then((m) => m.CrmInboxReportsComponent),
+          },
+          {
+            path: 'crm/inbox/settings',
+            loadComponent: () => import('./modules/crm/inbox/inbox-settings.component').then((m) => m.InboxSettingsComponent),
+          },
+          {
+            path: 'crm/inbox/whatsapp-templates',
+            loadComponent: () => import('./modules/crm/inbox/whatsapp-templates.component').then((m) => m.WhatsAppTemplatesComponent),
+          },
+        ],
+      }, // end CRM
+
+      // ── INVENTORY module ──────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'INVENTORY' },
+        children: [
+          {
+            path: 'inventory/dashboard',
+            loadComponent: () => import('./modules/inventory/inventory-dashboard.component').then((m) => m.InventoryDashboardComponent),
+          },
+          {
+            path: 'inventory/products',
+            loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
+          },
+          {
+            path: 'inventory/categories',
+            loadComponent: () => import('./modules/inventory/inventory-categories.component').then((m) => m.InventoryCategoriesComponent),
+          },
+          {
+            path: 'inventory/reorder',
+            loadComponent: () => import('./modules/inventory/inventory-reorder.component').then((m) => m.InventoryReorderComponent),
+          },
+          {
+            path: 'inventory/batch-adjust',
+            loadComponent: () => import('./modules/inventory/inventory-batch-adjust.component').then((m) => m.InventoryBatchAdjustComponent),
+          },
+          {
+            path: 'inventory/reports',
+            loadComponent: () => import('./modules/inventory/inventory-reports.component').then((m) => m.InventoryReportsComponent),
+          },
+          {
+            path: 'inventory/import',
+            loadComponent: () => import('./modules/inventory/inventory-import.component').then((m) => m.InventoryImportComponent),
+          },
+          {
+            path: 'inventory/transfers',
+            loadComponent: () => import('./modules/inventory/inventory-transfers.component').then((m) => m.InventoryTransfersComponent),
+          },
+          {
+            path: 'inventory/cycle-count',
+            loadComponent: () => import('./modules/inventory/inventory-cycle-count.component').then((m) => m.InventoryCycleCountComponent),
+          },
+          {
+            path: 'inventory/supplier-prices',
+            loadComponent: () => import('./modules/inventory/inventory-supplier-prices.component').then((m) => m.InventorySupplierPricesComponent),
+          },
+        ],
+      }, // end INVENTORY
+
+      // ── PURCHASING module ─────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'PURCHASING' },
+        children: [
+          {
+            path: 'purchasing/dashboard',
+            loadComponent: () => import('./modules/purchasing/purchasing-dashboard.component').then((m) => m.PurchasingDashboardComponent),
+          },
+          {
+            path: 'purchasing/suppliers',
+            loadComponent: () => import('./modules/purchasing/purchasing-suppliers.component').then((m) => m.PurchasingSuppliersComponent),
+          },
+          {
+            path: 'purchasing/orders',
+            loadComponent: () => import('./modules/purchasing/purchasing-orders.component').then((m) => m.PurchasingOrdersComponent),
+          },
+          {
+            path: 'purchasing/reports',
+            loadComponent: () => import('./modules/purchasing/purchasing-reports.component').then((m) => m.PurchasingReportsComponent),
+          },
+          {
+            path: 'purchasing/invoices',
+            loadComponent: () => import('./modules/purchasing/purchasing-invoices.component').then((m) => m.PurchasingInvoicesComponent),
+          },
+          {
+            path: 'purchasing/rfqs',
+            loadComponent: () => import('./modules/purchasing/purchasing-rfq.component').then((m) => m.PurchasingRfqComponent),
+          },
+          {
+            path: 'purchasing/grn',
+            loadComponent: () => import('./modules/purchasing/purchasing-grn.component').then((m) => m.PurchasingGrnComponent),
+          },
+          {
+            path: 'purchasing/debit-notes',
+            loadComponent: () => import('./modules/purchasing/purchasing-debit-notes.component').then((m) => m.PurchasingDebitNotesComponent),
+          },
+          {
+            path: 'purchasing/requisitions',
+            loadComponent: () => import('./modules/purchasing/purchasing-requisitions.component').then((m) => m.PurchasingRequisitionsComponent),
+          },
+        ],
+      }, // end PURCHASING
+
+      // ── SALES module ──────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'SALES' },
+        children: [
+          {
+            path: 'sales/dashboard',
+            loadComponent: () => import('./modules/sales/sales-dashboard.component').then((m) => m.SalesDashboardComponent),
+          },
+          {
+            path: 'sales/orders',
+            loadComponent: () => import('./modules/sales/sales-orders.component').then((m) => m.SalesOrdersComponent),
+          },
+          {
+            path: 'sales/customers',
+            loadComponent: () => import('./modules/sales/sales-customers.component').then((m) => m.SalesCustomersComponent),
+          },
+          {
+            path: 'sales/reports',
+            loadComponent: () => import('./modules/sales/sales-reports.component').then((m) => m.SalesReportsComponent),
+          },
+          {
+            path: 'sales/invoices',
+            loadComponent: () => import('./modules/sales/sales-invoices.component').then((m) => m.SalesInvoicesComponent),
+          },
+          {
+            path: 'sales/quotations',
+            loadComponent: () => import('./modules/sales/sales-quotations.component').then((m) => m.SalesQuotationsComponent),
+          },
+          {
+            path: 'sales/delivery',
+            loadComponent: () => import('./modules/sales/sales-delivery.component').then((m) => m.SalesDeliveryComponent),
+          },
+          {
+            path: 'sales/commissions',
+            loadComponent: () => import('./modules/sales/sales-commissions.component').then((m) => m.SalesCommissionsComponent),
+          },
+          {
+            path: 'sales/customer-statement',
+            loadComponent: () => import('./modules/sales/sales-customer-statement.component').then((m) => m.SalesCustomerStatementComponent),
+          },
+          {
+            path: 'sales/credit-notes',
+            loadComponent: () => import('./modules/sales/sales-credit-notes.component').then((m) => m.SalesCreditNotesComponent),
+          },
+          {
+            path: 'sales/tickets',
+            loadComponent: () => import('./modules/sales/sales-support-tickets.component').then((m) => m.SalesSupportTicketsComponent),
+          },
+        ],
+      }, // end SALES
+
+      // ── QUALITY module ────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'QUALITY' },
+        children: [
+          {
+            path: 'quality/dashboard',
+            loadComponent: () => import('./modules/quality/quality-dashboard.component').then((m) => m.QualityDashboardComponent),
+          },
+          {
+            path: 'quality/inspections',
+            loadComponent: () => import('./modules/quality/quality-inspections.component').then((m) => m.QualityInspectionsComponent),
+          },
+          {
+            path: 'quality/reports',
+            loadComponent: () => import('./modules/quality/quality-reports.component').then((m) => m.QualityReportsComponent),
+          },
+          {
+            path: 'quality/corrective-actions',
+            loadComponent: () => import('./modules/quality/quality-corrective-actions.component').then((m) => m.QualityCorrectiveActionsComponent),
+          },
+        ],
+      }, // end QUALITY
+
+      // ── FINANCE module ────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'FINANCE' },
+        children: [
+          {
+            path: 'finance/accounts',
+            loadComponent: () => import('./modules/finance/finance-accounts.component').then((m) => m.FinanceAccountsComponent),
+          },
+          {
+            path: 'finance/journal',
+            loadComponent: () => import('./modules/finance/finance-journal.component').then((m) => m.FinanceJournalComponent),
+          },
+          {
+            path: 'finance/dashboard',
+            loadComponent: () => import('./modules/finance/finance-dashboard.component').then((m) => m.FinanceDashboardComponent),
+          },
+          {
+            path: 'finance/reports',
+            loadComponent: () => import('./modules/finance/finance-reports.component').then((m) => m.FinanceReportsComponent),
+          },
+          {
+            path: 'finance/budget',
+            loadComponent: () => import('./modules/finance/finance-budget.component').then((m) => m.FinanceBudgetComponent),
+          },
+          {
+            path: 'finance/bank-reconciliation',
+            loadComponent: () => import('./modules/finance/finance-bank-reconciliation.component').then((m) => m.FinanceBankReconciliationComponent),
+          },
+          {
+            path: 'finance/gst-returns',
+            loadComponent: () => import('./modules/finance/finance-gst-report.component').then((m) => m.FinanceGstReportComponent),
+          },
+          {
+            path: 'finance/expense-claims',
+            loadComponent: () => import('./modules/finance/finance-expense-claims.component').then((m) => m.FinanceExpenseClaimsComponent),
+          },
+          {
+            path: 'finance/recurring-journals',
+            loadComponent: () => import('./modules/finance/finance-recurring.component').then((m) => m.FinanceRecurringComponent),
+          },
+        ],
+      }, // end FINANCE
+
+      // ── PRODUCTION module ─────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'PRODUCTION' },
+        children: [
+          {
+            path: 'production/dashboard',
+            loadComponent: () => import('./modules/production/production-dashboard.component').then((m) => m.ProductionDashboardComponent),
+          },
+          {
+            path: 'production/bom',
+            loadComponent: () => import('./modules/production/production-bom.component').then((m) => m.ProductionBomComponent),
+          },
+          {
+            path: 'production/work-orders',
+            loadComponent: () => import('./modules/production/production-work-orders.component').then((m) => m.ProductionWorkOrdersComponent),
+          },
+          {
+            path: 'production/gantt',
+            loadComponent: () => import('./modules/production/production-gantt.component').then((m) => m.ProductionGanttComponent),
+          },
+          {
+            path: 'production/reports',
+            loadComponent: () => import('./modules/production/production-reports.component').then((m) => m.ProductionReportsComponent),
+          },
+        ],
+      }, // end PRODUCTION
+
+      // ── ASSETS module ─────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'ASSETS' },
+        children: [
+          {
+            path: 'assets',
+            loadComponent: () => import('./modules/assets/assets.component').then((m) => m.AssetsComponent),
+          },
+          {
+            path: 'assets/depreciation',
+            loadComponent: () => import('./modules/assets/asset-depreciation.component').then((m) => m.AssetDepreciationComponent),
+          },
+          {
+            path: 'assets/dashboard',
+            loadComponent: () => import('./modules/assets/assets-dashboard.component').then((m) => m.AssetsDashboardComponent),
+          },
+          {
+            path: 'assets/reports',
+            loadComponent: () => import('./modules/assets/asset-reports.component').then((m) => m.AssetReportsComponent),
+          },
+          {
+            path: 'assets/categories',
+            loadComponent: () => import('./modules/assets/asset-categories.component').then((m) => m.AssetCategoriesComponent),
+          },
+          {
+            path: 'assets/:id',
+            loadComponent: () => import('./modules/assets/asset-detail.component').then((m) => m.AssetDetailComponent),
+          },
+        ],
+      }, // end ASSETS
+
+      // ── POS module ────────────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'POS' },
+        children: [
+          {
+            path: 'pos/dashboard',
+            loadComponent: () => import('./modules/pos/pos-dashboard.component').then((m) => m.PosDashboardComponent),
+          },
+          {
+            path: 'pos/sell',
+            loadComponent: () => import('./modules/pos/pos-sell.component').then((m) => m.PosSellComponent),
+          },
+          {
+            path: 'pos/history',
+            loadComponent: () => import('./modules/pos/pos-history.component').then((m) => m.PosHistoryComponent),
+          },
+          {
+            path: 'pos/reports',
+            loadComponent: () => import('./modules/pos/pos-reports.component').then((m) => m.PosReportsComponent),
+          },
+          {
+            path: 'pos/gst-report',
+            loadComponent: () => import('./modules/pos/pos-gst-report.component').then((m) => m.PosGstReportComponent),
+          },
+          {
+            path: 'pos/shift-close',
+            loadComponent: () => import('./modules/pos/pos-shift-close.component').then((m) => m.PosShiftCloseComponent),
+          },
+          {
+            path: 'pos/profit-loss',
+            loadComponent: () => import('./modules/pos/pos-profit-loss.component').then((m) => m.PosProfitLossComponent),
+          },
+        ],
+      }, // end POS
+
+      // ── PROJECTS module ───────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'PROJECTS' },
+        children: [
+          {
+            path: 'projects/dashboard',
+            loadComponent: () => import('./modules/projects/projects-dashboard.component').then((m) => m.ProjectsDashboardComponent),
+          },
+          {
+            path: 'projects',
+            loadComponent: () => import('./modules/projects/projects.component').then((m) => m.ProjectsComponent),
+          },
+          {
+            path: 'projects/time-tracking',
+            loadComponent: () => import('./modules/projects/project-time-tracking.component').then((m) => m.ProjectTimeTrackingComponent),
+          },
+          {
+            path: 'projects/billing-report',
+            loadComponent: () => import('./modules/projects/project-billing-report.component').then((m) => m.ProjectBillingReportComponent),
+          },
+          {
+            path: 'projects/:id/board',
+            loadComponent: () => import('./modules/projects/project-board.component').then((m) => m.ProjectBoardComponent),
+          },
+          {
+            path: 'projects/:id',
+            loadComponent: () => import('./modules/projects/project-detail.component').then((m) => m.ProjectDetailComponent),
+          },
+        ],
+      }, // end PROJECTS
     ],
   },
   { path: '**', redirectTo: '' },

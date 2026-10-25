@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminService, OrganisationSummary } from '../../core/admin/admin.service';
+import { ButtonComponent } from '../../shared/button.component';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -30,7 +31,7 @@ const STATUS_CLASSES: Record<string, string> = {
 @Component({
   selector: 'app-organisations',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, ButtonComponent],
   templateUrl: './organisations.component.html',
 })
 export class OrganisationsComponent implements OnInit, OnDestroy {

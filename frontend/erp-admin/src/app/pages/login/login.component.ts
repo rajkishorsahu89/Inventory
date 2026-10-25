@@ -3,11 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { ButtonComponent } from '../../shared/button.component';
+import { InputComponent } from '../../shared/input.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ButtonComponent, InputComponent],
   templateUrl: './login.component.html',
 })
 export class LoginComponent {

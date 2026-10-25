@@ -714,6 +714,12 @@ namespace ERP.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("ActivityMonitoringEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ActivityWatchSyncEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("AiEnabled")
                         .HasColumnType("bit");
 

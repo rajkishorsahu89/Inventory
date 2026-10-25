@@ -102,28 +102,6 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                 oldType: "decimal(18,2)");
 
             migrationBuilder.CreateTable(
-                name: "GstReturns",
-                schema: "finance",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ReturnNumber = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    Year = table.Column<int>(type: "int", nullable: false),
-                    Month = table.Column<int>(type: "int", nullable: false),
-                    OutputTax = table.Column<decimal>(type: "decimal(18,4)", nullable: false),
-                    InputTax = table.Column<decimal>(type: "decimal(18,4)", nullable: false),
-                    NetTax = table.Column<decimal>(type: "decimal(18,4)", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    FiledAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    TenantId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_GstReturns", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "RecurringJournalTemplates",
                 schema: "finance",
                 columns: table => new
@@ -172,12 +150,6 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_GstReturns_TenantId",
-                schema: "finance",
-                table: "GstReturns",
-                column: "TenantId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_RecurringJournalLines_TemplateId",
                 schema: "finance",
                 table: "RecurringJournalLines",
@@ -193,10 +165,6 @@ namespace ERP.Modules.Finance.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "GstReturns",
-                schema: "finance");
-
             migrationBuilder.DropTable(
                 name: "RecurringJournalLines",
                 schema: "finance");

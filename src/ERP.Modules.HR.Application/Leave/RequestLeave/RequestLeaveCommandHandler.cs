@@ -1,8 +1,10 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Leave;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.Leave;
+using ERP.Platform.Notifications;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Leave.RequestLeave;
@@ -14,19 +16,25 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
     private readonly ILeavePolicyReadService _leavePolicyReadService;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificationService _notifications;
+    private readonly IEmployeeReadService _employeeReadService;
 
     public RequestLeaveCommandHandler(
         ILeaveRequestRepository leaveRequestRepository,
         IHolidayRepository holidayRepository,
         ILeavePolicyReadService leavePolicyReadService,
         ITenantContext tenantContext,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        INotificationService notifications,
+        IEmployeeReadService employeeReadService)
     {
         _leaveRequestRepository = leaveRequestRepository;
         _holidayRepository = holidayRepository;
         _leavePolicyReadService = leavePolicyReadService;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
+        _notifications = notifications;
+        _employeeReadService = employeeReadService;
     }
 
     public async Task<Guid> Handle(RequestLeaveCommand request, CancellationToken cancellationToken)
@@ -69,6 +77,28 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
 
         await _leaveRequestRepository.Add(leaveRequest, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // Notify the reporting manager — best-effort
+        var employee = await _employeeReadService.GetById(request.EmployeeId, cancellationToken);
+        if (employee?.ManagerId is not null)
+        {
+            var managerUserId = await _employeeReadService.GetUserId(employee.ManagerId.Value, cancellationToken);
+            if (managerUserId is not null)
+            {
+                var days = request.StartDate == request.EndDate
+                    ? request.StartDate.ToString("d MMM")
+                    : $"{request.StartDate:d MMM} – {request.EndDate:d MMM}";
+
+                await _notifications.Create(
+                    _tenantContext.TenantId,
+                    managerUserId.Value,
+                    "New leave request",
+                    $"{employee.FirstName} {employee.LastName} has requested {request.LeaveType} leave ({days}).",
+                    "/hr/approvals",
+                    NotificationCategory.LeaveDecision,
+                    cancellationToken);
+            }
+        }
 
         return leaveRequest.Id;
     }

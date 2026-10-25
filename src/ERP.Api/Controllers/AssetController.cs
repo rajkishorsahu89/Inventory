@@ -3,6 +3,7 @@ using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Assets.Application;
 using ERP.Modules.Finance.Application;
+using ERP.Platform.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,6 +12,7 @@ namespace ERP.Api.Controllers;
 [ApiController]
 [Route("api/assets")]
 [Authorize]
+[RequireModule("ASSETS")]
 public class AssetController : ControllerBase
 {
     private readonly IAssetService _service;

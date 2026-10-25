@@ -6,9 +6,9 @@
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-  <app-stat-card label="Total" [value]="templates().length" icon="repeat" tone="primary" />
+  <app-stat-card label="Total" [value]="templates().length" icon="refresh" tone="primary" />
   <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
-  <app-stat-card label="Inactive" [value]="inactiveCount()" icon="pause-circle" tone="warning" />
+  <app-stat-card label="Inactive" [value]="inactiveCount()" icon="x-circle" tone="warning" />
 </div>
 
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search templates…" />
@@ -16,7 +16,7 @@
 @if (loading()) {
   <app-skeleton [rows]="4" />
 } @else if (filtered().length === 0) {
-  <app-empty-state icon="repeat" title="No recurring journal templates." />
+  <app-empty-state icon="refresh" title="No recurring journal templates." />
 } @else {
   <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
     @for (t of filtered(); track t.id) {

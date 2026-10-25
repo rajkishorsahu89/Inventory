@@ -9,11 +9,13 @@ import {
   ModuleEntitlement,
   Subscription,
 } from '../../core/admin/admin.service';
+import { ButtonComponent } from '../../shared/button.component';
+import { InputComponent } from '../../shared/input.component';
 
 @Component({
   selector: 'app-organisation-detail',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, ButtonComponent, InputComponent],
   templateUrl: './organisation-detail.component.html',
 })
 export class OrganisationDetailComponent implements OnInit {

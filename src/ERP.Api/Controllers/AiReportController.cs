@@ -3,17 +3,17 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Platform.Authorization;
 using ERP.Platform.Organisations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.Api.Controllers;
 
-// Module-agnostic AI report/summary endpoint. The frontend sends a moduleId,
-// a prompt, and a context payload built from live data in that module. This
-// controller checks the org's AiEnabled flag, builds a system prompt keyed to
-// the module, and forwards the request to Anthropic's Messages API. The
-// Claude API key never leaves the server.
+// AI reports are gated at the org-settings level (AiEnabled flag) rather than
+// by module — any entitled module can request an AI summary. No [RequireModule]
+// since the route is cross-module by design; the AiEnabled check inside is the
+// real gate.
 [ApiController]
 [Route("api/ai")]
 [Authorize]

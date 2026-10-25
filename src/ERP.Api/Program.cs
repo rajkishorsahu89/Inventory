@@ -28,6 +28,9 @@ using ERP.Modules.Assets.Infrastructure.Persistence;
 using ERP.Modules.Production.Infrastructure.Persistence;
 using ERP.Modules.Pos.Infrastructure.Persistence;
 using ERP.Modules.Quality.Infrastructure.Persistence;
+using ERP.Modules.HR.Infrastructure.Persistence;
+using ERP.Modules.Payroll.Infrastructure.Persistence;
+using ERP.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 using ERP.Modules.HR.Infrastructure;
 using ERP.Modules.Payroll.Infrastructure;
@@ -337,6 +340,9 @@ using (var scope = app.Services.CreateScope())
     await sp.GetRequiredService<ProductionDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PosDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<QualityDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<HrDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PayrollDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PlatformDbContext>().Database.MigrateAsync();
 }
 
 // Explicit UseRouting() prevents WebApplication from placing the implicit routing

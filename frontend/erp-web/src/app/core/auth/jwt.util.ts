@@ -9,6 +9,7 @@ export interface DecodedToken {
 }
 
 const NAME_IDENTIFIER_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier';
+const EMAIL_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress';
 
 export function decodeJwt(token: string): DecodedToken | null {
   try {
@@ -28,4 +29,8 @@ export function decodeJwt(token: string): DecodedToken | null {
 
 export function userIdFromToken(decoded: DecodedToken | null): string | null {
   return decoded?.[NAME_IDENTIFIER_CLAIM] ?? null;
+}
+
+export function emailFromToken(decoded: DecodedToken | null): string | null {
+  return decoded?.[EMAIL_CLAIM] ?? null;
 }

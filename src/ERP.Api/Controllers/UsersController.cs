@@ -30,6 +30,14 @@ public class UsersController : ControllerBase
         _activityLogger = activityLogger;
     }
 
+    [HttpGet("me")]
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
+    {
+        var user = await _userService.GetById(_currentUserContext.UserId, cancellationToken);
+        if (user is null) return NotFound();
+        return Ok(new { email = user.Email, firstName = user.FirstName, lastName = user.LastName });
+    }
+
     [HttpGet]
     [RequirePermission("User.Manage")]
     public async Task<ActionResult<IReadOnlyList<UserSummary>>> List(CancellationToken cancellationToken)

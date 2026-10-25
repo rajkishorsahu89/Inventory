@@ -1,17 +1,22 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.875rem;
 }
 
-/* Same design tokens as erp-web (the customer-facing app) for visual consistency
-   across the two products — light mode only here, since this is an internal tool
-   used by a small platform-staff team, not something worth a dark-mode toggle yet. */
 :root {
   --color-bg: #f5f6fa;
   --color-surface: #ffffff;
   --color-surface-hover: #f1f2f8;
+  --color-surface-raised: #ffffff;
   --color-border: #e6e7ee;
   --color-border-strong: #d3d5e0;
   --color-fg: #14151f;
@@ -21,24 +26,96 @@
   --color-primary-hover: #4338ca;
   --color-primary-bg: #eef0ff;
   --color-primary-fg: #ffffff;
+  --color-accent: #7c3aed;
+  --color-accent-bg: #f5f2ff;
   --color-success: #16a34a;
   --color-success-bg: #ecfdf3;
   --color-danger: #dc2626;
   --color-danger-bg: #fef2f2;
   --color-warning: #d97706;
   --color-warning-bg: #fffbeb;
-  /* Same layered-shadow approach as erp-web — see that app's styles.css for why a
-     single near-invisible blur doesn't read as depth. */
+
   --shadow-xs: 0 1px 2px 0 rgb(20 21 31 / 0.04);
   --shadow-card: 0 1px 2px 0 rgb(20 21 31 / 0.04), 0 2px 8px -2px rgb(20 21 31 / 0.06);
+  --shadow-card-hover: 0 2px 4px 0 rgb(20 21 31 / 0.05), 0 8px 20px -4px rgb(20 21 31 / 0.10);
   --shadow-raised: 0 4px 8px -2px rgb(20 21 31 / 0.08), 0 16px 32px -8px rgb(20 21 31 / 0.14);
   --shadow-button: 0 1px 2px 0 rgb(20 21 31 / 0.32), 0 4px 10px -2px rgb(20 21 31 / 0.20);
+
+  /* Fixed dark sidebar — stays constant in both light and dark mode */
+  --color-sidebar-bg: #33363c;
+  --color-sidebar-brand: #2b2e34;
+  --color-sidebar-hover: #525660;
+  --color-sidebar-border: #464a53;
+  --color-sidebar-fg: #ffffff;
+  --color-sidebar-fg-muted: #acb1be;
+}
+
+.dark {
+  --color-bg: #0a0b10;
+  --color-surface: #15161d;
+  --color-surface-hover: #1d1f28;
+  --color-surface-raised: #1a1c25;
+  --color-border: #24262f;
+  --color-border-strong: #32343f;
+  --color-fg: #f2f3f7;
+  --color-fg-muted: #9698a8;
+  --color-fg-subtle: #67697a;
+  --color-primary: #6d67f0;
+  --color-primary-hover: #837dff;
+  --color-primary-bg: #211f3d;
+  --color-primary-fg: #ffffff;
+  --color-accent: #a78bfa;
+  --color-accent-bg: #251e3f;
+  --color-success: #4ade80;
+  --color-success-bg: #10241a;
+  --color-danger: #f87171;
+  --color-danger-bg: #2b1616;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #2b2211;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 10px -2px rgb(0 0 0 / 0.35);
+  --shadow-card-hover: 0 2px 4px 0 rgb(0 0 0 / 0.3), 0 10px 24px -4px rgb(0 0 0 / 0.45);
+  --shadow-raised: 0 4px 10px -2px rgb(0 0 0 / 0.4), 0 20px 40px -8px rgb(0 0 0 / 0.55);
+  --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 4px 14px -2px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --color-bg: #0a0b10;
+    --color-surface: #15161d;
+    --color-surface-hover: #1d1f28;
+    --color-surface-raised: #1a1c25;
+    --color-border: #24262f;
+    --color-border-strong: #32343f;
+    --color-fg: #f2f3f7;
+    --color-fg-muted: #9698a8;
+    --color-fg-subtle: #67697a;
+    --color-primary: #6d67f0;
+    --color-primary-hover: #837dff;
+    --color-primary-bg: #211f3d;
+    --color-primary-fg: #ffffff;
+    --color-accent: #a78bfa;
+    --color-accent-bg: #251e3f;
+    --color-success: #4ade80;
+    --color-success-bg: #10241a;
+    --color-danger: #f87171;
+    --color-danger-bg: #2b1616;
+    --color-warning: #fbbf24;
+    --color-warning-bg: #2b2211;
+
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 10px -2px rgb(0 0 0 / 0.35);
+    --shadow-raised: 0 4px 10px -2px rgb(0 0 0 / 0.4), 0 20px 40px -8px rgb(0 0 0 / 0.55);
+    --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.5), 0 4px 14px -2px rgb(0 0 0 / 0.5);
+  }
 }
 
 @theme inline {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-surface-hover: var(--color-surface-hover);
+  --color-surface-raised: var(--color-surface-raised);
   --color-border: var(--color-border);
   --color-border-strong: var(--color-border-strong);
   --color-fg: var(--color-fg);
@@ -48,14 +125,23 @@
   --color-primary-hover: var(--color-primary-hover);
   --color-primary-bg: var(--color-primary-bg);
   --color-primary-fg: var(--color-primary-fg);
+  --color-accent: var(--color-accent);
+  --color-accent-bg: var(--color-accent-bg);
   --color-success: var(--color-success);
   --color-success-bg: var(--color-success-bg);
   --color-danger: var(--color-danger);
   --color-danger-bg: var(--color-danger-bg);
   --color-warning: var(--color-warning);
   --color-warning-bg: var(--color-warning-bg);
+  --color-sidebar-bg: var(--color-sidebar-bg);
+  --color-sidebar-brand: var(--color-sidebar-brand);
+  --color-sidebar-hover: var(--color-sidebar-hover);
+  --color-sidebar-border: var(--color-sidebar-border);
+  --color-sidebar-fg: var(--color-sidebar-fg);
+  --color-sidebar-fg-muted: var(--color-sidebar-fg-muted);
   --shadow-xs: var(--shadow-xs);
   --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
   --shadow-raised: var(--shadow-raised);
   --shadow-button: var(--shadow-button);
 }
@@ -72,8 +158,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-* {
-  border-color: var(--color-border);
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
 }
 
 @keyframes fade-in-up {

@@ -47,6 +47,14 @@ public class Organisation
     // Null means all modules are enabled (no per-module restriction).
     public string? AiEnabledModules { get; private set; }
 
+    // Employee activity monitoring — tracks browser-based active/idle presence
+    // while using the ERP. Off by default; opt-in per tenant.
+    public bool ActivityMonitoringEnabled { get; private set; }
+
+    // Whether to accept inbound syncs from the ActivityWatch desktop agent.
+    // Only meaningful when ActivityMonitoringEnabled is true.
+    public bool ActivityWatchSyncEnabled { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -109,6 +117,12 @@ public class Organisation
     public void SetAiEnabled(bool enabled)
     {
         AiEnabled = enabled;
+    }
+
+    public void SetActivityMonitoring(bool enabled, bool activityWatchSync)
+    {
+        ActivityMonitoringEnabled = enabled;
+        ActivityWatchSyncEnabled = activityWatchSync;
     }
 
     public void SetAiEnabledModules(IReadOnlyList<string>? moduleIds)

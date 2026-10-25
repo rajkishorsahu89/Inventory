@@ -1,0 +1,188 @@
+<div class="space-y-6">
+  <app-page-header title="Employee Activity" subtitle="30-day activity history and live status." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  } @else if (!emp()) {
+    <div class="text-sm text-fg-muted">Employee not found.</div>
+  } @else {
+    <!-- Employee header -->
+    <app-card>
+      <div class="p-5 flex items-center gap-4">
+        <div class="relative shrink-0">
+          @if (emp()!.photoUrl) {
+            <img [src]="emp()!.photoUrl" class="h-14 w-14 rounded-full object-cover" alt="" />
+          } @else {
+            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              {{ initials(emp()!.employeeName) }}
+            </div>
+          }
+          <span class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface"
+            [class.bg-success]="emp()!.isActive"
+            [class.bg-warning]="emp()!.isOnline && !emp()!.isActive"
+            [class.bg-fg-subtle]="!emp()!.isOnline"></span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <p class="text-[15px] font-semibold text-fg">{{ emp()!.employeeName }}</p>
+            <app-badge [tone]="statusTone()">{{ statusLabel() }}</app-badge>
+          </div>
+          @if (emp()!.designation) {
+            <p class="text-[12px] text-fg-muted">{{ emp()!.designation }}
+              @if (emp()!.department) { <span class="mx-1">·</span>{{ emp()!.department }} }
+            </p>
+          }
+          @if (emp()!.lastSeenAt) {
+            <p class="mt-1 text-[11px] text-fg-muted">Last seen {{ emp()!.lastSeenAt | date: 'EEE d MMM, h:mm a' }}</p>
+          }
+        </div>
+        <a routerLink="/hr/activity" class="text-[12px] text-fg-muted hover:text-primary transition-colors shrink-0">
+          <app-icon name="chevron-left" [size]="4" class="inline" /> Back
+        </a>
+      </div>
+    </app-card>
+
+    <!-- Currently doing -->
+    @if (emp()!.isOnline) {
+      <app-card>
+        <div class="flex items-center gap-4 px-5 py-4">
+          <!-- Pulse indicator -->
+          <div class="relative shrink-0 flex items-center justify-center h-9 w-9">
+            @if (emp()!.isActive) {
+              <span class="absolute inline-flex h-full w-full rounded-full bg-success opacity-30 animate-ping"></span>
+            }
+            <span class="relative flex h-5 w-5 rounded-full"
+              [class.bg-success]="emp()!.isActive"
+              [class.bg-warning]="!emp()!.isActive"></span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">
+              {{ emp()!.isActive ? 'Currently working on' : 'Last seen on' }}
+            </p>
+            @if (emp()!.appName) {
+              <!-- Non-ERP app (Excel, VS Code, Chrome, etc.) -->
+              <p class="mt-0.5 text-[15px] font-semibold text-fg truncate">{{ emp()!.appName }}</p>
+              @if (emp()!.windowTitle) {
+                <p class="mt-0.5 text-[12px] text-fg-muted truncate" [title]="emp()!.windowTitle!">{{ emp()!.windowTitle }}</p>
+              }
+            } @else if (emp()!.currentPage) {
+              <!-- ERP page -->
+              <p class="mt-0.5 text-[15px] font-semibold text-fg truncate">{{ routeToLabel(emp()!.currentPage) }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted font-mono truncate">{{ emp()!.currentPage }}</p>
+            } @else {
+              <p class="mt-0.5 text-[15px] font-semibold text-fg">ERP</p>
+            }
+          </div>
+          @if (emp()!.lastSeenAt) {
+            <div class="shrink-0 text-right">
+              <p class="text-[11px] text-fg-muted">{{ emp()!.isActive ? 'Since' : 'At' }}</p>
+              <p class="text-[12px] font-medium text-fg tabular-nums">{{ emp()!.lastSeenAt | date: 'h:mm a' }}</p>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+
+    <!-- Summary stats -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-card>
+        <div class="p-5">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Today Active</p>
+          <p class="mt-1 text-2xl font-bold text-fg tabular-nums">{{ formatHours(emp()!.activeSecondsToday) }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Today Idle</p>
+          <p class="mt-1 text-2xl font-bold text-warning tabular-nums">{{ formatHours(emp()!.idleSecondsToday) }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">This Week</p>
+          <p class="mt-1 text-2xl font-bold text-fg tabular-nums">{{ formatHours(totalActiveWeek()) }}</p>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Avg / Day</p>
+          <p class="mt-1 text-2xl font-bold text-fg tabular-nums">{{ formatHours(avgActivePerDay()) }}</p>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Time by Application today -->
+    @if ((emp()!.appActivitiesToday?.length ?? 0) > 0) {
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <p class="text-[13px] font-semibold text-fg">Time by Application — Today</p>
+        </div>
+        <div class="divide-y divide-border">
+          @for (app of (emp()!.appActivitiesToday ?? []); track app.appName) {
+            <div class="flex items-center gap-4 px-5 py-3">
+              <!-- App name -->
+              <div class="w-40 shrink-0">
+                <p class="text-[13px] font-medium text-fg truncate" [title]="app.appName">{{ friendlyAppName(app.appName) }}</p>
+                <p class="text-[10px] text-fg-muted font-mono truncate">{{ app.appName }}</p>
+              </div>
+              <!-- Bar -->
+              <div class="flex flex-1 items-center gap-3">
+                <div class="h-2 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary" [style.width]="appBarWidth(app.activeSeconds)"></div>
+                </div>
+                <span class="w-14 text-right text-[13px] font-semibold text-fg tabular-nums">{{ formatHours(app.activeSeconds) }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+
+    <!-- 30-day history -->
+    <app-card>
+      <div class="border-b border-border px-5 py-3">
+        <p class="text-[13px] font-semibold text-fg">Last 30 Days</p>
+      </div>
+      @if (emp()!.records.length === 0) {
+        <div class="p-8 text-center text-[13px] text-fg-muted">No activity recorded yet.</div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (rec of emp()!.records; track rec.date) {
+            <div class="flex items-center gap-4 px-5 py-3">
+              <div class="w-28 shrink-0 text-[13px] font-medium text-fg">
+                {{ rec.date | date: 'EEE, MMM d' }}
+              </div>
+              <div class="flex flex-1 flex-col gap-1.5">
+                <div class="flex items-center gap-3">
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-success" [style.width]="barWidth(rec.activeSeconds)"></div>
+                  </div>
+                  <span class="w-14 text-right text-xs text-fg-muted">{{ formatHours(rec.activeSeconds) }}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-warning" [style.width]="barWidth(rec.idleSeconds)"></div>
+                  </div>
+                  <span class="w-14 text-right text-xs text-fg-muted">{{ formatHours(rec.idleSeconds) }}</span>
+                </div>
+              </div>
+              <div class="w-24 shrink-0 text-right text-xs text-fg-muted">
+                Total <span class="font-medium text-fg">{{ formatHours(rec.activeSeconds + rec.idleSeconds) }}</span>
+              </div>
+              @if (rec.lastSeenAt) {
+                <div class="w-28 shrink-0 text-right text-[11px] text-fg-muted hidden sm:block">
+                  Sync {{ rec.lastSeenAt | date: 'h:mm a' }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <!-- Legend -->
+        <div class="flex items-center gap-5 px-5 py-3 border-t border-border text-xs text-fg-muted">
+          <span class="flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-success"></span>Active</span>
+          <span class="flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-warning"></span>Idle</span>
+        </div>
+      }
+    </app-card>
+  }
+</div>

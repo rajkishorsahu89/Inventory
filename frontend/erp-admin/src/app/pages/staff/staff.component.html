@@ -4,44 +4,40 @@
   <div class="flex items-center justify-between">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-fg">Staff</h1>
-      <p class="mt-1 text-sm text-fg-muted">Platform team members with admin portal access.</p>
+      <p class="mt-1 text-[13px] text-fg-muted">Platform team members with admin portal access.</p>
     </div>
     @if (auth.isSuperAdmin()) {
-      <button
-        type="button"
-        (click)="startInvite()"
-        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover"
-      >
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+      <app-button (click)="startInvite()">
+        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
         Invite member
-      </button>
+      </app-button>
     }
   </div>
 
   <!-- Role explainer cards -->
   <div class="grid grid-cols-2 gap-3">
-    <div class="rounded-2xl border border-primary/25 bg-primary/5 p-4">
+    <div class="rounded-[5px] border border-primary/25 bg-primary/5 p-4">
       <div class="flex items-center gap-2">
-        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15">
+        <div class="flex h-7 w-7 items-center justify-center rounded-[3px] bg-primary/15">
           <svg class="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
           </svg>
         </div>
-        <p class="text-sm font-semibold text-primary">SuperAdmin</p>
+        <p class="text-[13px] font-semibold text-primary">SuperAdmin</p>
       </div>
       <p class="mt-2 text-xs text-fg-muted leading-relaxed">Full access — invite staff, toggle modules, manage subscriptions.</p>
     </div>
-    <div class="rounded-2xl border border-border bg-surface-hover/30 p-4">
+    <div class="rounded-[5px] border border-border bg-surface-hover/30 p-4">
       <div class="flex items-center gap-2">
-        <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-hover">
+        <div class="flex h-7 w-7 items-center justify-center rounded-[3px] bg-surface-hover">
           <svg class="h-4 w-4 text-fg-muted" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </div>
-        <p class="text-sm font-semibold text-fg">Support</p>
+        <p class="text-[13px] font-semibold text-fg">Support</p>
       </div>
       <p class="mt-2 text-xs text-fg-muted leading-relaxed">View-only — can see orgs, staff, and audit log but cannot change anything.</p>
     </div>
@@ -51,25 +47,25 @@
   @if (loading()) {
     <div class="space-y-2">
       @for (i of [1,2,3]; track i) {
-        <div class="flex items-center gap-4 rounded-2xl border border-border/50 bg-surface px-5 py-4">
+        <div class="flex items-center gap-4 rounded-[5px] border border-border/50 bg-surface px-5 py-4">
           <div class="h-10 w-10 animate-pulse rounded-full bg-surface-hover"></div>
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-32 animate-pulse rounded-lg bg-surface-hover"></div>
-            <div class="h-3 w-48 animate-pulse rounded-lg bg-surface-hover"></div>
+            <div class="h-4 w-32 animate-pulse rounded bg-surface-hover"></div>
+            <div class="h-3 w-48 animate-pulse rounded bg-surface-hover"></div>
           </div>
           <div class="h-5 w-20 animate-pulse rounded-full bg-surface-hover"></div>
         </div>
       }
     </div>
   } @else {
-    <div class="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-[var(--shadow-card)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
 
       <!-- Table header -->
       <div class="border-b border-border bg-surface-hover/40 grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-5 py-3">
-        <span class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Member</span>
-        <span class="text-xs font-semibold uppercase tracking-wide text-fg-muted hidden md:block">Email</span>
-        <span class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Role</span>
-        <span class="text-xs font-semibold uppercase tracking-wide text-fg-muted">Status</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Member</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted hidden md:block">Email</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Role</span>
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Status</span>
         <span class="w-24"></span>
       </div>
 
@@ -85,7 +81,7 @@
                 </div>
                 <span
                   class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface"
-                  [class.bg-emerald-500]="member.isActive"
+                  [class.bg-success]="member.isActive"
                   [class.bg-border-strong]="!member.isActive"
                 ></span>
               </div>
@@ -96,7 +92,7 @@
             </div>
 
             <!-- Email -->
-            <span class="hidden text-sm text-fg-muted md:block">{{ member.email }}</span>
+            <span class="hidden text-[13px] text-fg-muted md:block">{{ member.email }}</span>
 
             <!-- Role badge -->
             <span
@@ -112,8 +108,8 @@
             <!-- Status badge -->
             <span
               class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
-              [class.bg-emerald-500/10]="member.isActive"
-              [class.text-emerald-700]="member.isActive"
+              [class.bg-success-bg]="member.isActive"
+              [class.text-success]="member.isActive"
               [class.bg-surface-hover]="!member.isActive"
               [class.text-fg-muted]="!member.isActive"
             >
@@ -123,20 +119,13 @@
             <!-- Action -->
             <div class="flex w-24 justify-end">
               @if (auth.isSuperAdmin() && member.id !== auth.staffId()) {
-                <button
-                  type="button"
+                <app-button
+                  [variant]="member.isActive ? 'danger' : 'secondary'"
                   [disabled]="togglingId() === member.id"
                   (click)="askToggle(member)"
-                  class="rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 disabled:opacity-40"
-                  [class.border-red-200]="member.isActive"
-                  [class.text-red-600]="member.isActive"
-                  [class.hover:bg-red-50]="member.isActive"
-                  [class.border-emerald-200]="!member.isActive"
-                  [class.text-emerald-700]="!member.isActive"
-                  [class.hover:bg-emerald-50]="!member.isActive"
                 >
                   {{ member.isActive ? 'Deactivate' : 'Reactivate' }}
-                </button>
+                </app-button>
               }
             </div>
 
@@ -151,14 +140,14 @@
 @if (inviting()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="cancelInvite()"></div>
-    <div class="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-raised)] animate-fade-in-up">
+    <div class="relative w-full max-w-md rounded-[5px] border border-border bg-surface p-6 shadow-[var(--shadow-raised)] animate-fade-in-up">
 
       <div class="mb-5 flex items-start justify-between">
         <div>
           <h3 class="text-base font-bold text-fg">Invite staff member</h3>
-          <p class="mt-0.5 text-sm text-fg-muted">They'll receive access with the selected role.</p>
+          <p class="mt-0.5 text-[13px] text-fg-muted">They'll receive access with the selected role.</p>
         </div>
-        <button type="button" (click)="cancelInvite()" class="rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+        <button type="button" (click)="cancelInvite()" class="rounded p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
           <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -167,31 +156,15 @@
 
       <div class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="firstName">First name</label>
-            <input id="firstName" name="firstName" [(ngModel)]="form.firstName"
-              class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10" />
-          </div>
-          <div>
-            <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="lastName">Last name</label>
-            <input id="lastName" name="lastName" [(ngModel)]="form.lastName"
-              class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10" />
-          </div>
+          <app-input label="First name" [(ngModel)]="form.firstName" name="firstName" />
+          <app-input label="Last name" [(ngModel)]="form.lastName" name="lastName" />
         </div>
+        <app-input label="Email address" type="email" [(ngModel)]="form.email" name="email" />
+        <app-input label="Initial password" type="password" [(ngModel)]="form.password" name="password" />
         <div>
-          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="email">Email address</label>
-          <input id="email" name="email" type="email" [(ngModel)]="form.email"
-            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10" />
-        </div>
-        <div>
-          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="password">Initial password</label>
-          <input id="password" name="password" type="password" [(ngModel)]="form.password"
-            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10" />
-        </div>
-        <div>
-          <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="role">Role</label>
-          <select id="role" name="role" [(ngModel)]="form.role"
-            class="w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10">
+          <label class="mb-1 block text-[11px] font-medium text-fg">Role</label>
+          <select [(ngModel)]="form.role" name="role"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg outline-none transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/10">
             <option value="Support">Support (view only)</option>
             <option value="SuperAdmin">SuperAdmin (full access)</option>
           </select>
@@ -199,18 +172,14 @@
       </div>
 
       @if (error()) {
-        <p class="mt-3 rounded-xl bg-danger-bg px-3 py-2.5 text-sm text-danger">{{ error() }}</p>
+        <p class="mt-3 rounded-[3px] bg-danger-bg px-3 py-2 text-[13px] text-danger">{{ error() }}</p>
       }
 
       <div class="mt-5 flex gap-2">
-        <button type="button" (click)="cancelInvite()"
-          class="flex-1 rounded-xl border border-border-strong px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover">
-          Cancel
-        </button>
-        <button type="button" [disabled]="saving() || !form.email.trim() || !form.password" (click)="submitInvite()"
-          class="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0">
-          {{ saving() ? 'Inviting…' : 'Send invite' }}
-        </button>
+        <app-button variant="secondary" [fullWidth]="true" (click)="cancelInvite()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!form.email.trim() || !form.password" [fullWidth]="true" (click)="submitInvite()">
+          Send invite
+        </app-button>
       </div>
 
     </div>
@@ -221,47 +190,40 @@
 @if (pendingToggle(); as member) {
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
     <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="pendingToggle.set(null)"></div>
-    <div class="relative w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-raised)] animate-fade-in-up">
+    <div class="relative w-full max-w-sm rounded-[5px] border border-border bg-surface p-6 shadow-[var(--shadow-raised)] animate-fade-in-up">
 
       @if (member.isActive) {
-        <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
-          <svg class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-[3px] bg-danger-bg">
+          <svg class="h-5 w-5 text-danger" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
           </svg>
         </div>
         <h3 class="text-base font-bold text-fg">Deactivate {{ member.firstName }} {{ member.lastName }}?</h3>
-        <p class="mt-1.5 text-sm text-fg-muted">
+        <p class="mt-1.5 text-[13px] text-fg-muted">
           They will immediately lose access to the admin portal. You can reactivate them at any time.
         </p>
         <div class="mt-5 flex gap-2">
-          <button type="button" (click)="pendingToggle.set(null)"
-            class="flex-1 rounded-xl border border-border-strong px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover">
-            Cancel
-          </button>
-          <button type="button" [disabled]="togglingId() === member.id" (click)="confirmToggle()"
-            class="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px disabled:opacity-50">
+          <app-button variant="secondary" [fullWidth]="true" (click)="pendingToggle.set(null)">Cancel</app-button>
+          <app-button variant="primary" [loading]="togglingId() === member.id" [fullWidth]="true" (click)="confirmToggle()"
+            class="[&_button]:bg-danger [&_button]:hover:bg-danger/90">
             {{ togglingId() === member.id ? 'Deactivating…' : 'Yes, deactivate' }}
-          </button>
+          </app-button>
         </div>
       } @else {
-        <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
-          <svg class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+        <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-[3px] bg-success-bg">
+          <svg class="h-5 w-5 text-success" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </div>
         <h3 class="text-base font-bold text-fg">Reactivate {{ member.firstName }} {{ member.lastName }}?</h3>
-        <p class="mt-1.5 text-sm text-fg-muted">
+        <p class="mt-1.5 text-[13px] text-fg-muted">
           They will regain access to the admin portal with their existing role.
         </p>
         <div class="mt-5 flex gap-2">
-          <button type="button" (click)="pendingToggle.set(null)"
-            class="flex-1 rounded-xl border border-border-strong px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-hover">
-            Cancel
-          </button>
-          <button type="button" [disabled]="togglingId() === member.id" (click)="confirmToggle()"
-            class="flex-1 rounded-xl bg-success px-4 py-2.5 text-sm font-semibold text-white shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px disabled:opacity-50">
+          <app-button variant="secondary" [fullWidth]="true" (click)="pendingToggle.set(null)">Cancel</app-button>
+          <app-button [loading]="togglingId() === member.id" [fullWidth]="true" (click)="confirmToggle()">
             {{ togglingId() === member.id ? 'Reactivating…' : 'Yes, reactivate' }}
-          </button>
+          </app-button>
         </div>
       }
 

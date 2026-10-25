@@ -1,4 +1,6 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Activity;
+using ERP.Modules.HR.Application.FaceAttendance;
 using ERP.Modules.HR.Domain.Assets;
 using ERP.Modules.HR.Domain.Attendance;
 using ERP.Modules.HR.Domain.BiometricDevices;
@@ -72,6 +74,9 @@ public class HrDbContext : DbContext
     public DbSet<SurveyParticipant> SurveyParticipants => Set<SurveyParticipant>();
     public DbSet<Training> Trainings => Set<Training>();
     public DbSet<TrainingEnrollment> TrainingEnrollments => Set<TrainingEnrollment>();
+    public DbSet<ActivityHeartbeat> ActivityHeartbeats => Set<ActivityHeartbeat>();
+    public DbSet<EmployeeActivitySummary> EmployeeActivitySummaries => Set<EmployeeActivitySummary>();
+    public DbSet<EmployeeFaceDescriptor> FaceDescriptors => Set<EmployeeFaceDescriptor>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -125,5 +130,28 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<CandidateLoginToken>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Interview>().HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Offer>().HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
+
+        modelBuilder.Entity<ActivityHeartbeat>(e =>
+        {
+            e.HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
+            e.Property(h => h.PageRoute).HasMaxLength(200);
+            e.Property(h => h.AppName).HasMaxLength(100);
+            e.Property(h => h.WindowTitle).HasMaxLength(300);
+            e.HasIndex(h => new { h.TenantId, h.EmployeeId, h.Timestamp });
+        });
+
+        modelBuilder.Entity<EmployeeActivitySummary>(e =>
+        {
+            e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+            e.HasIndex(s => new { s.TenantId, s.EmployeeId, s.Date }).IsUnique();
+        });
+
+        modelBuilder.Entity<EmployeeFaceDescriptor>(e =>
+        {
+            e.HasQueryFilter(f => f.TenantId == _tenantContext.TenantId);
+            e.Property(f => f.DescriptorJson).HasColumnType("nvarchar(max)");
+            e.HasIndex(f => new { f.TenantId, f.EmployeeId }).IsUnique();
+            e.ToTable("FaceDescriptors", "hr");
+        });
     }
 }

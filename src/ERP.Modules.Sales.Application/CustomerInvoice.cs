@@ -15,6 +15,7 @@ public class CustomerInvoice : Entity
     public decimal AmountPaid { get; private set; }
     public string Status { get; private set; } = "Unpaid";
     public string? Notes { get; private set; }
+    public DateTime? LastOverdueReminderSentAt { get; private set; }
 
     private CustomerInvoice() { }
 
@@ -34,4 +35,7 @@ public class CustomerInvoice : Entity
         AmountPaid = Math.Min(AmountPaid + amount, TotalAmount);
         Status = AmountPaid >= TotalAmount ? "Paid" : "PartiallyPaid";
     }
+
+    public void RecordOverdueReminderSent(DateTime sentAt)
+        => LastOverdueReminderSentAt = sentAt;
 }

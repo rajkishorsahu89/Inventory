@@ -28,12 +28,14 @@ public class OrganisationController : ControllerBase
     private readonly IOrganisationProfileService _profileService;
     private readonly IOrganisationSecurityPolicyService _securityPolicyService;
     private readonly IOrganisationAiSettingsService _aiSettingsService;
+    private readonly IOrganisationActivitySettingsService _activitySettingsService;
 
     public OrganisationController(
         IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
         IOrganisationComplianceService complianceService, IOrganisationProfileService profileService,
         IOrganisationSecurityPolicyService securityPolicyService,
-        IOrganisationAiSettingsService aiSettingsService)
+        IOrganisationAiSettingsService aiSettingsService,
+        IOrganisationActivitySettingsService activitySettingsService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
@@ -42,6 +44,7 @@ public class OrganisationController : ControllerBase
         _profileService = profileService;
         _securityPolicyService = securityPolicyService;
         _aiSettingsService = aiSettingsService;
+        _activitySettingsService = activitySettingsService;
     }
 
     [HttpGet("subscription")]
@@ -176,6 +179,21 @@ public class OrganisationController : ControllerBase
         await _aiSettingsService.Update(_tenantContext.TenantId, body.AiEnabled, body.EnabledModules, cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("activity-settings")]
+    public async Task<ActionResult<OrganisationActivitySettingsDto>> GetActivitySettings(CancellationToken cancellationToken)
+    {
+        var settings = await _activitySettingsService.Get(_tenantContext.TenantId, cancellationToken);
+        return settings is null ? NotFound() : Ok(settings);
+    }
+
+    [HttpPut("activity-settings")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateActivitySettings(UpdateActivitySettingsRequest body, CancellationToken cancellationToken)
+    {
+        await _activitySettingsService.Update(_tenantContext.TenantId, body.ActivityMonitoringEnabled, body.ActivityWatchSyncEnabled, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress, decimal? DefaultGstPct);
@@ -185,3 +203,5 @@ public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezon
 public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
 
 public record UpdateAiSettingsRequest(bool AiEnabled, IReadOnlyList<string>? EnabledModules);
+
+public record UpdateActivitySettingsRequest(bool ActivityMonitoringEnabled, bool ActivityWatchSyncEnabled);

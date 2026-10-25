@@ -1,0 +1,112 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Activity Monitor"
+    subtitle="Live presence and hours for all employees today."
+  />
+
+  @if (loading()) {
+    <app-skeleton class="h-64 rounded-2xl" />
+  } @else if (!enabled()) {
+    <app-empty-state
+      icon="laptop"
+      title="Activity monitoring is disabled"
+      description="Enable it in Organisation › Activity Monitoring to start tracking employee presence."
+    />
+  } @else if (employees().length === 0) {
+    <app-empty-state
+      icon="users"
+      title="No employees found"
+      description="Add employees to see their live activity here."
+    />
+  } @else {
+    <!-- Summary stats -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-card>
+        <div class="p-5">
+          <div class="text-2xl font-bold text-fg tabular-nums">{{ employees().length }}</div>
+          <div class="mt-0.5 text-xs text-fg-muted">Total</div>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <div class="text-2xl font-bold text-success tabular-nums">{{ activeCount() }}</div>
+          <div class="mt-0.5 text-xs text-fg-muted">Active now</div>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <div class="text-2xl font-bold text-warning tabular-nums">{{ onlineCount() - activeCount() }}</div>
+          <div class="mt-0.5 text-xs text-fg-muted">Idle</div>
+        </div>
+      </app-card>
+      <app-card>
+        <div class="p-5">
+          <div class="text-2xl font-bold text-fg-muted tabular-nums">{{ offlineCount() }}</div>
+          <div class="mt-0.5 text-xs text-fg-muted">Offline</div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Employee grid -->
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      @for (emp of employees(); track emp.employeeId) {
+        <a [routerLink]="['/hr/activity', emp.employeeId]" class="block cursor-pointer h-full">
+        <app-card class="h-full">
+          <div class="flex h-full flex-col p-4 hover:bg-surface-hover transition-colors rounded-[5px]">
+            <!-- Top: avatar + name + badge -->
+            <div class="flex items-start gap-3">
+              <div class="relative shrink-0">
+                @if (emp.photoUrl) {
+                  <img [src]="emp.photoUrl" class="h-10 w-10 rounded-full object-cover" alt="" />
+                } @else {
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                    {{ emp.employeeName[0] }}
+                  </div>
+                }
+                <span
+                  class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface"
+                  [class.bg-success]="emp.isActive"
+                  [class.bg-warning]="emp.isOnline && !emp.isActive"
+                  [class.bg-fg-subtle]="!emp.isOnline"
+                ></span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-semibold text-fg">{{ emp.employeeName }}</div>
+                <div class="truncate text-xs text-fg-muted min-h-[1rem]">{{ emp.designation ?? '' }}</div>
+                <app-badge class="mt-1" [tone]="statusTone(emp)">{{ statusLabel(emp) }}</app-badge>
+              </div>
+            </div>
+
+            <!-- Middle: active/idle stats -->
+            <div class="mt-3 flex items-center justify-between text-xs text-fg-muted border-t border-border pt-3">
+              <span>Active: <span class="font-medium text-fg">{{ formatHours(emp.activeSecondsToday) }}</span></span>
+              <span>Idle: <span class="font-medium text-fg">{{ formatHours(emp.idleSecondsToday) }}</span></span>
+            </div>
+
+            <!-- Footer: always 2 lines tall to keep cards uniform -->
+            <div class="mt-1.5 flex flex-col gap-0.5 min-h-[2.5rem]">
+              <div class="text-[11px] text-fg-muted truncate">
+                @if (emp.lastSeenAt) {
+                  Last seen {{ emp.lastSeenAt | date: 'shortTime' }}
+                }
+              </div>
+              <div class="text-[11px] text-fg-muted truncate">
+                @if (emp.appName) {
+                  <span [title]="emp.windowTitle || emp.appName">
+                    <app-icon name="laptop" [size]="3" class="inline" /> {{ emp.appName }}
+                    @if (emp.windowTitle) { <span class="opacity-70">— {{ emp.windowTitle }}</span> }
+                  </span>
+                } @else if (emp.currentPage) {
+                  <span [title]="emp.currentPage">
+                    <app-icon name="link" [size]="3" class="inline" /> {{ emp.currentPage }}
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+        </app-card>
+        </a>
+      }
+    </div>
+  }
+</div>

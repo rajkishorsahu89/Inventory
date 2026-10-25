@@ -1,4 +1,11 @@
 {
+  "/aw-proxy": {
+    "target": "http://localhost:5600",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": { "^/aw-proxy": "" },
+    "logLevel": "warn"
+  },
   "/api": {
     "target": "http://localhost:5081",
     "secure": false,

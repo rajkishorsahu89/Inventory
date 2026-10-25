@@ -38,7 +38,7 @@
       </p>
       <div class="mt-8 grid grid-cols-2 gap-3">
         @for (f of features; track f) {
-          <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-white/8 px-3 py-2 backdrop-blur">
+          <div class="flex items-center gap-2 rounded-[3px] border border-white/10 bg-white/8 px-3 py-2 backdrop-blur">
             <span class="text-white/50">→</span>
             <span class="text-xs text-white/80">{{ f }}</span>
           </div>
@@ -78,80 +78,39 @@
       @if (!mfaStep()) {
         <div>
           <h2 class="text-2xl font-bold text-fg">Sign in to Admin</h2>
-          <p class="mt-1.5 text-sm text-fg-muted">Platform staff access only.</p>
+          <p class="mt-1.5 text-[13px] text-fg-muted">Platform staff access only.</p>
 
           <form (ngSubmit)="submit()" class="mt-8 space-y-4">
+            <app-input label="Email" type="email" placeholder="you@stackkitlabs.com" [(ngModel)]="email" name="email" />
             <div>
-              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="email">Email</label>
-              <input
-                id="email" name="email" type="email" required
-                [(ngModel)]="email"
-                class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-                placeholder="you@stackkitlabs.com"
-              />
-            </div>
-            <div>
-              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="password">Password</label>
-              <input
-                id="password" name="password" type="password" required
-                [(ngModel)]="password"
-                class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-                placeholder="••••••••"
-              />
-              <a routerLink="/forgot-password" class="mt-1.5 inline-block text-xs font-medium text-primary hover:underline">
+              <app-input label="Password" type="password" placeholder="••••••••" [(ngModel)]="password" name="password" />
+              <a routerLink="/forgot-password" class="mt-1.5 inline-block text-[12px] font-medium text-primary hover:underline">
                 Forgot password?
               </a>
             </div>
 
             @if (error()) {
-              <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{{ error() }}</p>
+              <p class="rounded-[3px] bg-danger-bg px-3 py-2 text-[13px] text-danger">{{ error() }}</p>
             }
 
-            <button
-              type="submit"
-              [disabled]="loading()"
-              class="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
-            >
-              {{ loading() ? 'Signing in…' : 'Sign in' }}
-            </button>
+            <app-button type="submit" [loading]="loading()" [fullWidth]="true">Sign in</app-button>
           </form>
         </div>
       } @else {
         <div>
           <h2 class="text-2xl font-bold text-fg">Two-factor auth</h2>
-          <p class="mt-1.5 text-sm text-fg-muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
+          <p class="mt-1.5 text-[13px] text-fg-muted">Enter the 6-digit code from your authenticator app, or a backup code.</p>
 
           <form (ngSubmit)="submit()" class="mt-8 space-y-4">
-            <div>
-              <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-fg-muted" for="mfaCode">Authentication code</label>
-              <input
-                id="mfaCode" name="mfaCode"
-                [(ngModel)]="mfaCode"
-                placeholder="123456"
-                autocomplete="one-time-code"
-                class="w-full rounded-xl border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-fg outline-none transition-all duration-150 focus:border-primary focus:ring-4 focus:ring-primary/10"
-              />
-            </div>
+            <app-input label="Authentication code" placeholder="123456" [(ngModel)]="mfaCode" name="mfaCode" />
 
             @if (error()) {
-              <p class="rounded-xl bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{{ error() }}</p>
+              <p class="rounded-[3px] bg-danger-bg px-3 py-2 text-[13px] text-danger">{{ error() }}</p>
             }
 
             <div class="flex gap-2">
-              <button
-                type="button"
-                (click)="cancelMfaStep()"
-                class="rounded-xl border border-border-strong px-4 py-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
-              >
-                Back
-              </button>
-              <button
-                type="submit"
-                [disabled]="loading()"
-                class="flex-1 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover disabled:opacity-50 disabled:hover:translate-y-0"
-              >
-                {{ loading() ? 'Verifying…' : 'Verify code' }}
-              </button>
+              <app-button variant="secondary" type="button" (click)="cancelMfaStep()">Back</app-button>
+              <app-button type="submit" [loading]="loading()" [fullWidth]="true">Verify code</app-button>
             </div>
           </form>
         </div>

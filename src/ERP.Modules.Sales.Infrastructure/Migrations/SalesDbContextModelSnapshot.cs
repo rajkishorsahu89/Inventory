@@ -150,6 +150,9 @@ namespace ERP.Modules.Sales.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<DateTime?>("LastOverdueReminderSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("SoId")
                         .HasColumnType("uniqueidentifier");
 
