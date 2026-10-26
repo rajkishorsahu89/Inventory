@@ -1,0 +1,83 @@
+<div class="space-y-6">
+  <app-page-header title="Subscription Plans" subtitle="Define pricing tiers for your service">
+    <app-button (click)="openNew()">
+      <app-icon name="plus" [size]="3.5" />
+      New Plan
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      @for (i of [1,2,3]; track i) { <div class="h-40 rounded-[5px] bg-surface-hover animate-pulse"></div> }
+    </div>
+  } @else if (plans().length === 0) {
+    <app-card>
+      <app-empty-state icon="tag" title="No plans yet" description="Create pricing plans for your customers to subscribe to.">
+        <app-button (click)="openNew()">New Plan</app-button>
+      </app-empty-state>
+    </app-card>
+  } @else {
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      @for (p of plans(); track p.id) {
+        <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] flex flex-col gap-3">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon name="tag" [size]="3.5" />
+              </span>
+              <div>
+                <p class="font-medium text-fg">{{ p.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ p.billingCycle }}</p>
+              </div>
+            </div>
+            <span [class]="p.isActive ? 'text-success text-[11px] font-medium' : 'text-fg-subtle text-[11px]'">{{ p.isActive ? 'Active' : 'Inactive' }}</span>
+          </div>
+          <div class="text-2xl font-bold text-fg">{{ p.price | number:'1.2-2' }}</div>
+          @if (p.trialDays > 0) { <p class="text-[11px] text-fg-muted">{{ p.trialDays }}-day free trial</p> }
+          <div class="flex gap-2 mt-auto">
+            <app-button variant="secondary" [fullWidth]="true" (click)="toggle(p.id)">{{ p.isActive ? 'Pause' : 'Activate' }}</app-button>
+            <app-button variant="ghost" [fullWidth]="true" (click)="openEdit(p)">Edit</app-button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal) {
+  <app-modal [title]="editId ? 'Edit Plan' : 'New Plan'" icon="tag" (close)="showModal=false">
+    <div class="grid gap-4">
+        <app-input label="Name" [(ngModel)]="form.name" />
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Description</label>
+          <textarea [(ngModel)]="form.description" rows="2"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="mb-1 block text-[11px] font-medium text-fg">Billing Cycle</label>
+            <div class="relative">
+              <select [(ngModel)]="form.billingCycle" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <option>Monthly</option><option>Quarterly</option><option>Annual</option>
+              </select>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Trial Days</label>
+            <input type="number" [(ngModel)]="form.trialDays"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Price</label>
+          <input type="number" [(ngModel)]="form.price"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      </div>
+  </app-modal>
+}

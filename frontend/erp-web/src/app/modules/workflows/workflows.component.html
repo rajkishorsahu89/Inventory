@@ -1,0 +1,238 @@
+<div class="space-y-6">
+  <app-page-header title="Workflow Definitions" subtitle="Automate approval flows for your business processes">
+    <div class="flex items-center gap-2">
+      <a routerLink="/workflows/pending"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
+        Pending Approvals
+      </a>
+      <app-button (click)="openNew()">
+        <app-icon name="plus" [size]="3.5" />
+        New Workflow
+      </app-button>
+    </div>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (error()) {
+      <div class="p-8 text-center text-[13px] text-danger">{{ error() }}</div>
+    } @else if (definitions().length === 0) {
+      <app-empty-state icon="sitemap" title="No workflows defined" description="Create approval workflows to automate sign-off on orders, expenses and more.">
+        <app-button (click)="openNew()">New Workflow</app-button>
+      </app-empty-state>
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Entity</th>
+            <th>Trigger</th>
+            <th>Steps</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of definitions(); track d.id) {
+            <tr>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="sitemap" [size]="3.5" />
+                  </span>
+                  {{ d.name }}
+                </span>
+              </td>
+              <td>{{ d.entityType }}</td>
+              <td>{{ d.triggerCondition }}{{ d.triggerValue ? ' >' + d.triggerValue : '' }}</td>
+              <td>{{ d.stepCount }}</td>
+              <td><span [class]="d.isActive ? 'text-success font-medium' : 'text-fg-subtle'">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td class="text-right">
+                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(d.id)">{{ d.isActive ? 'Disable' : 'Enable' }}</button>
+                <button type="button" (click)="openDiagram(d)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-primary-bg hover:text-primary" aria-label="View diagram">
+                  <app-icon name="sitemap" [size]="4" />
+                </button>
+                <button type="button" (click)="remove(d.id)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </app-card>
+</div>
+
+@if (showDiagramModal && diagramDef()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm" (click)="showDiagramModal=false">
+    <div class="w-full max-w-5xl rounded-2xl bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between gap-3 border-b border-border px-6 py-4">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="sitemap" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Workflow Diagram</h2>
+            <p class="text-[13px] font-medium text-fg">{{ diagramDef()!.name }}</p>
+          </div>
+        </div>
+        <button type="button" (click)="showDiagramModal=false" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+      <div class="p-6">
+        @if (diagramLoading()) {
+          <div class="h-64 animate-pulse rounded-xl bg-surface-hover"></div>
+        } @else {
+          <app-workflow-diagram [def]="diagramDef()!" />
+        }
+        <div class="mt-4 flex flex-wrap gap-4 text-[12px] text-fg-muted">
+          <span><span class="font-medium text-fg">Entity:</span> {{ diagramDef()!.entityType }}</span>
+          <span><span class="font-medium text-fg">Trigger:</span> {{ diagramDef()!.triggerCondition }}{{ diagramDef()!.triggerValue ? ' > ' + diagramDef()!.triggerValue : '' }}</span>
+          <span><span class="font-medium text-fg">Steps:</span> {{ diagramDef()!.stepCount }}</span>
+          <span [class]="diagramDef()!.isActive ? 'text-success font-medium' : ''">{{ diagramDef()!.isActive ? 'Active' : 'Inactive' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showModal) {
+  <app-modal [title]="editId ? 'Edit Workflow' : 'New Workflow'" icon="sitemap" (close)="showModal=false">
+    <div class="space-y-4 p-6">
+        <app-input label="Name" [(ngModel)]="form.name" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Entity Type</label>
+            <div class="relative">
+              <select [(ngModel)]="form.entityType" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <option>SalesOrder</option><option>PurchaseOrder</option><option>Expense</option><option>Leave</option>
+              </select>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Trigger</label>
+            <div class="relative">
+              <select [(ngModel)]="form.triggerCondition" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <option>Always</option><option>AmountGt</option><option>AmountGte</option>
+              </select>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </div>
+        </div>
+        @if (form.triggerCondition !== 'Always') {
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Trigger Amount</label>
+            <input type="number" [(ngModel)]="form.triggerValue"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+        }
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Approval Steps</label>
+          <div class="rounded-xl border border-border">
+          @if (form.steps.length === 0) {
+            <div class="p-4 text-center text-[11px] text-fg-subtle">No steps yet — add one below.</div>
+          } @else {
+            <div class="divide-y divide-border">
+              @for (s of form.steps; track $index) {
+                <div class="flex items-center gap-3 px-4 py-2 text-[13px]">
+                  <span class="text-fg-muted">{{ s.stepOrder }}.</span>
+                  <span class="flex-1 text-fg">{{ s.stepName }}</span>
+                  <span class="inline-flex items-center gap-1 rounded-md bg-primary-bg px-2 py-0.5 text-[11px] font-medium text-primary">
+                    {{ s.approverType }}: {{ s.approverId }}
+                  </span>
+                  <button type="button" (click)="removeStep($index)"
+                    class="rounded-lg p-1 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    <app-icon name="x" [size]="3.5" />
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          <div class="border-t border-border px-4 py-3 grid gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <input [(ngModel)]="newStep.stepName" placeholder="Step name"
+                class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              <div class="flex gap-1.5">
+                <app-button [variant]="newStep.approverType === 'Role' ? 'primary' : 'secondary'" size="md"
+                  (click)="newStep.approverType='Role'; newStep.approverId=''">Role</app-button>
+                <app-button [variant]="newStep.approverType === 'User' ? 'primary' : 'secondary'" size="md"
+                  (click)="newStep.approverType='User'; newStep.approverId=''">User</app-button>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              @if (newStep.approverType === 'Role') {
+                <div class="relative flex-1">
+                  <select [(ngModel)]="newStep.approverId"
+                    class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                    <option value="">Select role…</option>
+                    @for (group of roleOptions; track group.group) {
+                      <optgroup [label]="group.group">
+                        @for (role of group.items; track role) {
+                          <option [value]="role">{{ role }}</option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                  <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                </div>
+              } @else {
+                <div class="relative flex-1 user-dropdown-wrapper">
+                  <div class="flex min-h-[36px] cursor-pointer flex-wrap items-center gap-1 rounded-xl border border-border bg-surface-hover px-2 py-1 transition-all duration-150 hover:border-border-strong"
+                    (click)="showUserDropdown=!showUserDropdown">
+                    @for (u of newStep.selectedUsers; track u) {
+                      <span class="inline-flex items-center gap-1 rounded-md bg-primary-bg px-2 py-0.5 text-[11px] font-medium text-primary">
+                        {{ u }}
+                        <button type="button" class="hover:text-danger" (click)="$event.stopPropagation(); removeSelectedUser(u)">
+                          <app-icon name="x" [size]="3" />
+                        </button>
+                      </span>
+                    }
+                    @if (newStep.selectedUsers.length === 0) {
+                      <span class="py-0.5 text-[13px] text-fg-subtle">Select users…</span>
+                    }
+                    <app-icon name="chevron-down" [size]="3.5" class="ml-auto text-fg-subtle" />
+                  </div>
+                  @if (showUserDropdown) {
+                    <div class="absolute left-0 right-0 top-full z-[200] mt-1 max-h-52 overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-raised)]">
+                      <div class="border-b border-border px-3 py-2">
+                        <input [(ngModel)]="userSearch" placeholder="Search users…"
+                          class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
+                          (click)="$event.stopPropagation()" />
+                      </div>
+                      <div class="max-h-40 overflow-y-auto">
+                        @for (u of filteredUsers(); track u) {
+                          <label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[13px] text-fg hover:bg-surface-hover" (click)="$event.stopPropagation()">
+                            <input type="checkbox" [checked]="isUserSelected(u)" (change)="toggleUser(u)"
+                              class="size-3.5 rounded accent-primary" />
+                            {{ u }}
+                          </label>
+                        }
+                        @if (filteredUsers().length === 0) {
+                          <p class="px-3 py-2 text-[12px] text-fg-muted">No users found.</p>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+              <app-button variant="secondary" (click)="addStep()">
+                <app-icon name="plus" [size]="3.5" />
+                Add
+              </app-button>
+            </div>
+          </div>
+          </div>
+        </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

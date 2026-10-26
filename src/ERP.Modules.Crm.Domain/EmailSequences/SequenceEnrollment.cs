@@ -34,4 +34,18 @@ public class SequenceEnrollment : Entity
         Status = status;
         if (status == "Completed") CompletedAt = DateTime.UtcNow;
     }
+
+    // Advance to the next step after a step email is sent. Returns true when
+    // there are more steps remaining; false when the sequence is now complete.
+    public bool AdvanceStep(int totalStepCount)
+    {
+        CurrentStepIndex++;
+        if (CurrentStepIndex >= totalStepCount)
+        {
+            Status = "Completed";
+            CompletedAt = DateTime.UtcNow;
+            return false;
+        }
+        return true;
+    }
 }

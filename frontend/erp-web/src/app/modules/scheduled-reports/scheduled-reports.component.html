@@ -1,0 +1,98 @@
+<div class="space-y-6">
+  <app-page-header title="Scheduled Reports" subtitle="Automate report delivery to your team">
+    <app-button (click)="openNew()">
+      <app-icon name="plus" [size]="3.5" />
+      New Schedule
+    </app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (reports().length === 0) {
+      <app-empty-state icon="calendar" title="No scheduled reports" description="Set up automated report delivery on a daily, weekly or monthly cadence.">
+        <app-button (click)="openNew()">New Schedule</app-button>
+      </app-empty-state>
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Report Type</th>
+            <th>Frequency</th>
+            <th>Send Hour (UTC)</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of reports(); track r.id) {
+            <tr>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="calendar" [size]="3.5" />
+                  </span>
+                  {{ r.name }}
+                </span>
+              </td>
+              <td>{{ r.reportType }}</td>
+              <td>{{ r.frequency }}</td>
+              <td>{{ r.sendHourUtc }}:00</td>
+              <td><span [class]="r.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">{{ r.isActive ? 'Active' : 'Paused' }}</span></td>
+              <td class="text-right">
+                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(r.id)">{{ r.isActive ? 'Pause' : 'Activate' }}</button>
+                <button type="button" (click)="openEdit(r)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                  <app-icon name="pencil" [size]="4" />
+                </button>
+                <button type="button" (click)="remove(r.id)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </app-card>
+</div>
+
+@if (showModal) {
+  <app-modal [title]="editId ? 'Edit Scheduled Report' : 'New Scheduled Report'" icon="calendar" (close)="showModal=false">
+    <div class="grid gap-4">
+        <app-input label="Name" [(ngModel)]="form.name" />
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Report Type</label>
+          <div class="relative">
+            <select [(ngModel)]="form.reportType" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <option>SalesReport</option><option>InventoryReport</option><option>FinanceReport</option><option>HRReport</option><option>CustomReport</option>
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Frequency</label>
+            <div class="relative">
+              <select [(ngModel)]="form.frequency" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <option>Daily</option><option>Weekly</option><option>Monthly</option>
+              </select>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Send Hour (UTC)</label>
+            <input type="number" min="0" max="23" [(ngModel)]="form.sendHourUtc"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+        </div>
+        <app-input label="Recipients (comma-separated emails)" [(ngModel)]="form.recipients" placeholder="a@example.com, b@example.com" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      </div>
+  </app-modal>
+}

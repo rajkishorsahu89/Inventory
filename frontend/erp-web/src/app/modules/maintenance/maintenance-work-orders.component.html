@@ -1,0 +1,105 @@
+<div class="space-y-6">
+  <app-page-header title="Work Orders" subtitle="Track and resolve maintenance tasks">
+    <div class="flex items-center gap-2">
+      <div class="relative">
+        <select [(ngModel)]="statusFilter" (change)="load()"
+          class="appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+          <option value="">All Statuses</option>
+          <option>Open</option><option>InProgress</option><option>Completed</option><option>Cancelled</option>
+        </select>
+        <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      </div>
+      <app-button (click)="openNew()">
+        <app-icon name="plus" [size]="3.5" />
+        New Order
+      </app-button>
+    </div>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (workOrders().length === 0) {
+      <app-empty-state icon="clipboard-list" title="No work orders found" description="Create work orders to track and assign maintenance tasks.">
+        <app-button (click)="openNew()">New Order</app-button>
+      </app-empty-state>
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Title</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Due</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (w of workOrders(); track w.id) {
+            <tr>
+              <td class="font-mono text-xs text-fg-muted">{{ w.workOrderNumber }}</td>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="clipboard-list" [size]="3.5" />
+                  </span>
+                  {{ w.title }}
+                </span>
+              </td>
+              <td><span [class]="priorityClass(w.priority)" class="font-medium">{{ w.priority }}</span></td>
+              <td><span [class]="statusClass(w.status)" class="font-medium">{{ w.status }}</span></td>
+              <td>{{ w.dueDate | date:'mediumDate' }}</td>
+              <td class="text-right">
+                @if (w.status === 'Open') {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-surface-hover" (click)="updateStatus(w.id,'InProgress')">Start</button>
+                }
+                @if (w.status === 'InProgress') {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="updateStatus(w.id,'Completed')">Complete</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </app-card>
+</div>
+
+@if (showModal) {
+  <app-modal title="New Work Order" icon="clipboard-list" (close)="showModal=false">
+    <div class="grid gap-4">
+        <app-input label="Title" [(ngModel)]="form.title" />
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Description</label>
+          <textarea [(ngModel)]="form.description" rows="3"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Priority</label>
+            <div class="relative">
+              <select [(ngModel)]="form.priority" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                <option>Low</option><option>Normal</option><option>High</option><option>Critical</option>
+              </select>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Due Date</label>
+            <input type="date" [(ngModel)]="form.dueDate"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Assigned To</label>
+          <input [(ngModel)]="form.assignedTo"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      </div>
+  </app-modal>
+}

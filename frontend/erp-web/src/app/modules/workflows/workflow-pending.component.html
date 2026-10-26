@@ -1,0 +1,49 @@
+<div class="space-y-6">
+  <app-page-header title="Pending Approvals" subtitle="Review and decide on workflow approval requests">
+    <a routerLink="/workflows"
+      class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
+      Workflow Definitions
+    </a>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (instances().length === 0) {
+      <app-empty-state icon="inbox" title="No pending approvals" description="All caught up! Workflow approval requests will appear here." />
+    } @else {
+      <div class="divide-y divide-border">
+        @for (inst of instances(); track inst.id) {
+          <div class="px-6 py-4 hover:bg-surface-hover transition-colors">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="steps" [size]="3.5" />
+                </span>
+                <div>
+                  <p class="text-[13px] font-medium text-fg">{{ inst.definitionName }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ inst.entityType }} · Step {{ inst.currentStepOrder }}</p>
+                </div>
+              </div>
+              <span [class]="statusClass(inst.status)" class="text-[11px] font-medium">{{ inst.status }}</span>
+            </div>
+            @if (inst.status === 'InProgress') {
+              <div class="flex gap-2 mt-3 pl-9">
+                <button type="button" [disabled]="deciding() === inst.id"
+                  class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium bg-success/10 text-success hover:bg-success/20 disabled:opacity-50"
+                  (click)="decide(inst.id,'Approved')">
+                  <app-icon name="check" [size]="3.5" /> Approve
+                </button>
+                <button type="button" [disabled]="deciding() === inst.id"
+                  class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium bg-danger/10 text-danger hover:bg-danger/20 disabled:opacity-50"
+                  (click)="decide(inst.id,'Rejected')">
+                  <app-icon name="x" [size]="3.5" /> Reject
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

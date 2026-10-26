@@ -1,0 +1,79 @@
+<div class="space-y-6">
+  <app-page-header title="Subscribers" subtitle="Manage active subscriptions">
+    <app-button (click)="openNew()">
+      <app-icon name="plus" [size]="3.5" />
+      New Subscription
+    </app-button>
+  </app-page-header>
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (subscriptions().length === 0) {
+      <app-empty-state icon="users" title="No subscriptions yet" description="Create subscriptions to track customers on recurring plans.">
+        <app-button (click)="openNew()">New Subscription</app-button>
+      </app-empty-state>
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Plan</th>
+            <th>Status</th>
+            <th>Period End</th>
+            <th>Amount</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of subscriptions(); track s.id) {
+            <tr>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="user-circle" [size]="3.5" />
+                  </span>
+                  <span>
+                    <span class="block">{{ s.customerName }}</span>
+                    <span class="block text-[11px] font-normal text-fg-muted">{{ s.customerEmail }}</span>
+                  </span>
+                </span>
+              </td>
+              <td>{{ s.planName }}</td>
+              <td><span [class]="statusClass(s.status)" class="font-medium">{{ s.status }}</span></td>
+              <td>{{ s.currentPeriodEnd | date:'mediumDate' }}</td>
+              <td>{{ s.price | number:'1.2-2' }}</td>
+              <td class="text-right">
+                @if (s.status !== 'Cancelled') {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger-bg" (click)="cancel(s.id)">Cancel</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </app-card>
+</div>
+
+@if (showModal) {
+  <app-modal title="New Subscription" icon="users" (close)="showModal=false">
+    <div class="grid gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Plan</label>
+          <div class="relative">
+            <select [(ngModel)]="form.planId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.name }} — {{ p.price }} / {{ p.billingCycle }}</option> }
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          </div>
+        </div>
+        <app-input label="Customer Name" [(ngModel)]="form.customerName" />
+        <app-input label="Customer Email" type="email" [(ngModel)]="form.customerEmail" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      </div>
+  </app-modal>
+}

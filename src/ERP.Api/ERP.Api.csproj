@@ -50,6 +50,18 @@
     <ProjectReference Include="..\ERP.Modules.Assets.Infrastructure\ERP.Modules.Assets.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Pos.Application\ERP.Modules.Pos.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Pos.Infrastructure\ERP.Modules.Pos.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Contracts.Application\ERP.Modules.Contracts.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Contracts.Infrastructure\ERP.Modules.Contracts.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Maintenance.Application\ERP.Modules.Maintenance.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Maintenance.Infrastructure\ERP.Modules.Maintenance.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Reports.Application\ERP.Modules.Reports.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Reports.Infrastructure\ERP.Modules.Reports.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Subscriptions.Application\ERP.Modules.Subscriptions.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Subscriptions.Infrastructure\ERP.Modules.Subscriptions.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.CustomFields.Application\ERP.Modules.CustomFields.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.CustomFields.Infrastructure\ERP.Modules.CustomFields.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Workflows.Application\ERP.Modules.Workflows.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Workflows.Infrastructure\ERP.Modules.Workflows.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

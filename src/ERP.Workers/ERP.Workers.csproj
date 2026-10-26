@@ -21,6 +21,12 @@
     <ProjectReference Include="..\ERP.Modules.Assets.Infrastructure\ERP.Modules.Assets.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Finance.Infrastructure\ERP.Modules.Finance.Infrastructure.csproj" />
     <ProjectReference Include="..\ERP.Modules.Sales.Infrastructure\ERP.Modules.Sales.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Crm.Infrastructure\ERP.Modules.Crm.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Crm.Domain\ERP.Modules.Crm.Domain.csproj" />
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Contracts.Infrastructure\ERP.Modules.Contracts.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Maintenance.Infrastructure\ERP.Modules.Maintenance.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Reports.Infrastructure\ERP.Modules.Reports.Infrastructure.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Subscriptions.Infrastructure\ERP.Modules.Subscriptions.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

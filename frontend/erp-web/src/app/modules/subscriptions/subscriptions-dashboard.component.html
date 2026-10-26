@@ -1,0 +1,29 @@
+<div class="space-y-6">
+  <app-page-header title="Subscriptions" subtitle="Overview of your subscription business">
+    <div class="flex items-center gap-2">
+      <a routerLink="/subscriptions/plans"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
+        Plans
+      </a>
+      <a routerLink="/subscriptions/list"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
+        Subscribers
+      </a>
+    </div>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="h-28 rounded-[5px] bg-surface-hover animate-pulse"></div>
+      }
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <app-stat-card label="Active" [value]="active()" icon="check-circle" tone="success" />
+      <app-stat-card label="Trial" [value]="trial()" icon="clock" tone="primary" />
+      <app-stat-card label="Cancelled" [value]="cancelled()" icon="x-circle" tone="warning" />
+      <app-stat-card label="MRR" [value]="mrr()" icon="wallet" tone="accent" />
+    </div>
+  }
+</div>

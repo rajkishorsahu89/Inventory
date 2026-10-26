@@ -55,7 +55,13 @@ export interface AuditLogEntry {
 // ModuleCodes) — the entitlements endpoint only returns modules an org has ever had
 // activated, so the toggle list needs the full catalog to offer "activate" for one
 // it's never had.
-export const ALL_MODULE_CODES = ['HR', 'PAYROLL', 'BENEFITS', 'TAX', 'CRM'] as const;
+export const ALL_MODULE_CODES = [
+  'HR', 'PAYROLL', 'BENEFITS', 'TAX',
+  'CRM', 'SALES', 'PURCHASING', 'INVENTORY',
+  'FINANCE', 'PROJECTS', 'PRODUCTION', 'POS',
+  'QUALITY', 'ASSETS',
+  'CONTRACTS', 'MAINTENANCE', 'SUBSCRIPTIONS', 'WORKFLOWS',
+] as const;
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {

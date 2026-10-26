@@ -1,0 +1,29 @@
+<div class="space-y-6">
+  <app-page-header title="Maintenance" subtitle="Overview of work orders and maintenance status">
+    <div class="flex items-center gap-2">
+      <a routerLink="/maintenance/schedules"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
+        Schedules
+      </a>
+      <a routerLink="/maintenance/work-orders"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
+        Work Orders
+      </a>
+    </div>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="h-28 rounded-[5px] bg-surface-hover animate-pulse"></div>
+      }
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <app-stat-card label="Open" [value]="open()" icon="clipboard-list" tone="primary" />
+      <app-stat-card label="In Progress" [value]="inProgress()" icon="clock" tone="accent" />
+      <app-stat-card label="Completed" [value]="completed()" icon="check-circle" tone="success" />
+      <app-stat-card label="Critical Open" [value]="critical()" icon="alert-circle" tone="warning" />
+    </div>
+  }
+</div>

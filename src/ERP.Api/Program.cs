@@ -19,6 +19,18 @@ using ERP.Modules.Finance.Infrastructure;
 using ERP.Modules.Production.Infrastructure;
 using ERP.Modules.Assets.Infrastructure;
 using ERP.Modules.Pos.Infrastructure;
+using ERP.Modules.Contracts.Infrastructure;
+using ERP.Modules.Maintenance.Infrastructure;
+using ERP.Modules.Reports.Infrastructure;
+using ERP.Modules.Subscriptions.Infrastructure;
+using ERP.Modules.CustomFields.Infrastructure;
+using ERP.Modules.Workflows.Infrastructure;
+using ERP.Modules.Contracts.Infrastructure.Persistence;
+using ERP.Modules.Maintenance.Infrastructure.Persistence;
+using ERP.Modules.Reports.Infrastructure.Persistence;
+using ERP.Modules.Subscriptions.Infrastructure.Persistence;
+using ERP.Modules.CustomFields.Infrastructure.Persistence;
+using ERP.Modules.Workflows.Infrastructure.Persistence;
 using ERP.Modules.Finance.Infrastructure.Persistence;
 using ERP.Modules.Purchasing.Infrastructure.Persistence;
 using ERP.Modules.Sales.Infrastructure.Persistence;
@@ -298,6 +310,12 @@ builder.Services.AddFinanceModule(builder.Configuration);
 builder.Services.AddProductionModule(builder.Configuration);
 builder.Services.AddAssetsModule(builder.Configuration);
 builder.Services.AddPosModule(builder.Configuration);
+builder.Services.AddContractsModule(builder.Configuration);
+builder.Services.AddMaintenanceModule(builder.Configuration);
+builder.Services.AddReportsModule(builder.Configuration);
+builder.Services.AddSubscriptionsModule(builder.Configuration);
+builder.Services.AddCustomFieldsModule(builder.Configuration);
+builder.Services.AddWorkflowsModule(builder.Configuration);
 
 builder.Services.AddHttpClient("Anthropic");
 builder.Services.AddScoped<IConversationNotifier, SignalRConversationNotifier>();
@@ -343,6 +361,12 @@ using (var scope = app.Services.CreateScope())
     await sp.GetRequiredService<HrDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PayrollDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PlatformDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ContractsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<MaintenanceDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ReportsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<SubscriptionsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<CustomFieldsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<WorkflowsDbContext>().Database.MigrateAsync();
 }
 
 // Explicit UseRouting() prevents WebApplication from placing the implicit routing

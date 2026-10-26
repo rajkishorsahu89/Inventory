@@ -31,7 +31,8 @@ public static class BillingPlanCatalog
             MonthlyPrice: 19999m, AnnualMonthlyPrice: 16665m, IncludedSeats: int.MaxValue, ExtraSeatMonthlyPrice: 0m,
             ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "FINANCE", "CRM", "INVENTORY", "PURCHASE", "SALES",
                           "PRODUCTION", "POS", "QUALITY", "ASSETS", "PROJECTS", "CAREERS",
-                          "CUSTOMER_PORTAL", "SUPPLIER_PORTAL"]),
+                          "CUSTOMER_PORTAL", "SUPPLIER_PORTAL",
+                          "CONTRACTS", "MAINTENANCE", "SUBSCRIPTIONS", "WORKFLOWS"]),
     ];
 
     public static readonly IReadOnlyList<AddOnDefinition> AddOns =
@@ -46,6 +47,10 @@ public static class BillingPlanCatalog
         new("SUPPLIER_PORTAL",  "Supplier Portal",        399m),
         new("CAREERS",          "Careers Portal",         299m),
         new("BENEFITS",         "Benefits & Insurance",   499m),
+        new("CONTRACTS",        "Contracts Management",   499m),
+        new("MAINTENANCE",      "Maintenance Module",     399m),
+        new("SUBSCRIPTIONS",    "Subscriptions & Billing",599m),
+        new("WORKFLOWS",        "Workflow Engine",        499m),
     ];
 
     public static BillingPlanDefinition? GetPlan(string planCode)

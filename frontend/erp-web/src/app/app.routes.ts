@@ -1062,6 +1062,100 @@ export const routes: Routes = [
         ],
       }, // end POS
 
+      // ── CONTRACTS module ─────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'CONTRACTS' },
+        children: [
+          {
+            path: 'contracts',
+            loadComponent: () => import('./modules/contracts/contracts-dashboard.component').then((m) => m.ContractsDashboardComponent),
+          },
+          {
+            path: 'contracts/list',
+            loadComponent: () => import('./modules/contracts/contracts.component').then((m) => m.ContractsComponent),
+          },
+        ],
+      }, // end CONTRACTS
+
+      // ── MAINTENANCE module ────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'MAINTENANCE' },
+        children: [
+          {
+            path: 'maintenance',
+            loadComponent: () => import('./modules/maintenance/maintenance-dashboard.component').then((m) => m.MaintenanceDashboardComponent),
+          },
+          {
+            path: 'maintenance/schedules',
+            loadComponent: () => import('./modules/maintenance/maintenance-schedules.component').then((m) => m.MaintenanceSchedulesComponent),
+          },
+          {
+            path: 'maintenance/work-orders',
+            loadComponent: () => import('./modules/maintenance/maintenance-work-orders.component').then((m) => m.MaintenanceWorkOrdersComponent),
+          },
+        ],
+      }, // end MAINTENANCE
+
+      // ── SUBSCRIPTIONS module ──────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'SUBSCRIPTIONS' },
+        children: [
+          {
+            path: 'subscriptions',
+            loadComponent: () => import('./modules/subscriptions/subscriptions-dashboard.component').then((m) => m.SubscriptionsDashboardComponent),
+          },
+          {
+            path: 'subscriptions/plans',
+            loadComponent: () => import('./modules/subscriptions/subscriptions-plans.component').then((m) => m.SubscriptionsPlansComponent),
+          },
+          {
+            path: 'subscriptions/list',
+            loadComponent: () => import('./modules/subscriptions/subscriptions.component').then((m) => m.SubscriptionsComponent),
+          },
+        ],
+      }, // end SUBSCRIPTIONS
+
+      // ── WORKFLOWS module ──────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'WORKFLOWS' },
+        children: [
+          {
+            path: 'workflows',
+            loadComponent: () => import('./modules/workflows/workflows.component').then((m) => m.WorkflowsComponent),
+          },
+          {
+            path: 'workflows/pending',
+            loadComponent: () => import('./modules/workflows/workflow-pending.component').then((m) => m.WorkflowPendingComponent),
+          },
+          {
+            path: 'workflows/designer/new',
+            loadComponent: () => import('./modules/workflows/workflow-designer.component').then((m) => m.WorkflowDesignerComponent),
+          },
+          {
+            path: 'workflows/designer/:id',
+            loadComponent: () => import('./modules/workflows/workflow-designer.component').then((m) => m.WorkflowDesignerComponent),
+          },
+        ],
+      }, // end WORKFLOWS
+
+      // ── Platform cross-cutting (no module gate) ───────────────────────────
+      {
+        path: 'scheduled-reports',
+        loadComponent: () => import('./modules/scheduled-reports/scheduled-reports.component').then((m) => m.ScheduledReportsComponent),
+      },
+      {
+        path: 'organisation/custom-fields',
+        loadComponent: () => import('./modules/custom-fields/custom-fields.component').then((m) => m.CustomFieldsComponent),
+      },
+
       // ── PROJECTS module ───────────────────────────────────────────────────
       {
         path: '',

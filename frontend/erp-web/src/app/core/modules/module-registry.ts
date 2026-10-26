@@ -315,6 +315,52 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/assets/categories', icon: 'tag', label: 'Categories', group: 'Setup' },
     ],
   },
+  {
+    code: 'CONTRACTS',
+    title: 'Contracts',
+    icon: 'file-text',
+    tone: 'accent',
+    homeRoute: '/contracts',
+    navItems: [
+      { routerLink: '/contracts', icon: 'home', label: 'Dashboard', group: 'Overview' },
+      { routerLink: '/contracts/list', icon: 'file-text', label: 'All Contracts', group: 'Contracts' },
+    ],
+  },
+  {
+    code: 'MAINTENANCE',
+    title: 'Maintenance',
+    icon: 'settings',
+    tone: 'warning',
+    homeRoute: '/maintenance',
+    navItems: [
+      { routerLink: '/maintenance', icon: 'home', label: 'Dashboard', group: 'Overview' },
+      { routerLink: '/maintenance/schedules', icon: 'calendar', label: 'Schedules', group: 'Maintenance' },
+      { routerLink: '/maintenance/work-orders', icon: 'clipboard-list', label: 'Work Orders' },
+    ],
+  },
+  {
+    code: 'SUBSCRIPTIONS',
+    title: 'Subscriptions',
+    icon: 'refresh',
+    tone: 'success',
+    homeRoute: '/subscriptions',
+    navItems: [
+      { routerLink: '/subscriptions', icon: 'home', label: 'Dashboard', group: 'Overview' },
+      { routerLink: '/subscriptions/plans', icon: 'tag', label: 'Plans', group: 'Setup' },
+      { routerLink: '/subscriptions/list', icon: 'users', label: 'Subscribers', group: 'Billing' },
+    ],
+  },
+  {
+    code: 'WORKFLOWS',
+    title: 'Workflows',
+    icon: 'check-circle',
+    tone: 'primary',
+    homeRoute: '/workflows',
+    navItems: [
+      { routerLink: '/workflows', icon: 'home', label: 'Definitions', group: 'Overview' },
+      { routerLink: '/workflows/pending', icon: 'alert-circle', label: 'Pending Approvals' },
+    ],
+  },
 ];
 
 // Cross-cutting org administration — Users, Departments, Designations, Branches, Holidays.
@@ -355,6 +401,8 @@ export const ORGANIZATION_SECTION: ModuleDef = {
         { routerLink: '/organisation/email/templates', icon: 'file-text', label: 'Email Templates' },
       ],
     },
+    { routerLink: '/scheduled-reports', icon: 'calendar', label: 'Scheduled Reports', group: 'Automation' },
+    { routerLink: '/organisation/custom-fields', icon: 'settings', label: 'Custom Fields' },
     { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile', group: 'Settings' },
     { routerLink: '/organisation/ai-settings', icon: 'sparkle', label: 'AI Features' },
     { routerLink: '/organisation/activity-settings', icon: 'laptop', label: 'Activity Monitoring' },
