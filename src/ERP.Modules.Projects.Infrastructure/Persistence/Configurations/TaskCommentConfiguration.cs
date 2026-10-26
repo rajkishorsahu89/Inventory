@@ -11,6 +11,7 @@ public class TaskCommentConfiguration : IEntityTypeConfiguration<TaskComment>
         builder.ToTable("TaskComments");
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Text).HasMaxLength(5000).IsRequired();
+        builder.Property(c => c.AuthorName).HasMaxLength(200).IsRequired().HasDefaultValue("");
 
         builder.HasIndex(c => c.TenantId);
         builder.HasIndex(c => c.TaskId);

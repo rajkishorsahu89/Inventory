@@ -14,6 +14,6 @@ public class TaskCommentReadService : ITaskCommentReadService
             .AsNoTracking()
             .Where(c => c.TaskId == taskId)
             .OrderBy(c => c.CreatedAt)
-            .Select(c => new TaskCommentDto(c.Id, c.TaskId, c.Text, c.AuthorId, c.CreatedAt))
+            .Select(c => new TaskCommentDto(c.Id, c.TaskId, c.Text, c.AuthorId, c.AuthorName, c.CreatedAt))
             .ToListAsync(cancellationToken);
 }

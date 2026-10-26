@@ -23,4 +23,9 @@ public class CurrentUserContext : ICurrentUserContext
                 : throw new InvalidOperationException("No user resolved for the current request.");
         }
     }
+
+    public string DisplayName =>
+        _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Name)?.Value
+        ?? _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value
+        ?? "Team Member";
 }

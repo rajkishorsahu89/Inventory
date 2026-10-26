@@ -1,4 +1,6 @@
 using ERP.BuildingBlocks.Domain;
+using ERP.Modules.HR.Application.Employees.Dependents;
+using ERP.Modules.HR.Application.Employees.Nominations;
 using ERP.Modules.Benefits.Application.InsuranceEnrollments;
 using ERP.Modules.Benefits.Application.InsuranceEnrollments.CancelEnrollment;
 using ERP.Modules.Benefits.Application.InsuranceEnrollments.EnrolInInsurance;
@@ -704,6 +706,72 @@ public class EssController : ControllerBase
         await _mediator.Send(new AcknowledgeReviewCommand(id, body.EmployeeComments), cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("dependents")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDependentDto>>> GetMyDependents(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetDependentsQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("dependents")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<Guid>> AddMyDependent(AddMyDependentBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(
+            new AddDependentCommand(me.Id, body.Name, body.Relationship, body.DateOfBirth, body.Gender), cancellationToken));
+    }
+
+    [HttpPut("dependents/{id:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> UpdateMyDependent(Guid id, AddMyDependentBody body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateDependentCommand(id, body.Name, body.Relationship, body.DateOfBirth, body.Gender), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("dependents/{id:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> DeleteMyDependent(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteDependentCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("nominations")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeNominationDto>>> GetMyNominations(CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new GetNominationsQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("nominations")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<Guid>> AddMyNomination(AddMyNominationBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(
+            new AddNominationCommand(me.Id, body.Name, body.Relationship, body.SharePercentage, body.NominationType, body.DateOfBirth), cancellationToken));
+    }
+
+    [HttpPut("nominations/{id:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> UpdateMyNomination(Guid id, AddMyNominationBody body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateNominationCommand(id, body.Name, body.Relationship, body.SharePercentage, body.NominationType, body.DateOfBirth), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("nominations/{id:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> DeleteMyNomination(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteNominationCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
 
 public record RaiseCaseRequest(string Description, string? RelatedParty);
@@ -731,6 +799,10 @@ public record RespondToSurveyBody(
     string? Comment);
 
 public record AddCertificationBody(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);
+
+public record AddMyDependentBody(string Name, string Relationship, DateOnly? DateOfBirth, string? Gender);
+
+public record AddMyNominationBody(string Name, string Relationship, decimal SharePercentage, string NominationType, DateOnly? DateOfBirth);
 
 public record SignDocumentBody(string SignatureName);
 

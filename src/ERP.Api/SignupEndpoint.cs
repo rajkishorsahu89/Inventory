@@ -61,6 +61,7 @@ public static class SignupEndpoint
                 new Claim("tid", organisationId.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, adminUserId.ToString()),
                 new Claim(ClaimTypes.Email, request.Email),
+                new Claim(ClaimTypes.Name, $"{request.FirstName} {request.LastName}"),
                 new Claim("sid", session.Id.ToString())
             };
 

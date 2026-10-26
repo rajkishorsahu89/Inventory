@@ -11,6 +11,7 @@ public class ProjectNoteConfiguration : IEntityTypeConfiguration<ProjectNote>
         builder.ToTable("ProjectNotes");
         builder.HasKey(n => n.Id);
         builder.Property(n => n.Text).HasMaxLength(5000).IsRequired();
+        builder.Property(n => n.AuthorName).HasMaxLength(200).IsRequired().HasDefaultValue("");
 
         builder.HasIndex(n => n.TenantId);
         builder.HasIndex(n => n.ProjectId);

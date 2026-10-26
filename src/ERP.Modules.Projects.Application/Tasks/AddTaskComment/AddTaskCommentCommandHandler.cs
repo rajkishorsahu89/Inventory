@@ -34,7 +34,7 @@ public class AddTaskCommentCommandHandler : IRequestHandler<AddTaskCommentComman
             throw new DomainException("Task does not belong to this project.");
 
         var comment = TaskComment.Create(
-            _tenantContext.TenantId, request.TaskId, request.Text, _currentUserContext.UserId);
+            _tenantContext.TenantId, request.TaskId, request.Text, _currentUserContext.UserId, _currentUserContext.DisplayName);
 
         await _commentRepository.Add(comment, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

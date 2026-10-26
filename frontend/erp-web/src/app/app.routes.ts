@@ -288,6 +288,14 @@ export const routes: Routes = [
         path: 'my-training',
         loadComponent: () => import('./modules/ess/my-training.component').then((m) => m.MyTrainingComponent),
       },
+      {
+        path: 'my-dependents',
+        loadComponent: () => import('./modules/ess/my-dependents.component').then((m) => m.MyDependentsComponent),
+      },
+      {
+        path: 'my-nominations',
+        loadComponent: () => import('./modules/ess/my-nominations.component').then((m) => m.MyNominationsComponent),
+      },
 
       // ── HR module ─────────────────────────────────────────────────────────
       {

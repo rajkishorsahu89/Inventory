@@ -23,6 +23,60 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ERP.Modules.Projects.Application.TimeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("BillingRate")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("EmployeeName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("EntryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Hours")
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<bool>("IsBillable")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProjectName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.ToTable("TimeEntries", "projects");
+                });
+
             modelBuilder.Entity("ERP.Modules.Projects.Domain.Milestones.Milestone", b =>
                 {
                     b.Property<Guid>("Id")
@@ -63,6 +117,13 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasDefaultValue("");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -159,38 +220,6 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
                     b.ToTable("ProjectMembers", "projects");
                 });
 
-            modelBuilder.Entity("ERP.Modules.Projects.Domain.Tasks.TaskComment", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("TaskId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasMaxLength(5000)
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TaskId");
-
-                    b.HasIndex("TenantId");
-
-                    b.ToTable("TaskComments", "projects");
-                });
-
             modelBuilder.Entity("ERP.Modules.Projects.Domain.Tasks.ProjectTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -241,6 +270,45 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
                     b.ToTable("ProjectTasks", "projects");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Projects.Domain.Tasks.TaskComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("TaskComments", "projects");
+                });
+
             modelBuilder.Entity("ERP.Modules.Projects.Domain.Projects.ProjectMember", b =>
                 {
                     b.HasOne("ERP.Modules.Projects.Domain.Projects.Project", null)
@@ -253,25 +321,6 @@ namespace ERP.Modules.Projects.Infrastructure.Migrations
             modelBuilder.Entity("ERP.Modules.Projects.Domain.Projects.Project", b =>
                 {
                     b.Navigation("Members");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Projects.Application.TimeEntry", b =>
-                {
-                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
-                    b.Property<Guid>("ProjectId").HasColumnType("uniqueidentifier");
-                    b.Property<string>("ProjectName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
-                    b.Property<string>("EmployeeName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<DateTime>("EntryDate").HasColumnType("datetime2");
-                    b.Property<decimal>("Hours").HasColumnType("decimal(6,2)");
-                    b.Property<string>("Description").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
-                    b.Property<bool>("IsBillable").HasColumnType("bit");
-                    b.Property<decimal?>("BillingRate").HasColumnType("decimal(18,4)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
-                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("ProjectId");
-                    b.ToTable("TimeEntries", "projects");
                 });
 #pragma warning restore 612, 618
         }

@@ -26,7 +26,11 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand>
         var project = await _projectRepository.GetById(request.ProjectId, cancellationToken)
             ?? throw new DomainException("Project not found.");
 
-        project.AddMember(_tenantContext.TenantId, request.UserId);
+        if (project.Members.Any(m => m.UserId == request.UserId))
+            throw new DomainException("User is already a member of this project.");
+
+        var member = ProjectMember.Create(_tenantContext.TenantId, request.ProjectId, request.UserId);
+        await _projectRepository.AddMember(member, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

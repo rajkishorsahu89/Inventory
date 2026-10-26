@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
 import { Asset } from '../hr/assets/asset.service';
-import { Employee } from '../hr/employees/employee.service';
+import { AddDependentRequest, AddNominationRequest, Employee, EmployeeDependent, EmployeeNomination } from '../hr/employees/employee.service';
 import { AddCertificationRequest, Certification, EmployeeSkill } from '../hr/skills/skill.service';
 import { Survey, SurveyAnswerItem } from '../hr/surveys/survey.service';
 
@@ -610,5 +610,37 @@ export class EssService {
 
   getMyTraining(): Promise<TrainingEnrollment[]> {
     return firstValueFrom(this.http.get<TrainingEnrollment[]>(`${this.baseUrl}/training`));
+  }
+
+  getMyDependents(): Promise<EmployeeDependent[]> {
+    return firstValueFrom(this.http.get<EmployeeDependent[]>(`${this.baseUrl}/dependents`));
+  }
+
+  addMyDependent(request: AddDependentRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/dependents`, request));
+  }
+
+  updateMyDependent(id: string, request: AddDependentRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/dependents/${id}`, request));
+  }
+
+  deleteMyDependent(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/dependents/${id}`));
+  }
+
+  getMyNominations(): Promise<EmployeeNomination[]> {
+    return firstValueFrom(this.http.get<EmployeeNomination[]>(`${this.baseUrl}/nominations`));
+  }
+
+  addMyNomination(request: AddNominationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/nominations`, request));
+  }
+
+  updateMyNomination(id: string, request: AddNominationRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/nominations/${id}`, request));
+  }
+
+  deleteMyNomination(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/nominations/${id}`));
   }
 }

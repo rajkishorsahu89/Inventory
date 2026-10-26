@@ -6,4 +6,5 @@ namespace ERP.BuildingBlocks.Identity;
 public interface ICurrentUserContext
 {
     Guid UserId { get; }
+    string DisplayName { get; }
 }

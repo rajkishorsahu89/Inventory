@@ -81,6 +81,7 @@ public static class LoginEndpoint
                 new Claim("tid", user.OrganisationId.ToString()),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
                 new Claim("sid", session.Id.ToString())
             };
 

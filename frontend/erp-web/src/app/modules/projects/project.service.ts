@@ -64,6 +64,7 @@ export interface TaskComment {
   taskId: string;
   text: string;
   authorId: string;
+  authorName: string;
   createdAt: string;
 }
 
@@ -89,6 +90,7 @@ export interface ProjectNote {
   id: string;
   projectId: string;
   text: string;
+  authorName: string;
   createdAt: string;
 }
 

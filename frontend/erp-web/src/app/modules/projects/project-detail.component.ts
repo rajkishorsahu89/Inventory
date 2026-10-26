@@ -162,6 +162,8 @@ export class ProjectDetailComponent implements OnInit {
   showMembersModal = signal(false);
   membersSaving = signal(false);
   selectedMemberToAdd = signal('');
+  memberSearchQuery = signal('');
+  showMemberDropdown = signal(false);
 
   readonly nonMembers = computed(() => {
     const memberIds = this.project()?.memberIds ?? [];
@@ -171,6 +173,15 @@ export class ProjectDetailComponent implements OnInit {
   readonly projectMembers = computed(() => {
     const ids = this.project()?.memberIds ?? [];
     return ids.map((id) => this.users().find((u) => u.id === id)).filter(Boolean) as OrgUser[];
+  });
+
+  readonly filteredNonMembers = computed(() => {
+    const q = this.memberSearchQuery().toLowerCase().trim();
+    const all = this.nonMembers();
+    if (!q) return all.slice(0, 8);
+    return all
+      .filter((u) => `${u.firstName} ${u.lastName}`.toLowerCase().includes(q) || u.email.toLowerCase().includes(q))
+      .slice(0, 8);
   });
 
   taskSearch = signal('');
@@ -491,6 +502,26 @@ export class ProjectDetailComponent implements OnInit {
     } finally {
       this.membersSaving.set(false);
     }
+  }
+
+  async addMemberById(userId: string): Promise<void> {
+    this.membersSaving.set(true);
+    try {
+      await this.projectService.addMember(this.id, userId);
+      const updated = await this.projectService.getById(this.id);
+      this.project.set(updated);
+      this.memberSearchQuery.set('');
+      this.showMemberDropdown.set(false);
+      this.toast.success('Member added.');
+    } catch {
+      this.toast.error('Could not add this member.');
+    } finally {
+      this.membersSaving.set(false);
+    }
+  }
+
+  closeMemberDropdownDelayed(): void {
+    setTimeout(() => this.showMemberDropdown.set(false), 150);
   }
 
   async removeMember(userId: string): Promise<void> {

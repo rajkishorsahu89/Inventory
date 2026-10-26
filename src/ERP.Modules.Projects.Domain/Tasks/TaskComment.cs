@@ -7,11 +7,12 @@ public class TaskComment : Entity
     public Guid TaskId { get; private set; }
     public string Text { get; private set; } = null!;
     public Guid AuthorId { get; private set; }
+    public string AuthorName { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
 
     private TaskComment() { }
 
-    public static TaskComment Create(Guid tenantId, Guid taskId, string text, Guid authorId)
+    public static TaskComment Create(Guid tenantId, Guid taskId, string text, Guid authorId, string authorName)
     {
         if (string.IsNullOrWhiteSpace(text))
             throw new DomainException("Comment text is required.");
@@ -23,6 +24,7 @@ public class TaskComment : Entity
             TaskId = taskId,
             Text = text,
             AuthorId = authorId,
+            AuthorName = authorName,
             CreatedAt = DateTime.UtcNow
         };
     }

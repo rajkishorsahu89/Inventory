@@ -906,8 +906,15 @@
           @for (note of notes(); track note.id) {
             <div class="group relative rounded-2xl border border-amber-200/60 bg-amber-50/40 p-4 dark:border-amber-500/20 dark:bg-amber-500/5">
               <p class="text-[13px] leading-relaxed text-fg">{{ note.text }}</p>
-              <div class="mt-2 flex items-center justify-between">
-                <p class="text-[11px] text-fg-subtle">{{ note.createdAt | date: 'dd MMM yyyy, h:mm a' }}</p>
+              <div class="mt-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                    {{ (note.authorName || 'T').charAt(0) }}
+                  </span>
+                  <span class="text-[11px] font-medium text-fg-muted">{{ note.authorName || 'Team Member' }}</span>
+                  <span class="text-fg-subtle">·</span>
+                  <span class="text-[11px] text-fg-subtle">{{ note.createdAt | date: 'dd MMM yyyy, h:mm a' }}</span>
+                </div>
                 <div class="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                   <button type="button" (click)="openNoteModal(note)"
                     class="rounded-lg p-1.5 text-fg-muted hover:bg-amber-200/60 hover:text-fg dark:hover:bg-amber-500/20">
@@ -926,53 +933,94 @@
     }
 
     @if (activeTab() === 'members') {
-      <div class="space-y-4">
+      <div class="space-y-5">
+
+        <!-- Header row -->
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[13px] font-semibold text-fg">{{ projectMembers().length }} member{{ projectMembers().length !== 1 ? 's' : '' }}</p>
+            <p class="text-[11px] text-fg-muted">Manage who has access to this project</p>
+          </div>
+        </div>
+
+        <!-- Jira-style searchable add-member input -->
         @if (nonMembers().length > 0) {
-          <app-card>
-            <div class="p-5">
-              <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add member</h3>
-              <div class="flex gap-2">
-                <select
-                  [value]="selectedMemberToAdd()"
-                  (change)="selectedMemberToAdd.set($any($event.target).value)"
-                  class="flex-1 rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
-                >
-                  <option value="">Select a team member…</option>
-                  @for (u of nonMembers(); track u.id) {
-                    <option [value]="u.id">{{ u.firstName }} {{ u.lastName }}</option>
-                  }
-                </select>
-                <app-button [loading]="membersSaving()" [disabled]="!selectedMemberToAdd()" (click)="addMember()">Add</app-button>
-              </div>
+          <div class="relative">
+            <div class="flex items-center gap-2.5 rounded-[5px] border border-border bg-surface px-3.5 py-2.5 transition-all focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/20">
+              <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-subtle" />
+              <input
+                type="text"
+                [ngModel]="memberSearchQuery()"
+                (ngModelChange)="memberSearchQuery.set($event)"
+                (focus)="showMemberDropdown.set(true)"
+                (blur)="closeMemberDropdownDelayed()"
+                placeholder="Add team members…"
+                class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-subtle outline-none"
+              />
+              @if (membersSaving()) {
+                <span class="text-[11px] text-fg-subtle">Adding…</span>
+              }
             </div>
-          </app-card>
-        }
-        <app-card>
-          <div class="p-5">
-            <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Team members</h3>
-            @if (projectMembers().length === 0) {
-              <app-empty-state icon="users" title="No members yet" description="Add team members to collaborate on this project." />
-            } @else {
-              <div class="divide-y divide-border">
-                @for (user of projectMembers(); track user.id) {
-                  <div class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                    <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[13px] font-semibold text-primary">
-                      {{ user.firstName.slice(0, 1) }}{{ user.lastName.slice(0, 1) }}
-                    </div>
+            <!-- Dropdown list -->
+            @if (showMemberDropdown() && filteredNonMembers().length > 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-[5px] border border-border bg-surface shadow-lg"
+                (mousedown)="$event.preventDefault()">
+                @for (u of filteredNonMembers(); track u.id) {
+                  <button type="button"
+                    (click)="addMemberById(u.id)"
+                    [disabled]="membersSaving()"
+                    class="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-hover disabled:opacity-50">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      {{ u.firstName.slice(0,1) }}{{ u.lastName.slice(0,1) }}
+                    </span>
                     <div class="min-w-0 flex-1">
-                      <p class="text-[13px] font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</p>
-                      <p class="text-[11px] text-fg-muted">Member</p>
+                      <p class="text-[13px] font-medium text-fg">{{ u.firstName }} {{ u.lastName }}</p>
+                      <p class="truncate text-[11px] text-fg-muted">{{ u.email }}</p>
                     </div>
-                    <button type="button" (click)="removeMember(user.id)" [disabled]="membersSaving()"
-                      class="rounded-lg px-3 py-1.5 text-[11px] font-medium text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50">
-                      Remove
-                    </button>
-                  </div>
+                    <app-icon name="plus" [size]="3.5" class="shrink-0 text-fg-subtle" />
+                  </button>
                 }
               </div>
             }
+            @if (showMemberDropdown() && memberSearchQuery().trim() && filteredNonMembers().length === 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded-[5px] border border-border bg-surface px-4 py-3 shadow-lg"
+                (mousedown)="$event.preventDefault()">
+                <p class="text-[13px] text-fg-subtle">No members found for "{{ memberSearchQuery() }}"</p>
+              </div>
+            }
           </div>
-        </app-card>
+        }
+
+        <!-- Member grid (Jira-style avatar cards) -->
+        @if (projectMembers().length === 0) {
+          <app-card>
+            <div class="p-5">
+              <app-empty-state icon="users" title="No members yet" description="Use the search above to add team members." />
+            </div>
+          </app-card>
+        } @else {
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @for (user of projectMembers(); track user.id) {
+              <div class="group flex items-center gap-3 rounded-[5px] border border-border bg-surface p-3.5 transition-colors hover:bg-surface-hover">
+                <!-- Avatar -->
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[13px] font-bold text-primary">
+                  {{ user.firstName.slice(0,1) }}{{ user.lastName.slice(0,1) }}
+                </div>
+                <!-- Name + role -->
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium text-fg">{{ user.firstName }} {{ user.lastName }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ user.email }}</p>
+                </div>
+                <!-- Remove (hover reveal) -->
+                <button type="button" (click)="removeMember(user.id)" [disabled]="membersSaving()"
+                  class="shrink-0 rounded-lg p-1.5 text-fg-subtle opacity-0 transition-all group-hover:opacity-100 hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  title="Remove member">
+                  <app-icon name="x" [size]="3.5" />
+                </button>
+              </div>
+            }
+          </div>
+        }
       </div>
     }
   }

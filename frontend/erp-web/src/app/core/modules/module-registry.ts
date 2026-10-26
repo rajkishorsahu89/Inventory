@@ -108,6 +108,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/my-reimbursements', icon: 'banknote', label: 'My Reimbursements', requiresModule: 'PAYROLL' },
       { routerLink: '/my-tax-declaration', icon: 'shield-check', label: 'My Tax Declaration', requiresModule: 'PAYROLL' },
       { routerLink: '/my-training', icon: 'book-open', label: 'My Training' },
+      { routerLink: '/my-dependents', icon: 'users', label: 'My Dependents' },
+      { routerLink: '/my-nominations', icon: 'award', label: 'PF / Gratuity Nominations' },
       { routerLink: '/my-cases', icon: 'alert-circle', label: 'Raise a Concern' },
     ],
   },

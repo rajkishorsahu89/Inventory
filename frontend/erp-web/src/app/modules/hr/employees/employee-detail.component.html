@@ -1179,7 +1179,7 @@
     }
 
     @if (editingProbation()) {
-      <app-modal [title]="employee().probationEndDate ? 'Change probation end date' : 'Set probation'" icon="clock" (close)="cancelEditProbation()">
+      <app-modal [title]="employee.probationEndDate ? 'Change probation end date' : 'Set probation'" icon="clock" (close)="cancelEditProbation()">
         <div class="grid gap-4">
           <app-input label="Probation end date" type="date" [(ngModel)]="probationDateDraft" name="probationEndDate" />
         </div>

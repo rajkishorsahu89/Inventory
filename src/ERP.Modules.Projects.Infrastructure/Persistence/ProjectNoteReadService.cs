@@ -14,6 +14,6 @@ public class ProjectNoteReadService : IProjectNoteReadService
             .AsNoTracking()
             .Where(n => n.ProjectId == projectId)
             .OrderByDescending(n => n.CreatedAt)
-            .Select(n => new ProjectNoteDto(n.Id, n.ProjectId, n.Text, n.CreatedAt))
+            .Select(n => new ProjectNoteDto(n.Id, n.ProjectId, n.Text, n.AuthorName, n.CreatedAt))
             .ToListAsync(cancellationToken);
 }

@@ -23,4 +23,10 @@ public class ProjectRepository : IProjectRepository
         _db.Projects.Remove(project);
         return Task.CompletedTask;
     }
+
+    public Task AddMember(ProjectMember member, CancellationToken cancellationToken)
+    {
+        _db.ProjectMembers.Add(member);
+        return Task.CompletedTask;
+    }
 }
