@@ -101,6 +101,38 @@ export interface AddPriorEmploymentRequest {
   endDate: string | null;
 }
 
+export interface EmployeeDependent {
+  id: string;
+  name: string;
+  relationship: string;
+  dateOfBirth: string | null;
+  gender: string | null;
+}
+
+export interface AddDependentRequest {
+  name: string;
+  relationship: string;
+  dateOfBirth: string | null;
+  gender: string | null;
+}
+
+export interface EmployeeNomination {
+  id: string;
+  name: string;
+  relationship: string;
+  sharePercentage: number;
+  nominationType: 'PF' | 'Gratuity' | 'Both';
+  dateOfBirth: string | null;
+}
+
+export interface AddNominationRequest {
+  name: string;
+  relationship: string;
+  sharePercentage: number;
+  nominationType: string;
+  dateOfBirth: string | null;
+}
+
 export interface EmployeeDocumentEntry {
   id: string;
   fileName: string;
@@ -367,6 +399,38 @@ export class EmployeeService {
 
   removeSkill(id: string, employeeSkillId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/skills/${employeeSkillId}`));
+  }
+
+  getDependents(id: string): Promise<EmployeeDependent[]> {
+    return firstValueFrom(this.http.get<EmployeeDependent[]>(`${this.baseUrl}/${id}/dependents`));
+  }
+
+  addDependent(id: string, request: AddDependentRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/dependents`, request));
+  }
+
+  updateDependent(id: string, depId: string, request: AddDependentRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/dependents/${depId}`, request));
+  }
+
+  deleteDependent(id: string, depId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/dependents/${depId}`));
+  }
+
+  getNominations(id: string): Promise<EmployeeNomination[]> {
+    return firstValueFrom(this.http.get<EmployeeNomination[]>(`${this.baseUrl}/${id}/nominations`));
+  }
+
+  addNomination(id: string, request: AddNominationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/nominations`, request));
+  }
+
+  updateNomination(id: string, nomId: string, request: AddNominationRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/nominations/${nomId}`, request));
+  }
+
+  deleteNomination(id: string, nomId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/nominations/${nomId}`));
   }
 
   getCertifications(id: string): Promise<Certification[]> {

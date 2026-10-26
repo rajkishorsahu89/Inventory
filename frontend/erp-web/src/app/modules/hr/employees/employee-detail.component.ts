@@ -9,6 +9,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { ProficiencyMeterComponent } from '../../../shared/components/proficiency-meter.component';
 import { SelectComponent } from '../../../shared/components/select.component';
@@ -39,9 +40,13 @@ import { PayslipService, PayslipSummary } from '../../payroll/payslips/payslip.s
 import { SalaryStructure, SalaryStructureService } from '../../payroll/salary-structures/salary-structure.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../../payroll/tax-slabs/tax-slab.service';
 import {
+  AddDependentRequest,
+  AddNominationRequest,
   Employee,
+  EmployeeDependent,
   EmployeeDocumentEntry,
   EmployeeJobHistoryEntry,
+  EmployeeNomination,
   EmployeeService,
   ExitInterviewEntry,
   OffboardingTaskEntry,
@@ -112,7 +117,7 @@ const MONTH_NAMES = [
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, AvatarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, PageHeaderComponent, ProficiencyMeterComponent, SelectComponent,
+    HumanizeStatusPipe, IconComponent, InputComponent, ModalComponent, PageHeaderComponent, ProficiencyMeterComponent, SelectComponent,
     SkeletonComponent, StatCardComponent, TabsComponent,
     OrgCurrencyPipe],
   templateUrl: './employee-detail.component.html',
@@ -154,6 +159,8 @@ export class EmployeeDetailComponent implements OnInit {
       { id: 'skills', label: 'Skills & certs', icon: 'star', count: this.employeeSkills().length + this.certifications().length },
       { id: 'performance', label: 'Performance', icon: 'trending-up', count: this.reviews().length || undefined },
     ];
+    items.push({ id: 'dependents', label: 'Dependents', icon: 'users', count: this.dependents().length || undefined });
+    items.push({ id: 'nominations', label: 'Nominations', icon: 'award', count: this.nominations().length || undefined });
     if (this.casesAvailable()) {
       items.push({ id: 'cases', label: 'Cases', icon: 'alert-circle', count: this.cases().length });
     }
@@ -205,6 +212,20 @@ export class EmployeeDetailComponent implements OnInit {
   addingPriorEmployment = signal(false);
   savingPriorEmployment = signal(false);
   priorEmploymentForm = { companyName: '', jobTitle: '', startDate: '', endDate: '' };
+
+  dependents = signal<EmployeeDependent[]>([]);
+  showDependentModal = signal(false);
+  editingDependentId = signal<string | null>(null);
+  savingDependent = signal(false);
+  deletingDependentId = signal<string | null>(null);
+  dependentForm: AddDependentRequest = { name: '', relationship: 'Spouse', dateOfBirth: null, gender: null };
+
+  nominations = signal<EmployeeNomination[]>([]);
+  showNominationModal = signal(false);
+  editingNominationId = signal<string | null>(null);
+  savingNomination = signal(false);
+  deletingNominationId = signal<string | null>(null);
+  nominationForm: AddNominationRequest = { name: '', relationship: 'Spouse', sharePercentage: 100, nominationType: 'PF', dateOfBirth: null };
 
   readonly documentCategoryOptions = DOCUMENT_CATEGORY_OPTIONS;
   documents = signal<EmployeeDocumentEntry[]>([]);
@@ -359,16 +380,20 @@ export class EmployeeDetailComponent implements OnInit {
       this.casesAvailable.set(false);
     }
 
-    const [allSkills, employeeSkills, certifications, allReviews] = await Promise.all([
+    const [allSkills, employeeSkills, certifications, allReviews, dependents, nominations] = await Promise.all([
       this.skillService.getAll(),
       this.employeeService.getSkills(this.employeeId),
       this.employeeService.getCertifications(this.employeeId),
       this.reviewCycleService.getAll().catch(() => [] as Review[]),
+      this.employeeService.getDependents(this.employeeId),
+      this.employeeService.getNominations(this.employeeId),
     ]);
     this.allSkills.set(allSkills);
     this.employeeSkills.set(employeeSkills);
     this.certifications.set(certifications);
     this.reviews.set(allReviews.filter((r) => r.employeeId === this.employeeId));
+    this.dependents.set(dependents);
+    this.nominations.set(nominations);
 
     this.loading.set(false);
   }
@@ -818,6 +843,96 @@ export class EmployeeDetailComponent implements OnInit {
       .map((s) => ({ value: s.id, label: s.name }));
   }
 
+
+  openAddDependent(): void {
+    this.editingDependentId.set(null);
+    this.dependentForm = { name: '', relationship: 'Spouse', dateOfBirth: null, gender: null };
+    this.showDependentModal.set(true);
+  }
+
+  openEditDependent(dep: EmployeeDependent): void {
+    this.editingDependentId.set(dep.id);
+    this.dependentForm = { name: dep.name, relationship: dep.relationship, dateOfBirth: dep.dateOfBirth, gender: dep.gender };
+    this.showDependentModal.set(true);
+  }
+
+  async saveDependent(): Promise<void> {
+    if (!this.dependentForm.name.trim()) return;
+    this.savingDependent.set(true);
+    try {
+      const editId = this.editingDependentId();
+      if (editId) {
+        await this.employeeService.updateDependent(this.employeeId, editId, this.dependentForm);
+      } else {
+        await this.employeeService.addDependent(this.employeeId, this.dependentForm);
+      }
+      this.dependents.set(await this.employeeService.getDependents(this.employeeId));
+      this.showDependentModal.set(false);
+      this.toast.success(editId ? 'Dependent updated.' : 'Dependent added.');
+    } catch {
+      this.toast.error('Could not save this dependent.');
+    } finally {
+      this.savingDependent.set(false);
+    }
+  }
+
+  async deleteDependent(dep: EmployeeDependent): Promise<void> {
+    this.deletingDependentId.set(dep.id);
+    try {
+      await this.employeeService.deleteDependent(this.employeeId, dep.id);
+      this.dependents.update((list) => list.filter((d) => d.id !== dep.id));
+      this.toast.success('Dependent removed.');
+    } catch {
+      this.toast.error('Could not remove this dependent.');
+    } finally {
+      this.deletingDependentId.set(null);
+    }
+  }
+
+  openAddNomination(): void {
+    this.editingNominationId.set(null);
+    this.nominationForm = { name: '', relationship: 'Spouse', sharePercentage: 100, nominationType: 'PF', dateOfBirth: null };
+    this.showNominationModal.set(true);
+  }
+
+  openEditNomination(nom: EmployeeNomination): void {
+    this.editingNominationId.set(nom.id);
+    this.nominationForm = { name: nom.name, relationship: nom.relationship, sharePercentage: nom.sharePercentage, nominationType: nom.nominationType, dateOfBirth: nom.dateOfBirth };
+    this.showNominationModal.set(true);
+  }
+
+  async saveNomination(): Promise<void> {
+    if (!this.nominationForm.name.trim()) return;
+    this.savingNomination.set(true);
+    try {
+      const editId = this.editingNominationId();
+      if (editId) {
+        await this.employeeService.updateNomination(this.employeeId, editId, this.nominationForm);
+      } else {
+        await this.employeeService.addNomination(this.employeeId, this.nominationForm);
+      }
+      this.nominations.set(await this.employeeService.getNominations(this.employeeId));
+      this.showNominationModal.set(false);
+      this.toast.success(editId ? 'Nomination updated.' : 'Nomination added.');
+    } catch {
+      this.toast.error('Could not save this nomination.');
+    } finally {
+      this.savingNomination.set(false);
+    }
+  }
+
+  async deleteNomination(nom: EmployeeNomination): Promise<void> {
+    this.deletingNominationId.set(nom.id);
+    try {
+      await this.employeeService.deleteNomination(this.employeeId, nom.id);
+      this.nominations.update((list) => list.filter((n) => n.id !== nom.id));
+      this.toast.success('Nomination removed.');
+    } catch {
+      this.toast.error('Could not remove this nomination.');
+    } finally {
+      this.deletingNominationId.set(null);
+    }
+  }
 
   async addExitInterview(): Promise<void> {
     if (!this.exitInterviewForm.feedback.trim()) return;

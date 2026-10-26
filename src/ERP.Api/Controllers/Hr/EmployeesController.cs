@@ -23,6 +23,8 @@ using ERP.Modules.HR.Application.Employees.GetEmployees;
 using ERP.Modules.HR.Application.Employees.JobHistory;
 using ERP.Modules.HR.Application.Employees.LinkEmployeeUser;
 using ERP.Modules.HR.Application.Employees.OffboardEmployee;
+using ERP.Modules.HR.Application.Employees.Dependents;
+using ERP.Modules.HR.Application.Employees.Nominations;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Employees.SetEmployeeProbation;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
@@ -385,6 +387,62 @@ public class EmployeesController : ControllerBase
     [RequirePermission("EmployeeCase.View")]
     public async Task<ActionResult<IReadOnlyList<EmployeeCaseDto>>> GetCases(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetEmployeeCasesForEmployeeQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/dependents")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDependentDto>>> GetDependents(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetDependentsQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/dependents")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<ActionResult<Guid>> AddDependent(Guid id, AddDependentRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new AddDependentCommand(id, body.Name, body.Relationship, body.DateOfBirth, body.Gender),
+            cancellationToken));
+
+    [HttpPut("{id:guid}/dependents/{depId:guid}")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<IActionResult> UpdateDependent(Guid id, Guid depId, AddDependentRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateDependentCommand(depId, body.Name, body.Relationship, body.DateOfBirth, body.Gender), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/dependents/{depId:guid}")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<IActionResult> DeleteDependent(Guid id, Guid depId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteDependentCommand(depId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/nominations")]
+    [RequirePermission("Employee.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeNominationDto>>> GetNominations(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetNominationsQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/nominations")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<ActionResult<Guid>> AddNomination(Guid id, AddNominationRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(
+            new AddNominationCommand(id, body.Name, body.Relationship, body.SharePercentage, body.NominationType, body.DateOfBirth),
+            cancellationToken));
+
+    [HttpPut("{id:guid}/nominations/{nomId:guid}")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<IActionResult> UpdateNomination(Guid id, Guid nomId, AddNominationRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateNominationCommand(nomId, body.Name, body.Relationship, body.SharePercentage, body.NominationType, body.DateOfBirth), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/nominations/{nomId:guid}")]
+    [RequirePermission("Employee.Edit")]
+    public async Task<IActionResult> DeleteNomination(Guid id, Guid nomId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteNominationCommand(nomId), cancellationToken);
+        return NoContent();
+    }
 }
 
 public class UploadDocumentForm
@@ -428,6 +486,10 @@ public record UpdatePersonalDetailsRequest(
     string? BankAccountHolderName);
 
 public record AddPriorEmploymentRequest(string CompanyName, string JobTitle, DateOnly StartDate, DateOnly? EndDate);
+
+public record AddDependentRequest(string Name, string Relationship, DateOnly? DateOfBirth, string? Gender);
+
+public record AddNominationRequest(string Name, string Relationship, decimal SharePercentage, string NominationType, DateOnly? DateOfBirth);
 
 public record SetProbationRequest(DateOnly? ProbationEndDate);
 

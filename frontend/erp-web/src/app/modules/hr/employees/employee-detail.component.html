@@ -246,27 +246,33 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <label class="block">
                     <span class="mb-1.5 block text-[13px] font-medium text-fg">Reason for leaving</span>
-                    <select
-                      [(ngModel)]="exitInterviewForm.reason"
-                      name="exitReason"
-                      class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:bg-surface"
-                    >
-                      @for (option of exitReasonOptions; track option.value) {
-                        <option [value]="option.value">{{ option.label }}</option>
-                      }
-                    </select>
+                    <div class="relative">
+                      <select
+                        [(ngModel)]="exitInterviewForm.reason"
+                        name="exitReason"
+                        class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+                      >
+                        @for (option of exitReasonOptions; track option.value) {
+                          <option [value]="option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                    </div>
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-[13px] font-medium text-fg">Overall sentiment</span>
-                    <select
-                      [(ngModel)]="exitInterviewForm.sentiment"
-                      name="exitSentiment"
-                      class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:bg-surface"
-                    >
-                      @for (option of exitSentimentOptions; track option.value) {
-                        <option [value]="option.value">{{ option.label }}</option>
-                      }
-                    </select>
+                    <div class="relative">
+                      <select
+                        [(ngModel)]="exitInterviewForm.sentiment"
+                        name="exitSentiment"
+                        class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
+                      >
+                        @for (option of exitSentimentOptions; track option.value) {
+                          <option [value]="option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                      <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                    </div>
                   </label>
                   <div class="col-span-full">
                     <app-input label="Feedback" [required]="true" [(ngModel)]="exitInterviewForm.feedback" name="exitFeedback" placeholder="What did they share about leaving?" />
@@ -433,7 +439,7 @@
                   Requires signature
                 </label>
                 <label
-                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-[5px] border border-border-strong px-3 py-1.5 text-[11px] font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border-strong px-3 py-1.5 text-[11px] font-medium text-fg transition-colors duration-150 hover:bg-surface-hover"
                 >
                   <app-icon name="paperclip" [size]="3.5" />
                   {{ uploading() ? 'Uploading…' : 'Upload' }}
@@ -629,7 +635,7 @@
                 } @else {
                   <div class="space-y-3">
                     @for (r of reviews(); track r.id) {
-                      <div class="rounded-[5px] border border-border px-4 py-3.5">
+                      <div class="rounded-xl border border-border px-4 py-3.5">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p class="text-[13px] font-semibold text-fg">
@@ -664,6 +670,198 @@
               </div>
             </app-card>
           </div>
+        }
+
+        @if (activeTab() === 'dependents') {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Dependents</h2>
+                <app-button (click)="openAddDependent()">
+                  <app-icon name="plus" [size]="3.5" />
+                  Add dependent
+                </app-button>
+              </div>
+              @if (dependents().length === 0) {
+                <app-empty-state icon="users" title="No dependents recorded" description="Add spouse, children, or other family members covered under benefits." />
+              } @else {
+                <div class="space-y-2">
+                  @for (dep of dependents(); track dep.id) {
+                    <div class="flex items-center justify-between rounded-xl border border-border px-4 py-3">
+                      <div class="flex items-center gap-3">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                          <app-icon name="user-circle" [size]="4" />
+                        </span>
+                        <div>
+                          <p class="text-[13px] font-medium text-fg">{{ dep.name }}</p>
+                          <p class="text-[11px] text-fg-muted">
+                            {{ dep.relationship }}
+                            @if (dep.dateOfBirth) { · DOB: {{ dep.dateOfBirth | date: 'mediumDate' }} }
+                            @if (dep.gender) { · {{ dep.gender }} }
+                          </p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button type="button" (click)="openEditDependent(dep)"
+                          class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+                          <app-icon name="edit" [size]="4" />
+                        </button>
+                        <button type="button" (click)="deleteDependent(dep)"
+                          [disabled]="deletingDependentId() === dep.id"
+                          class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-40">
+                          <app-icon name="trash" [size]="4" />
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+
+        @if (showDependentModal()) {
+          <app-modal [title]="editingDependentId() ? 'Edit Dependent' : 'Add Dependent'" icon="users" (close)="showDependentModal.set(false)">
+            <div class="grid gap-4">
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-fg">Name</label>
+                <input [(ngModel)]="dependentForm.name" placeholder="Full name"
+                  class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              </div>
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-fg">Relationship</label>
+                <div class="relative">
+                  <select [(ngModel)]="dependentForm.relationship"
+                    class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                    <option>Spouse</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Other</option>
+                  </select>
+                  <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Date of birth</label>
+                  <input type="date" [(ngModel)]="dependentForm.dateOfBirth"
+                    class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Gender</label>
+                  <div class="relative">
+                    <select [(ngModel)]="dependentForm.gender"
+                      class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                      <option [ngValue]="null">— select —</option>
+                      <option>Male</option><option>Female</option><option>Other</option>
+                    </select>
+                    <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <app-button variant="secondary" (click)="showDependentModal.set(false)">Cancel</app-button>
+                <app-button [loading]="savingDependent()" [disabled]="savingDependent() || !dependentForm.name.trim()" (click)="saveDependent()">Save</app-button>
+              </div>
+            </div>
+          </app-modal>
+        }
+
+        @if (activeTab() === 'nominations') {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">PF / Gratuity Nominations</h2>
+                <app-button (click)="openAddNomination()">
+                  <app-icon name="plus" [size]="3.5" />
+                  Add nominee
+                </app-button>
+              </div>
+              @if (nominations().length === 0) {
+                <app-empty-state icon="award" title="No nominations recorded" description="Add nominees for PF and gratuity benefits." />
+              } @else {
+                <div class="space-y-2">
+                  @for (nom of nominations(); track nom.id) {
+                    <div class="flex items-center justify-between rounded-xl border border-border px-4 py-3">
+                      <div class="flex items-center gap-3">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+                          <app-icon name="award" [size]="4" />
+                        </span>
+                        <div>
+                          <div class="flex items-center gap-2">
+                            <p class="text-[13px] font-medium text-fg">{{ nom.name }}</p>
+                            <span class="rounded-md bg-primary-bg px-1.5 py-0.5 text-[10px] font-medium text-primary">{{ nom.nominationType }}</span>
+                          </div>
+                          <p class="text-[11px] text-fg-muted">
+                            {{ nom.relationship }} · {{ nom.sharePercentage }}% share
+                            @if (nom.dateOfBirth) { · DOB: {{ nom.dateOfBirth | date: 'mediumDate' }} }
+                          </p>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button type="button" (click)="openEditNomination(nom)"
+                          class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+                          <app-icon name="edit" [size]="4" />
+                        </button>
+                        <button type="button" (click)="deleteNomination(nom)"
+                          [disabled]="deletingNominationId() === nom.id"
+                          class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-40">
+                          <app-icon name="trash" [size]="4" />
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+
+        @if (showNominationModal()) {
+          <app-modal [title]="editingNominationId() ? 'Edit Nominee' : 'Add Nominee'" icon="award" (close)="showNominationModal.set(false)">
+            <div class="grid gap-4">
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-fg">Name</label>
+                <input [(ngModel)]="nominationForm.name" placeholder="Full name"
+                  class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Relationship</label>
+                  <div class="relative">
+                    <select [(ngModel)]="nominationForm.relationship"
+                      class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                      <option>Spouse</option><option>Child</option><option>Parent</option><option>Sibling</option><option>Other</option>
+                    </select>
+                    <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                  </div>
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Nomination type</label>
+                  <div class="relative">
+                    <select [(ngModel)]="nominationForm.nominationType"
+                      class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+                      <option>PF</option><option>Gratuity</option><option>Both</option>
+                    </select>
+                    <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Share %</label>
+                  <input type="number" min="1" max="100" [(ngModel)]="nominationForm.sharePercentage"
+                    class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                </div>
+                <div>
+                  <label class="mb-1 block text-[11px] font-medium text-fg">Date of birth</label>
+                  <input type="date" [(ngModel)]="nominationForm.dateOfBirth"
+                    class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <app-button variant="secondary" (click)="showNominationModal.set(false)">Cancel</app-button>
+                <app-button [loading]="savingNomination()" [disabled]="savingNomination() || !nominationForm.name.trim()" (click)="saveNomination()">Save</app-button>
+              </div>
+            </div>
+          </app-modal>
         }
 
         @if (activeTab() === 'cases' && casesAvailable()) {
@@ -910,243 +1108,157 @@
       </div>
     </div>
 
-    <!-- ── Modal: Add onboarding task ─────────────────────────────── -->
     @if (addingOnboardingTask()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="addingOnboardingTask.set(false)">
-        <div class="w-full max-w-md rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Add onboarding task</h3>
-            <button type="button" (click)="addingOnboardingTask.set(false)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <app-input label="Title" [required]="true" [(ngModel)]="onboardingTaskForm.title" name="onboardingTaskTitle" class="col-span-full" />
-            <label class="block">
-              <span class="mb-1.5 block text-[13px] font-medium text-fg">Category</span>
+      <app-modal title="Add onboarding task" icon="check-circle" (close)="addingOnboardingTask.set(false)">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <app-input label="Title" [required]="true" [(ngModel)]="onboardingTaskForm.title" name="onboardingTaskTitle" class="col-span-full" />
+          <label class="block">
+            <span class="mb-1.5 block text-[13px] font-medium text-fg">Category</span>
+            <div class="relative">
               <select [(ngModel)]="onboardingTaskForm.category" name="onboardingTaskCategory"
-                class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:bg-surface">
+                class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
                 @for (option of onboardingCategoryOptions; track option.value) {
                   <option [value]="option.value">{{ option.label }}</option>
                 }
               </select>
-            </label>
-            <app-input label="Due date" type="date" [(ngModel)]="onboardingTaskForm.dueDate" name="onboardingTaskDueDate" />
-          </div>
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="addingOnboardingTask.set(false)">Cancel</app-button>
-            <app-button [loading]="savingOnboardingTask()" [disabled]="!onboardingTaskForm.title.trim()" (click)="addOnboardingTask()">Save</app-button>
-          </div>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </label>
+          <app-input label="Due date" type="date" [(ngModel)]="onboardingTaskForm.dueDate" name="onboardingTaskDueDate" />
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="addingOnboardingTask.set(false)">Cancel</app-button>
+          <app-button [loading]="savingOnboardingTask()" [disabled]="!onboardingTaskForm.title.trim()" (click)="addOnboardingTask()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Confirm complete onboarding task ─────────────────── -->
     @if (confirmingOnboardingCloseTask(); as task) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="confirmingOnboardingCloseId.set(null)">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-1 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Mark task as done?</h3>
-            <button type="button" (click)="confirmingOnboardingCloseId.set(null)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <p class="mb-5 text-[13px] text-fg-muted">"{{ task.title }}" will be marked as completed.</p>
-          <div class="flex justify-end gap-2">
-            <app-button variant="secondary" (click)="confirmingOnboardingCloseId.set(null)">Cancel</app-button>
-            <app-button [loading]="togglingTaskId() === task.id" (click)="confirmCloseOnboardingTask()">Mark done</app-button>
-          </div>
+      <app-modal title="Mark task as done?" icon="check-circle" (close)="confirmingOnboardingCloseId.set(null)">
+        <p class="text-[13px] text-fg-muted">"{{ task.title }}" will be marked as completed.</p>
+        <div class="flex justify-end gap-2 pt-4">
+          <app-button variant="secondary" (click)="confirmingOnboardingCloseId.set(null)">Cancel</app-button>
+          <app-button [loading]="togglingTaskId() === task.id" (click)="confirmCloseOnboardingTask()">Mark done</app-button>
         </div>
-      </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Add offboarding task ─────────────────────────────── -->
     @if (addingOffboardingTask()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="addingOffboardingTask.set(false)">
-        <div class="w-full max-w-md rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Add offboarding task</h3>
-            <button type="button" (click)="addingOffboardingTask.set(false)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <app-input label="Title" [required]="true" [(ngModel)]="offboardingTaskForm.title" name="offboardingTaskTitle" class="col-span-full" />
-            <label class="block">
-              <span class="mb-1.5 block text-[13px] font-medium text-fg">Category</span>
+      <app-modal title="Add offboarding task" icon="clipboard-list" (close)="addingOffboardingTask.set(false)">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <app-input label="Title" [required]="true" [(ngModel)]="offboardingTaskForm.title" name="offboardingTaskTitle" class="col-span-full" />
+          <label class="block">
+            <span class="mb-1.5 block text-[13px] font-medium text-fg">Category</span>
+            <div class="relative">
               <select [(ngModel)]="offboardingTaskForm.category" name="offboardingTaskCategory"
-                class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:bg-surface">
+                class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
                 @for (option of offboardingCategoryOptions; track option.value) {
                   <option [value]="option.value">{{ option.label }}</option>
                 }
               </select>
-            </label>
-            <app-input label="Due date" type="date" [(ngModel)]="offboardingTaskForm.dueDate" name="offboardingTaskDueDate" />
-          </div>
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="addingOffboardingTask.set(false)">Cancel</app-button>
-            <app-button [loading]="savingOffboardingTask()" [disabled]="!offboardingTaskForm.title.trim()" (click)="addOffboardingTask()">Save</app-button>
-          </div>
+              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            </div>
+          </label>
+          <app-input label="Due date" type="date" [(ngModel)]="offboardingTaskForm.dueDate" name="offboardingTaskDueDate" />
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="addingOffboardingTask.set(false)">Cancel</app-button>
+          <app-button [loading]="savingOffboardingTask()" [disabled]="!offboardingTaskForm.title.trim()" (click)="addOffboardingTask()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Confirm complete offboarding task ────────────────── -->
     @if (confirmingOffboardingCloseTask(); as task) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="confirmingOffboardingCloseId.set(null)">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-1 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Mark task as done?</h3>
-            <button type="button" (click)="confirmingOffboardingCloseId.set(null)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <p class="mb-5 text-[13px] text-fg-muted">"{{ task.title }}" will be marked as completed.</p>
-          <div class="flex justify-end gap-2">
-            <app-button variant="secondary" (click)="confirmingOffboardingCloseId.set(null)">Cancel</app-button>
-            <app-button [loading]="togglingOffboardingTaskId() === task.id" (click)="confirmCloseOffboardingTask()">Mark done</app-button>
-          </div>
+      <app-modal title="Mark task as done?" icon="clipboard-list" (close)="confirmingOffboardingCloseId.set(null)">
+        <p class="text-[13px] text-fg-muted">"{{ task.title }}" will be marked as completed.</p>
+        <div class="flex justify-end gap-2 pt-4">
+          <app-button variant="secondary" (click)="confirmingOffboardingCloseId.set(null)">Cancel</app-button>
+          <app-button [loading]="togglingOffboardingTaskId() === task.id" (click)="confirmCloseOffboardingTask()">Mark done</app-button>
         </div>
-      </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Set probation ────────────────────────────────────── -->
     @if (editingProbation()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="cancelEditProbation()">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">{{ employee.probationEndDate ? 'Change probation end date' : 'Set probation' }}</h3>
-            <button type="button" (click)="cancelEditProbation()" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
+      <app-modal [title]="employee().probationEndDate ? 'Change probation end date' : 'Set probation'" icon="clock" (close)="cancelEditProbation()">
+        <div class="grid gap-4">
           <app-input label="Probation end date" type="date" [(ngModel)]="probationDateDraft" name="probationEndDate" />
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="cancelEditProbation()">Cancel</app-button>
-            <app-button [loading]="savingProbation()" (click)="saveProbation()">Save</app-button>
-          </div>
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="cancelEditProbation()">Cancel</app-button>
+          <app-button [loading]="savingProbation()" (click)="saveProbation()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Add prior employment ────────────────────────────── -->
     @if (addingPriorEmployment()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="addingPriorEmployment.set(false)">
-        <div class="w-full max-w-md rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Add prior employment</h3>
-            <button type="button" (click)="addingPriorEmployment.set(false)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <app-input label="Company name" [required]="true" [(ngModel)]="priorEmploymentForm.companyName" name="companyName" />
-            <app-input label="Job title" [required]="true" [(ngModel)]="priorEmploymentForm.jobTitle" name="jobTitle" />
-            <app-input label="Start date" type="date" [required]="true" [(ngModel)]="priorEmploymentForm.startDate" name="startDate" />
-            <app-input label="End date" type="date" [(ngModel)]="priorEmploymentForm.endDate" name="endDate" />
-          </div>
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="addingPriorEmployment.set(false)">Cancel</app-button>
-            <app-button [loading]="savingPriorEmployment()"
-              [disabled]="!priorEmploymentForm.companyName || !priorEmploymentForm.jobTitle || !priorEmploymentForm.startDate"
-              (click)="addPriorEmployment()">Save</app-button>
-          </div>
+      <app-modal title="Add prior employment" icon="briefcase" (close)="addingPriorEmployment.set(false)">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <app-input label="Company name" [required]="true" [(ngModel)]="priorEmploymentForm.companyName" name="companyName" />
+          <app-input label="Job title" [required]="true" [(ngModel)]="priorEmploymentForm.jobTitle" name="jobTitle" />
+          <app-input label="Start date" type="date" [required]="true" [(ngModel)]="priorEmploymentForm.startDate" name="startDate" />
+          <app-input label="End date" type="date" [(ngModel)]="priorEmploymentForm.endDate" name="endDate" />
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="addingPriorEmployment.set(false)">Cancel</app-button>
+          <app-button [loading]="savingPriorEmployment()"
+            [disabled]="!priorEmploymentForm.companyName || !priorEmploymentForm.jobTitle || !priorEmploymentForm.startDate"
+            (click)="addPriorEmployment()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Assign skill ─────────────────────────────────────── -->
     @if (addingSkill()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="addingSkill.set(false)">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Assign skill</h3>
-            <button type="button" (click)="addingSkill.set(false)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div class="col-span-full">
-              <app-select label="Skill" [options]="unassignedSkillOptions()" [(ngModel)]="skillAssignForm.skillId" name="skillId" />
-            </div>
-            <div class="col-span-full">
-              <app-select label="Proficiency" [options]="proficiencyOptions" [(ngModel)]="skillAssignForm.proficiency" name="skillProficiency" />
-            </div>
-          </div>
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="addingSkill.set(false)">Cancel</app-button>
-            <app-button [loading]="savingSkill()" [disabled]="!skillAssignForm.skillId" (click)="assignSkill()">Save</app-button>
-          </div>
+      <app-modal title="Assign skill" icon="star" (close)="addingSkill.set(false)">
+        <div class="grid gap-4">
+          <app-select label="Skill" [options]="unassignedSkillOptions()" [(ngModel)]="skillAssignForm.skillId" name="skillId" />
+          <app-select label="Proficiency" [options]="proficiencyOptions" [(ngModel)]="skillAssignForm.proficiency" name="skillProficiency" />
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="addingSkill.set(false)">Cancel</app-button>
+          <app-button [loading]="savingSkill()" [disabled]="!skillAssignForm.skillId" (click)="assignSkill()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Confirm delete onboarding task ─────────────────── -->
     @if (confirmingDeleteOnboardingTask(); as task) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="confirmingDeleteOnboardingTaskId.set(null)">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-1 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Delete task?</h3>
-            <button type="button" (click)="confirmingDeleteOnboardingTaskId.set(null)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <p class="mb-5 text-[13px] text-fg-muted">"{{ task.title }}" will be permanently removed.</p>
-          <div class="flex justify-end gap-2">
-            <app-button variant="secondary" (click)="confirmingDeleteOnboardingTaskId.set(null)">Cancel</app-button>
-            <app-button variant="danger" [loading]="deletingTaskId() === task.id" (click)="confirmDeleteOnboardingTask()">Delete</app-button>
-          </div>
+      <app-modal title="Delete task?" icon="trash" (close)="confirmingDeleteOnboardingTaskId.set(null)">
+        <p class="text-[13px] text-fg-muted">"{{ task.title }}" will be permanently removed.</p>
+        <div class="flex justify-end gap-2 pt-4">
+          <app-button variant="secondary" (click)="confirmingDeleteOnboardingTaskId.set(null)">Cancel</app-button>
+          <app-button variant="danger" [loading]="deletingTaskId() === task.id" (click)="confirmDeleteOnboardingTask()">Delete</app-button>
         </div>
-      </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Confirm delete offboarding task ──────────────────── -->
     @if (confirmingDeleteOffboardingTask(); as task) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="confirmingDeleteOffboardingTaskId.set(null)">
-        <div class="w-full max-w-sm rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-1 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Delete task?</h3>
-            <button type="button" (click)="confirmingDeleteOffboardingTaskId.set(null)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
-          </div>
-          <p class="mb-5 text-[13px] text-fg-muted">"{{ task.title }}" will be permanently removed.</p>
-          <div class="flex justify-end gap-2">
-            <app-button variant="secondary" (click)="confirmingDeleteOffboardingTaskId.set(null)">Cancel</app-button>
-            <app-button variant="danger" [loading]="deletingOffboardingTaskId() === task.id" (click)="confirmDeleteOffboardingTask()">Delete</app-button>
-          </div>
+      <app-modal title="Delete task?" icon="trash" (close)="confirmingDeleteOffboardingTaskId.set(null)">
+        <p class="text-[13px] text-fg-muted">"{{ task.title }}" will be permanently removed.</p>
+        <div class="flex justify-end gap-2 pt-4">
+          <app-button variant="secondary" (click)="confirmingDeleteOffboardingTaskId.set(null)">Cancel</app-button>
+          <app-button variant="danger" [loading]="deletingOffboardingTaskId() === task.id" (click)="confirmDeleteOffboardingTask()">Delete</app-button>
         </div>
-      </div>
+      </app-modal>
     }
 
-    <!-- ── Modal: Add certification ────────────────────────────────── -->
     @if (addingCertification()) {
-      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" (click)="addingCertification.set(false)">
-        <div class="w-full max-w-md rounded-[5px] bg-surface p-6 shadow-2xl" (click)="$event.stopPropagation()">
-          <div class="mb-5 flex items-start justify-between">
-            <h3 class="text-base font-semibold text-fg">Add certification</h3>
-            <button type="button" (click)="addingCertification.set(false)" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
-              <app-icon name="x" [size]="4" />
-            </button>
+      <app-modal title="Add certification" icon="award" (close)="addingCertification.set(false)">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="col-span-full">
+            <app-input label="Name" [required]="true" [(ngModel)]="certificationForm.name" name="certificationName" placeholder="e.g. AWS Certified Solutions Architect" />
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div class="col-span-full">
-              <app-input label="Name" [required]="true" [(ngModel)]="certificationForm.name" name="certificationName" placeholder="e.g. AWS Certified Solutions Architect" />
-            </div>
-            <div class="col-span-full">
-              <app-input label="Issuing organization" [(ngModel)]="certificationForm.issuingOrganization" name="certificationIssuer" />
-            </div>
-            <app-input label="Issued on" type="date" [required]="true" [(ngModel)]="certificationForm.issuedOn" name="certificationIssuedOn" />
-            <app-input label="Expires on (optional)" type="date" [(ngModel)]="certificationForm.expiresOn" name="certificationExpiresOn" />
+          <div class="col-span-full">
+            <app-input label="Issuing organization" [(ngModel)]="certificationForm.issuingOrganization" name="certificationIssuer" />
           </div>
-          <div class="mt-5 flex justify-end gap-2">
-            <app-button variant="secondary" (click)="addingCertification.set(false)">Cancel</app-button>
-            <app-button [loading]="savingCertification()"
-              [disabled]="!certificationForm.name.trim() || !certificationForm.issuedOn"
-              (click)="addCertification()">Save</app-button>
-          </div>
+          <app-input label="Issued on" type="date" [required]="true" [(ngModel)]="certificationForm.issuedOn" name="certificationIssuedOn" />
+          <app-input label="Expires on (optional)" type="date" [(ngModel)]="certificationForm.expiresOn" name="certificationExpiresOn" />
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <app-button variant="secondary" (click)="addingCertification.set(false)">Cancel</app-button>
+          <app-button [loading]="savingCertification()"
+            [disabled]="!certificationForm.name.trim() || !certificationForm.issuedOn"
+            (click)="addCertification()">Save</app-button>
+        </div>
+      </app-modal>
     }
 
   </div>

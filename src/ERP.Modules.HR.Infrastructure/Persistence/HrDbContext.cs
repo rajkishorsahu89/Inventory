@@ -10,6 +10,8 @@ using ERP.Modules.HR.Domain.Designations;
 using ERP.Modules.HR.Domain.Employees;
 using ERP.Modules.HR.Domain.Employees.Documents;
 using ERP.Modules.HR.Domain.EmployeeCases;
+using ERP.Modules.HR.Domain.EmployeeDependents;
+using ERP.Modules.HR.Domain.EmployeeNominations;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Leave;
@@ -65,6 +67,8 @@ public class HrDbContext : DbContext
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<ExitInterview> ExitInterviews => Set<ExitInterview>();
     public DbSet<EmployeeCase> EmployeeCases => Set<EmployeeCase>();
+    public DbSet<EmployeeDependent> EmployeeDependents => Set<EmployeeDependent>();
+    public DbSet<EmployeeNomination> EmployeeNominations => Set<EmployeeNomination>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<EmployeeSkill> EmployeeSkills => Set<EmployeeSkill>();
     public DbSet<Certification> Certifications => Set<Certification>();
@@ -115,6 +119,8 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Asset>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ExitInterview>().HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeCase>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeDependent>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<EmployeeNomination>().HasQueryFilter(n => n.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Skill>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeSkill>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Certification>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
