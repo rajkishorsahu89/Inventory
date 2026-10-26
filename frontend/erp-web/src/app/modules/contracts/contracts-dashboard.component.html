@@ -19,7 +19,7 @@
       <app-stat-card label="Total" [value]="total" icon="file-text" tone="primary" />
       <app-stat-card label="Active" [value]="active" icon="check-circle" tone="success" />
       <app-stat-card label="Expiring (30d)" [value]="expiring.length" icon="alert-circle" tone="warning" />
-      <app-stat-card label="Active Value" [value]="totalValue | number:'1.0-0'" icon="wallet" tone="accent" />
+      <app-stat-card label="Active Value" [value]="(totalValue | number:'1.0-0') ?? ''" icon="wallet" tone="accent" />
     </div>
   }
 

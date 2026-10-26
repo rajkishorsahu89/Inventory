@@ -103,7 +103,7 @@
 
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Workflow' : 'New Workflow'" icon="sitemap" (close)="showModal=false">
-    <div class="space-y-4 p-6">
+    <div class="grid gap-4">
         <app-input label="Name" [(ngModel)]="form.name" />
         <div class="grid grid-cols-2 gap-3">
           <div>
