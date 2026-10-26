@@ -30,6 +30,10 @@ import { QualityService } from '../../modules/quality/quality.service';
 import { FinanceService } from '../../modules/finance/finance.service';
 import { ProductionService } from '../../modules/production/production.service';
 import { AssetsService } from '../../modules/assets/assets.service';
+import { ContractsService } from '../../modules/contracts/contracts.service';
+import { MaintenanceService } from '../../modules/maintenance/maintenance.service';
+import { SubscriptionsService } from '../../modules/subscriptions/subscriptions.service';
+import { WorkflowsService } from '../../modules/workflows/workflows.service';
 
 // Same five tones as the stat cards / module tiles, reused as flat hex values —
 // Chart.js draws to a <canvas>, so it can't resolve the app's CSS custom
@@ -102,6 +106,10 @@ export class DesktopComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
   private readonly productionService = inject(ProductionService);
   private readonly assetsService = inject(AssetsService);
+  private readonly contractsService = inject(ContractsService);
+  private readonly maintenanceService = inject(MaintenanceService);
+  private readonly subscriptionsService = inject(SubscriptionsService);
+  private readonly workflowsService = inject(WorkflowsService);
 
   readonly comingSoonModules = COMING_SOON_MODULES;
   readonly toneClasses = MODULE_TONE_CLASSES;
@@ -135,6 +143,15 @@ export class DesktopComponent implements OnInit {
   assetCount = signal<number | null>(null);
   assetNetBookValue = signal<number | null>(null);
 
+  // Add-on module KPIs
+  contractsActiveCount = signal<number | null>(null);
+  contractsExpiringCount = signal<number | null>(null);
+  maintenanceOpenCount = signal<number | null>(null);
+  maintenanceCriticalCount = signal<number | null>(null);
+  subscriptionsActiveCount = signal<number | null>(null);
+  subscriptionsMrr = signal<number | null>(null);
+  workflowsPendingCount = signal<number | null>(null);
+
   formatCurrency(v: number): string {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
   }
@@ -150,6 +167,13 @@ export class DesktopComponent implements OnInit {
   readonly hasProductionModule = computed(() => this.entitledModules.modules().some(m => m.code === 'PRODUCTION'));
   readonly hasAssetsModule = computed(() => this.entitledModules.modules().some(m => m.code === 'ASSETS'));
   readonly hasFinancialModules = computed(() => this.hasFinanceModule() || this.hasProductionModule() || this.hasAssetsModule());
+  readonly hasContractsModule = computed(() => this.entitledModules.modules().some(m => m.code === 'CONTRACTS'));
+  readonly hasMaintenanceModule = computed(() => this.entitledModules.modules().some(m => m.code === 'MAINTENANCE'));
+  readonly hasSubscriptionsModule = computed(() => this.entitledModules.modules().some(m => m.code === 'SUBSCRIPTIONS'));
+  readonly hasWorkflowsModule = computed(() => this.entitledModules.modules().some(m => m.code === 'WORKFLOWS'));
+  readonly hasAddOnModules = computed(() =>
+    this.hasContractsModule() || this.hasMaintenanceModule() || this.hasSubscriptionsModule() || this.hasWorkflowsModule()
+  );
 
   subscription = signal<Subscription | null>(null);
   bannerDismissed = signal(false);
@@ -420,6 +444,36 @@ export class DesktopComponent implements OnInit {
       const active = assetsList.value.filter(a => a.status === 'Active');
       this.assetCount.set(active.length);
       this.assetNetBookValue.set(active.reduce((s, a) => s + a.currentValue, 0));
+    }
+
+    // Add-on module KPIs — each guarded against 403 (module not entitled)
+    const [contracts, maintenanceWOs, subscriptionsList, workflowsPending] = await Promise.allSettled([
+      this.contractsService.getAll(),
+      this.maintenanceService.getWorkOrders(),
+      this.subscriptionsService.getSubscriptions(),
+      this.workflowsService.getPending('current'),
+    ]);
+
+    if (contracts.status === 'fulfilled') {
+      const active = contracts.value.filter(c => c.status === 'Active');
+      this.contractsActiveCount.set(active.length);
+      const in30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      this.contractsExpiringCount.set(active.filter(c => c.endDate && new Date(c.endDate) <= in30).length);
+    }
+    if (maintenanceWOs.status === 'fulfilled') {
+      const open = maintenanceWOs.value.filter(w => w.status !== 'Completed' && w.status !== 'Cancelled');
+      this.maintenanceOpenCount.set(open.length);
+      this.maintenanceCriticalCount.set(open.filter(w => w.priority === 'Critical').length);
+    }
+    if (subscriptionsList.status === 'fulfilled') {
+      const active = subscriptionsList.value.filter(s => s.status === 'Active');
+      this.subscriptionsActiveCount.set(active.length);
+      this.subscriptionsMrr.set(active.reduce((sum, s) => {
+        return sum + (s.billingCycle === 'Annual' ? s.price / 12 : s.price);
+      }, 0));
+    }
+    if (workflowsPending.status === 'fulfilled') {
+      this.workflowsPendingCount.set(workflowsPending.value.length);
     }
   }
 
