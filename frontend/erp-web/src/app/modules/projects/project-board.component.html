@@ -78,10 +78,12 @@
                       @if (isOverdue(task.dueDate, task.status)) {<span>· Overdue</span>}
                     </span>
                   }
-                  @if (assigneeName(task.assigneeId)) {
-                    <span class="flex items-center gap-1 text-[11px] text-fg-muted">
-                      <app-icon name="user-circle" [size]="3" />
-                      {{ assigneeName(task.assigneeId) }}
+                  @if (assigneeName(task.assigneeId); as name) {
+                    <span class="flex items-center gap-1.5 text-[11px] text-fg-muted" [title]="name">
+                      <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">
+                        {{ name.split(' ').map(p => p[0]).slice(0,2).join('') }}
+                      </span>
+                      <span class="truncate max-w-[80px]">{{ name }}</span>
                     </span>
                   }
                 </div>

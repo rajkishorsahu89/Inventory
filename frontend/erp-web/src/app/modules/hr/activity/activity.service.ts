@@ -134,4 +134,9 @@ export class ActivityService {
     const d = date.split('T')[0]; // ensure yyyy-MM-dd
     return firstValueFrom(this.http.get<DayDetailDto>(`${this.base}/my/day/${d}`));
   }
+
+  getEmployeeDayDetail(employeeId: string, date: string): Promise<DayDetailDto> {
+    const d = date.split('T')[0];
+    return firstValueFrom(this.http.get<DayDetailDto>(`${this.base}/${employeeId}/day/${d}`));
+  }
 }

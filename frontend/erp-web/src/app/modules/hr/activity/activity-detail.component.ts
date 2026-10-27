@@ -1,17 +1,26 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
-import { ActivityService, ActivitySummaryDto, AppActivityDto, EmployeeDetailResponse } from './activity.service';
+import { ActivityService, ActivitySummaryDto, AppActivityDto, DayDetailDto, EmployeeDetailResponse } from './activity.service';
+
+type RangeFilter = 'today' | '7d' | '30d' | 'custom';
+
+function todayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 @Component({
   selector: 'app-activity-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, BadgeComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './activity-detail.component.html',
 })
 export class ActivityDetailComponent implements OnInit {
@@ -20,6 +29,46 @@ export class ActivityDetailComponent implements OnInit {
 
   loading = signal(true);
   emp = signal<EmployeeDetailResponse | null>(null);
+  selectedDay = signal<DayDetailDto | null>(null);
+
+  rangeFilter = signal<RangeFilter>('30d');
+  customFrom = signal('');
+  customTo = signal('');
+
+  readonly rangeOptions: { value: RangeFilter; label: string }[] = [
+    { value: 'today', label: 'Today' },
+    { value: '7d', label: '7 Days' },
+    { value: '30d', label: '30 Days' },
+    { value: 'custom', label: 'Custom' },
+  ];
+
+  readonly filteredRecords = computed(() => {
+    const all: ActivitySummaryDto[] = this.emp()?.records ?? [];
+    const filter = this.rangeFilter();
+    if (filter === 'today') {
+      const iso = todayIso();
+      return all.filter((r) => r.date.slice(0, 10) === iso);
+    }
+    if (filter === '7d') {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 6);
+      const cutoffIso = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+      return all.filter((r) => r.date.slice(0, 10) >= cutoffIso);
+    }
+    if (filter === 'custom') {
+      const from = this.customFrom();
+      const to = this.customTo();
+      return all.filter((r) => {
+        const d = r.date.slice(0, 10);
+        return (!from || d >= from) && (!to || d <= to);
+      });
+    }
+    return all;
+  });
+
+  readonly rangeTotalActive = computed(() => this.filteredRecords().reduce((s, r) => s + r.activeSeconds, 0));
+  readonly rangeTotalIdle = computed(() => this.filteredRecords().reduce((s, r) => s + r.idleSeconds, 0));
+  readonly rangeDays = computed(() => this.filteredRecords().length);
 
   readonly totalActiveWeek = computed(() => {
     const records: ActivitySummaryDto[] = this.emp()?.records ?? [];
@@ -27,10 +76,6 @@ export class ActivityDetailComponent implements OnInit {
     cutoff.setDate(cutoff.getDate() - 7);
     return records.filter(r => new Date(r.date) >= cutoff).reduce((s, r) => s + r.activeSeconds, 0);
   });
-
-  readonly totalActiveMonth = computed(() =>
-    (this.emp()?.records ?? [] as ActivitySummaryDto[]).reduce((s: number, r: ActivitySummaryDto) => s + r.activeSeconds, 0)
-  );
 
   readonly avgActivePerDay = computed(() => {
     const records: ActivitySummaryDto[] = this.emp()?.records ?? [];
@@ -45,6 +90,28 @@ export class ActivityDetailComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  openDayDetail(date: string): void {
+    const d = date.slice(0, 10);
+    const rec = this.emp()?.records.find((r) => r.date.slice(0, 10) === d);
+    if (!rec) return;
+    const isToday = d === todayIso();
+    this.selectedDay.set({
+      date: rec.date,
+      activeSeconds: rec.activeSeconds,
+      idleSeconds: rec.idleSeconds,
+      apps: isToday ? (this.emp()?.appActivitiesToday ?? []) : [],
+    });
+  }
+
+  closeDayDetail(): void {
+    this.selectedDay.set(null);
+  }
+
+  appBarWidthForDay(seconds: number, apps: AppActivityDto[]): string {
+    const max = apps.length ? Math.max(...apps.map((a) => a.activeSeconds)) : 1;
+    return `${Math.min(100, (seconds / max) * 100).toFixed(1)}%`;
   }
 
   statusLabel(): 'Active' | 'Idle' | 'Offline' {

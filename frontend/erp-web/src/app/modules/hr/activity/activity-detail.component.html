@@ -138,51 +138,180 @@
       </app-card>
     }
 
-    <!-- 30-day history -->
+    <!-- History with range filter -->
     <app-card>
+      <!-- Filter header -->
       <div class="border-b border-border px-5 py-3">
-        <p class="text-[13px] font-semibold text-fg">Last 30 Days</p>
-      </div>
-      @if (emp()!.records.length === 0) {
-        <div class="p-8 text-center text-[13px] text-fg-muted">No activity recorded yet.</div>
-      } @else {
-        <div class="divide-y divide-border">
-          @for (rec of emp()!.records; track rec.date) {
-            <div class="flex items-center gap-4 px-5 py-3">
-              <div class="w-28 shrink-0 text-[13px] font-medium text-fg">
-                {{ rec.date | date: 'EEE, MMM d' }}
-              </div>
-              <div class="flex flex-1 flex-col gap-1.5">
-                <div class="flex items-center gap-3">
-                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-success" [style.width]="barWidth(rec.activeSeconds)"></div>
-                  </div>
-                  <span class="w-14 text-right text-xs text-fg-muted">{{ formatHours(rec.activeSeconds) }}</span>
-                </div>
-                <div class="flex items-center gap-3">
-                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
-                    <div class="h-full rounded-full bg-warning" [style.width]="barWidth(rec.idleSeconds)"></div>
-                  </div>
-                  <span class="w-14 text-right text-xs text-fg-muted">{{ formatHours(rec.idleSeconds) }}</span>
-                </div>
-              </div>
-              <div class="w-24 shrink-0 text-right text-xs text-fg-muted">
-                Total <span class="font-medium text-fg">{{ formatHours(rec.activeSeconds + rec.idleSeconds) }}</span>
-              </div>
-              @if (rec.lastSeenAt) {
-                <div class="w-28 shrink-0 text-right text-[11px] text-fg-muted hidden sm:block">
-                  Sync {{ rec.lastSeenAt | date: 'h:mm a' }}
-                </div>
-              }
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-1 rounded-lg bg-surface-hover p-1">
+            @for (opt of rangeOptions; track opt.value) {
+              <button
+                type="button"
+                (click)="rangeFilter.set(opt.value); customFrom.set(''); customTo.set('')"
+                class="rounded-md px-3 py-1.5 text-[12px] font-medium transition-all"
+                [class.bg-surface]="rangeFilter() === opt.value"
+                [class.text-fg]="rangeFilter() === opt.value"
+                [class.shadow-sm]="rangeFilter() === opt.value"
+                [class.text-fg-muted]="rangeFilter() !== opt.value"
+              >{{ opt.label }}</button>
+            }
+          </div>
+          @if (rangeFilter() === 'custom') {
+            <div class="flex items-center gap-2">
+              <input
+                type="date"
+                [ngModel]="customFrom()"
+                (ngModelChange)="customFrom.set($event)"
+                class="h-8 rounded-[5px] border border-border bg-surface px-2.5 text-[12px] text-fg focus:border-primary focus:outline-none"
+              />
+              <span class="text-[12px] text-fg-muted">to</span>
+              <input
+                type="date"
+                [ngModel]="customTo()"
+                (ngModelChange)="customTo.set($event)"
+                class="h-8 rounded-[5px] border border-border bg-surface px-2.5 text-[12px] text-fg focus:border-primary focus:outline-none"
+              />
             </div>
           }
         </div>
-        <!-- Legend -->
-        <div class="flex items-center gap-5 px-5 py-3 border-t border-border text-xs text-fg-muted">
-          <span class="flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-success"></span>Active</span>
-          <span class="flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-warning"></span>Idle</span>
+      </div>
+
+      <!-- Range summary strip -->
+      @if (filteredRecords().length > 0) {
+        <div class="grid grid-cols-3 divide-x divide-border border-b border-border">
+          <div class="px-5 py-3 text-center">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-fg-muted">Active</p>
+            <p class="mt-0.5 text-[16px] font-bold text-success tabular-nums">{{ formatHours(rangeTotalActive()) }}</p>
+          </div>
+          <div class="px-5 py-3 text-center">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-fg-muted">Idle</p>
+            <p class="mt-0.5 text-[16px] font-bold text-warning tabular-nums">{{ formatHours(rangeTotalIdle()) }}</p>
+          </div>
+          <div class="px-5 py-3 text-center">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-fg-muted">Days</p>
+            <p class="mt-0.5 text-[16px] font-bold text-fg tabular-nums">{{ rangeDays() }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- Records -->
+      @if (filteredRecords().length === 0) {
+        <div class="p-8 text-center text-[13px] text-fg-muted">No activity in this range.</div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (rec of filteredRecords(); track rec.date) {
+            <div class="flex cursor-pointer items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface-hover"
+              (click)="openDayDetail(rec.date)">
+
+              <!-- Date -->
+              <div class="w-28 shrink-0">
+                <p class="text-[13px] font-medium text-fg">{{ rec.date | date: 'EEE, MMM d' }}</p>
+              </div>
+
+              <!-- Stacked proportion bar -->
+              <div class="min-w-0 flex-1">
+                <div class="relative h-2.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="absolute left-0 top-0 h-full rounded-l-full bg-success transition-all"
+                    [style.width]="barWidth(rec.activeSeconds)"></div>
+                  <div class="absolute top-0 h-full bg-warning transition-all"
+                    [style.left]="barWidth(rec.activeSeconds)"
+                    [style.width]="barWidth(rec.idleSeconds)"></div>
+                </div>
+                <div class="mt-1.5 flex items-center gap-4">
+                  <span class="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success"></span>
+                    {{ formatHours(rec.activeSeconds) }}
+                  </span>
+                  <span class="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning"></span>
+                    {{ formatHours(rec.idleSeconds) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Total + chevron -->
+              <div class="flex shrink-0 items-center gap-2">
+                <div class="text-right">
+                  <p class="text-[14px] font-bold tabular-nums text-fg">{{ formatHours(rec.activeSeconds + rec.idleSeconds) }}</p>
+                  <p class="text-[10px] text-fg-subtle">total</p>
+                </div>
+                <app-icon name="chevron-right" [size]="3.5" class="text-fg-subtle" />
+              </div>
+            </div>
+          }
         </div>
       }
     </app-card>
   }
 </div>
+
+<!-- Day detail modal -->
+@if (selectedDay()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40" (click)="closeDayDetail()"></div>
+    <div class="relative z-10 w-full max-w-lg rounded-[5px] border border-border bg-surface shadow-xl">
+
+      @if (selectedDay()) {
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-border px-5 py-4">
+          <div>
+            <p class="text-[14px] font-semibold text-fg">{{ selectedDay()!.date | date: 'EEEE, MMMM d, y' }}</p>
+            <p class="mt-0.5 text-[12px] text-fg-muted">Activity breakdown</p>
+          </div>
+          <button (click)="closeDayDetail()" class="text-fg-muted transition-colors hover:text-fg">
+            <app-icon name="x" [size]="4" />
+          </button>
+        </div>
+
+        <!-- Summary -->
+        <div class="grid grid-cols-3 divide-x divide-border border-b border-border">
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Active</p>
+            <p class="mt-1 text-[18px] font-bold text-success tabular-nums">{{ formatHours(selectedDay()!.activeSeconds) }}</p>
+          </div>
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Idle</p>
+            <p class="mt-1 text-[18px] font-bold text-warning tabular-nums">{{ formatHours(selectedDay()!.idleSeconds) }}</p>
+          </div>
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Total</p>
+            <p class="mt-1 text-[18px] font-bold text-fg tabular-nums">{{ formatHours(selectedDay()!.activeSeconds + selectedDay()!.idleSeconds) }}</p>
+          </div>
+        </div>
+
+        <!-- App breakdown -->
+        @if (selectedDay()!.apps.length > 0) {
+          <div class="border-b border-border px-5 py-3">
+            <p class="text-[12px] font-semibold text-fg">Time by Application</p>
+          </div>
+          <div class="max-h-72 divide-y divide-border overflow-y-auto">
+            @for (app of selectedDay()!.apps; track app.appName) {
+              <div class="flex items-center gap-4 px-5 py-3">
+                <div class="w-36 shrink-0">
+                  <p class="truncate text-[13px] font-medium text-fg" [title]="app.appName">{{ friendlyAppName(app.appName) }}</p>
+                  <p class="truncate font-mono text-[10px] text-fg-muted">{{ app.appName }}</p>
+                </div>
+                <div class="flex flex-1 items-center gap-3">
+                  <div class="h-2 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary transition-all"
+                      [style.width]="appBarWidthForDay(app.activeSeconds, selectedDay()!.apps)"></div>
+                  </div>
+                  <span class="w-14 text-right text-[13px] font-semibold tabular-nums text-fg">{{ formatHours(app.activeSeconds) }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">
+            No app-level data recorded for this day.
+            <p class="mt-1 text-[11px]">App tracking requires ActivityWatch to be running.</p>
+          </div>
+        }
+
+        <div class="flex justify-end border-t border-border px-5 py-3">
+          <app-button variant="ghost" (click)="closeDayDetail()">Close</app-button>
+        </div>
+      }
+    </div>
+  </div>
+}

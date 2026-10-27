@@ -100,6 +100,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/activity/my', icon: 'activity', label: 'My Activity' },
       { routerLink: '/my-tasks', icon: 'clipboard-list', label: 'My Tasks', requiresModule: 'PROJECTS' },
       { routerLink: '/my-leave', icon: 'calendar', label: 'My Leave' },
+      { routerLink: '/my-attendance', icon: 'clock', label: 'My Attendance' },
       { routerLink: '/my-performance', icon: 'trending-up', label: 'My Performance' },
       { routerLink: '/my-documents', icon: 'file-text', label: 'My Documents' },
       { routerLink: '/my-payslips', icon: 'banknote', label: 'My Payslips', requiresModule: 'PAYROLL' },

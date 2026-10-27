@@ -47,9 +47,24 @@
       </app-card>
     </div>
 
+    <!-- Search -->
+    <div class="relative">
+      <app-icon name="search" [size]="4" class="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none" />
+      <input
+        type="text"
+        placeholder="Search employees…"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        class="w-full rounded-xl border border-border bg-surface py-2 pl-9 pr-4 text-sm text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+      />
+    </div>
+
     <!-- Employee grid -->
+    @if (filteredEmployees().length === 0 && searchQuery()) {
+      <app-empty-state icon="search" title="No employees found" [description]="'No results for \'' + searchQuery() + '\'.'" />
+    } @else {
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      @for (emp of employees(); track emp.employeeId) {
+      @for (emp of filteredEmployees(); track emp.employeeId) {
         <a [routerLink]="['/hr/activity', emp.employeeId]" class="block cursor-pointer h-full">
         <app-card class="h-full">
           <div class="flex h-full flex-col p-4 hover:bg-surface-hover transition-colors rounded-[5px]">
@@ -77,10 +92,38 @@
               </div>
             </div>
 
-            <!-- Middle: active/idle stats -->
-            <div class="mt-3 flex items-center justify-between text-xs text-fg-muted border-t border-border pt-3">
-              <span>Active: <span class="font-medium text-fg">{{ formatHours(emp.activeSecondsToday) }}</span></span>
-              <span>Idle: <span class="font-medium text-fg">{{ formatHours(emp.idleSecondsToday) }}</span></span>
+            <!-- Donut: active / idle ring -->
+            <div class="mt-3 flex items-center gap-3 border-t border-border pt-3">
+              <div class="relative h-14 w-14 shrink-0">
+                <svg width="56" height="56" viewBox="0 0 56 56" style="transform:rotate(-90deg)">
+                  <circle cx="28" cy="28" r="22" fill="none" class="text-surface-hover stroke-current" stroke-width="6"/>
+                  <circle cx="28" cy="28" r="22" fill="none" class="text-success stroke-current" stroke-width="6"
+                    stroke-linecap="round"
+                    [attr.stroke-dasharray]="donutDash(emp.activeSecondsToday)"/>
+                  <circle cx="28" cy="28" r="22" fill="none" class="text-warning stroke-current" stroke-width="6"
+                    stroke-linecap="round"
+                    [attr.stroke-dasharray]="donutDash(emp.idleSecondsToday)"
+                    [attr.stroke-dashoffset]="donutOffset(emp.activeSecondsToday)"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                  <span class="text-[12px] font-bold text-fg">{{ activePct(emp) }}%</span>
+                  <span class="mt-0.5 text-[9px] text-fg-muted">active</span>
+                </div>
+              </div>
+              <div class="flex flex-1 flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success"></span>Active
+                  </span>
+                  <span class="text-[12px] font-semibold text-fg">{{ formatHours(emp.activeSecondsToday) }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5 text-[11px] text-fg-muted">
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-warning"></span>Idle
+                  </span>
+                  <span class="text-[12px] font-semibold text-fg">{{ formatHours(emp.idleSecondsToday) }}</span>
+                </div>
+              </div>
             </div>
 
             <!-- Footer: always 2 lines tall to keep cards uniform -->
@@ -108,5 +151,6 @@
         </a>
       }
     </div>
+    } <!-- end @else no-search-results -->
   }
 </div>

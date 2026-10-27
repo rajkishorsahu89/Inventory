@@ -680,12 +680,12 @@
                         </button>
                       }
                     </div>
-                    @if (task.assigneeId) {
-                      <div class="mt-2.5 flex items-center gap-1.5">
-                        <span class="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
-                          {{ assigneeName(task.assigneeId).slice(0,1) }}
+                    @if (assigneeName(task.assigneeId); as name) {
+                      <div class="mt-2.5 flex items-center gap-1.5" [title]="name">
+                        <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">
+                          {{ name.split(' ').map(p => p[0]).slice(0,2).join('') }}
                         </span>
-                        <span class="text-[11px] text-fg-muted">{{ assigneeName(task.assigneeId) }}</span>
+                        <span class="truncate max-w-[90px] text-[11px] text-fg-muted">{{ name }}</span>
                       </div>
                     }
                     @if (task.dueDate) {

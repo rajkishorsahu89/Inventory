@@ -253,6 +253,10 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-leave.component').then((m) => m.MyLeaveComponent),
       },
       {
+        path: 'my-attendance',
+        loadComponent: () => import('./modules/ess/my-attendance.component').then((m) => m.MyAttendanceComponent),
+      },
+      {
         path: 'my-performance',
         loadComponent: () => import('./modules/ess/my-performance.component').then((m) => m.MyPerformanceComponent),
       },
