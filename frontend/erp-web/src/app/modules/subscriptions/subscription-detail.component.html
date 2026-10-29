@@ -1,0 +1,234 @@
+<div class="space-y-6">
+  @if (loading()) {
+    <app-skeleton class="h-10 w-64 rounded-xl" />
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-48 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-48 rounded-2xl" />
+    </div>
+    <app-skeleton class="h-64 rounded-2xl" />
+  } @else if (sub(); as s) {
+    <!-- Header -->
+    <app-page-header [title]="s.customerName" [subtitle]="s.planName + ' · ' + s.billingCycle"
+      [breadcrumbs]="[{ label: 'Subscribers', routerLink: '/subscriptions/list' }, { label: s.customerName }]">
+      <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
+      @if (s.status === 'Active' || s.status === 'Trial') {
+        <app-button variant="secondary" (click)="showReminderModal.set(true)">
+          <app-icon name="mail" [size]="3.5" />
+          Send Reminder
+        </app-button>
+        <app-button variant="secondary" (click)="showPauseModal.set(true)">Pause</app-button>
+        <app-button variant="danger" (click)="showCancelModal.set(true)">Cancel</app-button>
+      }
+      @if (s.status === 'Paused') {
+        <app-button (click)="doResume()" [loading]="acting()" [disabled]="acting()">Resume</app-button>
+      }
+      <app-button (click)="openPaymentModal()">
+        <app-icon name="plus" [size]="3.5" />
+        Record Payment
+      </app-button>
+    </app-page-header>
+
+    <!-- Info + Status -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Subscription info -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Subscription Details</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-x-8 gap-y-4 px-5 py-4 sm:grid-cols-3">
+          <div>
+            <p class="text-[11px] text-fg-muted">Customer</p>
+            <p class="mt-0.5 text-[13px] font-medium text-fg">{{ s.customerName }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Email</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ s.customerEmail }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Plan</p>
+            <p class="mt-0.5 text-[13px] font-medium text-fg">{{ s.planName }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Billing Cycle</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ s.billingCycle }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Amount</p>
+            <p class="mt-0.5 text-[13px] font-medium text-fg">{{ s.price | currency:'INR':'symbol':'1.0-0' }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Start Date</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ s.startDate | date:'mediumDate' }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-fg-muted">Current Period End</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ s.currentPeriodEnd | date:'mediumDate' }}</p>
+          </div>
+          @if (s.trialEndsAt) {
+            <div>
+              <p class="text-[11px] text-fg-muted">Trial Ends</p>
+              <p class="mt-0.5 text-[13px] text-fg">{{ s.trialEndsAt | date:'mediumDate' }}</p>
+            </div>
+          }
+          @if (s.cancelledAt) {
+            <div>
+              <p class="text-[11px] text-fg-muted">Cancelled At</p>
+              <p class="mt-0.5 text-[13px] text-danger">{{ s.cancelledAt | date:'mediumDate' }}</p>
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <!-- History timeline -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">History</h2>
+        </div>
+        @if (history().length === 0) {
+          <div class="px-5 py-6 text-center text-[13px] text-fg-muted">No history yet</div>
+        } @else {
+          <div class="px-5 py-4">
+            <ol class="relative border-l border-border pl-4 space-y-4">
+              @for (h of history(); track h.id) {
+                <li class="relative">
+                  <span class="absolute -left-[21px] flex size-4 items-center justify-center rounded-full bg-surface border border-border text-[10px]">
+                    {{ historyIcon(h.event) }}
+                  </span>
+                  <p class="text-[12px] font-medium text-fg">{{ h.event }}</p>
+                  @if (h.description) {
+                    <p class="text-[11px] text-fg-muted">{{ h.description }}</p>
+                  }
+                  <p class="text-[10px] text-fg-subtle mt-0.5">{{ h.createdAt | date:'medium' }}</p>
+                </li>
+              }
+            </ol>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Payments -->
+    <app-card>
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Payment History</h2>
+        <app-button (click)="openPaymentModal()">
+          <app-icon name="plus" [size]="3.5" />
+          Record Payment
+        </app-button>
+      </div>
+      @if (payments().length === 0) {
+        <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No payments recorded yet</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th>Billing Period</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Status</th>
+                <th>Paid On</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of payments(); track p.id) {
+                <tr>
+                  <td class="font-medium text-fg">{{ p.billingPeriod }}</td>
+                  <td class="tabular-nums">{{ p.amount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="text-fg-muted">{{ p.method ?? '—' }}</td>
+                  <td><app-badge [tone]="paymentStatusTone(p.status)">{{ p.status }}</app-badge></td>
+                  <td>{{ p.paidAt ? (p.paidAt | date:'mediumDate') : '—' }}</td>
+                  <td class="text-[12px] text-fg-muted">{{ p.notes ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-card>
+  }
+</div>
+
+<!-- Record Payment Modal -->
+@if (showPaymentModal()) {
+  <app-modal title="Record Payment" icon="wallet" (close)="showPaymentModal.set(false)">
+    <div class="grid gap-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Amount (₹)</label>
+          <input type="number" [(ngModel)]="paymentForm.amount"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Billing Period</label>
+          <input type="month" [(ngModel)]="paymentForm.billingPeriod"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Paid On</label>
+          <input type="date" [(ngModel)]="paymentForm.paidAt"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Method</label>
+          <div class="relative">
+            <select [(ngModel)]="paymentForm.method"
+              class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+              @for (m of METHODS; track m) { <option>{{ m }}</option> }
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Notes <span class="text-fg-muted">(optional)</span></label>
+        <textarea [(ngModel)]="paymentForm.notes" rows="2"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showPaymentModal.set(false)">Cancel</app-button>
+      <app-button [loading]="savingPayment()" [disabled]="savingPayment()" (click)="savePayment()">Record Payment</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Send Reminder Modal -->
+@if (showReminderModal()) {
+  <app-modal title="Send Payment Reminder" icon="mail" (close)="showReminderModal.set(false)">
+    <p class="mb-4 text-[13px] text-fg-muted">Send a payment reminder email to the customer for their upcoming or overdue payment.</p>
+    <app-input label="Customer Email" type="email" [(ngModel)]="reminderEmail" />
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showReminderModal.set(false)">Cancel</app-button>
+      <app-button [loading]="sendingReminder()" [disabled]="sendingReminder()" (click)="sendReminder()">
+        <app-icon name="mail" [size]="3.5" />
+        Send Reminder
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Cancel Confirm -->
+@if (showCancelModal()) {
+  <app-modal title="Cancel Subscription" icon="x-circle" (close)="showCancelModal.set(false)">
+    <p class="text-[13px] text-fg-muted">This subscription will be marked as Cancelled. This cannot be undone.</p>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showCancelModal.set(false)">Go back</app-button>
+      <app-button variant="danger" [loading]="acting()" [disabled]="acting()" (click)="doCancel()">Cancel Subscription</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Pause Confirm -->
+@if (showPauseModal()) {
+  <app-modal title="Pause Subscription" icon="clock" (close)="showPauseModal.set(false)">
+    <p class="text-[13px] text-fg-muted">The subscription will be paused. You can resume it at any time.</p>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showPauseModal.set(false)">Go back</app-button>
+      <app-button [loading]="acting()" [disabled]="acting()" (click)="doPause()">Pause Subscription</app-button>
+    </div>
+  </app-modal>
+}

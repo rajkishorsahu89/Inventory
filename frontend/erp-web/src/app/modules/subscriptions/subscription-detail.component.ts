@@ -1,0 +1,189 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { SubscriptionsService, Subscription, SubscriptionHistoryEntry, SubscriptionPayment, RecordPaymentRequest } from './subscriptions.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { ButtonComponent } from '../../shared/components/button.component';
+import { CardComponent } from '../../shared/components/card.component';
+import { BadgeComponent } from '../../shared/components/badge.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { ModalComponent } from '../../shared/components/modal.component';
+import { InputComponent } from '../../shared/components/input.component';
+import { IconComponent } from '../../shared/components/icon.component';
+
+@Component({
+  selector: 'app-subscription-detail',
+  standalone: true,
+  imports: [CommonModule, DatePipe, CurrencyPipe, FormsModule, RouterLink,
+    PageHeaderComponent, ButtonComponent, CardComponent, BadgeComponent,
+    SkeletonComponent, ModalComponent, InputComponent, IconComponent],
+  templateUrl: './subscription-detail.component.html',
+})
+export class SubscriptionDetailComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private svc = inject(SubscriptionsService);
+  private toast = inject(ToastService);
+
+  sub = signal<Subscription | null>(null);
+  history = signal<SubscriptionHistoryEntry[]>([]);
+  payments = signal<SubscriptionPayment[]>([]);
+  loading = signal(true);
+  acting = signal(false);
+
+  // Record payment modal
+  showPaymentModal = signal(false);
+  savingPayment = signal(false);
+  paymentForm: RecordPaymentRequest = { amount: 0, billingPeriod: '', paidAt: '', method: 'Bank Transfer', notes: null };
+
+  // Send reminder modal
+  showReminderModal = signal(false);
+  reminderEmail = signal('');
+  sendingReminder = signal(false);
+
+  // Cancel / Pause confirm
+  showCancelModal = signal(false);
+  showPauseModal = signal(false);
+
+  readonly METHODS = ['Bank Transfer', 'UPI', 'Credit Card', 'Cheque', 'Cash', 'Other'];
+
+  async ngOnInit(): Promise<void> {
+    const id = this.route.snapshot.paramMap.get('id')!;
+    try {
+      const [sub, history, payments] = await Promise.all([
+        this.svc.getById(id),
+        this.svc.getHistory(id),
+        this.svc.getPayments(id),
+      ]);
+      this.sub.set(sub);
+      this.history.set(history);
+      this.payments.set(payments);
+      this.reminderEmail.set(sub.customerEmail);
+    } catch {
+      this.toast.error('Failed to load subscription.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  openPaymentModal() {
+    const s = this.sub();
+    this.paymentForm = {
+      amount: s?.price ?? 0,
+      billingPeriod: new Date().toISOString().slice(0, 7),
+      paidAt: new Date().toISOString().slice(0, 10),
+      method: 'Bank Transfer',
+      notes: null,
+    };
+    this.showPaymentModal.set(true);
+  }
+
+  async savePayment() {
+    const id = this.sub()?.id;
+    if (!id) return;
+    this.savingPayment.set(true);
+    try {
+      await this.svc.recordPayment(id, this.paymentForm);
+      this.toast.success('Payment recorded.');
+      this.showPaymentModal.set(false);
+      this.payments.set(await this.svc.getPayments(id));
+    } catch {
+      this.toast.error('Failed to record payment.');
+    } finally {
+      this.savingPayment.set(false);
+    }
+  }
+
+  async sendReminder() {
+    const id = this.sub()?.id;
+    const email = this.reminderEmail().trim();
+    if (!id || !email) return;
+    this.sendingReminder.set(true);
+    try {
+      await this.svc.sendPaymentReminder(id, email);
+      this.toast.success('Payment reminder sent to ' + email);
+      this.showReminderModal.set(false);
+    } catch {
+      this.toast.error('Failed to send reminder.');
+    } finally {
+      this.sendingReminder.set(false);
+    }
+  }
+
+  async doCancel() {
+    const id = this.sub()?.id;
+    if (!id) return;
+    this.acting.set(true);
+    try {
+      await this.svc.cancel(id);
+      this.toast.info('Subscription cancelled.');
+      this.showCancelModal.set(false);
+      this.sub.set(await this.svc.getById(id));
+      this.history.set(await this.svc.getHistory(id));
+    } catch {
+      this.toast.error('Failed to cancel subscription.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async doPause() {
+    const id = this.sub()?.id;
+    if (!id) return;
+    this.acting.set(true);
+    try {
+      await this.svc.pause(id);
+      this.toast.info('Subscription paused.');
+      this.showPauseModal.set(false);
+      this.sub.set(await this.svc.getById(id));
+      this.history.set(await this.svc.getHistory(id));
+    } catch {
+      this.toast.error('Failed to pause subscription.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  async doResume() {
+    const id = this.sub()?.id;
+    if (!id) return;
+    this.acting.set(true);
+    try {
+      await this.svc.resume(id);
+      this.toast.success('Subscription resumed.');
+      this.sub.set(await this.svc.getById(id));
+      this.history.set(await this.svc.getHistory(id));
+    } catch {
+      this.toast.error('Failed to resume subscription.');
+    } finally {
+      this.acting.set(false);
+    }
+  }
+
+  statusTone(s: string): 'success' | 'primary' | 'warning' | 'neutral' {
+    if (s === 'Active') return 'success';
+    if (s === 'Trial') return 'primary';
+    if (s === 'Paused') return 'warning';
+    return 'neutral';
+  }
+
+  paymentStatusTone(s: string): 'success' | 'warning' | 'neutral' {
+    if (s === 'Paid') return 'success';
+    if (s === 'Overdue') return 'warning';
+    return 'neutral';
+  }
+
+  historyIcon(event: string): string {
+    const map: Record<string, string> = {
+      Created: '📄', Activated: '✅', TrialStarted: '🕐', TrialConverted: '🔄',
+      Paused: '⏸', Resumed: '▶', Cancelled: '🚫', PlanChanged: '🔄',
+      PaymentReceived: '💰', ReminderSent: '📧',
+    };
+    return map[event] ?? '•';
+  }
+
+  initials(name: string): string {
+    return name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  }
+}

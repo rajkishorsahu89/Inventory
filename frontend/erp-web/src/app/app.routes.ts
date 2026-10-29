@@ -1085,6 +1085,10 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/contracts/contracts-dashboard.component').then((m) => m.ContractsDashboardComponent),
           },
           {
+            path: 'contracts/reports',
+            loadComponent: () => import('./modules/contracts/contracts-reports.component').then((m) => m.ContractsReportsComponent),
+          },
+          {
             path: 'contracts/list',
             loadComponent: () => import('./modules/contracts/contracts.component').then((m) => m.ContractsComponent),
           },
@@ -1122,8 +1126,20 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/maintenance/maintenance-schedules.component').then((m) => m.MaintenanceSchedulesComponent),
           },
           {
+            path: 'maintenance/reports',
+            loadComponent: () => import('./modules/maintenance/maintenance-reports.component').then((m) => m.MaintenanceReportsComponent),
+          },
+          {
             path: 'maintenance/work-orders',
             loadComponent: () => import('./modules/maintenance/maintenance-work-orders.component').then((m) => m.MaintenanceWorkOrdersComponent),
+          },
+          {
+            path: 'maintenance/work-orders/:id',
+            loadComponent: () => import('./modules/maintenance/maintenance-work-order-detail.component').then((m) => m.MaintenanceWorkOrderDetailComponent),
+          },
+          {
+            path: 'maintenance/calendar',
+            loadComponent: () => import('./modules/maintenance/maintenance-calendar.component').then((m) => m.MaintenanceCalendarComponent),
           },
         ],
       }, // end MAINTENANCE
@@ -1143,8 +1159,16 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/subscriptions/subscriptions-plans.component').then((m) => m.SubscriptionsPlansComponent),
           },
           {
+            path: 'subscriptions/reports',
+            loadComponent: () => import('./modules/subscriptions/subscriptions-reports.component').then((m) => m.SubscriptionsReportsComponent),
+          },
+          {
             path: 'subscriptions/list',
             loadComponent: () => import('./modules/subscriptions/subscriptions.component').then((m) => m.SubscriptionsComponent),
+          },
+          {
+            path: 'subscriptions/:id',
+            loadComponent: () => import('./modules/subscriptions/subscription-detail.component').then((m) => m.SubscriptionDetailComponent),
           },
         ],
       }, // end SUBSCRIPTIONS

@@ -1,8 +1,7 @@
 <div class="space-y-6">
   <app-page-header title="Maintenance Schedules" subtitle="Track preventive maintenance tasks">
     <app-button (click)="openNew()">
-      <app-icon name="plus" [size]="3.5" />
-      New Schedule
+      <app-icon name="plus" [size]="3.5" /> New Schedule
     </app-button>
   </app-page-header>
 
@@ -14,90 +13,320 @@
         <app-button (click)="openNew()">New Schedule</app-button>
       </app-empty-state>
     } @else {
-      <div class="overflow-x-auto"><table class="app-table">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Asset</th>
-            <th>Frequency</th>
-            <th>Next Due</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of schedules(); track s.id) {
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
             <tr>
-              <td class="font-medium text-fg">
-                <span class="flex items-center gap-2.5">
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                    <app-icon name="calendar" [size]="3.5" />
-                  </span>
-                  {{ s.title }}
-                </span>
-              </td>
-              <td>{{ s.assetName || '—' }}</td>
-              <td>{{ s.frequency }}</td>
-              <td>{{ s.nextDueDate | date:'mediumDate' }}</td>
-              <td><span [class]="s.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">{{ s.isActive ? 'Active' : 'Inactive' }}</span></td>
-              <td class="text-right">
-                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(s.id)">{{ s.isActive ? 'Pause' : 'Activate' }}</button>
-                <button type="button" (click)="openEdit(s)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
-                  <app-icon name="pencil" [size]="4" />
-                </button>
-                <button type="button" (click)="remove(s.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
-                  <app-icon name="trash" [size]="4" />
-                </button>
-              </td>
+              <th>Title</th>
+              <th>Asset</th>
+              <th>Frequency</th>
+              <th>Next Due</th>
+              <th>Status</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table></div>
+          </thead>
+          <tbody>
+            @for (s of schedules(); track s.id) {
+              <tr>
+                <td class="font-medium text-fg">
+                  <span class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="calendar" [size]="3.5" />
+                    </span>
+                    {{ s.title }}
+                  </span>
+                </td>
+                <td>{{ s.assetName || '—' }}</td>
+                <td>{{ s.frequency }}</td>
+                <td>{{ s.nextDueDate | date:'mediumDate' }}</td>
+                <td>
+                  <span [class]="s.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">
+                    {{ s.isActive ? 'Active' : 'Paused' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  @if (s.isActive) {
+                    <!-- Generate WO / WO Active badge -->
+                    @if (s.activeWorkOrderId) {
+                      <span class="inline-flex items-center gap-1 rounded-lg bg-primary-bg px-2 py-1 text-[12px] font-medium text-primary">
+                        <app-icon name="clipboard-list" [size]="3" /> {{ s.activeWorkOrderNumber }}
+                      </span>
+                    } @else {
+                      <button type="button"
+                        class="rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-primary-bg disabled:opacity-40"
+                        [disabled]="generating() === s.id"
+                        (click)="openGenerateWo(s)">
+                        {{ generating() === s.id ? '…' : 'Generate WO' }}
+                      </button>
+                    }
+                    <!-- Generate PO / PO Pending -->
+                    @if (s.pendingPoId) {
+                      <span class="inline-flex items-center gap-1 rounded-lg bg-warning-bg px-2 py-1 text-[12px] font-medium text-warning">
+                        <app-icon name="clock" [size]="3" /> PO Pending
+                      </span>
+                    } @else {
+                      <button type="button"
+                        class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                        (click)="openGeneratePo(s)">
+                        Generate PO
+                      </button>
+                    }
+                  }
+                  <!-- Pause / Activate -->
+                  <button type="button"
+                    class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    (click)="openToggle(s)">
+                    {{ s.isActive ? 'Pause' : 'Activate' }}
+                  </button>
+                  <!-- Edit -->
+                  <button type="button" (click)="openEdit(s)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                    <app-icon name="pencil" [size]="4" />
+                  </button>
+                  <!-- Delete -->
+                  <button type="button" (click)="openDelete(s)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                    <app-icon name="trash" [size]="4" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </app-card>
 </div>
 
+<!-- ── New / Edit Schedule Modal ───────────────────────────────────────────── -->
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Schedule' : 'New Schedule'" icon="calendar" (close)="showModal=false">
     <div class="grid gap-4">
-        <app-input label="Title" [(ngModel)]="form.title" />
-        <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Asset Name</label>
-          <input [(ngModel)]="form.assetName"
+      <app-input label="Title" [(ngModel)]="form.title" />
+
+      <div class="relative">
+        <label class="mb-1 block text-[11px] font-medium text-fg">Asset</label>
+        @if (form.assetId) {
+          <div class="flex items-center gap-2 rounded-xl border border-primary bg-primary-bg px-3 py-1.5">
+            <app-icon name="box" [size]="3.5" class="text-primary shrink-0" />
+            <span class="flex-1 text-[13px] font-medium text-fg">{{ form.assetName }}</span>
+            <button type="button" (click)="clearAsset()" class="text-fg-muted hover:text-danger">
+              <app-icon name="x" [size]="3.5" />
+            </button>
+          </div>
+        } @else {
+          <input [ngModel]="assetSearch()" (ngModelChange)="assetSearch.set($event)"
+            (focus)="assetDropdownOpen.set(true)" (blur)="$event.relatedTarget || assetDropdownOpen.set(false)"
+            placeholder="Search assets…"
             class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          @if (assetDropdownOpen() && assetSuggestions().length > 0) {
+            <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-lg">
+              @for (a of assetSuggestions(); track a.id) {
+                <button type="button" (mousedown)="pickAsset(a)"
+                  class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-hover first:rounded-t-xl last:rounded-b-xl">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="box" [size]="3" />
+                  </span>
+                  <span class="flex-1 min-w-0">
+                    <span class="block truncate text-[13px] font-medium text-fg">{{ a.name }}</span>
+                    <span class="block truncate text-[11px] text-fg-muted">{{ a.assetCode }}{{ a.category ? ' · ' + a.category : '' }}</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Frequency</label>
+          <div class="relative">
+            <select [(ngModel)]="form.frequency" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <option>Daily</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Annual</option>
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          </div>
         </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Next Due Date</label>
+          <input type="date" [(ngModel)]="form.nextDueDate"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Assigned To</label>
+        <input [(ngModel)]="form.assignedTo"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Instructions</label>
+        <textarea [(ngModel)]="form.instructions" rows="3"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+      <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Generate WO Confirmation Modal ─────────────────────────────────────── -->
+@if (showGenerateWoModal && generateWoTarget) {
+  <app-modal title="Generate Work Order" icon="clipboard-list" (close)="showGenerateWoModal=false">
+    <div class="space-y-3">
+      <div class="rounded-xl bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-semibold text-fg">{{ generateWoTarget.title }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">{{ generateWoTarget.frequency }}
+          @if (generateWoTarget.assetName) { · {{ generateWoTarget.assetName }} }
+        </p>
+      </div>
+      <p class="text-[13px] text-fg-muted">
+        A new work order will be created and set to <strong class="text-fg">Open</strong>,
+        due <strong>{{ generateWoTarget.nextDueDate | date:'mediumDate' }}</strong>.
+      </p>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showGenerateWoModal=false">Cancel</app-button>
+      <app-button [loading]="generating() === generateWoTarget.id" [disabled]="!!generating()" (click)="confirmGenerateWo()">
+        <app-icon name="plus" [size]="3.5" /> Generate Work Order
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Generate PO Modal ────────────────────────────────────────────────────── -->
+@if (showPoModal && poSchedule) {
+  <app-modal title="Generate Purchase Order" icon="file-text" (close)="showPoModal=false">
+    <div class="space-y-4">
+      <div class="rounded-xl bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-semibold text-fg">{{ poSchedule.title }}</p>
+        @if (poSchedule.assetName) {
+          <p class="mt-0.5 flex items-center gap-1.5 text-[12px] text-fg-muted">
+            <app-icon name="box" [size]="3.5" />{{ poSchedule.assetName }}
+          </p>
+        }
+        <p class="mt-0.5 text-[11px] text-fg-muted">{{ poSchedule.frequency }} · Next due {{ poSchedule.nextDueDate | date:'mediumDate' }}</p>
+      </div>
+
+      @if (poSchedule.pendingPoId) {
+        <div class="flex items-center gap-2 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3 text-[13px] text-warning">
+          <app-icon name="alert-circle" [size]="4" />
+          A purchase order is already pending for this schedule. To avoid duplicates, no new PO will be created.
+        </div>
+      } @else {
+        <!-- Supplier picker -->
+        <div class="relative">
+          <label class="mb-1 block text-[11px] font-medium text-fg">Supplier <span class="text-danger">*</span></label>
+          @if (poSupplierId) {
+            <div class="flex items-center gap-2 rounded-xl border border-primary bg-primary-bg px-3 py-1.5">
+              <app-icon name="building" [size]="3.5" class="text-primary shrink-0" />
+              <span class="flex-1 text-[13px] font-medium text-fg">{{ poSupplierName }}</span>
+              <button type="button" (click)="clearSupplier()" class="text-fg-muted hover:text-danger">
+                <app-icon name="x" [size]="3.5" />
+              </button>
+            </div>
+          } @else {
+            <input [ngModel]="supplierSearch()" (ngModelChange)="supplierSearch.set($event)"
+              (focus)="supplierDropdownOpen.set(true)" (blur)="$event.relatedTarget || supplierDropdownOpen.set(false)"
+              placeholder="Search suppliers…"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            @if (supplierDropdownOpen() && supplierSuggestions().length > 0) {
+              <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-lg">
+                @for (sup of supplierSuggestions(); track sup.id) {
+                  <button type="button" (mousedown)="pickSupplier(sup)"
+                    class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-hover first:rounded-t-xl last:rounded-b-xl">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="building" [size]="3" />
+                    </span>
+                    <span class="min-w-0">
+                      <span class="block truncate text-[13px] font-medium text-fg">{{ sup.name }}</span>
+                      @if (sup.contactPerson) {
+                        <span class="block truncate text-[11px] text-fg-muted">{{ sup.contactPerson }}</span>
+                      }
+                    </span>
+                  </button>
+                }
+              </div>
+            }
+          }
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Frequency</label>
-            <div class="relative">
-              <select [(ngModel)]="form.frequency" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-                <option>Daily</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Annual</option>
-              </select>
-              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-            </div>
-          </div>
-          <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Next Due Date</label>
-            <input type="date" [(ngModel)]="form.nextDueDate"
+            <label class="mb-1 block text-[11px] font-medium text-fg">Expected Date</label>
+            <input type="date" [(ngModel)]="poExpectedDate"
               class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
           </div>
+          <div class="col-span-1"></div>
         </div>
+
         <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Assigned To</label>
-          <input [(ngModel)]="form.assignedTo"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
-        </div>
-        <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Instructions</label>
-          <textarea [(ngModel)]="form.instructions" rows="3"
+          <label class="mb-1 block text-[11px] font-medium text-fg">Notes</label>
+          <textarea [(ngModel)]="poNotes" rows="2" [placeholder]="'Maintenance PO for: ' + poSchedule.title"
             class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
         </div>
+      }
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showPoModal=false">Cancel</app-button>
+      @if (!poSchedule.pendingPoId) {
+        <app-button [loading]="generatingPo()" [disabled]="generatingPo() || !poSupplierId" (click)="confirmGeneratePo()">
+          <app-icon name="file-text" [size]="3.5" /> Generate PO
+        </app-button>
+      }
+    </div>
+  </app-modal>
+}
+
+<!-- ── Pause / Activate Confirmation Modal ──────────────────────────────────── -->
+@if (showToggleModal && toggleTarget) {
+  <app-modal [title]="toggleTarget.isActive ? 'Pause Schedule' : 'Activate Schedule'"
+    [icon]="toggleTarget.isActive ? 'x-circle' : 'check-circle'"
+    (close)="showToggleModal=false">
+    <div class="space-y-3">
+      <div class="rounded-xl bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-semibold text-fg">{{ toggleTarget.title }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">{{ toggleTarget.frequency }} · {{ toggleTarget.assetName || 'No asset linked' }}</p>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
-        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+      @if (toggleTarget.isActive) {
+        <p class="text-[13px] text-fg-muted">
+          Pausing this schedule will stop new work orders from being generated automatically. You can reactivate it at any time.
+        </p>
+      } @else {
+        <p class="text-[13px] text-fg-muted">
+          Activating this schedule will resume automatic work order generation. Next due date: <strong>{{ toggleTarget.nextDueDate | date:'mediumDate' }}</strong>.
+        </p>
+      }
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showToggleModal=false">Cancel</app-button>
+      <app-button [loading]="acting() === toggleTarget.id" [disabled]="!!acting()" (click)="confirmToggle()">
+        {{ toggleTarget.isActive ? 'Pause Schedule' : 'Activate Schedule' }}
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Delete Confirmation Modal ────────────────────────────────────────────── -->
+@if (showDeleteModal && deleteTarget) {
+  <app-modal title="Delete Schedule" icon="trash" (close)="showDeleteModal=false">
+    <div class="space-y-3">
+      <div class="rounded-xl bg-danger-bg px-4 py-3">
+        <p class="text-[13px] font-semibold text-danger">{{ deleteTarget.title }}</p>
+        <p class="mt-0.5 text-[12px] text-danger/70">{{ deleteTarget.frequency }} · {{ deleteTarget.assetName || 'No asset linked' }}</p>
       </div>
+      <p class="text-[13px] text-fg-muted">
+        This will permanently delete the schedule. Work orders already generated from it will not be affected.
+      </p>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showDeleteModal=false">Cancel</app-button>
+      <app-button variant="danger" [loading]="acting() === deleteTarget.id" [disabled]="!!acting()" (click)="confirmDelete()">
+        Delete Schedule
+      </app-button>
+    </div>
   </app-modal>
 }

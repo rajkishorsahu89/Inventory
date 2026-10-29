@@ -288,6 +288,43 @@
           </div>
         }
       </app-card>
+
+      @if (!maintenanceLoading() && maintenanceLoaded() && linkedWorkOrders().length > 0) {
+        <div class="flex items-center justify-between mt-2">
+          <p class="text-[13px] font-semibold text-fg">Work Orders from Maintenance Module</p>
+          <span class="text-[11px] text-fg-muted">{{ linkedWorkOrders().length }} linked</span>
+        </div>
+        <app-card>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Number</th>
+                  <th class="px-4 py-3 text-left">Title</th>
+                  <th class="px-4 py-3 text-left">Priority</th>
+                  <th class="px-4 py-3 text-left">Status</th>
+                  <th class="px-4 py-3 text-left">Due Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (wo of linkedWorkOrders(); track wo.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-mono text-xs text-fg-muted">{{ wo.workOrderNumber }}</td>
+                    <td class="px-4 py-3 font-medium text-fg">{{ wo.title }}</td>
+                    <td class="px-4 py-3">
+                      <span [class]="wo.priority === 'Critical' ? 'text-danger font-medium' : wo.priority === 'High' ? 'text-warning font-medium' : 'text-fg-muted'">{{ wo.priority }}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span [class]="wo.status === 'Completed' ? 'text-success font-medium' : wo.status === 'InProgress' ? 'text-primary font-medium' : wo.status === 'Cancelled' ? 'text-fg-subtle font-medium' : 'text-fg-muted font-medium'">{{ wo.status }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-fg-muted">{{ wo.dueDate | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </app-card>
+      }
     }
 
     <!-- DEPRECIATION -->

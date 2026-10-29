@@ -172,7 +172,7 @@ const STARTERS: StarterTemplate[] = [
                         </button>
                         <button type="button" (click)="duplicate(t)"
                           class="rounded-[5px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Duplicate">
-                          <app-icon name="clipboard-list" [size]="4" />
+                          <app-icon name="copy" [size]="4" />
                         </button>
                         <button type="button" (click)="confirmDelete(t.id)"
                           class="rounded-[5px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">

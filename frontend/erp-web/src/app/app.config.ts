@@ -12,6 +12,11 @@ import { PayrollReportProvider } from './modules/payroll/payroll-report.provider
 import { ProjectsReportProvider } from './modules/projects/projects-report.provider';
 import { PurchasingReportProvider } from './modules/purchasing/purchasing-report.provider';
 import { SalesReportProvider } from './modules/sales/sales-report.provider';
+import { MaintenanceReportProvider } from './modules/maintenance/maintenance-report.provider';
+import { SubscriptionsReportProvider } from './modules/subscriptions/subscriptions-report.provider';
+import { FinanceReportProvider } from './modules/finance/finance-report.provider';
+import { ProductionReportProvider } from './modules/production/production-report.provider';
+import { ContractsReportProvider } from './modules/contracts/contracts-report.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,5 +30,10 @@ export const appConfig: ApplicationConfig = {
     { provide: AI_REPORT_PROVIDERS, useClass: ProjectsReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: PurchasingReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: SalesReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: MaintenanceReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: SubscriptionsReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: FinanceReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: ProductionReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: ContractsReportProvider, multi: true },
   ],
 };

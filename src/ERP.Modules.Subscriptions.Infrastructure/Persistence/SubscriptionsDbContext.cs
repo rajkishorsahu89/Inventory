@@ -36,6 +36,31 @@ public class Subscription : Entity
     public DateTime CreatedAt { get; set; }
 }
 
+public class SubscriptionHistoryEntry : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid SubscriptionId { get; set; }
+    public string Event { get; set; } = null!;
+    public string? Description { get; set; }
+    public string? CreatedBy { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class SubscriptionPayment : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid SubscriptionId { get; set; }
+    public decimal Amount { get; set; }
+    public string BillingPeriod { get; set; } = null!;
+    public DateTime? PaidAt { get; set; }
+    public string Status { get; set; } = "Pending";
+    public string? Method { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
 public class SubscriptionsDbContext : DbContext
 {
     private readonly ITenantContext _tenantContext;
@@ -48,6 +73,8 @@ public class SubscriptionsDbContext : DbContext
 
     public DbSet<SubscriptionPlan> Plans => Set<SubscriptionPlan>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionHistoryEntry> History => Set<SubscriptionHistoryEntry>();
+    public DbSet<SubscriptionPayment> Payments => Set<SubscriptionPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,6 +102,30 @@ public class SubscriptionsDbContext : DbContext
             e.Property(s => s.Status).HasMaxLength(20).IsRequired();
             e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
             e.Ignore(s => s.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionHistoryEntry>(e =>
+        {
+            e.HasKey(h => h.Id);
+            e.Property(h => h.Event).HasMaxLength(100).IsRequired();
+            e.Property(h => h.Description).HasMaxLength(500);
+            e.Property(h => h.CreatedBy).HasMaxLength(300);
+            e.HasIndex(h => h.SubscriptionId);
+            e.HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
+            e.Ignore(h => h.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionPayment>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.Amount).HasColumnType("decimal(18,2)");
+            e.Property(p => p.BillingPeriod).HasMaxLength(20).IsRequired();
+            e.Property(p => p.Status).HasMaxLength(20).IsRequired();
+            e.Property(p => p.Method).HasMaxLength(100);
+            e.Property(p => p.Notes).HasMaxLength(500);
+            e.HasIndex(p => p.SubscriptionId);
+            e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+            e.Ignore(p => p.DomainEvents);
         });
     }
 }

@@ -17,6 +17,7 @@ public class MaintenanceSchedule : Entity
     public string? AssignedTo { get; set; }
     public string? Instructions { get; set; }
     public bool IsActive { get; set; } = true;
+    public Guid? PendingPoId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -26,12 +27,16 @@ public class MaintenanceWorkOrder : Entity
     public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
     public string WorkOrderNumber { get; set; } = null!;
     public Guid? ScheduleId { get; set; }
+    public Guid? AssetId { get; set; }
+    public string? AssetName { get; set; }
     public string Title { get; set; } = null!;
     public string? Description { get; set; }
     public string Status { get; set; } = "Open";
     public string Priority { get; set; } = "Normal";
     public string? AssignedTo { get; set; }
     public DateTime DueDate { get; set; }
+    public decimal EstimatedCost { get; set; }
+    public decimal? ActualCost { get; set; }
     public DateTime? CompletedAt { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -70,11 +75,14 @@ public class MaintenanceDbContext : DbContext
         {
             e.HasKey(w => w.Id);
             e.Property(w => w.WorkOrderNumber).HasMaxLength(50).IsRequired();
+            e.Property(w => w.AssetName).HasMaxLength(300);
             e.Property(w => w.Title).HasMaxLength(300).IsRequired();
             e.Property(w => w.Description).HasMaxLength(2000);
             e.Property(w => w.Status).HasMaxLength(20).IsRequired();
             e.Property(w => w.Priority).HasMaxLength(20).IsRequired();
             e.Property(w => w.AssignedTo).HasMaxLength(200);
+            e.Property(w => w.EstimatedCost).HasColumnType("decimal(18,2)");
+            e.Property(w => w.ActualCost).HasColumnType("decimal(18,2)");
             e.Property(w => w.Notes).HasMaxLength(2000);
             e.HasQueryFilter(w => w.TenantId == _tenantContext.TenantId);
             e.Ignore(w => w.DomainEvents);

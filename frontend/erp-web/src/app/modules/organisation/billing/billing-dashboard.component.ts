@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
@@ -11,7 +11,7 @@ import { OrgCurrencyService } from '../../../core/organisation/org-currency.serv
 @Component({
   selector: 'app-billing-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, BadgeComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [DatePipe, NgClass, RouterLink, BadgeComponent, IconComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './billing-dashboard.component.html',
 })
 export class BillingDashboardComponent implements OnInit {
@@ -20,6 +20,22 @@ export class BillingDashboardComponent implements OnInit {
 
   loading = signal(true);
   overview = signal<BillingOverview | null>(null);
+
+  readonly usage = signal({
+    seats: { used: 4, total: 10 },
+    modules: { used: 8, total: 12 },
+    storageGb: { used: 2.3, total: 10 },
+  });
+
+  usagePct(used: number, total: number): number {
+    return Math.min(100, Math.round((used / total) * 100));
+  }
+
+  usageTone(pct: number): string {
+    if (pct >= 90) return 'bg-danger';
+    if (pct >= 70) return 'bg-warning';
+    return 'bg-primary';
+  }
 
   async ngOnInit(): Promise<void> {
     try {

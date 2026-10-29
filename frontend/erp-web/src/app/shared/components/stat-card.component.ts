@@ -14,14 +14,14 @@ export interface StatTrend {
   standalone: true,
   imports: [IconComponent],
   template: `
-    <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-card-hover)]">
       <div class="flex items-start justify-between">
         <p class="text-[11px] font-bold uppercase tracking-[.6px] text-fg-muted">{{ label() }}</p>
         <div [class]="iconWrapClasses()">
           <app-icon [name]="icon()" [size]="4" />
         </div>
       </div>
-      <p class="mt-3 text-[22px] font-bold tracking-tight text-fg">{{ value() }}</p>
+      <p class="mt-3 min-w-0 truncate text-[22px] font-bold tracking-tight text-fg" [title]="value().toString()">{{ value() }}</p>
       <div class="mt-2.5 flex min-h-[1.125rem] items-center gap-1.5 text-[11px]">
         @if (trend(); as t) {
           <span [class]="trendPillClasses(t.tone)">{{ t.text }}</span>

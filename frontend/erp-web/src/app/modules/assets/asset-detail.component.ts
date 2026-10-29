@@ -22,6 +22,7 @@ import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 import { AssetService as HrAssetService, Asset as HrAsset } from '../hr/assets/asset.service';
 import { Employee, EmployeeService } from '../hr/employees/employee.service';
+import { MaintenanceService, MaintenanceWorkOrder } from '../maintenance/maintenance.service';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_OPTIONS: SelectOption[] = MONTH_NAMES.map((m, i) => ({ value: String(i + 1), label: m }));
@@ -52,6 +53,7 @@ export class AssetDetailComponent implements OnInit {
   private readonly assetsService = inject(AssetsService);
   private readonly hrAssetService = inject(HrAssetService);
   private readonly employeeService = inject(EmployeeService);
+  private readonly maintenanceSvc = inject(MaintenanceService);
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly toast = inject(ToastService);
 
@@ -67,6 +69,7 @@ export class AssetDetailComponent implements OnInit {
 
   // Maintenance
   maintenanceLogs = signal<AssetMaintenance[]>([]);
+  linkedWorkOrders = signal<MaintenanceWorkOrder[]>([]);
   maintenanceLoading = signal(false);
   maintenanceLoaded = signal(false);
   showAddMaintenanceModal = signal(false);
@@ -228,6 +231,10 @@ export class AssetDetailComponent implements OnInit {
     try {
       this.maintenanceLogs.set(await this.assetsService.getMaintenanceLogs(this.assetId()));
       this.maintenanceLoaded.set(true);
+      // Best-effort: load linked work orders from Maintenance module without blocking
+      this.maintenanceSvc.getWorkOrdersByAsset(this.assetId())
+        .then(wo => this.linkedWorkOrders.set(wo))
+        .catch(() => {});
     } finally {
       this.maintenanceLoading.set(false);
     }

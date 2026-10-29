@@ -2,6 +2,10 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { DatePipe } from '@angular/common';
+import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
+import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
+import { AiSummarizeButtonComponent } from '../../shared/components/ai-summarize-button.component';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -19,6 +23,7 @@ import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
   imports: [
     BaseChartDirective,
     DatePipe,
+    AiReportPanelComponent, AiSummarizeButtonComponent, ButtonComponent,
     IconComponent,
     StatCardComponent,
     PageHeaderComponent,
@@ -33,6 +38,10 @@ export class FinanceReportsComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
   private readonly salesService = inject(SalesService);
   readonly orgCurrency = inject(OrgCurrencyService);
+
+  private readonly aiFeature = inject(AiFeatureService);
+  readonly aiEnabled = computed(() => this.aiFeature.isModuleEnabled('finance'));
+  showAiPanel = signal(false);
 
   loading = signal(true);
   accounts = signal<AccountDto[]>([]);
@@ -308,6 +317,22 @@ export class FinanceReportsComponent implements OnInit {
   cfTone(v: number): BadgeTone { return v >= 0 ? 'success' : 'danger'; }
 
   readonly Math = Math;
+
+  readonly aiContext = computed(() => ({
+    year: this.plYear(),
+    revenue: Math.round(this.revenue()),
+    expenses: Math.round(this.expenses()),
+    netIncome: Math.round(this.netIncome()),
+    profitMargin: this.revenue() === 0 ? 0 : Math.round((this.netIncome() / this.revenue()) * 100),
+    totalAssets: Math.round(this.totalAssets()),
+    totalLiabilities: Math.round(this.totalLiabilities()),
+    totalEquity: Math.round(this.totalEquity()),
+    arOutstanding: Math.round(this.arTotalOutstanding()),
+    cfOperating: Math.round(this.cfOperating()),
+    cfInvesting: Math.round(this.cfInvesting()),
+    cfFinancing: Math.round(this.cfFinancing()),
+    cfNetChange: Math.round(this.cfNetChange()),
+  }));
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 

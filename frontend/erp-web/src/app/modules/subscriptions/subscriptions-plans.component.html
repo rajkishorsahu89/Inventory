@@ -37,12 +37,26 @@
           <div class="flex gap-2 mt-auto">
             <app-button variant="secondary" [fullWidth]="true" (click)="toggle(p.id)">{{ p.isActive ? 'Pause' : 'Activate' }}</app-button>
             <app-button variant="ghost" [fullWidth]="true" (click)="openEdit(p)">Edit</app-button>
+            <button type="button" (click)="confirmDeleteId.set(p.id)"
+              class="rounded-xl p-2 text-fg-muted hover:bg-danger/10 hover:text-danger transition-colors">
+              <app-icon name="trash" [size]="4" />
+            </button>
           </div>
         </div>
       }
     </div>
   }
 </div>
+
+@if (confirmDeleteId()) {
+  <app-modal title="Delete Plan" icon="trash" (close)="confirmDeleteId.set(null)">
+    <p class="text-[13px] text-fg-muted">This plan will be permanently deleted. Existing subscribers will not be affected.</p>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="confirmDeleteId.set(null)">Cancel</app-button>
+      <app-button variant="danger" [loading]="acting()" [disabled]="acting()" (click)="doDelete()">Delete Plan</app-button>
+    </div>
+  </app-modal>
+}
 
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Plan' : 'New Plan'" icon="tag" (close)="showModal=false">

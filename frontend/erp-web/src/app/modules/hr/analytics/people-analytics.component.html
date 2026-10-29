@@ -1,5 +1,11 @@
 ﻿<div class="space-y-6">
-  <app-page-header title="People Analytics" subtitle="Headcount, hiring trends, and workforce composition at a glance." />
+  <app-page-header title="People Analytics" subtitle="Headcount, hiring trends, and workforce composition at a glance.">
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+  </app-page-header>
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="8" /></app-card>
@@ -11,11 +17,12 @@
     </app-card>
   } @else {
     <!-- KPI row -->
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <app-stat-card label="Total headcount" [value]="totalCount()" icon="users" tone="primary" hint="All employees" />
       <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" hint="Currently active" />
       <app-stat-card label="New hires (30d)" [value]="newHires30d()" icon="user-plus" tone="accent" hint="Joined last 30 days" />
       <app-stat-card label="Inactive / left" [value]="attritionCount()" icon="x-circle" tone="warning" hint="Non-active employees" />
+      <app-stat-card label="Attrition Rate" [value]="attritionRate() + '%'" icon="trending-up" tone="warning" hint="Inactive / total" />
     </div>
 
     <!-- Dept headcount + Joining trend -->
@@ -81,5 +88,58 @@
         </div>
       </app-card>
     </div>
+
+    <!-- Tenure Distribution + Designation Breakdown -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Tenure Distribution (Active)</h2>
+          <app-ai-summarize-button moduleId="hr" sectionId="tenure" prompt="Analyse the workforce tenure distribution. What does it tell us about retention and experience levels? Are there risks?" [contextData]="aiContext()" />
+        </div>
+        <div class="px-5 py-4 space-y-3">
+          @for (t of tenureDistribution(); track t.label) {
+            <div>
+              <div class="mb-1 flex items-center justify-between text-[11px]">
+                <span class="font-medium text-fg">{{ t.label }}</span>
+                <span class="tabular-nums text-fg-muted">{{ t.count }} <span class="text-fg-muted/60">({{ t.pct }}%)</span></span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-surface-hover">
+                <div class="h-2 rounded-full bg-accent transition-all" [style.width.%]="t.pct"></div>
+              </div>
+            </div>
+          }
+          @if (tenureDistribution().length === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No active employees</p>
+          }
+        </div>
+      </app-card>
+
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Designations</h2>
+          <app-ai-summarize-button moduleId="hr" sectionId="designations" prompt="Analyse the designation breakdown. Is there an appropriate pyramid structure? Are there designation gaps?" [contextData]="aiContext()" />
+        </div>
+        <div class="px-5 py-4 space-y-3">
+          @for (d of designationBreakdown(); track d.name) {
+            <div>
+              <div class="mb-1 flex items-center justify-between text-[11px]">
+                <span class="font-medium text-fg truncate max-w-[60%]">{{ d.name }}</span>
+                <span class="tabular-nums text-fg-muted">{{ d.count }} <span class="text-fg-muted/60">({{ d.pct }}%)</span></span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-surface-hover">
+                <div class="h-2 rounded-full bg-success transition-all" [style.width.%]="d.pct"></div>
+              </div>
+            </div>
+          }
+          @if (designationBreakdown().length === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No designation data</p>
+          }
+        </div>
+      </app-card>
+    </div>
+  }
+
+  @if (showAiPanel()) {
+    <app-ai-report-panel initialModuleId="hr" (closed)="showAiPanel.set(false)" />
   }
 </div>

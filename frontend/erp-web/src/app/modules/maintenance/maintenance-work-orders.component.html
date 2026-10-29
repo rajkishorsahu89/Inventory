@@ -5,105 +5,248 @@
         <select [(ngModel)]="statusFilter" (change)="load()"
           class="appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
           <option value="">All Statuses</option>
-          <option>Open</option><option>InProgress</option><option>Completed</option><option>Cancelled</option>
+          <option value="Open">Open</option>
+          <option value="InProgress">In Progress</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
         </select>
         <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
       </div>
       <app-button variant="secondary" (click)="exportCsv()">
-        <app-icon name="download" [size]="3.5" />
-        Export
+        <app-icon name="download" [size]="3.5" /> Export
       </app-button>
       <app-button (click)="openNew()">
-        <app-icon name="plus" [size]="3.5" />
-        New Order
+        <app-icon name="plus" [size]="3.5" /> New Order
       </app-button>
     </div>
   </app-page-header>
 
   <app-card>
     @if (loading()) {
-      <app-skeleton [rows]="4" />
+      <app-skeleton [rows]="5" />
     } @else if (workOrders().length === 0) {
       <app-empty-state icon="clipboard-list" title="No work orders found" description="Create work orders to track and assign maintenance tasks.">
         <app-button (click)="openNew()">New Order</app-button>
       </app-empty-state>
     } @else {
-      <div class="overflow-x-auto"><table class="app-table">
-        <thead>
-          <tr>
-            <th>Number</th>
-            <th>Title</th>
-            <th>Priority</th>
-            <th>Status</th>
-            <th>Due</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (w of workOrders(); track w.id) {
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
             <tr>
-              <td class="font-mono text-xs text-fg-muted">{{ w.workOrderNumber }}</td>
-              <td class="font-medium text-fg">
-                <span class="flex items-center gap-2.5">
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                    <app-icon name="clipboard-list" [size]="3.5" />
-                  </span>
-                  {{ w.title }}
-                </span>
-              </td>
-              <td><span [class]="priorityClass(w.priority)" class="font-medium">{{ w.priority }}</span></td>
-              <td><span [class]="statusClass(w.status)" class="font-medium">{{ w.status }}</span></td>
-              <td>{{ w.dueDate | date:'mediumDate' }}</td>
-              <td class="text-right">
-                @if (w.status === 'Open') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-surface-hover" (click)="updateStatus(w.id,'InProgress')">Start</button>
-                }
-                @if (w.status === 'InProgress') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="updateStatus(w.id,'Completed')">Complete</button>
-                }
-              </td>
+              <th>Work Order</th>
+              <th>Asset</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Due Date</th>
+              <th>Assigned To</th>
+              <th>Cost</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table></div>
+          </thead>
+          <tbody>
+            @for (w of workOrders(); track w.id) {
+              <tr [class.bg-danger-bg]="isOverdue(w)">
+                <td>
+                  <a [routerLink]="['/maintenance/work-orders', w.id]" class="group flex items-center gap-2.5">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                      <app-icon name="clipboard-list" [size]="3.5" />
+                    </span>
+                    <span class="min-w-0">
+                      <span class="block font-medium text-fg group-hover:underline">{{ w.title }}</span>
+                      <span class="block font-mono text-[11px] text-fg-muted">{{ w.workOrderNumber }}</span>
+                    </span>
+                  </a>
+                </td>
+                <td class="text-fg-muted">{{ w.assetName || '—' }}</td>
+                <td>
+                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    [class.bg-danger]="w.priority === 'Critical'"
+                    [class.text-white]="w.priority === 'Critical' || w.priority === 'High'"
+                    [class.bg-warning]="w.priority === 'High'"
+                    [class.bg-surface-hover]="w.priority === 'Normal' || w.priority === 'Low'"
+                    [class.text-fg-muted]="w.priority === 'Normal' || w.priority === 'Low'">
+                    {{ w.priority }}
+                  </span>
+                </td>
+                <td>
+                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                    [class.bg-success]="w.status === 'Completed'"
+                    [class.text-white]="w.status === 'Completed' || w.status === 'InProgress'"
+                    [class.bg-primary]="w.status === 'InProgress'"
+                    [class.bg-warning-bg]="w.status === 'Open'"
+                    [class.text-warning]="w.status === 'Open'"
+                    [class.bg-surface-hover]="w.status === 'Cancelled'"
+                    [class.text-fg-subtle]="w.status === 'Cancelled'">
+                    {{ w.status === 'InProgress' ? 'In Progress' : w.status }}
+                  </span>
+                </td>
+                <td>
+                  <span [class.text-danger]="isOverdue(w)" [class.font-semibold]="isOverdue(w)" [class.text-fg-muted]="!isOverdue(w)">
+                    {{ w.dueDate | date:'mediumDate' }}
+                    @if (isOverdue(w)) { <span class="ml-1 text-[10px]">Overdue</span> }
+                  </span>
+                </td>
+                <td class="text-fg-muted">{{ w.assignedTo || '—' }}</td>
+                <td class="min-w-[120px]">
+                  @if (w.actualCost !== null) {
+                    <!-- Sparkline: actual vs estimated -->
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-3 text-[9px] text-fg-subtle">Est</span>
+                        <div class="relative flex-1 h-1.5 rounded-full bg-surface-hover overflow-hidden">
+                          <div class="absolute inset-y-0 left-0 h-full rounded-full bg-fg-subtle/50 transition-all"
+                            [style.width]="sparkEstWidth(w) + '%'"></div>
+                        </div>
+                        <span class="text-[10px] text-fg-muted tabular-nums">{{ w.estimatedCost | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-3 text-[9px] text-fg-subtle">Act</span>
+                        <div class="relative flex-1 h-1.5 rounded-full bg-surface-hover overflow-hidden">
+                          <div class="absolute inset-y-0 left-0 h-full rounded-full transition-all"
+                            [class.bg-success]="w.actualCost <= w.estimatedCost"
+                            [class.bg-danger]="w.actualCost > w.estimatedCost"
+                            [style.width]="sparkActualWidth(w) + '%'"></div>
+                        </div>
+                        <span class="text-[10px] font-medium tabular-nums"
+                          [class.text-success]="w.actualCost <= w.estimatedCost"
+                          [class.text-danger]="w.actualCost > w.estimatedCost">
+                          {{ w.actualCost | currency:orgCurrency.code():'symbol':'1.0-0' }}
+                        </span>
+                      </div>
+                    </div>
+                  } @else if (w.estimatedCost > 0) {
+                    <span class="text-[12px] text-fg-muted">{{ w.estimatedCost | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+                  } @else {
+                    <span class="text-fg-subtle">—</span>
+                  }
+                </td>
+                <td class="text-right">
+                  <a [routerLink]="['/maintenance/work-orders', w.id]"
+                    class="rounded-lg px-2.5 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg">
+                    View
+                  </a>
+                  @if (w.status === 'Open') {
+                    <button type="button"
+                      class="rounded-lg px-2.5 py-1 text-[12px] font-medium text-primary hover:bg-primary-bg"
+                      (click)="openStart(w)">Start</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   </app-card>
 </div>
 
+<!-- Start Work Order Confirmation -->
+@if (showStartModal && startTarget) {
+  <app-modal title="Start Work Order" icon="arrow-right" (close)="showStartModal=false">
+    <div class="space-y-3">
+      <div class="rounded-xl bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-semibold text-fg">{{ startTarget.title }}</p>
+        <p class="mt-0.5 font-mono text-[11px] text-fg-muted">{{ startTarget.workOrderNumber }}</p>
+        @if (startTarget.assetName) {
+          <p class="mt-1 flex items-center gap-1.5 text-[12px] text-fg-muted">
+            <app-icon name="box" [size]="3.5" /> {{ startTarget.assetName }}
+          </p>
+        }
+      </div>
+      <p class="text-[13px] text-fg-muted">
+        This will set the status to <strong class="text-primary">In Progress</strong>.
+        @if (startTarget.dueDate) {
+          Due <strong>{{ startTarget.dueDate | date:'mediumDate' }}</strong>.
+        }
+      </p>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showStartModal=false">Cancel</app-button>
+      <app-button [loading]="saving()" [disabled]="saving()" (click)="confirmStart()">
+        <app-icon name="arrow-right" [size]="3.5" /> Confirm &amp; Start
+      </app-button>
+    </div>
+  </app-modal>
+}
+
 @if (showModal) {
   <app-modal title="New Work Order" icon="clipboard-list" (close)="showModal=false">
     <div class="grid gap-4">
-        <app-input label="Title" [(ngModel)]="form.title" />
-        <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Description</label>
-          <textarea [(ngModel)]="form.description" rows="3"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Priority</label>
-            <div class="relative">
-              <select [(ngModel)]="form.priority" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-                <option>Low</option><option>Normal</option><option>High</option><option>Critical</option>
-              </select>
-              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      <app-input label="Title" [(ngModel)]="form.title" />
+
+      <div class="relative">
+        <label class="mb-1 block text-[11px] font-medium text-fg">Asset</label>
+        @if (form.assetId) {
+          <div class="flex items-center gap-2 rounded-xl border border-primary bg-primary-bg px-3 py-1.5">
+            <app-icon name="box" [size]="3.5" class="text-primary shrink-0" />
+            <span class="flex-1 text-[13px] font-medium text-fg">{{ form.assetName }}</span>
+            <button type="button" (click)="clearAsset()" class="text-fg-muted hover:text-danger">
+              <app-icon name="x" [size]="3.5" />
+            </button>
+          </div>
+        } @else {
+          <input [ngModel]="assetSearch()" (ngModelChange)="assetSearch.set($event)"
+            (focus)="assetDropdownOpen.set(true)" (blur)="$event.relatedTarget || assetDropdownOpen.set(false)"
+            placeholder="Search assets…"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          @if (assetDropdownOpen() && assetSuggestions().length > 0) {
+            <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-lg">
+              @for (a of assetSuggestions(); track a.id) {
+                <button type="button" (mousedown)="pickAsset(a)"
+                  class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-hover first:rounded-t-xl last:rounded-b-xl">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="box" [size]="3" />
+                  </span>
+                  <span class="flex-1 min-w-0">
+                    <span class="block truncate text-[13px] font-medium text-fg">{{ a.name }}</span>
+                    <span class="block truncate text-[11px] text-fg-muted">{{ a.assetCode }}{{ a.category ? ' · ' + a.category : '' }}</span>
+                  </span>
+                </button>
+              }
             </div>
-          </div>
-          <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Due Date</label>
-            <input type="date" [(ngModel)]="form.dueDate"
-              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          }
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Description</label>
+        <textarea [(ngModel)]="form.description" rows="2"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Priority</label>
+          <div class="relative">
+            <select [(ngModel)]="form.priority" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <option>Low</option><option>Normal</option><option>High</option><option>Critical</option>
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
           </div>
         </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Due Date</label>
+          <input type="date" [(ngModel)]="form.dueDate"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="mb-1 block text-[11px] font-medium text-fg">Assigned To</label>
           <input [(ngModel)]="form.assignedTo"
             class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
         </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Estimated Cost</label>
+          <input type="number" min="0" step="0.01" [(ngModel)]="form.estimatedCost"
+            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
-        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
-      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+      <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Create Work Order</app-button>
+    </div>
   </app-modal>
 }

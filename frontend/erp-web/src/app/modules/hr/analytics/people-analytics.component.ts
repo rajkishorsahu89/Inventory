@@ -1,8 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { AiFeatureService } from '../../../core/ai-report/ai-feature.service';
+import { AiReportPanelComponent } from '../../../shared/components/ai-report-panel.component';
+import { AiSummarizeButtonComponent } from '../../../shared/components/ai-summarize-button.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -25,13 +30,18 @@ function last12Months(): { year: number; month: number; label: string }[] {
   standalone: true,
   imports: [
     BaseChartDirective,
-    CardComponent, EmptyStateComponent,
+    AiReportPanelComponent, AiSummarizeButtonComponent,
+    ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
   templateUrl: './people-analytics.component.html',
 })
 export class PeopleAnalyticsComponent implements OnInit {
   private readonly employeeService = inject(EmployeeService);
+
+  private readonly aiFeature = inject(AiFeatureService);
+  readonly aiEnabled = computed(() => this.aiFeature.isModuleEnabled('hr'));
+  showAiPanel = signal(false);
 
   loading = signal(true);
   employees = signal<Employee[]>([]);
@@ -46,6 +56,55 @@ export class PeopleAnalyticsComponent implements OnInit {
   });
 
   readonly attritionCount = computed(() => this.employees().filter(e => e.status !== 'Active').length);
+
+  readonly attritionRate = computed(() => {
+    const total = this.totalCount();
+    return total === 0 ? 0 : Math.round((this.attritionCount() / total) * 100);
+  });
+
+  readonly tenureDistribution = computed(() => {
+    const now = Date.now();
+    const buckets = [
+      { label: '< 1 yr', min: 0, max: 1 },
+      { label: '1–2 yrs', min: 1, max: 2 },
+      { label: '2–5 yrs', min: 2, max: 5 },
+      { label: '5–10 yrs', min: 5, max: 10 },
+      { label: '10+ yrs', min: 10, max: Infinity },
+    ];
+    const total = this.activeCount() || 1;
+    return buckets.map(b => {
+      const count = this.active().filter(e => {
+        const yrs = (now - new Date(e.dateOfJoining).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+        return yrs >= b.min && yrs < b.max;
+      }).length;
+      return { label: b.label, count, pct: Math.round((count / total) * 100) };
+    }).filter(b => b.count > 0);
+  });
+
+  readonly designationBreakdown = computed(() => {
+    const map = new Map<string, number>();
+    for (const e of this.active()) {
+      const d = e.designationName ?? 'Unassigned';
+      map.set(d, (map.get(d) ?? 0) + 1);
+    }
+    const total = this.activeCount() || 1;
+    return [...map.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([name, count]) => ({ name, count, pct: Math.round((count / total) * 100) }));
+  });
+
+  readonly aiContext = computed(() => ({
+    totalHeadcount: this.totalCount(),
+    active: this.activeCount(),
+    attritionCount: this.attritionCount(),
+    attritionRate: this.attritionRate(),
+    newHires30d: this.newHires30d(),
+    topDepartments: this.deptBreakdown().slice(0, 5).map(([dept, count]) => ({ dept, count })),
+    genderBreakdown: this.genderBreakdown().map(([gender, count]) => ({ gender, count })),
+    tenureDistribution: this.tenureDistribution(),
+    topDesignations: this.designationBreakdown().slice(0, 5),
+  }));
 
   // Dept breakdown — top 10 by headcount
   readonly deptBreakdown = computed(() => {

@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ToastService } from '../../core/toast/toast.service';
 import { FormsModule } from '@angular/forms';
 import { SubscriptionsService, SubscriptionPlan, CreatePlanRequest } from './subscriptions.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -19,11 +20,14 @@ import { ModalComponent } from '../../shared/components/modal.component';
 })
 export class SubscriptionsPlansComponent implements OnInit {
   private svc = inject(SubscriptionsService);
+  private toast = inject(ToastService);
   plans = signal<SubscriptionPlan[]>([]);
   loading = signal(true);
   showModal = false;
   saving = signal(false);
+  acting = signal(false);
   editId: string | null = null;
+  confirmDeleteId = signal<string | null>(null);
   form: CreatePlanRequest = { name: '', description: null, billingCycle: 'Monthly', price: 0, trialDays: 0 };
 
   async ngOnInit() { await this.load(); }
@@ -51,5 +55,17 @@ export class SubscriptionsPlansComponent implements OnInit {
       await this.load();
     } finally { this.saving.set(false); }
   }
-  async toggle(id: string) { await this.svc.togglePlan(id); await this.load(); }
+  async toggle(id: string) {
+    try { await this.svc.togglePlan(id); await this.load(); }
+    catch { this.toast.error('Failed to update plan.'); }
+  }
+
+  async doDelete() {
+    const id = this.confirmDeleteId();
+    if (!id) return;
+    this.acting.set(true);
+    try { await this.svc.deletePlan(id); this.toast.success('Plan deleted.'); this.confirmDeleteId.set(null); await this.load(); }
+    catch { this.toast.error('Failed to delete plan.'); }
+    finally { this.acting.set(false); }
+  }
 }

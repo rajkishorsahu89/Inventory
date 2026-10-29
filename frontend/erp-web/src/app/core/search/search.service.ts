@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 
-export type SearchResultType = 'Employee' | 'Lead' | 'Contact' | 'Opportunity';
+export type SearchResultType = 'Employee' | 'Lead' | 'Contact' | 'Opportunity' | 'Contract' | 'WorkOrder' | 'MaintenanceSchedule';
 
 export interface SearchResult {
   type: SearchResultType;

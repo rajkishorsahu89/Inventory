@@ -1,4 +1,5 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Subscriptions.Application;
 using ERP.Modules.Subscriptions.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,6 +61,7 @@ public class SubscriptionBillingWorker : BackgroundService
                     .SingleOrDefaultAsync(s => s.Id == subId, ct);
                 if (sub is null) continue;
 
+                var previousEnd = sub.CurrentPeriodEnd;
                 sub.CurrentPeriodEnd = billingCycle switch
                 {
                     "Monthly" => sub.CurrentPeriodEnd.AddMonths(1),
@@ -68,6 +70,30 @@ public class SubscriptionBillingWorker : BackgroundService
                     _ => sub.CurrentPeriodEnd.AddMonths(1)
                 };
                 if (sub.Status == "Trial") sub.Status = "Active";
+
+                // Create a pending payment record for this billing cycle
+                var billingPeriod = previousEnd.ToString("yyyy-MM");
+                var alreadyExists = await db.Payments.IgnoreQueryFilters()
+                    .AnyAsync(p => p.SubscriptionId == subId && p.BillingPeriod == billingPeriod, ct);
+                if (!alreadyExists)
+                {
+                    db.Payments.Add(new SubscriptionPayment
+                    {
+                        Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subId,
+                        Amount = price, BillingPeriod = billingPeriod,
+                        Status = "Pending", CreatedAt = DateTime.UtcNow,
+                    });
+                }
+
+                // History entry
+                db.History.Add(new SubscriptionHistoryEntry
+                {
+                    Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subId,
+                    Event = "BillingPeriodAdvanced",
+                    Description = $"Period advanced to {sub.CurrentPeriodEnd:MMM dd, yyyy}",
+                    CreatedAt = DateTime.UtcNow,
+                });
+
                 await db.SaveChangesAsync(ct);
 
                 _logger.LogInformation(

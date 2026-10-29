@@ -4,6 +4,10 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
+import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
+import { AiSummarizeButtonComponent } from '../../shared/components/ai-summarize-button.component';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -33,6 +37,7 @@ interface ProductOutputRow {
     DecimalPipe,
     FormsModule,
     RouterLink,
+    AiReportPanelComponent, AiSummarizeButtonComponent, ButtonComponent,
     CardComponent,
     EmptyStateComponent,
     IconComponent,
@@ -45,6 +50,9 @@ interface ProductOutputRow {
 })
 export class ProductionReportsComponent implements OnInit {
   private readonly productionService = inject(ProductionService);
+  private readonly aiFeature = inject(AiFeatureService);
+  readonly aiEnabled = computed(() => this.aiFeature.isModuleEnabled('production'));
+  showAiPanel = signal(false);
 
   loading = signal(true);
   workOrders = signal<WorkOrder[]>([]);
@@ -207,6 +215,22 @@ export class ProductionReportsComponent implements OnInit {
   };
 
   minOf(a: number, b: number): number { return Math.min(a, b); }
+
+  readonly aiContext = computed(() => ({
+    totalWorkOrders: this.totalWOs(),
+    completionRate: this.completionRate(),
+    avgEfficiency: this.avgEfficiency(),
+    onTimeRate: this.onTimeRate(),
+    uniqueProducts: this.uniqueProducts(),
+    totalPlanned: this.totalPlanned(),
+    totalActual: this.totalActual(),
+    topProducts: this.productOutput().slice(0, 5).map((p) => ({
+      product: p.productName,
+      planned: p.planned,
+      actual: p.actual,
+      count: p.count,
+    })),
+  }));
 
   // ── Lifecycle ────────────────────────────────────────────────────────────────
 

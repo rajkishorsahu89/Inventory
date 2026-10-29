@@ -1,5 +1,11 @@
 <div class="space-y-6">
-  <app-page-header title="Finance Reports" subtitle="Profit &amp; Loss, Balance Sheet, AR Aging and Cash Flow." />
+  <app-page-header title="Finance Reports" subtitle="Profit &amp; Loss, Balance Sheet, AR Aging and Cash Flow.">
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+  </app-page-header>
 
   @if (loading()) {
     <div class="grid gap-4 sm:grid-cols-3">
@@ -79,6 +85,11 @@
             }
           </select>
         </div>
+      </div>
+
+      <!-- P&L summarize -->
+      <div class="mb-3 flex justify-end">
+        <app-ai-summarize-button moduleId="finance" sectionId="pl" prompt="Summarise the P&L for this period. Is the business profitable? What are the main revenue and expense drivers?" [contextData]="aiContext()" />
       </div>
 
       <!-- P&L stat cards -->
@@ -376,9 +387,12 @@
 
       <!-- Waterfall breakdown -->
       <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
-        <div class="border-b border-border px-5 py-3.5">
-          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cash Flow Statement</h2>
-          <p class="mt-0.5 text-[11px] text-fg-muted">Derived from posted journal entries · {{ plYear() }}{{ plMonth() > 0 ? ' · ' + plMonthOptions[plMonth()].label : '' }}</p>
+        <div class="border-b border-border px-5 py-3.5 flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cash Flow Statement</h2>
+            <p class="mt-0.5 text-[11px] text-fg-muted">Derived from posted journal entries · {{ plYear() }}{{ plMonth() > 0 ? ' · ' + plMonthOptions[plMonth()].label : '' }}</p>
+          </div>
+          <app-ai-summarize-button moduleId="finance" sectionId="cash-flow" prompt="Analyse the cash flow position. Is operating cash flow positive? Are there investing or financing activities that need attention?" [contextData]="aiContext()" />
         </div>
         <div class="divide-y divide-border">
           <!-- Operating -->
@@ -435,3 +449,7 @@
     }
   }
 </div>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel initialModuleId="finance" (closed)="showAiPanel.set(false)" />
+}

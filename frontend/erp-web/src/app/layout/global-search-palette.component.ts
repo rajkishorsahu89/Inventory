@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, effect, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '../shared/components/icon.component';
 import { GlobalSearchStore } from '../core/search/global-search.store';
@@ -23,5 +23,17 @@ export class GlobalSearchPaletteComponent {
       if (this.store.focusRequested() === 0) return;
       setTimeout(() => this.searchInputRef?.nativeElement.focus(), 0);
     });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+      event.preventDefault();
+      if (this.store.open()) {
+        this.store.close();
+      } else {
+        this.store.openPalette();
+      }
+    }
   }
 }

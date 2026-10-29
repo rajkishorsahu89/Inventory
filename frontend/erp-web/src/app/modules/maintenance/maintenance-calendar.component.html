@@ -1,0 +1,96 @@
+<div class="space-y-6">
+
+  <app-page-header title="Maintenance Calendar" subtitle="Schedule due dates and open work orders">
+    <app-button variant="secondary" (click)="today()">Today</app-button>
+    <app-button variant="secondary" routerLink="/maintenance/schedules">Schedules</app-button>
+    <app-button routerLink="/maintenance/work-orders">
+      <app-icon name="plus" [size]="3.5" /> New Work Order
+    </app-button>
+  </app-page-header>
+
+  <!-- Month navigation -->
+  <div class="flex items-center justify-between">
+    <h2 class="text-[17px] font-semibold text-fg">{{ monthLabel() }}</h2>
+    <div class="flex items-center gap-1">
+      <button type="button" (click)="prevMonth()"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
+        <app-icon name="chevron-left" [size]="4" />
+      </button>
+      <button type="button" (click)="nextMonth()"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg">
+        <app-icon name="chevron-right" [size]="4" />
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else {
+    <app-card class="overflow-hidden p-0">
+      <!-- Week day headers -->
+      <div class="grid grid-cols-7 border-b border-border">
+        @for (d of weekDays; track d) {
+          <div class="px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{{ d }}</div>
+        }
+      </div>
+
+      <!-- Calendar grid -->
+      <div class="grid grid-cols-7 divide-x divide-y divide-border">
+        @for (day of days(); track day.date.toISOString()) {
+          <div class="min-h-[100px] p-1.5"
+            [class.bg-surface]="day.isCurrentMonth"
+            [class.bg-surface-hover]="!day.isCurrentMonth"
+            [class.ring-2]="day.isToday"
+            [class.ring-primary]="day.isToday"
+            [class.ring-inset]="day.isToday">
+            <!-- Day number -->
+            <div class="mb-1 flex justify-end">
+              <span class="flex size-6 items-center justify-center rounded-full text-[12px] font-medium"
+                [class.bg-primary]="day.isToday"
+                [class.text-white]="day.isToday"
+                [class.text-fg]="day.isCurrentMonth && !day.isToday"
+                [class.text-fg-subtle]="!day.isCurrentMonth">
+                {{ day.date.getDate() }}
+              </span>
+            </div>
+
+            <!-- Schedule due dates -->
+            @for (s of day.schedules; track s.id) {
+              <div class="mb-0.5 truncate rounded px-1 py-0.5 text-[10px] font-medium bg-primary-bg text-primary"
+                [title]="s.title">
+                <app-icon name="calendar" [size]="2.5" class="inline mr-0.5" />{{ s.title }}
+              </div>
+            }
+
+            <!-- Work orders due -->
+            @for (wo of day.workOrders; track wo.id) {
+              <a [routerLink]="['/maintenance/work-orders', wo.id]"
+                class="mb-0.5 flex truncate rounded px-1 py-0.5 text-[10px] font-medium hover:opacity-80"
+                [class]="priorityColor(wo.priority)"
+                [title]="wo.workOrderNumber + ': ' + wo.title">
+                {{ wo.workOrderNumber }} · {{ wo.title }}
+              </a>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
+
+    <!-- Legend -->
+    <div class="flex flex-wrap items-center gap-4 text-[12px] text-fg-muted">
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded bg-primary-bg border border-primary/30"></span> Schedule due
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded bg-primary"></span> Normal WO
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded bg-warning"></span> High priority WO
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="size-3 rounded bg-danger"></span> Critical WO
+      </span>
+    </div>
+  }
+
+</div>

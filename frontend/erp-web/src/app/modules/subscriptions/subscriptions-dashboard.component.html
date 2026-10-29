@@ -1,15 +1,10 @@
 <div class="space-y-6">
   <app-page-header title="Subscriptions" subtitle="Overview of your subscription business">
-    <div class="flex items-center gap-2">
-      <a routerLink="/subscriptions/plans"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
-        Plans
-      </a>
-      <a routerLink="/subscriptions/list"
-        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
-        Subscribers
-      </a>
-    </div>
+    <app-button variant="secondary" routerLink="/subscriptions/reports">
+      <app-icon name="bar-chart" [size]="3.5" /> Reports
+    </app-button>
+    <app-button variant="secondary" routerLink="/subscriptions/plans">Plans</app-button>
+    <app-button routerLink="/subscriptions/list">Subscribers</app-button>
   </app-page-header>
 
   @if (loading()) {
@@ -17,17 +12,132 @@
       @for (i of [1,2,3,4]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
     </div>
     <div class="grid gap-6 lg:grid-cols-3">
-      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
       <app-skeleton class="h-64 rounded-2xl" />
+      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
     </div>
-    <app-skeleton class="h-56 rounded-2xl" />
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-48 rounded-2xl" />
+      <app-skeleton class="h-48 rounded-2xl lg:col-span-2" />
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-56 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-56 rounded-2xl" />
+    </div>
   } @else {
     <!-- Stats -->
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
       <app-stat-card label="Active" [value]="active()" icon="check-circle" tone="success" />
       <app-stat-card label="Trial" [value]="trial()" icon="clock" tone="primary" />
       <app-stat-card label="Cancelled" [value]="cancelled()" icon="x-circle" tone="warning" />
-      <app-stat-card label="MRR" [value]="(mrr() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="wallet" tone="accent" />
+      <app-stat-card label="MRR" [value]="formatInr(mrr())" icon="wallet" tone="accent" />
+      <app-stat-card label="ARR" [value]="formatInr(arr())" icon="trending-up" tone="accent" />
+    </div>
+
+    <!-- Status Donut + Billing Cycle + MRR Trend -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Status Distribution -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Distribution</h2>
+        </div>
+        @if (subscriptions().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No subscribers yet</div>
+        } @else {
+          <div class="flex flex-col items-center gap-4 px-5 py-5">
+            <div class="relative size-32 rounded-full" [style.background]="donutGradient()">
+              <div class="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-surface">
+                <span class="text-[17px] font-bold text-fg">{{ subscriptions().length }}</span>
+                <span class="text-[10px] text-fg-muted">Total</span>
+              </div>
+            </div>
+            <div class="w-full space-y-2">
+              @for (d of statusDistribution(); track d.status) {
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="d.color"></span>
+                    <span class="text-[12px] text-fg">{{ d.status }}</span>
+                  </div>
+                  <span class="text-[12px] tabular-nums text-fg-muted">{{ d.count }} <span class="text-[10px]">({{ d.pct }}%)</span></span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </app-card>
+
+      <!-- MRR Trend -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">New MRR by Month (Last 6 Months)</h2>
+        </div>
+        <div class="px-5 py-4">
+          <div class="flex h-32 items-end gap-2">
+            @for (m of mrrTrend(); track m.label) {
+              <div class="flex flex-1 flex-col items-center gap-1.5">
+                <span class="text-[10px] tabular-nums text-fg-muted">{{ formatInr(m.mrr) }}</span>
+                <div class="w-full overflow-hidden rounded-t-[3px] bg-surface-hover" [style.height]="'100px'">
+                  <div class="w-full rounded-t-[3px] bg-success transition-all" [style.height]="(m.mrr / mrrMax() * 100) + '%'"></div>
+                </div>
+                <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Billing Cycle Split + Plan Breakdown -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Billing Cycle -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Active by Billing Cycle</h2>
+        </div>
+        @if (billingCycleSplit().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
+        } @else {
+          <div class="px-5 py-4 space-y-4">
+            @for (c of billingCycleSplit(); track c.label) {
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="c.color"></span>
+                    <span class="text-[13px] font-medium text-fg">{{ c.label }}</span>
+                  </div>
+                  <span class="text-[13px] tabular-nums text-fg-muted">{{ c.count }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all" [style.width]="c.pct + '%'" [style.background]="c.color"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Plan Breakdown -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Active by Plan</h2>
+        </div>
+        @if (planBreakdown().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (p of planBreakdown(); track p.plan) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between">
+                  <span class="text-[13px] font-medium text-fg">{{ p.plan }}</span>
+                  <span class="text-[12px] text-fg-muted">{{ p.count }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary transition-all" [style.width]="p.pct + '%'"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
@@ -60,29 +170,6 @@
         }
       </app-card>
 
-      <!-- Plan Breakdown -->
-      <app-card>
-        <div class="border-b border-border px-5 py-3.5">
-          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Active by Plan</h2>
-        </div>
-        @if (planBreakdown().length === 0) {
-          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
-        } @else {
-          <div class="divide-y divide-border">
-            @for (p of planBreakdown(); track p.plan) {
-              <div class="px-5 py-3">
-                <div class="mb-1.5 flex items-center justify-between">
-                  <span class="text-[13px] font-medium text-fg">{{ p.plan }}</span>
-                  <span class="text-[12px] text-fg-muted">{{ p.count }}</span>
-                </div>
-                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
-                  <div class="h-full rounded-full bg-primary transition-all" [style.width]="p.pct + '%'"></div>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </app-card>
     </div>
 
     <!-- Expiring trials + renewing soon -->

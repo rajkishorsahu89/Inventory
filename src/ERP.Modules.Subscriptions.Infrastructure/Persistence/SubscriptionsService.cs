@@ -9,26 +9,19 @@ public class SubscriptionsService : ISubscriptionsService
 
     public SubscriptionsService(SubscriptionsDbContext db) => _db = db;
 
+    // ── Plans ─────────────────────────────────────────────────────────────────
+
     public async Task<IReadOnlyList<SubscriptionPlanDto>> GetPlans(CancellationToken ct)
-    {
-        var rows = await _db.Plans.AsNoTracking()
-            .OrderBy(p => p.Name).ToListAsync(ct);
-        return rows.Select(ToDto).ToList();
-    }
+        => (await _db.Plans.AsNoTracking().OrderBy(p => p.Name).ToListAsync(ct)).Select(ToDto).ToList();
 
     public async Task<Guid> CreatePlan(Guid tenantId, CreatePlanRequest request, CancellationToken ct)
     {
         var plan = new SubscriptionPlan
         {
-            Id = Guid.NewGuid(),
-            TenantId = tenantId,
-            Name = request.Name,
-            Description = request.Description,
-            BillingCycle = request.BillingCycle,
-            Price = request.Price,
-            TrialDays = request.TrialDays,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow,
+            Id = Guid.NewGuid(), TenantId = tenantId,
+            Name = request.Name, Description = request.Description,
+            BillingCycle = request.BillingCycle, Price = request.Price,
+            TrialDays = request.TrialDays, IsActive = true, CreatedAt = DateTime.UtcNow,
         };
         _db.Plans.Add(plan);
         await _db.SaveChangesAsync(ct);
@@ -37,30 +30,30 @@ public class SubscriptionsService : ISubscriptionsService
 
     public async Task UpdatePlan(Guid id, UpdatePlanRequest request, CancellationToken ct)
     {
-        var plan = await _db.Plans.FindAsync([id], ct)
-            ?? throw new InvalidOperationException("Plan not found.");
-        plan.Name = request.Name;
-        plan.Description = request.Description;
-        plan.BillingCycle = request.BillingCycle;
-        plan.Price = request.Price;
-        plan.TrialDays = request.TrialDays;
+        var plan = await _db.Plans.FindAsync([id], ct) ?? throw new InvalidOperationException("Plan not found.");
+        plan.Name = request.Name; plan.Description = request.Description;
+        plan.BillingCycle = request.BillingCycle; plan.Price = request.Price; plan.TrialDays = request.TrialDays;
         await _db.SaveChangesAsync(ct);
     }
 
     public async Task TogglePlan(Guid id, CancellationToken ct)
     {
-        var plan = await _db.Plans.FindAsync([id], ct)
-            ?? throw new InvalidOperationException("Plan not found.");
+        var plan = await _db.Plans.FindAsync([id], ct) ?? throw new InvalidOperationException("Plan not found.");
         plan.IsActive = !plan.IsActive;
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<SubscriptionDto>> GetSubscriptions(CancellationToken ct)
+    public async Task DeletePlan(Guid id, CancellationToken ct)
     {
-        var rows = await _db.Subscriptions.AsNoTracking()
-            .OrderByDescending(s => s.CreatedAt).ToListAsync(ct);
-        return rows.Select(ToDto).ToList();
+        var plan = await _db.Plans.FindAsync([id], ct) ?? throw new InvalidOperationException("Plan not found.");
+        _db.Plans.Remove(plan);
+        await _db.SaveChangesAsync(ct);
     }
+
+    // ── Subscriptions ─────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SubscriptionDto>> GetSubscriptions(CancellationToken ct)
+        => (await _db.Subscriptions.AsNoTracking().OrderByDescending(s => s.CreatedAt).ToListAsync(ct)).Select(ToDto).ToList();
 
     public async Task<SubscriptionDto?> GetSubscription(Guid id, CancellationToken ct)
     {
@@ -73,46 +66,143 @@ public class SubscriptionsService : ISubscriptionsService
         var plan = await _db.Plans.SingleOrDefaultAsync(p => p.Id == request.PlanId, ct)
             ?? throw new InvalidOperationException("Plan not found.");
         var now = DateTime.UtcNow;
-        DateTime periodEnd = plan.BillingCycle switch
+        var periodEnd = plan.BillingCycle switch
         {
-            "Monthly" => now.AddMonths(1),
-            "Quarterly" => now.AddMonths(3),
-            "Annual" => now.AddYears(1),
-            _ => now.AddMonths(1)
+            "Monthly" => now.AddMonths(1), "Quarterly" => now.AddMonths(3),
+            "Annual" => now.AddYears(1), _ => now.AddMonths(1)
         };
         var status = plan.TrialDays > 0 ? "Trial" : "Active";
-        var trialEnds = plan.TrialDays > 0 ? now.AddDays(plan.TrialDays) : (DateTime?)null;
-
         var sub = new Subscription
         {
-            Id = Guid.NewGuid(),
-            TenantId = tenantId,
-            CustomerId = request.CustomerId,
-            CustomerName = request.CustomerName,
-            CustomerEmail = request.CustomerEmail,
-            PlanId = plan.Id,
-            PlanName = plan.Name,
-            BillingCycle = plan.BillingCycle,
-            Price = plan.Price,
-            Status = status,
-            StartDate = now,
-            CurrentPeriodEnd = periodEnd,
-            TrialEndsAt = trialEnds,
+            Id = Guid.NewGuid(), TenantId = tenantId,
+            CustomerId = request.CustomerId, CustomerName = request.CustomerName,
+            CustomerEmail = request.CustomerEmail, PlanId = plan.Id, PlanName = plan.Name,
+            BillingCycle = plan.BillingCycle, Price = plan.Price, Status = status,
+            StartDate = now, CurrentPeriodEnd = periodEnd,
+            TrialEndsAt = plan.TrialDays > 0 ? now.AddDays(plan.TrialDays) : null,
             CreatedAt = now,
         };
         _db.Subscriptions.Add(sub);
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = sub.Id,
+            Event = status == "Trial" ? "TrialStarted" : "Created",
+            Description = $"Subscribed to {plan.Name} ({plan.BillingCycle})",
+            CreatedAt = now,
+        });
         await _db.SaveChangesAsync(ct);
         return sub.Id;
     }
 
     public async Task CancelSubscription(Guid id, CancellationToken ct)
     {
-        var sub = await _db.Subscriptions.FindAsync([id], ct)
-            ?? throw new InvalidOperationException("Subscription not found.");
-        sub.Status = "Cancelled";
-        sub.CancelledAt = DateTime.UtcNow;
+        var sub = await _db.Subscriptions.FindAsync([id], ct) ?? throw new InvalidOperationException("Subscription not found.");
+        sub.Status = "Cancelled"; sub.CancelledAt = DateTime.UtcNow;
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = sub.TenantId, SubscriptionId = sub.Id,
+            Event = "Cancelled", CreatedAt = DateTime.UtcNow,
+        });
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task PauseSubscription(Guid id, CancellationToken ct)
+    {
+        var sub = await _db.Subscriptions.FindAsync([id], ct) ?? throw new InvalidOperationException("Subscription not found.");
+        sub.Status = "Paused";
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = sub.TenantId, SubscriptionId = sub.Id,
+            Event = "Paused", CreatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ResumeSubscription(Guid id, CancellationToken ct)
+    {
+        var sub = await _db.Subscriptions.FindAsync([id], ct) ?? throw new InvalidOperationException("Subscription not found.");
+        sub.Status = "Active";
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = sub.TenantId, SubscriptionId = sub.Id,
+            Event = "Resumed", CreatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── History ───────────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SubscriptionHistoryEntryDto>> GetHistory(Guid subscriptionId, CancellationToken ct)
+        => (await _db.History.AsNoTracking()
+            .Where(h => h.SubscriptionId == subscriptionId)
+            .OrderByDescending(h => h.CreatedAt).ToListAsync(ct))
+            .Select(h => new SubscriptionHistoryEntryDto(h.Id, h.Event, h.Description, h.CreatedBy, h.CreatedAt))
+            .ToList();
+
+    public async Task AddHistory(Guid tenantId, Guid subscriptionId, string @event, string? description, string? createdBy, CancellationToken ct)
+    {
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+            Event = @event, Description = description, CreatedBy = createdBy, CreatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Payments ──────────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SubscriptionPaymentDto>> GetPayments(Guid subscriptionId, CancellationToken ct)
+        => (await _db.Payments.AsNoTracking()
+            .Where(p => p.SubscriptionId == subscriptionId)
+            .OrderByDescending(p => p.BillingPeriod).ToListAsync(ct))
+            .Select(ToPaymentDto).ToList();
+
+    public async Task RecordPayment(Guid tenantId, Guid subscriptionId, RecordPaymentRequest request, CancellationToken ct)
+    {
+        // Update existing pending payment for this period if one exists, else create new
+        var existing = await _db.Payments
+            .FirstOrDefaultAsync(p => p.SubscriptionId == subscriptionId && p.BillingPeriod == request.BillingPeriod, ct);
+        if (existing is not null)
+        {
+            existing.Amount = request.Amount; existing.PaidAt = request.PaidAt;
+            existing.Status = "Paid"; existing.Method = request.Method; existing.Notes = request.Notes;
+        }
+        else
+        {
+            _db.Payments.Add(new SubscriptionPayment
+            {
+                Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+                Amount = request.Amount, BillingPeriod = request.BillingPeriod,
+                PaidAt = request.PaidAt, Status = "Paid",
+                Method = request.Method, Notes = request.Notes, CreatedAt = DateTime.UtcNow,
+            });
+        }
+        _db.History.Add(new SubscriptionHistoryEntry
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+            Event = "PaymentReceived",
+            Description = $"₹{request.Amount:N0} received via {request.Method} for {request.BillingPeriod}",
+            CreatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CreatePendingPayment(Guid tenantId, Guid subscriptionId, decimal amount, string billingPeriod, CancellationToken ct)
+    {
+        var alreadyExists = await _db.Payments.AnyAsync(
+            p => p.SubscriptionId == subscriptionId && p.BillingPeriod == billingPeriod, ct);
+        if (alreadyExists) return;
+
+        _db.Payments.Add(new SubscriptionPayment
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+            Amount = amount, BillingPeriod = billingPeriod,
+            Status = "Pending", CreatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Billing worker helpers ────────────────────────────────────────────────
 
     public async Task<IReadOnlyList<SubscriptionDto>> GetDueForBilling(DateTime now, CancellationToken ct)
     {
@@ -124,8 +214,7 @@ public class SubscriptionsService : ISubscriptionsService
 
     public async Task AdvanceBillingPeriod(Guid id, CancellationToken ct)
     {
-        var sub = await _db.Subscriptions.IgnoreQueryFilters()
-            .SingleOrDefaultAsync(s => s.Id == id, ct)
+        var sub = await _db.Subscriptions.IgnoreQueryFilters().SingleOrDefaultAsync(s => s.Id == id, ct)
             ?? throw new InvalidOperationException("Subscription not found.");
         sub.CurrentPeriodEnd = sub.BillingCycle switch
         {
@@ -138,11 +227,16 @@ public class SubscriptionsService : ISubscriptionsService
         await _db.SaveChangesAsync(ct);
     }
 
-    private static SubscriptionPlanDto ToDto(SubscriptionPlan p) => new(
-        p.Id, p.Name, p.Description, p.BillingCycle, p.Price, p.TrialDays, p.IsActive, p.CreatedAt);
+    // ── Mappers ───────────────────────────────────────────────────────────────
 
-    private static SubscriptionDto ToDto(Subscription s) => new(
-        s.Id, s.CustomerId, s.CustomerName, s.CustomerEmail, s.PlanId, s.PlanName,
-        s.BillingCycle, s.Price, s.Status, s.StartDate, s.CurrentPeriodEnd,
-        s.TrialEndsAt, s.CancelledAt, s.CreatedAt);
+    private static SubscriptionPlanDto ToDto(SubscriptionPlan p) =>
+        new(p.Id, p.Name, p.Description, p.BillingCycle, p.Price, p.TrialDays, p.IsActive, p.CreatedAt);
+
+    private static SubscriptionDto ToDto(Subscription s) =>
+        new(s.Id, s.CustomerId, s.CustomerName, s.CustomerEmail, s.PlanId, s.PlanName,
+            s.BillingCycle, s.Price, s.Status, s.StartDate, s.CurrentPeriodEnd,
+            s.TrialEndsAt, s.CancelledAt, s.CreatedAt);
+
+    private static SubscriptionPaymentDto ToPaymentDto(SubscriptionPayment p) =>
+        new(p.Id, p.SubscriptionId, p.Amount, p.BillingPeriod, p.PaidAt, p.Status, p.Method, p.Notes, p.CreatedAt);
 }

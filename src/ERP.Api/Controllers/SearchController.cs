@@ -1,9 +1,11 @@
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Contracts.Application;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
 using ERP.Modules.HR.Application.Employees.GetEmployees;
+using ERP.Modules.Maintenance.Application;
 using ERP.Platform.Entitlement;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -30,14 +32,20 @@ public class SearchController : ControllerBase
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserContext _currentUserContext;
     private readonly IEntitlementService _entitlementService;
+    private readonly IContractsService _contracts;
+    private readonly IMaintenanceService _maintenance;
 
     public SearchController(
-        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, IEntitlementService entitlementService)
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext,
+        IEntitlementService entitlementService, IContractsService contracts,
+        IMaintenanceService maintenance)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _currentUserContext = currentUserContext;
         _entitlementService = entitlementService;
+        _contracts = contracts;
+        _maintenance = maintenance;
     }
 
     [HttpGet]
@@ -87,6 +95,31 @@ public class SearchController : ControllerBase
                     .Take(MaxResultsPerCategory)
                     .Select(o => new SearchResultDto("Opportunity", o.Id, o.Title, $"{o.EstimatedValue:C0}")));
             }
+        }
+
+        if (await _entitlementService.HasModule(_tenantContext.TenantId, "CONTRACTS", cancellationToken)
+            && await HasPermission("Contract.View", cancellationToken))
+        {
+            var contracts = await _contracts.GetAll(cancellationToken);
+            results.AddRange(contracts
+                .Where(c => Matches(term, c.Title, c.PartyName, c.ContractNumber, c.ContractType))
+                .Take(MaxResultsPerCategory)
+                .Select(c => new SearchResultDto("Contract", c.Id, c.Title, c.PartyName)));
+        }
+
+        if (await _entitlementService.HasModule(_tenantContext.TenantId, "MAINTENANCE", cancellationToken))
+        {
+            var workOrders = await _maintenance.GetWorkOrders(null, cancellationToken);
+            results.AddRange(workOrders
+                .Where(wo => Matches(term, wo.Title, wo.WorkOrderNumber, wo.AssetName))
+                .Take(MaxResultsPerCategory)
+                .Select(wo => new SearchResultDto("WorkOrder", wo.Id, wo.Title, wo.WorkOrderNumber)));
+
+            var schedules = await _maintenance.GetSchedules(cancellationToken);
+            results.AddRange(schedules
+                .Where(s => Matches(term, s.Title, s.AssetName))
+                .Take(MaxResultsPerCategory)
+                .Select(s => new SearchResultDto("MaintenanceSchedule", s.Id, s.Title, s.AssetName ?? s.Frequency)));
         }
 
         return Ok(results);

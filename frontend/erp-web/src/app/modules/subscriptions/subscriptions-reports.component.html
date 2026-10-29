@@ -1,0 +1,253 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Subscription Reports"
+    subtitle="MRR/ARR trends, churn analysis, plan revenue breakdown"
+    [breadcrumbs]="[{ label: 'Subscriptions', routerLink: '/subscriptions' }, { label: 'Reports' }]">
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+    <app-button variant="secondary" routerLink="/subscriptions">Back to Dashboard</app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      @for (i of [1,2,3,4]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-56 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-56 rounded-2xl" />
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-skeleton class="h-48 rounded-2xl" />
+      <app-skeleton class="h-48 rounded-2xl" />
+    </div>
+  } @else {
+
+    <!-- KPI Row -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <app-stat-card label="Active" [value]="active()" icon="check-circle" tone="success" />
+      <app-stat-card label="Trial" [value]="trial()" icon="clock" tone="primary" />
+      <app-stat-card label="Churned" [value]="cancelled()" icon="x-circle" tone="warning" />
+      <app-stat-card label="Churn Rate" [value]="churnRate() + '%'" icon="trending-up" tone="accent" />
+      <app-stat-card label="New (30d)" [value]="newThisMonth()" icon="user-plus" tone="primary" />
+    </div>
+
+    <!-- MRR/ARR + Billing Cycle Split -->
+    <div class="grid gap-6 lg:grid-cols-3">
+
+      <!-- MRR & ARR highlight -->
+      <div class="grid grid-cols-2 gap-4 lg:col-span-2 lg:grid-cols-2 content-start">
+        <!-- MRR Card -->
+        <app-card>
+          <div class="px-5 py-4">
+            <p class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly Recurring Revenue</p>
+            <p class="mt-1.5 text-[28px] font-bold text-fg tabular-nums">{{ formatCurrency(mrr()) }}</p>
+            <p class="mt-1 text-[11px] text-fg-muted">From {{ subs().filter(s => s.status === 'Active' && s.billingCycle === 'Monthly').length }} monthly subscribers</p>
+          </div>
+          <div class="border-t border-border px-5 py-3 flex items-center justify-between">
+            <span class="text-[11px] text-fg-muted">30-day growth</span>
+            <span class="text-[12px] font-semibold tabular-nums"
+              [class.text-success]="growthPct() >= 0"
+              [class.text-danger]="growthPct() < 0">
+              {{ growthPct() >= 0 ? '+' : '' }}{{ growthPct() }}%
+            </span>
+          </div>
+        </app-card>
+
+        <!-- ARR Card -->
+        <app-card>
+          <div class="px-5 py-4">
+            <p class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Annual Recurring Revenue</p>
+            <p class="mt-1.5 text-[28px] font-bold text-fg tabular-nums">{{ formatCurrency(arr()) }}</p>
+            <p class="mt-1 text-[11px] text-fg-muted">Across {{ active() }} active subscribers</p>
+          </div>
+          <div class="border-t border-border px-5 py-3 flex items-center justify-between">
+            <span class="text-[11px] text-fg-muted">Avg. revenue / sub</span>
+            <span class="text-[12px] font-semibold tabular-nums text-fg">
+              {{ active() ? formatCurrency(Math.round(arr() / active())) : '—' }}
+            </span>
+          </div>
+        </app-card>
+
+        <!-- MRR Trend -->
+        <app-card class="lg:col-span-2">
+          <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+            <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">MRR Trend — Last 6 Months</h2>
+            <app-ai-summarize-button moduleId="subscriptions" sectionId="mrr-trend"
+              prompt="Analyse the MRR trend. Is revenue growing or declining? What factors might be driving changes?"
+              [contextData]="aiContext()" />
+          </div>
+          <div class="px-5 py-4">
+            @if (mrrTrendMax() <= 0) {
+              <p class="py-4 text-center text-[13px] text-fg-muted">No monthly subscription revenue yet</p>
+            } @else {
+              <div class="flex h-24 items-end gap-2">
+                @for (m of mrrTrend(); track m.label) {
+                  <div class="flex flex-1 flex-col items-center gap-1.5">
+                    <span class="text-[10px] tabular-nums text-fg-muted">{{ m.mrr > 0 ? formatCurrency(m.mrr) : '' }}</span>
+                    <div class="w-full overflow-hidden rounded-t-[3px] bg-surface-hover" style="height: 64px">
+                      <div class="w-full rounded-t-[3px] bg-success transition-all" [style.height]="(m.mrr / mrrTrendMax() * 100) + '%'"></div>
+                    </div>
+                    <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Billing Cycle Split -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Billing Cycle Split</h2>
+        </div>
+        @if (active() === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
+        } @else {
+          <div class="px-5 py-4 space-y-4">
+            @for (c of billingCycleSplit(); track c.label) {
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <span class="text-[13px] font-medium text-fg">{{ c.label }}</span>
+                  <span class="text-[12px] tabular-nums text-fg-muted">{{ c.count }} <span class="text-[10px]">({{ c.pct }}%)</span></span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all" [ngClass]="c.color" [style.width]="c.pct + '%'"></div>
+                </div>
+              </div>
+            }
+            <div class="mt-2 pt-2 border-t border-border text-[11px] text-fg-muted">
+              Annual subscribers contribute {{ active() ? Math.round(subs().filter(s=>s.status==='Active'&&s.billingCycle==='Annual').reduce((s,x)=>s+x.price,0)/arr()*100) : 0 }}% of ARR
+            </div>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Revenue by Plan + Subscriber Growth -->
+    <div class="grid gap-6 lg:grid-cols-2">
+
+      <!-- Revenue by Plan -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Revenue by Plan</h2>
+          <app-ai-summarize-button moduleId="subscriptions" sectionId="revenue-by-plan"
+            prompt="Analyse revenue distribution across plans. Which plan drives the most ARR? Are there concentration risks?"
+            [contextData]="aiContext()" />
+        </div>
+        @if (revenueByPlan().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
+        } @else {
+          <div class="px-5 py-4 space-y-3">
+            @for (p of revenueByPlan(); track p.plan) {
+              <div>
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <span class="text-[13px] font-medium text-fg truncate block">{{ p.plan }}</span>
+                    <span class="text-[11px] text-fg-muted">{{ p.count }} subscriber{{ p.count !== 1 ? 's' : '' }}</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="text-[13px] font-semibold tabular-nums text-fg">{{ formatCurrency(p.arr) }}</p>
+                    <p class="text-[10px] text-fg-muted">ARR · {{ p.pct }}%</p>
+                  </div>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-accent transition-all" [style.width]="(p.arr / revenueByPlanMax() * 100) + '%'"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Subscriber Growth Trend -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Subscriber Growth — Last 6 Months</h2>
+          <app-ai-summarize-button moduleId="subscriptions" sectionId="growth-trend"
+            prompt="Analyse subscriber growth and churn over the last 6 months. Is net growth positive? What months had high churn?"
+            [contextData]="aiContext()" />
+        </div>
+        <div class="px-5 py-4 space-y-3">
+          <!-- Legend -->
+          <div class="flex items-center gap-4 text-[11px] text-fg-muted">
+            <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-success"></span>New</span>
+            <span class="flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-full bg-danger"></span>Churned</span>
+          </div>
+          <!-- Chart -->
+          <div class="flex h-24 items-end gap-2">
+            @for (m of growthTrend(); track m.label) {
+              <div class="flex flex-1 flex-col items-center gap-1">
+                <div class="flex w-full items-end gap-0.5" style="height: 64px">
+                  <div class="flex-1 overflow-hidden rounded-t-[3px] bg-surface-hover">
+                    <div class="w-full rounded-t-[3px] bg-success transition-all"
+                      [style.height]="(m.newSubs / growthTrendMax() * 100) + '%'"></div>
+                  </div>
+                  <div class="flex-1 overflow-hidden rounded-t-[3px] bg-surface-hover">
+                    <div class="w-full rounded-t-[3px] bg-danger/60 transition-all"
+                      [style.height]="(m.churned / growthTrendMax() * 100) + '%'"></div>
+                  </div>
+                </div>
+                <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+          <!-- Net table -->
+          <div class="divide-y divide-border">
+            @for (m of growthTrend(); track m.label) {
+              @if (m.newSubs > 0 || m.churned > 0) {
+                <div class="flex items-center justify-between py-1.5">
+                  <span class="text-[12px] text-fg-muted">{{ m.label }}</span>
+                  <div class="flex items-center gap-3 text-[12px] tabular-nums">
+                    <span class="text-success">+{{ m.newSubs }}</span>
+                    <span class="text-danger">-{{ m.churned }}</span>
+                    <span class="font-medium" [class.text-success]="m.newSubs - m.churned >= 0" [class.text-danger]="m.newSubs - m.churned < 0">
+                      {{ m.newSubs - m.churned >= 0 ? '+' : '' }}{{ m.newSubs - m.churned }}
+                    </span>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Trials expiring soon -->
+    @if (expiringTrials().length > 0) {
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            Trials Expiring This Week
+            <span class="ml-2 rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-semibold text-warning">{{ expiringTrials().length }}</span>
+          </h2>
+          <a routerLink="/subscriptions/list" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        <div class="divide-y divide-border">
+          @for (s of expiringTrials(); track s.id) {
+            <div class="flex items-center gap-3 px-5 py-3">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning font-semibold text-[11px]">
+                {{ s.customerName.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase() }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[13px] font-medium text-fg">{{ s.customerName }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ s.planName }} · {{ s.customerEmail }}</p>
+              </div>
+              <div class="shrink-0 text-right">
+                <p class="text-[12px] font-medium text-warning">Expires {{ s.trialEndsAt | date:'mediumDate' }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ s.price | currency:orgCurrency.code():'symbol':'1.0-0' }}/{{ s.billingCycle === 'Monthly' ? 'mo' : s.billingCycle === 'Annual' ? 'yr' : 'qtr' }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+  }
+</div>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel initialModuleId="subscriptions" (closed)="showAiPanel.set(false)" />
+}

@@ -1,4 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, NgClass } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -25,6 +27,7 @@ interface CategorySummary {
   selector: 'app-asset-reports',
   standalone: true,
   imports: [
+    DatePipe, NgClass, RouterLink,
     BadgeComponent, CardComponent, EmptyStateComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
@@ -36,7 +39,7 @@ export class AssetReportsComponent implements OnInit {
 
   loading = signal(true);
   assets = signal<Asset[]>([]);
-  activeTab = signal<'value' | 'depreciation'>('value');
+  activeTab = signal<'value' | 'depreciation' | 'fleet'>('value');
 
   // ── Shared computed ───────────────────────────────────────────────────────
   readonly activeAssets = computed(() => this.assets().filter(a => a.status === 'Active'));
@@ -138,6 +141,74 @@ export class AssetReportsComponent implements OnInit {
       return { ...a, accumulated, pctDepreciated, yearsRemaining };
     }).sort((a, b) => b.pctDepreciated - a.pctDepreciated)
   );
+
+  // ── Fleet Health tab ──────────────────────────────────────────────────────
+  readonly allAssets = computed(() => this.assets());
+  readonly disposedAssets = computed(() => this.assets().filter(a => a.status === 'Disposed'));
+  readonly inMaintenanceAssets = computed(() => this.assets().filter(a => a.status === 'InMaintenance'));
+  readonly unassignedActive = computed(() => this.activeAssets().filter(a => !a.assignedTo));
+
+  readonly statusBreakdown = computed(() => {
+    const total = this.assets().length || 1;
+    const statuses = [
+      { label: 'Active', color: 'bg-success', count: this.activeAssets().length },
+      { label: 'In Maintenance', color: 'bg-warning', count: this.inMaintenanceAssets().length },
+      { label: 'Disposed', color: 'bg-fg-subtle', count: this.disposedAssets().length },
+    ];
+    return statuses.map(s => ({ ...s, pct: Math.round((s.count / total) * 100) })).filter(s => s.count > 0);
+  });
+
+  readonly warrantiesExpiringSoon = computed(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() + 90);
+    return this.activeAssets()
+      .filter(a => a.warrantyExpiry && new Date(a.warrantyExpiry) <= cutoff && new Date(a.warrantyExpiry) >= new Date())
+      .sort((a, b) => a.warrantyExpiry!.localeCompare(b.warrantyExpiry!));
+  });
+
+  readonly warrantiesExpired = computed(() =>
+    this.activeAssets().filter(a => a.warrantyExpiry && new Date(a.warrantyExpiry) < new Date()).length
+  );
+
+  readonly insuranceExpiringSoon = computed(() => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() + 90);
+    return this.activeAssets()
+      .filter(a => a.insuranceExpiry && new Date(a.insuranceExpiry) <= cutoff && new Date(a.insuranceExpiry) >= new Date())
+      .sort((a, b) => a.insuranceExpiry!.localeCompare(b.insuranceExpiry!));
+  });
+
+  readonly locationBreakdown = computed(() => {
+    const map = new Map<string, number>();
+    for (const a of this.activeAssets()) {
+      const loc = a.location ?? 'Unspecified';
+      map.set(loc, (map.get(loc) ?? 0) + 1);
+    }
+    const total = this.activeAssets().length || 1;
+    return [...map.entries()]
+      .map(([location, count]) => ({ location, count, pct: Math.round((count / total) * 100) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+  });
+
+  readonly ageDistribution = computed(() => {
+    const now = Date.now();
+    const buckets = [
+      { label: '< 1 yr', min: 0, max: 1 },
+      { label: '1–3 yrs', min: 1, max: 3 },
+      { label: '3–5 yrs', min: 3, max: 5 },
+      { label: '5–10 yrs', min: 5, max: 10 },
+      { label: '> 10 yrs', min: 10, max: Infinity },
+    ];
+    const total = this.activeAssets().length || 1;
+    return buckets.map(b => {
+      const count = this.activeAssets().filter(a => {
+        const age = (now - new Date(a.purchaseDate).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+        return age >= b.min && age < b.max;
+      }).length;
+      return { label: b.label, count, pct: Math.round((count / total) * 100) };
+    }).filter(b => b.count > 0);
+  });
 
   // ── Chart options ─────────────────────────────────────────────────────────
   readonly groupedBarOptions: ChartConfiguration<'bar'>['options'] = {

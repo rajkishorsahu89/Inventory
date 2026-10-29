@@ -4,17 +4,27 @@
       class="w-full max-w-xl animate-fade-in-up overflow-hidden rounded-[5px] border border-border-strong bg-surface-raised shadow-[var(--shadow-raised)] ring-1 ring-black/5"
       (click)="$event.stopPropagation()"
     >
+      <!-- Input row -->
       <div class="flex items-center gap-3 border-b border-border px-4 py-3.5">
         <app-icon name="search" [size]="4" class="shrink-0 text-fg-subtle" />
+        @if (store.scopeLabel()) {
+          <span class="flex shrink-0 items-center gap-1 rounded-md bg-primary-bg px-2 py-0.5 text-[11px] font-semibold text-primary">
+            {{ store.scopeLabel() }}
+            <button type="button" (click)="store.query = store.query.replace(/^[a-z]+:/, ''); store.onQueryChange()" class="ml-0.5 text-primary/60 hover:text-primary" aria-label="Clear scope">
+              <app-icon name="x" [size]="3" />
+            </button>
+          </span>
+        }
         <input
           #searchInput
           type="text"
           [(ngModel)]="store.query"
           (ngModelChange)="store.onQueryChange()"
           (keydown)="store.onInputKeydown($event)"
-          placeholder="Search employees, leads, contacts…"
+          [placeholder]="store.scopeLabel() ? 'Search within ' + store.scopeLabel() + '…' : 'Search employees, leads, contracts, work orders…'"
           class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none"
         />
+        <kbd class="hidden shrink-0 rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] font-sans text-fg-subtle sm:block">Ctrl K</kbd>
         <button
           type="button"
           (click)="store.close()"
@@ -25,38 +35,116 @@
         </button>
       </div>
 
+      <!-- Scope hint -->
+      @if (!store.scopeLabel()) {
+        <p class="border-b border-border bg-surface-hover/30 px-4 py-1.5 text-[11px] text-fg-subtle">
+          Tip: type <span class="font-mono font-medium text-fg-muted">hr:</span>, <span class="font-mono font-medium text-fg-muted">crm:</span>, <span class="font-mono font-medium text-fg-muted">maintenance:</span> or <span class="font-mono font-medium text-fg-muted">contracts:</span> to scope your search.
+        </p>
+      }
+
+      <!-- Results area -->
       <div class="max-h-96 overflow-y-auto">
+
+        <!-- Loading -->
         @if (store.loading()) {
-          <p class="px-4 py-8 text-center text-[13px] text-fg-muted">Searching…</p>
-        } @else if (store.query.trim().length < store.minQueryLength) {
-          <p class="px-4 py-8 text-center text-[13px] text-fg-muted">Type at least 2 characters to search employees, leads, contacts, and opportunities.</p>
-        } @else if (store.results().length === 0) {
-          <p class="px-4 py-8 text-center text-[13px] text-fg-muted">No matches for "{{ store.query }}".</p>
-        } @else {
-          @for (result of store.results(); track result.type + result.id; let i = $index) {
+          @for (i of [1,2,3]; track i) {
+            <div class="flex items-center gap-3 px-4 py-2.5">
+              <div class="size-8 shrink-0 animate-pulse rounded-lg bg-surface-hover"></div>
+              <div class="flex-1 space-y-1.5">
+                <div class="h-2.5 w-1/2 animate-pulse rounded bg-surface-hover"></div>
+                <div class="h-2 w-1/3 animate-pulse rounded bg-surface-hover"></div>
+              </div>
+            </div>
+          }
+
+        <!-- Idle state: recent items + quick actions -->
+        } @else if (store.showIdle()) {
+
+          @if (store.recentItems().length > 0) {
+            <div class="px-4 pb-1 pt-3">
+              <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-subtle">Recent</p>
+            </div>
+            @for (item of store.recentItems(); track item.ts; let i = $index) {
+              <button
+                type="button"
+                (click)="store.selectFlatItem({ kind: 'recent', item: item })"
+                (mouseenter)="store.activeIndex.set(i)"
+                class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
+                [class.bg-surface-hover]="store.activeIndex() === i"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-hover text-fg-muted">
+                  <app-icon [name]="item.icon" [size]="4" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[13px] font-medium text-fg">{{ item.label }}</span>
+                  <span class="block truncate text-[11px] text-fg-muted">{{ item.subtitle }}</span>
+                </span>
+                <app-icon name="clock" [size]="3.5" class="shrink-0 text-fg-subtle" />
+              </button>
+            }
+          }
+
+          <div class="px-4 pb-1 pt-3">
+            <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-subtle">Quick Actions</p>
+          </div>
+          @for (action of store.quickActions; track action.label; let j = $index) {
             <button
               type="button"
-              (click)="store.select(result)"
-              (mouseenter)="store.activeIndex.set(i)"
+              (click)="store.selectFlatItem({ kind: 'quick', action: action })"
+              (mouseenter)="store.activeIndex.set(store.flatIndexOfQuick(j))"
               class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
-              [class.bg-surface-hover]="store.activeIndex() === i"
+              [class.bg-surface-hover]="store.activeIndex() === store.flatIndexOfQuick(j)"
             >
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                <app-icon [name]="store.iconFor(result.type)" [size]="4" />
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                <app-icon name="plus" [size]="4" />
               </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[13px] font-medium text-fg">{{ result.title }}</span>
-                <span class="block truncate text-[11px] text-fg-muted">{{ result.type }} · {{ result.subtitle }}</span>
-              </span>
+              <span class="text-[13px] font-medium text-fg">{{ action.label }}</span>
             </button>
+          }
+
+        <!-- No results -->
+        } @else if (store.filteredResults().length === 0) {
+          <div class="px-4 py-10 text-center">
+            <app-icon name="search" [size]="8" class="mx-auto mb-3 text-fg-subtle opacity-40" />
+            <p class="text-[13px] font-medium text-fg">No results for "{{ store.effectiveQuery() }}"</p>
+            <p class="mt-1 text-[12px] text-fg-muted">Try a different search term or remove the scope filter.</p>
+          </div>
+
+        <!-- Grouped search results -->
+        } @else {
+          @for (group of store.groupedFlatResults(); track group.label) {
+            <div class="px-4 pb-1 pt-3">
+              <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-subtle">{{ group.label }}</p>
+            </div>
+            @for (result of group.items; track result.type + result.id; let i = $index) {
+              <button
+                type="button"
+                (click)="store.select(result)"
+                (mouseenter)="store.activeIndex.set(group.startIndex + i)"
+                class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100"
+                [class.bg-surface-hover]="store.activeIndex() === group.startIndex + i"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon [name]="store.iconFor(result.type)" [size]="4" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[13px] font-medium text-fg">{{ result.title }}</span>
+                  <span class="block truncate text-[11px] text-fg-muted">{{ result.subtitle }}</span>
+                </span>
+              </button>
+            }
           }
         }
       </div>
 
+      <!-- Footer -->
       <div class="flex items-center gap-4 border-t border-border bg-surface-hover/50 px-4 py-2 text-[11px] text-fg-subtle">
         <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↑↓</kbd> navigate</span>
         <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">↵</kbd> select</span>
         <span class="flex items-center gap-1"><kbd class="rounded border border-border bg-surface px-1 py-0.5 font-sans">Esc</kbd> close</span>
+        @if (!store.showIdle() && !store.loading() && store.filteredResults().length > 0) {
+          <span class="ml-auto text-fg-subtle">{{ store.filteredResults().length }} result{{ store.filteredResults().length === 1 ? '' : 's' }}</span>
+        }
       </div>
     </div>
   </div>

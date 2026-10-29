@@ -1,0 +1,231 @@
+<div class="space-y-6">
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (workOrder(); as wo) {
+
+    <app-page-header
+      [title]="wo.title"
+      [subtitle]="wo.workOrderNumber"
+      [breadcrumbs]="[{ label: 'Work Orders', routerLink: '/maintenance/work-orders' }]">
+      @if (wo.status === 'Open') {
+        <app-button [loading]="acting()" (click)="showStartModal.set(true)">
+          <app-icon name="arrow-right" [size]="3.5" /> Start Work
+        </app-button>
+      }
+      @if (wo.status === 'InProgress') {
+        <app-button variant="secondary" [loading]="acting()" (click)="cancelWork()">Cancel</app-button>
+        <app-button [loading]="acting()" (click)="openComplete()">
+          <app-icon name="check-circle" [size]="3.5" /> Mark Complete
+        </app-button>
+      }
+    </app-page-header>
+
+    <!-- Details card -->
+    <app-card>
+      <div class="divide-y divide-border">
+
+        <!-- Status + priority row -->
+        <div class="flex flex-wrap items-center gap-3 px-5 py-4">
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+            [class.bg-success]="wo.status === 'Completed'"
+            [class.text-white]="wo.status === 'Completed' || wo.status === 'InProgress'"
+            [class.bg-primary]="wo.status === 'InProgress'"
+            [class.bg-warning-bg]="wo.status === 'Open'"
+            [class.text-warning]="wo.status === 'Open'"
+            [class.bg-surface-hover]="wo.status === 'Cancelled'"
+            [class.text-fg-subtle]="wo.status === 'Cancelled'">
+            <span class="size-1.5 rounded-full"
+              [class.bg-white]="wo.status === 'Completed' || wo.status === 'InProgress'"
+              [class.bg-warning]="wo.status === 'Open'"
+              [class.bg-fg-subtle]="wo.status === 'Cancelled'"></span>
+            {{ wo.status === 'InProgress' ? 'In Progress' : wo.status }}
+          </span>
+          <span class="inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold"
+            [class.bg-danger]="wo.priority === 'Critical'"
+            [class.text-white]="wo.priority === 'Critical' || wo.priority === 'High'"
+            [class.bg-warning]="wo.priority === 'High'"
+            [class.bg-surface-hover]="wo.priority === 'Normal' || wo.priority === 'Low'"
+            [class.text-fg-muted]="wo.priority === 'Normal' || wo.priority === 'Low'">
+            {{ wo.priority }}
+          </span>
+          @if (isOverdue(wo)) {
+            <span class="inline-flex items-center gap-1 rounded-full bg-danger px-3 py-1 text-[12px] font-semibold text-white">
+              <app-icon name="alert-circle" [size]="3" /> Overdue
+            </span>
+          }
+        </div>
+
+        <!-- Key-value grid -->
+        <div class="grid grid-cols-2 gap-0 sm:grid-cols-3 divide-x divide-border">
+          <div class="px-5 py-4">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Due Date</p>
+            <p class="mt-1 text-[14px] font-semibold" [class.text-danger]="isOverdue(wo)" [class.text-fg]="!isOverdue(wo)">
+              {{ wo.dueDate | date:'mediumDate' }}
+            </p>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Assigned To</p>
+            <p class="mt-1 text-[14px] font-semibold text-fg">{{ wo.assignedTo || '—' }}</p>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Estimated Cost</p>
+            <p class="mt-1 text-[14px] font-semibold text-fg">{{ wo.estimatedCost | currency:orgCurrency.code() }}</p>
+          </div>
+          @if (wo.actualCost !== null) {
+            <div class="px-5 py-4">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Actual Cost</p>
+              <p class="mt-1 text-[14px] font-semibold text-fg">{{ wo.actualCost | currency:orgCurrency.code() }}</p>
+            </div>
+          }
+          <div class="px-5 py-4">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Created</p>
+            <p class="mt-1 text-[14px] font-semibold text-fg">{{ wo.createdAt | date:'mediumDate' }}</p>
+          </div>
+          @if (wo.completedAt) {
+            <div class="px-5 py-4">
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Completed</p>
+              <p class="mt-1 text-[14px] font-semibold text-success">{{ wo.completedAt | date:'mediumDate' }}</p>
+            </div>
+          }
+        </div>
+
+        <!-- Cost comparison chart -->
+        @if (wo.actualCost !== null) {
+          <div class="px-5 py-4">
+            <p class="mb-3 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Cost Analysis</p>
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-3">
+                <span class="w-20 shrink-0 text-[11px] text-fg-muted">Estimated</span>
+                <div class="relative flex-1 h-2 rounded-full bg-surface-hover overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 rounded-full bg-fg-subtle/40 transition-all duration-500"
+                    [style.width]="estimatedBarWidth(wo) + '%'"></div>
+                </div>
+                <span class="w-24 shrink-0 text-right text-[12px] font-semibold text-fg">{{ wo.estimatedCost | currency:orgCurrency.code() }}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-20 shrink-0 text-[11px] text-fg-muted">Actual</span>
+                <div class="relative flex-1 h-2 rounded-full bg-surface-hover overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
+                    [class.bg-success]="!isOverBudget(wo)"
+                    [class.bg-danger]="isOverBudget(wo)"
+                    [style.width]="actualBarWidth(wo) + '%'"></div>
+                </div>
+                <span class="w-24 shrink-0 text-right text-[12px] font-semibold"
+                  [class.text-success]="!isOverBudget(wo)"
+                  [class.text-danger]="isOverBudget(wo)">{{ wo.actualCost | currency:orgCurrency.code() }}</span>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-0.5">
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                  [class.bg-success/10]="!isOverBudget(wo)"
+                  [class.text-success]="!isOverBudget(wo)"
+                  [class.bg-danger/10]="isOverBudget(wo)"
+                  [class.text-danger]="isOverBudget(wo)">
+                  {{ isOverBudget(wo) ? '↑ Overrun' : '↓ Saved' }}
+                  {{ costVariance(wo) | currency:orgCurrency.code() }}
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Linked asset -->
+        @if (wo.assetName) {
+          <div class="flex items-center gap-3 px-5 py-4">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-bg text-primary">
+              <app-icon name="box" [size]="4" />
+            </span>
+            <div>
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Linked Asset</p>
+              <p class="text-[14px] font-semibold text-fg">{{ wo.assetName }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- Linked schedule -->
+        @if (wo.scheduleId) {
+          <div class="flex items-center gap-3 px-5 py-4">
+            <app-icon name="calendar" [size]="4" class="text-fg-muted" />
+            <span class="text-[13px] text-fg-muted">Generated from a maintenance schedule —</span>
+            <a routerLink="/maintenance/schedules" class="text-[13px] font-medium text-primary hover:underline">View schedules</a>
+          </div>
+        }
+
+        <!-- Description -->
+        @if (wo.description) {
+          <div class="px-5 py-4">
+            <p class="mb-2 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">Description</p>
+            <p class="text-[13px] leading-relaxed text-fg whitespace-pre-wrap">{{ wo.description }}</p>
+          </div>
+        }
+
+        <!-- Completion notes -->
+        @if (wo.notes) {
+          <div class="bg-success/5 px-5 py-4">
+            <div class="mb-2 flex items-center gap-2">
+              <app-icon name="check-circle" [size]="3.5" class="text-success" />
+              <p class="text-[10px] font-semibold uppercase tracking-wide text-success/80">Completion Notes</p>
+            </div>
+            <p class="text-[13px] leading-relaxed text-fg whitespace-pre-wrap">{{ wo.notes }}</p>
+          </div>
+        }
+
+      </div>
+    </app-card>
+
+  }
+</div>
+
+<!-- Start Work Confirmation Modal -->
+@if (showStartModal()) {
+  <app-modal title="Start Work Order" icon="arrow-right" (close)="showStartModal.set(false)">
+    <div class="space-y-3">
+      @if (workOrder(); as wo) {
+        <div class="rounded-xl bg-surface-hover px-4 py-3">
+          <p class="text-[13px] font-semibold text-fg">{{ wo.title }}</p>
+          <p class="mt-0.5 font-mono text-[11px] text-fg-muted">{{ wo.workOrderNumber }}</p>
+          @if (wo.assetName) {
+            <p class="mt-1 flex items-center gap-1.5 text-[12px] text-fg-muted">
+              <app-icon name="box" [size]="3.5" /> {{ wo.assetName }}
+            </p>
+          }
+        </div>
+        <p class="text-[13px] text-fg-muted">
+          This will set the status to <strong class="text-primary">In Progress</strong> and log the start time.
+          @if (wo.dueDate) {
+            Due <strong>{{ wo.dueDate | date:'mediumDate' }}</strong>.
+          }
+        </p>
+      }
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showStartModal.set(false)">Cancel</app-button>
+      <app-button [loading]="acting()" [disabled]="acting()" (click)="startWork()">
+        <app-icon name="arrow-right" [size]="3.5" /> Confirm &amp; Start
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Mark Complete Modal -->
+@if (showCompleteModal()) {
+  <app-modal title="Mark as Complete" icon="check-circle" (close)="showCompleteModal.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">Record the actual cost and any notes before completing this work order.</p>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Actual Cost</label>
+        <input type="number" min="0" step="0.01" [(ngModel)]="actualCost"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Completion Notes</label>
+        <textarea [(ngModel)]="completionNotes" rows="3" placeholder="Describe what was done, parts used, observations…"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle transition-all focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showCompleteModal.set(false)">Cancel</app-button>
+      <app-button [loading]="acting()" [disabled]="acting()" (click)="doComplete()">Mark Complete</app-button>
+    </div>
+  </app-modal>
+}

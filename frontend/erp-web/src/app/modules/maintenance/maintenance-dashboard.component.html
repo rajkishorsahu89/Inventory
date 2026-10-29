@@ -1,32 +1,122 @@
 <div class="space-y-6">
   <app-page-header title="Maintenance" subtitle="Overview of work orders and maintenance status">
-    <div class="flex items-center gap-2">
-      <a routerLink="/maintenance/schedules"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-[13px] text-fg-muted hover:bg-surface-hover">
-        Schedules
-      </a>
-      <a routerLink="/maintenance/work-orders"
-        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
-        + New Work Order
-      </a>
-    </div>
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+    <app-button variant="secondary" routerLink="/maintenance/reports">
+      <app-icon name="bar-chart" [size]="3.5" /> Reports
+    </app-button>
+    <app-button variant="secondary" routerLink="/maintenance/calendar">
+      <app-icon name="calendar" [size]="3.5" /> Calendar
+    </app-button>
+    <app-button variant="secondary" routerLink="/maintenance/schedules">Schedules</app-button>
+    <app-button routerLink="/maintenance/work-orders">
+      <app-icon name="plus" [size]="3.5" />
+      New Work Order
+    </app-button>
   </app-page-header>
 
   @if (loading()) {
     <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
       @for (i of [1,2,3,4]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
     </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-64 rounded-2xl" />
+      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
+    </div>
     <div class="grid gap-6 lg:grid-cols-2">
       <app-skeleton class="h-72 rounded-2xl" />
       <app-skeleton class="h-72 rounded-2xl" />
     </div>
   } @else {
+    <!-- Overdue alert banner -->
+    @if (overdueCount() > 0) {
+      <div class="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-bg px-4 py-3">
+        <app-icon name="alert-circle" [size]="4.5" class="shrink-0 text-danger mt-0.5" />
+        <div class="flex-1 min-w-0">
+          <p class="text-[13px] font-semibold text-danger">{{ overdueCount() }} overdue work order{{ overdueCount() === 1 ? '' : 's' }}</p>
+          <div class="mt-1 flex flex-wrap gap-2">
+            @for (wo of overdueWorkOrders(); track wo.id) {
+              <a [routerLink]="['/maintenance/work-orders', wo.id]"
+                class="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-2 py-0.5 text-[11px] font-medium text-danger hover:bg-danger/20">
+                <app-icon name="clipboard-list" [size]="3" />
+                {{ wo.workOrderNumber }} · {{ wo.title }}
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Stats -->
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
       <app-stat-card label="Open" [value]="open()" icon="clipboard-list" tone="primary" />
       <app-stat-card label="In Progress" [value]="inProgress()" icon="clock" tone="accent" />
       <app-stat-card label="Completed" [value]="completed()" icon="check-circle" tone="success" />
       <app-stat-card label="Critical Open" [value]="critical()" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Overdue" [value]="overdueCount()" icon="alert-circle" tone="warning" />
+    </div>
+
+    <!-- Charts row -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Priority Distribution -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Priority (Active)</h2>
+        </div>
+        @if (priorityDistribution().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active work orders</div>
+        } @else {
+          <div class="flex flex-col items-center gap-4 px-5 py-5">
+            <div class="relative size-32 rounded-full" [style.background]="priorityDonutGradient()">
+              <div class="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-surface">
+                <span class="text-[17px] font-bold text-fg">{{ workOrders().length }}</span>
+                <span class="text-[10px] text-fg-muted">Total</span>
+              </div>
+            </div>
+            <div class="w-full space-y-2">
+              @for (d of priorityDistribution(); track d.priority) {
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="d.color"></span>
+                    <span class="text-[12px] text-fg">{{ d.priority }}</span>
+                  </div>
+                  <span class="text-[12px] tabular-nums text-fg-muted">{{ d.count }} <span class="text-[10px]">({{ d.pct }}%)</span></span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </app-card>
+
+      <!-- Status Breakdown -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Breakdown</h2>
+        </div>
+        @if (statusBreakdown().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No work orders yet</div>
+        } @else {
+          <div class="px-5 py-4 space-y-4">
+            @for (s of statusBreakdown(); track s.label) {
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="s.color"></span>
+                    <span class="text-[13px] font-medium text-fg">{{ s.label }}</span>
+                  </div>
+                  <span class="text-[13px] tabular-nums text-fg-muted">{{ s.count }} <span class="text-[11px]">({{ s.pct }}%)</span></span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all" [style.width]="s.pct + '%'" [style.background]="s.color"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-2">
@@ -108,3 +198,7 @@
     </div>
   }
 </div>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel initialModuleId="maintenance" (closed)="showAiPanel.set(false)" />
+}

@@ -1,7 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
+import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -13,7 +16,7 @@ import { MaintenanceSchedule, MaintenanceService, MaintenanceWorkOrder } from '.
 @Component({
   selector: 'app-maintenance-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, BadgeComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
+  imports: [DatePipe, RouterLink, AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent],
   templateUrl: './maintenance-dashboard.component.html',
 })
 export class MaintenanceDashboardComponent implements OnInit {
@@ -21,6 +24,9 @@ export class MaintenanceDashboardComponent implements OnInit {
   workOrders = signal<MaintenanceWorkOrder[]>([]);
   schedules = signal<MaintenanceSchedule[]>([]);
   loading = signal(true);
+  private readonly aiFeature = inject(AiFeatureService);
+  readonly aiEnabled = computed(() => this.aiFeature.isModuleEnabled('maintenance'));
+  showAiPanel = signal(false);
 
   readonly open = computed(() => this.workOrders().filter(w => w.status === 'Open').length);
   readonly inProgress = computed(() => this.workOrders().filter(w => w.status === 'InProgress').length);
@@ -44,6 +50,47 @@ export class MaintenanceDashboardComponent implements OnInit {
       .filter(s => s.isActive)
       .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))
       .slice(0, 6)
+  );
+
+  private static readonly PRIORITY_COLORS: Record<string, string> = {
+    Critical: '#ef4444', High: '#f59e0b', Medium: '#6366f1', Low: '#22c55e',
+  };
+
+  readonly priorityDistribution = computed(() => {
+    const active = this.workOrders().filter(w => w.status !== 'Completed');
+    const total = active.length || 1;
+    return ['Critical', 'High', 'Medium', 'Low'].map(p => {
+      const count = active.filter(w => w.priority === p).length;
+      return { priority: p, count, pct: Math.round((count / total) * 100), color: MaintenanceDashboardComponent.PRIORITY_COLORS[p] };
+    }).filter(p => p.count > 0);
+  });
+
+  readonly priorityDonutGradient = computed(() => {
+    const dist = this.priorityDistribution();
+    let cur = 0;
+    const stops = dist.map(d => { const s = `${d.color} ${cur}% ${cur + d.pct}%`; cur += d.pct; return s; });
+    if (cur < 100) stops.push(`#e5e7eb ${cur}% 100%`);
+    return `conic-gradient(${stops.join(', ')})`;
+  });
+
+  readonly statusBreakdown = computed(() => {
+    const all = this.workOrders();
+    const total = all.length || 1;
+    return [
+      { label: 'Open',        count: all.filter(w => w.status === 'Open').length,       color: '#6366f1' },
+      { label: 'In Progress', count: all.filter(w => w.status === 'InProgress').length, color: '#f59e0b' },
+      { label: 'Completed',   count: all.filter(w => w.status === 'Completed').length,  color: '#22c55e' },
+    ].map(s => ({ ...s, pct: Math.round((s.count / total) * 100) })).filter(s => s.count > 0);
+  });
+
+  readonly overdueCount = computed(() =>
+    this.workOrders().filter(w => w.status !== 'Completed' && w.status !== 'Cancelled' && this.isOverdue(w.dueDate)).length
+  );
+
+  readonly overdueWorkOrders = computed(() =>
+    this.workOrders()
+      .filter(w => w.status !== 'Completed' && w.status !== 'Cancelled' && this.isOverdue(w.dueDate))
+      .slice(0, 5)
   );
 
   async ngOnInit(): Promise<void> {

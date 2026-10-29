@@ -1,0 +1,212 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Maintenance Reports"
+    subtitle="Cost analysis, schedule compliance, and work order trends"
+    [breadcrumbs]="[{ label: 'Maintenance', routerLink: '/maintenance' }, { label: 'Reports' }]">
+    <app-button variant="secondary" routerLink="/maintenance">Back to Dashboard</app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
+      @for (i of [1,2,3,4,5]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-56 rounded-2xl" />
+      <app-skeleton class="h-56 rounded-2xl lg:col-span-2" />
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-skeleton class="h-48 rounded-2xl" />
+      <app-skeleton class="h-48 rounded-2xl" />
+    </div>
+  } @else {
+    <!-- KPI Row -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+      <app-stat-card label="Total Work Orders" [value]="total()" icon="clipboard-list" tone="accent" />
+      <app-stat-card label="Completed" [value]="completed()" icon="check-circle" tone="success" />
+      <app-stat-card label="In Progress" [value]="inProgress()" icon="clock" tone="primary" />
+      <app-stat-card label="Overdue" [value]="overdue()" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Avg Completion" [value]="avgCompletionDays() + ' days'" icon="clock" tone="primary" />
+    </div>
+
+    <!-- Cost Analysis + Status Breakdown -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Cost Analysis -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Cost Analysis</h2>
+          <app-ai-summarize-button moduleId="maintenance" sectionId="cost-analysis" prompt="Summarise the maintenance cost performance: are we over or under budget, which categories drive cost overruns, and what actions could improve cost control?" [contextData]="aiContext()" />
+        </div>
+        <div class="px-5 py-4 space-y-4">
+          @if (woWithActual().length === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No work orders with actual costs yet</p>
+          } @else {
+            <!-- Summary row -->
+            <div class="grid grid-cols-3 divide-x divide-border">
+              <div class="pr-4 text-center">
+                <p class="text-[11px] text-fg-muted mb-0.5">Total Estimated</p>
+                <p class="text-[15px] font-semibold text-fg tabular-nums">{{ totalEstimated() | currency:orgCurrency.code():'symbol':'1.0-0' }}</p>
+              </div>
+              <div class="px-4 text-center">
+                <p class="text-[11px] text-fg-muted mb-0.5">Total Actual</p>
+                <p class="text-[15px] font-semibold text-fg tabular-nums">{{ totalActual() | currency:orgCurrency.code():'symbol':'1.0-0' }}</p>
+              </div>
+              <div class="pl-4 text-center">
+                <p class="text-[11px] text-fg-muted mb-0.5">Variance</p>
+                <p class="text-[15px] font-semibold tabular-nums" [class.text-danger]="isOverBudget()" [class.text-success]="!isOverBudget()">
+                  {{ isOverBudget() ? '↑' : '↓' }} {{ costVariance() | currency:orgCurrency.code():'symbol':'1.0-0' }}
+                </p>
+              </div>
+            </div>
+            <!-- Bar comparison -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-3">
+                <span class="w-24 shrink-0 text-right text-[11px] text-fg-muted">Estimated</span>
+                <div class="relative flex-1 h-3 rounded-full bg-surface-hover overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 rounded-full bg-fg-subtle/50 transition-all" [style.width]="estimatedBarWidth() + '%'"></div>
+                </div>
+                <span class="w-24 text-[11px] tabular-nums text-fg-muted text-right">{{ totalEstimated() | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-24 shrink-0 text-right text-[11px] text-fg-muted">Actual</span>
+                <div class="relative flex-1 h-3 rounded-full bg-surface-hover overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 rounded-full transition-all"
+                    [class.bg-success]="!isOverBudget()" [class.bg-danger]="isOverBudget()"
+                    [style.width]="actualBarWidth() + '%'"></div>
+                </div>
+                <span class="w-24 text-[11px] tabular-nums text-fg-muted text-right">{{ totalActual() | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-fg-muted">Based on {{ woWithActual().length }} work orders with recorded actual costs</p>
+          }
+        </div>
+      </app-card>
+
+      <!-- Status Distribution -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Breakdown</h2>
+        </div>
+        <div class="px-5 py-4">
+          @if (total() === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No work orders yet</p>
+          } @else {
+            <!-- Completion ring -->
+            <div class="flex items-center justify-center mb-4">
+              <div class="relative size-28 rounded-full" style="background: conic-gradient(var(--color-success, #22c55e) 0% {{ completionRate() }}%, #e5e7eb {{ completionRate() }}% 100%)">
+                <div class="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-surface">
+                  <span class="text-[17px] font-bold text-fg">{{ completionRate() }}%</span>
+                  <span class="text-[10px] text-fg-muted">Done</span>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              @for (s of statusBreakdown(); track s.label) {
+                <div class="flex items-center gap-2">
+                  <div class="relative flex-1 h-1.5 rounded-full bg-surface-hover overflow-hidden">
+                    <div class="absolute inset-y-0 left-0 rounded-full transition-all" [ngClass]="s.color" [style.width]="s.pct + '%'"></div>
+                  </div>
+                  <span class="w-24 text-right text-[11px] text-fg">{{ s.label }}</span>
+                  <span class="w-8 text-right text-[11px] tabular-nums text-fg-muted">{{ s.count }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Priority Breakdown + Completion Trend -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Priority Breakdown -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Priority Distribution</h2>
+        </div>
+        <div class="px-5 py-4">
+          @if (total() === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No work orders yet</p>
+          } @else if (priorityBreakdown().length === 0) {
+            <p class="py-4 text-center text-[13px] text-fg-muted">No priority data available</p>
+          } @else {
+            <div class="space-y-3">
+              @for (p of priorityBreakdown(); track p.label) {
+                <div class="flex items-center gap-3">
+                  <span class="w-16 shrink-0 text-[12px] font-medium" [ngClass]="PRIORITY_TEXT[p.label]">{{ p.label }}</span>
+                  <div class="relative flex-1 h-2.5 rounded-full bg-surface-hover overflow-hidden">
+                    <div class="absolute inset-y-0 left-0 rounded-full transition-all" [ngClass]="p.color" [style.width]="p.pct + '%'"></div>
+                  </div>
+                  <span class="w-12 text-right text-[11px] tabular-nums text-fg-muted">{{ p.count }} <span class="text-[10px]">({{ p.pct }}%)</span></span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <!-- Completion Trend -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Completions — Last 6 Months</h2>
+        </div>
+        <div class="px-5 py-4">
+          <div class="flex h-28 items-end gap-2">
+            @for (m of completionTrend(); track m.label) {
+              <div class="flex flex-1 flex-col items-center gap-1.5">
+                <span class="text-[10px] tabular-nums text-fg-muted">{{ m.count || '' }}</span>
+                <div class="w-full overflow-hidden rounded-t-[3px] bg-surface-hover" style="height: 80px">
+                  <div class="w-full rounded-t-[3px] bg-primary transition-all" [style.height]="(m.count / trendMax() * 100) + '%'"></div>
+                </div>
+                <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Schedule Compliance -->
+    <app-card>
+      <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+        <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Schedule Compliance</h2>
+        <div class="flex items-center gap-2">
+          <app-ai-summarize-button moduleId="maintenance" sectionId="schedule-compliance" prompt="Analyse the maintenance schedule compliance rate. Highlight overdue schedules, assess risk, and recommend prioritisation steps." [contextData]="aiContext()" />
+          <app-button variant="secondary" routerLink="/maintenance/schedules">View Schedules</app-button>
+        </div>
+      </div>
+      <div class="divide-y divide-border">
+        <!-- Overall compliance rate row -->
+        <div class="grid grid-cols-3 px-5 py-4 gap-4">
+          <div class="text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">Active Schedules</p>
+            <p class="text-[20px] font-bold text-fg">{{ activeSchedules().length }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">Overdue</p>
+            <p class="text-[20px] font-bold" [class.text-danger]="overdueSchedules().length > 0" [class.text-fg]="overdueSchedules().length === 0">{{ overdueSchedules().length }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">Compliance Rate</p>
+            <p class="text-[20px] font-bold" [class.text-success]="scheduleComplianceRate() >= 80" [class.text-warning]="scheduleComplianceRate() >= 50 && scheduleComplianceRate() < 80" [class.text-danger]="scheduleComplianceRate() < 50">{{ scheduleComplianceRate() }}%</p>
+          </div>
+        </div>
+
+        @if (overdueSchedules().length > 0) {
+          <div class="px-5 py-3">
+            <p class="mb-2 text-[11px] font-semibold text-danger">Overdue Schedules</p>
+            <div class="space-y-1.5">
+              @for (s of overdueSchedules(); track s.id) {
+                <div class="flex items-center justify-between rounded-[5px] bg-danger-bg/40 px-3 py-2">
+                  <div>
+                    <p class="text-[12px] font-medium text-fg">{{ s.title }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ s.assetName ?? 'No asset' }} · {{ s.frequency }}</p>
+                  </div>
+                  <span class="text-[11px] text-danger tabular-nums">Due {{ s.nextDueDate | date:'mediumDate' }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>

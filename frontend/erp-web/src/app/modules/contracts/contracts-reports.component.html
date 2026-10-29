@@ -1,0 +1,208 @@
+<div class="space-y-6">
+  <app-page-header title="Contract Reports" subtitle="Portfolio value, expiry pipeline, and contract analytics.">
+    <a routerLink="/contracts" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
+      <app-icon name="chevron-left" [size]="3.5" />
+      Dashboard
+    </a>
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
+      @for (i of [1,2,3,4,5]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
+    </div>
+    <app-skeleton class="h-64 rounded-2xl" />
+    <app-skeleton class="h-64 rounded-2xl" />
+  } @else {
+    <!-- KPI row -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-5">
+      <app-stat-card label="Total Contract Value" [value]="totalValue() | orgCurrency:'1.0-2':true" tone="primary" icon="banknote" />
+      <app-stat-card label="Active Value" [value]="activeValue() | orgCurrency:'1.0-2':true" tone="success" icon="check-circle" />
+      <app-stat-card label="Expiring in 30 Days" [value]="expiringSoon().length" [tone]="expiringSoon().length > 0 ? 'warning' : 'primary'" icon="alert-circle" />
+      <app-stat-card label="Expiring in 90 Days" [value]="expiringIn90().length" [tone]="expiringIn90().length > 0 ? 'warning' : 'success'" icon="clock" />
+      <app-stat-card label="Avg Contract Value" [value]="avgContractValue() | orgCurrency:'1.0-2':true" tone="accent" icon="bar-chart" />
+    </div>
+
+    <!-- Status breakdown + Template usage -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Status breakdown -->
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Breakdown</h2>
+          <app-ai-summarize-button moduleId="contracts" sectionId="status-breakdown"
+            prompt="Analyse the contract portfolio by status. What percentage is active vs draft, expired, or terminated? Are there concerns with the current distribution?"
+            [contextData]="aiContext()" />
+        </div>
+        <div class="divide-y divide-border/50">
+          @for (row of statusBreakdown(); track row.status) {
+            <div class="px-5 py-3.5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <span class="text-[13px] font-medium text-fg">{{ row.status }}</span>
+                <div class="flex items-center gap-3">
+                  <span class="text-[12px] text-fg-muted">{{ row.value | orgCurrency }}</span>
+                  <span class="text-[12px] font-semibold text-fg">{{ row.count }}</span>
+                </div>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div [ngClass]="statusBarColor(row.status)"
+                  [style.width.%]="(row.count / maxStatusCount()) * 100"
+                  class="h-full rounded-full transition-all duration-500"></div>
+              </div>
+            </div>
+          }
+          @if (statusBreakdown().length === 0) {
+            <p class="px-5 py-6 text-center text-[13px] text-fg-muted">No contracts yet.</p>
+          }
+        </div>
+      </div>
+
+      <!-- Template usage -->
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Templates</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Available contract templates</p>
+        </div>
+        <div class="divide-y divide-border/50">
+          @for (t of templates(); track t.id) {
+            <div class="flex items-center justify-between px-5 py-3">
+              <div>
+                <p class="text-[13px] font-medium text-fg">{{ t.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ t.contractType }}</p>
+              </div>
+              <span class="text-[11px] text-fg-muted">{{ t.defaultValue | orgCurrency }}</span>
+            </div>
+          }
+          @if (templates().length === 0) {
+            <p class="px-5 py-6 text-center text-[13px] text-fg-muted">No templates configured.</p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Renewal pipeline -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Renewal Pipeline</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Active contracts expiring within 90 days</p>
+        </div>
+        <app-ai-summarize-button moduleId="contracts" sectionId="renewal-pipeline"
+          prompt="Review the contract renewal pipeline. Which contracts are at risk of expiring soon? Prioritise the ones needing urgent renewal action."
+          [contextData]="aiContext()" />
+      </div>
+      @if (renewalPipeline().length === 0) {
+        <p class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts expiring within 90 days.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-5 py-3 text-left">Contract</th>
+                <th class="px-5 py-3 text-left">Party</th>
+                <th class="px-5 py-3 text-left">Type</th>
+                <th class="px-5 py-3 text-right">Value</th>
+                <th class="px-5 py-3 text-center">Expires</th>
+                <th class="px-5 py-3 text-center">Days Left</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/50">
+              @for (c of renewalPipeline(); track c.id) {
+                <tr class="transition-colors hover:bg-surface-hover/40">
+                  <td class="px-5 py-3">
+                    <a [routerLink]="['/contracts', c.id]" class="font-medium text-fg hover:text-primary hover:underline">{{ c.title }}</a>
+                    <p class="text-[11px] text-fg-muted font-mono">{{ c.contractNumber }}</p>
+                  </td>
+                  <td class="px-5 py-3 text-fg">{{ c.partyName }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ c.contractType }}</td>
+                  <td class="px-5 py-3 text-right font-medium text-fg">{{ c.value | orgCurrency }}</td>
+                  <td class="px-5 py-3 text-center text-fg-muted">{{ c.endDate | date: 'dd MMM yyyy' }}</td>
+                  <td class="px-5 py-3 text-center">
+                    <app-badge [tone]="expiryBadgeTone(c.endDate)">{{ daysUntil(c.endDate) }} days</app-badge>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- Recently signed -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-3.5">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recently Signed</h2>
+        <p class="mt-0.5 text-[11px] text-fg-muted">Contracts signed in the last 30 days</p>
+      </div>
+      @if (recentlySigned().length === 0) {
+        <p class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts signed in the last 30 days.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-5 py-3 text-left">Contract</th>
+                <th class="px-5 py-3 text-left">Party</th>
+                <th class="px-5 py-3 text-left">Type</th>
+                <th class="px-5 py-3 text-right">Value</th>
+                <th class="px-5 py-3 text-center">Status</th>
+                <th class="px-5 py-3 text-center">Created</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/50">
+              @for (c of recentlySigned(); track c.id) {
+                <tr class="transition-colors hover:bg-surface-hover/40">
+                  <td class="px-5 py-3">
+                    <a [routerLink]="['/contracts', c.id]" class="font-medium text-fg hover:text-primary hover:underline">{{ c.title }}</a>
+                    <p class="text-[11px] text-fg-muted font-mono">{{ c.contractNumber }}</p>
+                  </td>
+                  <td class="px-5 py-3 text-fg">{{ c.partyName }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ c.contractType }}</td>
+                  <td class="px-5 py-3 text-right font-medium text-fg">{{ c.value | orgCurrency }}</td>
+                  <td class="px-5 py-3 text-center">
+                    <app-badge [tone]="statusTone(c.status)">{{ c.status }}</app-badge>
+                  </td>
+                  <td class="px-5 py-3 text-center text-fg-muted">{{ c.createdAt | date: 'dd MMM yyyy' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- Monthly trend -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-3.5">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New Contracts — Last 6 Months</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-5 py-3 text-left">Month</th>
+              <th class="px-5 py-3 text-right">New Contracts</th>
+              <th class="px-5 py-3 text-right">Total Value</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border/50">
+            @for (row of monthlyNewContracts(); track row.label) {
+              <tr class="transition-colors hover:bg-surface-hover/40">
+                <td class="px-5 py-3 font-medium text-fg">{{ row.label }}</td>
+                <td class="px-5 py-3 text-right text-fg">{{ row.count }}</td>
+                <td class="px-5 py-3 text-right text-fg">{{ row.value | orgCurrency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel initialModuleId="contracts" (closed)="showAiPanel.set(false)" />
+}

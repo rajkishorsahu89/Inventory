@@ -328,6 +328,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/contracts', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/contracts/list', icon: 'file-text', label: 'All Contracts', group: 'Contracts' },
       { routerLink: '/contracts/templates', icon: 'clipboard-list', label: 'Templates', group: 'Contracts' },
+      { routerLink: '/contracts/reports', icon: 'bar-chart', label: 'Reports', group: 'Reports' },
       { routerLink: '/contracts/approvals', icon: 'check-circle', label: 'Approvals', group: 'Workflow' },
       { routerLink: '/contracts/approval-settings', icon: 'settings', label: 'Approval Settings', group: 'Workflow' },
     ],
@@ -342,6 +343,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/maintenance', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/maintenance/schedules', icon: 'calendar', label: 'Schedules', group: 'Maintenance' },
       { routerLink: '/maintenance/work-orders', icon: 'clipboard-list', label: 'Work Orders' },
+      { routerLink: '/maintenance/calendar', icon: 'calendar', label: 'Calendar' },
+      { routerLink: '/maintenance/reports', icon: 'bar-chart', label: 'Reports', group: 'Reports' },
     ],
   },
   {
@@ -354,6 +357,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/subscriptions', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/subscriptions/plans', icon: 'tag', label: 'Plans', group: 'Setup' },
       { routerLink: '/subscriptions/list', icon: 'users', label: 'Subscribers', group: 'Billing' },
+      { routerLink: '/subscriptions/reports', icon: 'bar-chart', label: 'Reports', group: 'Reports' },
     ],
   },
   {

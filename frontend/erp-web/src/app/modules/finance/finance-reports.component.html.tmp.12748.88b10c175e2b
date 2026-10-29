@@ -1,0 +1,443 @@
+<div class="space-y-6">
+  <app-page-header title="Finance Reports" subtitle="Profit &amp; Loss, Balance Sheet, AR Aging and Cash Flow.">
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      @for (n of [1, 2, 3]; track n) {
+        <app-card><app-skeleton [rows]="3" /></app-card>
+      }
+    </div>
+  } @else {
+    <!-- Tab bar -->
+    <div class="mb-6 flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
+      <button
+        type="button"
+        (click)="activeTab.set('pl')"
+        [class]="activeTab() === 'pl'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Profit &amp; Loss
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('bs')"
+        [class]="activeTab() === 'bs'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Balance Sheet
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('tb')"
+        [class]="activeTab() === 'tb'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Trial Balance
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('ar')"
+        [class]="activeTab() === 'ar'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        AR Aging
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('cf')"
+        [class]="activeTab() === 'cf'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Cash Flow
+      </button>
+    </div>
+
+    <!-- ── P&L Tab ─────────────────────────────────────────────────────── -->
+    @if (activeTab() === 'pl') {
+      <!-- Period filter -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Year</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plYear()" (change)="plYear.set(+$any($event.target).value)">
+            @for (opt of plYearOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Period</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plMonth()" (change)="plMonth.set(+$any($event.target).value)">
+            @for (opt of plMonthOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- P&L stat cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <app-stat-card
+          label="Total Revenue"
+          [value]="formatAmount(revenue())"
+          icon="trending-up"
+          tone="success"
+          [trend]="null"
+        />
+        <app-stat-card
+          label="Total Expenses"
+          [value]="formatAmount(expenses())"
+          icon="banknote"
+          tone="warning"
+          [trend]="null"
+        />
+        <app-stat-card
+          label="Net Income"
+          [value]="formatAmount(netIncome())"
+          icon="wallet"
+          [tone]="netIncomeTone()"
+          [trend]="{ text: netIncome() >= 0 ? 'Profitable' : 'Loss', tone: netIncome() >= 0 ? 'up' : 'warning' }"
+        />
+      </div>
+
+      <!-- Revenue vs Expenses bar chart -->
+      <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Revenue vs Expenses</h2>
+        <p class="mb-4 text-[11px] text-fg-muted">Posted entries — {{ plYear() }}{{ plMonth() > 0 ? ' · ' + plMonthOptions[plMonth()].label : '' }}.</p>
+        <div class="h-64">
+          <canvas baseChart [data]="monthlyPLChartData()" [options]="plBarOptions" type="bar"></canvas>
+        </div>
+      </div>
+    }
+
+    <!-- ── Balance Sheet Tab ───────────────────────────────────────────── -->
+    @if (activeTab() === 'bs') {
+      <!-- Balance check banner -->
+      @if (accounts().length > 0) {
+        <div
+          [class]="isBalanced()
+            ? 'mb-5 flex items-center gap-2 rounded-[5px] border border-success/20 bg-success-bg px-4 py-2.5 text-[13px] font-medium text-success'
+            : 'mb-5 flex items-center gap-2 rounded-[5px] border border-warning/20 bg-warning-bg px-4 py-2.5 text-[13px] font-medium text-warning'"
+        >
+          <app-icon [name]="isBalanced() ? 'check-circle' : 'alert-circle'" [size]="4" />
+          @if (isBalanced()) {
+            Balance sheet is balanced — Assets equal Liabilities + Equity.
+          } @else {
+            Balance sheet is out of balance by {{ formatAmount(totalAssets() - totalLiabilitiesAndEquity()) }}.
+          }
+        </div>
+      }
+
+      <!-- Two-column table -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <!-- Assets column -->
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Assets</h2>
+            <p class="text-[11px] text-fg-muted">{{ assetAccounts().length }} account{{ assetAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (assetAccounts().length === 0) {
+              <p class="px-5 py-6 text-[13px] text-fg-muted">No asset accounts found.</p>
+            } @else {
+              @for (account of assetAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-[13px] font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-[13px] font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border bg-surface-hover px-5 py-3">
+            <span class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Total Assets</span>
+            <span class="text-[13px] font-bold text-fg">{{ formatAmount(totalAssets()) }}</span>
+          </div>
+        </div>
+
+        <!-- Liabilities + Equity column -->
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+          <!-- Liabilities section -->
+          <div class="border-b border-border px-5 py-4">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Liabilities</h2>
+            <p class="text-[11px] text-fg-muted">{{ liabilityAccounts().length }} account{{ liabilityAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (liabilityAccounts().length === 0) {
+              <p class="px-5 py-4 text-[13px] text-fg-muted">No liability accounts found.</p>
+            } @else {
+              @for (account of liabilityAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-[13px] font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-[13px] font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border bg-surface-hover px-5 py-3">
+            <span class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Total Liabilities</span>
+            <span class="text-[13px] font-semibold text-fg">{{ formatAmount(totalLiabilities()) }}</span>
+          </div>
+
+          <!-- Equity section -->
+          <div class="border-b border-t border-border px-5 py-4">
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Equity</h2>
+            <p class="text-[11px] text-fg-muted">{{ equityAccounts().length }} account{{ equityAccounts().length === 1 ? '' : 's' }}</p>
+          </div>
+          <div class="divide-y divide-border/50">
+            @if (equityAccounts().length === 0) {
+              <p class="px-5 py-4 text-[13px] text-fg-muted">No equity accounts found.</p>
+            } @else {
+              @for (account of equityAccounts(); track account.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-[13px] font-medium text-fg">{{ account.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ account.accountCode }}</p>
+                  </div>
+                  <span class="text-[13px] font-semibold text-fg">{{ formatAmount(account.balance) }}</span>
+                </div>
+              }
+            }
+          </div>
+          <div class="flex items-center justify-between border-t border-border bg-surface-hover px-5 py-3">
+            <span class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Total Equity</span>
+            <span class="text-[13px] font-semibold text-fg">{{ formatAmount(totalEquity()) }}</span>
+          </div>
+
+          <!-- Grand total -->
+          <div class="flex items-center justify-between border-t border-border bg-surface-hover px-5 py-3">
+            <span class="text-[13px] font-bold text-fg">Total Liabilities + Equity</span>
+            <span class="text-[13px] font-bold text-fg">{{ formatAmount(totalLiabilitiesAndEquity()) }}</span>
+          </div>
+        </div>
+      </div>
+    }
+    <!-- ── AR Aging Tab ──────────────────────────────────────────────── -->
+    @if (activeTab() === 'ar') {
+      <!-- Summary cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        @for (bucket of arAging(); track bucket.label) {
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+            <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ bucket.label }}</p>
+            <p class="mt-1 text-[18px] font-bold text-fg">{{ bucket.total | orgCurrency:'1.0-0' }}</p>
+            <p class="text-[11px] text-fg-muted">{{ bucket.invoices.length }} invoice{{ bucket.invoices.length === 1 ? '' : 's' }}</p>
+          </div>
+        }
+      </div>
+
+      <!-- Total outstanding banner -->
+      <div class="mb-4 flex items-center justify-between rounded-[5px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
+        <span class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Total AR Outstanding</span>
+        <span class="text-[15px] font-bold text-fg">{{ arTotalOutstanding() | orgCurrency:'1.0-0' }}</span>
+      </div>
+
+      @if (invoices().length === 0) {
+        <div class="rounded-[5px] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-[13px] text-fg-muted">No customer invoices found.</p>
+        </div>
+      } @else {
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Invoice #</th>
+                  <th class="px-4 py-3 text-left">Customer</th>
+                  <th class="px-4 py-3 text-left">Due Date</th>
+                  <th class="px-4 py-3 text-left">Bucket</th>
+                  <th class="px-4 py-3 text-right">Outstanding</th>
+                  <th class="px-4 py-3 text-left">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/50">
+                @for (bucket of arAging(); track bucket.label) {
+                  @for (inv of bucket.invoices; track inv.id) {
+                    <tr class="hover:bg-surface-hover">
+                      <td class="px-4 py-3 font-mono text-[11px] text-fg-muted">{{ inv.invoiceNumber }}</td>
+                      <td class="px-4 py-3 font-medium text-fg">{{ inv.customerName }}</td>
+                      <td class="px-4 py-3 text-fg-muted">
+                        @if (inv.dueDate) { {{ inv.dueDate | date:'dd MMM yyyy' }} } @else { — }
+                      </td>
+                      <td class="px-4 py-3">
+                        <app-badge [tone]="arBucketTone(bucket.label)">{{ bucket.label }}</app-badge>
+                      </td>
+                      <td class="px-4 py-3 text-right font-semibold text-fg">
+                        {{ (inv.totalAmount - inv.amountPaid) | orgCurrency:'1.0-0' }}
+                      </td>
+                      <td class="px-4 py-3 text-fg-muted">{{ inv.status }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ── Trial Balance Tab ──────────────────────────────────────────── -->
+    @if (activeTab() === 'tb') {
+      @if (trialBalance().length === 0) {
+        <div class="rounded-[5px] border border-border bg-surface p-10 text-center shadow-[var(--shadow-card)]">
+          <p class="text-[13px] text-fg-muted">No posted journal entries yet — post entries to generate a trial balance.</p>
+        </div>
+      } @else {
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-5 py-3 text-left">Code</th>
+                  <th class="px-5 py-3 text-left">Account Name</th>
+                  <th class="px-5 py-3 text-left">Type</th>
+                  <th class="px-5 py-3 text-right">Debit</th>
+                  <th class="px-5 py-3 text-right">Credit</th>
+                  <th class="px-5 py-3 text-right">Balance</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border/50">
+                @for (row of trialBalance(); track row.account.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-5 py-3 font-mono text-[11px] text-fg-muted">{{ row.account.accountCode }}</td>
+                    <td class="px-5 py-3 font-medium text-fg">{{ row.account.name }}</td>
+                    <td class="px-5 py-3 text-fg-muted">{{ row.account.type }}</td>
+                    <td class="px-5 py-3 text-right font-mono text-fg">
+                      @if (row.totalDebit > 0) { {{ formatAmount(row.totalDebit) }} } @else { — }
+                    </td>
+                    <td class="px-5 py-3 text-right font-mono text-fg">
+                      @if (row.totalCredit > 0) { {{ formatAmount(row.totalCredit) }} } @else { — }
+                    </td>
+                    <td class="px-5 py-3 text-right font-mono font-semibold"
+                        [class]="row.account.balance >= 0 ? 'text-fg' : 'text-danger'">
+                      {{ formatAmount(row.account.balance) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="border-t border-border bg-surface-hover">
+                  <td colspan="3" class="px-5 py-3 text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Totals</td>
+                  <td class="px-5 py-3 text-right font-mono font-bold text-fg">{{ formatAmount(trialBalanceTotalDebit()) }}</td>
+                  <td class="px-5 py-3 text-right font-mono font-bold text-fg">{{ formatAmount(trialBalanceTotalCredit()) }}</td>
+                  <td class="px-5 py-3 text-right font-mono font-bold"
+                      [class]="trialBalanceTotalDebit() === trialBalanceTotalCredit() ? 'text-success' : 'text-danger'">
+                    @if (trialBalanceTotalDebit() === trialBalanceTotalCredit()) { Balanced } @else { Unbalanced }
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ── Cash Flow Tab ─────────────────────────────────────────────── -->
+    @if (activeTab() === 'cf') {
+      <!-- Period filter (reuse P&L selectors) -->
+      <div class="mb-4 flex items-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Year</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plYear()" (change)="plYear.set(+$any($event.target).value)">
+            @for (opt of plYearOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] text-fg-muted">Period</label>
+          <select class="rounded-[5px] border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [value]="plMonth()" (change)="plMonth.set(+$any($event.target).value)">
+            @for (opt of plMonthOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-4">
+        <app-stat-card label="Operating" [value]="formatAmount(cfOperating())" icon="trending-up" [tone]="cfStatTone(cfOperating())" [trend]="null" />
+        <app-stat-card label="Investing" [value]="formatAmount(cfInvesting())" icon="arrow-down-circle" [tone]="cfStatTone(cfInvesting())" [trend]="null" />
+        <app-stat-card label="Financing" [value]="formatAmount(cfFinancing())" icon="banknote" [tone]="cfStatTone(cfFinancing())" [trend]="null" />
+        <app-stat-card label="Net Change" [value]="formatAmount(cfNetChange())" icon="wallet" [tone]="cfStatTone(cfNetChange())" [trend]="{ text: cfNetChange() >= 0 ? 'Positive' : 'Outflow', tone: cfNetChange() >= 0 ? 'up' : 'warning' }" />
+      </div>
+
+      <!-- Waterfall breakdown -->
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cash Flow Statement</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Derived from posted journal entries · {{ plYear() }}{{ plMonth() > 0 ? ' · ' + plMonthOptions[plMonth()].label : '' }}</p>
+        </div>
+        <div class="divide-y divide-border">
+          <!-- Operating -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Operating Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfOperating() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfOperating()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net income from Revenue and Expense account movements.</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfOperating() >= 0 ? 'bg-success' : 'bg-danger'"
+                   [style.width.%]="(Math.abs(cfOperating()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Investing -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Investing Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfInvesting() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfInvesting()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net change in Asset account balances (asset acquisitions and disposals).</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfInvesting() >= 0 ? 'bg-primary' : 'bg-warning'"
+                   [style.width.%]="(Math.abs(cfInvesting()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Financing -->
+          <div class="px-5 py-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[12px] font-semibold text-fg">Financing Activities</span>
+              <span class="font-mono text-[13px] font-bold" [class]="cfFinancing() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfFinancing()) }}</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">Net change from Liability and Equity accounts (loans, equity injections).</p>
+            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+              <div class="h-full rounded-full transition-all"
+                   [class]="cfFinancing() >= 0 ? 'bg-accent' : 'bg-danger'"
+                   [style.width.%]="(Math.abs(cfFinancing()) / (Math.abs(cfOperating()) + Math.abs(cfInvesting()) + Math.abs(cfFinancing()) || 1)) * 100"></div>
+            </div>
+          </div>
+          <!-- Net change -->
+          <div class="bg-surface-hover px-5 py-4">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-bold uppercase tracking-[.6px] text-fg">Net Cash Change</span>
+              <div class="flex items-center gap-2">
+                <app-badge [tone]="cfTone(cfNetChange())">{{ cfNetChange() >= 0 ? 'Inflow' : 'Outflow' }}</app-badge>
+                <span class="font-mono text-[15px] font-bold" [class]="cfNetChange() >= 0 ? 'text-success' : 'text-danger'">{{ formatAmount(cfNetChange()) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

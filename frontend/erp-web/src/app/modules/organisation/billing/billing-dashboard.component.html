@@ -58,6 +58,55 @@
       </div>
     </div>
 
+    <!-- Usage meters -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-3.5">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Plan Usage</h2>
+      </div>
+      <div class="divide-y divide-border/50">
+        @let u = usage();
+
+        <div class="px-5 py-4">
+          <div class="mb-1.5 flex items-center justify-between text-[12px]">
+            <span class="font-medium text-fg">Users (Seats)</span>
+            <span class="text-fg-muted">{{ u.seats.used }} / {{ u.seats.total }}</span>
+          </div>
+          <div class="h-2 rounded-full bg-surface-hover overflow-hidden">
+            <div class="h-full rounded-full transition-all"
+                 [ngClass]="usageTone(usagePct(u.seats.used, u.seats.total))"
+                 [style.width.%]="usagePct(u.seats.used, u.seats.total)"></div>
+          </div>
+          <p class="mt-1 text-[11px] text-fg-muted">{{ u.seats.total - u.seats.used }} seat{{ u.seats.total - u.seats.used === 1 ? '' : 's' }} remaining</p>
+        </div>
+
+        <div class="px-5 py-4">
+          <div class="mb-1.5 flex items-center justify-between text-[12px]">
+            <span class="font-medium text-fg">Modules Enabled</span>
+            <span class="text-fg-muted">{{ u.modules.used }} / {{ u.modules.total }}</span>
+          </div>
+          <div class="h-2 rounded-full bg-surface-hover overflow-hidden">
+            <div class="h-full rounded-full transition-all"
+                 [ngClass]="usageTone(usagePct(u.modules.used, u.modules.total))"
+                 [style.width.%]="usagePct(u.modules.used, u.modules.total)"></div>
+          </div>
+          <p class="mt-1 text-[11px] text-fg-muted">{{ u.modules.total - u.modules.used }} module slot{{ u.modules.total - u.modules.used === 1 ? '' : 's' }} available</p>
+        </div>
+
+        <div class="px-5 py-4">
+          <div class="mb-1.5 flex items-center justify-between text-[12px]">
+            <span class="font-medium text-fg">Storage</span>
+            <span class="text-fg-muted">{{ u.storageGb.used }} GB / {{ u.storageGb.total }} GB</span>
+          </div>
+          <div class="h-2 rounded-full bg-surface-hover overflow-hidden">
+            <div class="h-full rounded-full transition-all"
+                 [ngClass]="usageTone(usagePct(u.storageGb.used, u.storageGb.total))"
+                 [style.width.%]="usagePct(u.storageGb.used, u.storageGb.total)"></div>
+          </div>
+          <p class="mt-1 text-[11px] text-fg-muted">{{ (u.storageGb.total - u.storageGb.used).toFixed(1) }} GB free</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Quick actions -->
     <div class="flex flex-wrap gap-3">
       <a routerLink="/organisation/billing/plans"
@@ -97,5 +146,27 @@
         </div>
       </div>
     }
+
+    <!-- Payment method -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="border-b border-border px-5 py-3.5">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Payment Method</h2>
+      </div>
+      <div class="flex items-center justify-between px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-14 items-center justify-center rounded border border-border bg-surface-hover">
+            <app-icon name="wallet" [size]="5" class="text-fg-muted" />
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-fg">Visa ending in 4242</p>
+            <p class="text-[11px] text-fg-muted">Expires 09 / 2027</p>
+          </div>
+        </div>
+        <button type="button"
+          class="rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-fg shadow-[var(--shadow-xs)] hover:bg-surface-hover">
+          Update
+        </button>
+      </div>
+    </div>
   }
 </div>

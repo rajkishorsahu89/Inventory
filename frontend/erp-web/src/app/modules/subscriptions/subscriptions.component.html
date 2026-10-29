@@ -10,74 +10,216 @@
     </app-button>
   </app-page-header>
 
+  <app-table-toolbar
+    searchPlaceholder="Search customer, email, plan…"
+    [searchValue]="search()"
+    (searchValueChange)="setSearch($event)"
+    [resultCount]="filtered().length">
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      @for (opt of STATUS_OPTIONS; track opt) {
+        <button type="button"
+          (click)="setStatus(opt)"
+          [class]="statusFilter() === opt
+            ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+            : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
+          {{ opt === 'all' ? 'All' : opt }}
+        </button>
+      }
+    </div>
+  </app-table-toolbar>
+
   <app-card>
+
     @if (loading()) {
       <app-skeleton [rows]="4" />
-    } @else if (subscriptions().length === 0) {
-      <app-empty-state icon="users" title="No subscriptions yet" description="Create subscriptions to track customers on recurring plans.">
-        <app-button (click)="openNew()">New Subscription</app-button>
+    } @else if (filtered().length === 0) {
+      <app-empty-state icon="users" title="No subscriptions found" [description]="subscriptions().length === 0 ? 'Create subscriptions to track customers on recurring plans.' : 'Try adjusting your search or filter.'">
+        @if (subscriptions().length === 0) { <app-button (click)="openNew()">New Subscription</app-button> }
       </app-empty-state>
     } @else {
-      <div class="overflow-x-auto"><table class="app-table">
-        <thead>
-          <tr>
-            <th>Customer</th>
-            <th>Plan</th>
-            <th>Status</th>
-            <th>Period End</th>
-            <th>Amount</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of subscriptions(); track s.id) {
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
             <tr>
-              <td class="font-medium text-fg">
-                <span class="flex items-center gap-2.5">
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-                    <app-icon name="user-circle" [size]="3.5" />
-                  </span>
-                  <span>
-                    <span class="block">{{ s.customerName }}</span>
-                    <span class="block text-[11px] font-normal text-fg-muted">{{ s.customerEmail }}</span>
-                  </span>
-                </span>
-              </td>
-              <td>{{ s.planName }}</td>
-              <td><span [class]="statusClass(s.status)" class="font-medium">{{ s.status }}</span></td>
-              <td>{{ s.currentPeriodEnd | date:'mediumDate' }}</td>
-              <td>{{ s.price | number:'1.2-2' }}</td>
-              <td class="text-right">
-                @if (s.status !== 'Cancelled') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger-bg" (click)="cancel(s.id)">Cancel</button>
-                }
-              </td>
+              <th>Customer</th>
+              <th>Plan</th>
+              <th>Billing</th>
+              <th>Status</th>
+              <th>Period End</th>
+              <th class="text-right">Amount</th>
+              <th></th>
             </tr>
-          }
-        </tbody>
-      </table></div>
+          </thead>
+          <tbody>
+            @for (s of paged(); track s.id) {
+              <tr>
+                <td class="font-medium text-fg">
+                  <a [routerLink]="['/subscriptions', s.id]" class="flex items-center gap-2.5 hover:underline">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-[11px] font-bold">
+                      {{ s.customerName.slice(0,1).toUpperCase() }}
+                    </span>
+                    <span>
+                      <span class="flex items-center gap-1.5">
+                        {{ s.customerName }}
+                        @if (s.customerId) {
+                          <span class="inline-flex items-center gap-0.5 rounded-full bg-accent-bg px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent">
+                            <app-icon name="users" [size]="2.5" />CRM
+                          </span>
+                        }
+                      </span>
+                      <span class="block text-[11px] font-normal text-fg-muted">{{ s.customerEmail }}</span>
+                    </span>
+                  </a>
+                </td>
+                <td>{{ s.planName }}</td>
+                <td class="text-fg-muted text-[12px]">{{ s.billingCycle }}</td>
+                <td>
+                  <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
+                  @if (s.status === 'Trial' && s.trialEndsAt) {
+                    <span class="block text-[10px] text-fg-muted mt-0.5">ends {{ s.trialEndsAt | date:'mediumDate' }}</span>
+                  }
+                </td>
+                <td>{{ s.currentPeriodEnd | date:'mediumDate' }}</td>
+                <td class="text-right font-medium tabular-nums">{{ s.price | number:'1.2-2' }}</td>
+                <td class="text-right">
+                  <div class="flex items-center justify-end gap-1">
+                    @if (s.status === 'Paused') {
+                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-success/10" (click)="resume(s.id)">Resume</button>
+                    } @else if (s.status === 'Active' || s.status === 'Trial') {
+                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover" (click)="pauseId.set(s.id)">Pause</button>
+                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger/10" (click)="cancelId.set(s.id)">Cancel</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between border-t border-border px-4 py-3">
+          <span class="text-[12px] text-fg-muted">
+            {{ (page() - 1) * PAGE_SIZE + 1 }}–{{ pageEnd() }} of {{ filtered().length }}
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)"
+              class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              <app-icon name="chevron-left" [size]="4" />
+            </button>
+            @for (p of pageRange(); track $index) {
+              @if (p === -1) {
+                <span class="px-1 text-fg-subtle">…</span>
+              } @else {
+                <button type="button" (click)="page.set(p)"
+                  class="min-w-[28px] rounded-lg px-1.5 py-1 text-[12px]"
+                  [class.bg-primary]="page() === p" [class.text-primary-fg]="page() === p"
+                  [class.text-fg-muted]="page() !== p" [class.hover:bg-surface-hover]="page() !== p">
+                  {{ p }}
+                </button>
+              }
+            }
+            <button type="button" [disabled]="page() === totalPages()" (click)="page.set(page() + 1)"
+              class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              <app-icon name="chevron-right" [size]="4" />
+            </button>
+          </div>
+        </div>
+      }
     }
   </app-card>
 </div>
 
+<!-- New Subscription Modal -->
 @if (showModal) {
   <app-modal title="New Subscription" icon="users" (close)="showModal=false">
     <div class="grid gap-4">
-        <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Plan</label>
-          <div class="relative">
-            <select [(ngModel)]="form.planId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-              @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.name }} — {{ p.price }} / {{ p.billingCycle }}</option> }
-            </select>
-            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-          </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Plan</label>
+        <div class="relative">
+          <select [(ngModel)]="form.planId" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+            @for (p of plans(); track p.id) { <option [value]="p.id">{{ p.name }} — {{ p.price | number:'1.2-2' }} / {{ p.billingCycle }}</option> }
+          </select>
+          <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
         </div>
-        <app-input label="Customer Name" [(ngModel)]="form.customerName" />
-        <app-input label="Customer Email" type="email" [(ngModel)]="form.customerEmail" />
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
-        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+
+      <!-- CRM Contact picker -->
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Customer <span class="text-fg-subtle font-normal">(from CRM)</span></label>
+        <div class="relative">
+          <div class="flex items-center gap-2 rounded-xl border border-border bg-surface-hover px-3 py-1.5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+            <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-subtle" />
+            <input
+              type="text"
+              [value]="contactSearch()"
+              (input)="contactSearch.set($any($event.target).value); contactDropdownOpen.set(true); form.customerId = null"
+              (focus)="contactDropdownOpen.set(true)"
+              (blur)="contactDropdownOpen.set(false)"
+              placeholder="Search contacts by name or email…"
+              class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-subtle focus:outline-none"
+            />
+            @if (form.customerId) {
+              <button type="button" (click)="clearContact()" class="text-fg-subtle hover:text-fg">
+                <app-icon name="x" [size]="3.5" />
+              </button>
+            }
+          </div>
+          @if (contactDropdownOpen() && contactSuggestions().length > 0) {
+            <div class="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-border bg-surface shadow-lg">
+              @for (c of contactSuggestions(); track c.id) {
+                <button type="button"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="pickContact(c)"
+                  class="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-surface-hover">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                    {{ c.firstName.slice(0,1) }}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[13px] font-medium text-fg">{{ c.firstName }} {{ c.lastName }}</span>
+                    <span class="block truncate text-[11px] text-fg-muted">{{ c.email }}@if (c.companyName) { · {{ c.companyName }} }</span>
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (form.customerId) {
+          <p class="mt-1 text-[11px] text-success">Linked to CRM contact</p>
+        } @else if (contactSearch() && !contactSuggestions().length && contactDropdownOpen()) {
+          <p class="mt-1 text-[11px] text-fg-muted">No CRM contact found — fill in details below</p>
+        }
       </div>
+
+      <app-input label="Customer Name" [(ngModel)]="form.customerName" />
+      <app-input label="Customer Email" type="email" [(ngModel)]="form.customerEmail" />
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
+      <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Cancel Confirm Modal -->
+@if (cancelId()) {
+  <app-modal title="Cancel Subscription" icon="x-circle" (close)="cancelId.set(null)">
+    <p class="text-[13px] text-fg-muted">The subscription will be marked as Cancelled. This cannot be undone.</p>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="cancelId.set(null)">Go back</app-button>
+      <app-button variant="danger" [loading]="acting()" [disabled]="acting()" (click)="doCancel()">Cancel Subscription</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Pause Confirm Modal -->
+@if (pauseId()) {
+  <app-modal title="Pause Subscription" icon="clock" (close)="pauseId.set(null)">
+    <p class="text-[13px] text-fg-muted">The subscription will be paused. You can resume it at any time.</p>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="pauseId.set(null)">Go back</app-button>
+      <app-button [loading]="acting()" [disabled]="acting()" (click)="doPause()">Pause Subscription</app-button>
+    </div>
   </app-modal>
 }

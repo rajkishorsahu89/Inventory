@@ -4,6 +4,11 @@
       <app-icon name="chevron-left" [size]="3.5" />
       Dashboard
     </a>
+    @if (aiEnabled()) {
+      <app-button variant="secondary" (click)="showAiPanel.set(true)">
+        <app-icon name="sparkle" [size]="3.5" /> AI Report
+      </app-button>
+    }
   </app-page-header>
 
   <!-- Date range filter -->
@@ -103,7 +108,10 @@
         <!-- Efficiency table -->
         <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
           <div class="border-b border-border px-5 py-4">
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Completed Work Orders</h2>
+              <div class="flex items-center justify-between">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Completed Work Orders</h2>
+              <app-ai-summarize-button moduleId="production" sectionId="efficiency" prompt="Analyse production efficiency based on this work order data. What is the average efficiency, on-time delivery rate, and completion rate? Highlight any underperforming orders." [contextData]="aiContext()" />
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[13px]">
@@ -193,7 +201,10 @@
         <!-- Output table -->
         <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
           <div class="border-b border-border px-5 py-4">
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Output by Product</h2>
+              <div class="flex items-center justify-between">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Output by Product</h2>
+              <app-ai-summarize-button moduleId="production" sectionId="output" prompt="Analyse the production output by product. Which products consistently meet or exceed planned quantities? Which are underperforming and why might that be?" [contextData]="aiContext()" />
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-[13px]">
@@ -224,3 +235,7 @@
     }
   }
 </div>
+
+@if (showAiPanel()) {
+  <app-ai-report-panel initialModuleId="production" (closed)="showAiPanel.set(false)" />
+}
