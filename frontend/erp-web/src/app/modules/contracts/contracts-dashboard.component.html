@@ -1,49 +1,289 @@
 <div class="space-y-6">
   <app-page-header title="Contracts" subtitle="Overview of your contract portfolio">
-    <div class="flex items-center gap-2">
-      <a routerLink="/contracts/list"
-        class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
-        All Contracts
-      </a>
-    </div>
+    <app-button variant="secondary" routerLink="/contracts/list">
+      <app-icon name="list" [size]="3.5" /> All Contracts
+    </app-button>
   </app-page-header>
 
-  @if (loading) {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      @for (i of [1,2,3,4]; track i) {
-        <div class="h-28 rounded-xl bg-surface-hover animate-pulse"></div>
-      }
+  @if (loading()) {
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      @for (i of [1,2,3,4,5,6]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-72 rounded-2xl" />
+      <app-skeleton class="h-72 rounded-2xl lg:col-span-2" />
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-64 rounded-2xl" />
+    </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-64 rounded-2xl" />
     </div>
   } @else {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <app-stat-card label="Total" [value]="total" icon="file-text" tone="primary" />
-      <app-stat-card label="Active" [value]="active" icon="check-circle" tone="success" />
-      <app-stat-card label="Expiring (30d)" [value]="expiring.length" icon="alert-circle" tone="warning" />
-      <app-stat-card label="Active Value" [value]="(totalValue | number:'1.0-0') ?? ''" icon="wallet" tone="accent" />
+    <!-- Stats -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <app-stat-card label="Total" [value]="total()" icon="file-text" tone="primary" />
+      <app-stat-card label="Active" [value]="active()" icon="check-circle" tone="success" />
+      <app-stat-card label="Draft" [value]="draft()" icon="edit" tone="primary" />
+      <app-stat-card label="Pending Approval" [value]="pendingApproval()" icon="clock" tone="warning" />
+      <app-stat-card label="Expiring (30d)" [value]="expiring().length" icon="alert-circle" tone="warning" />
+      <app-stat-card label="Active Value" [value]="formatInr(totalValue())" icon="wallet" tone="accent" />
     </div>
-  }
 
-  @if (!loading && expiring.length > 0) {
-    <app-card>
-      <div class="border-b border-border px-5 py-3">
-        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Expiring Soon</h2>
-      </div>
-      <div class="divide-y divide-border">
-        @for (c of expiring; track c.id) {
-          <div class="flex items-center justify-between px-5 py-3">
-            <div class="flex items-center gap-2.5">
-              <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
-                <app-icon name="alert-circle" [size]="3.5" />
-              </span>
-              <div>
-                <p class="text-[13px] font-medium text-fg">{{ c.title }}</p>
-                <p class="text-[11px] text-fg-muted">{{ c.partyName }} · {{ c.contractNumber }}</p>
+    <!-- Status Donut + Value by Type -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Status Distribution -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Status Distribution</h2>
+        </div>
+        @if (total() === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="flex flex-col items-center gap-4 px-5 py-5">
+            <!-- Donut -->
+            <div class="relative size-36 rounded-full" [style.background]="donutGradient()">
+              <div class="absolute inset-[22%] flex flex-col items-center justify-center rounded-full bg-surface">
+                <span class="text-[18px] font-bold text-fg">{{ total() }}</span>
+                <span class="text-[10px] text-fg-muted">Total</span>
               </div>
             </div>
-            <span class="text-[12px] font-medium text-warning">Expires {{ c.endDate | date:'mediumDate' }}</span>
+            <!-- Legend -->
+            <div class="w-full space-y-2">
+              @for (d of statusDistribution(); track d.status) {
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="d.color"></span>
+                    <span class="text-[12px] text-fg">{{ d.status }}</span>
+                  </div>
+                  <span class="text-[12px] tabular-nums text-fg-muted">{{ d.count }} <span class="text-[10px]">({{ d.pct }}%)</span></span>
+                </div>
+              }
+            </div>
           </div>
         }
-      </div>
-    </app-card>
+      </app-card>
+
+      <!-- Value by Contract Type -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Value by Contract Type</h2>
+        </div>
+        @if (valueByType().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (t of valueByType(); track t.type) {
+              <div class="px-5 py-3.5">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-[13px] font-medium text-fg">{{ t.type }}</span>
+                  <span class="text-[12px] tabular-nums font-medium text-fg">{{ t.value | currency:'INR':'symbol':'1.0-0' }}</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary transition-all" [style.width]="t.pct + '%'"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Monthly Activity + Party Split + Top Parties -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Monthly Contract Creation -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly Activity (Last 6 Months)</h2>
+        </div>
+        <div class="px-5 py-4">
+          <div class="flex h-32 items-end gap-2">
+            @for (m of monthlyActivity(); track m.label) {
+              <div class="flex flex-1 flex-col items-center gap-1.5">
+                <span class="text-[10px] tabular-nums text-fg-muted">{{ m.count }}</span>
+                <div class="w-full overflow-hidden rounded-t-[3px] bg-surface-hover"
+                  [style.height]="'100px'">
+                  <div class="w-full rounded-t-[3px] bg-primary transition-all"
+                    [style.height]="(m.count / monthlyMax() * 100) + '%'"></div>
+                </div>
+                <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+
+      <!-- Party Type Split -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">By Party Type</h2>
+        </div>
+        @if (total() === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="px-5 py-4 space-y-4">
+            @for (p of partyTypeSplit(); track p.label) {
+              <div>
+                <div class="mb-1.5 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2.5 rounded-full shrink-0" [style.background]="p.color"></span>
+                    <span class="text-[13px] font-medium text-fg">{{ p.label }}</span>
+                  </div>
+                  <span class="text-[13px] tabular-nums text-fg-muted">{{ p.count }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all"
+                    [style.width]="(p.count / (total() || 1) * 100) + '%'"
+                    [style.background]="p.color"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Monthly Value Trend + Lifecycle Funnel -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Monthly Value Trend -->
+      <app-card class="lg:col-span-2">
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly Value Trend (Last 6 Months)</h2>
+        </div>
+        <div class="px-5 py-4">
+          <div class="flex h-32 items-end gap-2">
+            @for (m of monthlyActivity(); track m.label) {
+              <div class="flex flex-1 flex-col items-center gap-1.5">
+                <span class="text-[10px] tabular-nums text-fg-muted">{{ formatInr(m.value) }}</span>
+                <div class="w-full overflow-hidden rounded-t-[3px] bg-surface-hover" [style.height]="'100px'">
+                  <div class="w-full rounded-t-[3px] bg-accent transition-all"
+                    [style.height]="(m.value / monthlyValueMax() * 100) + '%'"></div>
+                </div>
+                <span class="text-[10px] text-fg-muted">{{ m.label }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+
+      <!-- Contract Lifecycle Funnel -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Contract Pipeline</h2>
+        </div>
+        @if (total() === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="px-5 py-4 space-y-3">
+            @for (s of contractFunnel(); track s.key) {
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="size-2 rounded-full shrink-0" [style.background]="s.color"></span>
+                    <span class="text-[12px] text-fg">{{ s.label }}</span>
+                  </div>
+                  <span class="text-[12px] tabular-nums font-semibold text-fg">{{ s.count }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all" [style.width]="s.pct + '%'" [style.background]="s.color"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Recent Contracts + Top Parties -->
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Recent Contracts -->
+      <app-card class="lg:col-span-2">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Contracts</h2>
+          <a routerLink="/contracts/list" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        @if (recentContracts().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (c of recentContracts(); track c.id) {
+              <div class="flex items-center gap-3 px-5 py-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <app-icon name="file-text" [size]="4" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ c.title }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ c.partyName }} · {{ c.contractNumber }}</p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <app-badge [tone]="statusTone(c.status)" class="text-[10px]">{{ statusLabel(c.status) }}</app-badge>
+                  <p class="mt-1 text-[12px] font-medium text-fg">{{ c.value | currency:'INR':'symbol':'1.0-0' }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Top Parties by Value -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Top Parties by Value</h2>
+        </div>
+        @if (topParties().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No contracts yet</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (p of topParties(); track p.name; let idx = $index) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center gap-2">
+                  <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-[10px] font-bold text-fg-muted">{{ idx + 1 }}</span>
+                  <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{{ p.name }}</span>
+                  <span class="shrink-0 text-[11px] text-fg-muted">{{ p.count }} contract{{ p.count !== 1 ? 's' : '' }}</span>
+                </div>
+                <div class="mb-1 h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-accent transition-all" [style.width]="p.pct + '%'"></div>
+                </div>
+                <p class="text-right text-[12px] tabular-nums font-medium text-fg">{{ p.value | currency:'INR':'symbol':'1.0-0' }}</p>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Expiring Soon -->
+    @if (expiring().length > 0) {
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Expiring in 30 Days</h2>
+          <span class="flex size-5 items-center justify-center rounded-full bg-warning/10 text-[10px] font-bold text-warning">
+            {{ expiring().length }}
+          </span>
+        </div>
+        <div class="divide-y divide-border">
+          @for (c of expiring(); track c.id) {
+            <div class="flex items-center gap-3 px-5 py-3">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning">
+                <app-icon name="alert-circle" [size]="3.5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[13px] font-medium text-fg">{{ c.title }}</p>
+                <p class="truncate text-[11px] text-fg-muted">{{ c.partyName }} · {{ c.contractNumber }}</p>
+              </div>
+              <div class="shrink-0 text-right">
+                <p class="text-[12px] font-medium text-warning">{{ c.endDate | date:'mediumDate' }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ c.value | currency:'INR':'symbol':'1.0-0' }}</p>
+              </div>
+              <app-button variant="secondary" [loading]="renewingId() === c.id" (click)="renew(c.id)">
+                <app-icon name="refresh" [size]="3.5" /> Renew
+              </app-button>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
   }
 </div>

@@ -69,6 +69,9 @@
               @if (item.routerLink === '/inventory/reorder' && inventoryAlerts.lowStockCount() > 0 && sidebarCollapsed()) {
                 <span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-danger ring-1 ring-sidebar-bg"></span>
               }
+              @if (item.routerLink === '/contracts/approvals' && contractApprovals.pendingCount() > 0 && sidebarCollapsed()) {
+                <span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-warning ring-1 ring-sidebar-bg"></span>
+              }
             </div>
 
             @if (!sidebarCollapsed()) {
@@ -81,6 +84,11 @@
               @if (item.routerLink === '/inventory/reorder' && inventoryAlerts.lowStockCount() > 0) {
                 <span class="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
                   {{ inventoryAlerts.lowStockCount() > 99 ? '99+' : inventoryAlerts.lowStockCount() }}
+                </span>
+              }
+              @if (item.routerLink === '/contracts/approvals' && contractApprovals.pendingCount() > 0) {
+                <span class="ml-auto flex h-4 min-w-[16px] items-center justify-center rounded-full bg-warning px-1 text-[9px] font-bold text-white">
+                  {{ contractApprovals.pendingCount() > 99 ? '99+' : contractApprovals.pendingCount() }}
                 </span>
               }
             }

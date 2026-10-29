@@ -1088,6 +1088,22 @@ export const routes: Routes = [
             path: 'contracts/list',
             loadComponent: () => import('./modules/contracts/contracts.component').then((m) => m.ContractsComponent),
           },
+          {
+            path: 'contracts/templates',
+            loadComponent: () => import('./modules/contracts/contract-templates.component').then((m) => m.ContractTemplatesComponent),
+          },
+          {
+            path: 'contracts/approvals',
+            loadComponent: () => import('./modules/contracts/contract-approvals.component').then((m) => m.ContractApprovalsComponent),
+          },
+          {
+            path: 'contracts/approval-settings',
+            loadComponent: () => import('./modules/contracts/contract-approval-settings.component').then((m) => m.ContractApprovalSettingsComponent),
+          },
+          {
+            path: 'contracts/:id',
+            loadComponent: () => import('./modules/contracts/contract-detail.component').then((m) => m.ContractDetailComponent),
+          },
         ],
       }, // end CONTRACTS
 
@@ -1201,6 +1217,10 @@ export const routes: Routes = [
         ],
       }, // end PROJECTS
     ],
+  },
+  {
+    path: 'sign/:token',
+    loadComponent: () => import('./modules/contracts/contract-sign.component').then((m) => m.ContractSignComponent),
   },
   { path: '**', redirectTo: '' },
 ];

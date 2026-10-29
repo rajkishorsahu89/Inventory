@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { exportToCsv } from '../../shared/utils/csv-export';
 import { MaintenanceService, MaintenanceWorkOrder, CreateWorkOrderRequest } from './maintenance.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -44,4 +45,15 @@ export class MaintenanceWorkOrdersComponent implements OnInit {
   async updateStatus(id: string, status: string) { await this.svc.updateStatus(id, status); await this.load(); }
   priorityClass(p: string) { return p === 'Critical' ? 'text-danger' : p === 'High' ? 'text-warning' : 'text-fg-muted'; }
   statusClass(s: string) { return s === 'Completed' ? 'text-success' : s === 'InProgress' ? 'text-primary' : s === 'Cancelled' ? 'text-fg-subtle' : 'text-fg-muted'; }
+
+  exportCsv(): void {
+    exportToCsv('work-orders.csv', this.workOrders().map(w => ({
+      'Work Order #': w.workOrderNumber,
+      Title: w.title,
+      Status: w.status,
+      Priority: w.priority,
+      'Assigned To': w.assignedTo ?? '',
+      'Due Date': w.dueDate ? w.dueDate.slice(0, 10) : '',
+    })));
+  }
 }

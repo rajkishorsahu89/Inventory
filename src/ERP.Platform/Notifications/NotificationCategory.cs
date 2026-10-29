@@ -26,5 +26,6 @@ public enum NotificationCategory
     InspectionFailed,
     CorrectiveActionOverdue,
     WorkOrderCompleted,
-    AssetDueForDepreciation
+    AssetDueForDepreciation,
+    ContractApprovalRequested
 }

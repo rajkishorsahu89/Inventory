@@ -327,6 +327,9 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/contracts', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/contracts/list', icon: 'file-text', label: 'All Contracts', group: 'Contracts' },
+      { routerLink: '/contracts/templates', icon: 'clipboard-list', label: 'Templates', group: 'Contracts' },
+      { routerLink: '/contracts/approvals', icon: 'check-circle', label: 'Approvals', group: 'Workflow' },
+      { routerLink: '/contracts/approval-settings', icon: 'settings', label: 'Approval Settings', group: 'Workflow' },
     ],
   },
   {

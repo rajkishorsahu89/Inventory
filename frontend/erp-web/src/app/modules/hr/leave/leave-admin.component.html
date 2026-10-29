@@ -3,6 +3,10 @@
     @if (pendingCount() > 0) {
       <app-badge tone="warning">{{ pendingCount() }} awaiting review</app-badge>
     }
+    <app-button variant="secondary" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
     <app-button variant="secondary" routerLink="/hr/leave/types">
       <app-icon name="calendar" [size]="3.5" />
       Leave types

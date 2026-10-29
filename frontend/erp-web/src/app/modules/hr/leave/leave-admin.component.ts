@@ -14,6 +14,7 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
 
 export type LeaveStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -354,5 +355,17 @@ export class LeaveAdminComponent implements OnInit {
 
   isSelected(request: LeaveRequestAdmin): boolean {
     return this.selectedIds().has(request.id);
+  }
+
+  exportCsv(): void {
+    exportToCsv('leave-requests.csv', this.filteredRequests().map(r => ({
+      Employee: r.employeeName,
+      'Leave Type': r.leaveType,
+      'Start Date': r.startDate.slice(0, 10),
+      'End Date': r.endDate.slice(0, 10),
+      Reason: r.reason ?? '',
+      Status: r.status,
+      'Requested At': r.requestedAt.slice(0, 10),
+    })));
   }
 }

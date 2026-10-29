@@ -16,15 +16,16 @@ public class OrganisationProfileService : IOrganisationProfileService
     public Task<OrganisationProfileDto?> Get(Guid organisationId, CancellationToken cancellationToken)
         => _db.Organisations
             .Where(o => o.Id == organisationId)
-            .Select(o => new OrganisationProfileDto(o.Name, o.LogoUrl, o.Timezone, o.Locale, o.Currency))
+            .Select(o => new OrganisationProfileDto(o.Name, o.LogoUrl, o.Timezone, o.Locale, o.Currency, o.Phone, o.Email, o.Website))
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task Update(Guid organisationId, string name, string? logoUrl, string? timezone, string? locale, string? currency, CancellationToken cancellationToken)
+    public async Task Update(Guid organisationId, string name, string? logoUrl, string? timezone, string? locale, string? currency,
+        string? phone, string? email, string? website, CancellationToken cancellationToken)
     {
         var organisation = await _db.Organisations.SingleOrDefaultAsync(o => o.Id == organisationId, cancellationToken)
             ?? throw new DomainException("Organisation not found.");
 
-        organisation.UpdateProfile(name, logoUrl, timezone, locale, currency);
+        organisation.UpdateProfile(name, logoUrl, timezone, locale, currency, phone, email, website);
         await _db.SaveChangesAsync(cancellationToken);
     }
 }

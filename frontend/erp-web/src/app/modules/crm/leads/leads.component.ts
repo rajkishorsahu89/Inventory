@@ -20,6 +20,7 @@ import { OrgUser, UsersService } from '../../team/users.service';
 import { AddLeadModalComponent } from './add-lead-modal.component';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { Lead, LeadService } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -431,5 +432,19 @@ export class LeadsComponent implements OnInit {
     } finally {
       this.bulkActing.set(false);
     }
+  }
+
+  exportCsv(): void {
+    exportToCsv('leads.csv', this.filteredLeads().map(l => ({
+      'First Name': l.firstName,
+      'Last Name': l.lastName,
+      Company: l.company ?? '',
+      Email: l.email ?? '',
+      Phone: l.phone ?? '',
+      Source: l.source,
+      Status: l.status,
+      Owner: this.ownerName(l),
+      'Created At': l.createdAt.slice(0, 10),
+    })));
   }
 }

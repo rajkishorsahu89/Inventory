@@ -735,6 +735,18 @@ namespace ERP.Platform.Persistence.Migrations
                     b.Property<decimal?>("DefaultGstPct")
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("Locale")
                         .HasColumnType("nvarchar(max)");
 

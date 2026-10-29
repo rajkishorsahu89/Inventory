@@ -126,7 +126,7 @@ export class OrganisationProfileComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   editing = signal(false);
-  form = { name: '', logoUrl: '', timezone: '', locale: '', currency: '' };
+  form = { name: '', logoUrl: '', timezone: '', locale: '', currency: '', phone: '', email: '', website: '' };
   private snapshot = { ...this.form };
 
   startEdit() { this.snapshot = { ...this.form }; this.editing.set(true); }
@@ -146,6 +146,9 @@ export class OrganisationProfileComponent implements OnInit {
         timezone: profile.timezone ?? '',
         locale: profile.locale ?? '',
         currency: profile.currency ?? '',
+        phone: profile.phone ?? '',
+        email: profile.email ?? '',
+        website: profile.website ?? '',
       };
     } finally {
       this.loading.set(false);
@@ -189,6 +192,9 @@ export class OrganisationProfileComponent implements OnInit {
         timezone: this.form.timezone || null,
         locale: this.form.locale || null,
         currency: this.form.currency || null,
+        phone: this.form.phone.trim() || null,
+        email: this.form.email.trim() || null,
+        website: this.form.website.trim() || null,
       });
       this.auth.setOrganisationName(this.form.name.trim());
       this.orgCurrency.set(this.form.currency);

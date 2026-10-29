@@ -9,6 +9,10 @@
         </select>
         <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
       </div>
+      <app-button variant="secondary" (click)="exportCsv()">
+        <app-icon name="download" [size]="3.5" />
+        Export
+      </app-button>
       <app-button (click)="openNew()">
         <app-icon name="plus" [size]="3.5" />
         New Order

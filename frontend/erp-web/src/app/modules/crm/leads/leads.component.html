@@ -3,6 +3,10 @@
     title="Leads"
     subtitle="Sales pipeline, conversion funnel &amp; lead tracking."
   >
+    <app-button variant="secondary" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
     <app-button (click)="addingLead.set(true)">
       <app-icon name="plus" [size]="3.5" />
       Add lead

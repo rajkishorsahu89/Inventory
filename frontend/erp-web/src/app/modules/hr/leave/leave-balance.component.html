@@ -2,6 +2,10 @@
 <app-page-header title="Leave Balances">
   <div class="flex items-center gap-2">
     <app-select [options]="yearOptions" [(ngModel)]="yearStr" name="lbYear" (ngModelChange)="reload()" />
+    <app-button variant="secondary" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
   </div>
 </app-page-header>
 

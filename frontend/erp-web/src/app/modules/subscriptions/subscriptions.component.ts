@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { exportToCsv } from '../../shared/utils/csv-export';
 import { SubscriptionsService, Subscription, SubscriptionPlan, CreateSubscriptionRequest } from './subscriptions.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -46,4 +47,17 @@ export class SubscriptionsComponent implements OnInit {
   }
   async cancel(id: string) { if (confirm('Cancel subscription?')) { await this.svc.cancel(id); await this.load(); } }
   statusClass(s: string) { return s === 'Active' ? 'text-success' : s === 'Trial' ? 'text-primary' : s === 'Cancelled' ? 'text-danger' : 'text-fg-muted'; }
+
+  exportCsv(): void {
+    exportToCsv('subscriptions.csv', this.subscriptions().map(s => ({
+      Customer: s.customerName,
+      Email: s.customerEmail,
+      Plan: s.planName,
+      'Billing Cycle': s.billingCycle,
+      Price: s.price,
+      Status: s.status,
+      'Start Date': s.startDate.slice(0, 10),
+      'Period End': s.currentPeriodEnd.slice(0, 10),
+    })));
+  }
 }

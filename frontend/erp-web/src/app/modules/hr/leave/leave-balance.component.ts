@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 import { LeaveAdminService, LeaveBalance } from './leave-admin.service';
 import { EmployeeService } from '../employees/employee.service';
 import { Employee } from '../employees/employee.service';
@@ -9,6 +10,8 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { BadgeComponent } from '../../../shared/components/badge.component';
+import { ButtonComponent } from '../../../shared/components/button.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import type { BadgeTone } from '../../../shared/components/badge.component';
@@ -26,7 +29,7 @@ interface EmployeeBalance {
   imports: [
     CommonModule, FormsModule,
     PageHeaderComponent, TableToolbarComponent, SkeletonComponent,
-    EmptyStateComponent, BadgeComponent, SelectComponent, StatCardComponent,
+    EmptyStateComponent, BadgeComponent, ButtonComponent, IconComponent, SelectComponent, StatCardComponent,
   ],
   templateUrl: './leave-balance.component.html',
 })
@@ -109,5 +112,23 @@ export class LeaveBalanceComponent implements OnInit {
   usedPct(used: number, total: number): number {
     const t = total + used;
     return t === 0 ? 0 : Math.round((used / t) * 100);
+  }
+
+  exportCsv(): void {
+    const data: Record<string, string | number>[] = [];
+    for (const row of this.filtered()) {
+      for (const bal of row.balances) {
+        data.push({
+          'Employee Code': row.employee.employeeCode,
+          Employee: `${row.employee.firstName} ${row.employee.lastName}`,
+          'Leave Type': bal.leaveType,
+          Entitlement: bal.entitlement,
+          'Carried Forward': bal.carriedForward,
+          Used: bal.used,
+          Remaining: bal.remaining,
+        });
+      }
+    }
+    exportToCsv('leave-balances.csv', data);
   }
 }

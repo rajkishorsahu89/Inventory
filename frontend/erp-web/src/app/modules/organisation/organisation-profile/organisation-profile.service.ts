@@ -9,6 +9,9 @@ export interface OrganisationProfile {
   timezone: string | null;
   locale: string | null;
   currency: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
 }
 
 export interface UpdateOrganisationProfileRequest {
@@ -17,6 +20,9 @@ export interface UpdateOrganisationProfileRequest {
   timezone: string | null;
   locale: string | null;
   currency: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

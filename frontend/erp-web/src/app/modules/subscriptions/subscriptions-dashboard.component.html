@@ -13,17 +13,125 @@
   </app-page-header>
 
   @if (loading()) {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      @for (i of [1,2,3,4]; track i) {
-        <div class="h-28 rounded-xl bg-surface-hover animate-pulse"></div>
-      }
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      @for (i of [1,2,3,4]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
     </div>
+    <div class="grid gap-6 lg:grid-cols-3">
+      <app-skeleton class="h-64 rounded-2xl lg:col-span-2" />
+      <app-skeleton class="h-64 rounded-2xl" />
+    </div>
+    <app-skeleton class="h-56 rounded-2xl" />
   } @else {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <!-- Stats -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
       <app-stat-card label="Active" [value]="active()" icon="check-circle" tone="success" />
       <app-stat-card label="Trial" [value]="trial()" icon="clock" tone="primary" />
       <app-stat-card label="Cancelled" [value]="cancelled()" icon="x-circle" tone="warning" />
-      <app-stat-card label="MRR" [value]="mrr()" icon="wallet" tone="accent" />
+      <app-stat-card label="MRR" [value]="(mrr() | currency:'INR':'symbol':'1.0-0') ?? ''" icon="wallet" tone="accent" />
     </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Recent Subscribers -->
+      <app-card class="lg:col-span-2">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Subscribers</h2>
+          <a routerLink="/subscriptions/list" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        @if (recentSubscriptions().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No subscribers yet</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (s of recentSubscriptions(); track s.id) {
+              <div class="flex items-center gap-3 px-5 py-3">
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                  {{ initials(s.customerName) }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ s.customerName }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ s.planName }} · {{ s.billingCycle }}</p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <app-badge [tone]="statusTone(s.status)" class="text-[10px]">{{ s.status }}</app-badge>
+                  <p class="mt-1 text-[12px] font-medium text-fg">{{ s.price | currency:'INR':'symbol':'1.0-0' }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Plan Breakdown -->
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Active by Plan</h2>
+        </div>
+        @if (planBreakdown().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active subscriptions</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (p of planBreakdown(); track p.plan) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between">
+                  <span class="text-[13px] font-medium text-fg">{{ p.plan }}</span>
+                  <span class="text-[12px] text-fg-muted">{{ p.count }}</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-primary transition-all" [style.width]="p.pct + '%'"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Expiring trials + renewing soon -->
+    @if (expiringTrials().length > 0 || renewingSoon().length > 0) {
+      <div class="grid gap-6 lg:grid-cols-2">
+        @if (expiringTrials().length > 0) {
+          <app-card>
+            <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+              <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Trials Expiring (7 days)</h2>
+              <span class="flex size-5 items-center justify-center rounded-full bg-warning/10 text-[10px] font-bold text-warning">
+                {{ expiringTrials().length }}
+              </span>
+            </div>
+            <div class="divide-y divide-border">
+              @for (s of expiringTrials(); track s.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div class="min-w-0">
+                    <p class="truncate text-[13px] font-medium text-fg">{{ s.customerName }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ s.planName }}</p>
+                  </div>
+                  <span class="text-[12px] font-medium text-warning">{{ s.trialEndsAt | date:'mediumDate' }}</span>
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+
+        @if (renewingSoon().length > 0) {
+          <app-card>
+            <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+              <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Renewing Soon (7 days)</h2>
+              <span class="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                {{ renewingSoon().length }}
+              </span>
+            </div>
+            <div class="divide-y divide-border">
+              @for (s of renewingSoon(); track s.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div class="min-w-0">
+                    <p class="truncate text-[13px] font-medium text-fg">{{ s.customerName }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ s.planName }}</p>
+                  </div>
+                  <span class="text-[12px] font-medium text-fg">{{ s.currentPeriodEnd | date:'mediumDate' }}</span>
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+      </div>
+    }
   }
 </div>

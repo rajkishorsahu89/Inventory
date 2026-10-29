@@ -1,16 +1,34 @@
 <div class="space-y-6">
   <app-page-header title="Contracts" subtitle="Manage customer and supplier contracts">
+    <app-button variant="secondary" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
     <app-button (click)="openNew()">
       <app-icon name="plus" [size]="3.5" />
       New Contract
     </app-button>
   </app-page-header>
 
-  <app-card>
-    <div class="border-b border-border px-4 py-3">
-      <input [(ngModel)]="search" (ngModelChange)="applyFilter()" placeholder="Search contracts…"
-        class="w-full max-w-sm rounded-xl border border-border bg-surface-hover py-1.5 px-3 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+  <app-table-toolbar
+    searchPlaceholder="Search by title, party, number…"
+    [searchValue]="search()"
+    (searchValueChange)="setSearch($event)"
+    [resultCount]="filtered().length">
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      @for (opt of [['all','All'],['Active','Active'],['Draft','Draft'],['PendingApproval','Approval'],['PendingSignature','Signing'],['Terminated','Terminated']]; track opt[0]) {
+        <button type="button"
+          (click)="setStatusFilter(opt[0])"
+          [class]="statusFilter() === opt[0]
+            ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+            : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
+          {{ opt[1] }}
+        </button>
+      }
     </div>
+  </app-table-toolbar>
+
+  <app-card>
     @if (loading()) {
       <app-skeleton [rows]="4" />
     } @else if (filtered().length === 0) {
@@ -32,29 +50,53 @@
           </tr>
         </thead>
         <tbody>
-          @for (c of filtered(); track c.id) {
+          @for (c of paged(); track c.id) {
             <tr>
               <td class="font-mono text-xs text-fg-muted">{{ c.contractNumber }}</td>
               <td class="font-medium text-fg">
-                <span class="flex items-center gap-2.5">
+                <a [routerLink]="['/contracts', c.id]" class="flex items-center gap-2.5 hover:underline">
                   <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                     <app-icon name="file-text" [size]="3.5" />
                   </span>
                   {{ c.title }}
-                </span>
+                </a>
               </td>
               <td>{{ c.partyName }}</td>
               <td>{{ c.contractType }}</td>
-              <td class="text-right">{{ c.value | number:'1.2-2' }}</td>
-              <td><span [class]="statusClass(c.status)" class="font-medium">{{ c.status }}</span></td>
+              <td class="text-right">
+                <span [title]="'₹' + (c.value | number:'1.2-2')" class="cursor-default">
+                  {{ formatCompact(c.value) }}
+                </span>
+              </td>
+              <td><span [class]="statusClass(c.status)" class="font-medium">{{ statusLabel(c.status) }}</span></td>
               <td>{{ c.endDate ? (c.endDate | date:'mediumDate') : '—' }}</td>
               <td class="text-right">
-                @if (c.status === 'Draft') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="sign(c.id)">Sign</button>
+                @if (c.status !== 'Terminated' && !(c.isSigned && c.isPartySigned) && !approvalRequiredFor(c)) {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="sign(c.id)" title="Sign internally as organisation">Sign</button>
+                }
+                @if (c.status === 'Draft' && approvalRequiredFor(c)) {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="submitForApproval(c.id)" title="Submit for approval">Submit</button>
+                }
+                @if ((c.status === 'Draft' && !approvalRequiredFor(c)) || c.status === 'PendingSignature') {
+                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-surface-hover" (click)="openSendForSig(c.id)">
+                    {{ c.status === 'PendingSignature' ? 'Resend Link' : 'Send for Sig.' }}
+                  </button>
                 }
                 @if (c.status === 'Active') {
                   <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="terminate(c.id)">Terminate</button>
                 }
+                <button type="button" (click)="openHistory(c)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="History">
+                  <app-icon name="clock" [size]="4" />
+                </button>
+                <button type="button" (click)="downloadPdf(c.id)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Download PDF">
+                  <app-icon name="file-text" [size]="4" />
+                </button>
+                <button type="button" (click)="openEmailModal(c.id)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Email contract">
+                  <app-icon name="mail" [size]="4" />
+                </button>
                 <button type="button" (click)="openEdit(c)"
                   class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                   <app-icon name="pencil" [size]="4" />
@@ -68,9 +110,225 @@
           }
         </tbody>
       </table></div>
+
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between border-t border-border px-5 py-3">
+          <span class="text-[12px] text-fg-muted">
+            {{ (page() - 1) * PAGE_SIZE + 1 }}–{{ pageEnd() }} of {{ filtered().length }}
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" (click)="page.set(page() - 1)" [disabled]="page() === 1"
+              class="rounded-[5px] px-2 py-1 text-[12px] text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              <app-icon name="chevron-left" [size]="3.5" />
+            </button>
+            @for (p of pageRange(); track p) {
+              @if (p === -1) {
+                <span class="px-1 text-[12px] text-fg-muted">…</span>
+              } @else {
+                <button type="button" (click)="page.set(p)"
+                  [class]="page() === p
+                    ? 'rounded-[5px] bg-primary px-2.5 py-1 text-[12px] font-medium text-white'
+                    : 'rounded-[5px] px-2.5 py-1 text-[12px] text-fg-muted hover:bg-surface-hover'">
+                  {{ p }}
+                </button>
+              }
+            }
+            <button type="button" (click)="page.set(page() + 1)" [disabled]="page() === totalPages()"
+              class="rounded-[5px] px-2 py-1 text-[12px] text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              <app-icon name="chevron-right" [size]="3.5" />
+            </button>
+          </div>
+        </div>
+      }
     }
   </app-card>
 </div>
+
+@if (signModalId()) {
+  <app-modal title="Sign Contract" icon="edit" (close)="signModalId.set(null)" maxWidth="480px">
+    <!-- Mode tabs -->
+    <div class="mb-5 inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      <button type="button"
+        (click)="signMode.set('type'); signImageUrl.set(null)"
+        [class]="signMode()==='type'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[12px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[12px] font-medium text-fg-muted transition-colors hover:text-fg'">
+        Type Signature
+      </button>
+      <button type="button"
+        (click)="signMode.set('upload'); signName.set('')"
+        [class]="signMode()==='upload'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[12px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-4 py-1.5 text-[12px] font-medium text-fg-muted transition-colors hover:text-fg'">
+        Upload Signature
+      </button>
+    </div>
+
+    <!-- Type mode -->
+    @if (signMode() === 'type') {
+      <div class="space-y-3">
+        <app-input label="Full name" [ngModel]="signName()" (ngModelChange)="signName.set($event)" placeholder="Type your full name" />
+        @if (signName().trim()) {
+          <div class="flex min-h-[90px] items-center justify-center rounded-xl border border-border bg-surface-hover px-6 py-4">
+            <span style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:30px;color:var(--color-primary,#4f46e5);letter-spacing:0.03em">
+              {{ signName() }}
+            </span>
+          </div>
+          <p class="text-[11px] text-fg-muted">This will appear as your signature on the contract.</p>
+        }
+      </div>
+    }
+
+    <!-- Upload mode -->
+    @if (signMode() === 'upload') {
+      @if (!signImageUrl()) {
+        <!-- Drop zone -->
+        <label class="flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border bg-surface-hover px-6 py-10 text-center transition-colors hover:border-primary hover:bg-primary/5">
+          <app-icon name="arrow-up" [size]="8" class="text-fg-muted" />
+          <div>
+            <p class="text-[13px] font-medium text-fg">Click to upload your signature</p>
+            <p class="mt-0.5 text-[11px] text-fg-muted">PNG or JPG · transparent background recommended</p>
+          </div>
+          <input type="file" accept="image/*" class="hidden" (change)="onSignImageUpload($event)" />
+        </label>
+      } @else if (signImageEditing()) {
+        <!-- Editor -->
+        <app-signature-editor [src]="signImageUrl()!" (applied)="onSignImageApplied($event)" />
+        <button type="button" (click)="signImageUrl.set(null); signImageEditing.set(false)"
+          class="mt-1 flex items-center gap-1 text-[12px] text-fg-muted hover:text-danger">
+          <app-icon name="x" [size]="3.5" /> Re-upload different image
+        </button>
+      } @else {
+        <!-- Preview after edits applied -->
+        <div class="overflow-hidden rounded-xl border border-border">
+          <div class="flex items-center justify-between border-b border-border bg-surface-hover px-3 py-2">
+            <span class="flex items-center gap-1.5 text-[12px] font-medium text-success">
+              <app-icon name="check-circle" [size]="3.5" />
+              Edits applied
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" (click)="signImageEditing.set(true)"
+                class="text-[12px] text-primary hover:underline">Re-edit</button>
+              <span class="text-fg-subtle">·</span>
+              <button type="button" (click)="signImageUrl.set(null)"
+                class="text-[12px] text-fg-muted hover:text-danger">Remove</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-center bg-[repeating-conic-gradient(#e5e7eb_0%_25%,white_0%_50%)_0_0_/_14px_14px] px-6 py-5">
+            <img [src]="signImageUrl()!" class="max-h-20 max-w-full object-contain" alt="Signature" />
+          </div>
+        </div>
+      }
+    }
+
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="signModalId.set(null)">Cancel</app-button>
+      <app-button
+        [disabled]="signing() || (signMode()==='type' && !signName().trim()) || (signMode()==='upload' && !signImageUrl())"
+        (click)="doSign()">
+        @if (signing()) { Signing… } @else { Sign Contract }
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+@if (confirmTerminateId()) {
+  <app-modal title="Terminate Contract" icon="alert-circle" (close)="confirmTerminateId.set(null)" maxWidth="400px">
+    <p class="text-[14px] text-fg">Are you sure you want to terminate this contract? This action cannot be undone.</p>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="confirmTerminateId.set(null)">Cancel</app-button>
+      <app-button variant="danger" [disabled]="acting()" (click)="doTerminate()">
+        @if (acting()) { Terminating… } @else { Terminate }
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+@if (confirmDeleteId()) {
+  <app-modal title="Delete Contract" icon="trash" (close)="confirmDeleteId.set(null)" maxWidth="400px">
+    <p class="text-[14px] text-fg">Are you sure you want to permanently delete this contract? This cannot be undone.</p>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="confirmDeleteId.set(null)">Cancel</app-button>
+      <app-button variant="danger" [disabled]="acting()" (click)="doRemove()">
+        @if (acting()) { Deleting… } @else { Delete }
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+@if (sendForSigModalId()) {
+  <app-modal title="Send for Signature" icon="mail" (close)="sendForSigModalId.set(null)" maxWidth="420px">
+    <div class="space-y-3">
+      <p class="text-[13px] text-fg">A secure signing link will be sent to the party's email address. The link expires in 30 days.</p>
+      <app-input label="Recipient Email" [ngModel]="sendForSigEmail()" (ngModelChange)="sendForSigEmail.set($event)" placeholder="party@example.com" />
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="sendForSigModalId.set(null)">Cancel</app-button>
+      <app-button [disabled]="!sendForSigEmail().trim() || sendForSigSending()" (click)="doSendForSig()">
+        @if (sendForSigSending()) { Sending… } @else { Send Link }
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+@if (emailModalId()) {
+  <app-modal title="Email Contract" icon="mail" (close)="emailModalId.set(null)" maxWidth="400px">
+    <div class="grid gap-4">
+      <app-input label="Recipient Email" [ngModel]="emailAddress()" (ngModelChange)="emailAddress.set($event)" placeholder="party@example.com" />
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="emailModalId.set(null)">Cancel</app-button>
+      <app-button [disabled]="!emailAddress().trim() || emailSending()" (click)="sendEmail()">
+        @if (emailSending()) { Sending… } @else { Send Email }
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+@if (historyModalId()) {
+  <app-modal [title]="historyTitle()" icon="clock" (close)="historyModalId.set(null)" maxWidth="480px">
+    @if (historyLoading()) {
+      <div class="space-y-3 py-2">
+        @for (i of [1,2,3]; track i) {
+          <div class="flex gap-3">
+            <div class="mt-1 size-7 rounded-full bg-surface-hover animate-pulse shrink-0"></div>
+            <div class="flex-1 space-y-1.5 py-1">
+              <div class="h-3 w-2/3 rounded bg-surface-hover animate-pulse"></div>
+              <div class="h-2.5 w-1/2 rounded bg-surface-hover animate-pulse"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (history().length === 0) {
+      <p class="py-6 text-center text-[13px] text-fg-muted">No history yet for this contract.</p>
+    } @else {
+      <div class="relative">
+        <!-- timeline line -->
+        <div class="absolute left-[13px] top-0 bottom-0 w-px bg-border"></div>
+        <div class="space-y-4 pl-9">
+          @for (h of history(); track h.id) {
+            <div class="relative">
+              <!-- dot -->
+              <span class="absolute -left-9 flex size-7 items-center justify-center rounded-full border border-border bg-surface text-[13px]">
+                {{ historyEventIcon(h.eventType) }}
+              </span>
+              <div>
+                <p class="text-[13px] font-medium text-fg">{{ h.description }}</p>
+                <div class="mt-0.5 flex items-center gap-2 text-[11px] text-fg-muted">
+                  @if (h.actor) { <span>{{ h.actor }}</span><span>·</span> }
+                  <span>{{ h.occurredAt | date:'dd MMM yyyy, HH:mm' }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    <div class="mt-5 flex justify-end">
+      <app-button variant="secondary" (click)="historyModalId.set(null)">Close</app-button>
+    </div>
+  </app-modal>
+}
 
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Contract' : 'New Contract'" icon="file-text" (close)="showModal=false" maxWidth="540px">
@@ -80,7 +338,8 @@
           <div>
             <label class="mb-1 block text-[11px] font-medium text-fg">Party Type</label>
             <div class="relative">
-              <select [(ngModel)]="form.partyType" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <select [ngModel]="form.partyType" (ngModelChange)="onPartyTypeChange($event)"
+                class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
                 <option>Customer</option><option>Supplier</option>
               </select>
               <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
@@ -89,14 +348,81 @@
           <div>
             <label class="mb-1 block text-[11px] font-medium text-fg">Contract Type</label>
             <div class="relative">
-              <select [(ngModel)]="form.contractType" class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <select [ngModel]="form.contractType" (ngModelChange)="onContractTypeChange($event)"
+                class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
                 <option>Sales</option><option>Purchase</option><option>Service</option><option>NDA</option><option>Other</option>
               </select>
               <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
             </div>
           </div>
         </div>
-        <app-input label="Party Name" [(ngModel)]="form.partyName" />
+
+        <!-- Template picker (new contract only) -->
+        @if (!editId && templatesForType().length > 0) {
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">
+              Start from template <span class="text-fg-subtle">(optional)</span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+              @for (t of templatesForType(); track t.id) {
+                <button type="button" (click)="applyTemplate(t.id)"
+                  class="inline-flex items-center gap-1.5 rounded-[5px] border px-3 py-1.5 text-[12px] font-medium transition-colors"
+                  [class.border-primary]="selectedTemplateId() === t.id"
+                  [class.bg-primary-bg]="selectedTemplateId() === t.id"
+                  [class.text-primary]="selectedTemplateId() === t.id"
+                  [class.border-border]="selectedTemplateId() !== t.id"
+                  [class.bg-surface-hover]="selectedTemplateId() !== t.id"
+                  [class.text-fg]="selectedTemplateId() !== t.id"
+                  [class.hover:border-primary]="selectedTemplateId() !== t.id">
+                  <app-icon name="file-text" [size]="3.5" />
+                  {{ t.name }}
+                </button>
+              }
+            </div>
+            @if (selectedTemplateId()) {
+              <p class="mt-1.5 text-[11px] text-success">
+                ✓ Template applied — value, renewal alert, notes and line items pre-filled
+              </p>
+            }
+          </div>
+        }
+
+        <!-- Party picker -->
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">{{ form.partyType }} Name</label>
+          <div class="relative">
+            <input type="text"
+              [value]="partySearch()"
+              (input)="partySearch.set($any($event.target).value); form.partyId = null; form.partyName = $any($event.target).value; partyDropdownOpen.set(true)"
+              (focus)="partyDropdownOpen.set(true)"
+              (blur)="closePartyDropdown()"
+              [placeholder]="'Search ' + form.partyType + ' name…'"
+              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            @if (partyDropdownOpen() && filteredParties().length > 0) {
+              <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-lg">
+                <div class="max-h-44 overflow-y-auto py-1">
+                  @for (p of filteredParties(); track p.id) {
+                    <button type="button" (mousedown)="$event.preventDefault()" (click)="selectParty(p)"
+                      class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-fg hover:bg-surface-hover">
+                      <span class="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[10px] font-bold text-primary">
+                        {{ p.name[0] }}
+                      </span>
+                      {{ p.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            @if (partyDropdownOpen() && partySearch() && filteredParties().length === 0 && parties().length > 0) {
+              <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 shadow-lg">
+                <p class="text-[12px] text-fg-muted">No {{ form.partyType | lowercase }} found — name will be saved as typed.</p>
+              </div>
+            }
+          </div>
+          @if (form.partyId) {
+            <p class="mt-1 text-[11px] text-success">✓ Linked to {{ form.partyType | lowercase }} record</p>
+          }
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="mb-1 block text-[11px] font-medium text-fg">Start Date</label>

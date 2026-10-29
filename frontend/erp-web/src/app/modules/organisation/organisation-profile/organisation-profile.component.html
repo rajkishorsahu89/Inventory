@@ -42,6 +42,18 @@
             <p class="text-[10px] text-fg-muted mb-0.5">Default currency</p>
             <p class="text-[13px] font-medium text-fg">{{ form.currency || '—' }}</p>
           </div>
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Phone</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.phone || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Email</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.email || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-fg-muted mb-0.5">Website</p>
+            <p class="text-[13px] font-medium text-fg">{{ form.website || '—' }}</p>
+          </div>
         </div>
       </div>
 
@@ -71,6 +83,11 @@
           @if (form.currency) {
             <p class="mt-1.5 text-[11px] text-fg-muted">Used as the display currency across all modules (invoices, PO, payroll, etc.).</p>
           }
+        </div>
+        <app-input label="Phone" [(ngModel)]="form.phone" name="phone" placeholder="+91 98765 43210" />
+        <app-input label="Email" [(ngModel)]="form.email" name="email" type="email" placeholder="hello@company.com" />
+        <div class="sm:col-span-2">
+          <app-input label="Website" [(ngModel)]="form.website" name="website" placeholder="https://company.com" />
         </div>
 
         <div class="sm:col-span-2 flex gap-3">

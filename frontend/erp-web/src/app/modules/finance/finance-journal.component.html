@@ -1,5 +1,8 @@
 <div class="space-y-6">
 <app-page-header title="Journal Entries" subtitle="Record double-entry transactions">
+  <app-button variant="secondary" (click)="exportCsv()">
+    <app-icon name="download" [size]="3.5" />Export
+  </app-button>
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Entry
   </app-button>

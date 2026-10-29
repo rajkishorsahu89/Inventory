@@ -1,5 +1,9 @@
 <div class="space-y-6">
   <app-page-header title="Subscribers" subtitle="Manage active subscriptions">
+    <app-button variant="secondary" (click)="exportCsv()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
     <app-button (click)="openNew()">
       <app-icon name="plus" [size]="3.5" />
       New Subscription

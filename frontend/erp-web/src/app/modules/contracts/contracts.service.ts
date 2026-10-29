@@ -3,25 +3,58 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
 
+export interface SignRequest { signatureType: string | null; signatureName: string | null; signatureData: string | null; }
+export interface PartyItem { id: string; name: string; }
+
 export interface ContractLine { id: string; description: string; qty: number; unitPrice: number; amount: number; }
+export interface PublicContract {
+  contractNumber: string; title: string; orgName: string; partyName: string; partyType: string;
+  contractType: string; startDate: string; endDate: string | null; value: number;
+  status: string; notes: string | null; lines: ContractLine[];
+  orgSignatureType: string | null; orgSignatureName: string | null;
+  orgSignatureData: string | null; orgSignedAt: string | null;
+  isExpired: boolean; isUsed: boolean;
+}
+
 export interface Contract {
   id: string; contractNumber: string; title: string;
   partyType: string; partyId: string | null; partyName: string;
   contractType: string; startDate: string; endDate: string | null;
   value: number; status: string; renewalAlertDays: number;
   notes: string | null; createdAt: string; lines: ContractLine[];
+  signatureType: string | null; signatureName: string | null; signatureData: string | null; signedAt: string | null;
+  partySignatureType: string | null; partySignatureName: string | null; partySignatureData: string | null; partySignedAt: string | null;
 }
 export interface ContractSummary {
   id: string; contractNumber: string; title: string;
   partyType: string; partyName: string; contractType: string;
   startDate: string; endDate: string | null; value: number;
   status: string; createdAt: string;
+  isSigned: boolean; isPartySigned: boolean;
 }
 export interface ContractLineRequest { description: string; qty: number; unitPrice: number; }
 export interface CreateContractRequest {
   title: string; partyType: string; partyId: string | null; partyName: string;
   contractType: string; startDate: string; endDate: string | null;
   value: number; renewalAlertDays: number; notes: string | null;
+  lines: ContractLineRequest[];
+}
+
+export interface ContractHistoryEntry { id: string; eventType: string; description: string; actor: string | null; occurredAt: string; }
+export interface ApprovalStep { id: string; order: number; approverName: string; approverEmail: string; }
+export interface ApprovalPolicy { id: string | null; isEnabled: boolean; requireAboveValue: number | null; steps: ApprovalStep[]; }
+export interface SaveApprovalPolicyRequest { isEnabled: boolean; requireAboveValue: number | null; steps: { approverName: string; approverEmail: string; order: number }[]; }
+export interface ContractApproval { id: string; contractId: string; contractNumber: string; title: string; partyName: string; contractType: string; value: number; approvalStatus: string; notes: string | null; requestedAt: string; decidedAt: string | null; decidedByName: string | null; }
+
+export interface ContractTemplateLine { id: string; description: string; qty: number; unitPrice: number; }
+export interface ContractTemplate {
+  id: string; name: string; description: string | null; contractType: string;
+  defaultNotes: string | null; renewalAlertDays: number; defaultValue: number;
+  createdAt: string; lines: ContractTemplateLine[];
+}
+export interface CreateContractTemplateRequest {
+  name: string; description: string | null; contractType: string;
+  defaultNotes: string | null; renewalAlertDays: number; defaultValue: number;
   lines: ContractLineRequest[];
 }
 
@@ -34,8 +67,58 @@ export class ContractsService {
   getById(id: string) { return firstValueFrom(this.http.get<Contract>(`${this.base}/api/contracts/${id}`)); }
   create(r: CreateContractRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts`, r)); }
   update(id: string, r: CreateContractRequest) { return firstValueFrom(this.http.put(`${this.base}/api/contracts/${id}`, r)); }
-  sign(id: string) { return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/sign`, {})); }
+  sign(id: string, payload: SignRequest) { return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/sign`, payload)); }
   terminate(id: string) { return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/terminate`, {})); }
   delete(id: string) { return firstValueFrom(this.http.delete(`${this.base}/api/contracts/${id}`)); }
+  renew(id: string) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/${id}/renew`, {})); }
+  getHistory(id: string) { return firstValueFrom(this.http.get<ContractHistoryEntry[]>(`${this.base}/api/contracts/${id}/history`)); }
   getRenewalDue(days = 30) { return firstValueFrom(this.http.get<ContractSummary[]>(`${this.base}/api/contracts/renewal-due?withinDays=${days}`)); }
+
+  getCustomers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/sales/customers`)); }
+  getSuppliers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/purchasing/suppliers`)); }
+
+  downloadPdf(id: string): void {
+    this.http.get(`${this.base}/api/contracts/${id}/pdf`, { responseType: 'blob' }).subscribe(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `contract-${id}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    });
+  }
+
+  sendEmail(id: string, recipientEmail: string) {
+    return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/email`, { recipientEmail }));
+  }
+
+  sendForSignature(id: string, recipientEmail: string) {
+    return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/send-for-signature`, { recipientEmail }));
+  }
+
+  getPublicContract(token: string) {
+    return firstValueFrom(this.http.get<PublicContract>(`${this.base}/api/public/contracts/sign/${token}`));
+  }
+
+  signPublicContract(token: string, payload: SignRequest) {
+    return firstValueFrom(this.http.post(`${this.base}/api/public/contracts/sign/${token}`, payload));
+  }
+
+  getPublicPdfUrl(token: string) {
+    return `${this.base}/api/public/contracts/sign/${token}/pdf`;
+  }
+
+  getApprovalPolicy() { return firstValueFrom(this.http.get<ApprovalPolicy>(`${this.base}/api/contract-approvals/policy`)); }
+  saveApprovalPolicy(r: SaveApprovalPolicyRequest) { return firstValueFrom(this.http.put(`${this.base}/api/contract-approvals/policy`, r)); }
+  submitForApproval(contractId: string) { return firstValueFrom(this.http.post(`${this.base}/api/contract-approvals/${contractId}/submit`, {})); }
+  getPendingApprovals() { return firstValueFrom(this.http.get<ContractApproval[]>(`${this.base}/api/contract-approvals/pending`)); }
+  getApprovalHistory() { return firstValueFrom(this.http.get<ContractApproval[]>(`${this.base}/api/contract-approvals/history`)); }
+  approveContract(contractId: string, notes: string | null, decidedByName: string, signatureType: string | null, signatureName: string | null, signatureData: string | null) { return firstValueFrom(this.http.post(`${this.base}/api/contract-approvals/${contractId}/approve`, { notes, decidedByName, signatureType, signatureName, signatureData })); }
+  rejectContract(contractId: string, notes: string | null, decidedByName: string, signatureType: string | null, signatureName: string | null, signatureData: string | null) { return firstValueFrom(this.http.post(`${this.base}/api/contract-approvals/${contractId}/reject`, { notes, decidedByName, signatureType, signatureName, signatureData })); }
+
+  getAllTemplates() { return firstValueFrom(this.http.get<ContractTemplate[]>(`${this.base}/api/contract-templates`)); }
+  getTemplateById(id: string) { return firstValueFrom(this.http.get<ContractTemplate>(`${this.base}/api/contract-templates/${id}`)); }
+  createTemplate(r: CreateContractTemplateRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contract-templates`, r)); }
+  updateTemplate(id: string, r: CreateContractTemplateRequest) { return firstValueFrom(this.http.put(`${this.base}/api/contract-templates/${id}`, r)); }
+  deleteTemplate(id: string) { return firstValueFrom(this.http.delete(`${this.base}/api/contract-templates/${id}`)); }
 }

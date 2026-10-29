@@ -22,6 +22,7 @@ import { GlobalSearchPaletteComponent } from './global-search-palette.component'
 import { InboxStateService } from '../modules/crm/inbox/inbox-state.service';
 import { InventoryAlertStore } from '../modules/inventory/inventory-alert.store';
 import { ActivityTrackerService } from '../modules/hr/activity/activity-tracker.service';
+import { ContractApprovalsStateService } from '../modules/contracts/contract-approvals-state.service';
 
 const NOTIFICATION_POLL_INTERVAL_MS = 60_000;
 const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
@@ -97,6 +98,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   readonly inboxState = inject(InboxStateService);
   readonly inventoryAlerts = inject(InventoryAlertStore);
+  readonly contractApprovals = inject(ContractApprovalsStateService);
   private readonly activityTracker = inject(ActivityTrackerService);
 
   notificationsOpen = signal(false);
@@ -148,6 +150,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     this.inventoryAlerts.load();
+    this.contractApprovals.load();
     this.activityTracker.start();
   }
 

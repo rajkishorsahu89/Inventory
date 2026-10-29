@@ -49,6 +49,34 @@ namespace ERP.Modules.Contracts.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("SignatureData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SignatureName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SignatureType")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PartySignatureData")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PartySignatureName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PartySignatureType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("PartySignedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("PartyId")
                         .HasColumnType("uniqueidentifier");
 
@@ -64,6 +92,9 @@ namespace ERP.Modules.Contracts.Infrastructure.Migrations
 
                     b.Property<int>("RenewalAlertDays")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("RenewedFromId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -87,6 +118,83 @@ namespace ERP.Modules.Contracts.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Contracts", "contracts");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Contracts.Infrastructure.Persistence.ContractHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Actor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("TenantId", "ContractId");
+
+                    b.ToTable("ContractHistory", "contracts");
+                });
+
+
+            modelBuilder.Entity("ERP.Modules.Contracts.Infrastructure.Persistence.ContractSigningToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("OrgName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("Token").IsUnique();
+
+                    b.ToTable("ContractSigningTokens", "contracts");
                 });
 
             modelBuilder.Entity("ERP.Modules.Contracts.Infrastructure.Persistence.ContractLine", b =>
@@ -123,6 +231,15 @@ namespace ERP.Modules.Contracts.Infrastructure.Migrations
                 {
                     b.HasOne("ERP.Modules.Contracts.Infrastructure.Persistence.Contract", null)
                         .WithMany("Lines")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Contracts.Infrastructure.Persistence.ContractSigningToken", b =>
+                {
+                    b.HasOne("ERP.Modules.Contracts.Infrastructure.Persistence.Contract", null)
+                        .WithMany()
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

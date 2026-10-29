@@ -7,23 +7,104 @@
       </a>
       <a routerLink="/maintenance/work-orders"
         class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] text-primary-fg hover:bg-primary-hover">
-        Work Orders
+        + New Work Order
       </a>
     </div>
   </app-page-header>
 
   @if (loading()) {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      @for (i of [1,2,3,4]; track i) {
-        <div class="h-28 rounded-xl bg-surface-hover animate-pulse"></div>
-      }
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      @for (i of [1,2,3,4]; track i) { <app-skeleton class="h-28 rounded-2xl" /> }
+    </div>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <app-skeleton class="h-72 rounded-2xl" />
+      <app-skeleton class="h-72 rounded-2xl" />
     </div>
   } @else {
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <!-- Stats -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
       <app-stat-card label="Open" [value]="open()" icon="clipboard-list" tone="primary" />
       <app-stat-card label="In Progress" [value]="inProgress()" icon="clock" tone="accent" />
       <app-stat-card label="Completed" [value]="completed()" icon="check-circle" tone="success" />
       <app-stat-card label="Critical Open" [value]="critical()" icon="alert-circle" tone="warning" />
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <!-- Open Work Orders -->
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Open Work Orders</h2>
+          <a routerLink="/maintenance/work-orders" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        @if (openWorkOrders().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No open work orders</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (w of openWorkOrders(); track w.id) {
+              <div class="flex items-start gap-3 px-5 py-3">
+                <div class="mt-0.5 flex shrink-0 flex-col items-center gap-1">
+                  <app-badge [tone]="priorityTone(w.priority)" class="text-[10px]">{{ w.priority }}</app-badge>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ w.title }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
+                    {{ w.workOrderNumber }}
+                    @if (w.assignedTo) { · {{ w.assignedTo }} }
+                  </p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <app-badge [tone]="statusTone(w.status)" class="text-[10px]">{{ statusLabel(w.status) }}</app-badge>
+                  <p class="mt-1 text-[11px]"
+                    [class.text-warning]="isOverdue(w.dueDate)"
+                    [class.text-success]="isDueToday(w.dueDate)"
+                    [class.text-fg-muted]="!isOverdue(w.dueDate) && !isDueToday(w.dueDate)">
+                    {{ isOverdue(w.dueDate) ? 'Overdue' : (isDueToday(w.dueDate) ? 'Due today' : (w.dueDate | date:'mediumDate')) }}
+                  </p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+      <!-- Upcoming Schedules -->
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Upcoming Schedules</h2>
+          <a routerLink="/maintenance/schedules" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        @if (upcomingSchedules().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No active schedules</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (s of upcomingSchedules(); track s.id) {
+              <div class="flex items-center gap-3 px-5 py-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <app-icon name="calendar" [size]="4" />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ s.title }}</p>
+                  <p class="mt-0.5 text-[11px] text-fg-muted">
+                    {{ s.frequency }}
+                    @if (s.assetName) { · {{ s.assetName }} }
+                  </p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <p class="text-[12px] font-medium"
+                    [class.text-warning]="isOverdue(s.nextDueDate)"
+                    [class.text-success]="isDueToday(s.nextDueDate)"
+                    [class.text-fg]="!isOverdue(s.nextDueDate) && !isDueToday(s.nextDueDate)">
+                    {{ s.nextDueDate | date:'mediumDate' }}
+                  </p>
+                  @if (s.assignedTo) {
+                    <p class="mt-0.5 text-[11px] text-fg-muted">{{ s.assignedTo }}</p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
     </div>
   }
 </div>

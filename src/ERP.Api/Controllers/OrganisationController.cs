@@ -94,12 +94,8 @@ public class OrganisationController : ControllerBase
 
         await _profileService.Update(
             _tenantContext.TenantId,
-            current.Name,
-            dataUri,
-            current.Timezone,
-            current.Locale,
-            current.Currency,
-            cancellationToken);
+            current.Name, dataUri, current.Timezone, current.Locale, current.Currency,
+            current.Phone, current.Email, current.Website, cancellationToken);
 
         return Ok(new { logoUrl = dataUri });
     }
@@ -113,12 +109,8 @@ public class OrganisationController : ControllerBase
 
         await _profileService.Update(
             _tenantContext.TenantId,
-            current.Name,
-            null,
-            current.Timezone,
-            current.Locale,
-            current.Currency,
-            cancellationToken);
+            current.Name, null, current.Timezone, current.Locale, current.Currency,
+            current.Phone, current.Email, current.Website, cancellationToken);
 
         return NoContent();
     }
@@ -140,7 +132,8 @@ public class OrganisationController : ControllerBase
     [RequirePermission("Organisation.ManageComplianceProfile")]
     public async Task<IActionResult> UpdateProfile(UpdateProfileRequest body, CancellationToken cancellationToken)
     {
-        await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, body.Currency, cancellationToken);
+        await _profileService.Update(_tenantContext.TenantId, body.Name, body.LogoUrl, body.Timezone, body.Locale, body.Currency,
+            body.Phone, body.Email, body.Website, cancellationToken);
         return NoContent();
     }
 
@@ -198,7 +191,8 @@ public class OrganisationController : ControllerBase
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress, decimal? DefaultGstPct);
 
-public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale, string? Currency);
+public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezone, string? Locale, string? Currency,
+    string? Phone, string? Email, string? Website);
 
 public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
 

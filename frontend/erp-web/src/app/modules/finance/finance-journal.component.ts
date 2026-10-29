@@ -13,6 +13,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ToastService } from '../../core/toast/toast.service';
+import { exportToCsv } from '../../shared/utils/csv-export';
 import { FinanceService, JournalEntryDto, AccountDto } from './finance.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
@@ -153,5 +154,17 @@ export class FinanceJournalComponent implements OnInit {
     if (status === 'Posted') return 'success';
     if (status === 'Draft') return 'neutral';
     return 'neutral';
+  }
+
+  exportCsv(): void {
+    exportToCsv('journal-entries.csv', this.filtered().map(e => ({
+      'Entry #': e.entryNumber,
+      Date: e.entryDate.slice(0, 10),
+      Description: e.description,
+      Reference: e.reference ?? '',
+      Status: e.status,
+      Debit: e.totalDebit,
+      Credit: e.totalCredit,
+    })));
   }
 }
