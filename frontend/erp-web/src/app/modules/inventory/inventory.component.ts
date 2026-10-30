@@ -336,7 +336,7 @@ export class InventoryComponent implements OnInit {
       location: (product as any).location ?? '',
       taxRate: String(product.taxRatePercent ?? 0),
     };
-    this.editCurrentImageUrl.set(product.imageUrl);
+    this.editCurrentImageUrl.set(product.imageUrl ?? null);
     this.editRemoveImage.set(false);
     this.editImageFile.set(null);
     this.editImagePreview.set(null);

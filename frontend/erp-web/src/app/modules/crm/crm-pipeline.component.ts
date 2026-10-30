@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BadgeTone } from '../../shared/components/badge.component';
+import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -38,7 +38,7 @@ const BOARD_STAGES = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost']
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, RouterLink,
-    ButtonComponent,
+    BadgeComponent, ButtonComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
     OrgCurrencyPipe],
   templateUrl: './crm-pipeline.component.html',
@@ -59,6 +59,7 @@ export class CrmPipelineComponent implements OnInit {
 
   draggingId = signal<string | null>(null);
   dragOverStage = signal<string | null>(null);
+  selectedDeal = signal<Opportunity | null>(null);
 
   readonly boardStages = BOARD_STAGES;
 
@@ -85,6 +86,47 @@ export class CrmPipelineComponent implements OnInit {
     const wonValue = cols.find((c) => c.stage === 'Won')?.totalValue ?? 0;
     const openCount = openCols.reduce((sum, c) => sum + c.items.length, 0);
     return { totalPipeline, totalWeighted, wonValue, openCount };
+  });
+
+  readonly winRate = computed(() => {
+    const all = this.opportunities();
+    const won = all.filter((o) => o.stage === 'Won').length;
+    const lost = all.filter((o) => o.stage === 'Lost').length;
+    return won + lost === 0 ? 0 : Math.round((won / (won + lost)) * 100);
+  });
+
+  readonly avgDealSize = computed(() => {
+    const open = this.visibleOpportunities().filter((o) => o.stage !== 'Won' && o.stage !== 'Lost');
+    if (open.length === 0) return 0;
+    return Math.round(open.reduce((s, o) => s + o.estimatedValue, 0) / open.length);
+  });
+
+  readonly dealsThisMonth = computed(() => {
+    const start = new Date();
+    start.setDate(1); start.setHours(0, 0, 0, 0);
+    return this.opportunities().filter((o) => new Date(o.createdAt) >= start).length;
+  });
+
+  readonly avgDaysToClose = computed(() => {
+    const won = this.opportunities().filter((o) => o.stage === 'Won' && o.expectedCloseDate);
+    if (won.length === 0) return 0;
+    const total = won.reduce((s, o) => {
+      return s + Math.abs((new Date(o.expectedCloseDate!).getTime() - new Date(o.createdAt).getTime()) / 86400000);
+    }, 0);
+    return Math.round(total / won.length);
+  });
+
+  selectedContactName = computed(() => {
+    const deal = this.selectedDeal();
+    if (!deal) return '';
+    return this.contactName(deal.contactId);
+  });
+
+  nextStageForSelected = computed(() => {
+    const deal = this.selectedDeal();
+    if (!deal) return null;
+    const idx = OPEN_STAGE_ORDER.indexOf(deal.stage);
+    return idx >= 0 && idx < OPEN_STAGE_ORDER.length - 1 ? OPEN_STAGE_ORDER[idx + 1] : null;
   });
 
   async ngOnInit(): Promise<void> {

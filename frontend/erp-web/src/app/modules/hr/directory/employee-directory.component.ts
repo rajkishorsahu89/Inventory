@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -12,7 +13,7 @@ import { Employee, EmployeeService } from '../employees/employee.service';
   selector: 'app-employee-directory',
   standalone: true,
   imports: [
-    FormsModule,
+    FormsModule, RouterLink,
     BadgeComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
   ],

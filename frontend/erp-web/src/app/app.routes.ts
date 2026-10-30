@@ -491,6 +491,14 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent),
           },
           {
+            path: 'hr/leave/apply',
+            loadComponent: () => import('./modules/hr/leave/leave-apply.component').then((m) => m.LeaveApplyComponent),
+          },
+          {
+            path: 'hr/leave/calendar',
+            loadComponent: () => import('./modules/hr/leave/leave-calendar.component').then((m) => m.LeaveCalendarComponent),
+          },
+          {
             path: 'hr/my-team',
             loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
           },
@@ -1003,6 +1011,27 @@ export const routes: Routes = [
           },
         ],
       }, // end PRODUCTION
+
+      // ── INVENTORY module ──────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard],
+        data: { requiresModule: 'INVENTORY' },
+        children: [
+          {
+            path: 'inventory',
+            loadComponent: () => import('./modules/inventory/inventory-dashboard.component').then((m) => m.InventoryDashboardComponent),
+          },
+          {
+            path: 'inventory/items',
+            loadComponent: () => import('./modules/inventory/stock-items.component').then((m) => m.StockItemsComponent),
+          },
+          {
+            path: 'inventory/movements',
+            loadComponent: () => import('./modules/inventory/stock-movements.component').then((m) => m.StockMovementsComponent),
+          },
+        ],
+      }, // end INVENTORY
 
       // ── ASSETS module ─────────────────────────────────────────────────────
       {

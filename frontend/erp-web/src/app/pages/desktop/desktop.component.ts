@@ -148,13 +148,49 @@ export class DesktopComponent implements OnInit {
   contractsExpiringCount = signal<number | null>(null);
   maintenanceOpenCount = signal<number | null>(null);
   maintenanceCriticalCount = signal<number | null>(null);
+  maintenanceOverdueCount = signal<number | null>(null);
   subscriptionsActiveCount = signal<number | null>(null);
   subscriptionsMrr = signal<number | null>(null);
   workflowsPendingCount = signal<number | null>(null);
 
+  // Cross-module alert signals
+  arOutstanding = signal<number | null>(null);
+  openInvoicesCount = signal<number | null>(null);
+
   formatCurrency(v: number): string {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
   }
+
+  compactCurrency(v: number): string {
+    const abs = Math.abs(v);
+    const sign = v < 0 ? '-' : '';
+    const sym = '₹';
+    if (abs >= 1_00_00_000) return sym + sign + (abs / 1_00_00_000).toFixed(abs >= 10_00_00_000 ? 1 : 2) + ' cr';
+    if (abs >= 1_00_000)    return sym + sign + (abs / 1_00_000).toFixed(abs >= 10_00_000 ? 1 : 2) + ' L';
+    if (abs >= 1_000)       return sym + sign + (abs / 1_000).toFixed(1) + 'k';
+    return sym + sign + Math.round(abs).toString();
+  }
+
+  readonly alertItems = computed(() => {
+    const items: { id: string; title: string; description: string; link: string; tone: string }[] = [];
+    const arOut = this.arOutstanding();
+    if (arOut !== null && arOut > 0) {
+      items.push({ id: 'ar', title: `${this.compactCurrency(arOut)} AR Outstanding`, description: `${this.openInvoicesCount() ?? 0} unpaid invoices`, link: '/finance/reports', tone: 'warning' });
+    }
+    const overdueM = this.maintenanceOverdueCount();
+    if (overdueM !== null && overdueM > 0) {
+      items.push({ id: 'maint', title: `${overdueM} Overdue Maintenance WO${overdueM === 1 ? '' : 's'}`, description: 'Work orders past their scheduled date', link: '/maintenance/work-orders', tone: 'danger' });
+    }
+    const expiring = this.contractsExpiringCount();
+    if (expiring !== null && expiring > 0) {
+      items.push({ id: 'contracts', title: `${expiring} Contract${expiring === 1 ? '' : 's'} Expiring`, description: 'Due for renewal in the next 30 days', link: '/contracts/reports', tone: 'warning' });
+    }
+    const lowStock = this.invLowStock();
+    if (lowStock !== null && lowStock > 0) {
+      items.push({ id: 'stock', title: `${lowStock} Low Stock Item${lowStock === 1 ? '' : 's'}`, description: 'Products below reorder level', link: '/inventory/products', tone: 'warning' });
+    }
+    return items;
+  });
 
   readonly hasInventoryModule = computed(() => this.entitledModules.modules().some(m => m.code === 'INVENTORY'));
   readonly hasSalesModule = computed(() => this.entitledModules.modules().some(m => m.code === 'SALES'));
@@ -408,7 +444,9 @@ export class DesktopComponent implements OnInit {
       this.salesMonthlyRevenue.set(monthlyRevenue);
     }
     if (salesInvoices.status === 'fulfilled') {
-      // posUnpaidInvoices reused for sales outstanding
+      const unpaid = salesInvoices.value.filter(i => i.status !== 'Paid');
+      this.openInvoicesCount.set(unpaid.length);
+      this.arOutstanding.set(unpaid.reduce((s, i) => s + (i.totalAmount - i.amountPaid), 0));
     }
     if (poOrders.status === 'fulfilled') {
       this.posPending.set(poOrders.value.filter(o => o.status === 'Draft' || o.status === 'Submitted').length);
@@ -464,6 +502,8 @@ export class DesktopComponent implements OnInit {
       const open = maintenanceWOs.value.filter(w => w.status !== 'Completed' && w.status !== 'Cancelled');
       this.maintenanceOpenCount.set(open.length);
       this.maintenanceCriticalCount.set(open.filter(w => w.priority === 'Critical').length);
+      const today = new Date().toISOString().slice(0, 10);
+      this.maintenanceOverdueCount.set(open.filter(w => w.dueDate && w.dueDate < today).length);
     }
     if (subscriptionsList.status === 'fulfilled') {
       const active = subscriptionsList.value.filter(s => s.status === 'Active');

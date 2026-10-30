@@ -18,12 +18,12 @@
 
     <!-- Summary strip -->
     <div class="grid gap-3 grid-cols-2 sm:grid-cols-5">
-      <div class="flex items-center justify-between rounded-xl border border-primary bg-primary-bg px-4 py-3">
+      <div class="flex items-center justify-between rounded-[5px] border border-primary bg-primary-bg px-4 py-3">
         <span class="text-[11px] font-medium text-primary">All</span>
         <span class="text-lg font-bold tabular-nums text-primary">{{ tasks().length }}</span>
       </div>
       @for (s of statusOrder; track s) {
-        <div class="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3">
+        <div class="flex items-center justify-between rounded-[5px] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
           <span class="text-[11px] font-medium text-fg-muted">{{ statusLabels[s] }}</span>
           <span class="text-lg font-bold tabular-nums text-fg">{{ totalByStatus().get(s) ?? 0 }}</span>
         </div>
@@ -51,7 +51,7 @@
             </div>
 
             <!-- Drop zone -->
-            <div class="flex flex-col gap-2 min-h-16 rounded-xl p-1 transition-colors"
+            <div class="flex flex-col gap-2 min-h-16 rounded-[5px] p-1 transition-colors"
               (dragover)="onDragOver($event, status)"
               (dragleave)="onDragLeave(status)"
               (drop)="onDrop($event, status)"
@@ -60,7 +60,7 @@
               [class.ring-primary]="dragOverStatus() === status"
             >
               @if (group.length === 0) {
-                <div class="rounded-xl border border-dashed px-4 py-6 text-center text-[11px] transition-colors"
+                <div class="rounded-[5px] border border-dashed px-4 py-6 text-center text-[11px] transition-colors"
                   [class.border-primary]="dragOverStatus() === status"
                   [class.text-primary]="dragOverStatus() === status"
                   [class.border-border]="dragOverStatus() !== status"
@@ -75,7 +75,7 @@
                   (dragstart)="onDragStart(task)"
                   (dragend)="onDragEnd()"
                   (click)="openTask(task)"
-                  class="w-full text-left rounded-xl border border-border bg-surface p-3 shadow-sm transition-all hover:border-primary hover:shadow-md cursor-grab active:cursor-grabbing"
+                  class="w-full text-left rounded-[5px] border border-border bg-surface p-3 shadow-[var(--shadow-card)] transition-all hover:border-primary/50 hover:shadow-md cursor-grab active:cursor-grabbing"
                   [class.opacity-40]="task.updating || draggingTaskId() === task.id"
                   [class.pointer-events-none]="task.updating"
                 >
@@ -102,7 +102,7 @@
                   @if (nextStatus(task.status); as next) {
                     <div class="mt-2 flex justify-end">
                       <span (click)="$event.stopPropagation(); moveTask(task, next)"
-                        class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border px-2 py-0.5 text-[10px] font-medium text-fg-muted hover:border-primary hover:text-primary">
+                        class="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-border px-2 py-0.5 text-[10px] font-medium text-fg-muted hover:border-primary hover:text-primary">
                         <app-icon name="arrow-right" [size]="3" />
                         {{ statusLabels[next] }}
                       </span>
@@ -199,7 +199,7 @@
         <div class="flex-1">
           <textarea [ngModel]="newComment()" (ngModelChange)="newComment.set($event)"
             rows="2" placeholder="Add a comment…"
-            class="w-full resize-none rounded-xl border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle transition-all focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+            class="w-full resize-none rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"></textarea>
           <div class="mt-2 flex justify-end">
             <app-button [loading]="savingComment()"
               [disabled]="savingComment() || !newComment().trim()"

@@ -1,0 +1,133 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Apply for Leave"
+    subtitle="Submit a leave request on behalf of an employee."
+    [breadcrumbs]="breadcrumbs"
+  >
+    <app-button variant="secondary" routerLink="/hr/leave">
+      <app-icon name="chevron-left" [size]="3.5" /> Leave Requests
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-skeleton class="h-96 rounded-[5px]" />
+  } @else {
+    <div class="mx-auto max-w-2xl">
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="border-b border-border px-6 py-4">
+          <h2 class="text-[13px] font-semibold text-fg">Leave Request</h2>
+        </div>
+
+        <div class="space-y-5 px-6 py-5">
+          <!-- Employee picker -->
+          <div>
+            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Employee *</label>
+            @if (selectedEmployee()) {
+              <div class="flex items-center gap-3 rounded-lg border border-primary/40 bg-primary-bg/30 px-3 py-2.5">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
+                  {{ selectedEmployee()!.firstName[0] }}{{ selectedEmployee()!.lastName[0] }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[13px] font-medium text-fg">{{ selectedEmployee()!.firstName }} {{ selectedEmployee()!.lastName }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ selectedEmployee()!.employeeCode }} · {{ selectedEmployee()!.departmentName ?? 'No dept' }}</p>
+                </div>
+                <button type="button" (click)="clearEmployee()" class="text-fg-muted hover:text-fg">
+                  <app-icon name="x" [size]="4" />
+                </button>
+              </div>
+            } @else {
+              <div class="relative">
+                <input
+                  type="text"
+                  placeholder="Search by name or employee code…"
+                  [ngModel]="employeeSearch()"
+                  (ngModelChange)="employeeSearch.set($event); onEmployeeInput()"
+                  (focus)="showEmployeeDropdown.set(true)"
+                  class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder-fg-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+                />
+                @if (showEmployeeDropdown() && filteredEmployees().length > 0) {
+                  <div class="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                    @for (emp of filteredEmployees(); track emp.id) {
+                      <button
+                        type="button"
+                        (click)="selectEmployee(emp)"
+                        class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-surface-hover"
+                      >
+                        <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                          {{ emp.firstName[0] }}{{ emp.lastName[0] }}
+                        </div>
+                        <div class="min-w-0">
+                          <p class="text-[13px] font-medium text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
+                          <p class="text-[11px] text-fg-muted">{{ emp.employeeCode }}{{ emp.departmentName ? ' · ' + emp.departmentName : '' }}</p>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Leave type -->
+          <div>
+            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Leave Type *</label>
+            <app-select [options]="leaveTypeOptions()" [(ngModel)]="form.leaveType" />
+          </div>
+
+          <!-- Date range -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Start Date *</label>
+              <input
+                type="date"
+                [(ngModel)]="form.startDate"
+                [min]="todayIso"
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+              />
+            </div>
+            <div>
+              <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">End Date *</label>
+              <input
+                type="date"
+                [(ngModel)]="form.endDate"
+                [min]="form.startDate || todayIso"
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+              />
+            </div>
+          </div>
+
+          @if (form.startDate && form.endDate) {
+            <p class="text-[12px] text-fg-muted">
+              <span class="font-semibold text-primary">{{ workdays() }}</span>
+              working day{{ workdays() === 1 ? '' : 's' }} (weekends excluded)
+            </p>
+          }
+
+          <!-- Reason -->
+          <div>
+            <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Reason *</label>
+            <textarea
+              [(ngModel)]="form.reason"
+              rows="3"
+              placeholder="Briefly describe the reason for leave…"
+              class="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder-fg-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+            ></textarea>
+          </div>
+
+          @if (error()) {
+            <p class="rounded-lg bg-danger-bg px-3 py-2 text-[12px] text-danger">{{ error() }}</p>
+          }
+        </div>
+
+        <div class="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
+          <a routerLink="/hr/leave">
+            <app-button variant="secondary">Cancel</app-button>
+          </a>
+          <app-button [disabled]="submitting()" (click)="submit()">
+            @if (submitting()) { Submitting… } @else { Submit Request }
+          </app-button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

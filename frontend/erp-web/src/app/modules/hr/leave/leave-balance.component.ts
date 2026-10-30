@@ -114,6 +114,13 @@ export class LeaveBalanceComponent implements OnInit {
     return t === 0 ? 0 : Math.round((used / t) * 100);
   }
 
+  donutDash(used: number, total: number): string {
+    const r = 15.9155;
+    const c = 2 * Math.PI * r; // ≈ 100
+    const pct = total > 0 ? Math.min(used / total, 1) : 0;
+    return `${+(pct * c).toFixed(2)} ${+c.toFixed(2)}`;
+  }
+
   exportCsv(): void {
     const data: Record<string, string | number>[] = [];
     for (const row of this.filtered()) {

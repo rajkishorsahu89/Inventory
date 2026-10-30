@@ -69,7 +69,7 @@ export class ProductionBomComponent implements OnInit {
     if (!product) {
       const sku = name.trim().toUpperCase().replace(/\s+/g, '-').slice(0, 20);
       const { id } = await this.inventory.create({
-        name: name.trim(), sku, category: 'Production', description: null,
+        name: name.trim(), sku, category: 'Production', description: undefined,
         unitPrice: 0, reorderLevel: 0, unit,
       });
       const created = await this.inventory.getById(id);

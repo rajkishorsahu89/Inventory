@@ -44,11 +44,25 @@ export class LeaveAdminService {
     return firstValueFrom(this.http.get<LeaveBalance[]>(`${this.baseUrl}/employee/${employeeId}/balance`));
   }
 
+  create(dto: {
+    employeeId: string;
+    leaveType: string;
+    startDate: string;
+    endDate: string;
+    reason: string;
+  }): Promise<LeaveRequestAdmin> {
+    return firstValueFrom(this.http.post<LeaveRequestAdmin>(this.baseUrl, dto));
+  }
+
   approve(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/approve`, {}));
   }
 
-  reject(id: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reject`, {}));
+  reject(id: string, notes?: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/reject`, { notes }));
+  }
+
+  cancel(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
   }
 }

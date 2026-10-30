@@ -48,7 +48,7 @@ export class InventorySupplierPricesComponent implements OnInit {
     return this.supplierProducts().filter(sp =>
       !s || sp.productName.toLowerCase().includes(s) ||
       sp.supplierName.toLowerCase().includes(s) ||
-      sp.sku.toLowerCase().includes(s)
+      sp.sku?.toLowerCase().includes(s)
     );
   });
 
@@ -67,7 +67,7 @@ export class InventorySupplierPricesComponent implements OnInit {
   avgLeadTime = computed(() => {
     const all = this.supplierProducts();
     if (!all.length) return 0;
-    return Math.round(all.reduce((s, sp) => s + sp.leadTimeDays, 0) / all.length);
+    return Math.round(all.reduce((s, sp) => s + (sp.leadTimeDays ?? 0), 0) / all.length);
   });
 
   async ngOnInit() {
@@ -98,7 +98,7 @@ export class InventorySupplierPricesComponent implements OnInit {
       productId: sp.productId,
       supplierSku: sp.supplierSku ?? '',
       unitPrice: sp.unitPrice,
-      leadTimeDays: sp.leadTimeDays,
+      leadTimeDays: sp.leadTimeDays ?? 7,
       isPreferred: sp.isPreferred,
     };
     this.modalError.set('');

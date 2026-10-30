@@ -90,6 +90,8 @@ export const MODULES: ModuleDef[] = [
           { routerLink: '/hr/leave/dashboard', icon: 'home', label: 'Dashboard' },
           { routerLink: '/hr/leave/types', icon: 'file-text', label: 'Leave Types' },
           { routerLink: '/hr/leave/balances', icon: 'bar-chart', label: 'Balances' },
+          { routerLink: '/hr/leave/calendar', icon: 'calendar', label: 'Calendar' },
+          { routerLink: '/hr/leave/apply', icon: 'plus', label: 'Apply for Leave' },
         ],
       },
       { routerLink: '/hr/approvals', icon: 'check-circle', label: 'Approvals' },
@@ -345,6 +347,18 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/maintenance/work-orders', icon: 'clipboard-list', label: 'Work Orders' },
       { routerLink: '/maintenance/calendar', icon: 'calendar', label: 'Calendar' },
       { routerLink: '/maintenance/reports', icon: 'bar-chart', label: 'Reports', group: 'Reports' },
+    ],
+  },
+  {
+    code: 'INVENTORY',
+    title: 'Inventory',
+    icon: 'package',
+    tone: 'primary',
+    homeRoute: '/inventory',
+    navItems: [
+      { routerLink: '/inventory', icon: 'home', label: 'Dashboard', group: 'Overview' },
+      { routerLink: '/inventory/items', icon: 'box', label: 'Stock Items', group: 'Stock' },
+      { routerLink: '/inventory/movements', icon: 'activity', label: 'Movements' },
     ],
   },
   {

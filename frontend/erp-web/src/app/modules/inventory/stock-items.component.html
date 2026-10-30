@@ -1,0 +1,124 @@
+<div class="space-y-6">
+  <app-page-header title="Stock Items" subtitle="Full inventory of SKUs across all warehouses."
+    [breadcrumbs]="[{label:'Inventory', routerLink:'/inventory'}, {label:'Stock Items'}]">
+    <app-button variant="secondary" routerLink="/inventory/movements">
+      <app-icon name="activity" [size]="3.5" /> Movements
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="grid grid-cols-3 gap-4">
+      @for (i of [1,2,3]; track i) { <app-skeleton class="h-28 rounded-[5px]" /> }
+    </div>
+    <app-skeleton class="h-96 rounded-[5px]" />
+  } @else {
+    <!-- KPI row -->
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
+      <app-stat-card label="Total SKUs" [value]="items().length" tone="primary" icon="package" />
+      <app-stat-card label="Total Value" [value]="totalValue() | orgCurrency:'1.0-2':true" tone="accent" icon="banknote" />
+      <app-stat-card label="Low Stock" [value]="lowStockCount()" [tone]="lowStockCount() > 0 ? 'warning' : 'success'" icon="alert-circle" />
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-48">
+        <app-icon name="search" [size]="4" class="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
+        <input type="text" placeholder="Search name or SKU…" [value]="search()"
+          (input)="search.set($any($event.target).value)"
+          class="w-full rounded border border-border bg-surface py-1.5 pl-9 pr-3 text-[13px] text-fg outline-none focus:border-primary" />
+      </div>
+      <select [value]="filterCategory()" (change)="filterCategory.set($any($event.target).value)"
+        class="rounded border border-border bg-surface px-2 py-1.5 text-[12px] text-fg outline-none focus:border-primary">
+        <option value="">All Categories</option>
+        @for (cat of categories(); track cat) { <option [value]="cat">{{ cat }}</option> }
+      </select>
+      <select [value]="filterWarehouse()" (change)="filterWarehouse.set($any($event.target).value)"
+        class="rounded border border-border bg-surface px-2 py-1.5 text-[12px] text-fg outline-none focus:border-primary">
+        <option value="">All Warehouses</option>
+        @for (w of warehouses(); track w) { <option [value]="w">{{ w }}</option> }
+      </select>
+      <select [value]="filterStatus()" (change)="filterStatus.set($any($event.target).value)"
+        class="rounded border border-border bg-surface px-2 py-1.5 text-[12px] text-fg outline-none focus:border-primary">
+        <option value="">All Statuses</option>
+        <option value="InStock">In Stock</option>
+        <option value="LowStock">Low Stock</option>
+        <option value="OutOfStock">Out of Stock</option>
+        <option value="Discontinued">Discontinued</option>
+      </select>
+      @if (search() || filterCategory() || filterWarehouse() || filterStatus()) {
+        <button type="button" (click)="search.set(''); filterCategory.set(''); filterWarehouse.set(''); filterStatus.set('')"
+          class="text-[11px] text-fg-muted hover:text-fg underline-offset-2 hover:underline">Clear</button>
+      }
+    </div>
+
+    <!-- Table -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      @if (filtered().length === 0) {
+        <app-empty-state icon="package" title="No items found" description="Try adjusting your search or filters." />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-5 py-3 text-left">SKU</th>
+                <th class="px-5 py-3 text-left">Name</th>
+                <th class="px-5 py-3 text-left">Category</th>
+                <th class="px-5 py-3 text-left">Warehouse</th>
+                <th class="px-5 py-3 text-right">Qty</th>
+                <th class="px-5 py-3 text-right">Reorder Pt</th>
+                <th class="px-5 py-3 text-right">Unit Cost</th>
+                <th class="px-5 py-3 text-right">Total Value</th>
+                <th class="px-5 py-3 text-center">Status</th>
+                <th class="px-5 py-3 text-left">Last Movement</th>
+                <th class="px-5 py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/50">
+              @for (item of filtered(); track item.id) {
+                <tr class="cursor-pointer transition-colors hover:bg-surface-hover/40" (click)="router.navigate(['/inventory/items', item.id])">
+                  <td class="px-5 py-3 font-mono text-[11px] text-fg-muted">{{ item.sku }}</td>
+                  <td class="px-5 py-3 font-medium text-fg">{{ item.name }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ item.category }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ item.warehouse }}</td>
+                  <td class="px-5 py-3 text-right font-semibold" [class]="item.currentQty === 0 ? 'text-danger' : item.status === 'LowStock' ? 'text-warning' : 'text-fg'">
+                    {{ item.currentQty }} {{ item.unit }}
+                  </td>
+                  <td class="px-5 py-3 text-right text-fg-muted">{{ item.reorderPoint }}</td>
+                  <td class="px-5 py-3 text-right text-fg">{{ item.unitCost | orgCurrency }}</td>
+                  <td class="px-5 py-3 text-right text-fg">{{ item.totalValue | orgCurrency:'1.0-2':true }}</td>
+                  <td class="px-5 py-3 text-center" (click)="$event.stopPropagation()">
+                    <app-badge [tone]="statusTone(item.status)">{{ item.status }}</app-badge>
+                  </td>
+                  <td class="px-5 py-3 text-[11px] text-fg-muted">{{ item.lastMovementDate | date:'dd MMM yy' }}</td>
+                  <td class="px-5 py-3" (click)="$event.stopPropagation()">
+                    @if (adjustingId() === item.id) {
+                      <div class="flex items-center gap-2 min-w-[220px]">
+                        <input type="number" [(ngModel)]="$any(this).adjustQtyValue" [value]="adjustQty()"
+                          (input)="adjustQty.set(+$any($event.target).value)"
+                          placeholder="Δ qty" class="w-20 rounded border border-border bg-surface px-2 py-1 text-[12px] outline-none focus:border-primary" />
+                        <input type="text" [value]="adjustNotes()" (input)="adjustNotes.set($any($event.target).value)"
+                          placeholder="Notes" class="w-24 rounded border border-border bg-surface px-2 py-1 text-[12px] outline-none focus:border-primary" />
+                        <button type="button" [disabled]="saving()" (click)="saveAdjust(item)"
+                          class="rounded bg-primary px-2 py-1 text-[11px] font-medium text-white hover:bg-primary/90 disabled:opacity-50">Save</button>
+                        <button type="button" (click)="adjustingId.set(null)"
+                          class="text-[11px] text-fg-muted hover:text-fg">×</button>
+                      </div>
+                    } @else {
+                      <button type="button" (click)="openAdjust(item)"
+                        class="rounded border border-border bg-surface px-2 py-1 text-[11px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg">
+                        Adjust
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-border px-5 py-3 text-[11px] text-fg-muted">
+          {{ filtered().length }} item{{ filtered().length === 1 ? '' : 's' }}
+        </div>
+      }
+    </div>
+  }
+</div>

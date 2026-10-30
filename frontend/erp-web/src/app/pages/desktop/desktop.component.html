@@ -204,6 +204,50 @@
     </div>
   }
 
+  <!-- Cross-module alerts row -->
+  @if (arOutstanding() !== null || maintenanceOverdueCount() !== null) {
+    <div>
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="text-[13px] font-semibold text-fg">Alerts</h2>
+        @if (alertItems().length > 0) {
+          <span class="flex size-5 items-center justify-center rounded-full bg-warning text-[10px] font-bold text-white">{{ alertItems().length }}</span>
+        } @else {
+          <span class="text-[11px] text-fg-subtle">All clear</span>
+        }
+      </div>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        @if (hasSalesModule() && arOutstanding() !== null) {
+          <a routerLink="/finance/reports">
+            <app-stat-card label="AR Outstanding" [value]="compactCurrency(arOutstanding()!)" icon="banknote"
+              [tone]="arOutstanding()! > 0 ? 'warning' : 'success'"
+              [trend]="openInvoicesCount() !== null ? { text: openInvoicesCount() + ' open invoices', tone: openInvoicesCount()! > 0 ? 'warning' : 'flat' } : null" />
+          </a>
+        }
+        @if (hasMaintenanceModule() && maintenanceOverdueCount() !== null) {
+          <a routerLink="/maintenance/work-orders">
+            <app-stat-card label="Overdue Maintenance" [value]="maintenanceOverdueCount() ?? '—'" icon="alert-circle"
+              [tone]="maintenanceOverdueCount()! > 0 ? 'warning' : 'success'"
+              [trend]="maintenanceOverdueCount()! > 0 ? { text: 'Past due date', tone: 'warning' } : { text: 'All on schedule', tone: 'up' }" />
+          </a>
+        }
+        @if (hasContractsModule() && contractsExpiringCount() !== null) {
+          <a routerLink="/contracts/reports">
+            <app-stat-card label="Expiring Contracts" [value]="contractsExpiringCount() ?? '—'" icon="file-text"
+              [tone]="contractsExpiringCount()! > 0 ? 'warning' : 'success'"
+              [trend]="contractsExpiringCount()! > 0 ? { text: 'Renew in 30 days', tone: 'warning' } : { text: 'All current', tone: 'up' }" />
+          </a>
+        }
+        @if (hasInventoryModule() && invLowStock() !== null) {
+          <a routerLink="/inventory/products">
+            <app-stat-card label="Low Stock Items" [value]="invLowStock() ?? '—'" icon="package"
+              [tone]="invLowStock()! > 0 ? 'warning' : 'success'"
+              [trend]="invLowStock()! > 0 ? { text: 'Below reorder level', tone: 'warning' } : { text: 'All stocked', tone: 'up' }" />
+          </a>
+        }
+      </div>
+    </div>
+  }
+
   <!-- Insight cards: new joiners · celebrations · review cycle · projects -->
   <div class="grid gap-4" [class]="hasProjectsModule() ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
 
@@ -321,6 +365,34 @@
         <p class="mt-4 text-[13px] text-fg-subtle">No active review cycle.</p>
       }
     </div>
+
+    <!-- Activity & alerts feed -->
+    @if (alertItems().length > 0) {
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div class="flex items-center gap-3">
+          <div class="flex size-9 items-center justify-center rounded-xl bg-warning-bg text-warning">
+            <app-icon name="activity" [size]="4" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-semibold text-fg">Needs Attention</p>
+            <p class="text-[11px] text-fg-muted">{{ alertItems().length }} active alert{{ alertItems().length === 1 ? '' : 's' }}</p>
+          </div>
+        </div>
+        <div class="mt-3 space-y-2">
+          @for (alert of alertItems(); track alert.id) {
+            <a [routerLink]="alert.link"
+              class="flex items-start gap-2.5 rounded-lg border-l-2 py-2 pl-3 pr-2 -mx-1 transition-colors hover:bg-surface-hover"
+              [class]="alert.tone === 'danger' ? 'border-danger' : 'border-warning'">
+              <div class="min-w-0 flex-1">
+                <p class="text-[12px] font-semibold text-fg">{{ alert.title }}</p>
+                <p class="text-[11px] text-fg-muted">{{ alert.description }}</p>
+              </div>
+              <app-icon name="chevron-right" [size]="3.5" class="mt-0.5 shrink-0 text-fg-subtle" />
+            </a>
+          }
+        </div>
+      </div>
+    }
 
     <!-- Active projects -->
     @if (hasProjectsModule()) {

@@ -73,7 +73,7 @@ export class InventoryCategoriesComponent implements OnInit {
 
   openEdit(cat: Category) {
     this.editingId.set(cat.id);
-    this.form = { name: cat.name, description: cat.description ?? '', color: cat.color ?? '#3b82f6', sortOrder: cat.sortOrder };
+    this.form = { name: cat.name, description: cat.description ?? '', color: cat.color ?? '#3b82f6', sortOrder: cat.sortOrder ?? 0 };
     this.modalError.set('');
     this.showModal.set(true);
   }

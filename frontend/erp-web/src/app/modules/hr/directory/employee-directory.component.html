@@ -45,7 +45,8 @@
     } @else {
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         @for (emp of filtered(); track emp.id) {
-          <div class="flex flex-col gap-3 rounded-[5px] border border-border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md">
+          <a [routerLink]="['/hr/employees', emp.id]"
+            class="flex flex-col gap-3 rounded-[5px] border border-border bg-surface p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md cursor-pointer">
             <!-- Avatar + name -->
             <div class="flex items-center gap-3">
               <span class="flex size-11 shrink-0 items-center justify-center rounded-full text-base font-bold"
@@ -92,7 +93,7 @@
                 <app-badge tone="neutral">{{ emp.status }}</app-badge>
               }
             </div>
-          </div>
+          </a>
         }
       </div>
     }

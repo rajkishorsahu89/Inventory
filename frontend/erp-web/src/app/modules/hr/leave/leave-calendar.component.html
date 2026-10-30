@@ -1,0 +1,147 @@
+<div class="space-y-6">
+  <app-page-header title="Leave Calendar" subtitle="Approved and pending leave across your team." [breadcrumbs]="breadcrumbs">
+    <a routerLink="/hr/leave/apply"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
+      <app-icon name="plus" [size]="3.5" /> Apply for Leave
+    </a>
+    <a routerLink="/hr/leave"
+      class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-fg-muted shadow-sm transition-colors hover:bg-surface-hover">
+      <app-icon name="list" [size]="3.5" /> List View
+    </a>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-skeleton class="h-[520px] rounded-[5px]" />
+  } @else {
+    <!-- On leave today -->
+    @if (onLeaveToday().length > 0) {
+      <div class="flex flex-wrap gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted self-center">On leave today:</span>
+        @for (r of onLeaveToday(); track r.id) {
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-fg">
+            <span class="h-1.5 w-1.5 rounded-full" [style.background]="colorForType(r.leaveType)"></span>
+            {{ r.employeeName }}
+            <span class="text-fg-muted">{{ r.leaveType }}</span>
+          </span>
+        }
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <!-- Calendar -->
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <!-- Month nav -->
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <button type="button" (click)="changeMonth(-1)"
+            class="rounded p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+            <app-icon name="chevron-left" [size]="4" />
+          </button>
+          <div class="flex items-center gap-3">
+            <span class="text-[13px] font-semibold text-fg">{{ monthLabel() }}</span>
+            <button type="button" (click)="goToToday()"
+              class="rounded border border-border bg-surface-hover px-2 py-0.5 text-[11px] text-fg-muted transition-colors hover:text-fg">
+              Today
+            </button>
+          </div>
+          <button type="button" (click)="changeMonth(1)"
+            class="rounded p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+            <app-icon name="chevron-right" [size]="4" />
+          </button>
+        </div>
+
+        <!-- Weekday headers -->
+        <div class="grid grid-cols-7 border-b border-border">
+          @for (day of weekdayLabels; track day) {
+            <div class="py-2 text-center text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted">{{ day }}</div>
+          }
+        </div>
+
+        <!-- Days grid -->
+        @for (week of calendarWeeks(); track $index) {
+          <div class="grid grid-cols-7 border-b border-border last:border-0">
+            @for (day of week; track day.date.getTime()) {
+              <button
+                type="button"
+                (click)="selectDay(day)"
+                [class]="[
+                  'min-h-[72px] border-r border-border p-1.5 text-left transition-colors last:border-0',
+                  day.inMonth ? 'bg-surface hover:bg-surface-hover/60' : 'bg-surface-hover/30',
+                  day.isToday ? 'ring-1 ring-inset ring-primary/40' : '',
+                  selectedDay() && selectedDay()!.date.getTime() === day.date.getTime() ? 'bg-primary-bg/30' : '',
+                ].join(' ')"
+              >
+                <span [class]="[
+                  'mb-1 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-medium',
+                  day.isToday ? 'bg-primary text-white' : day.inMonth ? 'text-fg' : 'text-fg-subtle',
+                ].join(' ')">{{ day.date.getDate() }}</span>
+
+                @for (entry of day.entries.slice(0, 3); track entry.id) {
+                  <div class="mb-0.5 truncate rounded px-1 py-0.5 text-[9px] font-medium text-white"
+                    [style.background]="colorForType(entry.leaveType)"
+                    [title]="entry.employeeName + ' — ' + entry.leaveType + ' (' + entry.status + ')'">
+                    {{ entry.employeeName.split(' ')[0] }}
+                  </div>
+                }
+                @if (day.entries.length > 3) {
+                  <div class="mt-0.5 text-[9px] text-fg-muted">+{{ day.entries.length - 3 }} more</div>
+                }
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Side panel -->
+      <div class="space-y-4">
+        <!-- Legend -->
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+          <h3 class="mb-3 text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted">Leave Types</h3>
+          <div class="space-y-2">
+            @for (type of leaveTypes(); track type) {
+              <div class="flex items-center gap-2">
+                <span class="h-3 w-3 shrink-0 rounded-sm" [style.background]="colorForType(type)"></span>
+                <span class="text-[12px] text-fg">{{ type }}</span>
+              </div>
+            }
+            @if (leaveTypes().length === 0) {
+              <p class="text-[12px] text-fg-subtle">No leave data</p>
+            }
+          </div>
+        </div>
+
+        <!-- Day detail -->
+        @if (selectedDay()) {
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+            <div class="border-b border-border px-4 py-3">
+              <h3 class="text-[12px] font-semibold text-fg">
+                {{ selectedDay()!.date | date: 'EEEE, MMM d' }}
+              </h3>
+              <p class="text-[11px] text-fg-muted">{{ selectedDay()!.entries.length }} on leave</p>
+            </div>
+            <div class="divide-y divide-border/50">
+              @for (entry of selectedDay()!.entries; track entry.id) {
+                <div class="px-4 py-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[12px] font-medium text-fg">{{ entry.employeeName }}</p>
+                    <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white"
+                      [style.background]="colorForType(entry.leaveType)">
+                      {{ entry.leaveType }}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 text-[10px] text-fg-muted">
+                    {{ entry.startDate | date: 'MMM d' }} – {{ entry.endDate | date: 'MMM d' }} ·
+                    <span [class]="entry.status === 'Approved' ? 'text-success' : 'text-warning'">{{ entry.status }}</span>
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)] text-center">
+            <p class="text-[12px] text-fg-subtle">Click a day with leave entries to see who's out.</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

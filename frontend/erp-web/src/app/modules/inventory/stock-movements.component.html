@@ -1,0 +1,139 @@
+<div class="space-y-6">
+  <app-page-header title="Stock Movements" subtitle="All inventory receipts, issues, transfers and adjustments."
+    [breadcrumbs]="[{label:'Inventory', routerLink:'/inventory'}, {label:'Movements'}]">
+    <app-button variant="primary" (click)="showForm.set(true)">
+      <app-icon name="plus" [size]="3.5" /> Record Movement
+    </app-button>
+  </app-page-header>
+
+  @if (showForm()) {
+    <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <h2 class="mb-4 text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Record Stock Movement</h2>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="relative lg:col-span-2">
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Item</label>
+          <input type="text" [value]="formItemSearch()" (input)="formItemSearch.set($any($event.target).value); formItemId.set('')"
+            placeholder="Search by SKU or name…"
+            class="w-full rounded border border-border bg-surface px-3 py-1.5 text-[13px] text-fg outline-none focus:border-primary" />
+          @if (formItemSearch() && !formItemId() && filteredItems().length > 0) {
+            <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded border border-border bg-surface shadow-lg">
+              @for (item of filteredItems(); track item.id) {
+                <button type="button" (click)="selectItem(item)"
+                  class="flex w-full items-center gap-3 px-3 py-2 text-left text-[12px] hover:bg-surface-hover">
+                  <span class="font-mono text-fg-muted">{{ item.sku }}</span>
+                  <span class="font-medium text-fg">{{ item.name }}</span>
+                  <span class="ml-auto text-fg-muted">{{ item.warehouse }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Type</label>
+          <select [value]="formType()" (change)="formType.set($any($event.target).value)"
+            class="w-full rounded border border-border bg-surface px-2 py-1.5 text-[13px] text-fg outline-none focus:border-primary">
+            <option value="Receipt">Receipt</option>
+            <option value="Issue">Issue</option>
+            <option value="Transfer">Transfer</option>
+            <option value="Adjustment">Adjustment</option>
+            <option value="Return">Return</option>
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Quantity (+ in / − out)</label>
+          <input type="number" [value]="formQty()" (input)="formQty.set(+$any($event.target).value)"
+            class="w-full rounded border border-border bg-surface px-3 py-1.5 text-[13px] text-fg outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Reference</label>
+          <input type="text" [value]="formRef()" (input)="formRef.set($any($event.target).value)"
+            placeholder="PO#, WO#, etc."
+            class="w-full rounded border border-border bg-surface px-3 py-1.5 text-[13px] text-fg outline-none focus:border-primary" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg-muted">Notes</label>
+          <input type="text" [value]="formNotes()" (input)="formNotes.set($any($event.target).value)"
+            class="w-full rounded border border-border bg-surface px-3 py-1.5 text-[13px] text-fg outline-none focus:border-primary" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center gap-3">
+        <app-button variant="primary" [disabled]="saving() || !formItemId() || formQty() === 0" (click)="submitMovement()">
+          {{ saving() ? 'Saving…' : 'Save Movement' }}
+        </app-button>
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+      </div>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="flex flex-wrap items-center gap-3">
+    <select [value]="filterType()" (change)="filterType.set($any($event.target).value)"
+      class="rounded border border-border bg-surface px-2 py-1.5 text-[12px] text-fg outline-none focus:border-primary">
+      <option value="">All Types</option>
+      <option value="Receipt">Receipt</option>
+      <option value="Issue">Issue</option>
+      <option value="Transfer">Transfer</option>
+      <option value="Adjustment">Adjustment</option>
+      <option value="Return">Return</option>
+    </select>
+    <input type="date" [value]="filterFrom()" (change)="filterFrom.set($any($event.target).value)"
+      class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+    <span class="text-[12px] text-fg-muted">→</span>
+    <input type="date" [value]="filterTo()" (change)="filterTo.set($any($event.target).value)"
+      class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg outline-none focus:border-primary" />
+    @if (filterType() || filterFrom() || filterTo()) {
+      <button type="button" (click)="filterType.set(''); filterFrom.set(''); filterTo.set('')"
+        class="text-[11px] text-fg-muted hover:text-fg underline-offset-2 hover:underline">Clear</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <app-skeleton class="h-96 rounded-[5px]" />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      @if (filtered().length === 0) {
+        <app-empty-state icon="activity" title="No movements found" description="Record a movement above or adjust your filters." />
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-5 py-3 text-left">Date</th>
+                <th class="px-5 py-3 text-left">Item</th>
+                <th class="px-5 py-3 text-left">SKU</th>
+                <th class="px-5 py-3 text-center">Type</th>
+                <th class="px-5 py-3 text-right">Qty</th>
+                <th class="px-5 py-3 text-right">Balance After</th>
+                <th class="px-5 py-3 text-left">Reference</th>
+                <th class="px-5 py-3 text-left">Warehouse</th>
+                <th class="px-5 py-3 text-left">By</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/50">
+              @for (m of filtered(); track m.id) {
+                <tr class="transition-colors hover:bg-surface-hover/40">
+                  <td class="px-5 py-3 text-[11px] text-fg-muted">{{ m.date | date:'dd MMM yy' }}</td>
+                  <td class="px-5 py-3 font-medium text-fg">{{ m.itemName }}</td>
+                  <td class="px-5 py-3 font-mono text-[11px] text-fg-muted">{{ m.sku }}</td>
+                  <td class="px-5 py-3 text-center">
+                    <app-badge [tone]="movementTone(m.movementType)">{{ m.movementType }}</app-badge>
+                  </td>
+                  <td class="px-5 py-3 text-right font-semibold" [class]="m.quantity > 0 ? 'text-success' : 'text-danger'">
+                    {{ m.quantity > 0 ? '+' : '' }}{{ m.quantity }}
+                  </td>
+                  <td class="px-5 py-3 text-right text-fg">{{ m.balanceAfter }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ m.reference }}</td>
+                  <td class="px-5 py-3 text-fg-muted">{{ m.warehouse }}</td>
+                  <td class="px-5 py-3 text-[11px] text-fg-muted">{{ m.createdBy }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-border px-5 py-3 text-[11px] text-fg-muted">
+          {{ filtered().length }} movement{{ filtered().length === 1 ? '' : 's' }}
+        </div>
+      }
+    </div>
+  }
+</div>
