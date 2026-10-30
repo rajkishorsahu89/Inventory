@@ -15,52 +15,12 @@
     </div>
   } @else {
     <!-- Tab bar -->
-    <div class="mb-6 flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
-      <button
-        type="button"
-        (click)="activeTab.set('pl')"
-        [class]="activeTab() === 'pl'
-          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
-          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-      >
-        Profit &amp; Loss
-      </button>
-      <button
-        type="button"
-        (click)="activeTab.set('bs')"
-        [class]="activeTab() === 'bs'
-          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
-          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-      >
-        Balance Sheet
-      </button>
-      <button
-        type="button"
-        (click)="activeTab.set('tb')"
-        [class]="activeTab() === 'tb'
-          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
-          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-      >
-        Trial Balance
-      </button>
-      <button
-        type="button"
-        (click)="activeTab.set('ar')"
-        [class]="activeTab() === 'ar'
-          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
-          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-      >
-        AR Aging
-      </button>
-      <button
-        type="button"
-        (click)="activeTab.set('cf')"
-        [class]="activeTab() === 'cf'
-          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[11px] font-medium text-white transition-colors'
-          : 'rounded-[3px] px-4 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-      >
-        Cash Flow
-      </button>
+    <div class="mb-6 flex gap-1">
+      <app-button [variant]="activeTab() === 'pl' ? 'primary' : 'secondary'" (click)="activeTab.set('pl')">Profit &amp; Loss</app-button>
+      <app-button [variant]="activeTab() === 'bs' ? 'primary' : 'secondary'" (click)="activeTab.set('bs')">Balance Sheet</app-button>
+      <app-button [variant]="activeTab() === 'tb' ? 'primary' : 'secondary'" (click)="activeTab.set('tb')">Trial Balance</app-button>
+      <app-button [variant]="activeTab() === 'ar' ? 'primary' : 'secondary'" (click)="activeTab.set('ar')">AR Aging</app-button>
+      <app-button [variant]="activeTab() === 'cf' ? 'primary' : 'secondary'" (click)="activeTab.set('cf')">Cash Flow</app-button>
     </div>
 
     <!-- ── P&L Tab ─────────────────────────────────────────────────────── -->

@@ -471,6 +471,11 @@ export const routes: Routes = [
               import('./modules/hr/attendance/face-kiosk.component').then((m) => m.FaceKioskComponent),
           },
           {
+            path: 'hr/timesheet',
+            loadComponent: () =>
+              import('./modules/hr/timesheet/hr-timesheet.component').then((m) => m.HrTimesheetComponent),
+          },
+          {
             path: 'hr/calendar',
             loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent),
           },
@@ -497,6 +502,10 @@ export const routes: Routes = [
           {
             path: 'hr/leave/calendar',
             loadComponent: () => import('./modules/hr/leave/leave-calendar.component').then((m) => m.LeaveCalendarComponent),
+          },
+          {
+            path: 'hr/reports',
+            loadComponent: () => import('./modules/hr/hr-reports.component').then((m) => m.HrReportsComponent),
           },
           {
             path: 'hr/my-team',

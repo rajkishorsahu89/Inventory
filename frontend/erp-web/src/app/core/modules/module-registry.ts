@@ -76,6 +76,7 @@ export const MODULES: ModuleDef[] = [
         ],
       },
       { routerLink: '/hr/org-chart', icon: 'sitemap', label: 'Org Chart', group: 'Operations' },
+      { routerLink: '/hr/timesheet', icon: 'file-text', label: 'Timesheet' },
       {
         routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance',
         children: [
@@ -97,6 +98,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/approvals', icon: 'check-circle', label: 'Approvals' },
       { routerLink: '/hr/calendar', icon: 'calendar', label: 'HR Calendar' },
       { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
+      { routerLink: '/hr/reports', icon: 'bar-chart', label: 'HR Reports' },
       { routerLink: '/reports', icon: 'trending-up', label: 'Reports' },
       { routerLink: '/my-workspace', icon: 'briefcase', label: 'My Workspace', group: 'Self Service' },
       { routerLink: '/hr/activity/my', icon: 'activity', label: 'My Activity' },

@@ -144,10 +144,7 @@
                 <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Workforce status</h2>
                 <p class="text-[11px] text-fg-muted">{{ totalEmployees() }} employee{{ totalEmployees() === 1 ? '' : 's' }} total.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'doughnut'" [class.text-primary-fg]="workforceChartType() === 'doughnut'" [class.text-fg-muted]="workforceChartType() !== 'doughnut'" (click)="workforceChartType.set('doughnut')">Donut</button>
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceChartType() === 'pie'" [class.text-primary-fg]="workforceChartType() === 'pie'" [class.text-fg-muted]="workforceChartType() !== 'pie'" (click)="workforceChartType.set('pie')">Pie</button>
-              </div>
+              <div class="flex gap-1"><app-button [variant]="workforceChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="workforceChartType.set('doughnut')">Donut</app-button><app-button [variant]="workforceChartType() === 'pie' ? 'primary' : 'secondary'" (click)="workforceChartType.set('pie')">Pie</app-button></div>
             </div>
             <div class="h-52">
               @if (workforceChartType() === 'doughnut') {
@@ -207,9 +204,9 @@
                 <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Headcount by department</h2>
                 <p class="text-[11px] text-fg-muted">Active employees per department.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'doughnut'" [class.text-primary-fg]="deptChartType() === 'doughnut'" [class.text-fg-muted]="deptChartType() !== 'doughnut'" (click)="deptChartType.set('doughnut')">Donut</button>
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="deptChartType() === 'pie'" [class.text-primary-fg]="deptChartType() === 'pie'" [class.text-fg-muted]="deptChartType() !== 'pie'" (click)="deptChartType.set('pie')">Pie</button>
+              <div class="flex gap-1">
+                <app-button [variant]="deptChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="deptChartType.set('doughnut')">Donut</app-button>
+                <app-button [variant]="deptChartType() === 'pie' ? 'primary' : 'secondary'" (click)="deptChartType.set('pie')">Pie</app-button>
               </div>
             </div>
             <div class="h-52">
@@ -228,9 +225,9 @@
                 <h2 class="mb-0.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending leave by type</h2>
                 <p class="text-[11px] text-fg-muted">{{ pendingLeave().length }} request{{ pendingLeave().length === 1 ? '' : 's' }} awaiting approval.</p>
               </div>
-              <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'doughnut'" [class.text-primary-fg]="leaveChartType() === 'doughnut'" [class.text-fg-muted]="leaveChartType() !== 'doughnut'" (click)="leaveChartType.set('doughnut')">Donut</button>
-                <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="leaveChartType() === 'pie'" [class.text-primary-fg]="leaveChartType() === 'pie'" [class.text-fg-muted]="leaveChartType() !== 'pie'" (click)="leaveChartType.set('pie')">Pie</button>
+              <div class="flex gap-1">
+                <app-button [variant]="leaveChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="leaveChartType.set('doughnut')">Donut</app-button>
+                <app-button [variant]="leaveChartType() === 'pie' ? 'primary' : 'secondary'" (click)="leaveChartType.set('pie')">Pie</app-button>
               </div>
             </div>
             <div class="h-52">
@@ -439,3 +436,4 @@
     </div>
   }
 </div>
+

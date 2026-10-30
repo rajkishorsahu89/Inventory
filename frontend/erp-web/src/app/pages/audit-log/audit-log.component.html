@@ -1,0 +1,106 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Audit Log"
+    subtitle="System-wide record of who changed what and when."
+    [breadcrumbs]="breadcrumbs"
+  />
+
+  @if (loading()) {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="px-5 py-4"><app-skeleton [rows]="6" /></div>
+    </div>
+  } @else {
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center gap-3">
+      <app-input
+        placeholder="Search by user, record or action…"
+        [ngModel]="searchVal"
+        (ngModelChange)="onSearch($event)"
+        class="w-72"
+      />
+      <select
+        class="rounded-[5px] border border-border bg-surface px-3 py-[7px] text-[13px] text-fg focus:border-primary focus:outline-none"
+        [ngModel]="entityTypeVal"
+        (ngModelChange)="onEntityTypeChange($event)"
+      >
+        <option value="">All record types</option>
+        @for (et of entityTypes(); track et) {
+          <option [value]="et">{{ et }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      @if (filtered().length === 0) {
+        <div class="px-5 py-12">
+          <app-empty-state icon="activity" title="No audit entries" description="No log entries match your current filters." />
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover/50 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-5 py-3 text-left">When</th>
+                <th class="px-5 py-3 text-left">Who</th>
+                <th class="px-5 py-3 text-left">Action</th>
+                <th class="px-5 py-3 text-left">Record</th>
+                <th class="w-8 px-3 py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border/50">
+              @for (entry of filtered(); track entry.id) {
+                <tr
+                  class="cursor-pointer transition-colors hover:bg-surface-hover/30"
+                  (click)="toggleExpand(entry.id)"
+                >
+                  <td class="px-5 py-3 text-fg-muted">
+                    {{ entry.performedAt | date:'dd MMM yyyy, HH:mm' }}
+                  </td>
+                  <td class="px-5 py-3 font-medium text-fg">{{ entry.performedBy }}</td>
+                  <td class="px-5 py-3">
+                    <app-badge [tone]="actionTone(entry.action)">{{ entry.action }}</app-badge>
+                  </td>
+                  <td class="px-5 py-3">
+                    <span class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-subtle">{{ entry.entityType }}</span>
+                    <span class="ml-1.5 text-fg">{{ entry.entityLabel ?? entry.entityId }}</span>
+                  </td>
+                  <td class="px-3 py-3 text-right">
+                    @if (entry.changes?.length) {
+                      <app-icon
+                        name="chevron-down"
+                        [size]="3.5"
+                        class="text-fg-subtle transition-transform duration-200"
+                        [class.rotate-180]="expandedId() === entry.id"
+                      />
+                    }
+                  </td>
+                </tr>
+
+                @if (expandedId() === entry.id && entry.changes?.length) {
+                  <tr class="bg-surface-hover/40">
+                    <td colspan="5" class="px-5 py-3">
+                      <div class="flex flex-wrap gap-3">
+                        @for (ch of entry.changes!; track ch.field) {
+                          <div class="rounded-[5px] border border-border bg-surface px-3 py-2 text-[12px]">
+                            <p class="font-semibold text-fg-muted">{{ ch.field }}</p>
+                            <p class="mt-0.5 text-fg-subtle line-through">{{ formatOldNew(ch.oldValue) }}</p>
+                            <p class="mt-0.5 text-fg">{{ formatOldNew(ch.newValue) }}</p>
+                          </div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="border-t border-border px-5 py-3 text-[11px] text-fg-muted">
+          Showing {{ filtered().length }} of {{ entries().length }} entries
+        </div>
+      }
+    </div>
+  }
+</div>

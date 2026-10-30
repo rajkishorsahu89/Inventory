@@ -28,17 +28,9 @@
           <div class="p-5">
             <div class="mb-4 flex items-center justify-between gap-4">
               <p class="text-[13px] font-semibold text-fg">New hires per month</p>
-              <div class="flex rounded-lg border border-border text-[11px] font-medium">
+              <div class="flex gap-1">
                 @for (range of [3, 6, 12]; track range) {
-                  <button
-                    type="button"
-                    class="px-3 py-1.5 transition-colors first:rounded-l-lg last:rounded-r-lg"
-                    [class.bg-primary]="hiresMonthRange() === range"
-                    [class.text-primary-fg]="hiresMonthRange() === range"
-                    [class.text-fg-muted]="hiresMonthRange() !== range"
-                    [class.hover:bg-surface-hover]="hiresMonthRange() !== range"
-                    (click)="hiresMonthRange.set($any(range))"
-                  >{{ range }}mo</button>
+                  <app-button [variant]="hiresMonthRange() === range ? 'primary' : 'secondary'" (click)="hiresMonthRange.set($any(range))">{{ range }}mo</app-button>
                 }
               </div>
             </div>
@@ -58,9 +50,9 @@
             <div class="p-5">
               <div class="mb-4 flex items-center justify-between gap-3">
                 <p class="text-[13px] font-semibold text-fg">Workforce by status</p>
-                <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceReportChartType() === 'doughnut'" [class.text-primary-fg]="workforceReportChartType() === 'doughnut'" [class.text-fg-muted]="workforceReportChartType() !== 'doughnut'" (click)="workforceReportChartType.set('doughnut')">Donut</button>
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="workforceReportChartType() === 'pie'" [class.text-primary-fg]="workforceReportChartType() === 'pie'" [class.text-fg-muted]="workforceReportChartType() !== 'pie'" (click)="workforceReportChartType.set('pie')">Pie</button>
+                <div class="flex gap-1">
+                  <app-button [variant]="workforceReportChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="workforceReportChartType.set('doughnut')">Donut</app-button>
+                  <app-button [variant]="workforceReportChartType() === 'pie' ? 'primary' : 'secondary'" (click)="workforceReportChartType.set('pie')">Pie</app-button>
                 </div>
               </div>
               <div class="h-48">
@@ -189,9 +181,9 @@
             <div class="p-5">
               <div class="mb-4 flex items-center justify-between gap-3">
                 <p class="text-[13px] font-semibold text-fg">By source</p>
-                <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="sourceChartType() === 'doughnut'" [class.text-primary-fg]="sourceChartType() === 'doughnut'" [class.text-fg-muted]="sourceChartType() !== 'doughnut'" (click)="sourceChartType.set('doughnut')">Donut</button>
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="sourceChartType() === 'pie'" [class.text-primary-fg]="sourceChartType() === 'pie'" [class.text-fg-muted]="sourceChartType() !== 'pie'" (click)="sourceChartType.set('pie')">Pie</button>
+                <div class="flex gap-1">
+                  <app-button [variant]="sourceChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="sourceChartType.set('doughnut')">Donut</app-button>
+                  <app-button [variant]="sourceChartType() === 'pie' ? 'primary' : 'secondary'" (click)="sourceChartType.set('pie')">Pie</app-button>
                 </div>
               </div>
               <div class="h-48">
@@ -242,9 +234,9 @@
             <div class="p-5">
               <div class="mb-4 flex items-center justify-between gap-3">
                 <p class="text-[13px] font-semibold text-fg">Stage distribution</p>
-                <div class="flex shrink-0 rounded-lg border border-border text-[11px] font-medium">
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="appStageChartType() === 'doughnut'" [class.text-primary-fg]="appStageChartType() === 'doughnut'" [class.text-fg-muted]="appStageChartType() !== 'doughnut'" (click)="appStageChartType.set('doughnut')">Donut</button>
-                  <button type="button" class="px-2.5 py-1 transition-colors first:rounded-l-lg last:rounded-r-lg" [class.bg-primary]="appStageChartType() === 'pie'" [class.text-primary-fg]="appStageChartType() === 'pie'" [class.text-fg-muted]="appStageChartType() !== 'pie'" (click)="appStageChartType.set('pie')">Pie</button>
+                <div class="flex gap-1">
+                  <app-button [variant]="appStageChartType() === 'doughnut' ? 'primary' : 'secondary'" (click)="appStageChartType.set('doughnut')">Donut</app-button>
+                  <app-button [variant]="appStageChartType() === 'pie' ? 'primary' : 'secondary'" (click)="appStageChartType.set('pie')">Pie</app-button>
                 </div>
               </div>
               <div class="h-48">
@@ -421,3 +413,4 @@
     </div>
   }
 </div>
+
