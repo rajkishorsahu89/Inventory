@@ -1,0 +1,235 @@
+<app-page-header title="AI Call Agents" [breadcrumbs]="breadcrumbs">
+  <app-button variant="primary" (click)="openCreate()">
+    <app-icon name="plus" [size]="4" />
+    New Agent
+  </app-button>
+</app-page-header>
+
+<div class="space-y-6">
+  <app-table-toolbar
+    searchPlaceholder="Search by name or description…"
+    [(searchValue)]="search"
+    [resultCount]="loading() ? null : filtered().length"
+  >
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      <button type="button" (click)="filterStatus.set('')"
+        [class]="filterStatus() === '' ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors' : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >All</button>
+      <button type="button" (click)="filterStatus.set('Active')"
+        [class]="filterStatus() === 'Active' ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors' : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >Active</button>
+      <button type="button" (click)="filterStatus.set('Paused')"
+        [class]="filterStatus() === 'Paused' ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors' : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >Paused</button>
+    </div>
+  </app-table-toolbar>
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (_ of [1,2,3]; track $index) {
+        <app-skeleton class="h-[80px] w-full rounded-[5px]" />
+      }
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!loading() && agents().length === 0) {
+    <app-empty-state
+      icon="microphone"
+      title="No AI call agents yet"
+      description="Create an AI-powered voice agent to qualify leads, book appointments, and follow up automatically."
+    >
+      <app-button variant="primary" (click)="openCreate()">
+        <app-icon name="plus" [size]="4" />
+        Create first agent
+      </app-button>
+    </app-empty-state>
+  }
+  @if (!loading() && agents().length > 0 && filtered().length === 0) {
+    <app-empty-state
+      icon="search"
+      title="No agents match your filters"
+      description="Try a different search term or status filter."
+    >
+      <app-button variant="secondary" (click)="clearFilters()">Clear filters</app-button>
+    </app-empty-state>
+  }
+
+  <!-- Agent cards -->
+  @if (!loading() && filtered().length > 0) {
+    <div class="space-y-3">
+      @for (agent of filtered(); track agent.id) {
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+          <div class="flex items-start justify-between gap-4">
+            <!-- Left: icon + details -->
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+                <app-icon name="microphone" [size]="5" class="text-primary" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold text-fg">{{ agent.name }}</span>
+                  <app-badge [tone]="statusTone(agent.status)">{{ agent.status }}</app-badge>
+                  <span class="inline-flex items-center gap-1 rounded-full bg-surface-alt border border-border px-2 py-0.5 text-xs text-fg-muted">
+                    <app-icon name="phone" [size]="3" />
+                    {{ agent.direction }}
+                  </span>
+                </div>
+                @if (agent.description) {
+                  <div class="mt-0.5 text-xs text-fg-subtle">{{ agent.description }}</div>
+                }
+                <div class="mt-2 flex items-center gap-4 text-xs text-fg-muted">
+                  <span class="flex items-center gap-1">
+                    <app-icon name="sparkle" [size]="3" class="text-primary" />
+                    Goal: {{ goalLabel(agent) }}
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <app-icon name="microphone" [size]="3" />
+                    Persona: {{ agent.agentPersonaName }}
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <app-icon name="phone" [size]="3" />
+                    {{ agent.totalCalls ?? 0 }} calls · {{ agent.connectedCalls ?? 0 }} connected
+                  </span>
+                  @if (agent.goal === 'BookAppointment') {
+                    <span class="flex items-center gap-1 text-success">
+                      <app-icon name="check-circle" [size]="3" />
+                      {{ agent.appointmentsBooked ?? 0 }} booked
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: actions -->
+            <div class="flex shrink-0 items-center gap-2">
+              <a
+                [routerLink]="['/crm/automation/ai-calls', agent.id]"
+                class="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg-muted hover:bg-surface-alt transition-colors"
+              >
+                <app-icon name="settings" [size]="3.5" />
+                Configure
+              </a>
+              <app-button
+                [variant]="agent.status === 'Active' ? 'secondary' : 'primary'"
+                size="md"
+                (click)="confirmToggleStatus(agent)"
+              >
+                {{ agent.status === 'Active' ? 'Pause' : 'Activate' }}
+              </app-button>
+              <button
+                type="button"
+                (click)="confirmDelete(agent.id)"
+                [disabled]="deletingId() === agent.id"
+                class="rounded-[3px] p-1.5 text-fg-subtle hover:bg-danger/10 hover:text-danger transition-colors disabled:opacity-50"
+              >
+                <app-icon name="trash-2" [size]="3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create modal -->
+@if (showCreateModal()) {
+  <app-modal title="New AI Call Agent" (close)="showCreateModal.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted uppercase tracking-wide">Agent Name *</label>
+        <input
+          type="text"
+          [(ngModel)]="createForm.name"
+          placeholder="e.g. Outbound qualification agent"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted uppercase tracking-wide">Description</label>
+        <input
+          type="text"
+          [(ngModel)]="createForm.description"
+          placeholder="Optional"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-xs font-semibold text-fg-muted uppercase tracking-wide">Direction</label>
+        <div class="flex gap-3">
+          <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-[5px] border p-3 text-sm transition-colors"
+            [class.border-primary]="createForm.direction === 'Outbound'"
+            [class.bg-primary/5]="createForm.direction === 'Outbound'"
+            [class.border-border]="createForm.direction !== 'Outbound'"
+          >
+            <input type="radio" name="direction" value="Outbound" [(ngModel)]="createForm.direction" class="sr-only" />
+            <app-icon name="phone" [size]="4" [class.text-primary]="createForm.direction === 'Outbound'" [class.text-fg-subtle]="createForm.direction !== 'Outbound'" />
+            <div>
+              <div class="font-medium text-fg">Outbound</div>
+              <div class="text-xs text-fg-subtle">Agent calls your leads</div>
+            </div>
+          </label>
+          <label class="flex flex-1 cursor-pointer items-center gap-2 rounded-[5px] border p-3 text-sm transition-colors"
+            [class.border-primary]="createForm.direction === 'Inbound'"
+            [class.bg-primary/5]="createForm.direction === 'Inbound'"
+            [class.border-border]="createForm.direction !== 'Inbound'"
+          >
+            <input type="radio" name="direction" value="Inbound" [(ngModel)]="createForm.direction" class="sr-only" />
+            <app-icon name="phone" [size]="4" [class.text-primary]="createForm.direction === 'Inbound'" [class.text-fg-subtle]="createForm.direction !== 'Inbound'" />
+            <div>
+              <div class="font-medium text-fg">Inbound</div>
+              <div class="text-xs text-fg-subtle">Agent answers incoming calls</div>
+            </div>
+          </label>
+        </div>
+      </div>
+      @if (createError()) {
+        <p class="text-xs text-danger">{{ createError() }}</p>
+      }
+      <p class="text-xs text-fg-subtle">You'll configure the voice, script and goal after creating.</p>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="showCreateModal.set(false)">Cancel</app-button>
+      <app-button variant="primary" (click)="createAgent()" [disabled]="saving()">
+        {{ saving() ? 'Creating…' : 'Create Agent' }}
+      </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Confirm delete modal -->
+@if (showConfirmDelete()) {
+  <app-modal title="Delete Agent" (close)="cancelDelete()">
+    <p class="text-sm text-fg-muted">This agent and all its call history will be permanently deleted. This cannot be undone.</p>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="cancelDelete()">Cancel</app-button>
+      <app-button variant="primary" (click)="deleteAgent()">Delete</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Confirm status change modal -->
+@if (showConfirmStatus() && pendingStatusAgent()) {
+  <app-modal
+    [title]="pendingStatusAgent()!.status === 'Active' ? 'Pause Agent' : 'Activate Agent'"
+    (close)="cancelToggleStatus()"
+  >
+    @if (pendingStatusAgent()!.status === 'Active') {
+      <p class="text-sm text-fg-muted">
+        Pausing <strong>{{ pendingStatusAgent()!.name }}</strong> will stop it from making or answering calls. Any scheduled call attempts will be skipped until the agent is reactivated.
+      </p>
+    } @else {
+      <p class="text-sm text-fg-muted">
+        Activating <strong>{{ pendingStatusAgent()!.name }}</strong> will allow it to begin making or answering calls based on its configured schedule.
+      </p>
+    }
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="cancelToggleStatus()">Cancel</app-button>
+      <app-button variant="primary" (click)="doToggleStatus()">
+        {{ pendingStatusAgent()!.status === 'Active' ? 'Pause Agent' : 'Activate Agent' }}
+      </app-button>
+    </div>
+  </app-modal>
+}

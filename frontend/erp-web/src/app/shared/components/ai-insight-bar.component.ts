@@ -9,7 +9,7 @@ import { IconComponent } from './icon.component';
     @if (!dismissed()) {
       <div
         [class]="
-          'mb-5 flex items-start gap-4 rounded-2xl p-4 text-white shadow-[var(--shadow-sm)] ' +
+          'mb-5 flex items-start gap-4 rounded-[5px] p-4 text-white shadow-[var(--shadow-sm)] ' +
           (tone() === 'sky'
             ? 'bg-gradient-to-r from-sky-500 to-blue-600'
             : 'bg-gradient-to-r from-primary to-violet-600')

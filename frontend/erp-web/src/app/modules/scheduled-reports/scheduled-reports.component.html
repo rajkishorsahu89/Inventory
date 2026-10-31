@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Scheduled Reports" subtitle="Automate report delivery to your team">
     <app-button (click)="openNew()">
       <app-icon name="plus" [size]="3.5" />
@@ -41,13 +41,13 @@
               <td>{{ r.sendHourUtc }}:00</td>
               <td><span [class]="r.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">{{ r.isActive ? 'Active' : 'Paused' }}</span></td>
               <td class="text-right">
-                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(r.id)">{{ r.isActive ? 'Pause' : 'Activate' }}</button>
+                <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(r.id)">{{ r.isActive ? 'Pause' : 'Activate' }}</button>
                 <button type="button" (click)="openEdit(r)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                   <app-icon name="pencil" [size]="4" />
                 </button>
                 <button type="button" (click)="remove(r.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
                   <app-icon name="trash" [size]="4" />
                 </button>
               </td>

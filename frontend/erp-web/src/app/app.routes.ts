@@ -214,6 +214,11 @@ export const routes: Routes = [
           import('./modules/organisation/activity-settings/activity-settings.component').then((m) => m.ActivitySettingsComponent),
       },
       {
+        path: 'organisation/audit-log',
+        loadComponent: () =>
+          import('./pages/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
+      },
+      {
         path: 'organisation/users',
         loadComponent: () =>
           import('./modules/organisation/users/users.component').then((m) => m.UsersComponent),
@@ -771,6 +776,30 @@ export const routes: Routes = [
           {
             path: 'crm/inbox/whatsapp-templates',
             loadComponent: () => import('./modules/crm/inbox/whatsapp-templates.component').then((m) => m.WhatsAppTemplatesComponent),
+          },
+          {
+            path: 'crm/automation/whatsapp',
+            loadComponent: () => import('./modules/crm/automation/whatsapp-flows.component').then((m) => m.WhatsappFlowsComponent),
+          },
+          {
+            path: 'crm/automation/whatsapp/:id',
+            loadComponent: () => import('./modules/crm/automation/whatsapp-flow-editor.component').then((m) => m.WhatsappFlowEditorComponent),
+          },
+          {
+            path: 'crm/automation/instagram',
+            loadComponent: () => import('./modules/crm/automation/instagram-flows.component').then((m) => m.InstagramFlowsComponent),
+          },
+          {
+            path: 'crm/automation/instagram/:id',
+            loadComponent: () => import('./modules/crm/automation/instagram-flow-editor.component').then((m) => m.InstagramFlowEditorComponent),
+          },
+          {
+            path: 'crm/automation/ai-calls',
+            loadComponent: () => import('./modules/crm/automation/ai-call-agents.component').then((m) => m.AiCallAgentsComponent),
+          },
+          {
+            path: 'crm/automation/ai-calls/:id',
+            loadComponent: () => import('./modules/crm/automation/ai-call-agent-editor.component').then((m) => m.AiCallAgentEditorComponent),
           },
         ],
       }, // end CRM

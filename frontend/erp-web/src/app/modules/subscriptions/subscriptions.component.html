@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Subscribers" subtitle="Manage active subscriptions">
     <app-button variant="secondary" (click)="exportCsv()">
       <app-icon name="download" [size]="3.5" />
@@ -84,10 +84,10 @@
                 <td class="text-right">
                   <div class="flex items-center justify-end gap-1">
                     @if (s.status === 'Paused') {
-                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-success/10" (click)="resume(s.id)">Resume</button>
+                      <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-success hover:bg-success/10" (click)="resume(s.id)">Resume</button>
                     } @else if (s.status === 'Active' || s.status === 'Trial') {
-                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover" (click)="pauseId.set(s.id)">Pause</button>
-                      <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger/10" (click)="cancelId.set(s.id)">Cancel</button>
+                      <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover" (click)="pauseId.set(s.id)">Pause</button>
+                      <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-danger hover:bg-danger/10" (click)="cancelId.set(s.id)">Cancel</button>
                     }
                   </div>
                 </td>
@@ -105,7 +105,7 @@
           </span>
           <div class="flex items-center gap-1">
             <button type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)"
-              class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
               <app-icon name="chevron-left" [size]="4" />
             </button>
             @for (p of pageRange(); track $index) {
@@ -121,7 +121,7 @@
               }
             }
             <button type="button" [disabled]="page() === totalPages()" (click)="page.set(page() + 1)"
-              class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
+              class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover disabled:opacity-40">
               <app-icon name="chevron-right" [size]="4" />
             </button>
           </div>

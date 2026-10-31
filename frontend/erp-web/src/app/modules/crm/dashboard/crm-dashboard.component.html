@@ -102,6 +102,101 @@
       </div>
     }
 
+    <!-- ── Lead conversion funnel ── -->
+    @if (leads().length > 0) {
+      <div class="mb-6 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Lead conversion funnel</h2>
+        <p class="mb-5 text-[11px] text-fg-muted">{{ leads().length }} lead{{ leads().length === 1 ? '' : 's' }} total · cumulative reach at each stage</p>
+        <div class="space-y-3">
+          @for (stage of funnelStages(); track stage.label) {
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="text-[12px] font-semibold text-fg">{{ stage.label }}</span>
+                  @if (stage.dropOff > 0) {
+                    <span class="text-[10px] font-medium text-danger">−{{ stage.dropOff }}%</span>
+                  }
+                </div>
+                <span class="text-[12px] font-bold text-fg">{{ stage.count }} <span class="font-normal text-fg-muted">({{ stage.pct }}%)</span></span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full rounded-full transition-all duration-700"
+                  [style.width.%]="stage.pct"
+                  [style.background]="stage.color">
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ── Activity breakdown + Top sequences ── -->
+    @if (totalActivities() > 0 || topSequences().length > 0) {
+      <div class="mb-6 grid gap-4 lg:grid-cols-2">
+
+        <!-- Activity breakdown -->
+        @if (totalActivities() > 0) {
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <h2 class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Activity breakdown</h2>
+            <p class="mb-4 text-[11px] text-fg-muted">{{ totalActivities() }} activities logged across all leads, contacts & deals</p>
+            <div class="mb-5 grid grid-cols-3 gap-3">
+              <div class="rounded-[5px] bg-surface-hover p-3 text-center">
+                <app-icon name="phone" [size]="4" class="mx-auto mb-1 text-primary" />
+                <p class="text-xl font-bold text-fg">{{ callCount() }}</p>
+                <p class="text-[10px] text-fg-muted">Calls</p>
+              </div>
+              <div class="rounded-[5px] bg-surface-hover p-3 text-center">
+                <app-icon name="mail" [size]="4" class="mx-auto mb-1 text-sky-500" />
+                <p class="text-xl font-bold text-fg">{{ emailCount() }}</p>
+                <p class="text-[10px] text-fg-muted">Emails</p>
+              </div>
+              <div class="rounded-[5px] bg-surface-hover p-3 text-center">
+                <app-icon name="calendar" [size]="4" class="mx-auto mb-1 text-success" />
+                <p class="text-xl font-bold text-fg">{{ meetingCount() }}</p>
+                <p class="text-[10px] text-fg-muted">Meetings</p>
+              </div>
+            </div>
+            @if (totalActivities() > 0) {
+              <div class="h-40">
+                <canvas baseChart [data]="activityVolumeChartData()" [options]="activityVolumeChartOptions" type="bar"></canvas>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Top sequences -->
+        @if (topSequences().length > 0) {
+          <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+            <div class="mb-1 flex items-center justify-between">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top sequences</h2>
+              <a routerLink="/crm/sequences" class="text-[11px] font-medium text-primary hover:underline">View all</a>
+            </div>
+            <p class="mb-4 text-[11px] text-fg-muted">Active email sequences by current enrollments</p>
+            <div class="space-y-3">
+              @for (item of topSequences(); track item.seq.id) {
+                <a [routerLink]="['/crm/sequences']"
+                  class="flex items-center gap-3 rounded-[5px] border border-border px-4 py-3 transition-colors hover:bg-surface-hover">
+                  <div class="flex size-9 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+                    <app-icon name="mail-open" [size]="4" class="text-primary" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-[13px] font-medium text-fg">{{ item.seq.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ item.seq.steps.length }} step{{ item.seq.steps.length === 1 ? '' : 's' }}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <p class="text-[15px] font-bold text-fg">{{ item.activeEnrollments }}</p>
+                    <p class="text-[10px] text-fg-muted">active</p>
+                  </div>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+      </div>
+    }
+
     <div class="grid gap-5 lg:grid-cols-3">
       <div class="space-y-6 lg:col-span-2">
         <app-card>

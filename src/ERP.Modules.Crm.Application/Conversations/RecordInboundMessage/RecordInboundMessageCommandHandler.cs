@@ -1,3 +1,4 @@
+using ERP.Modules.Crm.Application.Automation;
 using ERP.Modules.Crm.Domain.Conversations;
 using MediatR;
 
@@ -9,6 +10,7 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
     private readonly IAssignmentRuleRepository _rules;
     private readonly IConversationReadService _readService;
     private readonly IConversationNotifier _notifier;
+    private readonly IAutomationExecutor _automation;
     private readonly IUnitOfWork _uow;
     private readonly ERP.BuildingBlocks.MultiTenancy.ITenantContext _tenantContext;
 
@@ -17,6 +19,7 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
         IAssignmentRuleRepository rules,
         IConversationReadService readService,
         IConversationNotifier notifier,
+        IAutomationExecutor automation,
         IUnitOfWork uow,
         ERP.BuildingBlocks.MultiTenancy.ITenantContext tenantContext)
     {
@@ -24,6 +27,7 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
         _rules = rules;
         _readService = readService;
         _notifier = notifier;
+        _automation = automation;
         _uow = uow;
         _tenantContext = tenantContext;
     }
@@ -55,6 +59,9 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
 
         conversation.AddInbound(request.Body, request.SenderName, request.AttachmentUrl, request.AttachmentType);
         await _uow.SaveChangesAsync(cancellationToken);
+
+        // Trigger automation flows (fire-and-forget to avoid blocking the webhook response)
+        _ = _automation.TriggerOnInboundAsync(conversation, isNew, request.Body, CancellationToken.None);
 
         var detail = (await _readService.GetByIdAsync(conversation.Id, cancellationToken))!;
 

@@ -175,6 +175,9 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/crm/activities', icon: 'clipboard-list', label: 'Activities', group: 'Activity' },
       { routerLink: '/crm/goals', icon: 'flag', label: 'Sales Goals' },
       { routerLink: '/crm/sequences', icon: 'mail-open', label: 'Sequences' },
+      { routerLink: '/crm/automation/whatsapp', icon: 'chat-bubble-left-right', label: 'WA Automation', group: 'Automation' },
+      { routerLink: '/crm/automation/instagram', icon: 'camera', label: 'IG Automation' },
+      { routerLink: '/crm/automation/ai-calls', icon: 'microphone', label: 'AI Call Agents' },
     ],
   },
   {
@@ -406,6 +409,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/team/users', icon: 'users', label: 'Users' },
     { routerLink: '/team/roles', icon: 'shield-check', label: 'Role Permissions' },
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log' },
+    { routerLink: '/organisation/audit-log', icon: 'activity', label: 'Audit Log' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile', group: 'Company' },
     {
       routerLink: '/organisation/billing', icon: 'wallet', label: 'Plan & Billing',

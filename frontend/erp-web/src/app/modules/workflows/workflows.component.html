@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Workflow Definitions" subtitle="Automate approval flows for your business processes">
     <div class="flex items-center gap-2">
       <a routerLink="/workflows/pending"
@@ -49,13 +49,13 @@
               <td>{{ d.stepCount }}</td>
               <td><span [class]="d.isActive ? 'text-success font-medium' : 'text-fg-subtle'">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td>
               <td class="text-right">
-                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(d.id)">{{ d.isActive ? 'Disable' : 'Enable' }}</button>
+                <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(d.id)">{{ d.isActive ? 'Disable' : 'Enable' }}</button>
                 <button type="button" (click)="openDiagram(d)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-primary-bg hover:text-primary" aria-label="View diagram">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-primary-bg hover:text-primary" aria-label="View diagram">
                   <app-icon name="sitemap" [size]="4" />
                 </button>
                 <button type="button" (click)="remove(d.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
                   <app-icon name="trash" [size]="4" />
                 </button>
               </td>
@@ -80,7 +80,7 @@
             <p class="text-[13px] font-medium text-fg">{{ diagramDef()!.name }}</p>
           </div>
         </div>
-        <button type="button" (click)="showDiagramModal=false" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+        <button type="button" (click)="showDiagramModal=false" class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
           <app-icon name="x" [size]="4" />
         </button>
       </div>
@@ -147,7 +147,7 @@
                     {{ s.approverType }}: {{ s.approverId }}
                   </span>
                   <button type="button" (click)="removeStep($index)"
-                    class="rounded-lg p-1 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    class="rounded-[3px] p-1 text-fg-muted hover:bg-danger-bg hover:text-danger">
                     <app-icon name="x" [size]="3.5" />
                   </button>
                 </div>

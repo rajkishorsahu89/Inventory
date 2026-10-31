@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Asset Categories" subtitle="Define categories for classifying fixed assets.">
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -57,7 +57,7 @@
                   <button
                     type="button"
                     (click)="openEditModal(category)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                     aria-label="Edit"
                   >
                     <app-icon name="pencil" [size]="4" />
@@ -66,7 +66,7 @@
                     type="button"
                     [disabled]="deletingId() === category.id"
                     (click)="confirmDelete(category)"
-                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
                     aria-label="Delete"
                   >
                     <app-icon name="trash" [size]="4" />

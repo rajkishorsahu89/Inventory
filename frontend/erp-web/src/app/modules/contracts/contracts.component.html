@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Contracts" subtitle="Manage customer and supplier contracts">
     <app-button variant="secondary" (click)="exportCsv()">
       <app-icon name="download" [size]="3.5" />
@@ -72,37 +72,37 @@
               <td>{{ c.endDate ? (c.endDate | date:'mediumDate') : '—' }}</td>
               <td class="text-right">
                 @if (c.status !== 'Terminated' && !(c.isSigned && c.isPartySigned) && !approvalRequiredFor(c)) {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="sign(c.id)" title="Sign internally as organisation">Sign</button>
+                  <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-success hover:bg-surface-hover" (click)="sign(c.id)" title="Sign internally as organisation">Sign</button>
                 }
                 @if (c.status === 'Draft' && approvalRequiredFor(c)) {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="submitForApproval(c.id)" title="Submit for approval">Submit</button>
+                  <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="submitForApproval(c.id)" title="Submit for approval">Submit</button>
                 }
                 @if ((c.status === 'Draft' && !approvalRequiredFor(c)) || c.status === 'PendingSignature') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-primary hover:bg-surface-hover" (click)="openSendForSig(c.id)">
+                  <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-primary hover:bg-surface-hover" (click)="openSendForSig(c.id)">
                     {{ c.status === 'PendingSignature' ? 'Resend Link' : 'Send for Sig.' }}
                   </button>
                 }
                 @if (c.status === 'Active') {
-                  <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="terminate(c.id)">Terminate</button>
+                  <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-warning hover:bg-surface-hover" (click)="terminate(c.id)">Terminate</button>
                 }
                 <button type="button" (click)="openHistory(c)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="History">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="History">
                   <app-icon name="clock" [size]="4" />
                 </button>
                 <button type="button" (click)="downloadPdf(c.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Download PDF">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Download PDF">
                   <app-icon name="file-text" [size]="4" />
                 </button>
                 <button type="button" (click)="openEmailModal(c.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Email contract">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Email contract">
                   <app-icon name="mail" [size]="4" />
                 </button>
                 <button type="button" (click)="openEdit(c)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                   <app-icon name="pencil" [size]="4" />
                 </button>
                 <button type="button" (click)="remove(c.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
                   <app-icon name="trash" [size]="4" />
                 </button>
               </td>

@@ -75,7 +75,7 @@
               <div class="flex gap-2">
                 <input [type]="showPasswords()['wa_token'] ? 'text' : 'password'" [(ngModel)]="forms['WhatsApp'].accessToken" placeholder="EAABwzLixnjYBO..."
                   class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('wa_token')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
+                <button (click)="togglePassword('wa_token')" class="rounded-[3px] border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['wa_token'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
@@ -85,7 +85,7 @@
               <div class="flex gap-2">
                 <input [type]="showPasswords()['wa_secret'] ? 'text' : 'password'" [(ngModel)]="forms['WhatsApp'].appSecret" placeholder="abc123..."
                   class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('wa_secret')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
+                <button (click)="togglePassword('wa_secret')" class="rounded-[3px] border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['wa_secret'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
@@ -155,7 +155,7 @@
                 <input [type]="showPasswords()['ig_token'] ? 'text' : 'password'" [(ngModel)]="forms['Instagram'].accessToken"
                   placeholder="EAABwzLixnjYBO..."
                   class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('ig_token')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
+                <button (click)="togglePassword('ig_token')" class="rounded-[3px] border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['ig_token'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
@@ -166,7 +166,7 @@
                 <input [type]="showPasswords()['ig_secret'] ? 'text' : 'password'" [(ngModel)]="forms['Instagram'].appSecret"
                   placeholder="abc123..."
                   class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('ig_secret')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
+                <button (click)="togglePassword('ig_secret')" class="rounded-[3px] border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['ig_secret'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
@@ -246,7 +246,7 @@
               <div class="flex gap-2">
                 <input [type]="showPasswords()['email_pass'] ? 'text' : 'password'" [(ngModel)]="forms['Email'].smtpPassword"
                   class="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-                <button (click)="togglePassword('email_pass')" class="rounded-lg border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
+                <button (click)="togglePassword('email_pass')" class="rounded-[3px] border border-border px-3 text-[11px] text-fg-muted hover:text-fg">
                   {{ showPasswords()['email_pass'] ? 'Hide' : 'Show' }}
                 </button>
               </div>
@@ -351,11 +351,11 @@
                   <!-- Actions -->
                   <div class="flex shrink-0 items-center gap-1">
                     <button type="button" (click)="openEditRule(rule)"
-                      class="rounded-lg p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
+                      class="rounded-[3px] p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg">
                       <app-icon name="pencil" [size]="3.5" />
                     </button>
                     <button type="button" (click)="deleteRule(rule.id)"
-                      class="rounded-lg p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-destructive">
+                      class="rounded-[3px] p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-destructive">
                       <app-icon name="trash" [size]="3.5" />
                     </button>
                   </div>

@@ -1,4 +1,4 @@
-@if (loading()) {
+﻿@if (loading()) {
   <app-card><app-skeleton [rows]="6" /></app-card>
 } @else if (run(); as run) {
   <div class="space-y-6">
@@ -116,7 +116,7 @@
             <app-icon name="download" [size]="3.5" />
             Download
           </app-button>
-          <button type="button" (click)="closePreview()" class="rounded-lg p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
+          <button type="button" (click)="closePreview()" class="rounded-[3px] p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
             <app-icon name="x" [size]="5" />
           </button>
         </div>

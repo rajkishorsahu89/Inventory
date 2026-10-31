@@ -544,13 +544,37 @@ public class InboxWebhooksController : ControllerBase
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
         foreach (var entry in root?.Entry ?? [])
-        foreach (var ev in entry.Messaging ?? [])
         {
-            if (ev.Message?.Text is null) continue;
-            var senderId = ev.Sender?.Id ?? "unknown";
-            await _mediator.Send(
-                new RecordInboundMessageCommand(Channel.Instagram, senderId, senderId, ev.Message.Text),
-                ct);
+            // ── Direct messages ─────────────────────────────────────────────
+            foreach (var ev in entry.Messaging ?? [])
+            {
+                if (ev.Message?.Text is null) continue;
+                var senderId = ev.Sender?.Id ?? "unknown";
+                await _mediator.Send(
+                    new RecordInboundMessageCommand(Channel.Instagram, senderId, senderId, ev.Message.Text),
+                    ct);
+            }
+
+            // ── Post comments & story mentions (feed/mentions changes) ──────
+            foreach (var change in entry.Changes ?? [])
+            {
+                if (change.Field == "comments" && change.Value?.From?.Id is { } commenterId)
+                {
+                    var body = change.Value.Message ?? "";
+                    var name = change.Value.From.Name ?? commenterId;
+                    // Use commenterId as ExternalId so each commenter gets one conversation
+                    await _mediator.Send(
+                        new RecordInboundMessageCommand(Channel.Instagram, commenterId, name, $"[comment] {body}"),
+                        ct);
+                }
+                else if (change.Field == "mentions")
+                {
+                    var mediaId = change.Value?.MediaId ?? "story";
+                    await _mediator.Send(
+                        new RecordInboundMessageCommand(Channel.Instagram, mediaId, "Story Mention", "[story mention]"),
+                        ct);
+                }
+            }
         }
 
         return Ok();
@@ -710,6 +734,26 @@ public class InstagramWebhookRoot
 public class InstagramEntry
 {
     public List<InstagramMessagingEvent>? Messaging { get; set; }
+    public List<InstagramChange>? Changes { get; set; }
+}
+
+public class InstagramChange
+{
+    public string? Field { get; set; }
+    public InstagramChangeValue? Value { get; set; }
+}
+
+public class InstagramChangeValue
+{
+    public InstagramFrom? From { get; set; }
+    public string? Message { get; set; }
+    [JsonPropertyName("media_id")] public string? MediaId { get; set; }
+}
+
+public class InstagramFrom
+{
+    public string? Id { get; set; }
+    public string? Name { get; set; }
 }
 
 public class InstagramMessagingEvent

@@ -21,6 +21,7 @@ public class Conversation : Entity
 
     public DateTime CreatedAt { get; private set; }
     public DateTime LastMessageAt { get; private set; }
+    public DateTime? LastInboundAt { get; private set; }
     public int UnreadCount { get; private set; }
 
     public Guid? AssignedAgentId { get; private set; }
@@ -70,6 +71,7 @@ public class Conversation : Entity
         var msg = ConversationMessage.Create(TenantId, Id, MessageDirection.Inbound, body, senderName, attachmentUrl, attachmentType);
         _messages.Add(msg);
         LastMessageAt = msg.SentAt;
+        LastInboundAt = msg.SentAt;
         UnreadCount++;
         if (Status == ConversationStatus.Closed)
             Status = ConversationStatus.Open;

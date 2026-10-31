@@ -1,5 +1,7 @@
 using ERP.Modules.Crm.Application;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.AiCalls;
+using ERP.Modules.Crm.Application.Automation;
 using ERP.Modules.Crm.Application.EmailSequences;
 using ERP.Modules.Crm.Application.SalesGoals;
 using ERP.Modules.Crm.Application.CannedResponses.GetCannedResponses;
@@ -70,6 +72,10 @@ public static class DependencyInjection
         services.AddScoped<IConversationProfileReadService, ConversationProfileReadService>();
         services.AddScoped<ISalesGoalService, SalesGoalService>();
         services.AddScoped<IEmailSequenceService, EmailSequenceService>();
+        services.AddScoped<IAutomationFlowService, AutomationFlowService>();
+        services.AddScoped<IAiCallAgentService, AiCallAgentService>();
+        services.AddScoped<ERP.Modules.Crm.Application.Automation.IAutomationExecutor, ERP.Modules.Crm.Infrastructure.Automation.AutomationExecutor>();
+        services.AddScoped<ERP.Modules.Crm.Infrastructure.Automation.AutomationExecutor>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -78,6 +84,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(typeof(CreateLeadCommand).Assembly);
 
         services.AddHostedService<SnoozeWakeupService>();
+        services.AddHostedService<AutomationStepProcessorService>();
+        services.AddHostedService<NoReplyTriggerService>();
 
         return services;
     }

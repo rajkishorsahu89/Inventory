@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Custom Fields" subtitle="Add extra fields to any entity type">
     <div class="flex items-center gap-2">
       <div class="relative">
@@ -53,13 +53,13 @@
               <td>{{ d.isRequired ? 'Yes' : 'No' }}</td>
               <td><span [class]="d.isActive ? 'text-success font-medium' : 'text-fg-subtle'">{{ d.isActive ? 'Active' : 'Inactive' }}</span></td>
               <td class="text-right">
-                <button type="button" class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(d.id)">{{ d.isActive ? 'Disable' : 'Enable' }}</button>
+                <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(d.id)">{{ d.isActive ? 'Disable' : 'Enable' }}</button>
                 <button type="button" (click)="openEdit(d)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                   <app-icon name="pencil" [size]="4" />
                 </button>
                 <button type="button" (click)="remove(d.id)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
                   <app-icon name="trash" [size]="4" />
                 </button>
               </td>

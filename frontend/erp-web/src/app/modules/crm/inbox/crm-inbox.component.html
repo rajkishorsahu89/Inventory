@@ -17,20 +17,20 @@
       <div class="flex items-center gap-0.5">
         <!-- New conversation -->
         <button type="button" (click)="showNewConvModal.set(true)"
-          class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+          class="rounded-[3px] p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
           title="New conversation">
           <app-icon name="plus" [size]="4" />
         </button>
         <!-- Agent workload — hidden on mobile -->
         <button type="button" (click)="openWorkload()"
-          class="hidden rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg md:flex"
+          class="hidden rounded-[3px] p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg md:flex"
           title="Agent workload">
           <app-icon name="users" [size]="4" />
         </button>
         <!-- Bulk select toggle — hidden on mobile -->
         @if (conversations().length > 0) {
           <button type="button" (click)="toggleBulkMode()"
-            class="hidden rounded-lg p-1.5 text-fg-muted transition-colors md:flex"
+            class="hidden rounded-[3px] p-1.5 text-fg-muted transition-colors md:flex"
             [class]="bulkMode() ? 'bg-primary/10 text-primary' : 'hover:bg-surface-hover hover:text-fg'"
             title="Bulk select">
             <app-icon name="check" [size]="4" />
@@ -38,12 +38,12 @@
         }
         <!-- Analytics — hidden on mobile -->
         <a routerLink="/crm/inbox/reports"
-           class="hidden rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg md:flex"
+           class="hidden rounded-[3px] p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg md:flex"
            title="Analytics">
           <app-icon name="trending-up" [size]="4" />
         </a>
         <a routerLink="/crm/inbox/settings"
-           class="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
+           class="rounded-[3px] p-1.5 text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
           <app-icon name="settings" [size]="4" />
         </a>
       </div>
@@ -92,14 +92,14 @@
     <div class="flex gap-1 overflow-x-auto px-3 pb-2" style="scrollbar-width:none">
       <!-- All -->
       <button (click)="channelFilter.set('all')"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition-all"
+        class="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-1 text-[11px] font-semibold transition-all"
         [class]="channelFilter() === 'all' ? 'bg-primary text-white shadow-sm' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
         <app-icon name="inbox" [size]="3" />
         All
       </button>
       <!-- WhatsApp -->
       <button (click)="channelFilter.set('WhatsApp')"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition-all"
+        class="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-1 text-[11px] font-semibold transition-all"
         [class]="channelFilter() === 'WhatsApp' ? 'bg-[#25D366] text-white shadow-sm' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
         <svg class="size-3 shrink-0"
              [class]="channelFilter() === 'WhatsApp' ? 'text-white' : 'text-[#25D366]'"
@@ -110,7 +110,7 @@
       </button>
       <!-- Email -->
       <button (click)="channelFilter.set('Email')"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition-all"
+        class="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-1 text-[11px] font-semibold transition-all"
         [class]="channelFilter() === 'Email' ? 'bg-primary text-white shadow-sm' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
         <svg class="size-3 shrink-0"
              [class]="channelFilter() === 'Email' ? 'text-white' : 'text-primary'"
@@ -121,7 +121,7 @@
       </button>
       <!-- Instagram -->
       <button (click)="channelFilter.set('Instagram')"
-        class="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition-all"
+        class="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-1 text-[11px] font-semibold transition-all"
         [class]="channelFilter() === 'Instagram' ? 'bg-gradient-to-r from-[#833AB4] to-[#E1306C] text-white shadow-sm' : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
         <svg class="size-3 shrink-0"
              [class]="channelFilter() === 'Instagram' ? 'text-white' : 'text-[#E1306C]'"
@@ -794,7 +794,7 @@
                 </div>
               } @else {
                 <!-- View row -->
-                <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-surface group">
+                <div class="flex items-center gap-2 rounded-[3px] px-2 py-1.5 hover:bg-surface group">
                   <span class="size-3 shrink-0 rounded-full" [style.background]="label.color"></span>
                   <span class="flex-1 text-[11px] font-medium text-fg">{{ label.name }}</span>
                   <button type="button" (click)="editingLabel.set({...label})"

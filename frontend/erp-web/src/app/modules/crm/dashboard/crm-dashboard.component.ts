@@ -19,6 +19,8 @@ import { Lead, LeadService } from '../leads/lead.service';
 import { Opportunity, OpportunityService, PipelineStageSummary } from '../opportunities/opportunity.service';
 import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { CrmActivity, CrmActivityService } from '../activities/crm-activity.service';
+import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -48,7 +50,8 @@ const CLOSING_SOON_DAYS = 7;
     AiInsightBarComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
     AddLeadModalComponent, CrmSearchOverlayComponent,
-    OrgCurrencyPipe],
+    OrgCurrencyPipe,
+  ],
   templateUrl: './crm-dashboard.component.html',
 })
 export class CrmDashboardComponent implements OnInit {
@@ -56,6 +59,8 @@ export class CrmDashboardComponent implements OnInit {
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly contactService = inject(ContactService);
   private readonly opportunityService = inject(OpportunityService);
+  private readonly activityService = inject(CrmActivityService);
+  private readonly sequenceService = inject(EmailSequenceService);
 
   loading = signal(true);
   addingLead = signal(false);
@@ -65,6 +70,8 @@ export class CrmDashboardComponent implements OnInit {
   contacts = signal<Contact[]>([]);
   opportunities = signal<Opportunity[]>([]);
   pipelineByStage = signal<PipelineStageSummary[]>([]);
+  activities = signal<CrmActivity[]>([]);
+  topSequences = signal<{ seq: EmailSequence; activeEnrollments: number }[]>([]);
 
   newLeads = computed(() => this.leads().filter((l) => l.status === 'New'));
   activeContacts = computed(() => this.contacts().filter((c) => c.isActive));
@@ -129,6 +136,79 @@ export class CrmDashboardComponent implements OnInit {
     return closed > 0 ? Math.round((this.wonOpportunities().length / closed) * 100) : 0;
   });
   readonly wonValue = computed(() => this.wonOpportunities().reduce((s, o) => s + o.estimatedValue, 0));
+
+  // Lead conversion funnel — cumulative: each stage includes all leads that reached OR passed it
+  readonly funnelStages = computed(() => {
+    const all = this.leads();
+    const passedNew       = all.length;
+    const passedContacted = all.filter((l) => ['Contacted','Qualified','Converted'].includes(l.status)).length;
+    const passedQualified = all.filter((l) => ['Qualified','Converted'].includes(l.status)).length;
+    const converted       = all.filter((l) => l.status === 'Converted').length;
+    const counts = [
+      { label: 'New leads',  count: passedNew,       color: '#4f46e5' },
+      { label: 'Contacted',  count: passedContacted, color: '#7c3aed' },
+      { label: 'Qualified',  count: passedQualified, color: '#0ea5e9' },
+      { label: 'Converted',  count: converted,       color: '#16a34a' },
+    ];
+    return counts.map((s, i) => ({
+      ...s,
+      pct:     passedNew > 0 ? Math.round((s.count / passedNew) * 100) : 0,
+      dropOff: i > 0 && counts[i - 1].count > 0
+        ? Math.round(((counts[i - 1].count - s.count) / counts[i - 1].count) * 100)
+        : 0,
+    }));
+  });
+
+  // Activity volume — last 4 weeks, grouped by type × week
+  readonly activityVolumeChartData = computed<ChartData<'bar'>>(() => {
+    const now = new Date();
+    const weekLabels: string[] = [];
+    for (let i = 3; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i * 7);
+      weekLabels.push(`W${4 - i}`);
+    }
+    const types: { key: string; color: string }[] = [
+      { key: 'Call',    color: '#4f46e5' },
+      { key: 'Email',   color: '#0ea5e9' },
+      { key: 'Meeting', color: '#16a34a' },
+    ];
+    return {
+      labels: weekLabels,
+      datasets: types.map((t) => ({
+        label: t.key,
+        data: Array.from({ length: 4 }, (_, wi) => {
+          const weekStart = new Date(now);
+          weekStart.setDate(weekStart.getDate() - (3 - wi) * 7 - 6);
+          weekStart.setHours(0, 0, 0, 0);
+          const weekEnd = new Date(weekStart);
+          weekEnd.setDate(weekEnd.getDate() + 7);
+          return this.activities().filter((a) => {
+            const d = new Date(a.occurredAt);
+            return a.type === t.key && d >= weekStart && d < weekEnd;
+          }).length;
+        }),
+        backgroundColor: t.color,
+        borderRadius: 4,
+        maxBarThickness: 24,
+      })),
+    };
+  });
+
+  readonly activityVolumeChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } } },
+    scales: {
+      y: { ticks: { precision: 0 }, grid: { color: 'rgba(148,152,176,0.15)' }, stacked: false },
+      x: { grid: { display: false } },
+    },
+  };
+
+  readonly totalActivities = computed(() => this.activities().length);
+  readonly callCount    = computed(() => this.activities().filter((a) => a.type === 'Call').length);
+  readonly emailCount   = computed(() => this.activities().filter((a) => a.type === 'Email').length);
+  readonly meetingCount = computed(() => this.activities().filter((a) => a.type === 'Meeting').length);
 
   // Monthly won deals — last 6 months, keyed on createdAt (best date available)
   readonly monthlyWonChartData = computed<ChartData<'bar'>>(() => {
@@ -243,6 +323,30 @@ export class CrmDashboardComponent implements OnInit {
     if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
 
     this.loading.set(false);
+
+    // Load secondary data after the page is already visible
+    this.loadSecondary();
+  }
+
+  private async loadSecondary(): Promise<void> {
+    const allLeads       = this.leads();
+    const allOpps        = this.opportunities();
+    const allContacts    = this.contacts();
+
+    // Activities (lazy — fetches per-entity, accept the cost for richer insight)
+    const acts = await this.activityService.getAll(allLeads, allOpps, allContacts).catch(() => [] as CrmActivity[]);
+    this.activities.set(acts);
+
+    // Top 3 active sequences with their live enrollment counts
+    const seqs = await this.sequenceService.getAll().catch(() => [] as EmailSequence[]);
+    const active = seqs.filter((s) => s.isActive).slice(0, 3);
+    const withCounts = await Promise.all(
+      active.map(async (seq) => {
+        const enrollments = await this.sequenceService.getEnrollments(seq.id).catch(() => [] as SequenceEnrollment[]);
+        return { seq, activeEnrollments: enrollments.filter((e) => e.status === 'Active').length };
+      }),
+    );
+    this.topSequences.set(withCounts);
   }
 
   stageTone(stage: string): BadgeTone {

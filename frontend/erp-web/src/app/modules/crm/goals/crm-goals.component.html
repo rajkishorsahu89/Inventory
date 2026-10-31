@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="Sales Goals" subtitle="Set revenue targets and track attainment by rep or team.">
     <app-button (click)="openModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -34,12 +34,12 @@
               </div>
               <div class="flex shrink-0 items-center gap-1">
                 <button type="button" (click)="openEdit(goal)"
-                  class="rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary">
+                  class="rounded-[3px] p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary">
                   <app-icon name="pencil" [size]="3.5" />
                 </button>
                 <button type="button" (click)="confirmDelete(goal.id)"
                   [disabled]="deletingId() === goal.id"
-                  class="rounded-lg p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-danger disabled:opacity-40">
+                  class="rounded-[3px] p-1 text-fg-muted transition-colors hover:bg-surface-hover hover:text-danger disabled:opacity-40">
                   <app-icon name="trash" [size]="4" />
                 </button>
               </div>

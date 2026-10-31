@@ -37,14 +37,14 @@
         <button
           type="button"
           (click)="setViewMode('list')"
-          [class]="viewMode() === 'list' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
+          [class]="viewMode() === 'list' ? 'rounded-[3px] bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-[3px] px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
         >
           List
         </button>
         <button
           type="button"
           (click)="setViewMode('calendar')"
-          [class]="viewMode() === 'calendar' ? 'rounded-lg bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
+          [class]="viewMode() === 'calendar' ? 'rounded-[3px] bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-fg' : 'rounded-[3px] px-3.5 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'"
         >
           Calendar
         </button>
@@ -150,7 +150,7 @@
                 <button
                   type="button"
                   (click)="startEdit(holiday)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                   aria-label="Edit"
                 >
                   <app-icon name="pencil" [size]="4" />
@@ -159,7 +159,7 @@
                   type="button"
                   [disabled]="deletingId() === holiday.id"
                   (click)="remove(holiday)"
-                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
                   aria-label="Delete"
                 >
                   <app-icon name="trash" [size]="4" />

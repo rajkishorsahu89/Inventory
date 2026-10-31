@@ -109,7 +109,7 @@
       <button
         type="button"
         (click)="viewMode.set('grid')"
-        [class]="viewMode() === 'grid' ? 'rounded-lg bg-primary p-1.5 text-primary-fg' : 'rounded-lg p-1.5 text-fg-muted hover:text-fg'"
+        [class]="viewMode() === 'grid' ? 'rounded-[3px] bg-primary p-1.5 text-primary-fg' : 'rounded-[3px] p-1.5 text-fg-muted hover:text-fg'"
         aria-label="Card view"
       >
         <app-icon name="grid" [size]="4" />
@@ -117,7 +117,7 @@
       <button
         type="button"
         (click)="viewMode.set('list')"
-        [class]="viewMode() === 'list' ? 'rounded-lg bg-primary p-1.5 text-primary-fg' : 'rounded-lg p-1.5 text-fg-muted hover:text-fg'"
+        [class]="viewMode() === 'list' ? 'rounded-[3px] bg-primary p-1.5 text-primary-fg' : 'rounded-[3px] p-1.5 text-fg-muted hover:text-fg'"
         aria-label="List view"
       >
         <app-icon name="list" [size]="4" />
@@ -180,7 +180,7 @@
 
             <div class="mt-4 flex items-center justify-between border-t border-border pt-3">
               <button type="button" (click)="editingContact.set(contact)"
-                class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
                 aria-label="Edit">
                 <app-icon name="pencil" [size]="3.5" />
               </button>

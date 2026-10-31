@@ -1,5 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Crm.Domain.Activities;
+using ERP.Modules.Crm.Domain.AiCalls;
+using ERP.Modules.Crm.Domain.Automation;
 using ERP.Modules.Crm.Domain.CannedResponses;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
@@ -37,6 +39,12 @@ public class CrmDbContext : DbContext
     public DbSet<EmailSequence> EmailSequences => Set<EmailSequence>();
     public DbSet<EmailSequenceStep> EmailSequenceSteps => Set<EmailSequenceStep>();
     public DbSet<SequenceEnrollment> SequenceEnrollments => Set<SequenceEnrollment>();
+    public DbSet<AutomationFlow> AutomationFlows => Set<AutomationFlow>();
+    public DbSet<AutomationStep> AutomationSteps => Set<AutomationStep>();
+    public DbSet<PendingAutomationStep> PendingAutomationSteps => Set<PendingAutomationStep>();
+    public DbSet<AutomationFlowTriggerLog> AutomationFlowTriggerLogs => Set<AutomationFlowTriggerLog>();
+    public DbSet<AiCallAgent> AiCallAgents => Set<AiCallAgent>();
+    public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,5 +65,11 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<SalesGoal>().HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmailSequence>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<SequenceEnrollment>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AutomationFlow>().HasQueryFilter(f => f.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AutomationStep>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<PendingAutomationStep>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AutomationFlowTriggerLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AiCallAgent>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AiCallLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
     }
 }
