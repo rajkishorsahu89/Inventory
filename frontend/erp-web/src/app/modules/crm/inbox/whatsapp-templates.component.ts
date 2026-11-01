@@ -34,11 +34,13 @@ export class WhatsAppTemplatesComponent implements OnInit {
   loading = signal(true);
   templates = signal<WhatsAppTemplateDto[]>([]);
   showAddModal = signal(false);
+  editingTemplate = signal<WhatsAppTemplateDto | null>(null);
   saving = signal(false);
   deletingId = signal<string | null>(null);
+  confirmDelete = signal<WhatsAppTemplateDto | null>(null);
   error = signal('');
 
-  form = { name: '', language: 'en', category: 'MARKETING', bodyText: '' };
+  form = { name: '', language: 'en', category: 'MARKETING', bodyText: '', isActive: true };
 
   async ngOnInit(): Promise<void> {
     await this.load();
@@ -56,7 +58,15 @@ export class WhatsAppTemplatesComponent implements OnInit {
   }
 
   openAddModal(): void {
-    this.form = { name: '', language: 'en', category: 'MARKETING', bodyText: '' };
+    this.editingTemplate.set(null);
+    this.form = { name: '', language: 'en', category: 'MARKETING', bodyText: '', isActive: true };
+    this.error.set('');
+    this.showAddModal.set(true);
+  }
+
+  openEditModal(template: WhatsAppTemplateDto): void {
+    this.editingTemplate.set(template);
+    this.form = { name: template.name, language: template.language, category: template.category, bodyText: template.bodyText, isActive: template.isActive };
     this.error.set('');
     this.showAddModal.set(true);
   }
@@ -69,24 +79,39 @@ export class WhatsAppTemplatesComponent implements OnInit {
     if (!this.isValid()) return;
     this.saving.set(true);
     this.error.set('');
+    const editing = this.editingTemplate();
     try {
-      await this.conversationService.createWhatsAppTemplate({
-        name: this.form.name.trim(),
-        language: this.form.language,
-        category: this.form.category,
-        bodyText: this.form.bodyText.trim(),
-      });
-      this.toast.success('Template created.');
+      if (editing) {
+        await this.conversationService.updateWhatsAppTemplate(editing.id, {
+          name: this.form.name.trim(),
+          language: this.form.language,
+          category: this.form.category,
+          bodyText: this.form.bodyText.trim(),
+          isActive: this.form.isActive,
+        });
+        this.toast.success('Template updated.');
+      } else {
+        await this.conversationService.createWhatsAppTemplate({
+          name: this.form.name.trim(),
+          language: this.form.language,
+          category: this.form.category,
+          bodyText: this.form.bodyText.trim(),
+        });
+        this.toast.success('Template created.');
+      }
       this.showAddModal.set(false);
       await this.load();
     } catch {
-      this.error.set('Could not create template — check the details and try again.');
+      this.error.set('Could not save template — check the details and try again.');
     } finally {
       this.saving.set(false);
     }
   }
 
-  async deleteTemplate(template: WhatsAppTemplateDto): Promise<void> {
+  async confirmAndDelete(): Promise<void> {
+    const template = this.confirmDelete();
+    if (!template) return;
+    this.confirmDelete.set(null);
     this.deletingId.set(template.id);
     try {
       await this.conversationService.deleteWhatsAppTemplate(template.id);

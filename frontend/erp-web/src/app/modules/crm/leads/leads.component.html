@@ -7,6 +7,13 @@
       <app-icon name="download" [size]="3.5" />
       Export
     </app-button>
+    <label>
+      <input #csvInput type="file" accept=".csv" class="hidden" (change)="importCsv($event)" />
+      <app-button variant="secondary" [loading]="importing()" (click)="csvInput.click()">
+        <app-icon name="arrow-up" [size]="3.5" />
+        Import CSV
+      </app-button>
+    </label>
     <app-button (click)="addingLead.set(true)">
       <app-icon name="plus" [size]="3.5" />
       Add lead
@@ -465,4 +472,61 @@
     [leadName]="lead.firstName + ' ' + lead.lastName"
     (closed)="convertingLead.set(null)"
   />
+}
+
+@if (showCsvPreview()) {
+  <app-modal title="Import preview" (close)="showCsvPreview.set(false)">
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center gap-3 text-[12px]">
+        <span class="rounded-full bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-700 dark:text-emerald-400">{{ csvValidCount() }} valid</span>
+        @if (csvInvalidCount() > 0) {
+          <span class="rounded-full bg-danger-bg px-2.5 py-1 font-medium text-danger">{{ csvInvalidCount() }} will be skipped</span>
+        }
+      </div>
+      <div class="max-h-72 overflow-auto rounded-[5px] border border-border">
+        <table class="w-full text-[11px]">
+          <thead class="sticky top-0 bg-surface">
+            <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+              <th class="px-3 py-2">Name</th>
+              <th class="px-3 py-2">Email</th>
+              <th class="px-3 py-2">Company</th>
+              <th class="px-3 py-2">Source</th>
+              <th class="px-3 py-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of csvPreviewRows(); track $index) {
+              <tr class="border-b border-border/50 last:border-0" [class]="(row.missingName || !row.emailValid) ? 'bg-danger-bg/40' : ''">
+                <td class="px-3 py-2 font-medium text-fg">
+                  {{ row.req.firstName }} {{ row.req.lastName }}
+                  @if (row.missingName) { <span class="text-danger">*</span> }
+                </td>
+                <td class="px-3 py-2 text-fg-muted">
+                  {{ row.req.email || '—' }}
+                  @if (!row.emailValid) { <span class="ml-1 text-danger text-[10px]">invalid</span> }
+                </td>
+                <td class="px-3 py-2 text-fg-muted">{{ row.req.company || '—' }}</td>
+                <td class="px-3 py-2 text-fg-muted">{{ row.req.source }}</td>
+                <td class="px-3 py-2">
+                  @if (row.missingName) {
+                    <span class="text-[10px] font-medium text-danger">Missing name</span>
+                  } @else if (!row.emailValid) {
+                    <span class="text-[10px] font-medium text-danger">Bad email</span>
+                  } @else {
+                    <span class="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">OK</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border pt-3">
+        <app-button variant="secondary" (click)="showCsvPreview.set(false)">Cancel</app-button>
+        <app-button [loading]="importing()" [disabled]="csvValidCount() === 0" (click)="confirmCsvImport()">
+          Import {{ csvValidCount() }} lead{{ csvValidCount() !== 1 ? 's' : '' }}
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
 }

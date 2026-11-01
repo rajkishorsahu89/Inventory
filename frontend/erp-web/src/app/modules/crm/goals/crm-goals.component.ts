@@ -76,7 +76,7 @@ export class CrmGoalsComponent implements OnInit {
   };
   formError = signal('');
 
-  readonly wonOpportunities = computed(() => this.opportunities().filter(o => o.stage === 'ClosedWon'));
+  readonly wonOpportunities = computed(() => this.opportunities().filter(o => o.stage === 'Won'));
 
   readonly goalsWithAttainment = computed(() =>
     this.goals().map(goal => {

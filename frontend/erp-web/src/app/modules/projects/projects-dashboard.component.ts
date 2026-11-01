@@ -90,6 +90,11 @@ export class ProjectsDashboardComponent implements OnInit {
   readonly overdueCount = computed(
     () => this.projects().filter((p) => p.status !== 'Completed' && !!p.endDate && p.endDate < this.today).length,
   );
+  readonly onHoldCount = computed(() => this.projects().filter((p) => p.status === 'OnHold').length);
+  readonly notStartedCount = computed(() => this.projects().filter((p) => p.status === 'NotStarted').length);
+  readonly upcomingMilestoneCount = computed(
+    () => this.milestoneRows().filter((r) => !r.milestone.completedAt).length,
+  );
 
   readonly activeProjects = computed(() =>
     this.projects()

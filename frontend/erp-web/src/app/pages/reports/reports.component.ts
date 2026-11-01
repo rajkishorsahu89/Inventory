@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
@@ -16,6 +15,7 @@ import { Employee, EmployeeService } from '../../modules/hr/employees/employee.s
 import { LeaveAdminService, LeaveRequestAdmin } from '../../modules/hr/leave/leave-admin.service';
 import { ApplicationSourceSummary, JobPosting, RecruitmentService } from '../../modules/hr/recruitment/recruitment.service';
 import { OpportunityService, PipelineStageSummary } from '../../modules/crm/opportunities/opportunity.service';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 import { PayrollRunService, PayrollRunSummary } from '../../modules/payroll/runs/payroll-run.service';
 import { AttendanceSummary, ReportsService } from './reports.service';
 
@@ -90,7 +90,7 @@ function tenureBracket(joinDate: string, now: Date): string {
   selector: 'app-reports',
   standalone: true,
   imports: [
-    CurrencyPipe, FormsModule, BaseChartDirective,
+    FormsModule, BaseChartDirective,
     ButtonComponent, CardComponent, EmptyStateComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent,
   ],
@@ -102,6 +102,7 @@ export class ReportsComponent implements OnInit {
   private readonly reportsService = inject(ReportsService);
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly opportunityService = inject(OpportunityService);
+  readonly orgCurrency = inject(OrgCurrencyService);
   private readonly leaveAdminService = inject(LeaveAdminService);
   private readonly attendanceAdminService = inject(AttendanceAdminService);
   private readonly trainingService = inject(TrainingService);

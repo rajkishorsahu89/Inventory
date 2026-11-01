@@ -18,6 +18,13 @@
       <app-stat-card label="Overdue" [value]="overdueCount()" icon="alert-circle" tone="warning" />
     </div>
 
+    <div class="grid gap-4 sm:grid-cols-4">
+      <app-stat-card label="Active budget" [value]="hasBudgetData() ? formatInr(totalBudget()) : '—'" icon="banknote" tone="primary" />
+      <app-stat-card label="On hold" [value]="onHoldCount()" icon="clock" tone="warning" />
+      <app-stat-card label="Not started" [value]="notStartedCount()" icon="clock" tone="primary" />
+      <app-stat-card label="Open milestones" [value]="upcomingMilestoneCount()" icon="flag" tone="accent" />
+    </div>
+
     <div class="grid gap-6 lg:grid-cols-3">
       <!-- Active projects list with progress bars -->
       <div class="lg:col-span-2">

@@ -36,8 +36,12 @@ import { Opportunity, OpportunityService } from './opportunity.service';
                 type="date"
                 [(ngModel)]="form.expectedCloseDate"
                 name="expectedCloseDate"
+                [min]="today"
                 class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
+              @if (form.expectedCloseDate && form.expectedCloseDate < today) {
+                <p class="mt-1 text-[11px] text-warning">Close date is in the past.</p>
+              }
             </div>
           </div>
         </div>
@@ -64,6 +68,7 @@ export class EditOpportunityModalComponent implements OnInit {
 
   saving = signal(false);
   error = signal('');
+  readonly today = new Date().toISOString().slice(0, 10);
 
   form = { title: '', estimatedValue: 0, expectedCloseDate: '' };
 

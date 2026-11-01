@@ -268,7 +268,7 @@ public class WhatsAppTemplatesController : ControllerBase
         => Ok(await _mediator.Send(new GetWhatsAppTemplatesQuery(), ct));
 
     [HttpPost]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ERP.Modules.Crm.Application.WhatsAppTemplates.WhatsAppTemplateDto>> Save(
         [FromBody] SaveTemplateRequest req, CancellationToken ct)
     {
@@ -278,7 +278,7 @@ public class WhatsAppTemplatesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _mediator.Send(new DeleteWhatsAppTemplateCommand(id), ct);

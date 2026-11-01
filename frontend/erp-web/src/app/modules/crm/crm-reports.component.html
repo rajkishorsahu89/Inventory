@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
   <app-page-header title="CRM Reports" subtitle="Pipeline health, lead conversion, and deal analytics.">
     @if (aiFeature.isEnabled()) {
       <app-button variant="secondary" (click)="showAiPanel.set(true)">
@@ -49,6 +49,38 @@
       <app-stat-card label="Pipeline value" [value]="pipelineValueLabel()" icon="banknote" tone="accent" hint="Open opportunities" />
       <app-stat-card label="Win rate" [value]="winRate()" icon="award" tone="warning" hint="Won / (Won + Lost)" />
     </div>
+
+    <!-- Conversion funnel -->
+    @if (funnelData().some(f => f.count > 0)) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Conversion Funnel</h2>
+          <div class="space-y-2">
+            @for (step of funnelData(); track step.stage; let i = $index) {
+              @let topCount = funnelData()[0].count || 1;
+              @let pct = Math.round((step.count / topCount) * 100);
+              @let convPct = i > 0 ? (funnelData()[i - 1].count > 0 ? Math.round((step.count / funnelData()[i - 1].count) * 100) : 0) : null;
+              <div>
+                @if (convPct !== null) {
+                  <p class="mb-1 text-[10px] text-fg-subtle">↓ {{ convPct }}% converted</p>
+                }
+                <div class="flex items-center gap-3">
+                  <span class="w-24 shrink-0 text-[11px] font-medium text-fg">{{ step.stage }}</span>
+                  <div class="relative h-6 flex-1 overflow-hidden rounded-full bg-surface-hover">
+                    <div
+                      class="h-full rounded-full transition-all duration-500"
+                      [style.width.%]="pct"
+                      [style.background]="step.stage === 'Won' ? '#16a34a' : step.stage === 'Lost' ? '#ef4444' : '#4f46e5'"
+                    ></div>
+                  </div>
+                  <span class="w-8 shrink-0 text-right text-[11px] font-semibold tabular-nums text-fg">{{ step.count }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
 
     <!-- Pipeline stage chart + Monthly opps -->
     <div class="grid gap-6 lg:grid-cols-2">
@@ -110,7 +142,7 @@
                     <tr class="border-b border-border/50 last:border-0">
                       <td class="py-2 font-medium text-fg">{{ s.stage.replace('Closed', 'Closed ') }}</td>
                       <td class="py-2 text-right tabular-nums text-fg-muted">{{ s.count }}</td>
-                      <td class="py-2 text-right tabular-nums text-fg">{{ s.value | orgCurrency:'1.0-0' }}</td>
+                      <td class="py-2 text-right tabular-nums text-fg">{{ orgCurrency.abbr(s.value) }}</td>
                     </tr>
                   }
                 </tbody>
@@ -158,12 +190,12 @@
                 </thead>
                 <tbody>
                   @for (s of stageBreakdown(); track s.stage) {
-                    @if (s.stage !== 'ClosedLost') {
+                    @if (s.stage !== 'Lost') {
                       <tr class="border-b border-border/50 last:border-0">
-                        <td class="py-2 font-medium text-fg">{{ s.stage.replace('Closed', 'Closed ') }}</td>
-                        <td class="py-2 text-right tabular-nums text-fg-muted">{{ s.stage === 'ClosedWon' ? '100' : s.stage === 'Prospecting' ? '10' : s.stage === 'Qualification' ? '25' : s.stage === 'Proposal' ? '50' : s.stage === 'Negotiation' ? '75' : '0' }}%</td>
-                        <td class="py-2 text-right tabular-nums text-fg">{{ s.value | orgCurrency:'1.0-0' }}</td>
-                        <td class="py-2 text-right tabular-nums font-semibold text-fg">{{ (s.value * (s.stage === 'ClosedWon' ? 1 : s.stage === 'Prospecting' ? 0.1 : s.stage === 'Qualification' ? 0.25 : s.stage === 'Proposal' ? 0.5 : s.stage === 'Negotiation' ? 0.75 : 0)) | orgCurrency:'1.0-0' }}</td>
+                        <td class="py-2 font-medium text-fg">{{ s.stage }}</td>
+                        <td class="py-2 text-right tabular-nums text-fg-muted">{{ s.stage === 'Won' ? '100' : s.stage === 'Qualification' ? '25' : s.stage === 'Proposal' ? '50' : s.stage === 'Negotiation' ? '75' : '0' }}%</td>
+                        <td class="py-2 text-right tabular-nums text-fg">{{ orgCurrency.abbr(s.value) }}</td>
+                        <td class="py-2 text-right tabular-nums font-semibold text-fg">{{ orgCurrency.abbr(s.value * (s.stage === 'Won' ? 1 : s.stage === 'Qualification' ? 0.25 : s.stage === 'Proposal' ? 0.5 : s.stage === 'Negotiation' ? 0.75 : 0)) }}</td>
                       </tr>
                     }
                   }
@@ -193,3 +225,4 @@
     } <!-- /forecast tab -->
   }
 </div>
+

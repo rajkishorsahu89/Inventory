@@ -33,9 +33,13 @@ export class OrgCurrencyService {
   /** Abbreviated display: 1.2Cr / 4.5L / 12.3K / 999 — prefixed with the org currency symbol. */
   abbr(n: number): string {
     const sym = this.symbol();
-    if (n >= 10_000_000) return `${sym}${(n / 10_000_000).toFixed(1)}Cr`;
-    if (n >= 100_000)    return `${sym}${(n / 100_000).toFixed(1)}L`;
-    if (n >= 1_000)      return `${sym}${(n / 1_000).toFixed(0)}K`;
+    if (n >= 10_000_000) {
+      const cr = n / 10_000_000;
+      const s = cr >= 100 ? Math.round(cr).toLocaleString('en-IN') : cr.toFixed(1);
+      return `${sym}${s}Cr`;
+    }
+    if (n >= 100_000) return `${sym}${(n / 100_000).toFixed(1)}L`;
+    if (n >= 1_000)   return `${sym}${(n / 1_000).toFixed(0)}K`;
     return `${sym}${n.toFixed(0)}`;
   }
 }

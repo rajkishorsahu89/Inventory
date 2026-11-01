@@ -28,23 +28,21 @@ function last6Months(): { year: number; month: number; label: string }[] {
   return result;
 }
 
-const STAGE_ORDER = ['Prospecting', 'Qualification', 'Proposal', 'Negotiation', 'ClosedWon', 'ClosedLost'];
+const STAGE_ORDER = ['Qualification', 'Proposal', 'Negotiation', 'Won', 'Lost'];
 const STAGE_COLORS: Record<string, string> = {
-  Prospecting: '#64748b',
   Qualification: '#4f46e5',
   Proposal: '#0ea5e9',
   Negotiation: '#d97706',
-  ClosedWon: '#16a34a',
-  ClosedLost: '#ef4444',
+  Won: '#16a34a',
+  Lost: '#ef4444',
 };
 
 const STAGE_WIN_PROB: Record<string, number> = {
-  Prospecting: 10,
   Qualification: 25,
   Proposal: 50,
   Negotiation: 75,
-  ClosedWon: 100,
-  ClosedLost: 0,
+  Won: 100,
+  Lost: 0,
 };
 
 @Component({
@@ -63,6 +61,8 @@ export class CrmReportsComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   protected readonly aiFeature = inject(AiFeatureService);
 
+  protected readonly Math = Math;
+
   loading = signal(true);
   showAiPanel = signal(false);
   activeTab = signal<'pipeline' | 'forecast'>('pipeline');
@@ -76,14 +76,14 @@ export class CrmReportsComponent implements OnInit {
     this.totalLeads() === 0 ? '0%' : `${Math.round((this.convertedLeads() / this.totalLeads()) * 100)}%`);
 
   // ── Opportunity KPIs ─────────────────────────────────────────────────────
-  readonly openOpps = computed(() => this.opportunities().filter(o => o.stage !== 'ClosedWon' && o.stage !== 'ClosedLost'));
-  readonly wonOpps = computed(() => this.opportunities().filter(o => o.stage === 'ClosedWon'));
+  readonly openOpps = computed(() => this.opportunities().filter(o => o.stage !== 'Won' && o.stage !== 'Lost'));
+  readonly wonOpps = computed(() => this.opportunities().filter(o => o.stage === 'Won'));
   readonly totalPipelineValue = computed(() => this.openOpps().reduce((s, o) => s + o.estimatedValue, 0));
   readonly totalWonValue = computed(() => this.wonOpps().reduce((s, o) => s + o.estimatedValue, 0));
   readonly avgDealSize = computed(() =>
     this.openOpps().length === 0 ? 0 : Math.round(this.totalPipelineValue() / this.openOpps().length));
   readonly winRate = computed(() => {
-    const closed = this.opportunities().filter(o => o.stage === 'ClosedWon' || o.stage === 'ClosedLost').length;
+    const closed = this.opportunities().filter(o => o.stage === 'Won' || o.stage === 'Lost').length;
     return closed === 0 ? '—' : `${Math.round((this.wonOpps().length / closed) * 100)}%`;
   });
 
@@ -98,8 +98,15 @@ export class CrmReportsComponent implements OnInit {
     return STAGE_ORDER.filter(s => map.has(s)).map(s => ({ stage: s, ...map.get(s)! }));
   });
 
+  readonly funnelData = computed(() =>
+    STAGE_ORDER.map(stage => ({
+      stage,
+      count: this.opportunities().filter(o => o.stage === stage).length,
+    }))
+  );
+
   readonly pipelineChartData = computed<ChartData<'bar'>>(() => ({
-    labels: this.stageBreakdown().map(s => s.stage.replace('Closed', 'Closed ')),
+    labels: this.stageBreakdown().map(s => s.stage),
     datasets: [{
       label: 'Opportunities',
       data: this.stageBreakdown().map(s => s.count),

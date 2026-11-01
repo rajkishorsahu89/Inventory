@@ -73,6 +73,8 @@ export class OpportunitiesComponent implements OnInit {
   addError = signal('');
   addForm = { contactId: '', title: '', estimatedValue: 0, expectedCloseDate: '' };
 
+  confirmAction = signal<{ opportunity: Opportunity; action: 'won' | 'lost' | 'advance' } | null>(null);
+
   readonly contactOptions = computed<SelectOption[]>(() =>
     this.contacts().map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName} — ${c.companyName}` }))
   );
@@ -136,12 +138,7 @@ export class OpportunitiesComponent implements OnInit {
       .reduce((s, o) => s + o.estimatedValue, 0)
   );
 
-  readonly pipelineValueFormatted = computed(() => {
-    const v = this.totalPipelineValue();
-    if (v >= 10_000_000) return `${this.orgCurrency.symbol()}${(v / 10_000_000).toFixed(1)}Cr`;
-    if (v >= 100_000) return `${this.orgCurrency.symbol()}${(v / 100_000).toFixed(1)}L`;
-    return `${this.orgCurrency.symbol()}${(v / 1_000).toFixed(0)}K`;
-  });
+  readonly pipelineValueFormatted = computed(() => this.orgCurrency.abbr(this.totalPipelineValue()));
 
   readonly wonDealsCount = computed(() =>
     this.opportunities().filter((o) => o.stage === 'Won').length
@@ -249,27 +246,52 @@ export class OpportunitiesComponent implements OnInit {
     }
   }
 
-  async markWon(opportunity: Opportunity): Promise<void> {
-    this.actingId.set(opportunity.id);
-    try {
-      await this.opportunityService.markWon(opportunity.id);
-      this.toast.success(`${opportunity.title} marked as won!`);
-      await this.refresh();
-    } catch {
-      this.toast.error('Could not mark this opportunity as won.');
-    } finally {
-      this.actingId.set(null);
-    }
+  openConfirmWon(opportunity: Opportunity): void {
+    this.confirmAction.set({ opportunity, action: 'won' });
   }
 
-  async markLost(opportunity: Opportunity): Promise<void> {
-    this.actingId.set(opportunity.id);
+  openConfirmLost(opportunity: Opportunity): void {
+    this.confirmAction.set({ opportunity, action: 'lost' });
+  }
+
+  openConfirmAdvance(opportunity: Opportunity): void {
+    this.confirmAction.set({ opportunity, action: 'advance' });
+  }
+
+  confirmActionLabel(): string {
+    const a = this.confirmAction()?.action;
+    if (a === 'won') return 'Mark as Won';
+    if (a === 'lost') return 'Mark as Lost';
+    return 'Advance Stage';
+  }
+
+  confirmActionMessage(): string {
+    const c = this.confirmAction();
+    if (!c) return '';
+    if (c.action === 'won') return `Mark "${c.opportunity.title}" as won? This closes the deal.`;
+    if (c.action === 'lost') return `Mark "${c.opportunity.title}" as lost? This closes the deal.`;
+    return `Advance "${c.opportunity.title}" to the next stage?`;
+  }
+
+  async confirmCloseOpportunity(): Promise<void> {
+    const c = this.confirmAction();
+    if (!c) return;
+    this.actingId.set(c.opportunity.id);
+    this.confirmAction.set(null);
     try {
-      await this.opportunityService.markLost(opportunity.id);
-      this.toast.info(`${opportunity.title} marked as lost.`);
+      if (c.action === 'won') {
+        await this.opportunityService.markWon(c.opportunity.id);
+        this.toast.success(`${c.opportunity.title} marked as won!`);
+      } else if (c.action === 'lost') {
+        await this.opportunityService.markLost(c.opportunity.id);
+        this.toast.info(`${c.opportunity.title} marked as lost.`);
+      } else {
+        await this.opportunityService.advanceStage(c.opportunity.id);
+        this.toast.success(`${c.opportunity.title} moved to the next stage.`);
+      }
       await this.refresh();
     } catch {
-      this.toast.error('Could not mark this opportunity as lost.');
+      this.toast.error(`Could not update this opportunity.`);
     } finally {
       this.actingId.set(null);
     }
@@ -358,10 +380,12 @@ export class OpportunitiesComponent implements OnInit {
 
     if (targetStage === 'Won') {
       if (!this.isOpen(opportunity)) return;
-      await this.markWon(opportunity);
+      this.actingId.set(opportunity.id);
+      try { await this.opportunityService.markWon(opportunity.id); this.toast.success(`${opportunity.title} marked as won!`); await this.refresh(); } catch { this.toast.error('Could not mark as won.'); } finally { this.actingId.set(null); }
     } else if (targetStage === 'Lost') {
       if (!this.isOpen(opportunity)) return;
-      await this.markLost(opportunity);
+      this.actingId.set(opportunity.id);
+      try { await this.opportunityService.markLost(opportunity.id); this.toast.info(`${opportunity.title} marked as lost.`); await this.refresh(); } catch { this.toast.error('Could not mark as lost.'); } finally { this.actingId.set(null); }
     } else if (this.nextOpenStage(opportunity.stage) === targetStage) {
       await this.advanceStage(opportunity);
     } else {

@@ -214,6 +214,12 @@ export class ConversationService {
     );
   }
 
+  updateWhatsAppTemplate(id: string, req: { name: string; language: string; category: string; bodyText: string; isActive: boolean }): Promise<WhatsAppTemplateDto> {
+    return firstValueFrom(
+      this.http.post<WhatsAppTemplateDto>(`${API_BASE_URL}/api/crm/whatsapp-templates`, { id, ...req }),
+    );
+  }
+
   deleteWhatsAppTemplate(id: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${API_BASE_URL}/api/crm/whatsapp-templates/${id}`),

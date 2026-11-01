@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -52,12 +52,12 @@ import { DatePipe } from '@angular/common';
                   </div>
                   <div class="flex items-center gap-1">
                     <button type="button" (click)="openEdit(nom)"
-                      class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+                      class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
                       <app-icon name="edit" [size]="4" />
                     </button>
                     <button type="button" (click)="remove(nom)"
                       [disabled]="deletingId() === nom.id"
-                      class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-40">
+                      class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-40">
                       <app-icon name="trash" [size]="4" />
                     </button>
                   </div>

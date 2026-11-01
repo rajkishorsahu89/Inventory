@@ -63,11 +63,11 @@
             <div class="flex items-center justify-between">
               <div>
                 <p class="text-[11px] text-fg-subtle">Achieved</p>
-                <p class="text-[13px] font-semibold text-fg">{{ goal.achieved | orgCurrency:'1.0-0' }}</p>
+                <p class="text-[13px] font-semibold text-fg">{{ orgCurrency.abbr(goal.achieved) }}</p>
               </div>
               <div class="text-right">
                 <p class="text-[11px] text-fg-subtle">Target</p>
-                <p class="text-[13px] font-semibold text-fg">{{ goal.targetAmount | orgCurrency:'1.0-0' }}</p>
+                <p class="text-[13px] font-semibold text-fg">{{ orgCurrency.abbr(goal.targetAmount) }}</p>
               </div>
             </div>
           </div>
@@ -152,3 +152,4 @@
     </div>
   </app-modal>
 }
+

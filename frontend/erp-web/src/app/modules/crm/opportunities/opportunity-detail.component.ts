@@ -7,6 +7,7 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent, IconName } from '../../../shared/components/icon.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -16,6 +17,7 @@ import { Contact, ContactService } from '../contacts/contact.service';
 import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
 import { Activity, Opportunity, OpportunityService } from './opportunity.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -42,7 +44,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink,
     BadgeComponent, ButtonComponent, CardComponent, EditOpportunityModalComponent,
-    EmptyStateComponent, IconComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    EmptyStateComponent, IconComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
     OrgCurrencyPipe],
   templateUrl: './opportunity-detail.component.html',
 })
@@ -52,6 +54,7 @@ export class OpportunityDetailComponent implements OnInit {
   private readonly contactService = inject(ContactService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
   readonly id = this.route.snapshot.paramMap.get('id')!;
@@ -68,6 +71,7 @@ export class OpportunityDetailComponent implements OnInit {
 
   readonly openStages = ['Qualification', 'Proposal', 'Negotiation'];
   acting = signal(false);
+  confirmAction = signal<'won' | 'lost' | 'advance' | null>(null);
 
   activeTab = signal<'activities' | 'notes'>('activities');
   activityTypeTab = signal('All');
@@ -144,46 +148,41 @@ export class OpportunityDetailComponent implements OnInit {
     return 'text-[11px] font-medium text-fg-subtle';
   }
 
-  async advanceStage(): Promise<void> {
-    const opp = this.opportunity();
-    if (!opp) return;
-    this.acting.set(true);
-    try {
-      await this.opportunityService.advanceStage(opp.id);
-      await this.refresh();
-      this.toast.success('Stage advanced.');
-    } catch {
-      this.toast.error('Could not advance stage.');
-    } finally {
-      this.acting.set(false);
-    }
+  confirmLabel(): string {
+    const a = this.confirmAction();
+    if (a === 'won') return 'Mark as Won';
+    if (a === 'lost') return 'Mark as Lost';
+    return 'Advance Stage';
   }
 
-  async markWon(): Promise<void> {
-    const opp = this.opportunity();
-    if (!opp) return;
-    this.acting.set(true);
-    try {
-      await this.opportunityService.markWon(opp.id);
-      await this.refresh();
-      this.toast.success('Marked as won!');
-    } catch {
-      this.toast.error('Could not mark as won.');
-    } finally {
-      this.acting.set(false);
-    }
+  confirmMessage(): string {
+    const title = this.opportunity()?.title ?? 'this deal';
+    const a = this.confirmAction();
+    if (a === 'won') return `Mark "${title}" as won? This closes the deal.`;
+    if (a === 'lost') return `Mark "${title}" as lost? This closes the deal.`;
+    return `Advance "${title}" to the next stage?`;
   }
 
-  async markLost(): Promise<void> {
+  async executeConfirm(): Promise<void> {
+    const a = this.confirmAction();
     const opp = this.opportunity();
-    if (!opp) return;
+    if (!a || !opp) return;
+    this.confirmAction.set(null);
     this.acting.set(true);
     try {
-      await this.opportunityService.markLost(opp.id);
+      if (a === 'won') {
+        await this.opportunityService.markWon(opp.id);
+        this.toast.success('Marked as won!');
+      } else if (a === 'lost') {
+        await this.opportunityService.markLost(opp.id);
+        this.toast.success('Marked as lost.');
+      } else {
+        await this.opportunityService.advanceStage(opp.id);
+        this.toast.success('Stage advanced.');
+      }
       await this.refresh();
-      this.toast.success('Marked as lost.');
     } catch {
-      this.toast.error('Could not mark as lost.');
+      this.toast.error('Could not update this opportunity.');
     } finally {
       this.acting.set(false);
     }

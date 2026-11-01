@@ -13,6 +13,7 @@ import { OrgUser, UsersService } from '../team/users.service';
 import { Contact, ContactService } from './contacts/contact.service';
 import { Opportunity, OpportunityService } from './opportunities/opportunity.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -49,6 +50,7 @@ export class CrmPipelineComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   opportunities = signal<Opportunity[]>([]);
   contacts = signal<Contact[]>([]);

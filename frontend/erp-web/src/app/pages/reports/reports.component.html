@@ -296,7 +296,7 @@
         </app-card>
       } @else {
         <div class="mb-4 grid gap-4 sm:grid-cols-2">
-          <app-stat-card label="Open pipeline value" [value]="(totalPipelineValue() | currency: 'INR' : 'symbol' : '1.0-0') ?? '—'" icon="banknote" tone="primary" />
+          <app-stat-card label="Open pipeline value" [value]="orgCurrency.abbr(totalPipelineValue())" icon="banknote" tone="primary" />
           <app-stat-card label="Open deals" [value]="totalOpenDeals()" icon="target" tone="accent" />
         </div>
         <app-card>

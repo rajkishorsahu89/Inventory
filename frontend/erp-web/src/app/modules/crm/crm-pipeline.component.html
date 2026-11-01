@@ -1,4 +1,4 @@
-<div class="max-w-[1400px]">
+﻿<div class="max-w-[1400px]">
   <app-page-header title="Pipeline" subtitle="Your full sales pipeline — drag deals across stages.">
     <button
       type="button"
@@ -32,17 +32,17 @@
     <div class="mb-5 flex gap-3 overflow-x-auto pb-1">
       <div class="min-w-[140px] rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-fg-muted">Open pipeline</p>
-        <p class="mt-1.5 text-xl font-bold text-fg">{{ forecastStats().totalPipeline | orgCurrency:'1.0-0':true }}</p>
+        <p class="mt-1.5 text-xl font-bold text-fg">{{ orgCurrency.abbr(forecastStats().totalPipeline) }}</p>
         <p class="mt-0.5 text-[11px] text-fg-subtle">{{ forecastStats().openCount }} open deal{{ forecastStats().openCount !== 1 ? 's' : '' }}</p>
       </div>
       <div class="min-w-[140px] rounded-[5px] border border-primary/20 bg-primary/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-primary/70">Weighted forecast</p>
-        <p class="mt-1.5 text-xl font-bold text-primary">{{ forecastStats().totalWeighted | orgCurrency:'1.0-0':true }}</p>
+        <p class="mt-1.5 text-xl font-bold text-primary">{{ orgCurrency.abbr(forecastStats().totalWeighted) }}</p>
         <p class="mt-0.5 text-[11px] text-primary/60">probability-adjusted</p>
       </div>
       <div class="min-w-[140px] rounded-[5px] border border-success/20 bg-success/5 p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-success/80">Won this cycle</p>
-        <p class="mt-1.5 text-xl font-bold text-success">{{ forecastStats().wonValue | orgCurrency:'1.0-0':true }}</p>
+        <p class="mt-1.5 text-xl font-bold text-success">{{ orgCurrency.abbr(forecastStats().wonValue) }}</p>
         <p class="mt-0.5 text-[11px] text-success/60">closed deals</p>
       </div>
       <div class="min-w-[120px] rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -52,7 +52,7 @@
       </div>
       <div class="min-w-[120px] rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
         <p class="text-[11px] font-semibold text-fg-muted">Avg deal size</p>
-        <p class="mt-1.5 text-xl font-bold text-fg">{{ avgDealSize() | orgCurrency:'1.0-0':true }}</p>
+        <p class="mt-1.5 text-xl font-bold text-fg">{{ orgCurrency.abbr(avgDealSize()) }}</p>
         <p class="mt-0.5 text-[11px] text-fg-subtle">open deals</p>
       </div>
       <div class="min-w-[110px] rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -83,7 +83,7 @@
             </div>
             @if (col.totalValue > 0) {
               <span class="text-[11px] font-bold text-fg">
-                {{ col.totalValue | orgCurrency:'1.0-0' }}
+                {{ orgCurrency.abbr(col.totalValue) }}
               </span>
             }
           </div>
@@ -93,7 +93,7 @@
             <div class="mb-2 flex items-center gap-1.5 rounded-[5px] bg-surface/60 px-2 py-1">
               <span class="text-[10px] text-fg-subtle">Weighted:</span>
               <span class="text-[11px] font-semibold text-primary">
-                {{ col.weightedValue | orgCurrency:'1.0-0' }}
+                {{ orgCurrency.abbr(col.weightedValue) }}
               </span>
               <span class="text-[10px] text-fg-subtle">({{ stageProbability(col.stage) }}%)</span>
             </div>
@@ -129,7 +129,7 @@
                 <!-- Value + probability -->
                 <div class="mt-2.5 flex items-end justify-between">
                   <span class="text-[13px] font-bold text-fg">
-                    {{ opp.estimatedValue | orgCurrency:'1.0-0' }}
+                    {{ orgCurrency.abbr(opp.estimatedValue) }}
                   </span>
                   <span class="text-[11px] font-medium text-fg-subtle">{{ stageProbability(opp.stage) }}%</span>
                 </div>
@@ -198,7 +198,7 @@
       </div>
       <div>
         <p class="text-[11px] font-bold uppercase tracking-[.6px] text-fg-muted">Value</p>
-        <p class="mt-1 text-[20px] font-bold text-fg">{{ deal.estimatedValue | orgCurrency:'1.0-0':true }}</p>
+        <p class="mt-1 text-[20px] font-bold text-fg">{{ orgCurrency.abbr(deal.estimatedValue) }}</p>
       </div>
       <div>
         <div class="mb-1 flex justify-between text-[11px]">
@@ -245,3 +245,4 @@
     </div>
   </div>
 }
+

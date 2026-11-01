@@ -17,11 +17,12 @@ import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../../team/users.service';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { AddLeadModalComponent } from './add-lead-modal.component';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
 import { exportToCsv } from '../../../shared/utils/csv-export';
-import { Lead, LeadService } from './lead.service';
+import { CreateLeadRequest, Lead, LeadService, LeadSource } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   New: 'neutral',
@@ -38,7 +39,7 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     DatePipe, FormsModule, RouterLink,
-    AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, EditLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent,
+    AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, EditLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent, ModalComponent,
     EmptyStateComponent, IconComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leads.component.html',
@@ -62,6 +63,12 @@ export class LeadsComponent implements OnInit {
 
   selectedIds = signal<Set<string>>(new Set());
   bulkActing = signal(false);
+  importing = signal(false);
+
+  csvPreviewRows = signal<{ req: CreateLeadRequest; emailValid: boolean; missingName: boolean }[]>([]);
+  showCsvPreview = signal(false);
+  readonly csvValidCount = computed(() => this.csvPreviewRows().filter((r) => !r.missingName && r.emailValid).length);
+  readonly csvInvalidCount = computed(() => this.csvPreviewRows().filter((r) => r.missingName || !r.emailValid).length);
 
   openPickerLead = signal<Lead | null>(null);
   ownerPickerSearch = signal('');
@@ -431,6 +438,67 @@ export class LeadsComponent implements OnInit {
       await this.refresh();
     } finally {
       this.bulkActing.set(false);
+    }
+  }
+
+  async importCsv(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const rows = text.split(/\r?\n/).map((r) => r.split(',').map((c) => c.trim().replace(/^"|"$/g, '')));
+      const [header, ...dataRows] = rows;
+      const col = (name: string) => header.findIndex((h) => h.toLowerCase() === name.toLowerCase());
+      const iFirst = col('First Name'), iLast = col('Last Name'), iCompany = col('Company'),
+            iEmail = col('Email'), iPhone = col('Phone'), iSource = col('Source');
+
+      const VALID_SOURCES: LeadSource[] = ['Website', 'Referral', 'ColdCall', 'Other'];
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      const preview: { req: CreateLeadRequest; emailValid: boolean; missingName: boolean }[] = [];
+      for (const row of dataRows) {
+        if (row.every((c) => !c)) continue;
+        const source = row[iSource] as LeadSource;
+        const req: CreateLeadRequest = {
+          firstName: row[iFirst] ?? '',
+          lastName: row[iLast] ?? '',
+          company: row[iCompany] ?? '',
+          email: row[iEmail] ?? '',
+          phone: row[iPhone] || null,
+          source: VALID_SOURCES.includes(source) ? source : 'Other',
+        };
+        preview.push({
+          req,
+          emailValid: !req.email || EMAIL_RE.test(req.email),
+          missingName: !req.firstName.trim() && !req.lastName.trim(),
+        });
+      }
+
+      if (preview.length === 0) { this.toast.error('No rows found in CSV.'); return; }
+      this.csvPreviewRows.set(preview);
+      this.showCsvPreview.set(true);
+    } catch {
+      this.toast.error('Could not read the CSV file.');
+    }
+  }
+
+  async confirmCsvImport(): Promise<void> {
+    const rows = this.csvPreviewRows().filter((r) => !r.missingName && r.emailValid);
+    if (rows.length === 0) return;
+    this.showCsvPreview.set(false);
+    this.importing.set(true);
+    try {
+      const results = await Promise.allSettled(rows.map((r) => this.leadService.create(r.req)));
+      const ok = results.filter((r) => r.status === 'fulfilled').length;
+      const fail = results.length - ok;
+      if (ok > 0) this.toast.success(`Imported ${ok} lead${ok !== 1 ? 's' : ''}${fail > 0 ? ` (${fail} failed)` : ''}.`);
+      else this.toast.error('Import failed — no rows could be saved.');
+      await this.refresh();
+    } finally {
+      this.importing.set(false);
     }
   }
 

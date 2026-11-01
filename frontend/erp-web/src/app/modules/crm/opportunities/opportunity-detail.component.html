@@ -1,4 +1,4 @@
-<div>
+﻿<div>
   @if (loading()) {
     <app-card><app-skeleton [rows]="5" /></app-card>
   } @else if (opportunity(); as opportunity) {
@@ -7,10 +7,10 @@
       [title]="opportunity.title"
     >
       @if (isOpen(opportunity)) {
-        <app-button variant="secondary" [loading]="acting()" (click)="markLost()">Lost</app-button>
-        <app-button variant="secondary" [loading]="acting()" (click)="markWon()">Won</app-button>
+        <app-button variant="secondary" [loading]="acting()" (click)="confirmAction.set('lost')">Lost</app-button>
+        <app-button variant="secondary" [loading]="acting()" (click)="confirmAction.set('won')">Won</app-button>
         @if (opportunity.stage !== 'Negotiation') {
-          <app-button [loading]="acting()" (click)="advanceStage()">Advance stage</app-button>
+          <app-button [loading]="acting()" (click)="confirmAction.set('advance')">Advance stage</app-button>
         }
       }
       <app-button variant="secondary" (click)="editing.set(true)">
@@ -45,7 +45,7 @@
             <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="rounded-[5px] bg-bg px-3.5 py-3">
                 <p class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">Value</p>
-                <p class="text-[13px] font-bold text-fg">{{ opportunity.estimatedValue | orgCurrency:'1.0-0' }}</p>
+                <p class="text-[13px] font-bold text-fg">{{ orgCurrency.abbr(opportunity.estimatedValue) }}</p>
               </div>
               <div class="rounded-[5px] bg-bg px-3.5 py-3">
                 <p class="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">Expected close</p>
@@ -238,13 +238,13 @@
               </div>
               <div class="mt-4 flex flex-col gap-2">
                 @if (opportunity.stage !== 'Negotiation') {
-                  <app-button [loading]="acting()" (click)="advanceStage()">
+                  <app-button [loading]="acting()" (click)="confirmAction.set('advance')">
                     <app-icon name="arrow-right" [size]="3.5" />
                     Advance stage
                   </app-button>
                 }
-                <app-button variant="secondary" [loading]="acting()" (click)="markWon()">Won</app-button>
-                <app-button variant="secondary" [loading]="acting()" (click)="markLost()">Lost</app-button>
+                <app-button variant="secondary" [loading]="acting()" (click)="confirmAction.set('won')">Won</app-button>
+                <app-button variant="danger" [loading]="acting()" (click)="confirmAction.set('lost')">Lost</app-button>
               </div>
             } @else {
               @if (opportunity.stage === 'Won') {
@@ -308,3 +308,20 @@
     (closed)="editing.set(false)"
   />
 }
+
+@if (confirmAction()) {
+  <app-modal [title]="confirmLabel()" (close)="confirmAction.set(null)">
+    <div class="space-y-5">
+      <p class="text-[13px] text-fg-muted">{{ confirmMessage() }}</p>
+      <div class="flex justify-end gap-2 border-t border-border pt-4">
+        <app-button variant="secondary" (click)="confirmAction.set(null)">Cancel</app-button>
+        <app-button
+          [variant]="confirmAction() === 'lost' ? 'danger' : 'primary'"
+          [loading]="acting()"
+          (click)="executeConfirm()"
+        >{{ confirmLabel() }}</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+

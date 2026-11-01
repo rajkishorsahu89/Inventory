@@ -34,7 +34,7 @@
       <a routerLink="/crm/opportunities">
         <app-stat-card
           label="Open pipeline value"
-          [value]="(totalPipelineValue() | orgCurrency:'1.0-0') ?? '—'"
+          [value]="orgCurrency.abbr(totalPipelineValue())"
           hint="{{ totalOpenDeals() }} open deal{{ totalOpenDeals() === 1 ? '' : 's' }}"
           icon="banknote"
           tone="primary"
@@ -88,7 +88,7 @@
           </div>
           <div class="rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
             <p class="text-[11px] font-medium text-fg-muted">Total won value</p>
-            <p class="mt-1 text-2xl font-bold tracking-tight text-fg">{{ wonValue() | orgCurrency:'1.0-0' }}</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-fg">{{ orgCurrency.abbr(wonValue()) }}</p>
             <p class="mt-1 text-[11px] text-fg-subtle">closed deals</p>
           </div>
         </div>
@@ -278,7 +278,7 @@
               <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top open deals</h2>
               <a routerLink="/crm/opportunities" class="text-[11px] font-medium text-primary hover:underline">View all</a>
             </div>
-            <p class="mb-4 text-[11px] text-fg-muted">{{ totalOpenDeals() }} deal{{ totalOpenDeals() === 1 ? '' : 's' }} · {{ totalPipelineValue() | orgCurrency:'1.0-0' }} total</p>
+            <p class="mb-4 text-[11px] text-fg-muted">{{ totalOpenDeals() }} deal{{ totalOpenDeals() === 1 ? '' : 's' }} · {{ orgCurrency.abbr(totalPipelineValue()) }} total</p>
             @if (topOpenDeals().length === 0) {
               <app-empty-state icon="banknote" title="No open deals" description="Open opportunities will show up here." />
             } @else {
@@ -291,7 +291,7 @@
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center justify-between gap-2">
                         <p class="truncate text-[13px] font-medium text-fg">{{ opportunity.title }}</p>
-                        <span class="shrink-0 text-[13px] font-bold text-fg">{{ opportunity.estimatedValue | orgCurrency:'1.0-0' }}</span>
+                        <span class="shrink-0 text-[13px] font-bold text-fg">{{ orgCurrency.abbr(opportunity.estimatedValue) }}</span>
                       </div>
                       <div class="mt-0.5 flex items-center justify-between gap-2">
                         <p class="truncate text-[11px] text-fg-muted">{{ contactName(opportunity.contactId) }}</p>

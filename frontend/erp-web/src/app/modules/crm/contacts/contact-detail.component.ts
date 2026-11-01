@@ -17,6 +17,7 @@ import { Contact, ContactActivity, ContactService } from './contact.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -53,6 +54,7 @@ export class ContactDetailComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   private readonly sequenceService = inject(EmailSequenceService);
   private readonly toast = inject(ToastService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
   readonly id = this.route.snapshot.paramMap.get('id')!;
