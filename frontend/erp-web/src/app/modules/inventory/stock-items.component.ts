@@ -60,6 +60,7 @@ export class StockItemsComponent implements OnInit {
 
   readonly totalValue = computed(() => this.items().reduce((s, i) => s + i.totalValue, 0));
   readonly lowStockCount = computed(() => this.items().filter(i => i.status === 'LowStock').length);
+  readonly outOfStockCount = computed(() => this.items().filter(i => i.status === 'OutOfStock').length);
 
   statusTone(status: StockStatus): BadgeTone {
     if (status === 'InStock') return 'success';

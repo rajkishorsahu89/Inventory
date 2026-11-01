@@ -68,6 +68,8 @@ using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
 using ERP.Modules.Tax.Domain.TaxSlabs;
+using ERP.Modules.HR.Application.ShiftRota;
+using ERP.Modules.HR.Application.ShiftRota.GetShiftRota;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -136,7 +138,7 @@ public class EssController : ControllerBase
     public async Task<ActionResult<Guid>> CheckIn(CheckInRequest body, CancellationToken cancellationToken)
     {
         var me = await ResolveMe(cancellationToken);
-        return Ok(await _mediator.Send(new CheckInCommand(me.Id, body.Source), cancellationToken));
+        return Ok(await _mediator.Send(new CheckInCommand(me.Id, body.Source, body.Latitude, body.Longitude), cancellationToken));
     }
 
     [HttpPost("attendance/check-out")]
@@ -152,6 +154,19 @@ public class EssController : ControllerBase
 
         await _mediator.Send(new CheckOutCommand(openRecord.Id), cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("shift-rota")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<ShiftRotaEntryDto>>> GetMyShiftRota(
+        [FromQuery] DateOnly from,
+        [FromQuery] DateOnly to,
+        [FromServices] IShiftRotaReadService shiftRotaReadService,
+        CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var all = await shiftRotaReadService.GetByDateRange(from, to, cancellationToken);
+        return Ok(all.Where(e => e.EmployeeId == me.Id).ToList());
     }
 
     [HttpGet("leave")]
@@ -784,7 +799,7 @@ public record SelfAssessmentRequest(int SelfRating, string? SelfComments);
 
 public record AcknowledgeReviewRequest(string? EmployeeComments);
 
-public record CheckInRequest(AttendanceSource Source);
+public record CheckInRequest(AttendanceSource Source, double? Latitude = null, double? Longitude = null);
 
 public record RequestLeaveBody(string LeaveType, DateOnly StartDate, DateOnly EndDate, string Reason);
 

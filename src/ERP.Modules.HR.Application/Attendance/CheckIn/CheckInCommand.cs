@@ -3,4 +3,8 @@ using MediatR;
 
 namespace ERP.Modules.HR.Application.Attendance.CheckIn;
 
-public record CheckInCommand(Guid EmployeeId, AttendanceSource Source) : IRequest<Guid>;
+public record CheckInCommand(
+    Guid EmployeeId,
+    AttendanceSource Source,
+    double? Latitude = null,
+    double? Longitude = null) : IRequest<Guid>;

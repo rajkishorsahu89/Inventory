@@ -29,13 +29,15 @@ public class OrganisationController : ControllerBase
     private readonly IOrganisationSecurityPolicyService _securityPolicyService;
     private readonly IOrganisationAiSettingsService _aiSettingsService;
     private readonly IOrganisationActivitySettingsService _activitySettingsService;
+    private readonly IOrganisationWorkScheduleService _workScheduleService;
 
     public OrganisationController(
         IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
         IOrganisationComplianceService complianceService, IOrganisationProfileService profileService,
         IOrganisationSecurityPolicyService securityPolicyService,
         IOrganisationAiSettingsService aiSettingsService,
-        IOrganisationActivitySettingsService activitySettingsService)
+        IOrganisationActivitySettingsService activitySettingsService,
+        IOrganisationWorkScheduleService workScheduleService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
@@ -45,6 +47,7 @@ public class OrganisationController : ControllerBase
         _securityPolicyService = securityPolicyService;
         _aiSettingsService = aiSettingsService;
         _activitySettingsService = activitySettingsService;
+        _workScheduleService = workScheduleService;
     }
 
     [HttpGet("subscription")]
@@ -187,6 +190,18 @@ public class OrganisationController : ControllerBase
         await _activitySettingsService.Update(_tenantContext.TenantId, body.ActivityMonitoringEnabled, body.ActivityWatchSyncEnabled, cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("work-schedule")]
+    public async Task<ActionResult<OrganisationWorkScheduleDto>> GetWorkSchedule(CancellationToken cancellationToken)
+        => Ok(await _workScheduleService.Get(_tenantContext.TenantId, cancellationToken));
+
+    [HttpPut("work-schedule")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateWorkSchedule(UpdateWorkScheduleRequest body, CancellationToken cancellationToken)
+    {
+        await _workScheduleService.Update(_tenantContext.TenantId, body.WorkingDays, cancellationToken);
+        return NoContent();
+    }
 }
 
 public record UpdateComplianceProfileRequest(string? Pan, string? Tan, string? RegisteredAddress, decimal? DefaultGstPct);
@@ -199,3 +214,5 @@ public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
 public record UpdateAiSettingsRequest(bool AiEnabled, IReadOnlyList<string>? EnabledModules);
 
 public record UpdateActivitySettingsRequest(bool ActivityMonitoringEnabled, bool ActivityWatchSyncEnabled);
+
+public record UpdateWorkScheduleRequest(IReadOnlyList<int> WorkingDays);

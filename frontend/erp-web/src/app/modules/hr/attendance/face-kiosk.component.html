@@ -54,6 +54,42 @@
         </div>
       }
 
+      <!-- Checkout confirmation overlay -->
+      @if (state() === 'confirm-checkout') {
+        @let p = pendingCheckout();
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/70 backdrop-blur-sm px-6 text-center">
+          <div class="flex size-16 items-center justify-center rounded-full bg-accent/20 ring-4 ring-accent/40">
+            <app-icon name="clock" class="size-8 text-accent" />
+          </div>
+          <div>
+            <p class="text-lg font-bold text-white drop-shadow">{{ p?.employeeName }}</p>
+            <p class="mt-1 text-sm text-white/70">Checked in for <span class="font-semibold text-white">{{ checkoutDuration() }}</span></p>
+          </div>
+          <p class="text-sm text-white/60">Confirm check-out?</p>
+          <div class="flex gap-3">
+            <button type="button" (click)="cancelCheckout()"
+              class="rounded-[5px] border border-white/20 bg-white/10 px-5 py-2 text-sm font-medium text-white hover:bg-white/20 transition-colors">
+              Cancel
+            </button>
+            <button type="button" (click)="confirmCheckout()"
+              class="rounded-[5px] bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/80 transition-colors">
+              Check out
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Geo-fence / API denied overlay -->
+      @if (state() === 'denied') {
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-warning/20 backdrop-blur-sm px-4 text-center">
+          <div class="flex size-20 items-center justify-center rounded-full bg-warning/20 ring-4 ring-warning/40">
+            <app-icon name="map-pin" class="size-10 text-warning" />
+          </div>
+          <p class="text-base font-semibold text-white drop-shadow">Check-in denied</p>
+          <p class="text-sm text-white/80 leading-relaxed">{{ errorMsg() }}</p>
+        </div>
+      }
+
       <!-- Failed overlay -->
       @if (state() === 'failed') {
         <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-danger/20 backdrop-blur-sm">
@@ -80,13 +116,26 @@
         [class.bg-fg-subtle]="state() === 'loading'"
         [class.bg-primary]="state() === 'ready' || state() === 'scanning'"
         [class.bg-success]="state() === 'checkin'"
-        [class.bg-accent]="state() === 'checkout'"
+        [class.bg-accent]="state() === 'checkout' || state() === 'confirm-checkout'"
+        [class.bg-warning]="state() === 'denied'"
         [class.bg-danger]="state() === 'failed' || state() === 'error'"
         [class.animate-pulse]="state() === 'ready' || state() === 'scanning'">
       </span>
       <p class="flex-1 text-sm font-medium text-fg">{{ statusMsg() }}</p>
     </div>
   </div>
+
+  <!-- Location permission warning -->
+  @if (locationPermission() === 'denied') {
+    <div class="mt-4 flex w-full max-w-md items-start gap-2.5 rounded-[5px] border border-warning/30 bg-warning-bg px-4 py-3">
+      <app-icon name="alert-triangle" [size]="4" class="mt-0.5 shrink-0 text-warning" />
+      <p class="text-[12px] text-fg-muted leading-relaxed">
+        <strong class="text-fg">Location access is blocked.</strong>
+        Click the <strong>lock icon</strong> in your browser's address bar → <strong>Site settings</strong> → set Location to <strong>Allow</strong>.
+        Check-ins may be rejected if geo-fence zones are configured.
+      </p>
+    </div>
+  }
 
   <!-- Footer hint -->
   <p class="mt-6 text-xs text-fg-subtle">Face recognition attendance · Look directly at the camera</p>

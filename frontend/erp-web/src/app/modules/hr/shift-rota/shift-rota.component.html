@@ -1,0 +1,264 @@
+<div class="space-y-6">
+  <app-page-header title="Shift Rota" subtitle="Plan weekly shift assignments for your team.">
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="goToday()"
+        class="rounded-[5px] border border-border px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:bg-surface-hover"
+      >
+        Today
+      </button>
+      <button
+        type="button"
+        (click)="prevWeek()"
+        class="flex size-8 items-center justify-center rounded-[5px] border border-border text-fg-muted hover:bg-surface-hover"
+        aria-label="Previous week"
+      >
+        <app-icon name="chevron-left" [size]="4" />
+      </button>
+      <span class="min-w-[160px] text-center text-[13px] font-medium text-fg">{{ weekLabel() }}</span>
+      <button
+        type="button"
+        (click)="nextWeek()"
+        class="flex size-8 items-center justify-center rounded-[5px] border border-border text-fg-muted hover:bg-surface-hover"
+        aria-label="Next week"
+      >
+        <app-icon name="chevron-right" [size]="4" />
+      </button>
+
+      <div class="ml-2 h-5 w-px bg-border"></div>
+
+      <app-button (click)="openAddModal()" [disabled]="loading() || availableToAdd().length === 0">
+        <app-icon name="plus" [size]="3.5" /> Add Employee
+      </app-button>
+    </div>
+  </app-page-header>
+
+  @if (shifts().length === 0 && !loading()) {
+    <div class="flex items-center gap-3 rounded-[5px] border border-warning/30 bg-warning-bg px-4 py-3">
+      <app-icon name="alert-triangle" [size]="4" class="shrink-0 text-warning" />
+      <p class="text-[12px] text-fg">
+        No shifts defined yet.
+        <a routerLink="/hr/shifts" class="font-medium text-primary underline underline-offset-2 hover:text-primary/80">Create shifts</a>
+        first, then assign them here.
+      </p>
+    </div>
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (rotaEmployees().length === 0) {
+      <div class="flex flex-col items-center gap-3 px-6 py-14 text-center">
+        <div class="flex size-12 items-center justify-center rounded-full bg-surface-hover">
+          <app-icon name="calendar-days" [size]="6" class="text-fg-muted" />
+        </div>
+        <div>
+          <p class="text-[13px] font-medium text-fg">No employees scheduled this week</p>
+          <p class="mt-1 text-[12px] text-fg-muted">Click <strong>Add Employee</strong> to assign shift schedules for the week.</p>
+        </div>
+        <app-button
+          variant="secondary"
+          (click)="openAddModal()"
+          [disabled]="shifts().length === 0 || availableToAdd().length === 0"
+        >
+          <app-icon name="plus" [size]="3.5" /> Add Employee
+        </app-button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-[12px]">
+          <thead>
+            <tr class="border-b border-border">
+              <th class="sticky left-0 z-10 bg-surface px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                Employee
+              </th>
+              @for (day of weekDays(); track isoDate(day)) {
+                <th
+                  class="min-w-[130px] px-3 py-3 text-center text-[10px] font-bold uppercase tracking-[.8px]"
+                  [class]="isToday(day) ? 'text-primary' : isWorkingDay(day) ? 'text-fg-muted' : 'text-fg-muted/50'"
+                >
+                  {{ dayLabel(day) }}
+                  @if (isToday(day)) {
+                    <span class="ml-1 inline-block size-1.5 rounded-full bg-primary align-middle"></span>
+                  }
+                  @if (!isWorkingDay(day)) {
+                    <div class="mt-0.5 text-[9px] font-normal normal-case tracking-normal text-fg-muted/60">Off day</div>
+                  }
+                </th>
+              }
+              <th class="w-10 px-2 py-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (employee of rotaEmployees(); track employee.id) {
+              <tr class="border-b border-border last:border-b-0 hover:bg-surface-hover/40">
+                <td class="sticky left-0 z-10 bg-surface px-4 py-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[10px] font-bold text-primary">
+                      {{ employee.firstName[0] }}{{ employee.lastName[0] }}
+                    </span>
+                    <div>
+                      <div class="font-medium text-fg">{{ employee.firstName }} {{ employee.lastName }}</div>
+                      @if (employee.designationName) {
+                        <div class="text-[11px] text-fg-muted">{{ employee.designationName }}</div>
+                      }
+                    </div>
+                  </div>
+                </td>
+                @for (day of weekDays(); track isoDate(day)) {
+                  <td class="px-2 py-1.5"
+                    [class]="isToday(day) ? 'bg-primary-bg/20' : !isWorkingDay(day) ? 'bg-surface-hover/30' : ''"
+                  >
+                    <div class="relative">
+                      <select
+                        (change)="onShiftChange(employee.id, day, $any($event.target).value)"
+                        [disabled]="savingCell() === (employee.id + '|' + isoDate(day))"
+                        class="w-full rounded-[5px] border border-border bg-surface px-2 py-1 text-[11px] text-fg
+                               focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30
+                               disabled:opacity-50"
+                      >
+                        <option value="" [selected]="getShiftId(employee.id, day) === ''">— Off —</option>
+                        @for (shift of shifts(); track shift.id) {
+                          <option [value]="shift.id" [selected]="shift.id === getShiftId(employee.id, day)">{{ shift.name }}</option>
+                        }
+                      </select>
+                      @if (savingCell() === (employee.id + '|' + isoDate(day))) {
+                        <span class="absolute right-6 top-1/2 -translate-y-1/2">
+                          <app-icon name="loader-2" [size]="3" class="animate-spin text-primary" />
+                        </span>
+                      }
+                    </div>
+                  </td>
+                }
+                <td class="px-2 py-1.5 text-center">
+                  <button
+                    type="button"
+                    (click)="promptRemove(employee)"
+                    [disabled]="removingId() === employee.id"
+                    class="flex size-7 items-center justify-center rounded-[5px] text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                    [title]="'Remove ' + employee.firstName + ' from this week'"
+                  >
+                    @if (removingId() === employee.id) {
+                      <app-icon name="loader-2" [size]="3.5" class="animate-spin" />
+                    } @else {
+                      <app-icon name="x" [size]="3.5" />
+                    }
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="border-t border-border px-4 py-2.5 text-[11px] text-fg-muted">
+        {{ rotaEmployees().length }} employee{{ rotaEmployees().length === 1 ? '' : 's' }} scheduled this week
+      </div>
+    }
+  </app-card>
+</div>
+
+<!-- Remove Employee Confirmation -->
+@if (confirmRemoveEmployee(); as emp) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="cancelRemove()">
+    <div class="w-full max-w-sm rounded-[8px] border border-border bg-surface shadow-xl" (click)="$event.stopPropagation()">
+      <div class="px-5 py-5">
+        <div class="flex size-10 items-center justify-center rounded-full bg-danger-bg">
+          <app-icon name="x" [size]="5" class="text-danger" />
+        </div>
+        <h2 class="mt-3 text-[14px] font-semibold text-fg">Remove from rota?</h2>
+        <p class="mt-1 text-[12px] text-fg-muted">
+          This will remove <strong>{{ emp.firstName }} {{ emp.lastName }}</strong> and all their shift assignments for {{ weekLabel() }}.
+        </p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <app-button variant="secondary" (click)="cancelRemove()">Cancel</app-button>
+        <app-button variant="danger" (click)="removeEmployee(emp)">Remove</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Add Employee Modal -->
+@if (showAddModal()) {
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" (click)="closeAddModal()">
+    <div
+      class="w-full max-w-2xl rounded-[8px] border border-border bg-surface shadow-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Modal header -->
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <div>
+          <h2 class="text-[14px] font-semibold text-fg">Add Employee to Rota</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">{{ weekLabel() }}</p>
+        </div>
+        <button
+          type="button"
+          (click)="closeAddModal()"
+          class="flex size-7 items-center justify-center rounded-[5px] text-fg-muted hover:bg-surface-hover hover:text-fg"
+        >
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <!-- Employee selector -->
+      <div class="border-b border-border px-5 py-4">
+        <label class="mb-1.5 block text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Employee</label>
+        <select
+          [value]="selectedEmployeeId()"
+          (change)="selectedEmployeeId.set($any($event.target).value)"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+        >
+          <option value="">Select an employee…</option>
+          @for (emp of availableToAdd(); track emp.id) {
+            <option [value]="emp.id">{{ emp.firstName }} {{ emp.lastName }}{{ emp.designationName ? ' — ' + emp.designationName : '' }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Per-day shift assignment -->
+      <div class="px-5 py-4">
+        <p class="mb-3 text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Weekly Shift Schedule</p>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          @for (day of weekDays(); track isoDate(day); let i = $index) {
+            <div
+              class="flex items-center gap-3 rounded-[5px] border px-3 py-2"
+              [class]="isToday(day) ? 'border-primary/30 bg-primary-bg/20' : !isWorkingDay(day) ? 'border-border/50 bg-surface-hover/50 opacity-60' : 'border-border bg-surface-hover/30'"
+            >
+              <div class="w-20 shrink-0">
+                <div class="text-[11px] font-medium" [class]="isToday(day) ? 'text-primary' : 'text-fg'">
+                  {{ day.toLocaleDateString('en-IN', { weekday: 'short' }) }}
+                  @if (isToday(day)) {
+                    <span class="ml-1 text-[9px] font-bold uppercase tracking-wide">Today</span>
+                  }
+                </div>
+                <div class="text-[10px] text-fg-muted">{{ day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }}</div>
+              </div>
+              <select
+                (change)="setAddDayShift(i, $any($event.target).value)"
+                class="min-w-0 flex-1 rounded-[5px] border border-border bg-surface px-2 py-1 text-[11px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+              >
+                <option value="" [selected]="addDayShifts()[i] === ''">— Off —</option>
+                @for (shift of shifts(); track shift.id) {
+                  <option [value]="shift.id" [selected]="shift.id === addDayShifts()[i]">{{ shift.name }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Modal footer -->
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <app-button variant="secondary" (click)="closeAddModal()">Cancel</app-button>
+        <app-button
+          (click)="confirmAdd()"
+          [disabled]="!selectedEmployeeId() || addSaving()"
+          [loading]="addSaving()"
+        >
+          <app-icon name="plus" [size]="3.5" /> Add to Rota
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

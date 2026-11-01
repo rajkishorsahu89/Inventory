@@ -1,0 +1,195 @@
+<div class="space-y-6">
+  <app-page-header title="Geo-fence Zones" subtitle="Define location boundaries for check-in validation.">
+    <app-button (click)="startAdd()">
+      <app-icon name="plus" [size]="3.5" />
+      Add zone
+    </app-button>
+  </app-page-header>
+
+  @if (!loading() && zones().length > 0) {
+    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+      <app-stat-card label="Total zones" [value]="zones().length" icon="map-pin" tone="primary" />
+      <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+    </div>
+  }
+
+  @if (!loading() && zones().length > 0) {
+    <app-table-toolbar
+      searchPlaceholder="Search zones…"
+      [(searchValue)]="search"
+      [resultCount]="filteredZones().length"
+    />
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (zones().length === 0) {
+      <app-empty-state icon="map-pin" title="No geo-fence zones" description="Add a zone to enforce location-based check-in for employees.">
+        <app-button (click)="startAdd()">Add zone</app-button>
+      </app-empty-state>
+    } @else if (filteredZones().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Coordinates</th>
+            <th>Radius</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of pagedZones(); track zone.id) {
+            <tr>
+              <td class="font-medium text-fg">
+                <span class="flex items-center gap-2.5">
+                  <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="map-pin" [size]="3.5" />
+                  </span>
+                  {{ zone.name }}
+                </span>
+              </td>
+              <td class="text-fg-muted font-mono text-[11px]">{{ zone.latitude.toFixed(5) }}, {{ zone.longitude.toFixed(5) }}</td>
+              <td class="text-fg-muted">{{ zone.radiusMeters }} m</td>
+              <td>
+                <button
+                  type="button"
+                  [disabled]="togglingId() === zone.id"
+                  (click)="toggleActive(zone)"
+                  class="rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50"
+                  [class]="zone.isActive
+                    ? 'bg-success-bg text-success hover:bg-success-bg/80'
+                    : 'bg-surface-raised text-fg-muted hover:bg-surface-hover'"
+                >
+                  {{ zone.isActive ? 'Active' : 'Inactive' }}
+                </button>
+              </td>
+              <td class="text-right">
+                <button
+                  type="button"
+                  (click)="openEditModal(zone)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  aria-label="Edit"
+                >
+                  <app-icon name="pencil" [size]="4" />
+                </button>
+                <button
+                  type="button"
+                  [disabled]="deletingId() === zone.id"
+                  (click)="promptDelete(zone)"
+                  class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                  aria-label="Delete"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+      <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredZones().length" (pageChange)="page.set($event)" />
+    }
+  </app-card>
+</div>
+
+@if (addingZone()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="plus" [size]="4" />
+        </span>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add geo-fence zone</h2>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        @if (branches().length > 0) {
+          <div class="sm:col-span-2">
+            <label class="mb-1.5 block text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Branch location <span class="normal-case tracking-normal text-fg-muted/60">(optional — auto-fills coordinates)</span></label>
+            <select
+              [value]="addSelectedBranchId()"
+              (change)="onAddBranchChange($any($event.target).value)"
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+            >
+              <option value="">Select a branch…</option>
+              @for (b of branches(); track b.id) {
+                <option [value]="b.id">
+                  {{ b.name }}{{ b.latitude != null ? ' (' + b.latitude.toFixed(4) + ', ' + b.longitude!.toFixed(4) + ')' : ' — no location set' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+        <app-input label="Zone name" [(ngModel)]="addForm.name" name="addName" class="sm:col-span-2" [required]="true" />
+        <app-input label="Latitude" type="number" [(ngModel)]="addForm.latitude" name="addLat" />
+        <app-input label="Longitude" type="number" [(ngModel)]="addForm.longitude" name="addLng" />
+        <div class="sm:col-span-2">
+          <app-input label="Radius (metres)" type="number" [(ngModel)]="addForm.radiusMeters" name="addRadius" />
+          <p class="mt-1 text-[11px] text-fg-muted">Employees must check in within this radius of the coordinates above.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+        <app-button [loading]="addSaving()" [disabled]="!addForm.name.trim()" (click)="confirmAdd()">Add</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmDeleteZone(); as zone) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="cancelDelete()">
+    <div class="w-full max-w-sm rounded-[5px] border border-border bg-surface shadow-xl" (click)="$event.stopPropagation()">
+      <div class="px-5 py-5">
+        <div class="flex size-10 items-center justify-center rounded-full bg-danger-bg">
+          <app-icon name="trash" [size]="5" class="text-danger" />
+        </div>
+        <h2 class="mt-3 text-[14px] font-semibold text-fg">Delete zone?</h2>
+        <p class="mt-1 text-[12px] text-fg-muted">
+          This will permanently delete <strong>{{ zone.name }}</strong>. Employees will no longer be geo-fenced to this location.
+        </p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <app-button variant="secondary" (click)="cancelDelete()">Cancel</app-button>
+        <app-button variant="danger" (click)="confirmDelete()">Delete</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editingZone(); as zone) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeEditModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="pencil" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Edit zone</h2>
+          <p class="text-[11px] text-fg-muted">{{ zone.name }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6 sm:grid-cols-2">
+        <app-input label="Zone name" [(ngModel)]="editingForm.name" name="editName" class="sm:col-span-2" />
+        <app-input label="Latitude" type="number" [(ngModel)]="editingForm.latitude" name="editLat" />
+        <app-input label="Longitude" type="number" [(ngModel)]="editingForm.longitude" name="editLng" />
+        <app-input label="Radius (metres)" type="number" [(ngModel)]="editingForm.radiusMeters" name="editRadius" class="sm:col-span-2" />
+        <div class="flex items-center gap-2 sm:col-span-2">
+          <input
+            type="checkbox"
+            id="editIsActive"
+            [(ngModel)]="editingForm.isActive"
+            name="editIsActive"
+            class="size-4 rounded border-border accent-primary"
+          />
+          <label for="editIsActive" class="text-[12px] text-fg">Active — enforce geo-fence for check-ins</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeEditModal()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!editingForm.name.trim()" (click)="confirmEdit()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

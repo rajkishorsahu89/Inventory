@@ -80,7 +80,7 @@ public class FaceAttendanceService(HrDbContext db, IMediator mediator) : IFaceAt
         }
     }
 
-    public async Task<FaceMatchResult> VerifyAndClockAsync(Guid tenantId, float[] probe, string source, CancellationToken ct)
+    public async Task<FaceMatchResult> VerifyAndClockAsync(Guid tenantId, float[] probe, string source, double? latitude, double? longitude, bool preview, CancellationToken ct)
     {
         var enrolled = await db.FaceDescriptors
             .Where(f => f.TenantId == tenantId)
@@ -122,13 +122,15 @@ public class FaceAttendanceService(HrDbContext db, IMediator mediator) : IFaceAt
         // Open session (checked in, not yet checked out) → check out
         if (existing is not null && existing.CheckOutAt is null)
         {
-            await mediator.Send(new CheckOutCommand(existing.Id), ct);
-            return new FaceMatchResult(true, best.EmployeeId, emp?.Name, "CheckedOut", bestDist);
+            if (!preview)
+                await mediator.Send(new CheckOutCommand(existing.Id), ct);
+            return new FaceMatchResult(true, best.EmployeeId, emp?.Name, preview ? "WouldCheckOut" : "CheckedOut", bestDist, existing.CheckInAt);
         }
 
         // No record today, or record is fully checked out → check in (or resume after break)
-        await mediator.Send(new CheckInCommand(best.EmployeeId, attendanceSource), ct);
-        return new FaceMatchResult(true, best.EmployeeId, emp?.Name, "CheckedIn", bestDist);
+        if (!preview)
+            await mediator.Send(new CheckInCommand(best.EmployeeId, attendanceSource, latitude, longitude), ct);
+        return new FaceMatchResult(true, best.EmployeeId, emp?.Name, preview ? "WouldCheckIn" : "CheckedIn", bestDist, null);
     }
 
     private static float EuclideanDistance(float[] a, float[] b)

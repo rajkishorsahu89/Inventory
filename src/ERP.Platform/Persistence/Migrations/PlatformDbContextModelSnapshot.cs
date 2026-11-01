@@ -739,14 +739,6 @@ namespace ERP.Platform.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("Phone")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Website")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
                     b.Property<string>("Locale")
                         .HasColumnType("nvarchar(max)");
 
@@ -762,6 +754,10 @@ namespace ERP.Platform.Persistence.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("RegisteredAddress")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -774,6 +770,13 @@ namespace ERP.Platform.Persistence.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Timezone")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("WorkingDays")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");

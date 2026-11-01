@@ -576,11 +576,36 @@ export class MyWorkspaceComponent implements OnInit {
     }
   }
 
+  private getGpsCoords(): Promise<{ latitude: number; longitude: number } | null> {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { resolve(null); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+        (err) => {
+          if (err.code === GeolocationPositionError.PERMISSION_DENIED) {
+            reject(new Error('location_denied'));
+          } else {
+            resolve(null);
+          }
+        },
+        { timeout: 8000, maximumAge: 60_000 },
+      );
+    });
+  }
+
   async checkIn(): Promise<void> {
     this.attendanceBusy.set(true);
     try {
-      await this.ess.checkIn();
+      const coords = await this.getGpsCoords();
+      await this.ess.checkIn(coords ?? undefined);
       await this.refreshAttendance();
+    } catch (err) {
+      if (err instanceof Error && err.message === 'location_denied') {
+        this.toast.error('Location access is blocked. To enable it: click the lock icon in your browser address bar → Site settings → Allow Location.');
+      } else {
+        const msg = this.extractErrorMessage(err) ?? 'Check-in failed.';
+        this.toast.error(msg);
+      }
     } finally {
       this.attendanceBusy.set(false);
     }
@@ -591,6 +616,9 @@ export class MyWorkspaceComponent implements OnInit {
     try {
       await this.ess.checkOut();
       await this.refreshAttendance();
+    } catch (err) {
+      const msg = this.extractErrorMessage(err) ?? 'Check-out failed.';
+      this.toast.error(msg);
     } finally {
       this.attendanceBusy.set(false);
     }

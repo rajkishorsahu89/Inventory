@@ -56,18 +56,19 @@ public class FaceAttendanceController : ControllerBase
         if (body.Descriptor.Length != 128)
             return BadRequest(new { error = "Descriptor must be 128 floats." });
 
-        var result = await _service.VerifyAndClockAsync(_tenant.TenantId, body.Descriptor, body.Source, ct);
+        var result = await _service.VerifyAndClockAsync(_tenant.TenantId, body.Descriptor, body.Source, body.Latitude, body.Longitude, body.Preview, ct);
         if (!result.Matched)
             return Ok(new { matched = false, message = "Face not recognised." });
 
         return Ok(new
         {
             matched = true,
-            checkedOut = result.AttendanceAction == "CheckedOut",
+            checkedOut = result.AttendanceAction is "CheckedOut" or "WouldCheckOut",
             employeeId = result.EmployeeId,
             employeeName = result.EmployeeName,
             action = result.AttendanceAction,
-            distance = result.Distance
+            distance = result.Distance,
+            checkedInAt = result.CheckedInAt,
         });
     }
 }

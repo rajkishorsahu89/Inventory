@@ -18,6 +18,7 @@ export interface VerifyResult {
   action?: string;
   distance?: number;
   message?: string;
+  checkedInAt?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -40,9 +41,9 @@ export class FaceAttendanceService {
     );
   }
 
-  verify(descriptor: number[], source = 'face-kiosk'): Promise<VerifyResult> {
+  verify(descriptor: number[], source = 'face-kiosk', latitude?: number | null, longitude?: number | null, preview = false): Promise<VerifyResult> {
     return firstValueFrom(
-      this.http.post<VerifyResult>('/api/hr/face-attendance/verify', { descriptor, source })
+      this.http.post<VerifyResult>('/api/hr/face-attendance/verify', { descriptor, source, latitude: latitude ?? null, longitude: longitude ?? null, preview })
     );
   }
 }

@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { FaceAttendanceService, VerifyResult } from './face-attendance.service';
 
@@ -17,7 +18,7 @@ declare const faceapi: {
   };
 };
 
-type KioskState = 'loading' | 'ready' | 'scanning' | 'checkin' | 'checkout' | 'failed' | 'error';
+type KioskState = 'loading' | 'ready' | 'scanning' | 'checkin' | 'checkout' | 'confirm-checkout' | 'failed' | 'denied' | 'error';
 
 @Component({
   selector: 'app-face-kiosk',
@@ -34,15 +35,21 @@ export class FaceKioskComponent implements OnInit, OnDestroy {
 
   state = signal<KioskState>('loading');
   statusMsg = signal('Loading…');
+  errorMsg = signal('');
   lastResult = signal<VerifyResult | null>(null);
+  pendingCheckout = signal<{ employeeName: string; checkedInAt: Date; descriptor: number[] } | null>(null);
   now = signal(new Date());
   isFullscreen = signal(false);
+  locationPermission = signal<'granted' | 'denied' | 'prompt' | 'unavailable'>('prompt');
   private clockTick: ReturnType<typeof setInterval> | null = null;
   private onFullscreenChange = () => this.isFullscreen.set(!!document.fullscreenElement);
+  private lastCoords: { latitude: number; longitude: number } | null = null;
+  private coordsWatcher: number | null = null;
 
   async ngOnInit(): Promise<void> {
     this.clockTick = setInterval(() => this.now.set(new Date()), 1000);
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    this.startLocationWatch();
     await this.loadModels();
     await this.startCamera();
     this.startScan();
@@ -52,8 +59,32 @@ export class FaceKioskComponent implements OnInit, OnDestroy {
     this.stopCamera();
     if (this.scanInterval) clearInterval(this.scanInterval);
     if (this.clockTick) clearInterval(this.clockTick);
+    if (this.coordsWatcher !== null) navigator.geolocation?.clearWatch(this.coordsWatcher);
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  private startLocationWatch(): void {
+    if (!navigator.geolocation) { this.locationPermission.set('unavailable'); return; }
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: 'geolocation' }).then(s => {
+        this.locationPermission.set(s.state as 'granted' | 'denied' | 'prompt');
+        s.onchange = () => this.locationPermission.set(s.state as 'granted' | 'denied' | 'prompt');
+      }).catch(() => {});
+    }
+    this.coordsWatcher = navigator.geolocation.watchPosition(
+      (pos) => {
+        this.locationPermission.set('granted');
+        this.lastCoords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      },
+      (err) => {
+        if (err.code === GeolocationPositionError.PERMISSION_DENIED) {
+          this.locationPermission.set('denied');
+          this.lastCoords = null;
+        }
+      },
+      { enableHighAccuracy: false, maximumAge: 60_000 },
+    );
   }
 
   async toggleFullscreen(): Promise<void> {
@@ -120,32 +151,91 @@ export class FaceKioskComponent implements OnInit, OnDestroy {
       }
 
       const descriptor = Array.from(detection.descriptor) as number[];
-      const result = await this.svc.verify(descriptor);
-      this.lastResult.set(result);
+      // Preview first: identify without clocking
+      const preview = await this.svc.verify(descriptor, 'face-kiosk', this.lastCoords?.latitude, this.lastCoords?.longitude, true);
+      this.lastResult.set(preview);
 
-      if (result.matched) {
-        if (result.checkedOut) {
-          this.state.set('checkout');
-          this.statusMsg.set(`Goodbye, ${result.employeeName}!`);
-        } else {
-          this.state.set('checkin');
-          this.statusMsg.set(`Welcome, ${result.employeeName}!`);
-        }
-        setTimeout(() => {
-          this.state.set('ready');
-          this.statusMsg.set('Look at the camera');
-          this.lastResult.set(null);
-        }, 4000);
-      } else {
+      if (!preview.matched) {
         this.state.set('failed');
         this.statusMsg.set('Face not recognised');
-        setTimeout(() => {
-          this.state.set('ready');
-          this.statusMsg.set('Look at the camera');
-        }, 3000);
+        setTimeout(() => { this.state.set('ready'); this.statusMsg.set('Look at the camera'); }, 3000);
+        return;
       }
-    } catch {
-      this.state.set('ready');
+
+      if (preview.checkedOut) {
+        // Would check out → show confirmation modal
+        this.pendingCheckout.set({
+          employeeName: preview.employeeName!,
+          checkedInAt: new Date(preview.checkedInAt!),
+          descriptor,
+        });
+        this.state.set('confirm-checkout');
+        this.statusMsg.set(`Confirm checkout — ${preview.employeeName}`);
+        return;
+      }
+
+      // Would check in → proceed immediately
+      await this.performClock(descriptor);
+    } catch (err) {
+      this.handleScanError(err);
     }
+  }
+
+  async confirmCheckout(): Promise<void> {
+    const pending = this.pendingCheckout();
+    if (!pending) return;
+    this.pendingCheckout.set(null);
+    this.state.set('scanning');
+    try {
+      await this.performClock(pending.descriptor);
+    } catch (err) {
+      this.handleScanError(err);
+    }
+  }
+
+  cancelCheckout(): void {
+    this.pendingCheckout.set(null);
+    this.state.set('ready');
+    this.statusMsg.set('Look at the camera');
+  }
+
+  private async performClock(descriptor: number[]): Promise<void> {
+    const result = await this.svc.verify(descriptor, 'face-kiosk', this.lastCoords?.latitude, this.lastCoords?.longitude, false);
+    this.lastResult.set(result);
+    if (result.checkedOut) {
+      this.state.set('checkout');
+      this.statusMsg.set(`Goodbye, ${result.employeeName}!`);
+    } else {
+      this.state.set('checkin');
+      this.statusMsg.set(`Welcome, ${result.employeeName}!`);
+    }
+    setTimeout(() => {
+      this.state.set('ready');
+      this.statusMsg.set('Look at the camera');
+      this.lastResult.set(null);
+    }, 4000);
+  }
+
+  private handleScanError(err: unknown): void {
+    if (err instanceof HttpErrorResponse) {
+      const msg: string = err.error?.error ?? err.error?.title ?? 'Check-in failed.';
+      this.errorMsg.set(msg);
+      this.state.set('denied');
+      setTimeout(() => {
+        this.state.set('ready');
+        this.statusMsg.set('Look at the camera');
+        this.errorMsg.set('');
+      }, 5000);
+    } else {
+      this.state.set('ready');
+      this.statusMsg.set('Look at the camera');
+    }
+  }
+
+  checkoutDuration(): string {
+    const p = this.pendingCheckout();
+    if (!p) return '';
+    const mins = Math.max(0, Math.round((Date.now() - p.checkedInAt.getTime()) / 60_000));
+    return `${Math.floor(mins / 60)}h ${mins % 60}m`;
   }
 }

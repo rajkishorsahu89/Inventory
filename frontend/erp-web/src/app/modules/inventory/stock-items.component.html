@@ -13,11 +13,48 @@
     <app-skeleton class="h-96 rounded-[5px]" />
   } @else {
     <!-- KPI row -->
-    <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
       <app-stat-card label="Total SKUs" [value]="items().length" tone="primary" icon="package" />
       <app-stat-card label="Total Value" [value]="totalValue() | orgCurrency:'1.0-2':true" tone="accent" icon="banknote" />
       <app-stat-card label="Low Stock" [value]="lowStockCount()" [tone]="lowStockCount() > 0 ? 'warning' : 'success'" icon="alert-circle" />
+      <app-stat-card label="Out of Stock" [value]="outOfStockCount()" [tone]="outOfStockCount() > 0 ? 'warning' : 'success'" icon="x-circle" />
     </div>
+
+    <!-- Low-stock alert banner -->
+    @if (lowStockCount() > 0 || outOfStockCount() > 0) {
+      <div class="flex items-start gap-3 rounded-[5px] border px-4 py-3"
+        [class]="outOfStockCount() > 0 ? 'border-danger/30 bg-danger-bg' : 'border-warning/30 bg-warning-bg'">
+        <app-icon name="alert-triangle" [size]="4" class="mt-0.5 shrink-0" [class]="outOfStockCount() > 0 ? 'text-danger' : 'text-warning'" />
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] font-medium" [class]="outOfStockCount() > 0 ? 'text-danger' : 'text-warning'">
+            @if (outOfStockCount() > 0) {
+              {{ outOfStockCount() }} item{{ outOfStockCount() !== 1 ? 's' : '' }} out of stock
+              @if (lowStockCount() > 0) { · }
+            }
+            @if (lowStockCount() > 0) {
+              {{ lowStockCount() }} item{{ lowStockCount() !== 1 ? 's' : '' }} below reorder point
+            }
+          </p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">Review and restock to avoid fulfillment delays.</p>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          @if (outOfStockCount() > 0) {
+            <button type="button"
+              (click)="filterStatus.set('OutOfStock')"
+              class="rounded-[4px] border border-danger/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-danger hover:bg-danger-bg/60">
+              Show out of stock
+            </button>
+          }
+          @if (lowStockCount() > 0) {
+            <button type="button"
+              (click)="filterStatus.set('LowStock')"
+              class="rounded-[4px] border border-warning/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-warning hover:bg-warning-bg/60">
+              Show low stock
+            </button>
+          }
+        </div>
+      </div>
+    }
 
     <!-- Filters -->
     <div class="flex flex-wrap items-center gap-3">

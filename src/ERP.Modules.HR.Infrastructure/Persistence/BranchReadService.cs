@@ -16,6 +16,6 @@ public class BranchReadService : IBranchReadService
         => await _db.Branches
             .AsNoTracking()
             .OrderBy(b => b.Name)
-            .Select(b => new BranchDto(b.Id, b.Name))
+            .Select(b => new BranchDto(b.Id, b.Name, b.Latitude, b.Longitude))
             .ToListAsync(cancellationToken);
 }

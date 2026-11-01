@@ -7,13 +7,15 @@ namespace ERP.Modules.HR.Domain.Branches;
 public class Branch : Entity
 {
     public string Name { get; private set; } = null!;
+    public double? Latitude { get; private set; }
+    public double? Longitude { get; private set; }
 
     private Branch()
     {
         // EF Core
     }
 
-    public static Branch Create(Guid tenantId, string name)
+    public static Branch Create(Guid tenantId, string name, double? latitude = null, double? longitude = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Branch name is required.");
@@ -22,7 +24,9 @@ public class Branch : Entity
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
-            Name = name
+            Name = name,
+            Latitude = latitude,
+            Longitude = longitude,
         };
     }
 
@@ -32,5 +36,11 @@ public class Branch : Entity
             throw new DomainException("Branch name is required.");
 
         Name = name;
+    }
+
+    public void SetLocation(double? latitude, double? longitude)
+    {
+        Latitude = latitude;
+        Longitude = longitude;
     }
 }

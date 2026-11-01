@@ -58,6 +58,10 @@ public class Organisation
     // Only meaningful when ActivityMonitoringEnabled is true.
     public bool ActivityWatchSyncEnabled { get; private set; }
 
+    // Comma-separated DayOfWeek integers that are working days for this org,
+    // e.g. "1,2,3,4,5" = Mon–Fri. Null/empty → default Mon–Fri.
+    public string? WorkingDays { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -130,6 +134,23 @@ public class Organisation
     {
         ActivityMonitoringEnabled = enabled;
         ActivityWatchSyncEnabled = activityWatchSync;
+    }
+
+    public void SetWorkingDays(IReadOnlyList<int> days)
+    {
+        if (days == null || days.Count == 0)
+            throw new DomainException("At least one working day must be selected.");
+        if (days.Any(d => d < 0 || d > 6))
+            throw new DomainException("Working days must be valid day-of-week values (0=Sun … 6=Sat).");
+        WorkingDays = string.Join(',', days.Distinct().OrderBy(d => d));
+    }
+
+    public IReadOnlyList<int> GetWorkingDays()
+    {
+        if (string.IsNullOrWhiteSpace(WorkingDays))
+            return [1, 2, 3, 4, 5]; // default Mon–Fri
+        return WorkingDays.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(int.Parse).ToList();
     }
 
     public void SetAiEnabledModules(IReadOnlyList<string>? moduleIds)

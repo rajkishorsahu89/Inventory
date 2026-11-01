@@ -214,6 +214,11 @@ export const routes: Routes = [
           import('./modules/organisation/activity-settings/activity-settings.component').then((m) => m.ActivitySettingsComponent),
       },
       {
+        path: 'organisation/work-schedule',
+        loadComponent: () =>
+          import('./modules/organisation/work-schedule/work-schedule.component').then((m) => m.WorkScheduleComponent),
+      },
+      {
         path: 'organisation/audit-log',
         loadComponent: () =>
           import('./pages/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
@@ -386,6 +391,14 @@ export const routes: Routes = [
           {
             path: 'hr/shifts',
             loadComponent: () => import('./modules/hr/shifts/shifts.component').then((m) => m.ShiftsComponent),
+          },
+          {
+            path: 'hr/geo-fence-zones',
+            loadComponent: () => import('./modules/hr/geo-fencing/geo-fence-zones.component').then((m) => m.GeoFenceZonesComponent),
+          },
+          {
+            path: 'hr/shift-rota',
+            loadComponent: () => import('./modules/hr/shift-rota/shift-rota.component').then((m) => m.ShiftRotaComponent),
           },
           {
             path: 'hr/shifts/new',

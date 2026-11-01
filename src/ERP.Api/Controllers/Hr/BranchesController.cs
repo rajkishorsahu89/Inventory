@@ -37,7 +37,7 @@ public class BranchesController : ControllerBase
     [RequirePermission("Employee.Update")]
     public async Task<IActionResult> Update(Guid id, UpdateBranchRequest body, CancellationToken cancellationToken)
     {
-        await _mediator.Send(new UpdateBranchCommand(id, body.Name), cancellationToken);
+        await _mediator.Send(new UpdateBranchCommand(id, body.Name, body.Latitude, body.Longitude), cancellationToken);
         return NoContent();
     }
 
@@ -50,4 +50,4 @@ public class BranchesController : ControllerBase
     }
 }
 
-public record UpdateBranchRequest(string Name);
+public record UpdateBranchRequest(string Name, double? Latitude, double? Longitude);

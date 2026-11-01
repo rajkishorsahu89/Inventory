@@ -21,6 +21,8 @@ using ERP.Modules.HR.Domain.Performance;
 using ERP.Modules.HR.Domain.PriorEmployments;
 using ERP.Modules.HR.Domain.Certifications;
 using ERP.Modules.HR.Domain.Recruitment;
+using ERP.Modules.HR.Domain.GeoFencing;
+using ERP.Modules.HR.Domain.ShiftRota;
 using ERP.Modules.HR.Domain.Shifts;
 using ERP.Modules.HR.Domain.Skills;
 using ERP.Modules.HR.Domain.Surveys;
@@ -51,6 +53,8 @@ public class HrDbContext : DbContext
     public DbSet<Designation> Designations => Set<Designation>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<Shift> Shifts => Set<Shift>();
+    public DbSet<GeoFenceZone> GeoFenceZones => Set<GeoFenceZone>();
+    public DbSet<ShiftRotaEntry> ShiftRotaEntries => Set<ShiftRotaEntry>();
     public DbSet<EmployeeJobHistory> EmployeeJobHistoryEntries => Set<EmployeeJobHistory>();
     public DbSet<PriorEmployment> PriorEmploymentEntries => Set<PriorEmployment>();
     public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
@@ -107,6 +111,8 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Holiday>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Department>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Designation>().HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<GeoFenceZone>().HasQueryFilter(z => z.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ShiftRotaEntry>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Branch>().HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Shift>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<EmployeeJobHistory>().HasQueryFilter(h => h.TenantId == _tenantContext.TenantId);

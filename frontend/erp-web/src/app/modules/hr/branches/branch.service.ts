@@ -6,10 +6,14 @@ import { API_BASE_URL } from '../../../core/api/api.config';
 export interface Branch {
   id: string;
   name: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface CreateBranchRequest {
   name: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

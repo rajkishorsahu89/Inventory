@@ -25,6 +25,7 @@ import { LeaveAdminService, LeaveBalance, LeaveRequestAdmin } from '../leave/lea
 import { Review } from '../../ess/ess.service';
 import { ReviewCycleService } from '../performance/review-cycle.service';
 import { Certification, EmployeeSkill, Skill, SkillService } from '../skills/skill.service';
+import { Shift, ShiftService } from '../shifts/shift.service';
 
 const PROFICIENCY_OPTIONS = [
   { value: 'Beginner', label: 'Beginner' },
@@ -135,6 +136,7 @@ export class EmployeeDetailComponent implements OnInit {
   private readonly complianceExportService = inject(ComplianceExportService);
   private readonly gratuityService = inject(GratuityService);
   private readonly payrollRunService = inject(PayrollRunService);
+  private readonly shiftService = inject(ShiftService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -143,6 +145,10 @@ export class EmployeeDetailComponent implements OnInit {
 
   loading = signal(true);
   offboarding = signal(false);
+
+  availableShifts = signal<Shift[]>([]);
+  assigningShift = signal(false);
+  selectedShiftId = signal<string>('');
 
   // Defaults to Onboarding, but a link can deep-link to any tab via ?tab=... —
   // used by the edit form's "attach a scan" pointer to the Documents tab.
@@ -395,7 +401,27 @@ export class EmployeeDetailComponent implements OnInit {
     this.dependents.set(dependents);
     this.nominations.set(nominations);
 
+    this.availableShifts.set(await this.shiftService.getAll().catch(() => [] as Shift[]));
+    this.selectedShiftId.set(employee.shiftId ?? '');
+
     this.loading.set(false);
+  }
+
+  async assignShift(): Promise<void> {
+    const emp = this.employee();
+    if (!emp) return;
+    this.assigningShift.set(true);
+    try {
+      const shiftId = this.selectedShiftId() || null;
+      await this.employeeService.assignShift(emp.id, shiftId);
+      const updated = await this.employeeService.getById(emp.id);
+      this.employee.set(updated);
+      this.toast.success(shiftId ? 'Shift assigned.' : 'Shift removed.');
+    } catch {
+      this.toast.error('Could not update the shift assignment.');
+    } finally {
+      this.assigningShift.set(false);
+    }
   }
 
   async addPriorEmployment(): Promise<void> {

@@ -27,5 +27,6 @@ public enum NotificationCategory
     CorrectiveActionOverdue,
     WorkOrderCompleted,
     AssetDueForDepreciation,
-    ContractApprovalRequested
+    ContractApprovalRequested,
+    ShiftRotaAssigned
 }

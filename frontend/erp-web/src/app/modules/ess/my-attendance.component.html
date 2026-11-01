@@ -4,9 +4,9 @@
   } @else {
     <app-page-header title="My Attendance" subtitle="Track your check-ins and work hours.">
       @if (checkedIn()) {
-        <app-button variant="secondary" [loading]="actionLoading()" (click)="checkOut()">Check out</app-button>
+        <app-button variant="secondary" [loading]="actionLoading()" (click)="promptCheckOut()">Check out</app-button>
       } @else {
-        <app-button [loading]="actionLoading()" (click)="checkIn()">Check in</app-button>
+        <app-button [loading]="actionLoading()" (click)="promptCheckIn()">Check in</app-button>
       }
     </app-page-header>
 
@@ -31,6 +31,40 @@
         tone="accent"
       />
     </div>
+
+    <!-- My Shift This Week -->
+    <app-card>
+      <div class="p-5">
+        <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My Shift This Week</h2>
+        @if (shiftEntries().length === 0) {
+          <div class="flex items-center gap-3 py-2 text-[12px] text-fg-muted">
+            <app-icon name="calendar-days" [size]="4" class="shrink-0" />
+            No shifts assigned for this week.
+          </div>
+        } @else {
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+            @for (day of weekDays; track day.toISOString()) {
+              @let shift = getShiftForDay(day);
+              <div
+                class="flex flex-col rounded-[5px] border px-3 py-2.5"
+                [class]="isToday(day) ? 'border-primary/30 bg-primary-bg/30' : 'border-border bg-surface-hover/30'"
+              >
+                <span class="text-[10px] font-semibold uppercase tracking-[.5px]" [class]="isToday(day) ? 'text-primary' : 'text-fg-muted'">
+                  {{ day.toLocaleDateString('en-IN', { weekday: 'short' }) }}
+                </span>
+                <span class="text-[11px] text-fg-muted">{{ day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }}</span>
+                @if (shift) {
+                  <span class="mt-2 text-[12px] font-semibold text-fg">{{ shift.shiftName }}</span>
+                  <span class="text-[10px] text-fg-muted">{{ shift.shiftStartTime }} – {{ shift.shiftEndTime }}</span>
+                } @else {
+                  <span class="mt-2 text-[11px] text-fg-muted/60">Off</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </app-card>
 
     <!-- Today's session -->
     @if (todayRecord(); as record) {
@@ -95,3 +129,56 @@
     </app-card>
   }
 </div>
+
+<!-- Check-in / Check-out Confirmation Modal -->
+@if (confirmAction(); as action) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" (click)="cancelConfirm()">
+    <div class="w-full max-w-sm rounded-[8px] border border-border bg-surface shadow-xl" (click)="$event.stopPropagation()">
+      <div class="px-5 py-5">
+        <div
+          class="flex size-10 items-center justify-center rounded-full"
+          [class]="action === 'check-in' ? 'bg-primary-bg' : 'bg-warning-bg'"
+        >
+          <app-icon
+            [name]="action === 'check-in' ? 'clock' : 'check-circle'"
+            [size]="5"
+            [class]="action === 'check-in' ? 'text-primary' : 'text-warning'"
+          />
+        </div>
+        <h2 class="mt-3 text-[14px] font-semibold text-fg">
+          {{ action === 'check-in' ? 'Confirm Check In' : 'Confirm Check Out' }}
+        </h2>
+        <p class="mt-1 text-[12px] text-fg-muted">
+          @if (action === 'check-in') {
+            This will record your attendance for today.
+          } @else if (todayRecord(); as rec) {
+            You checked in at <strong class="text-fg">{{ rec.checkInAt | date: 'shortTime' }}</strong>.
+            Total time so far: <strong class="text-fg">{{ liveHours() }}</strong>.
+            This will end your current session.
+          }
+        </p>
+      </div>
+      @if (action === 'check-in' && (locationPermission() === 'denied' || locationPermission() === 'unavailable')) {
+        <div class="mx-5 mb-1 flex gap-2.5 rounded-[5px] border border-warning/30 bg-warning-bg px-3.5 py-3">
+          <app-icon name="alert-triangle" [size]="4" class="mt-0.5 shrink-0 text-warning" />
+          <div class="text-[11px] leading-relaxed text-fg-muted">
+            <strong class="text-fg">Location access is blocked.</strong>
+            @if (locationPermission() === 'denied') {
+              Click the <strong>lock icon</strong> in your browser's address bar → <strong>Site settings</strong> → set Location to <strong>Allow</strong>, then try again.
+            } @else {
+              Your browser does not support location access.
+            }
+          </div>
+        </div>
+      }
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <app-button variant="secondary" (click)="cancelConfirm()">Cancel</app-button>
+        @if (action === 'check-in') {
+          <app-button (click)="confirmCheckIn()">Check In</app-button>
+        } @else {
+          <app-button variant="secondary" (click)="confirmCheckOut()">Check Out</app-button>
+        }
+      </div>
+    </div>
+  </div>
+}

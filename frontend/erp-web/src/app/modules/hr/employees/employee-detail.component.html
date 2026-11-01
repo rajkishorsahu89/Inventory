@@ -1078,6 +1078,37 @@
           </div>
         </app-card>
 
+        <!-- Shift assignment -->
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Work shift</h2>
+            @if (employee.shiftName) {
+              <div class="mb-3 flex items-center gap-2.5 rounded-[5px] bg-primary-bg px-3 py-2.5">
+                <app-icon name="clock" [size]="4" class="shrink-0 text-primary" />
+                <div class="min-w-0">
+                  <p class="text-[13px] font-semibold text-primary">{{ employee.shiftName }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ employee.shiftStartTime?.slice(0,5) }} – {{ employee.shiftEndTime?.slice(0,5) }}</p>
+                </div>
+              </div>
+            } @else {
+              <p class="mb-3 text-[12px] text-fg-muted">No shift assigned.</p>
+            }
+            <div class="flex items-center gap-2">
+              <select
+                [value]="selectedShiftId()"
+                (change)="selectedShiftId.set($any($event.target).value)"
+                class="flex-1 rounded-[5px] border border-border bg-surface-hover px-2.5 py-1.5 text-[12px] text-fg focus:border-primary focus:outline-none"
+              >
+                <option value="">No shift</option>
+                @for (s of availableShifts(); track s.id) {
+                  <option [value]="s.id">{{ s.name }} ({{ s.startTime.slice(0,5) }}–{{ s.endTime.slice(0,5) }})</option>
+                }
+              </select>
+              <app-button [loading]="assigningShift()" (click)="assignShift()">Save</app-button>
+            </div>
+          </div>
+        </app-card>
+
         <app-card>
           <div class="p-5">
             <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Form 16</h2>

@@ -83,7 +83,7 @@ export class BranchesComponent implements OnInit {
     this.addSaving.set(true);
     try {
       const id = await this.branchService.create({ name: this.addName.trim() });
-      this.branches.update((list) => [...list, { id, name: this.addName.trim() }]);
+      this.branches.update((list) => [...list, { id, name: this.addName.trim(), latitude: null, longitude: null }]);
       this.addingBranch.set(false);
       this.toast.success('Branch added.');
     } catch {

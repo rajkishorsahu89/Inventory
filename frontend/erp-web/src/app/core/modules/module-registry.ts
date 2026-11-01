@@ -95,6 +95,8 @@ export const MODULES: ModuleDef[] = [
           { routerLink: '/hr/leave/apply', icon: 'plus', label: 'Apply for Leave' },
         ],
       },
+      { routerLink: '/hr/shift-rota', icon: 'calendar-days', label: 'Shift Rota' },
+      { routerLink: '/hr/geo-fence-zones', icon: 'map-pin', label: 'Geo-fence Zones' },
       { routerLink: '/hr/approvals', icon: 'check-circle', label: 'Approvals' },
       { routerLink: '/hr/calendar', icon: 'calendar', label: 'HR Calendar' },
       { routerLink: '/hr/my-team', icon: 'users', label: 'My Team' },
@@ -436,12 +438,12 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/organisation/compliance-profile', icon: 'shield-check', label: 'Compliance Profile', group: 'Settings' },
     { routerLink: '/organisation/ai-settings', icon: 'sparkle', label: 'AI Features' },
     { routerLink: '/organisation/activity-settings', icon: 'laptop', label: 'Activity Monitoring' },
+    { routerLink: '/organisation/work-schedule', icon: 'calendar-days', label: 'Work Schedule' },
     { routerLink: '/organisation/biometric-devices', icon: 'shield-check', label: 'Biometric Devices', requiresModule: 'HR' },
     { routerLink: '/hr/departments', icon: 'building', label: 'Departments', requiresModule: 'HR', group: 'HR Config' },
     { routerLink: '/hr/designations', icon: 'briefcase', label: 'Designations', requiresModule: 'HR' },
     { routerLink: '/hr/branches', icon: 'building', label: 'Branches', requiresModule: 'HR' },
     { routerLink: '/hr/shifts', icon: 'clock', label: 'Shifts', requiresModule: 'HR' },
-    { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays', requiresModule: 'HR' },
   ],
 };
 

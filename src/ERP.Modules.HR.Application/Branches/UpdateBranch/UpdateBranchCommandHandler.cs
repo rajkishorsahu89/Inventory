@@ -27,6 +27,7 @@ public class UpdateBranchCommandHandler : IRequestHandler<UpdateBranchCommand>
             throw new DomainException($"A branch named '{request.Name}' already exists.");
 
         branch.Rename(request.Name);
+        branch.SetLocation(request.Latitude, request.Longitude);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

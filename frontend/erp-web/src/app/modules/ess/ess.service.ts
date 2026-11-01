@@ -17,6 +17,17 @@ export interface AttendanceRecord {
   sessionCount: number;
 }
 
+export interface MyShiftEntry {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  shiftId: string;
+  shiftName: string;
+  shiftStartTime: string;
+  shiftEndTime: string;
+  date: string;
+}
+
 export interface LeaveRequest {
   id: string;
   employeeId: string;
@@ -365,8 +376,16 @@ export class EssService {
     return firstValueFrom(this.http.get<AttendanceRecord[]>(`${this.baseUrl}/attendance`));
   }
 
-  checkIn(): Promise<string> {
-    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/attendance/check-in`, { source: 'Web' }));
+  getMyShiftRota(from: string, to: string): Promise<MyShiftEntry[]> {
+    return firstValueFrom(this.http.get<MyShiftEntry[]>(`${this.baseUrl}/shift-rota`, { params: { from, to } }));
+  }
+
+  checkIn(coords?: { latitude: number; longitude: number }): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/attendance/check-in`, {
+      source: 'Web',
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
+    }));
   }
 
   checkOut(): Promise<void> {
