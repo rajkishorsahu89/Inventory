@@ -12,6 +12,12 @@
           Export register (CSV)
         </app-button>
       }
+      @if (run.items.length > 0 && (run.status === 'Completed' || run.status === 'Reversed')) {
+        <app-button variant="secondary" [loading]="downloadingAll()" (click)="downloadAllPayslips()">
+          <app-icon name="download" [size]="3.5" />
+          Download all payslips
+        </app-button>
+      }
       @if (run.status === 'Draft') {
         <app-button [loading]="approving()" [disabled]="isOwnRun(run)" (click)="approve()">Approve</app-button>
       }

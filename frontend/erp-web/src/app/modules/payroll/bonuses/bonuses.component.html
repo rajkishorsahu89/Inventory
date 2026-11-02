@@ -53,6 +53,7 @@
             <th>Reason</th>
             <th appSortableTh="granted" [currentSort]="sort()" (sortChange)="onSort($event)">Granted</th>
             <th appSortableTh="status" [currentSort]="sort()" (sortChange)="onSort($event)">Status</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -63,6 +64,28 @@
               <td class="max-w-xs truncate text-fg-muted" [title]="bonus.reason">{{ bonus.reason }}</td>
               <td class="text-fg-muted">{{ bonus.grantedAt | date: 'mediumDate' }}</td>
               <td><app-badge [tone]="statusTone(bonus.status)">{{ bonus.status }}</app-badge></td>
+              <td class="text-right">
+                @if (bonus.status === 'Pending') {
+                  <div class="flex justify-end gap-1">
+                    <button
+                      type="button"
+                      (click)="startEdit(bonus)"
+                      class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                      title="Edit bonus"
+                    >
+                      <app-icon name="pencil" [size]="3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      (click)="askCancel(bonus)"
+                      class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-danger-bg hover:text-danger"
+                      title="Cancel this bonus"
+                    >
+                      <app-icon name="trash" [size]="3.5" />
+                    </button>
+                  </div>
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -72,6 +95,32 @@
   </app-card>
 </div>
 
+@if (confirmCancelBonus(); as bonus) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="dismissCancel()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="trash" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cancel bonus</h2>
+          <p class="text-[11px] text-fg-muted">{{ employeeName(bonus.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="px-6 py-5">
+        <p class="text-[13px] text-fg">
+          Cancel the <span class="font-medium">{{ bonus.amount | orgCurrency }}</span> bonus for <span class="font-medium">{{ bonus.reason }}</span>?
+        </p>
+        <p class="mt-1 text-[12px] text-fg-muted">The bonus will be removed and will not be paid out in the next run.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="dismissCancel()">Keep it</app-button>
+        <app-button variant="danger" [loading]="cancelling()" (click)="confirmCancel()">Cancel bonus</app-button>
+      </div>
+    </div>
+  </div>
+}
+
 @if (showForm()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">
     <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
@@ -79,26 +128,49 @@
         <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
           <app-icon name="banknote" [size]="4" />
         </span>
-        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Grant a bonus</h2>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+          {{ editingBonus() ? 'Edit bonus' : 'Grant a bonus' }}
+        </h2>
       </div>
-      <div class="grid gap-4 p-6">
-        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
-        <app-input [label]="'Amount (' + orgCurrency.symbol() + ')'" type="number" [required]="true" [(ngModel)]="form.amount" name="amount" placeholder="e.g. 10000" />
-        <app-input label="Reason" [required]="true" [(ngModel)]="form.reason" name="reason" placeholder="e.g. Diwali bonus, performance award" />
-        @if (formError()) {
-          <p class="text-[13px] text-danger">{{ formError() }}</p>
-        }
-      </div>
-      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
-        <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
-        <app-button
-          [loading]="granting()"
-          [disabled]="!form.employeeId || !form.amount || !form.reason.trim()"
-          (click)="submit()"
-        >
-          Grant bonus
-        </app-button>
-      </div>
+
+      @if (!showConfirmGrant()) {
+        <div class="grid gap-4 p-6">
+          @if (!editingBonus()) {
+            <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+          }
+          <app-input [label]="'Amount (' + orgCurrency.symbol() + ')'" type="number" [required]="true" [(ngModel)]="form.amount" name="amount" placeholder="e.g. 10000" />
+          <app-input label="Reason" [required]="true" [(ngModel)]="form.reason" name="reason" placeholder="e.g. Diwali bonus, performance award" />
+          @if (formError()) {
+            <p class="text-[13px] text-danger">{{ formError() }}</p>
+          }
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="cancelAdd()">Cancel</app-button>
+          <app-button
+            [loading]="granting()"
+            [disabled]="!form.employeeId || !form.amount || !form.reason.trim()"
+            (click)="submit()"
+          >
+            {{ editingBonus() ? 'Save changes' : 'Review grant' }}
+          </app-button>
+        </div>
+      } @else {
+        <div class="px-6 py-5">
+          <p class="text-[13px] text-fg">
+            Grant <span class="font-medium">{{ form.amount | orgCurrency }}</span> to
+            <span class="font-medium">{{ employeeName(form.employeeId) }}</span>?
+          </p>
+          <p class="mt-1.5 text-[12px] text-fg-muted">Reason: <span class="text-fg">{{ form.reason }}</span></p>
+          <p class="mt-3 text-[12px] text-fg-muted">This bonus will be paid out and taxed in the next payroll run.</p>
+          @if (formError()) {
+            <p class="mt-2 text-[13px] text-danger">{{ formError() }}</p>
+          }
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="backToForm()">Back</app-button>
+          <app-button [loading]="granting()" (click)="confirmGrant()">Confirm grant</app-button>
+        </div>
+      }
     </div>
   </div>
 }

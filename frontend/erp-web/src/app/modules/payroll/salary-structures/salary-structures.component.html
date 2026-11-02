@@ -98,14 +98,24 @@
               <td class="text-fg-muted">{{ structure.specialAllowance | orgCurrency }}</td>
               <td class="font-medium text-fg">{{ structure.gross | orgCurrency }}</td>
               <td class="text-fg-muted">{{ structure.effectiveFrom | date: 'mediumDate' }}</td>
-              <td>
-                <a
-                  [routerLink]="['/payroll/salary-structures', structure.employeeId, 'edit']"
-                  class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
-                  title="Edit salary structure"
-                >
-                  <app-icon name="pencil" [size]="3.5" />
-                </a>
+              <td class="text-right">
+                <div class="flex justify-end gap-1">
+                  <a
+                    [routerLink]="['/payroll/salary-structures', structure.employeeId, 'edit']"
+                    class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Edit salary structure"
+                  >
+                    <app-icon name="pencil" [size]="3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    (click)="askDelete(structure)"
+                    class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-danger-bg hover:text-danger"
+                    title="Delete salary structure"
+                  >
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
               </td>
             </tr>
           }
@@ -115,6 +125,33 @@
     }
   </app-card>
 </div>
+
+@if (confirmDeleteStructure(); as structure) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelDelete()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="trash" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Delete salary structure</h2>
+          <p class="text-[11px] text-fg-muted">{{ employeeName(structure.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="px-6 py-5">
+        <p class="text-[13px] text-fg">
+          Delete the <span class="font-medium">{{ structure.gross | orgCurrency:'1.0-0' }}/mo</span> structure for
+          <span class="font-medium">{{ employeeName(structure.employeeId) }}</span>?
+        </p>
+        <p class="mt-1 text-[12px] text-fg-muted">This employee will have no salary structure until a new one is set. Existing payroll runs are not affected.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelDelete()">Cancel</app-button>
+        <app-button variant="danger" [loading]="deleting()" (click)="confirmDelete()">Delete</app-button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (addingStructure()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelAdd()">

@@ -1,5 +1,10 @@
 <div class="">
-  <app-page-header title="Loans" subtitle="Review loan requests submitted from My Workspace and track repayment." />
+  <app-page-header title="Loans" subtitle="Review loan requests submitted from My Workspace and track repayment.">
+    <app-button (click)="openCreateForm()">
+      <app-icon name="plus" [size]="3.5" />
+      New loan
+    </app-button>
+  </app-page-header>
 
   @if (!loading() && loans().length > 0) {
     <div class="mb-5 grid gap-4 sm:grid-cols-3">
@@ -65,13 +70,21 @@
               <td class="text-right">
                 @if (loan.status === 'Pending') {
                   <div class="flex justify-end gap-2">
-                    <app-button variant="secondary" [loading]="actingId() === loan.id" (click)="reject(loan)">
+                    <app-button variant="secondary" [loading]="actingId() === loan.id" (click)="askReject(loan)">
                       <app-icon name="x" [size]="3.5" /> Reject
                     </app-button>
-                    <app-button [loading]="actingId() === loan.id" (click)="approve(loan)">
+                    <app-button [loading]="actingId() === loan.id" (click)="askApprove(loan)">
                       <app-icon name="check" [size]="3.5" /> Approve
                     </app-button>
                   </div>
+                } @else if (loan.status === 'Active' || loan.status === 'Closed') {
+                  <a
+                    [routerLink]="['/payroll/loans', loan.id]"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                  >
+                    <app-icon name="list" [size]="3.5" />
+                    Schedule
+                  </a>
                 }
               </td>
             </tr>
@@ -82,3 +95,83 @@
     }
   </app-card>
 </div>
+
+@if (showCreateForm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelCreateForm()">
+    <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="banknote" [size]="4" />
+        </span>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Create loan</h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="createForm.employeeId" name="createLoanEmployee" />
+        <app-input label="Purpose" [required]="true" [(ngModel)]="createForm.purpose" name="createLoanPurpose" placeholder="e.g. Medical emergency, Home renovation" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-input label="Principal amount" type="number" [required]="true" [(ngModel)]="createForm.principalAmount" name="createLoanPrincipal" placeholder="e.g. 100000" />
+          <app-input label="Monthly EMI" type="number" [required]="true" [(ngModel)]="createForm.monthlyEmi" name="createLoanEmi" placeholder="e.g. 10000" />
+          <app-input label="Tenure (months)" type="number" [required]="true" [(ngModel)]="createForm.tenureMonths" name="createLoanTenure" />
+          <app-input label="Interest rate % p.a." type="number" [(ngModel)]="createForm.interestRateAnnual" name="createLoanInterest" placeholder="0 for interest-free" />
+        </div>
+        <app-input label="Disbursement date" type="date" [required]="true" [(ngModel)]="createForm.disbursedOn" name="createLoanDisbursed" />
+        @if (createError()) {
+          <p class="text-[13px] text-danger">{{ createError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelCreateForm()">Cancel</app-button>
+        <app-button
+          [loading]="creating()"
+          [disabled]="!createForm.employeeId || !createForm.principalAmount || !createForm.monthlyEmi || !createForm.purpose"
+          (click)="submitCreate()"
+        >
+          Create loan
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (confirmLoan(); as pending) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="dismissConfirm()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span
+          class="flex size-8 shrink-0 items-center justify-center rounded-lg"
+          [class]="pending.action === 'approve' ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'"
+        >
+          <app-icon [name]="pending.action === 'approve' ? 'check-circle' : 'x-circle'" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            {{ pending.action === 'approve' ? 'Approve' : 'Reject' }} loan request
+          </h2>
+          <p class="text-[11px] text-fg-muted">{{ employeeName(pending.loan.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="px-6 py-5">
+        <p class="text-[13px] text-fg">
+          {{ pending.action === 'approve' ? 'Approve' : 'Reject' }} the
+          <span class="font-medium">{{ pending.loan.principalAmount | orgCurrency }}</span> loan
+          ({{ pending.loan.monthlyEmi | orgCurrency }}/mo EMI)?
+        </p>
+        <p class="mt-1 text-[12px] text-fg-muted">
+          {{ pending.action === 'approve'
+            ? 'The loan will become active and the EMI will be deducted from the next payroll run.'
+            : 'The request will be closed and no deduction will be made.' }}
+        </p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="dismissConfirm()">Cancel</app-button>
+        <app-button
+          [variant]="pending.action === 'approve' ? 'primary' : 'danger'"
+          [loading]="actingId() === pending.loan.id"
+          (click)="confirmAction()"
+        >
+          {{ pending.action === 'approve' ? 'Approve' : 'Reject' }}
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

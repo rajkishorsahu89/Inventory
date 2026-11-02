@@ -12,4 +12,5 @@ public interface IBonusRepository
     Task<IReadOnlyList<Bonus>> GetByPayrollRunId(Guid payrollRunId, CancellationToken cancellationToken);
 
     Task Add(Bonus bonus, CancellationToken cancellationToken);
+    Task Remove(Bonus bonus, CancellationToken cancellationToken);
 }

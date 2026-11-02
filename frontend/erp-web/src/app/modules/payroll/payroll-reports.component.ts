@@ -5,6 +5,8 @@ import { BaseChartDirective } from 'ng2-charts';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -28,7 +30,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, BaseChartDirective,
-    AiReportPanelComponent, BadgeComponent, ButtonComponent,
+    AiReportPanelComponent, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
     OrgCurrencyPipe],
   templateUrl: './payroll-reports.component.html',
@@ -61,6 +63,22 @@ export class PayrollReportsComponent implements OnInit {
 
   readonly totalNetPayLabel = computed(() => this.orgCurrency.abbr(this.totalNetPay()));
   readonly avgNetPayLabel = computed(() => this.orgCurrency.abbr(this.avgNetPayPerRun()));
+
+  // YTD stats (current calendar year)
+  readonly currentYear = new Date().getFullYear();
+  readonly ytdRuns = computed(() => this.completedRuns().filter(r => r.payPeriodYear === this.currentYear));
+  readonly totalYtd = computed(() => this.ytdRuns().reduce((s, r) => s + r.totalNetPay, 0));
+  readonly ytdAvgPerRun = computed(() =>
+    this.ytdRuns().length === 0 ? 0 : Math.round(this.totalYtd() / this.ytdRuns().length));
+  readonly peakRun = computed(() =>
+    this.completedRuns().reduce<PayrollRunSummary | null>((best, r) =>
+      !best || r.totalNetPay > best.totalNetPay ? r : best, null));
+  readonly totalYtdLabel = computed(() => this.orgCurrency.abbr(this.totalYtd()));
+  readonly ytdAvgLabel = computed(() => this.orgCurrency.abbr(this.ytdAvgPerRun()));
+  readonly peakLabel = computed(() => {
+    const r = this.peakRun();
+    return r ? `${MONTH_SHORT[r.payPeriodMonth - 1]} ${r.payPeriodYear}` : '—';
+  });
 
   // Monthly trend — last 12 months of completed runs
   readonly monthlyTrendData = computed((): ChartData<'bar'> => {
@@ -100,6 +118,24 @@ export class PayrollReportsComponent implements OnInit {
       y: { beginAtZero: true, ticks: { callback: (v) => this.orgCurrency.abbr(Number(v)) } },
       y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } },
     },
+  };
+
+  // Run type doughnut
+  readonly runTypeChartData = computed<ChartData<'doughnut'>>(() => ({
+    labels: this.runTypeBreakdown().map(row => row.type),
+    datasets: [{
+      data: this.runTypeBreakdown().map(row => row.count),
+      backgroundColor: CHART_COLORS,
+      borderWidth: 2,
+      borderColor: 'transparent',
+    }],
+  }));
+
+  readonly doughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 14, font: { size: 11 } } } },
   };
 
   // Run type breakdown
@@ -148,5 +184,27 @@ export class PayrollReportsComponent implements OnInit {
 
   monthLabel(month: number, year: number): string {
     return `${MONTH_SHORT[month - 1]} ${year}`;
+  }
+
+  exportHistoryCsv(): void {
+    const rows = this.sortedRuns();
+    const header = ['Period', 'Type', 'Status', 'Employees', 'Net Pay', 'Run Date'];
+    const lines = rows.map(r => [
+      this.monthLabel(r.payPeriodMonth, r.payPeriodYear),
+      r.runType,
+      r.status,
+      r.employeeCount,
+      r.totalNetPay,
+      r.runDate ? new Date(r.runDate).toLocaleDateString('en-GB') : '',
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+
+    const csv = [header.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Payroll-Run-History.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

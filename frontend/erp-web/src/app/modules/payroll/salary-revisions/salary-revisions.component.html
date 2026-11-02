@@ -1,4 +1,4 @@
-<div class=" space-y-6">
+<div class="space-y-6">
   <app-page-header
     [breadcrumbs]="breadcrumbs"
     title="Salary Revision Requests"
@@ -14,81 +14,174 @@
       <app-stat-card label="Avg. increase" [value]="avgIncreasePercent() + '%'" icon="briefcase" tone="accent" />
     </div>
 
-    @if (revisions().length === 0) {
-      <app-card>
-        <app-empty-state
-          icon="banknote"
-          title="No pending revisions"
-          description="Salary revision requests from employees or managers will appear here."
-        />
-      </app-card>
-    } @else {
-      <app-table-toolbar
-        searchPlaceholder="Search by employee or reason…"
-        [searchValue]="search()"
-        (searchValueChange)="search.set($event)"
-        [resultCount]="filteredRevisions().length"
-      />
+    <!-- Tab switcher -->
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      <button
+        type="button"
+        (click)="activeTab.set('pending')"
+        [class]="activeTab() === 'pending'
+          ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        Pending
+        @if (revisions().length > 0) {
+          <span class="ml-1.5 rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-bold text-white">{{ revisions().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        (click)="activeTab.set('history')"
+        [class]="activeTab() === 'history'
+          ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+      >
+        History
+      </button>
+    </div>
 
-      @if (filteredRevisions().length === 0) {
+    <!-- Pending tab -->
+    @if (activeTab() === 'pending') {
+      @if (revisions().length === 0) {
         <app-card>
-          <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+          <app-empty-state
+            icon="banknote"
+            title="No pending revisions"
+            description="Salary revision requests from employees or managers will appear here."
+          />
         </app-card>
       } @else {
-        <div class="space-y-4">
-          @for (revision of filteredRevisions(); track revision.id) {
-            <app-card>
-              <div class="p-5">
-                <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p class="text-[13px] font-semibold text-fg">{{ employeeName(revision.employeeId) }}</p>
-                    <p class="mt-0.5 text-[11px] text-fg-muted">
-                      Requested {{ revision.requestedAt | date: 'mediumDate' }} · effective
-                      {{ revision.effectiveFrom | date: 'mediumDate' }}
-                    </p>
-                  </div>
-                  <div class="flex gap-2">
-                    <app-button
-                      variant="secondary"
-                      [loading]="actingId() === revision.id"
-                      (click)="openRejectModal(revision)"
-                    >
-                      Reject
-                    </app-button>
-                    <app-button [loading]="actingId() === revision.id" (click)="approve(revision)">
-                      Approve
-                    </app-button>
-                  </div>
-                </div>
+        <app-table-toolbar
+          searchPlaceholder="Search by employee or reason…"
+          [searchValue]="search()"
+          (searchValueChange)="search.set($event)"
+          [resultCount]="filteredRevisions().length"
+        />
 
-                <div class="flex flex-wrap items-center gap-6">
-                  <div>
-                    <p class="text-[11px] text-fg-muted">Current gross</p>
-                    <p class="text-[13px] font-medium text-fg">
-                      {{ revision.currentGross | orgCurrency:'1.0-0' }}
-                    </p>
+        @if (filteredRevisions().length === 0) {
+          <app-card>
+            <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+          </app-card>
+        } @else {
+          <div class="space-y-4">
+            @for (revision of filteredRevisions(); track revision.id) {
+              <app-card>
+                <div class="p-5">
+                  <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p class="text-[13px] font-semibold text-fg">{{ employeeName(revision.employeeId) }}</p>
+                      <p class="mt-0.5 text-[11px] text-fg-muted">
+                        Requested {{ revision.requestedAt | date: 'mediumDate' }} · effective
+                        {{ revision.effectiveFrom | date: 'mediumDate' }}
+                      </p>
+                    </div>
+                    <div class="flex gap-2">
+                      <app-button
+                        variant="secondary"
+                        [loading]="actingId() === revision.id"
+                        (click)="openRejectModal(revision)"
+                      >
+                        Reject
+                      </app-button>
+                      <app-button [loading]="actingId() === revision.id" (click)="approve(revision)">
+                        Approve
+                      </app-button>
+                    </div>
                   </div>
-                  <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-muted" />
-                  <div>
-                    <p class="text-[11px] text-fg-muted">Proposed gross</p>
-                    <p class="text-[13px] font-semibold text-success">
-                      {{ revision.proposedGross | orgCurrency:'1.0-0' }}
-                    </p>
-                  </div>
-                  <span class="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-1 text-[11px] font-semibold text-success">
-                    +{{ increasePercent(revision) }}%
-                  </span>
-                </div>
 
-                @if (revision.reason) {
-                  <p class="mt-3 text-[11px] text-fg-muted">
-                    <span class="font-medium text-fg">Reason:</span> {{ revision.reason }}
-                  </p>
+                  <div class="flex flex-wrap items-center gap-6">
+                    <div>
+                      <p class="text-[11px] text-fg-muted">Current gross</p>
+                      <p class="text-[13px] font-medium text-fg">
+                        {{ revision.currentGross | orgCurrency:'1.0-0' }}
+                      </p>
+                    </div>
+                    <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-muted" />
+                    <div>
+                      <p class="text-[11px] text-fg-muted">Proposed gross</p>
+                      <p class="text-[13px] font-semibold text-success">
+                        {{ revision.proposedGross | orgCurrency:'1.0-0' }}
+                      </p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-1 text-[11px] font-semibold text-success">
+                      +{{ increasePercent(revision) }}%
+                    </span>
+                  </div>
+
+                  @if (revision.reason) {
+                    <p class="mt-3 text-[11px] text-fg-muted">
+                      <span class="font-medium text-fg">Reason:</span> {{ revision.reason }}
+                    </p>
+                  }
+                </div>
+              </app-card>
+            }
+          </div>
+        }
+      }
+    }
+
+    <!-- History tab -->
+    @if (activeTab() === 'history') {
+      @if (allRevisions().filter(r => r.status !== 'Pending').length === 0) {
+        <app-card>
+          <app-empty-state
+            icon="clock"
+            title="No revision history yet"
+            description="Approved and rejected revisions will appear here."
+          />
+        </app-card>
+      } @else {
+        <app-table-toolbar
+          searchPlaceholder="Search by employee or reason…"
+          [searchValue]="historySearch()"
+          (searchValueChange)="historySearch.set($event)"
+          [resultCount]="historyRevisions().length"
+        />
+
+        <app-card>
+          @if (historyRevisions().length === 0) {
+            <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+          } @else {
+            <div class="overflow-x-auto"><table class="app-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Gross change</th>
+                  <th>Effective from</th>
+                  <th>Status</th>
+                  <th>Decided by</th>
+                  <th>Decided at</th>
+                  <th>Reason / Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of historyRevisions(); track r.id) {
+                  <tr>
+                    <td class="font-medium text-fg">{{ employeeName(r.employeeId) }}</td>
+                    <td class="text-fg-muted">
+                      <span class="tabular-nums">{{ r.currentGross | orgCurrency:'1.0-0' }}</span>
+                      <span class="mx-1 text-fg-muted">→</span>
+                      <span class="tabular-nums font-medium" [class]="r.status === 'Approved' ? 'text-success' : 'text-fg'">{{ r.proposedGross | orgCurrency:'1.0-0' }}</span>
+                    </td>
+                    <td class="text-fg-muted">{{ r.effectiveFrom | date: 'mediumDate' }}</td>
+                    <td><app-badge [tone]="statusTone(r.status)">{{ r.status }}</app-badge></td>
+                    <td class="text-fg-muted">{{ r.decidedBy ?? '—' }}</td>
+                    <td class="text-fg-muted">{{ r.decidedAt ? (r.decidedAt | date: 'mediumDate') : '—' }}</td>
+                    <td class="max-w-xs text-fg-muted">
+                      @if (r.status === 'Rejected' && r.rejectionReason) {
+                        <span class="text-danger">{{ r.rejectionReason }}</span>
+                      } @else if (r.reason) {
+                        {{ r.reason }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
                 }
-              </div>
-            </app-card>
+              </tbody>
+            </table></div>
           }
-        </div>
+        </app-card>
       }
     }
   }

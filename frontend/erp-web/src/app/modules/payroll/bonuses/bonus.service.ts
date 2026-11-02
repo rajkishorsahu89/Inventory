@@ -35,4 +35,12 @@ export class BonusService {
   grant(request: GrantBonusRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
+
+  update(id: string, amount: number, reason: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, { amount, reason }));
+  }
+
+  cancel(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
 }

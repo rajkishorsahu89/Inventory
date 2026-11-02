@@ -2,9 +2,18 @@ namespace ERP.Api.Documents;
 
 public record PayslipPdfModel(
     string OrganisationName,
+    string? OrganisationAddress,
+    string EmployeeCode,
     string EmployeeName,
     string? DesignationName,
+    string? DepartmentName,
+    string? BranchName,
     string EmployeeEmail,
+    DateOnly? DateOfBirth,
+    DateOnly DateOfJoining,
+    string? Gender,
+    string? Pan,
+    string? BankAccountNumber,
     int PayPeriodMonth,
     int PayPeriodYear,
     string RunStatus,

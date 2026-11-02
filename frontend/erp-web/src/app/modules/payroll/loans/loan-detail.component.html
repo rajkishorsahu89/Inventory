@@ -1,0 +1,91 @@
+@if (loading()) {
+  <app-card><app-skeleton [rows]="6" /></app-card>
+} @else if (loan(); as loan) {
+  <div class="space-y-6">
+    <app-page-header
+      [breadcrumbs]="breadcrumbs"
+      [title]="employeeName(loan.employeeId) + ' — Loan'"
+      [subtitle]="loan.purpose"
+    >
+      <app-badge [tone]="loanStatusTone(loan.status)">{{ loan.status }}</app-badge>
+    </app-page-header>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <app-stat-card label="Principal" [value]="(loan.principalAmount | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="primary" />
+      <app-stat-card label="Monthly EMI" [value]="(loan.monthlyEmi | orgCurrency:'1.0-0') ?? '—'" icon="refresh" tone="accent" />
+      <app-stat-card label="Outstanding" [value]="(loan.outstandingBalance | orgCurrency:'1.0-0') ?? '—'" icon="trending-up" tone="warning" />
+      <app-stat-card label="Paid / Remaining" [value]="paidCount() + ' / ' + remainingCount()" icon="check-circle" tone="success" />
+    </div>
+
+    <app-card>
+      <div class="border-b border-border px-5 py-3">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Loan details</h2>
+      </div>
+      <div class="grid gap-y-3 px-5 py-4 sm:grid-cols-3">
+        <div>
+          <p class="text-[11px] text-fg-muted">Requested on</p>
+          <p class="text-[13px] text-fg">{{ loan.requestedAt | date:'mediumDate' }}</p>
+        </div>
+        @if (loan.disbursedOn) {
+          <div>
+            <p class="text-[11px] text-fg-muted">Disbursed on</p>
+            <p class="text-[13px] text-fg">{{ loan.disbursedOn | date:'mediumDate' }}</p>
+          </div>
+        }
+        @if (loan.tenureMonths) {
+          <div>
+            <p class="text-[11px] text-fg-muted">Tenure</p>
+            <p class="text-[13px] text-fg">{{ loan.tenureMonths }} months</p>
+          </div>
+        }
+        @if (loan.interestRateAnnual) {
+          <div>
+            <p class="text-[11px] text-fg-muted">Interest rate</p>
+            <p class="text-[13px] text-fg">{{ loan.interestRateAnnual }}% p.a.</p>
+          </div>
+        }
+        <div>
+          <p class="text-[11px] text-fg-muted">Total paid</p>
+          <p class="text-[13px] font-medium text-success">{{ totalPaid() | orgCurrency:'1.0-0' }}</p>
+        </div>
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="border-b border-border px-5 py-3">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Repayment schedule</h2>
+      </div>
+
+      @if (schedule().length === 0) {
+        <app-empty-state icon="refresh" title="No schedule yet" description="The repayment schedule is generated when the loan is approved and disbursed." />
+      } @else {
+        <div class="overflow-x-auto"><table class="app-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Due date</th>
+              <th>EMI amount</th>
+              <th>Principal</th>
+              <th>Outstanding after</th>
+              <th>Status</th>
+              <th>Paid on</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of schedule(); track entry.installmentNumber) {
+              <tr>
+                <td class="tabular-nums text-fg-muted">{{ entry.installmentNumber }}</td>
+                <td class="text-fg-muted">{{ entry.dueDate | date:'mediumDate' }}</td>
+                <td class="tabular-nums text-fg">{{ entry.emiAmount | orgCurrency }}</td>
+                <td class="tabular-nums text-fg-muted">{{ entry.principalComponent | orgCurrency }}</td>
+                <td class="tabular-nums text-fg-muted">{{ entry.outstandingAfter | orgCurrency }}</td>
+                <td><app-badge [tone]="repaymentTone(entry.status)">{{ entry.status }}</app-badge></td>
+                <td class="text-fg-muted">{{ entry.paidOn ? (entry.paidOn | date:'mediumDate') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table></div>
+      }
+    </app-card>
+  </div>
+}

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { PayrollRunService, PayrollRunSummary } from '../runs/payroll-run.service';
 import { currentFinancialYearStartYear, financialYearDisplay } from '../tax-slabs/tax-slab.service';
 import { ComplianceExportService } from './compliance-export.service';
@@ -43,6 +44,7 @@ function currentPeriod() {
 export class ComplianceExportsComponent implements OnInit {
   private readonly complianceExportService = inject(ComplianceExportService);
   private readonly payrollRunService = inject(PayrollRunService);
+  private readonly employeeService = inject(EmployeeService);
   private readonly toast = inject(ToastService);
 
   readonly breadcrumbs = [{ label: 'Payroll' }];
@@ -66,6 +68,16 @@ export class ComplianceExportsComponent implements OnInit {
   esiReturnHalf = '1';
   downloadingEsiReturn = signal(false);
 
+  // Form 16
+  employees = signal<Employee[]>([]);
+  form16EmployeeId = '';
+  form16FinancialYearStartYear = String(this.currentFy);
+  downloadingForm16 = signal(false);
+
+  employeeOptions = computed<SelectOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
+  );
+
   loadingRuns = signal(true);
   completedRuns = signal<PayrollRunSummary[]>([]);
   selectedPayrollRunId = '';
@@ -81,9 +93,14 @@ export class ComplianceExportsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.loadingRuns.set(true);
     try {
-      const runs = await this.payrollRunService.getAll();
+      const [runs, employees] = await Promise.all([
+        this.payrollRunService.getAll(),
+        this.employeeService.getAll(),
+      ]);
       this.completedRuns.set(runs.filter((r) => r.status === 'Completed'));
       this.selectedPayrollRunId = this.completedRuns()[0]?.id ?? '';
+      this.employees.set(employees);
+      this.form16EmployeeId = employees[0]?.id ?? '';
     } finally {
       this.loadingRuns.set(false);
     }
@@ -102,6 +119,23 @@ export class ComplianceExportsComponent implements OnInit {
       this.toast.error('Could not generate the salary bank file for that run.');
     } finally {
       this.downloadingSalaryBankFile.set(false);
+    }
+  }
+
+  async downloadForm16(): Promise<void> {
+    if (!this.form16EmployeeId) return;
+    this.downloadingForm16.set(true);
+    try {
+      const fy = Number(this.form16FinancialYearStartYear);
+      const emp = this.employees().find((e) => e.id === this.form16EmployeeId);
+      const empName = emp ? `${emp.firstName}-${emp.lastName}` : this.form16EmployeeId;
+      const fileName = `Form16-${empName}-FY${financialYearDisplay(fy)}.pdf`;
+      await this.complianceExportService.downloadForm16(this.form16EmployeeId, fy, fileName);
+      this.toast.success('Form 16 generated.');
+    } catch {
+      this.toast.error('Could not generate Form 16 — no completed payroll for that employee and year.');
+    } finally {
+      this.downloadingForm16.set(false);
     }
   }
 

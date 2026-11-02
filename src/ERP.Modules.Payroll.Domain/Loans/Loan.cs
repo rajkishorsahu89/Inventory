@@ -7,6 +7,8 @@ public class Loan : Entity
     public Guid EmployeeId { get; private set; }
     public decimal PrincipalAmount { get; private set; }
     public decimal MonthlyEmi { get; private set; }
+    public int TenureMonths { get; private set; }
+    public decimal InterestRateAnnual { get; private set; }
     public string Purpose { get; private set; } = null!;
     public LoanStatus Status { get; private set; }
     public DateTime RequestedAt { get; private set; }
@@ -35,9 +37,43 @@ public class Loan : Entity
             EmployeeId = employeeId,
             PrincipalAmount = principalAmount,
             MonthlyEmi = monthlyEmi,
+            TenureMonths = (int)Math.Ceiling((double)(principalAmount / monthlyEmi)),
+            InterestRateAnnual = 0,
             Purpose = purpose,
             Status = LoanStatus.Pending,
             RequestedAt = DateTime.UtcNow
+        };
+    }
+
+    // Admin disbursement — creates an already-active loan, bypassing the employee request step.
+    public static Loan CreateByAdmin(Guid tenantId, Guid employeeId, decimal principalAmount, decimal monthlyEmi,
+        int tenureMonths, decimal interestRateAnnual, string purpose, DateOnly disbursedOn, Guid createdBy)
+    {
+        if (principalAmount <= 0)
+            throw new DomainException("Principal amount must be greater than zero.");
+
+        if (monthlyEmi <= 0 || monthlyEmi > principalAmount)
+            throw new DomainException("Monthly EMI must be greater than zero and no more than the principal.");
+
+        if (tenureMonths <= 0)
+            throw new DomainException("Tenure must be at least one month.");
+
+        return new Loan
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            EmployeeId = employeeId,
+            PrincipalAmount = principalAmount,
+            MonthlyEmi = monthlyEmi,
+            TenureMonths = tenureMonths,
+            InterestRateAnnual = interestRateAnnual,
+            Purpose = purpose,
+            Status = LoanStatus.Active,
+            RequestedAt = DateTime.UtcNow,
+            DecidedBy = createdBy,
+            DecidedAt = DateTime.UtcNow,
+            DisbursedOn = disbursedOn,
+            OutstandingBalance = principalAmount
         };
     }
 

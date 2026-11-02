@@ -563,8 +563,8 @@ export const routes: Routes = [
           },
           {
             path: 'payroll/analytics',
-            loadComponent: () =>
-              import('./modules/payroll/analytics/payroll-analytics.component').then((m) => m.PayrollAnalyticsComponent),
+            redirectTo: '/payroll/reports',
+            pathMatch: 'full',
           },
           {
             path: 'payroll/dashboard',
@@ -631,6 +631,14 @@ export const routes: Routes = [
           {
             path: 'payroll/loans',
             loadComponent: () => import('./modules/payroll/loans/loans.component').then((m) => m.LoansComponent),
+          },
+          {
+            path: 'payroll/loans/:id',
+            loadComponent: () => import('./modules/payroll/loans/loan-detail.component').then((m) => m.LoanDetailComponent),
+          },
+          {
+            path: 'payroll/lop',
+            loadComponent: () => import('./modules/payroll/lop/lop-management.component').then((m) => m.LopManagementComponent),
           },
           {
             path: 'payroll/reimbursements',

@@ -78,6 +78,7 @@ export class TaxSlabsComponent implements OnInit {
   editForm = emptyForm();
 
   deletingId = signal<string | null>(null);
+  confirmDeleteSlab = signal<TaxSlab | null>(null);
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
@@ -155,7 +156,16 @@ export class TaxSlabsComponent implements OnInit {
     }
   }
 
+  askDelete(slab: TaxSlab): void {
+    this.confirmDeleteSlab.set(slab);
+  }
+
+  cancelDelete(): void {
+    this.confirmDeleteSlab.set(null);
+  }
+
   async remove(slab: TaxSlab): Promise<void> {
+    this.confirmDeleteSlab.set(null);
     this.deletingId.set(slab.id);
     try {
       await this.taxSlabService.delete(slab.id);

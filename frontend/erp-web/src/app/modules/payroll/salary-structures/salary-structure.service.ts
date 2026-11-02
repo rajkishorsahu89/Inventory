@@ -72,8 +72,16 @@ export class SalaryStructureService {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
 
+  delete(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
+
   getPendingRevisions(): Promise<SalaryRevisionRequest[]> {
     return firstValueFrom(this.http.get<SalaryRevisionRequest[]>(`${this.baseUrl}/revisions/pending`));
+  }
+
+  getAllRevisions(): Promise<SalaryRevisionRequest[]> {
+    return firstValueFrom(this.http.get<SalaryRevisionRequest[]>(`${this.baseUrl}/revisions`));
   }
 
   getRevisionsForEmployee(employeeId: string): Promise<SalaryRevisionRequest[]> {

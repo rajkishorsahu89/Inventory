@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Payroll.Domain.Bonuses;
 using ERP.Modules.Payroll.Domain.Loans;
+using ERP.Modules.Payroll.Domain.Lop;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Domain.Reimbursements;
 using ERP.Modules.Payroll.Domain.SalaryRevisions;
@@ -27,6 +28,7 @@ public class PayrollDbContext : DbContext
     public DbSet<ReimbursementReceipt> ReimbursementReceipts => Set<ReimbursementReceipt>();
     public DbSet<ReimbursementPolicy> ReimbursementPolicies => Set<ReimbursementPolicy>();
     public DbSet<Bonus> Bonuses => Set<Bonus>();
+    public DbSet<LopEntry> LopEntries => Set<LopEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,5 +43,6 @@ public class PayrollDbContext : DbContext
         modelBuilder.Entity<ReimbursementReceipt>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ReimbursementPolicy>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Bonus>().HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<LopEntry>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
     }
 }

@@ -57,15 +57,37 @@ export class BonusesComponent implements OnInit {
   granting = signal(false);
   formError = signal('');
   form = { employeeId: '', amount: 0, reason: '' };
+  editingBonus = signal<Bonus | null>(null);
+  showConfirmGrant = signal(false);
+
+  confirmCancelBonus = signal<Bonus | null>(null);
+  cancelling = signal(false);
 
   startAdd(): void {
     this.form = { employeeId: this.employeeOptions()[0]?.value ?? '', amount: 0, reason: '' };
     this.formError.set('');
+    this.editingBonus.set(null);
+    this.showConfirmGrant.set(false);
+    this.showForm.set(true);
+  }
+
+  startEdit(bonus: Bonus): void {
+    this.form = { employeeId: bonus.employeeId, amount: bonus.amount, reason: bonus.reason };
+    this.formError.set('');
+    this.editingBonus.set(bonus);
+    this.showConfirmGrant.set(false);
     this.showForm.set(true);
   }
 
   cancelAdd(): void {
     this.showForm.set(false);
+    this.editingBonus.set(null);
+    this.showConfirmGrant.set(false);
+  }
+
+  backToForm(): void {
+    this.showConfirmGrant.set(false);
+    this.formError.set('');
   }
 
   search = signal('');
@@ -175,6 +197,30 @@ export class BonusesComponent implements OnInit {
     return null;
   }
 
+  askCancel(bonus: Bonus): void {
+    this.confirmCancelBonus.set(bonus);
+  }
+
+  dismissCancel(): void {
+    this.confirmCancelBonus.set(null);
+  }
+
+  async confirmCancel(): Promise<void> {
+    const bonus = this.confirmCancelBonus();
+    if (!bonus) return;
+    this.cancelling.set(true);
+    try {
+      await this.bonusService.cancel(bonus.id);
+      this.confirmCancelBonus.set(null);
+      this.toast.success('Bonus cancelled.');
+      await this.refresh();
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not cancel this bonus.');
+    } finally {
+      this.cancelling.set(false);
+    }
+  }
+
   async submit(): Promise<void> {
     this.formError.set('');
     if (!this.form.employeeId || !this.form.amount || !this.form.reason.trim()) {
@@ -182,6 +228,25 @@ export class BonusesComponent implements OnInit {
       return;
     }
 
+    const editing = this.editingBonus();
+    if (editing) {
+      this.granting.set(true);
+      try {
+        await this.bonusService.update(editing.id, this.form.amount, this.form.reason.trim());
+        this.toast.success('Bonus updated.');
+        this.cancelAdd();
+        await this.refresh();
+      } catch (err) {
+        this.formError.set(this.extractErrorMessage(err) ?? 'Could not update this bonus.');
+      } finally {
+        this.granting.set(false);
+      }
+    } else {
+      this.showConfirmGrant.set(true);
+    }
+  }
+
+  async confirmGrant(): Promise<void> {
     this.granting.set(true);
     try {
       await this.bonusService.grant({
@@ -190,11 +255,11 @@ export class BonusesComponent implements OnInit {
         reason: this.form.reason.trim(),
       });
       this.toast.success(`Granted a bonus to ${this.employeeName(this.form.employeeId)}.`);
-      this.form = { employeeId: '', amount: 0, reason: '' };
-      this.showForm.set(false);
+      this.cancelAdd();
       await this.refresh();
     } catch (err) {
       this.formError.set(this.extractErrorMessage(err) ?? 'Could not grant this bonus.');
+      this.showConfirmGrant.set(false);
     } finally {
       this.granting.set(false);
     }

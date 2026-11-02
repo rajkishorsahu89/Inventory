@@ -145,6 +145,7 @@ export class PayrollRunDetailComponent implements OnInit {
   reverseReason = '';
   downloadingItemId = signal<string | null>(null);
   downloadingRegister = signal(false);
+  downloadingAll = signal(false);
 
   previewItem = signal<PayrollItem | null>(null);
   previewLoading = signal(false);
@@ -325,6 +326,27 @@ export class PayrollRunDetailComponent implements OnInit {
       this.toast.error('Could not download this payslip.');
     } finally {
       this.downloadingItemId.set(null);
+    }
+  }
+
+  async downloadAllPayslips(): Promise<void> {
+    const run = this.run();
+    if (!run || this.downloadingAll()) return;
+    this.downloadingAll.set(true);
+    let failed = 0;
+    for (const item of run.items) {
+      try {
+        const fileName = `Payslip-${this.employeeName(item.employeeId)}-${this.monthName(run.payPeriodMonth)}-${run.payPeriodYear}.pdf`;
+        await this.payslipService.downloadPdf(item.employeeId, run.id, fileName);
+      } catch {
+        failed++;
+      }
+    }
+    this.downloadingAll.set(false);
+    if (failed === 0) {
+      this.toast.success(`Downloaded ${run.items.length} payslips.`);
+    } else {
+      this.toast.error(`${failed} payslip(s) could not be downloaded.`);
     }
   }
 }

@@ -1,6 +1,38 @@
 ﻿<div class="max-w-2xl space-y-6">
   <app-page-header [breadcrumbs]="breadcrumbs" title="Compliance Exports" subtitle="Indian statutory payroll compliance exports." />
 
+  <!-- Form 16 — most important annual tax document -->
+  <app-card>
+    <div class="p-5">
+      <div class="mb-4 flex items-center gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-danger-bg text-danger">
+          <app-icon name="shield-check" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Form 16 — Annual TDS Certificate</h2>
+          <p class="text-[11px] text-fg-muted">Part A + Part B TDS certificate issued to each employee at year-end. Generate one per employee.</p>
+        </div>
+      </div>
+
+      @if (loadingRuns()) {
+        <app-skeleton [rows]="2" />
+      } @else if (employees().length === 0) {
+        <p class="text-[13px] text-fg-muted">No employees found.</p>
+      } @else {
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-select label="Employee" [options]="employeeOptions()" [(ngModel)]="form16EmployeeId" name="form16EmployeeId" />
+          <app-select label="Financial year" [options]="financialYearOptions" [(ngModel)]="form16FinancialYearStartYear" name="form16Fy" />
+        </div>
+
+        <div class="mt-4">
+          <app-button [loading]="downloadingForm16()" [disabled]="!form16EmployeeId" (click)="downloadForm16()">
+            Download Form 16
+          </app-button>
+        </div>
+      }
+    </div>
+  </app-card>
+
   <app-card>
     <div class="p-5">
       <div class="mb-4 flex items-center gap-3">

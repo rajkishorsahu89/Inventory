@@ -30,4 +30,10 @@ public class BonusRepository : IBonusRepository
         _db.Bonuses.Add(bonus);
         return Task.CompletedTask;
     }
+
+    public Task Remove(Bonus bonus, CancellationToken cancellationToken)
+    {
+        _db.Bonuses.Remove(bonus);
+        return Task.CompletedTask;
+    }
 }

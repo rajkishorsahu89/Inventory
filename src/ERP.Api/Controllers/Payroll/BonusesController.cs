@@ -1,7 +1,9 @@
 using ERP.Modules.Payroll.Application.Bonuses;
+using ERP.Modules.Payroll.Application.Bonuses.CancelBonus;
 using ERP.Modules.Payroll.Application.Bonuses.GetBonuses;
 using ERP.Modules.Payroll.Application.Bonuses.GetBonusesForEmployee;
 using ERP.Modules.Payroll.Application.Bonuses.GrantBonus;
+using ERP.Modules.Payroll.Application.Bonuses.UpdateBonus;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -39,4 +41,22 @@ public class BonusesController : ControllerBase
     [RequirePermission("Bonus.Manage")]
     public async Task<ActionResult<Guid>> Grant(GrantBonusCommand command, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(command, cancellationToken));
+
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Bonus.Manage")]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateBonusBody body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateBonusCommand(id, body.Amount, body.Reason), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission("Bonus.Manage")]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CancelBonusCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
+
+public record UpdateBonusBody(decimal Amount, string Reason);

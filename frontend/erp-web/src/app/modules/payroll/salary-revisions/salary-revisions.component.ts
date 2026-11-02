@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -15,11 +16,17 @@ import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryRevisionRequest, SalaryStructureService } from '../salary-structures/salary-structure.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
+const REVISION_STATUS_TONES: Record<string, BadgeTone> = {
+  Pending: 'warning',
+  Approved: 'success',
+  Rejected: 'danger',
+};
+
 @Component({
   selector: 'app-salary-revisions',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
     IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent,
     TableToolbarComponent,
     OrgCurrencyPipe],
@@ -33,20 +40,35 @@ export class SalaryRevisionsComponent implements OnInit {
   readonly breadcrumbs = [{ label: 'Payroll' }];
 
   revisions = signal<SalaryRevisionRequest[]>([]);
+  allRevisions = signal<SalaryRevisionRequest[]>([]);
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+
+  activeTab = signal<'pending' | 'history'>('pending');
 
   rejectingRevision = signal<SalaryRevisionRequest | null>(null);
   rejectionReason = signal('');
   rejecting = signal(false);
 
   search = signal('');
+  historySearch = signal('');
 
   filteredRevisions = computed(() => {
     const term = this.search().trim().toLowerCase();
     if (!term) return this.revisions();
     return this.revisions().filter(
+      (r) =>
+        this.employeeName(r.employeeId).toLowerCase().includes(term) ||
+        r.reason.toLowerCase().includes(term),
+    );
+  });
+
+  historyRevisions = computed(() => {
+    const term = this.historySearch().trim().toLowerCase();
+    const decided = this.allRevisions().filter((r) => r.status !== 'Pending');
+    if (!term) return decided;
+    return decided.filter(
       (r) =>
         this.employeeName(r.employeeId).toLowerCase().includes(term) ||
         r.reason.toLowerCase().includes(term),
@@ -69,11 +91,13 @@ export class SalaryRevisionsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
-      const [revisions, employees] = await Promise.all([
+      const [pending, all, employees] = await Promise.all([
         this.salaryStructureService.getPendingRevisions(),
+        this.salaryStructureService.getAllRevisions(),
         this.employeeService.getAll(),
       ]);
-      this.revisions.set(revisions);
+      this.revisions.set(pending);
+      this.allRevisions.set(all);
       this.employees.set(employees);
     } finally {
       this.loading.set(false);
@@ -83,6 +107,10 @@ export class SalaryRevisionsComponent implements OnInit {
   employeeName(employeeId: string): string {
     const emp = this.employees().find((e) => e.id === employeeId);
     return emp ? `${emp.firstName} ${emp.lastName}` : 'Unknown employee';
+  }
+
+  statusTone(status: string): BadgeTone {
+    return REVISION_STATUS_TONES[status] ?? 'neutral';
   }
 
   increasePercent(revision: SalaryRevisionRequest): number {
@@ -95,7 +123,12 @@ export class SalaryRevisionsComponent implements OnInit {
     try {
       await this.salaryStructureService.approveRevision(revision.id);
       this.toast.success(`Approved salary revision for ${this.employeeName(revision.employeeId)}.`);
-      this.revisions.update((list) => list.filter((r) => r.id !== revision.id));
+      const [pending, all] = await Promise.all([
+        this.salaryStructureService.getPendingRevisions(),
+        this.salaryStructureService.getAllRevisions(),
+      ]);
+      this.revisions.set(pending);
+      this.allRevisions.set(all);
     } catch {
       this.toast.error('Could not approve this revision.');
     } finally {
@@ -120,7 +153,12 @@ export class SalaryRevisionsComponent implements OnInit {
     try {
       await this.salaryStructureService.rejectRevision(revision.id, this.rejectionReason().trim());
       this.toast.info(`Rejected salary revision for ${this.employeeName(revision.employeeId)}.`);
-      this.revisions.update((list) => list.filter((r) => r.id !== revision.id));
+      const [pending, all] = await Promise.all([
+        this.salaryStructureService.getPendingRevisions(),
+        this.salaryStructureService.getAllRevisions(),
+      ]);
+      this.revisions.set(pending);
+      this.allRevisions.set(all);
       this.closeRejectModal();
     } catch {
       this.toast.error('Could not reject this revision.');

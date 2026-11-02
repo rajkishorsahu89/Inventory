@@ -8,10 +8,11 @@ public class PayslipDocument : IDocument
 {
     private readonly PayslipPdfModel _model;
 
-    public PayslipDocument(PayslipPdfModel model)
-    {
-        _model = model;
-    }
+    private const string BorderClr = "#9CA3AF";
+    private const string HeaderBg  = "#EBF2FA";
+    private const string AltBg     = "#F9FAFB";
+
+    public PayslipDocument(PayslipPdfModel model) => _model = model;
 
     public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
 
@@ -20,158 +21,271 @@ public class PayslipDocument : IDocument
         container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(36);
-            page.DefaultTextStyle(x => x.FontSize(10));
+            page.Margin(25);
+            page.DefaultTextStyle(x => x.FontSize(8.5f));
 
-            page.Header().Column(col =>
+            page.Content().Border(1).BorderColor(BorderClr).Column(col =>
             {
-                col.Item().Text(_model.OrganisationName).FontSize(16).Bold();
-                col.Item().Text(
-                    _model.RunType == "OffCycle"
-                        ? $"Payslip — {_model.MonthName} {_model.PayPeriodYear} (Off-cycle)"
-                        : $"Payslip — {_model.MonthName} {_model.PayPeriodYear}")
-                    .FontSize(12).FontColor(Colors.Grey.Darken1);
+                // ── Company header ─────────────────────────────────────────────
+                col.Item().BorderBottom(1).BorderColor(BorderClr)
+                    .Padding(10).Row(row =>
+                    {
+                        // Left: company name large
+                        row.RelativeItem(1).AlignMiddle().Column(c =>
+                        {
+                            c.Item().Text(_model.OrganisationName).FontSize(14).Bold();
+                        });
+
+                        // Center/right: company name again + address (like reference)
+                        row.RelativeItem(2).AlignMiddle().Column(c =>
+                        {
+                            c.Item().AlignCenter().Text(_model.OrganisationName).FontSize(11).Bold();
+                            if (!string.IsNullOrWhiteSpace(_model.OrganisationAddress))
+                                c.Item().AlignCenter().Text(_model.OrganisationAddress)
+                                    .FontSize(8).FontColor("#6B7280");
+                        });
+                    });
+
+                // ── Title bar ──────────────────────────────────────────────────
+                var suffix = _model.RunType == "OffCycle" ? " (OFF-CYCLE)" : "";
+                col.Item().BorderBottom(1).BorderColor(BorderClr)
+                    .Background(HeaderBg).Padding(6).AlignCenter()
+                    .Text($"PAYSLIP FOR THE MONTH OF {_model.MonthName.ToUpper()} {_model.PayPeriodYear}{suffix}")
+                    .FontSize(10).Bold();
 
                 if (_model.RunStatus == "Reversed")
-                {
-                    col.Item().PaddingTop(4).Background(Colors.Red.Lighten4).Padding(6)
-                        .Text("This payroll run was reversed after issue — treat these figures as superseded.")
-                        .FontColor(Colors.Red.Darken2).Bold();
-                }
-            });
+                    col.Item().BorderBottom(1).BorderColor(BorderClr)
+                        .Background("#FEE2E2").Padding(5).AlignCenter()
+                        .Text("THIS PAYROLL RUN WAS REVERSED — FIGURES SUPERSEDED")
+                        .FontSize(9).Bold().FontColor("#991B1B");
 
-            page.Content().PaddingVertical(14).Column(col =>
-            {
-                col.Spacing(14);
-
-                col.Item().Row(row =>
+                // ── Employee details grid ──────────────────────────────────────
+                col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
                 {
-                    row.RelativeItem().Column(c =>
+                    t.ColumnsDefinition(c =>
                     {
-                        c.Item().Text("Employee").SemiBold().FontColor(Colors.Grey.Darken1);
-                        c.Item().Text(_model.EmployeeName).FontSize(12);
-                        if (!string.IsNullOrWhiteSpace(_model.DesignationName))
-                            c.Item().Text(_model.DesignationName);
-                        c.Item().Text(_model.EmployeeEmail).FontColor(Colors.Grey.Darken1);
+                        c.RelativeColumn(1.4f); c.RelativeColumn(2.6f);
+                        c.RelativeColumn(1.4f); c.RelativeColumn(2.6f);
+                        c.RelativeColumn(1.4f); c.RelativeColumn(2.6f);
                     });
 
-                    row.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text("Pay period").SemiBold().FontColor(Colors.Grey.Darken1);
-                        c.Item().Text($"{_model.MonthName} {_model.PayPeriodYear}").FontSize(12);
-                        c.Item().Text($"Run date: {_model.RunDate:d MMM yyyy}").FontColor(Colors.Grey.Darken1);
-                    });
+                    void Lbl(string text) =>
+                        t.Cell().Background(AltBg)
+                            .BorderBottom(0.5f).BorderColor(BorderClr)
+                            .PaddingHorizontal(5).PaddingVertical(3)
+                            .Text(text).FontSize(7.5f).FontColor("#6B7280");
+
+                    void Val(string? text) =>
+                        t.Cell()
+                            .BorderBottom(0.5f).BorderColor(BorderClr)
+                            .PaddingHorizontal(5).PaddingVertical(3)
+                            .Text(text ?? "—");
+
+                    Lbl("Emp Code");        Val(_model.EmployeeCode);
+                    Lbl("Emp Name");        Val(_model.EmployeeName);
+                    Lbl("Department");      Val(_model.DepartmentName);
+
+                    Lbl("Designation");     Val(_model.DesignationName);
+                    Lbl("Date of Joining"); Val(_model.DateOfJoining.ToString("dd-MM-yyyy"));
+                    Lbl("Location");        Val(_model.BranchName);
+
+                    Lbl("Date of Birth");   Val(_model.DateOfBirth?.ToString("dd-MM-yyyy"));
+                    Lbl("Gender");          Val(_model.Gender);
+                    Lbl("PAN");             Val(_model.Pan);
+
+                    Lbl("Bank A/c No");     Val(_model.BankAccountNumber);
+                    Lbl("Email");           Val(_model.EmployeeEmail);
+                    Lbl("Run Date");        Val(_model.RunDate.ToString("dd MMM yyyy"));
                 });
 
-                col.Item().Table(table =>
+                // ── Earnings / Deductions ──────────────────────────────────────
+                var earns = BuildEarnings();
+                var dedus = BuildDeductions();
+                decimal totalE = earns.Sum(r => r.Amt);
+                decimal totalD = dedus.Sum(r => r.Amt);
+                int maxR = Math.Max(earns.Count, dedus.Count);
+
+                col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
                 {
-                    table.ColumnsDefinition(columns =>
+                    t.ColumnsDefinition(c =>
                     {
-                        columns.RelativeColumn(3);
-                        columns.RelativeColumn(2);
+                        c.RelativeColumn(4);
+                        c.RelativeColumn(2);
+                        c.ConstantColumn(1);
+                        c.RelativeColumn(4);
+                        c.RelativeColumn(2);
                     });
 
-                    table.Header(header =>
-                    {
-                        header.Cell().Text("Earnings").SemiBold();
-                        header.Cell().AlignRight().Text("Amount (INR)").SemiBold();
-                        header.Cell().ColumnSpan(2).PaddingTop(2).BorderBottom(1).BorderColor(Colors.Grey.Lighten1);
-                    });
+                    // Header row
+                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
+                        .Padding(4).Text("Earnings").SemiBold();
+                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
+                        .Padding(4).AlignRight().Text("Amount (INR)").SemiBold();
+                    t.Cell().Background(BorderClr);
+                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
+                        .Padding(4).Text("Deductions").SemiBold();
+                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
+                        .Padding(4).AlignRight().Text("Amount (INR)").SemiBold();
 
-                    table.Cell().Text("Basic");
-                    table.Cell().AlignRight().Text($"{_model.Basic:N2}");
-                    table.Cell().Text("HRA");
-                    table.Cell().AlignRight().Text($"{_model.Hra:N2}");
-                    table.Cell().Text("Special allowance");
-                    table.Cell().AlignRight().Text($"{_model.SpecialAllowance:N2}");
-                    table.Cell().Text("Bonus");
-                    table.Cell().AlignRight().Text($"{_model.BonusAmount:N2}");
-                    table.Cell().PaddingTop(4).Text("Total earnings").Bold();
-                    table.Cell().PaddingTop(4).AlignRight().Text($"{(_model.GrossPay + _model.BonusAmount):N2}").Bold();
-                });
-
-                col.Item().Table(table =>
-                {
-                    table.ColumnsDefinition(columns =>
+                    // Data rows
+                    for (int i = 0; i < maxR; i++)
                     {
-                        columns.RelativeColumn(3);
-                        columns.RelativeColumn(2);
-                    });
+                        if (i < earns.Count)
+                        {
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).Text(earns[i].Lbl);
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight().Text($"{earns[i].Amt:N2}");
+                        }
+                        else { t.Cell(); t.Cell(); }
 
-                    table.Header(header =>
-                    {
-                        header.Cell().Text("Deductions").SemiBold();
-                        header.Cell().AlignRight().Text("Amount (INR)").SemiBold();
-                        header.Cell().ColumnSpan(2).PaddingTop(2).BorderBottom(1).BorderColor(Colors.Grey.Lighten1);
-                    });
+                        t.Cell().Background(BorderClr);
 
-                    table.Cell().Text("PF (employee contribution)");
-                    table.Cell().AlignRight().Text($"{_model.PfEmployeeContribution:N2}");
-                    table.Cell().Text("ESI (employee contribution)");
-                    table.Cell().AlignRight().Text($"{_model.EsiEmployeeDeduction:N2}");
-                    table.Cell().Text("Tax deducted");
-                    table.Cell().AlignRight().Text($"{_model.TaxDeducted:N2}");
-                    table.Cell().Text("Professional tax");
-                    table.Cell().AlignRight().Text($"{_model.ProfessionalTaxDeducted:N2}");
-                    table.Cell().Text("Loan EMI");
-                    table.Cell().AlignRight().Text($"{_model.LoanDeduction:N2}");
-                    if (_model.LopDeduction > 0)
-                    {
-                        table.Cell().Text($"Loss of Pay ({_model.LopDays} day{(_model.LopDays == 1 ? "" : "s")})");
-                        table.Cell().AlignRight().Text($"{_model.LopDeduction:N2}");
+                        if (i < dedus.Count)
+                        {
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).Text(dedus[i].Lbl);
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight().Text($"{dedus[i].Amt:N2}");
+                        }
+                        else { t.Cell(); t.Cell(); }
                     }
+
+                    // Totals row
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
+                        .Padding(4).Text("Total Earnings").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
+                        .Padding(4).AlignRight().Text($"{totalE:N2}").Bold();
+                    t.Cell().Background(BorderClr);
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
+                        .Padding(4).Text("Total Deductions").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
+                        .Padding(4).AlignRight().Text($"{totalD:N2}").Bold();
                 });
 
-                if (_model.ReimbursementAmount > 0)
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text("Reimbursement (non-taxable)").FontColor(Colors.Grey.Darken1);
-                        row.RelativeItem().AlignRight().Text($"+ INR {_model.ReimbursementAmount:N2}").FontColor(Colors.Grey.Darken1);
-                    });
-                }
-
-                if (_model.GratuityAmount > 0)
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text("Gratuity (non-taxable)").FontColor(Colors.Grey.Darken1);
-                        row.RelativeItem().AlignRight().Text($"+ INR {_model.GratuityAmount:N2}").FontColor(Colors.Grey.Darken1);
-                    });
-                }
-
-                if (_model.LeaveEncashmentAmount > 0)
-                {
-                    col.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text("Leave encashment (non-taxable)").FontColor(Colors.Grey.Darken1);
-                        row.RelativeItem().AlignRight().Text($"+ INR {_model.LeaveEncashmentAmount:N2}").FontColor(Colors.Grey.Darken1);
-                    });
-                }
-
-                col.Item().PaddingTop(4).BorderTop(1).BorderColor(Colors.Grey.Darken1).PaddingTop(6)
+                // ── Net Pay ────────────────────────────────────────────────────
+                col.Item().BorderBottom(1).BorderColor(BorderClr).Padding(7)
                     .Row(row =>
                     {
-                        row.RelativeItem().Text("Net pay").FontSize(13).Bold();
-                        row.RelativeItem().AlignRight().Text($"INR {_model.NetPay:N2}").FontSize(13).Bold();
+                        row.RelativeItem().Text("Net Pay").FontSize(11).Bold();
+                        row.AutoItem().Text($"Rs. {_model.NetPay:N2}").FontSize(11).Bold();
                     });
 
-                col.Item().PaddingTop(10).Text("Employer contributions (not deducted from pay)").FontSize(9).FontColor(Colors.Grey.Darken1);
-                col.Item().Row(row =>
-                {
-                    row.RelativeItem().Text($"PF (employer contribution): INR {_model.PfEmployerContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
-                    row.RelativeItem().Text($"Pension contribution: INR {_model.PensionContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-                col.Item().Row(row =>
-                {
-                    row.RelativeItem().Text($"ESI (employer contribution): INR {_model.EsiEmployerContribution:N2}").FontSize(9).FontColor(Colors.Grey.Darken1);
-                });
-            });
+                // ── In Words ───────────────────────────────────────────────────
+                col.Item().BorderBottom(1).BorderColor(BorderClr).Padding(5)
+                    .Row(row =>
+                    {
+                        row.AutoItem().PaddingRight(8).Text("In Words").SemiBold();
+                        row.RelativeItem().Text(ToWords(_model.NetPay));
+                    });
 
-            page.Footer().AlignCenter().Text(text =>
-            {
-                text.Span("This is a system-generated payslip and does not require a signature.").FontSize(8).FontColor(Colors.Grey.Medium);
+                // ── Employer contributions ─────────────────────────────────────
+                col.Item().BorderBottom(1).BorderColor(BorderClr)
+                    .Background(AltBg).Padding(5).Row(row =>
+                    {
+                        row.RelativeItem()
+                            .Text($"PF (Employer): INR {_model.PfEmployerContribution:N2}")
+                            .FontSize(7.5f).FontColor("#6B7280");
+                        row.RelativeItem()
+                            .Text($"Pension: INR {_model.PensionContribution:N2}")
+                            .FontSize(7.5f).FontColor("#6B7280");
+                        row.RelativeItem()
+                            .Text($"ESI (Employer): INR {_model.EsiEmployerContribution:N2}")
+                            .FontSize(7.5f).FontColor("#6B7280");
+                    });
+
+                // ── Days summary ───────────────────────────────────────────────
+                int dim = DateTime.DaysInMonth(_model.PayPeriodYear, _model.PayPeriodMonth);
+                decimal netDays = dim - _model.LopDays;
+
+                col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
+                {
+                    t.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn(); c.RelativeColumn(); c.RelativeColumn();
+                        c.RelativeColumn(); c.RelativeColumn();
+                    });
+
+                    void DH(string text) =>
+                        t.Cell().Background(HeaderBg)
+                            .BorderBottom(0.5f).BorderColor(BorderClr)
+                            .Padding(4).AlignCenter().Text(text).SemiBold().FontSize(7.5f);
+
+                    void DV(string text) =>
+                        t.Cell().Padding(4).AlignCenter().Text(text);
+
+                    DH("Days In Month"); DH("Arrear Days");       DH("LOP Days");
+                    DH("LOP Deduction (INR)");                    DH("Net Days Worked");
+
+                    DV($"{dim}.0");
+                    DV("0.0");
+                    DV(_model.LopDays == 0 ? "0.0" : $"{_model.LopDays:F1}");
+                    DV(_model.LopDeduction == 0 ? "0.00" : $"{_model.LopDeduction:N2}");
+                    DV($"{netDays:F1}");
+                });
+
+                // ── Footer ─────────────────────────────────────────────────────
+                col.Item().Padding(6).AlignCenter()
+                    .Text("This is a system-generated payslip and does not require a signature.")
+                    .FontSize(7.5f).FontColor(Colors.Grey.Medium);
             });
         });
+    }
+
+    private List<(string Lbl, decimal Amt)> BuildEarnings()
+    {
+        var list = new List<(string, decimal)>();
+        bool hasBreakdown = _model.Basic > 0 || _model.Hra > 0 || _model.SpecialAllowance > 0;
+        if (hasBreakdown)
+        {
+            if (_model.Basic > 0)            list.Add(("Basic Pay", _model.Basic));
+            if (_model.Hra > 0)              list.Add(("House Rent Allowance", _model.Hra));
+            if (_model.SpecialAllowance > 0) list.Add(("Special Allowance", _model.SpecialAllowance));
+        }
+        else
+        {
+            list.Add(("Gross Pay", _model.GrossPay));
+        }
+        if (_model.BonusAmount > 0)           list.Add(("Bonus", _model.BonusAmount));
+        if (_model.ReimbursementAmount > 0)   list.Add(("Reimbursement", _model.ReimbursementAmount));
+        if (_model.GratuityAmount > 0)        list.Add(("Gratuity", _model.GratuityAmount));
+        if (_model.LeaveEncashmentAmount > 0) list.Add(("Leave Encashment", _model.LeaveEncashmentAmount));
+        return list;
+    }
+
+    private List<(string Lbl, decimal Amt)> BuildDeductions()
+    {
+        var list = new List<(string, decimal)>
+        {
+            ("Provident Fund", _model.PfEmployeeContribution),
+            ("Professional Tax", _model.ProfessionalTaxDeducted),
+            ("ESI", _model.EsiEmployeeDeduction),
+            ("Income Tax (TDS)", _model.TaxDeducted),
+        };
+        if (_model.LoanDeduction > 0) list.Add(("Loan EMI", _model.LoanDeduction));
+        if (_model.LopDeduction > 0)  list.Add(($"Loss of Pay ({_model.LopDays} days)", _model.LopDeduction));
+        return list;
+    }
+
+    private static string ToWords(decimal amount)
+    {
+        long intPart = (long)Math.Floor(amount);
+        int paise    = (int)Math.Round((amount - intPart) * 100);
+        string result = "Rupees " + IndianWords(intPart);
+        if (paise > 0) result += " And " + IndianWords(paise) + " Paise";
+        return result + " Only.";
+    }
+
+    private static string IndianWords(long n)
+    {
+        if (n == 0) return "Zero";
+        string[] ones = { "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                           "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+                           "Seventeen", "Eighteen", "Nineteen" };
+        string[] tens = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };
+        var sb = new System.Text.StringBuilder();
+        if (n >= 10_000_000) { sb.Append(IndianWords(n / 10_000_000)).Append(" Crore "); n %= 10_000_000; }
+        if (n >= 100_000)    { sb.Append(IndianWords(n / 100_000)).Append(" Lakh ");    n %= 100_000; }
+        if (n >= 1_000)      { sb.Append(IndianWords(n / 1_000)).Append(" Thousand ");  n %= 1_000; }
+        if (n >= 100)        { sb.Append(ones[n / 100]).Append(" Hundred "); n %= 100; }
+        if (n >= 20)         { sb.Append(tens[n / 10]).Append(' '); n %= 10; }
+        if (n > 0)           { sb.Append(ones[n]).Append(' '); }
+        return sb.ToString().Trim();
     }
 }

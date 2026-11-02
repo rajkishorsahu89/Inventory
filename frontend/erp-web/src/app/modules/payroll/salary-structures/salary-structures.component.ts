@@ -101,6 +101,33 @@ export class SalaryStructuresComponent implements OnInit {
     return this.sortedStructures().slice(start, start + this.pageSize);
   });
 
+  confirmDeleteStructure = signal<SalaryStructure | null>(null);
+  deleting = signal(false);
+
+  askDelete(structure: SalaryStructure): void {
+    this.confirmDeleteStructure.set(structure);
+  }
+
+  cancelDelete(): void {
+    this.confirmDeleteStructure.set(null);
+  }
+
+  async confirmDelete(): Promise<void> {
+    const structure = this.confirmDeleteStructure();
+    if (!structure) return;
+    this.deleting.set(true);
+    try {
+      await this.salaryStructureService.delete(structure.id);
+      this.toast.success(`Deleted salary structure for ${this.employeeName(structure.employeeId)}.`);
+      this.confirmDeleteStructure.set(null);
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not delete this salary structure.');
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   // Add modal
   addingStructure = signal(false);
   addForm = { employeeId: '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };

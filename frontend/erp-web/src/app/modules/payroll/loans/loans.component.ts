@@ -15,6 +15,9 @@ import { TableToolbarComponent } from '../../../shared/components/table-toolbar.
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { Loan, LoanService } from './loan.service';
+import { RouterLink } from '@angular/router';
+import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -33,7 +36,8 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
-    PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
+    InputComponent, PageHeaderComponent, PaginationComponent, RouterLink, SelectComponent,
+    SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
     OrgCurrencyPipe],
   templateUrl: './loans.component.html',
 })
@@ -46,6 +50,18 @@ export class LoansComponent implements OnInit {
   employees = signal<Employee[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+
+  confirmLoan = signal<{ loan: Loan; action: 'approve' | 'reject' } | null>(null);
+
+  // Admin loan creation
+  showCreateForm = signal(false);
+  createForm = { employeeId: '', principalAmount: 0, monthlyEmi: 0, tenureMonths: 12, interestRateAnnual: 0, purpose: '', disbursedOn: new Date().toISOString().slice(0, 10) };
+  creating = signal(false);
+  createError = signal('');
+
+  employeeOptions = computed<SelectOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` })),
+  );
 
   activeLoanCount = computed(() => this.loans().filter((l) => l.status === 'Active').length);
   pendingLoanCount = computed(() => this.loans().filter((l) => l.status === 'Pending').length);
@@ -157,27 +173,85 @@ export class LoansComponent implements OnInit {
     return STATUS_TONES[status] ?? 'neutral';
   }
 
-  async approve(loan: Loan): Promise<void> {
-    this.actingId.set(loan.id);
+  openCreateForm(): void {
+    this.createForm = {
+      employeeId: this.employeeOptions()[0]?.value ?? '',
+      principalAmount: 0,
+      monthlyEmi: 0,
+      tenureMonths: 12,
+      interestRateAnnual: 0,
+      purpose: '',
+      disbursedOn: new Date().toISOString().slice(0, 10),
+    };
+    this.createError.set('');
+    this.showCreateForm.set(true);
+  }
+
+  cancelCreateForm(): void {
+    this.showCreateForm.set(false);
+  }
+
+  async submitCreate(): Promise<void> {
+    const { employeeId, principalAmount, monthlyEmi, tenureMonths, purpose, disbursedOn } = this.createForm;
+    if (!employeeId || !principalAmount || !monthlyEmi || !purpose.trim() || !disbursedOn) {
+      this.createError.set('Fill in all required fields.');
+      return;
+    }
+    this.creating.set(true);
+    this.createError.set('');
     try {
-      await this.loanService.approve(loan.id);
-      this.toast.success(`Approved ${this.employeeName(loan.employeeId)}'s loan.`);
+      await this.loanService.create({
+        employeeId,
+        principalAmount: Number(principalAmount),
+        monthlyEmi: Number(monthlyEmi),
+        tenureMonths: Number(tenureMonths),
+        interestRateAnnual: Number(this.createForm.interestRateAnnual),
+        purpose: purpose.trim(),
+        disbursedOn,
+      });
+      this.toast.success(`Loan created for ${this.employeeName(employeeId)}.`);
+      this.showCreateForm.set(false);
       await this.refresh();
     } catch {
-      this.toast.error('Could not approve this loan — the employee may already have an active loan.');
+      this.createError.set('Could not create this loan — check the details and try again.');
     } finally {
-      this.actingId.set(null);
+      this.creating.set(false);
     }
   }
 
-  async reject(loan: Loan): Promise<void> {
+  askApprove(loan: Loan): void {
+    this.confirmLoan.set({ loan, action: 'approve' });
+  }
+
+  askReject(loan: Loan): void {
+    this.confirmLoan.set({ loan, action: 'reject' });
+  }
+
+  dismissConfirm(): void {
+    this.confirmLoan.set(null);
+  }
+
+  async confirmAction(): Promise<void> {
+    const pending = this.confirmLoan();
+    if (!pending) return;
+    const { loan, action } = pending;
     this.actingId.set(loan.id);
     try {
-      await this.loanService.reject(loan.id);
-      this.toast.info(`Rejected ${this.employeeName(loan.employeeId)}'s loan.`);
+      if (action === 'approve') {
+        await this.loanService.approve(loan.id);
+        this.toast.success(`Approved ${this.employeeName(loan.employeeId)}'s loan.`);
+      } else {
+        await this.loanService.reject(loan.id);
+        this.toast.info(`Rejected ${this.employeeName(loan.employeeId)}'s loan.`);
+      }
+      this.confirmLoan.set(null);
       await this.refresh();
     } catch {
-      this.toast.error('Could not reject this loan.');
+      this.toast.error(
+        action === 'approve'
+          ? 'Could not approve this loan — the employee may already have an active loan.'
+          : 'Could not reject this loan.',
+      );
     } finally {
       this.actingId.set(null);
     }

@@ -59,4 +59,24 @@ public class Bonus : Entity
         Status = BonusStatus.Pending;
         PayrollRunId = null;
     }
+
+    public void Update(decimal amount, string reason)
+    {
+        if (Status != BonusStatus.Pending)
+            throw new DomainException("Only a pending bonus can be edited.");
+
+        if (amount <= 0)
+            throw new DomainException("Bonus amount must be greater than zero.");
+
+        Amount = amount;
+        Reason = reason;
+    }
+
+    // Cancel removes the bonus from the DB (see CancelBonusCommandHandler).
+    // Guard: only pending bonuses can be cancelled — paid ones are permanent payroll records.
+    public void EnsureCanCancel()
+    {
+        if (Status != BonusStatus.Pending)
+            throw new DomainException("Only a pending bonus can be cancelled.");
+    }
 }

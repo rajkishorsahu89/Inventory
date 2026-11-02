@@ -1,0 +1,165 @@
+<div class="space-y-6">
+  <app-page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Loss of Pay Management"
+    subtitle="Record and review LOP days before running payroll. LOP deductions are applied when the payroll run processes that month."
+  >
+    <app-button (click)="openAdd()">
+      <app-icon name="plus" [size]="3.5" />
+      Add LOP entry
+    </app-button>
+  </app-page-header>
+
+  <!-- Period selector -->
+  <app-card>
+    <div class="flex flex-wrap items-end gap-4 p-5">
+      <div class="flex items-center gap-2">
+        <app-select label="Month" [options]="monthOptions" [ngModel]="filterMonthStr" (ngModelChange)="filterMonth.set(+$event)" name="filterMonth" />
+        <app-select label="Year" [options]="yearOptions" [ngModel]="filterYearStr" (ngModelChange)="filterYear.set(+$event)" name="filterYear" />
+      </div>
+      <app-button variant="secondary" (click)="applyFilter()">Apply</app-button>
+    </div>
+  </app-card>
+
+  @if (!loading() && entries().length > 0) {
+    <div class="grid gap-4 sm:grid-cols-3">
+      <app-stat-card label="LOP entries" [value]="entries().length" icon="clock" tone="warning" />
+      <app-stat-card label="Total LOP days" [value]="totalLopDays()" icon="calendar" tone="warning" />
+      <app-stat-card label="Employees affected" [value]="affectedEmployees()" icon="users" tone="primary" />
+    </div>
+  }
+
+  @if (entries().length > 0) {
+    <app-table-toolbar
+      searchPlaceholder="Search by employee or reason…"
+      [(searchValue)]="search"
+      [resultCount]="filteredEntries().length"
+    />
+  }
+
+  <app-card>
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (entries().length === 0) {
+      <app-empty-state
+        icon="clock"
+        title="No LOP entries for {{ monthName(filterMonth()) }} {{ filterYear() }}"
+        description="Add LOP entries manually if attendance data is not automatically applied."
+      >
+        <app-button (click)="openAdd()">Add LOP entry</app-button>
+      </app-empty-state>
+    } @else if (filteredEntries().length === 0) {
+      <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+    } @else {
+      <div class="overflow-x-auto"><table class="app-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Period</th>
+            <th class="text-right">LOP days</th>
+            <th>Reason</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of filteredEntries(); track entry.id) {
+            <tr>
+              <td class="font-medium text-fg">{{ employeeName(entry.employeeId) }}</td>
+              <td class="text-fg-muted">{{ monthName(entry.month) }} {{ entry.year }}</td>
+              <td class="text-right font-semibold text-danger">{{ entry.lopDays }}</td>
+              <td class="max-w-xs truncate text-fg-muted" [title]="entry.reason ?? ''">{{ entry.reason || '—' }}</td>
+              <td class="text-right">
+                <div class="flex justify-end gap-1">
+                  <button
+                    type="button"
+                    (click)="openEdit(entry)"
+                    class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Edit"
+                  >
+                    <app-icon name="pencil" [size]="3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    (click)="askDelete(entry)"
+                    class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-danger-bg hover:text-danger"
+                    title="Delete"
+                  >
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+    }
+  </app-card>
+</div>
+
+<!-- Add / edit modal -->
+@if (showForm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelForm()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="clock" [size]="4" />
+        </span>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+          {{ editingEntry() ? 'Edit LOP entry' : 'Add LOP entry' }}
+        </h2>
+      </div>
+      <div class="grid gap-4 p-6">
+        @if (!editingEntry()) {
+          <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="lopEmployeeId" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <app-select label="Month" [options]="monthOptions" [ngModel]="formMonthStr" (ngModelChange)="form.month = +$event" name="lopMonth" />
+            <app-select label="Year" [options]="yearOptions" [ngModel]="formYearStr" (ngModelChange)="form.year = +$event" name="lopYear" />
+          </div>
+        }
+        <app-input label="LOP days" type="number" [required]="true" [(ngModel)]="form.lopDays" name="lopDays" placeholder="e.g. 2" />
+        <app-input label="Reason (optional)" [(ngModel)]="form.reason" name="lopReason" placeholder="e.g. Unauthorised absence" />
+        @if (formError()) {
+          <p class="text-[13px] text-danger">{{ formError() }}</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelForm()">Cancel</app-button>
+        <app-button
+          [loading]="saving()"
+          [disabled]="!form.employeeId || form.lopDays <= 0"
+          (click)="submitForm()"
+        >
+          {{ editingEntry() ? 'Save changes' : 'Add entry' }}
+        </app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete confirmation -->
+@if (confirmDelete(); as entry) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelDeleteEntry()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="trash" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Remove LOP entry</h2>
+          <p class="text-[11px] text-fg-muted">{{ employeeName(entry.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="px-6 py-5">
+        <p class="text-[13px] text-fg">
+          Remove <span class="font-medium">{{ entry.lopDays }} day{{ entry.lopDays === 1 ? '' : 's' }}</span> of LOP for
+          <span class="font-medium">{{ monthName(entry.month) }} {{ entry.year }}</span>?
+        </p>
+        <p class="mt-1 text-[12px] text-fg-muted">The deduction will not be applied in the next payroll run for this period.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelDeleteEntry()">Cancel</app-button>
+        <app-button variant="danger" [loading]="deleting()" (click)="doDelete()">Remove</app-button>
+      </div>
+    </div>
+  </div>
+}

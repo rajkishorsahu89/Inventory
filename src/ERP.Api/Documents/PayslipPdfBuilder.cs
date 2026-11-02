@@ -16,12 +16,15 @@ public class PayslipPdfBuilder
     private readonly IMediator _mediator;
     private readonly ITenantContext _tenantContext;
     private readonly IOrganisationDirectory _organisationDirectory;
+    private readonly IOrganisationComplianceService _complianceService;
 
-    public PayslipPdfBuilder(IMediator mediator, ITenantContext tenantContext, IOrganisationDirectory organisationDirectory)
+    public PayslipPdfBuilder(IMediator mediator, ITenantContext tenantContext,
+        IOrganisationDirectory organisationDirectory, IOrganisationComplianceService complianceService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _organisationDirectory = organisationDirectory;
+        _complianceService = complianceService;
     }
 
     public async Task<byte[]?> Build(Guid employeeId, Guid payrollRunId, CancellationToken cancellationToken)
@@ -34,13 +37,23 @@ public class PayslipPdfBuilder
         if (employee is null)
             return null;
 
-        var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your organisation";
+        var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your Organisation";
+        var compliance = await _complianceService.Get(_tenantContext.TenantId, cancellationToken);
 
         var model = new PayslipPdfModel(
             organisationName,
+            compliance?.RegisteredAddress,
+            employee.EmployeeCode,
             $"{employee.FirstName} {employee.LastName}",
             employee.DesignationName,
+            employee.DepartmentName,
+            employee.BranchName,
             employee.Email,
+            employee.DateOfBirth,
+            employee.DateOfJoining,
+            employee.Gender,
+            employee.Pan,
+            employee.BankAccountNumber,
             payslip.PayPeriodMonth,
             payslip.PayPeriodYear,
             payslip.RunStatus,

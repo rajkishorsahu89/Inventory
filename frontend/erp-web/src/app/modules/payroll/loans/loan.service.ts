@@ -8,11 +8,34 @@ export interface Loan {
   employeeId: string;
   principalAmount: number;
   monthlyEmi: number;
+  tenureMonths: number;
+  interestRateAnnual: number;
   purpose: string;
   status: string;
   requestedAt: string;
   disbursedOn: string | null;
   outstandingBalance: number;
+}
+
+export interface LoanRepaymentEntry {
+  installmentNumber: number;
+  dueDate: string;
+  emiAmount: number;
+  principalComponent: number;
+  outstandingAfter: number;
+  status: string;
+  paidOn: string | null;
+  payrollRunId: string | null;
+}
+
+export interface CreateLoanRequest {
+  employeeId: string;
+  principalAmount: number;
+  monthlyEmi: number;
+  tenureMonths: number;
+  interestRateAnnual: number;
+  purpose: string;
+  disbursedOn: string;
 }
 
 // Admin-facing loan access for any employee, gated by Loan.View/Loan.Approve —
@@ -33,6 +56,18 @@ export class LoanService {
 
   getForEmployee(employeeId: string): Promise<Loan[]> {
     return firstValueFrom(this.http.get<Loan[]>(`${this.baseUrl}/employee/${employeeId}`));
+  }
+
+  getById(id: string): Promise<Loan> {
+    return firstValueFrom(this.http.get<Loan>(`${this.baseUrl}/${id}`));
+  }
+
+  getRepaymentSchedule(id: string): Promise<LoanRepaymentEntry[]> {
+    return firstValueFrom(this.http.get<LoanRepaymentEntry[]>(`${this.baseUrl}/${id}/repayment-schedule`));
+  }
+
+  create(request: CreateLoanRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
 
   approve(id: string): Promise<void> {

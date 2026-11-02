@@ -8,6 +8,8 @@ public record LoanDto(
     Guid EmployeeId,
     decimal PrincipalAmount,
     decimal MonthlyEmi,
+    int TenureMonths,
+    decimal InterestRateAnnual,
     string Purpose,
     string Status,
     DateTime RequestedAt,

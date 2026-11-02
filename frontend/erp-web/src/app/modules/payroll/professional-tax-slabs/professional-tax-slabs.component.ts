@@ -91,6 +91,7 @@ export class ProfessionalTaxSlabsComponent implements OnInit {
   editForm = emptyForm();
 
   deletingId = signal<string | null>(null);
+  confirmDeleteSlab = signal<ProfessionalTaxSlab | null>(null);
 
   distinctStateCount = computed(() => new Set(this.slabs().map((s) => s.state)).size);
 
@@ -175,7 +176,16 @@ export class ProfessionalTaxSlabsComponent implements OnInit {
     }
   }
 
+  askDelete(slab: ProfessionalTaxSlab): void {
+    this.confirmDeleteSlab.set(slab);
+  }
+
+  cancelDelete(): void {
+    this.confirmDeleteSlab.set(null);
+  }
+
   async remove(slab: ProfessionalTaxSlab): Promise<void> {
+    this.confirmDeleteSlab.set(null);
     this.deletingId.set(slab.id);
     try {
       await this.service.delete(slab.id);

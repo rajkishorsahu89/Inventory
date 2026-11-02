@@ -13,6 +13,10 @@ public class LoanReadService : ILoanReadService
         _db = db;
     }
 
+    public async Task<LoanDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.Loans.AsNoTracking().Where(l => l.Id == id))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<LoanDto>> GetForEmployee(Guid employeeId, CancellationToken cancellationToken)
         => await Project(_db.Loans.AsNoTracking()
                 .Where(l => l.EmployeeId == employeeId)
@@ -31,6 +35,6 @@ public class LoanReadService : ILoanReadService
 
     private static IQueryable<LoanDto> Project(IQueryable<Loan> query)
         => query.Select(l => new LoanDto(
-            l.Id, l.EmployeeId, l.PrincipalAmount, l.MonthlyEmi, l.Purpose, l.Status.ToString(),
-            l.RequestedAt, l.DisbursedOn, l.OutstandingBalance));
+            l.Id, l.EmployeeId, l.PrincipalAmount, l.MonthlyEmi, l.TenureMonths, l.InterestRateAnnual,
+            l.Purpose, l.Status.ToString(), l.RequestedAt, l.DisbursedOn, l.OutstandingBalance));
 }

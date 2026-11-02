@@ -83,6 +83,10 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EmployeeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("InterestRateAnnual")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<decimal>("MonthlyEmi")
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
@@ -111,6 +115,9 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("TenureMonths")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId", "EmployeeId")
@@ -118,6 +125,42 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasFilter("[Status] = 'Active'");
 
                     b.ToTable("Loans", "payroll");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Payroll.Domain.Lop.LopEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("LopDays")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "EmployeeId", "Year", "Month");
+
+                    b.ToTable("LopEntries", "payroll");
                 });
 
             modelBuilder.Entity("ERP.Modules.Payroll.Domain.PayrollRuns.PayrollItem", b =>

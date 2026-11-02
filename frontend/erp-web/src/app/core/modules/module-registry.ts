@@ -95,6 +95,7 @@ export const MODULES: ModuleDef[] = [
           { routerLink: '/hr/leave/apply', icon: 'plus', label: 'Apply for Leave' },
         ],
       },
+      { routerLink: '/hr/holidays', icon: 'calendar', label: 'Holidays' },
       { routerLink: '/hr/shift-rota', icon: 'calendar-days', label: 'Shift Rota' },
       { routerLink: '/hr/geo-fence-zones', icon: 'map-pin', label: 'Geo-fence Zones' },
       { routerLink: '/hr/approvals', icon: 'check-circle', label: 'Approvals' },
@@ -128,7 +129,6 @@ export const MODULES: ModuleDef[] = [
     homeRoute: '/payroll/dashboard',
     navItems: [
       { routerLink: '/payroll/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
-      { routerLink: '/payroll/analytics', icon: 'trending-up', label: 'Payroll Analytics' },
       { routerLink: '/payroll/payslips', icon: 'file-text', label: 'Payslip Explorer' },
       { routerLink: '/payroll/compensation', icon: 'banknote', label: 'Compensation', group: 'Compensation' },
       { routerLink: '/payroll/salary-structures', icon: 'banknote', label: 'Salary Structures' },
@@ -140,6 +140,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/compliance-exports', icon: 'download', label: 'Compliance Exports' },
       { routerLink: '/payroll/runs', icon: 'wallet', label: 'Payroll Runs', group: 'Payroll' },
       { routerLink: '/payroll/loans', icon: 'briefcase', label: 'Loans' },
+      { routerLink: '/payroll/lop', icon: 'clock', label: 'LOP Management' },
       { routerLink: '/payroll/reimbursements', icon: 'inbox', label: 'Reimbursements' },
       { routerLink: '/payroll/bonuses', icon: 'star', label: 'Bonuses' },
       { routerLink: '/payroll/gratuity', icon: 'award', label: 'Gratuity Liability' },
@@ -157,6 +158,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/benefits', icon: 'shield', label: 'Benefits (PF)', group: 'Plans' },
       { routerLink: '/payroll/esi', icon: 'shield', label: 'Benefits (ESI)' },
       { routerLink: '/payroll/insurance-plans', icon: 'shield-check', label: 'Insurance Plans' },
+      { routerLink: '/payroll/insurance-plans/enrollments', icon: 'users', label: 'Insurance Enrollments' },
     ],
   },
   {
