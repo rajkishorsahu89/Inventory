@@ -4,36 +4,180 @@
     <app-button [loading]="saving()" [disabled]="!form.employeeId" (click)="save()">Save</app-button>
   </app-page-header>
 
-  <app-card>
-    <form (ngSubmit)="save()" class="p-6">
-      <div class="grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8">
-        <div class="col-span-full">
-          @if (isEdit()) {
-            <div>
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+    <!-- Left: monthly inputs -->
+    <app-card>
+      <form (ngSubmit)="save()" class="p-6">
+        <div class="space-y-5">
+
+          <!-- Employee -->
+          <div>
+            @if (isEdit()) {
               <p class="mb-1 text-[11px] font-medium text-fg-muted">Employee</p>
-              <p class="text-[13px] font-medium text-fg">{{ editEmployeeName() }}</p>
+              <div class="flex items-center gap-2">
+                <p class="text-[13px] font-medium text-fg">{{ editEmployeeName() }}</p>
+                @if (editEmployeeCode(); as code) {
+                  <span class="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] font-mono text-fg-muted">{{ code }}</span>
+                }
+              </div>
+            } @else {
+              <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
+            }
+          </div>
+
+          <!-- Effective from -->
+          <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
+
+          <!-- Core components -->
+          <div>
+            <p class="mb-3 text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Core components</p>
+            <div class="grid grid-cols-2 gap-x-5 gap-y-4">
+              <app-input label="Basic" type="number" [required]="true" [(ngModel)]="form.basic" name="basic" />
+              <app-input label="HRA" type="number" [(ngModel)]="form.hra" name="hra" />
+              <app-input label="Special allowance" type="number" [(ngModel)]="form.specialAllowance" name="specialAllowance" />
             </div>
-          } @else {
-            <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="form.employeeId" name="employeeId" />
-          }
+          </div>
+
+          <!-- Additional allowances -->
+          <div>
+            <p class="mb-3 text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Additional allowances</p>
+            <div class="grid grid-cols-2 gap-x-5 gap-y-4">
+              <app-input label="LTA" type="number" [(ngModel)]="form.ltaAllowance" name="ltaAllowance" />
+              <app-input label="Mobile" type="number" [(ngModel)]="form.mobileAllowance" name="mobileAllowance" />
+              <app-input label="Petrol" type="number" [(ngModel)]="form.petrolAllowance" name="petrolAllowance" />
+              <app-input label="Driver" type="number" [(ngModel)]="form.driverAllowance" name="driverAllowance" />
+              <app-input label="Professional improvement" type="number" [(ngModel)]="form.professionalImprovementAllowance" name="professionalImprovementAllowance" />
+              <app-input label="Internet" type="number" [(ngModel)]="form.internetAllowance" name="internetAllowance" />
+            </div>
+          </div>
+
+          <!-- Meal voucher -->
+          <div>
+            <app-select label="Meal Voucher" [options]="mealAllowanceTiers" [(ngModel)]="form.mealAllowance" name="mealAllowance" />
+            <p class="mt-1 text-[11px] text-fg-muted">Tax-exempt perquisite; select the monthly tier that applies.</p>
+          </div>
+
         </div>
 
-        <p class="col-span-2 -mb-1 text-[13px] font-semibold text-fg">Pay components (monthly)</p>
-        <div class="col-span-2 border-t border-border"></div>
+        @if (error()) {
+          <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
+        }
+      </form>
+    </app-card>
 
-        <app-input label="Basic" type="number" [required]="true" [(ngModel)]="form.basic" name="basic" />
-        <app-input label="HRA" type="number" [(ngModel)]="form.hra" name="hra" />
-        <app-input label="Special allowance" type="number" [(ngModel)]="form.specialAllowance" name="specialAllowance" />
-        <app-input label="Effective from" type="date" [required]="true" [(ngModel)]="form.effectiveFrom" name="effectiveFrom" />
+    <!-- Right: annual summary -->
+    <div class="space-y-4">
+      <app-card>
+        <div class="p-5">
+          <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Annual breakdown</h3>
+
+          <!-- Core -->
+          <div class="space-y-0">
+            <div class="flex items-center justify-between border-b border-border py-2.5">
+              <span class="text-[12px] text-fg-muted">Basic</span>
+              <div class="text-right">
+                <span class="text-[13px] font-medium text-fg">{{ (form.basic || 0) * 12 | orgCurrency }}</span>
+                <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between border-b border-border py-2.5">
+              <span class="text-[12px] text-fg-muted">HRA</span>
+              <div class="text-right">
+                <span class="text-[13px] font-medium text-fg">{{ (form.hra || 0) * 12 | orgCurrency }}</span>
+                <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between border-b border-border py-2.5">
+              <span class="text-[12px] text-fg-muted">Special allowance</span>
+              <div class="text-right">
+                <span class="text-[13px] font-medium text-fg">{{ (form.specialAllowance || 0) * 12 | orgCurrency }}</span>
+                <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+              </div>
+            </div>
+
+            @if ((form.ltaAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">LTA</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.ltaAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((form.mobileAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Mobile</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.mobileAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((form.petrolAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Petrol</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.petrolAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((form.driverAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Driver</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.driverAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((form.professionalImprovementAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Professional improvement</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.professionalImprovementAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((form.internetAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Internet</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (form.internetAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+            @if ((+form.mealAllowance || 0) > 0) {
+              <div class="flex items-center justify-between border-b border-border py-2.5">
+                <span class="text-[12px] text-fg-muted">Meal voucher</span>
+                <div class="text-right">
+                  <span class="text-[13px] text-fg">{{ (+form.mealAllowance || 0) * 12 | orgCurrency }}</span>
+                  <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+                </div>
+              </div>
+            }
+
+            <!-- Gross total -->
+            <div class="flex items-center justify-between pt-3">
+              <span class="text-[13px] font-semibold text-fg">Annual gross (CTC)</span>
+              <div class="text-right">
+                <span class="text-[15px] font-bold text-fg">{{ previewGross * 12 | orgCurrency }}</span>
+                <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </app-card>
+
+      <!-- Monthly gross callout -->
+      <div class="rounded-lg border border-border bg-surface-hover px-4 py-3 flex items-center justify-between">
+        <span class="text-[12px] text-fg-muted">Monthly gross</span>
+        <span class="text-[14px] font-semibold text-fg">{{ previewGross | orgCurrency }}</span>
       </div>
+    </div>
 
-      <p class="mt-5 rounded-lg bg-surface-hover px-3.5 py-2.5 text-[13px] text-fg-muted">
-        Gross: <span class="font-medium text-fg">{{ previewGross() | orgCurrency }}</span> / month
-      </p>
-
-      @if (error()) {
-        <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
-      }
-    </form>
-  </app-card>
+  </div>
 </div>

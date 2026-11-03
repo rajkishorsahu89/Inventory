@@ -28,7 +28,8 @@ export class InputComponent implements ControlValueAccessor {
   onTouched: () => void = () => {};
 
   writeValue(value: string): void {
-    this.value = value ?? '';
+    // Always store as string so [value]="value" stays type-stable across CD cycles.
+    this.value = value != null ? String(value) : '';
   }
 
   registerOnChange(fn: (value: string) => void): void {
@@ -40,7 +41,9 @@ export class InputComponent implements ControlValueAccessor {
   }
 
   onInput(event: Event): void {
-    this.value = (event.target as HTMLInputElement).value;
-    this.onChange(this.value);
+    const raw = (event.target as HTMLInputElement).value;
+    this.value = raw;
+    const emitted: string | number = this.type() === 'number' ? (raw === '' ? 0 : +raw) : raw;
+    this.onChange(emitted as string);
   }
 }

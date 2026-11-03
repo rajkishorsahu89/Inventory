@@ -7,4 +7,11 @@ public record SetSalaryStructureCommand(
     decimal Basic,
     decimal Hra,
     decimal SpecialAllowance,
-    DateOnly EffectiveFrom) : IRequest<Guid>;
+    DateOnly EffectiveFrom,
+    decimal LtaAllowance = 0,
+    decimal MobileAllowance = 0,
+    decimal PetrolAllowance = 0,
+    decimal DriverAllowance = 0,
+    decimal ProfessionalImprovementAllowance = 0,
+    decimal InternetAllowance = 0,
+    decimal MealAllowance = 0) : IRequest<Guid>;

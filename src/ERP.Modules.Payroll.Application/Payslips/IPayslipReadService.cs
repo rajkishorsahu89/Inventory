@@ -9,4 +9,7 @@ public interface IPayslipReadService
     // ever ask for their own item within a run), rather than fetching everything
     // and checking membership afterwards.
     Task<PayslipDto?> GetForEmployeeAndRun(Guid employeeId, Guid payrollRunId, CancellationToken cancellationToken);
+
+    // All completed/reversed payslips for the employee in the given FY — used to sum YTD figures for the PDF.
+    Task<IReadOnlyList<PayslipDto>> GetAllForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken);
 }

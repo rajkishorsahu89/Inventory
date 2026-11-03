@@ -100,9 +100,10 @@ public class TaxCalculationService : ITaxCalculationService
         var projectedAnnualIncome = ytdTaxableIncome + taxableMonthlyIncome + (recurringMonthlyTaxableIncome * monthsRemainingAfterThis) + priorEmployerIncomeTotal;
 
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
+        var npsDeduction = declaration?.Section80CCD1BDeduction ?? 0; // allowed under both regimes
         var exemptionsAndDeductions = regime == TaxRegime.Old
             ? GetHraExemption(declaration, annualBasic, annualHraReceived) + GetSection80Deductions(declaration)
-            : 0;
+            : npsDeduction;
         var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction - exemptionsAndDeductions);
 
         var breakdown = await GetAnnualTaxBreakdown(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
@@ -130,18 +131,22 @@ public class TaxCalculationService : ITaxCalculationService
         var hraExemption = regime == TaxRegime.Old ? GetHraExemption(declaration, annualBasic, annualHraReceived) : 0;
         var section80CAmount = regime == TaxRegime.Old ? declaration?.Section80CAmount ?? 0 : 0;
         var section80DAmount = regime == TaxRegime.Old ? (declaration?.Section80DSelfAndFamily ?? 0) + (declaration?.Section80DParents ?? 0) : 0;
+        var section24BAmount = regime == TaxRegime.Old ? declaration?.Section24BDeduction ?? 0 : 0;
+        var section80CCD1BAmount = declaration?.Section80CCD1BDeduction ?? 0; // both regimes
+        var section80EAmount = regime == TaxRegime.Old ? declaration?.EducationLoanInterestAmount ?? 0 : 0;
+        var section80GAmount = regime == TaxRegime.Old ? declaration?.Section80GDeduction ?? 0 : 0;
 
-        // Combined income determines the bracket, but GrossSalary in the result
-        // stays this employer's own figure — Form 16 must show what each employer
-        // separately reported, not a silently merged total.
         var combinedAnnualIncome = annualGrossIncome + priorEmployerIncomeTotal;
-        var taxableIncome = Math.Max(0, combinedAnnualIncome - standardDeduction - hraExemption - section80CAmount - section80DAmount);
+        var taxableIncome = Math.Max(0, combinedAnnualIncome - standardDeduction - hraExemption
+            - section80CAmount - section80DAmount - section24BAmount
+            - section80CCD1BAmount - section80EAmount - section80GAmount);
         var breakdown = await GetAnnualTaxBreakdown(taxableIncome, financialYearStartYear, regime, cancellationToken);
 
         return new TaxAnnualBreakupResult(
             annualGrossIncome, standardDeduction, hraExemption, section80CAmount, section80DAmount,
             taxableIncome, Math.Round(breakdown.TotalWithCess, 2), regime.ToString(),
-            priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal, Math.Round(breakdown.Surcharge, 2));
+            priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal, Math.Round(breakdown.Surcharge, 2),
+            section24BAmount, section80CCD1BAmount, section80EAmount, section80GAmount);
     }
 
     private async Task<(decimal IncomeTotal, decimal TaxDeductedTotal)> GetPriorEmployerTotals(
@@ -235,5 +240,11 @@ public class TaxCalculationService : ITaxCalculationService
     }
 
     private static decimal GetSection80Deductions(EmployeeTaxDeclaration? declaration)
-        => declaration is null ? 0 : declaration.Section80CAmount + declaration.Section80DSelfAndFamily + declaration.Section80DParents;
+        => declaration is null ? 0 :
+            declaration.Section80CAmount
+            + declaration.Section80DSelfAndFamily + declaration.Section80DParents
+            + declaration.Section24BDeduction
+            + declaration.Section80CCD1BDeduction
+            + declaration.EducationLoanInterestAmount
+            + declaration.Section80GDeduction;
 }

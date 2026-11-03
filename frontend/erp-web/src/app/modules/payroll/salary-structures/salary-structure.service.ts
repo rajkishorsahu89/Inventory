@@ -11,6 +11,13 @@ export interface SalaryStructure {
   specialAllowance: number;
   gross: number;
   effectiveFrom: string;
+  ltaAllowance: number;
+  mobileAllowance: number;
+  petrolAllowance: number;
+  driverAllowance: number;
+  professionalImprovementAllowance: number;
+  internetAllowance: number;
+  mealAllowance: number;
 }
 
 export interface SetSalaryStructureRequest {
@@ -19,6 +26,13 @@ export interface SetSalaryStructureRequest {
   hra: number;
   specialAllowance: number;
   effectiveFrom: string;
+  ltaAllowance: number;
+  mobileAllowance: number;
+  petrolAllowance: number;
+  driverAllowance: number;
+  professionalImprovementAllowance: number;
+  internetAllowance: number;
+  mealAllowance: number;
 }
 
 export interface SalaryRevisionRequest {

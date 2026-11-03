@@ -12,4 +12,6 @@ public interface IEmployeeTaxDeclarationRepository
         Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken);
 
     Task Add(EmployeeTaxDeclaration declaration, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<EmployeeTaxDeclaration>> GetAllDraftsForFinancialYear(int financialYearStartYear, CancellationToken cancellationToken);
 }

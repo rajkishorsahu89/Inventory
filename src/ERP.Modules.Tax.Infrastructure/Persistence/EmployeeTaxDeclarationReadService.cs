@@ -13,6 +13,11 @@ public class EmployeeTaxDeclarationReadService : IEmployeeTaxDeclarationReadServ
         _db = db;
     }
 
+    public async Task<EmployeeTaxDeclarationDto?> GetById(Guid id, CancellationToken cancellationToken)
+        => await Project(_db.EmployeeTaxDeclarations.AsNoTracking()
+                .Where(d => d.Id == id))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<EmployeeTaxDeclarationDto?> GetForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
         => await Project(_db.EmployeeTaxDeclarations.AsNoTracking()
                 .Where(d => d.EmployeeId == employeeId && d.FinancialYearStartYear == financialYearStartYear))
@@ -38,5 +43,6 @@ public class EmployeeTaxDeclarationReadService : IEmployeeTaxDeclarationReadServ
             d.Id, d.EmployeeId, d.FinancialYearStartYear, d.RentPaidAnnual, d.IsMetroCity,
             d.PpfAmount, d.ElssAmount, d.LifeInsurancePremiumAmount, d.HomeLoanPrincipalAmount, d.TuitionFeesAmount, d.OtherSection80CAmount,
             d.Section80DSelfAndFamily, d.Section80DParents, d.Regime.ToString(),
-            d.Status.ToString(), d.SubmittedAt, d.RejectionReason));
+            d.Status.ToString(), d.SubmittedAt, d.RejectionReason,
+            d.HomeLoanInterestAmount, d.NpsContributionAmount, d.EducationLoanInterestAmount, d.Donation80GAmount));
 }

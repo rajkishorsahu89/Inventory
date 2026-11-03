@@ -28,5 +28,7 @@ public enum NotificationCategory
     WorkOrderCompleted,
     AssetDueForDepreciation,
     ContractApprovalRequested,
-    ShiftRotaAssigned
+    ShiftRotaAssigned,
+    TaxDeclarationWindowOpened,
+    ProofDocumentReviewDecision
 }

@@ -30,4 +30,9 @@ public class EmployeeTaxDeclarationRepository : IEmployeeTaxDeclarationRepositor
         _db.EmployeeTaxDeclarations.Add(declaration);
         return Task.CompletedTask;
     }
+
+    public async Task<IReadOnlyList<EmployeeTaxDeclaration>> GetAllDraftsForFinancialYear(int financialYearStartYear, CancellationToken cancellationToken)
+        => await _db.EmployeeTaxDeclarations
+            .Where(d => d.FinancialYearStartYear == financialYearStartYear && d.Status == TaxDeclarationStatus.Draft)
+            .ToListAsync(cancellationToken);
 }

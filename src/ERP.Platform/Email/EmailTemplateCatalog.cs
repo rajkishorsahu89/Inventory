@@ -20,6 +20,7 @@ public static class EmailTemplateCatalog
     public const string EmployeeInvited = "employee-invited";
     public const string PasswordAdminReset = "password-admin-reset";
     public const string PasswordResetRequested = "password-reset-requested";
+    public const string TaxDeclarationReminder = "tax-declaration-reminder";
 
     public static readonly IReadOnlyList<EmailTemplateDefinition> Definitions =
     [
@@ -59,7 +60,19 @@ public static class EmailTemplateCatalog
             "<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
             "<p><a href=\"{{ ResetLink }}\">Reset your password</a></p>" +
             "<p>If you didn't request this, you can ignore this email.</p><p>— {{ SenderName }}</p>",
-            ["ResetLink", "SenderName"])
+            ["ResetLink", "SenderName"]),
+
+        new EmailTemplateDefinition(
+            TaxDeclarationReminder,
+            "Tax declaration window opened",
+            "Submit your tax declaration for FY {{ FyLabel }}",
+            "<p>Hi {{ FirstName }},</p>" +
+            "<p>Your organisation has opened the tax declaration window for FY {{ FyLabel }}. " +
+            "Please log in to the Employee Self Service portal and submit your investment declarations " +
+            "so that your TDS can be calculated accurately for the year.</p>" +
+            "<p>Log in at <a href=\"{{ LoginUrl }}\">{{ LoginUrl }}</a> and go to <strong>My Tax Declaration</strong>.</p>" +
+            "<p>— {{ SenderName }}</p>",
+            ["FirstName", "FyLabel", "LoginUrl", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)

@@ -606,6 +606,21 @@ export const routes: Routes = [
               import('./modules/payroll/tax-declarations/tax-declarations.component').then((m) => m.TaxDeclarationsComponent),
           },
           {
+            path: 'payroll/tax-declarations/:id',
+            loadComponent: () =>
+              import('./modules/payroll/tax-declarations/tax-declaration-detail.component').then((m) => m.TaxDeclarationDetailComponent),
+          },
+          {
+            path: 'payroll/tax-declaration-windows',
+            loadComponent: () =>
+              import('./modules/payroll/tax-declaration-windows/tax-declaration-windows.component').then((m) => m.TaxDeclarationWindowsComponent),
+          },
+          {
+            path: 'payroll/proof-upload-windows',
+            loadComponent: () =>
+              import('./modules/payroll/proof-upload-windows/proof-upload-windows.component').then((m) => m.ProofUploadWindowsComponent),
+          },
+          {
             path: 'payroll/prior-employer-incomes',
             loadComponent: () =>
               import('./modules/payroll/prior-employer-incomes/prior-employer-incomes.component').then((m) => m.PriorEmployerIncomesComponent),

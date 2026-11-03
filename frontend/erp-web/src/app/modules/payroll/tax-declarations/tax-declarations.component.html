@@ -44,11 +44,14 @@
     <div class="space-y-4">
       @for (declaration of filteredDeclarations(); track declaration.id) {
         <app-card>
-          <div class="p-5">
+          <div class="cursor-pointer p-5 hover:bg-surface-hover/30 transition-colors rounded-[5px]" (click)="openDetail(declaration)">
             <div class="mb-4 flex items-start justify-between gap-4">
               <div class="min-w-0">
                 <p class="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-fg">
                   {{ employeeName(declaration.employeeId) }}
+                  @if (employeeCode(declaration.employeeId); as code) {
+                    <span class="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] font-mono font-normal text-fg-muted">{{ code }}</span>
+                  }
                   <app-badge [tone]="statusTone(declaration.status)">{{ declaration.status }}</app-badge>
                 </p>
                 <p class="text-[11px] text-fg-muted">
@@ -60,11 +63,11 @@
                 }
               </div>
               @if (declaration.status === 'Submitted') {
-                <div class="flex shrink-0 gap-2">
-                  <app-button variant="secondary" [loading]="actingId() === declaration.id" (click)="openRejectModal(declaration)">
+                <div class="flex shrink-0 gap-2" (click)="$event.stopPropagation()">
+                  <app-button variant="secondary" (click)="openRejectModal(declaration)">
                     Reject
                   </app-button>
-                  <app-button [loading]="actingId() === declaration.id" (click)="verify(declaration)">
+                  <app-button (click)="openVerifyModal(declaration)">
                     Verify
                   </app-button>
                 </div>
@@ -110,6 +113,125 @@
                 <span>Other {{ declaration.otherSection80CAmount | orgCurrency }}</span>
               }
             </div>
+
+            <div class="mt-4 border-t border-border pt-3" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="flex items-center gap-1.5 text-[12px] font-medium text-primary hover:text-primary/80"
+                (click)="toggleProofs(declaration)"
+              >
+                <app-icon name="paperclip" [size]="3.5" />
+                {{ expandedProofsId() === declaration.id ? 'Hide proof documents' : 'View proof documents' }}
+                <app-icon [name]="expandedProofsId() === declaration.id ? 'chevron-up' : 'chevron-down'" [size]="3.5" />
+              </button>
+
+              @if (expandedProofsId() === declaration.id) {
+                <div class="mt-3">
+                  @if (loadingProofs() && !proofsByDeclaration()[declaration.id]) {
+                    <p class="text-[12px] text-fg-muted">Loading…</p>
+                  } @else if (proofsFor(declaration.id).length === 0) {
+                    <p class="text-[12px] text-fg-muted">No proof documents uploaded yet.</p>
+                  } @else {
+                    <div class="space-y-2">
+                      @for (doc of proofsFor(declaration.id); track doc.id) {
+                        <div class="rounded-[5px] border border-border bg-surface-hover px-3 py-2">
+                          <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                <p class="text-[12px] font-medium text-fg">{{ proofCategoryLabel(doc.category) }}</p>
+                                @if (doc.reviewStatus !== 'Pending') {
+                                  <app-badge [tone]="docReviewTone(doc.reviewStatus)">{{ docReviewLabel(doc.reviewStatus) }}</app-badge>
+                                }
+                              </div>
+                              <p class="truncate text-[11px] text-fg-muted">
+                                {{ doc.fileName }} · {{ formatFileSize(doc.sizeBytes) }}
+                                @if (doc.referenceNumber) { · Ref: {{ doc.referenceNumber }} }
+                                @if (doc.month && doc.year) { · {{ doc.month }}/{{ doc.year }} }
+                              </p>
+                              @if (doc.rejectionNote && (doc.reviewStatus === 'Rejected' || doc.reviewStatus === 'ResubmissionRequired')) {
+                                <p class="mt-0.5 text-[11px] text-warning italic">Note: {{ doc.rejectionNote }}</p>
+                              }
+                            </div>
+                            <div class="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                title="Preview"
+                                class="rounded p-1 text-fg-muted hover:bg-surface hover:text-primary"
+                                (click)="openPreview(declaration.id, doc)"
+                              >
+                                <app-icon name="eye" [size]="3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Download"
+                                class="rounded p-1 text-fg-muted hover:bg-surface hover:text-primary"
+                                (click)="downloadProof(declaration.id, doc)"
+                              >
+                                <app-icon name="download" [size]="3.5" />
+                              </button>
+                              @if (doc.reviewStatus !== 'Accepted') {
+                                <button
+                                  type="button"
+                                  title="Accept"
+                                  class="rounded p-1 text-fg-muted hover:bg-success-bg hover:text-success"
+                                  (click)="openAcceptDocModal(declaration.id, doc)"
+                                >
+                                  <app-icon name="check" [size]="3.5" />
+                                </button>
+                              }
+                              @if (doc.reviewStatus !== 'ResubmissionRequired') {
+                                <button
+                                  type="button"
+                                  title="Request resubmit"
+                                  class="rounded p-1 text-fg-muted hover:bg-warning-bg hover:text-warning"
+                                  (click)="openResubmitDocModal(declaration.id, doc)"
+                                >
+                                  <app-icon name="refresh" [size]="3.5" />
+                                </button>
+                              }
+                              @if (doc.reviewStatus !== 'Rejected') {
+                                <button
+                                  type="button"
+                                  title="Reject"
+                                  class="rounded p-1 text-fg-muted hover:bg-danger-bg hover:text-danger"
+                                  (click)="openRejectDocModal(declaration.id, doc)"
+                                >
+                                  <app-icon name="x" [size]="3.5" />
+                                </button>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    @if (proofSubmissionFor(declaration.id); as submission) {
+                      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2.5">
+                        <div class="flex items-center gap-2">
+                          <span class="text-[11px] text-fg-muted">Proof submission:</span>
+                          <app-badge [tone]="proofSubmissionTone(submission.status)">
+                            {{ proofSubmissionLabel(submission.status) }}
+                          </app-badge>
+                          @if (submission.reviewNotes) {
+                            <span class="text-[11px] text-fg-muted italic">— {{ submission.reviewNotes }}</span>
+                          }
+                        </div>
+                        @if (submission.status === 'Submitted') {
+                          <div class="flex items-center gap-2">
+                            <app-button variant="secondary" (click)="openResubmissionModal(declaration)">
+                              Request resubmission
+                            </app-button>
+                            <app-button (click)="openApproveProofModal(declaration)">
+                              Approve proofs
+                            </app-button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+                </div>
+              }
+            </div>
           </div>
         </app-card>
       }
@@ -117,6 +239,32 @@
     }
   }
 </div>
+
+@if (verifyingDeclaration(); as declaration) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeVerifyModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Verify declaration</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ employeeName(declaration.employeeId) }} · {{ financialYearLabel(declaration.financialYearStartYear) }}</p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <p class="text-[13px] text-fg">Are you sure you want to verify this declaration?</p>
+        <p class="mt-1.5 text-[11px] text-fg-muted">Once verified, this declaration will be used for TDS calculations. The employee will not be able to amend it.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeVerifyModal()">Cancel</app-button>
+        <app-button [loading]="verifying()" (click)="confirmVerify()">Confirm verify</app-button>
+      </div>
+    </div>
+  </div>
+}
 
 @if (rejectingDeclaration(); as declaration) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeRejectModal()">
@@ -145,6 +293,179 @@
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
         <app-button variant="secondary" (click)="closeRejectModal()">Cancel</app-button>
         <app-button variant="danger" [loading]="rejecting()" (click)="confirmReject()">Confirm rejection</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (approvingProofDeclaration(); as declaration) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeApproveProofModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Approve proof documents</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ employeeName(declaration.employeeId) }} · {{ financialYearLabel(declaration.financialYearStartYear) }}</p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <p class="text-[13px] text-fg">Are you sure you want to approve the submitted proof documents?</p>
+        <p class="mt-1.5 text-[11px] text-fg-muted">The employee will be notified that their investment proofs have been accepted. Tax calculations will be updated to reflect the approved declarations.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeApproveProofModal()">Cancel</app-button>
+        <app-button [loading]="approvingProof()" (click)="confirmApproveProof()">Confirm approval</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (previewDoc(); as preview) {
+  <div class="fixed inset-0 z-50 flex flex-col" style="background: rgba(0,0,0,0.85)">
+    <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
+      <div>
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ proofCategoryLabel(preview.doc.category) }}</h2>
+        <p class="text-[11px] text-fg-muted">{{ preview.doc.fileName }} · {{ formatFileSize(preview.doc.sizeBytes) }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <app-button variant="secondary" (click)="downloadProof(preview.declarationId, preview.doc)">
+          <app-icon name="download" [size]="3.5" />
+          Download
+        </app-button>
+        <button type="button" (click)="closePreview()" class="rounded-[3px] p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
+          <app-icon name="x" [size]="5" />
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-1 items-center justify-center p-6 overflow-auto">
+      @if (previewLoading()) {
+        <p class="text-[13px] text-white/70">Loading preview…</p>
+      } @else if (previewIsImage()) {
+        @if (previewBlobUrl(); as url) {
+          <img [src]="url" alt="{{ preview.doc.fileName }}" class="max-h-[80vh] max-w-full rounded-[5px] shadow-2xl object-contain" />
+        }
+      } @else if (previewSafeUrl(); as safeUrl) {
+        <iframe [src]="safeUrl" class="h-full max-h-[80vh] w-full max-w-4xl rounded-[5px] border border-border bg-white shadow-2xl"></iframe>
+      }
+    </div>
+  </div>
+}
+
+@if (acceptingDoc(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeAcceptDocModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Accept document</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ proofCategoryLabel(target.doc.category) }} · {{ target.doc.fileName }}</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <p class="text-[13px] text-fg">Accept this proof document as valid?</p>
+        <p class="mt-1.5 text-[11px] text-fg-muted">The document will be marked as accepted. You can still reject it later if needed.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeAcceptDocModal()">Cancel</app-button>
+        <app-button [loading]="acceptDocInProgress()" (click)="confirmAcceptDoc()">Accept document</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (rejectingDoc(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeRejectDocModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="x-circle" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Reject document</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ proofCategoryLabel(target.doc.category) }} · {{ target.doc.fileName }}</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <app-input
+          label="Reason (optional)"
+          [ngModel]="rejectDocNote()"
+          (ngModelChange)="rejectDocNote.set($event)"
+          name="rejectDocNote"
+          placeholder="e.g. Document is blurry or illegible"
+        />
+        <p class="mt-1.5 text-[11px] text-fg-muted">The employee will see this note on their proof submission status.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeRejectDocModal()">Cancel</app-button>
+        <app-button variant="danger" [loading]="rejectingDocInProgress()" (click)="confirmRejectDoc()">Reject document</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (resubmitDoc(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeResubmitDocModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="refresh" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Request resubmission</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ proofCategoryLabel(target.doc.category) }} · {{ target.doc.fileName }}</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <app-input
+          label="Note for employee (optional)"
+          [ngModel]="resubmitDocNote()"
+          (ngModelChange)="resubmitDocNote.set($event)"
+          name="resubmitDocNote"
+          placeholder="e.g. Please upload the original stamped copy"
+        />
+        <p class="mt-1.5 text-[11px] text-fg-muted">The employee will be asked to upload a revised version of this document.</p>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeResubmitDocModal()">Cancel</app-button>
+        <app-button variant="secondary" [loading]="resubmitDocInProgress()" (click)="confirmResubmitDoc()">Send request</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (resubmissionDeclaration(); as declaration) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeResubmissionModal()">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="refresh" [size]="4.5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Request resubmission</h2>
+          <p class="truncate text-[11px] text-fg-muted">{{ employeeName(declaration.employeeId) }} · {{ financialYearLabel(declaration.financialYearStartYear) }}</p>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <app-input
+          label="Notes for employee (optional)"
+          [ngModel]="resubmissionNotes()"
+          (ngModelChange)="resubmissionNotes.set($event)"
+          name="resubmissionNotes"
+          placeholder="e.g. Please re-upload the home loan certificate with the stamp"
+        />
+        <p class="mt-1.5 text-[11px] text-fg-muted">The employee will be notified and can upload revised proof documents.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeResubmissionModal()">Cancel</app-button>
+        <app-button variant="secondary" [loading]="requestingResubmission()" (click)="confirmRequestResubmission()">Send request</app-button>
       </div>
     </div>
   </div>

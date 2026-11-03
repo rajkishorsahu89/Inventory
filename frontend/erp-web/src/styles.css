@@ -177,6 +177,7 @@
 
 html, body {
   height: 100%;
+  overflow: hidden;
 }
 
 body {
@@ -217,7 +218,25 @@ body {
    default, which would be a pale sliver invisible against the dark rail. */
 .sidebar-nav-scroll {
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+.sidebar-nav-scroll:hover {
   scrollbar-color: var(--color-sidebar-hover) transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+  transition: background-color 0.2s;
+}
+.sidebar-nav-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--color-sidebar-hover);
+}
+.sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .scrollbar-thin-light {
@@ -232,15 +251,7 @@ body {
 .scrollbar-thin-light::-webkit-scrollbar-track { background: transparent; }
 
 .sidebar-nav-scroll::-webkit-scrollbar {
-  width: 5px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--color-sidebar-hover);
-  border-radius: 999px;
-  border: none;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-track {
-  background: transparent;
+  display: none;
 }
 
 @keyframes toast-in {

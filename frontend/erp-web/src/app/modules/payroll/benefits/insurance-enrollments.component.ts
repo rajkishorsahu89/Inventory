@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { IconComponent } from '../../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { ComboboxComponent, ComboboxOption } from '../../../shared/components/combobox.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
@@ -32,7 +33,7 @@ const PAGE_SIZE = 20;
   selector: 'app-insurance-enrollments',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, ComboboxComponent, EmptyStateComponent,
     IconComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
     SortableThComponent, StatCardComponent, TableToolbarComponent,
     OrgCurrencyPipe],
@@ -59,8 +60,8 @@ export class InsuranceEnrollmentsComponent implements OnInit {
     { value: 'Cancelled', label: 'Cancelled' },
   ];
 
-  employeeOptions = computed<SelectOption[]>(() =>
-    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  employeeOptions = computed<ComboboxOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}`, sublabel: e.employeeCode }))
   );
 
   planOptions = computed<SelectOption[]>(() =>

@@ -9,6 +9,13 @@ public record PayrollItemInput
     public required decimal Basic { get; init; }
     public required decimal Hra { get; init; }
     public required decimal SpecialAllowance { get; init; }
+    public decimal LtaAllowance { get; init; }
+    public decimal MobileAllowance { get; init; }
+    public decimal PetrolAllowance { get; init; }
+    public decimal DriverAllowance { get; init; }
+    public decimal ProfessionalImprovementAllowance { get; init; }
+    public decimal InternetAllowance { get; init; }
+    public decimal MealAllowance { get; init; }
     public required decimal GrossPay { get; init; }
     public required decimal PfEmployeeContribution { get; init; }
     public required decimal PfEmployerContribution { get; init; }

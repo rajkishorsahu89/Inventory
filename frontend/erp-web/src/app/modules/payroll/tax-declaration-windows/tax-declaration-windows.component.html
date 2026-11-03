@@ -1,0 +1,114 @@
+<div class="space-y-6">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Tax Declaration Windows" />
+
+  <!-- Open Window Form -->
+  <app-card>
+    <div class="px-5 py-4">
+      <p class="mb-4 text-[13px] font-semibold text-fg">Schedule a new declaration window</p>
+      <div class="flex flex-wrap items-end gap-3">
+        <app-select label="Financial Year" [options]="fyOptions" [(ngModel)]="selectedFyYear" name="fyYear" class="w-40" />
+        <app-input label="Opens on" type="date" [(ngModel)]="openStartDate" name="openStartDate" class="w-44" />
+        <app-input label="Closes on" type="date" [(ngModel)]="openEndDate" name="openEndDate" class="w-44" />
+        <app-button [loading]="acting() === 'open'" (click)="openWindow()">Open Window</app-button>
+      </div>
+    </div>
+  </app-card>
+
+  <!-- Windows Table -->
+  <app-card>
+    @if (loading()) {
+      <div class="p-6 space-y-3">
+        @for (_ of [1,2,3]; track $index) {
+          <app-skeleton class="h-10 w-full" />
+        }
+      </div>
+    } @else if (windows().length === 0) {
+      <app-empty-state
+        icon="calendar"
+        title="No declaration windows yet"
+        description="Schedule a window above for a financial year to notify all employees to submit their tax declarations." />
+    } @else {
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border text-left text-[11px] font-medium uppercase tracking-wide text-fg-muted">
+            <th class="px-4 py-3">Financial Year</th>
+            <th class="px-4 py-3">Opens On</th>
+            <th class="px-4 py-3">Closes On</th>
+            <th class="px-4 py-3">Created On</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (w of windows(); track w.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-medium">{{ fyLabel(w.financialYearStartYear) }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ w.startsAt | date:'dd MMM yyyy' }}</td>
+              <td class="px-4 py-3 text-fg-muted">
+                {{ w.closedAt ? (w.closedAt | date:'dd MMM yyyy, HH:mm') : (w.endsAt | date:'dd MMM yyyy') }}
+              </td>
+              <td class="px-4 py-3 text-fg-muted">{{ w.openedAt | date:'dd MMM yyyy, HH:mm' }}</td>
+              <td class="px-4 py-3">
+                @if (w.closedAt) {
+                  <app-badge tone="neutral">Closed</app-badge>
+                } @else if (w.isOpen) {
+                  <app-badge tone="success">Open</app-badge>
+                } @else {
+                  <app-badge tone="warning">Scheduled</app-badge>
+                }
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-2">
+                  @if (!w.closedAt) {
+                    <app-button variant="ghost" (click)="openEditModal(w)">Edit</app-button>
+                    <app-button variant="secondary" [loading]="acting() === w.id" (click)="confirmCloseWindow.set(w)">
+                      Close
+                    </app-button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </app-card>
+</div>
+
+<!-- Edit Schedule Modal -->
+@if (editingWindow()) {
+  <app-modal title="Edit Declaration Window" (close)="editingWindow.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        Updating the schedule will send notifications and emails to all active employees about the new closing date.
+      </p>
+      <div class="grid grid-cols-2 gap-4">
+        <app-input label="Opens on" type="date" [(ngModel)]="editStartDate" name="editStartDate" />
+        <app-input label="Closes on" type="date" [(ngModel)]="editEndDate" name="editEndDate" />
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <app-button variant="secondary" (click)="editingWindow.set(null)">Cancel</app-button>
+        <app-button [loading]="acting() === 'edit'" (click)="saveEdit()">Save &amp; Notify</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Close Confirm Modal -->
+@if (confirmCloseWindow()) {
+  <app-modal title="Close Declaration Window" (close)="confirmCloseWindow.set(null)">
+    <div class="space-y-5">
+      <p class="text-[13px] text-fg-muted">
+        Are you sure you want to close the declaration window for
+        <span class="font-semibold text-fg">{{ fyLabel(confirmCloseWindow()!.financialYearStartYear) }}</span>?
+        Employees will no longer be able to submit tax declarations once the window is closed.
+      </p>
+      <div class="flex justify-end gap-3">
+        <app-button variant="secondary" (click)="confirmCloseWindow.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="acting() === confirmCloseWindow()?.id" (click)="confirmClose()">
+          Yes, Close Window
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}

@@ -34,7 +34,14 @@ public class SetSalaryStructureCommandHandler : IRequestHandler<SetSalaryStructu
             request.Basic,
             request.Hra,
             request.SpecialAllowance,
-            request.EffectiveFrom);
+            request.EffectiveFrom,
+            request.LtaAllowance,
+            request.MobileAllowance,
+            request.PetrolAllowance,
+            request.DriverAllowance,
+            request.ProfessionalImprovementAllowance,
+            request.InternetAllowance,
+            request.MealAllowance);
 
         await _repository.Add(structure, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

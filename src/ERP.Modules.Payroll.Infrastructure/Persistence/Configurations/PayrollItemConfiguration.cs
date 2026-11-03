@@ -14,6 +14,13 @@ public class PayrollItemConfiguration : IEntityTypeConfiguration<PayrollItem>
         builder.Property(i => i.Basic).HasPrecision(12, 2);
         builder.Property(i => i.Hra).HasPrecision(12, 2);
         builder.Property(i => i.SpecialAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.LtaAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.MobileAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.PetrolAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.DriverAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.ProfessionalImprovementAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.InternetAllowance).HasPrecision(12, 2);
+        builder.Property(i => i.MealAllowance).HasPrecision(12, 2);
         builder.Property(i => i.GrossPay).HasPrecision(12, 2);
         builder.Property(i => i.PfWage).HasPrecision(12, 2);
         builder.Property(i => i.PfEmployeeContribution).HasPrecision(12, 2);

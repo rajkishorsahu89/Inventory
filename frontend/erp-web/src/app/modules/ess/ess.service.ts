@@ -189,6 +189,10 @@ export interface EmployeeTaxDeclaration {
   section80CAmount: number;
   section80DSelfAndFamily: number;
   section80DParents: number;
+  homeLoanInterestAmount: number;
+  npsContributionAmount: number;
+  educationLoanInterestAmount: number;
+  donation80GAmount: number;
   regime: TaxRegime;
   status: string;
   submittedAt: string;
@@ -224,6 +228,10 @@ export interface TaxAnnualBreakup {
   hraExemption: number;
   section80CAmount: number;
   section80DAmount: number;
+  section24BAmount: number;
+  section80CCD1BAmount: number;
+  section80EAmount: number;
+  section80GAmount: number;
   taxableIncome: number;
   totalTaxLiability: number;
   regime: TaxRegime;
@@ -262,6 +270,34 @@ export interface AmendPriorEmployerIncomeRequest {
   taxDeducted: number;
 }
 
+export interface TaxProofDocument {
+  id: string;
+  employeeId: string;
+  financialYearStartYear: number;
+  category: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  month: number | null;
+  year: number | null;
+  referenceNumber: string | null;
+  reviewStatus: 'Pending' | 'Accepted' | 'Rejected' | 'ResubmissionRequired';
+  reviewedAt: string | null;
+  rejectionNote: string | null;
+}
+
+export interface ProofSubmission {
+  id: string;
+  employeeId: string;
+  financialYearStartYear: number;
+  status: 'Draft' | 'Submitted' | 'Approved' | 'ResubmissionRequired';
+  submittedAt: string | null;
+  updatedAt: string;
+  reviewedAt: string | null;
+  reviewNotes: string | null;
+}
+
 export interface SubmitTaxDeclarationRequest {
   financialYearStartYear: number;
   rentPaidAnnual: number;
@@ -275,6 +311,10 @@ export interface SubmitTaxDeclarationRequest {
   section80DSelfAndFamily: number;
   section80DParents: number;
   regime: TaxRegime;
+  homeLoanInterestAmount?: number;
+  npsContributionAmount?: number;
+  educationLoanInterestAmount?: number;
+  donation80GAmount?: number;
 }
 
 // Always Type "Grievance" on this side — see EssController.RaiseCase, which
@@ -509,8 +549,57 @@ export class EssService {
     );
   }
 
+  saveTaxDeclarationDraft(request: SubmitTaxDeclarationRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/tax-declaration/draft`, request));
+  }
+
   submitTaxDeclaration(request: SubmitTaxDeclarationRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/tax-declaration`, request));
+  }
+
+  getMyProofDocuments(financialYearStartYear: number): Promise<TaxProofDocument[]> {
+    return firstValueFrom(this.http.get<TaxProofDocument[]>(`${this.baseUrl}/tax-proof-documents`, { params: { financialYearStartYear } }));
+  }
+
+  uploadProofDocument(financialYearStartYear: number, category: string, file: File, month?: number, year?: number, referenceNumber?: string): Promise<string> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('category', category);
+    form.append('financialYearStartYear', String(financialYearStartYear));
+    if (month != null) form.append('month', String(month));
+    if (year != null) form.append('year', String(year));
+    if (referenceNumber) form.append('referenceNumber', referenceNumber);
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/tax-proof-documents`, form));
+  }
+
+  async downloadProofDocument(doc: TaxProofDocument): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(`${this.baseUrl}/tax-proof-documents/${doc.id}/download`, { responseType: 'blob' }));
+    const url = URL.createObjectURL(blob);
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = doc.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  deleteProofDocument(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/tax-proof-documents/${id}`));
+  }
+
+  updateProofDocumentReferenceNumber(id: string, referenceNumber: string | null): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/tax-proof-documents/${id}/reference-number`, { referenceNumber }));
+  }
+
+  getMyProofSubmission(financialYearStartYear: number): Promise<ProofSubmission | null> {
+    return firstValueFrom(this.http.get<ProofSubmission | null>(`${this.baseUrl}/tax-proof-submission`, { params: { financialYearStartYear } }));
+  }
+
+  saveMyProofDraft(financialYearStartYear: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/tax-proof-submission/draft`, null, { params: { financialYearStartYear } }));
+  }
+
+  submitMyProofs(financialYearStartYear: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/tax-proof-submission`, null, { params: { financialYearStartYear } }));
   }
 
   getMyPriorEmployerIncomes(financialYearStartYear: number): Promise<PriorEmployerIncome[]> {

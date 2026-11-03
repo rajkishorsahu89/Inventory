@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { ComboboxComponent, ComboboxOption } from '../../../shared/components/combobox.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
@@ -30,7 +31,7 @@ function today(): string {
   selector: 'app-esi-profiles',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, ComboboxComponent, EmptyStateComponent, IconComponent,
     InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
     SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
@@ -55,8 +56,8 @@ export class EsiProfilesComponent implements OnInit {
     { value: 'OptedOut', label: 'Opted out' },
   ];
 
-  employeeOptions = computed<SelectOption[]>(() =>
-    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  employeeOptions = computed<ComboboxOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}`, sublabel: e.employeeCode }))
   );
 
   filteredProfiles = computed(() => {
@@ -107,6 +108,10 @@ export class EsiProfilesComponent implements OnInit {
   editForm: UpdateEsiProfileRequest = { esiNumber: '', effectiveFrom: today() };
   editSaving = signal(false);
   editError = signal('');
+
+  // Opt-out confirmation modal
+  optOutTarget = signal<EsiProfile | null>(null);
+  optOutSaving = signal(false);
 
   // Add modal
   addingProfile = signal(false);
@@ -221,15 +226,28 @@ export class EsiProfilesComponent implements OnInit {
     }
   }
 
-  async optOut(profile: EsiProfile): Promise<void> {
+  optOut(profile: EsiProfile): void {
+    this.optOutTarget.set(profile);
+  }
+
+  cancelOptOut(): void {
+    this.optOutTarget.set(null);
+  }
+
+  async confirmOptOut(): Promise<void> {
+    const profile = this.optOutTarget();
+    if (!profile) return;
+    this.optOutSaving.set(true);
     this.optingOutId.set(profile.id);
     try {
       await this.esiProfileService.optOut(profile.employeeId);
       this.toast.success(`${this.employeeName(profile.employeeId)} opted out of ESI.`);
+      this.optOutTarget.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not opt this employee out of ESI.');
     } finally {
+      this.optOutSaving.set(false);
       this.optingOutId.set(null);
     }
   }

@@ -42,6 +42,30 @@ public class PayslipReadService : IPayslipReadService
                 item.PfEmployeeContribution, item.PfEmployerContribution, item.PensionContribution,
                 item.EsiEmployeeDeduction, item.EsiEmployerContribution,
                 item.TaxDeducted, item.ProfessionalTaxDeducted, item.LoanDeduction, item.ReimbursementAmount, item.BonusAmount,
-                item.GratuityAmount, item.LeaveEncashmentAmount, item.LopDays, item.LopDeduction, item.NetPay))
+                item.GratuityAmount, item.LeaveEncashmentAmount, item.LopDays, item.LopDeduction, item.NetPay,
+                item.LtaAllowance, item.MobileAllowance, item.PetrolAllowance, item.DriverAllowance,
+                item.ProfessionalImprovementAllowance, item.InternetAllowance, item.MealAllowance))
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<PayslipDto>> GetAllForEmployeeAndFinancialYear(Guid employeeId, int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        // FY spans April (month 4) of startYear through March (month 3) of startYear+1.
+        var fyEndYear = financialYearStartYear + 1;
+        return await (
+            from item in _db.Set<PayrollItem>().AsNoTracking().Where(i => i.EmployeeId == employeeId)
+            join run in _db.PayrollRuns.AsNoTracking() on item.PayrollRunId equals run.Id
+            where (run.Status == PayrollRunStatus.Completed || run.Status == PayrollRunStatus.Reversed)
+               && ((run.PayPeriodYear == financialYearStartYear && run.PayPeriodMonth >= 4)
+                || (run.PayPeriodYear == fyEndYear && run.PayPeriodMonth <= 3))
+            select new PayslipDto(
+                run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.RunDate,
+                item.Basic, item.Hra, item.SpecialAllowance, item.GrossPay,
+                item.PfEmployeeContribution, item.PfEmployerContribution, item.PensionContribution,
+                item.EsiEmployeeDeduction, item.EsiEmployerContribution,
+                item.TaxDeducted, item.ProfessionalTaxDeducted, item.LoanDeduction, item.ReimbursementAmount, item.BonusAmount,
+                item.GratuityAmount, item.LeaveEncashmentAmount, item.LopDays, item.LopDeduction, item.NetPay,
+                item.LtaAllowance, item.MobileAllowance, item.PetrolAllowance, item.DriverAllowance,
+                item.ProfessionalImprovementAllowance, item.InternetAllowance, item.MealAllowance))
+            .ToListAsync(cancellationToken);
+    }
 }

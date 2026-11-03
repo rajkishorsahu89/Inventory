@@ -28,22 +28,12 @@ public class PayslipDocument : IDocument
             {
                 // ── Company header ─────────────────────────────────────────────
                 col.Item().BorderBottom(1).BorderColor(BorderClr)
-                    .Padding(10).Row(row =>
+                    .Padding(10).Column(c =>
                     {
-                        // Left: company name large
-                        row.RelativeItem(1).AlignMiddle().Column(c =>
-                        {
-                            c.Item().Text(_model.OrganisationName).FontSize(14).Bold();
-                        });
-
-                        // Center/right: company name again + address (like reference)
-                        row.RelativeItem(2).AlignMiddle().Column(c =>
-                        {
-                            c.Item().AlignCenter().Text(_model.OrganisationName).FontSize(11).Bold();
-                            if (!string.IsNullOrWhiteSpace(_model.OrganisationAddress))
-                                c.Item().AlignCenter().Text(_model.OrganisationAddress)
-                                    .FontSize(8).FontColor("#6B7280");
-                        });
+                        c.Item().AlignCenter().Text(_model.OrganisationName).FontSize(14).Bold();
+                        if (!string.IsNullOrWhiteSpace(_model.OrganisationAddress))
+                            c.Item().AlignCenter().Text(_model.OrganisationAddress)
+                                .FontSize(8).FontColor("#6B7280");
                     });
 
                 // ── Title bar ──────────────────────────────────────────────────
@@ -98,34 +88,53 @@ public class PayslipDocument : IDocument
                     Lbl("Run Date");        Val(_model.RunDate.ToString("dd MMM yyyy"));
                 });
 
+                // ── Regime type row ───────────────────────────────────────────
+                if (!string.IsNullOrWhiteSpace(_model.TaxRegime))
+                    col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(1.4f); c.RelativeColumn(6.6f); });
+                        t.Cell().Background(AltBg)
+                            .PaddingHorizontal(5).PaddingVertical(3)
+                            .Text("Regime Type").FontSize(7.5f).FontColor("#6B7280");
+                        t.Cell()
+                            .PaddingHorizontal(5).PaddingVertical(3)
+                            .Text(_model.TaxRegime).FontSize(8.5f).Bold();
+                    });
+
                 // ── Earnings / Deductions ──────────────────────────────────────
                 var earns = BuildEarnings();
                 var dedus = BuildDeductions();
                 decimal totalE = earns.Sum(r => r.Amt);
                 decimal totalD = dedus.Sum(r => r.Amt);
+                decimal totalEYtd = earns.Sum(r => r.Ytd);
+                decimal totalDYtd = dedus.Sum(r => r.Ytd);
                 int maxR = Math.Max(earns.Count, dedus.Count);
 
                 col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
                 {
+                    // Earnings: label(3.5) | amount(1.8) | ytd(1.8)  | divider(0.5) | deductions label(3.5) | amount(1.8) | ytd(1.8)
                     t.ColumnsDefinition(c =>
                     {
-                        c.RelativeColumn(4);
-                        c.RelativeColumn(2);
+                        c.RelativeColumn(3.5f);
+                        c.RelativeColumn(1.8f);
+                        c.RelativeColumn(1.8f);
                         c.ConstantColumn(1);
-                        c.RelativeColumn(4);
-                        c.RelativeColumn(2);
+                        c.RelativeColumn(3.5f);
+                        c.RelativeColumn(1.8f);
+                        c.RelativeColumn(1.8f);
                     });
 
+                    void EH(string text, bool right = false)
+                    {
+                        var cell = t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr).Padding(4);
+                        if (right) cell.AlignRight().Text(text).SemiBold().FontSize(7.5f);
+                        else cell.Text(text).SemiBold().FontSize(7.5f);
+                    }
+
                     // Header row
-                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
-                        .Padding(4).Text("Earnings").SemiBold();
-                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
-                        .Padding(4).AlignRight().Text("Amount (INR)").SemiBold();
+                    EH("Earnings"); EH("Amount", true); EH("YTD", true);
                     t.Cell().Background(BorderClr);
-                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
-                        .Padding(4).Text("Deductions").SemiBold();
-                    t.Cell().Background(HeaderBg).BorderBottom(1).BorderColor(BorderClr)
-                        .Padding(4).AlignRight().Text("Amount (INR)").SemiBold();
+                    EH("Deductions"); EH("Amount", true); EH("YTD", true);
 
                     // Data rows
                     for (int i = 0; i < maxR; i++)
@@ -134,8 +143,10 @@ public class PayslipDocument : IDocument
                         {
                             t.Cell().PaddingHorizontal(4).PaddingVertical(2).Text(earns[i].Lbl);
                             t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight().Text($"{earns[i].Amt:N2}");
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight()
+                                .Text(earns[i].Ytd > 0 ? $"{earns[i].Ytd:N2}" : "").FontColor("#6B7280");
                         }
-                        else { t.Cell(); t.Cell(); }
+                        else { t.Cell(); t.Cell(); t.Cell(); }
 
                         t.Cell().Background(BorderClr);
 
@@ -143,20 +154,22 @@ public class PayslipDocument : IDocument
                         {
                             t.Cell().PaddingHorizontal(4).PaddingVertical(2).Text(dedus[i].Lbl);
                             t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight().Text($"{dedus[i].Amt:N2}");
+                            t.Cell().PaddingHorizontal(4).PaddingVertical(2).AlignRight()
+                                .Text(dedus[i].Ytd > 0 ? $"{dedus[i].Ytd:N2}" : "").FontColor("#6B7280");
                         }
-                        else { t.Cell(); t.Cell(); }
+                        else { t.Cell(); t.Cell(); t.Cell(); }
                     }
 
                     // Totals row
-                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
-                        .Padding(4).Text("Total Earnings").Bold();
-                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
-                        .Padding(4).AlignRight().Text($"{totalE:N2}").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).Text("Total Earnings").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).AlignRight().Text($"{totalE:N2}").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).AlignRight()
+                        .Text(totalEYtd > 0 ? $"{totalEYtd:N2}" : "").Bold().FontColor("#6B7280");
                     t.Cell().Background(BorderClr);
-                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
-                        .Padding(4).Text("Total Deductions").Bold();
-                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr)
-                        .Padding(4).AlignRight().Text($"{totalD:N2}").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).Text("Total Deductions").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).AlignRight().Text($"{totalD:N2}").Bold();
+                    t.Cell().Background(AltBg).BorderTop(1).BorderColor(BorderClr).Padding(4).AlignRight()
+                        .Text(totalDYtd > 0 ? $"{totalDYtd:N2}" : "").Bold().FontColor("#6B7280");
                 });
 
                 // ── Net Pay ────────────────────────────────────────────────────
@@ -228,38 +241,45 @@ public class PayslipDocument : IDocument
         });
     }
 
-    private List<(string Lbl, decimal Amt)> BuildEarnings()
+    private List<(string Lbl, decimal Amt, decimal Ytd)> BuildEarnings()
     {
-        var list = new List<(string, decimal)>();
+        var list = new List<(string, decimal, decimal)>();
         bool hasBreakdown = _model.Basic > 0 || _model.Hra > 0 || _model.SpecialAllowance > 0;
         if (hasBreakdown)
         {
-            if (_model.Basic > 0)            list.Add(("Basic Pay", _model.Basic));
-            if (_model.Hra > 0)              list.Add(("House Rent Allowance", _model.Hra));
-            if (_model.SpecialAllowance > 0) list.Add(("Special Allowance", _model.SpecialAllowance));
+            if (_model.Basic > 0)            list.Add(("Basic Pay", _model.Basic, _model.YtdBasic));
+            if (_model.Hra > 0)              list.Add(("House Rent Allowance", _model.Hra, _model.YtdHra));
+            if (_model.SpecialAllowance > 0) list.Add(("Special Allowance", _model.SpecialAllowance, _model.YtdSpecialAllowance));
+            if (_model.LtaAllowance > 0)     list.Add(("Leave Travel Allowance", _model.LtaAllowance, _model.YtdLtaAllowance));
+            if (_model.MobileAllowance > 0)  list.Add(("Mobile Reimbursement", _model.MobileAllowance, _model.YtdMobileAllowance));
+            if (_model.PetrolAllowance > 0)  list.Add(("Petrol Reimbursement", _model.PetrolAllowance, _model.YtdPetrolAllowance));
+            if (_model.DriverAllowance > 0)  list.Add(("Driver Reimbursement", _model.DriverAllowance, _model.YtdDriverAllowance));
+            if (_model.ProfessionalImprovementAllowance > 0) list.Add(("Professional Improvement Allowance", _model.ProfessionalImprovementAllowance, _model.YtdProfessionalImprovementAllowance));
+            if (_model.InternetAllowance > 0) list.Add(("Internet Reimbursement", _model.InternetAllowance, _model.YtdInternetAllowance));
+            if (_model.MealAllowance > 0)    list.Add(("Meal Voucher", _model.MealAllowance, _model.YtdMealAllowance));
         }
         else
         {
-            list.Add(("Gross Pay", _model.GrossPay));
+            list.Add(("Gross Pay", _model.GrossPay, _model.YtdGrossPay));
         }
-        if (_model.BonusAmount > 0)           list.Add(("Bonus", _model.BonusAmount));
-        if (_model.ReimbursementAmount > 0)   list.Add(("Reimbursement", _model.ReimbursementAmount));
-        if (_model.GratuityAmount > 0)        list.Add(("Gratuity", _model.GratuityAmount));
-        if (_model.LeaveEncashmentAmount > 0) list.Add(("Leave Encashment", _model.LeaveEncashmentAmount));
+        if (_model.BonusAmount > 0)           list.Add(("Bonus", _model.BonusAmount, _model.YtdBonusAmount));
+        if (_model.ReimbursementAmount > 0)   list.Add(("Reimbursement", _model.ReimbursementAmount, _model.YtdReimbursementAmount));
+        if (_model.GratuityAmount > 0)        list.Add(("Gratuity", _model.GratuityAmount, _model.YtdGratuityAmount));
+        if (_model.LeaveEncashmentAmount > 0) list.Add(("Leave Encashment", _model.LeaveEncashmentAmount, _model.YtdLeaveEncashmentAmount));
         return list;
     }
 
-    private List<(string Lbl, decimal Amt)> BuildDeductions()
+    private List<(string Lbl, decimal Amt, decimal Ytd)> BuildDeductions()
     {
-        var list = new List<(string, decimal)>
+        var list = new List<(string, decimal, decimal)>
         {
-            ("Provident Fund", _model.PfEmployeeContribution),
-            ("Professional Tax", _model.ProfessionalTaxDeducted),
-            ("ESI", _model.EsiEmployeeDeduction),
-            ("Income Tax (TDS)", _model.TaxDeducted),
+            ("Provident Fund", _model.PfEmployeeContribution, _model.YtdPfEmployeeContribution),
+            ("Professional Tax", _model.ProfessionalTaxDeducted, _model.YtdProfessionalTaxDeducted),
+            ("ESI", _model.EsiEmployeeDeduction, _model.YtdEsiEmployeeDeduction),
+            ("Income Tax (TDS)", _model.TaxDeducted, _model.YtdTaxDeducted),
         };
-        if (_model.LoanDeduction > 0) list.Add(("Loan EMI", _model.LoanDeduction));
-        if (_model.LopDeduction > 0)  list.Add(($"Loss of Pay ({_model.LopDays} days)", _model.LopDeduction));
+        if (_model.LoanDeduction > 0) list.Add(("Loan EMI", _model.LoanDeduction, _model.YtdLoanDeduction));
+        if (_model.LopDeduction > 0)  list.Add(($"Loss of Pay ({_model.LopDays} days)", _model.LopDeduction, _model.YtdLopDeduction));
         return list;
     }
 

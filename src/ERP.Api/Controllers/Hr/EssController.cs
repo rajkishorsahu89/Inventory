@@ -66,7 +66,16 @@ using ERP.Modules.Tax.Application.PriorEmployerIncomes.SubmitPriorEmployerIncome
 using ERP.Modules.Tax.Application.TaxCalculation;
 using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
+using ERP.Modules.Tax.Application.TaxDeclarationWindows;
+using ERP.Modules.Tax.Application.TaxDeclarationWindows.GetActiveWindow;
 using ERP.Modules.Tax.Application.TaxDeclarations.SubmitDeclaration;
+using ERP.Modules.Tax.Application.TaxDeclarations.SaveDraftDeclaration;
+using ERP.Modules.Tax.Application.TaxProofDocuments;
+using ERP.Modules.Tax.Application.TaxProofDocuments.DeleteProofDocument;
+using ERP.Modules.Tax.Application.TaxProofDocuments.SaveProofDraft;
+using ERP.Modules.Tax.Application.TaxProofDocuments.SubmitProofs;
+using ERP.Modules.Tax.Application.TaxProofDocuments.UpdateProofDocumentReference;
+using ERP.Modules.Tax.Application.TaxProofDocuments.UploadProofDocument;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.HR.Application.ShiftRota;
 using ERP.Modules.HR.Application.ShiftRota.GetShiftRota;
@@ -91,13 +100,17 @@ public class EssController : ControllerBase
     private readonly PayslipPdfBuilder _payslipPdfBuilder;
     private readonly Form16PdfBuilder _form16PdfBuilder;
     private readonly ITaxCalculationService _taxCalculationService;
+    private readonly ITaxProofDocumentReadService _proofDocReadService;
+    private readonly IEmployeeProofSubmissionReadService _proofSubmissionReadService;
 
-    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, Form16PdfBuilder form16PdfBuilder, ITaxCalculationService taxCalculationService)
+    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, Form16PdfBuilder form16PdfBuilder, ITaxCalculationService taxCalculationService, ITaxProofDocumentReadService proofDocReadService, IEmployeeProofSubmissionReadService proofSubmissionReadService)
     {
         _mediator = mediator;
         _payslipPdfBuilder = payslipPdfBuilder;
         _form16PdfBuilder = form16PdfBuilder;
         _taxCalculationService = taxCalculationService;
+        _proofDocReadService = proofDocReadService;
+        _proofSubmissionReadService = proofSubmissionReadService;
     }
 
     private async Task<EmployeeDto> ResolveMe(CancellationToken cancellationToken)
@@ -429,6 +442,22 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(new GetDeclarationForEmployeeQuery(me.Id, fy), cancellationToken));
     }
 
+    [HttpPost("tax-declaration/draft")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<Guid>> SaveMyTaxDeclarationDraft(SubmitTaxDeclarationBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var command = new SaveDraftDeclarationCommand(
+            me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity,
+            body.PpfAmount, body.ElssAmount, body.LifeInsurancePremiumAmount, body.HomeLoanPrincipalAmount,
+            body.TuitionFeesAmount, body.OtherSection80CAmount,
+            body.Section80DSelfAndFamily, body.Section80DParents, body.Regime,
+            body.HomeLoanInterestAmount, body.NpsContributionAmount,
+            body.EducationLoanInterestAmount, body.Donation80GAmount);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
     [HttpPost("tax-declaration")]
     [RequirePermission("ESS.SubmitTaxDeclaration")]
     [RequireModule("TAX")]
@@ -439,7 +468,9 @@ public class EssController : ControllerBase
             me.Id, body.FinancialYearStartYear, body.RentPaidAnnual, body.IsMetroCity,
             body.PpfAmount, body.ElssAmount, body.LifeInsurancePremiumAmount, body.HomeLoanPrincipalAmount,
             body.TuitionFeesAmount, body.OtherSection80CAmount,
-            body.Section80DSelfAndFamily, body.Section80DParents, body.Regime);
+            body.Section80DSelfAndFamily, body.Section80DParents, body.Regime,
+            body.HomeLoanInterestAmount, body.NpsContributionAmount,
+            body.EducationLoanInterestAmount, body.Donation80GAmount);
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
@@ -465,9 +496,24 @@ public class EssController : ControllerBase
 
         if (items.Count > 0)
         {
-            annualBasic = items.Sum(i => i.Basic);
-            annualHra = items.Sum(i => i.Hra);
-            annualGross = items.Sum(i => i.GrossPay);
+            // YTD actuals already earned in completed runs
+            var ytdBasic = items.Sum(i => i.Basic);
+            var ytdHra = items.Sum(i => i.Hra);
+            var ytdGross = items.Sum(i => i.GrossPay);
+
+            // Project remaining months using the latest run's recurring figures
+            // (exclude one-off bonus so it doesn't inflate every future month)
+            var last = items.OrderByDescending(i => i.PayPeriodYear).ThenByDescending(i => i.PayPeriodMonth).First();
+            var monthsRemaining = Math.Max(0, FinancialYear.MonthsRemainingInFinancialYear(last.PayPeriodMonth, last.PayPeriodYear) - 1);
+            var recurringGross = last.GrossPay - last.BonusAmount;
+
+            // Basic and HRA are structural (non-variable) — use full 12-month
+            // annualized values, same as TaxCalculationService.Calculate uses
+            // structure.Basic * 12 / structure.Hra * 12 during payroll runs.
+            // Only gross is projected (it varies with bonuses).
+            annualBasic = last.Basic * 12;
+            annualHra = last.Hra * 12;
+            annualGross = ytdGross + (recurringGross * monthsRemaining);
             isProjected = false;
         }
         else
@@ -540,6 +586,70 @@ public class EssController : ControllerBase
     {
         var me = await ResolveMe(cancellationToken);
         await _mediator.Send(new AmendPriorEmployerIncomeCommand(id, me.Id, body.EmployerName, body.IncomeEarned, body.TaxDeducted), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("tax-proof-documents")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<IReadOnlyList<TaxProofDocumentDto>>> GetMyProofDocuments(
+        [FromQuery] int? financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var fy = financialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+        return Ok(await _proofDocReadService.GetForEmployee(me.Id, fy, cancellationToken));
+    }
+
+    [HttpPost("tax-proof-documents")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    [RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<ActionResult<Guid>> UploadMyProofDocument([FromForm] UploadProofDocumentForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+        if (string.IsNullOrWhiteSpace(form.Category))
+            return BadRequest(new { error = "Category is required." });
+
+        var me = await ResolveMe(cancellationToken);
+        var currentUserId = Guid.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var uid) ? uid : Guid.Empty;
+        var fy = form.FinancialYearStartYear ?? FinancialYear.Current(DateOnly.FromDateTime(DateTime.UtcNow));
+
+        using var ms = new MemoryStream();
+        await form.File.CopyToAsync(ms, cancellationToken);
+        var content = ms.ToArray();
+
+        var command = new UploadProofDocumentCommand(me.Id, fy, form.Category, form.File.FileName, form.File.ContentType, content, currentUserId, form.Month, form.Year, form.ReferenceNumber);
+        return Ok(await _mediator.Send(command, cancellationToken));
+    }
+
+    [HttpGet("tax-proof-documents/{id:guid}/download")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> DownloadMyProofDocument(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _proofDocReadService.Download(id, cancellationToken);
+        if (result is null) return NotFound();
+        return File(result.Value.Content, result.Value.ContentType, result.Value.FileName);
+    }
+
+    [HttpDelete("tax-proof-documents/{id:guid}")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> DeleteMyProofDocument(Guid id, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new DeleteProofDocumentCommand(id, me.Id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPatch("tax-proof-documents/{id:guid}/reference-number")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> UpdateMyProofDocumentReferenceNumber(Guid id, UpdateReferenceNumberBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new UpdateProofDocumentReferenceCommand(id, me.Id, body.ReferenceNumber), cancellationToken);
         return NoContent();
     }
 
@@ -787,6 +897,48 @@ public class EssController : ControllerBase
         await _mediator.Send(new DeleteNominationCommand(id), cancellationToken);
         return NoContent();
     }
+
+    [HttpGet("tax-declaration-window")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<TaxDeclarationWindowDto?>> GetActiveTaxDeclarationWindow(
+        [FromQuery] int financialYearStartYear,
+        CancellationToken cancellationToken)
+    {
+        var window = await _mediator.Send(new GetActiveWindowQuery(financialYearStartYear), cancellationToken);
+        return window is null ? NoContent() : Ok(window);
+    }
+
+    [HttpGet("tax-proof-submission")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<ActionResult<EmployeeProofSubmissionDto?>> GetMyProofSubmission(
+        [FromQuery] int financialYearStartYear,
+        CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var submission = await _proofSubmissionReadService.GetByEmployeeAndYear(me.Id, financialYearStartYear, cancellationToken);
+        return submission is null ? NoContent() : Ok(submission);
+    }
+
+    [HttpPost("tax-proof-submission/draft")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> SaveMyProofDraft([FromQuery] int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new SaveProofDraftCommand(me.Id, financialYearStartYear), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("tax-proof-submission")]
+    [RequirePermission("ESS.SubmitTaxDeclaration")]
+    [RequireModule("TAX")]
+    public async Task<IActionResult> SubmitMyProofs([FromQuery] int financialYearStartYear, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new SubmitProofsCommand(me.Id, financialYearStartYear), cancellationToken);
+        return NoContent();
+    }
 }
 
 public record RaiseCaseRequest(string Description, string? RelatedParty);
@@ -830,6 +982,18 @@ public class UploadReceiptForm
     public IFormFile? File { get; set; }
 }
 
+public record UpdateReferenceNumberBody(string? ReferenceNumber);
+
+public class UploadProofDocumentForm
+{
+    public IFormFile? File { get; set; }
+    public string? Category { get; set; }
+    public int? FinancialYearStartYear { get; set; }
+    public int? Month { get; set; }
+    public int? Year { get; set; }
+    public string? ReferenceNumber { get; set; }
+}
+
 public record SubmitTaxDeclarationBody(
     int FinancialYearStartYear,
     decimal RentPaidAnnual,
@@ -842,7 +1006,11 @@ public record SubmitTaxDeclarationBody(
     decimal OtherSection80CAmount,
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
-    TaxRegime Regime);
+    TaxRegime Regime,
+    decimal HomeLoanInterestAmount = 0,
+    decimal NpsContributionAmount = 0,
+    decimal EducationLoanInterestAmount = 0,
+    decimal Donation80GAmount = 0);
 
 // IsProjected tells the caller whether Breakup was computed from actual
 // Completed payroll items this year (false) or projected off the employee's

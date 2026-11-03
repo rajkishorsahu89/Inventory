@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -32,6 +32,7 @@ function today(): string {
   imports: [
     CurrencyPipe,
     DatePipe,
+    DecimalPipe,
     FormsModule,
     RouterLink,
     BadgeComponent,
@@ -131,8 +132,66 @@ export class SalaryStructuresComponent implements OnInit {
   // Add modal
   addingStructure = signal(false);
   addForm = { employeeId: '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };
+  addCtcAnnual = 0;
+  addBasicPct = 0;
+  addHraPct = 0;
+  addSpecialPct = 0;
   addSaving = signal(false);
   addError = signal('');
+
+  addMonthlyGross(): number {
+    return (this.addForm.basic || 0) + (this.addForm.hra || 0) + (this.addForm.specialAllowance || 0);
+  }
+
+  private syncAddPcts(): void {
+    const total = this.addMonthlyGross();
+    if (total > 0) {
+      this.addBasicPct = Math.round((this.addForm.basic || 0) / total * 100);
+      this.addHraPct = Math.round((this.addForm.hra || 0) / total * 100);
+      this.addSpecialPct = Math.round((this.addForm.specialAllowance || 0) / total * 100);
+    }
+  }
+
+  private addPctBase(): number {
+    return this.addCtcAnnual > 0 ? Math.round(this.addCtcAnnual / 12) : this.addMonthlyGross();
+  }
+
+  onAddCtcChange(): void {
+    const monthly = Math.round(this.addCtcAnnual / 12);
+    const basic = Math.round(monthly * 0.4);
+    const hra = Math.round(basic * 0.5);
+    this.addForm.basic = basic;
+    this.addForm.hra = hra;
+    this.addForm.specialAllowance = monthly - basic - hra;
+    this.syncAddPcts();
+  }
+
+  onBasicMonthlyChange(val: number): void {
+    this.addForm.basic = val;
+    this.syncAddPcts();
+  }
+
+  onHraMonthlyChange(val: number): void {
+    this.addForm.hra = val;
+    this.syncAddPcts();
+  }
+
+  onSpecialMonthlyChange(val: number): void {
+    this.addForm.specialAllowance = val;
+    this.syncAddPcts();
+  }
+
+  onBasicPctChange(): void {
+    this.addForm.basic = Math.round(this.addBasicPct / 100 * this.addPctBase());
+  }
+
+  onHraPctChange(): void {
+    this.addForm.hra = Math.round(this.addHraPct / 100 * this.addPctBase());
+  }
+
+  onSpecialPctChange(): void {
+    this.addForm.specialAllowance = Math.round(this.addSpecialPct / 100 * this.addPctBase());
+  }
 
   employeeOptions = computed<SelectOption[]>(() =>
     this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
@@ -186,8 +245,16 @@ export class SalaryStructuresComponent implements OnInit {
     return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown employee';
   }
 
+  employeeCode(employeeId: string): string | null {
+    return this.employees().find((e) => e.id === employeeId)?.employeeCode ?? null;
+  }
+
   startAdd(): void {
     this.addForm = { employeeId: this.employeeOptions()[0]?.value ?? '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };
+    this.addCtcAnnual = 0;
+    this.addBasicPct = 0;
+    this.addHraPct = 0;
+    this.addSpecialPct = 0;
     this.addError.set('');
     this.addingStructure.set(true);
   }
@@ -207,6 +274,13 @@ export class SalaryStructuresComponent implements OnInit {
         hra: Number(this.addForm.hra),
         specialAllowance: Number(this.addForm.specialAllowance),
         effectiveFrom: this.addForm.effectiveFrom,
+        ltaAllowance: 0,
+        mobileAllowance: 0,
+        petrolAllowance: 0,
+        driverAllowance: 0,
+        professionalImprovementAllowance: 0,
+        internetAllowance: 0,
+        mealAllowance: 0,
       });
       this.toast.success('Salary structure saved.');
       this.addingStructure.set(false);

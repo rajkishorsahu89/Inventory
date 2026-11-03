@@ -1,4 +1,4 @@
-<div class="flex h-screen bg-bg print:block print:h-auto">
+<div class="flex h-screen overflow-hidden bg-bg print:block print:h-auto print:overflow-visible">
   @if (mobileMenuOpen()) {
     <div class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden" (click)="mobileMenuOpen.set(false)"></div>
   }

@@ -15,4 +15,8 @@ public record TaxAnnualBreakupResult(
     string Regime,
     decimal PriorEmployerIncome,
     decimal PriorEmployerTaxDeducted,
-    decimal Surcharge);
+    decimal Surcharge,
+    decimal Section24BAmount = 0,
+    decimal Section80CCD1BAmount = 0,
+    decimal Section80EAmount = 0,
+    decimal Section80GAmount = 0);

@@ -90,6 +90,29 @@
   </app-card>
 </div>
 
+@if (optOutTarget(); as profile) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelOptOut()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="alert-triangle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[13px] font-semibold text-fg">Opt out of PF?</h2>
+          <p class="text-[11px] text-fg-muted">{{ employeeName(profile.employeeId) }}</p>
+        </div>
+      </div>
+      <div class="px-6 py-5 text-[13px] text-fg-muted">
+        PF contributions will <span class="font-medium text-fg">stop from the next payroll run</span>. This cannot be undone automatically — the employee would need to be re-enrolled with a new UAN record.
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelOptOut()">Cancel</app-button>
+        <app-button variant="danger" [loading]="optOutSaving()" (click)="confirmOptOut()">Opt out</app-button>
+      </div>
+    </div>
+  </div>
+}
+
 @if (editingProfile(); as profile) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelEdit()">
     <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
@@ -142,7 +165,7 @@
         <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Enrol employee in PF</h2>
       </div>
       <div class="grid gap-4 p-6">
-        <app-select label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" />
+        <app-combobox label="Employee" [required]="true" [options]="employeeOptions()" [(ngModel)]="addForm.employeeId" name="addEmployeeId" placeholder="Search by name or code…" />
         <div class="grid grid-cols-2 gap-4">
           <div class="col-span-full">
             <app-input label="UAN" [required]="true" [(ngModel)]="addForm.uan" name="addUan" placeholder="12-digit Universal Account Number" />

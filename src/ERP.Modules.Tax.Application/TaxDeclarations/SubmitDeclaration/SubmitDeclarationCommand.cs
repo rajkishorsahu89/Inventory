@@ -16,4 +16,8 @@ public record SubmitDeclarationCommand(
     decimal OtherSection80CAmount,
     decimal Section80DSelfAndFamily,
     decimal Section80DParents,
-    TaxRegime Regime) : IRequest<Guid>;
+    TaxRegime Regime,
+    decimal HomeLoanInterestAmount = 0,
+    decimal NpsContributionAmount = 0,
+    decimal EducationLoanInterestAmount = 0,
+    decimal Donation80GAmount = 0) : IRequest<Guid>;

@@ -136,6 +136,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/payroll/tax-slabs', icon: 'clipboard-list', label: 'Tax Slabs', group: 'Compliance' },
       { routerLink: '/payroll/professional-tax-slabs', icon: 'file-text', label: 'Professional Tax Slabs' },
       { routerLink: '/payroll/tax-declarations', icon: 'shield-check', label: 'Tax Declarations' },
+      { routerLink: '/payroll/tax-declaration-windows', icon: 'calendar', label: 'Declaration Windows' },
+      { routerLink: '/payroll/proof-upload-windows', icon: 'upload', label: 'Proof Upload Windows' },
       { routerLink: '/payroll/prior-employer-incomes', icon: 'archive', label: 'Prior Employer Incomes' },
       { routerLink: '/payroll/compliance-exports', icon: 'download', label: 'Compliance Exports' },
       { routerLink: '/payroll/runs', icon: 'wallet', label: 'Payroll Runs', group: 'Payroll' },

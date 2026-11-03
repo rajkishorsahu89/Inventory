@@ -16,6 +16,13 @@ public class PayrollItem
     public decimal Basic { get; private set; }
     public decimal Hra { get; private set; }
     public decimal SpecialAllowance { get; private set; }
+    public decimal LtaAllowance { get; private set; }
+    public decimal MobileAllowance { get; private set; }
+    public decimal PetrolAllowance { get; private set; }
+    public decimal DriverAllowance { get; private set; }
+    public decimal ProfessionalImprovementAllowance { get; private set; }
+    public decimal InternetAllowance { get; private set; }
+    public decimal MealAllowance { get; private set; }
 
     public decimal GrossPay { get; private set; }
     public decimal PfWage { get; private set; }
@@ -75,6 +82,13 @@ public class PayrollItem
             Basic = input.Basic,
             Hra = input.Hra,
             SpecialAllowance = input.SpecialAllowance,
+            LtaAllowance = input.LtaAllowance,
+            MobileAllowance = input.MobileAllowance,
+            PetrolAllowance = input.PetrolAllowance,
+            DriverAllowance = input.DriverAllowance,
+            ProfessionalImprovementAllowance = input.ProfessionalImprovementAllowance,
+            InternetAllowance = input.InternetAllowance,
+            MealAllowance = input.MealAllowance,
             GrossPay = input.GrossPay,
             PfWage = input.PfWage,
             PfEmployeeContribution = input.PfEmployeeContribution,

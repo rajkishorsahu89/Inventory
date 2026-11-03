@@ -52,6 +52,9 @@ export class MyPayslipsComponent implements OnInit {
   loadingCurrent = signal(false);
   downloadingId = signal<string | null>(null);
 
+  valuesVisible = signal(false);
+  selectedRunId = signal<string | null>(null);
+
   expandedYears = signal<Set<number>>(new Set());
   expandedPayslipId = signal<string | null>(null);
   payslipDetails = signal<Record<string, Payslip>>({});
@@ -69,6 +72,12 @@ export class MyPayslipsComponent implements OnInit {
   // recently issued payslip, not necessarily the latest pay period (a late
   // off-cycle run for an earlier month would still surface here first).
   currentPayslip = computed<PayslipSummary | null>(() => this.payslips()[0] ?? null);
+
+  selectedPayslip = computed<PayslipSummary | null>(() => {
+    const id = this.selectedRunId();
+    if (!id) return this.currentPayslip();
+    return this.payslips().find(p => p.payrollRunId === id) ?? this.currentPayslip();
+  });
 
   historyPayslips = computed(() => this.payslips().slice(1));
 
@@ -124,9 +133,12 @@ export class MyPayslipsComponent implements OnInit {
 
         if (payslips.length > 0) {
           this.expandedYears.set(new Set([payslips[0].payPeriodYear]));
+          this.selectedRunId.set(payslips[0].payrollRunId);
           this.loadingCurrent.set(true);
           try {
-            this.currentDetail.set(await this.ess.getMyPayslip(payslips[0].payrollRunId));
+            const detail = await this.ess.getMyPayslip(payslips[0].payrollRunId);
+            this.currentDetail.set(detail);
+            this.payslipDetails.update(map => ({ ...map, [payslips[0].payrollRunId]: detail }));
           } finally {
             this.loadingCurrent.set(false);
           }
@@ -141,6 +153,26 @@ export class MyPayslipsComponent implements OnInit {
 
   monthName(month: number): string {
     return MONTH_NAMES[month - 1] ?? String(month);
+  }
+
+  toggleValuesVisible(): void {
+    this.valuesVisible.update(v => !v);
+  }
+
+  async selectPayslip(runId: string): Promise<void> {
+    this.selectedRunId.set(runId);
+    if (this.payslipDetails()[runId]) {
+      this.currentDetail.set(this.payslipDetails()[runId]);
+      return;
+    }
+    this.loadingCurrent.set(true);
+    try {
+      const detail = await this.ess.getMyPayslip(runId);
+      this.payslipDetails.update(map => ({ ...map, [runId]: detail }));
+      this.currentDetail.set(detail);
+    } finally {
+      this.loadingCurrent.set(false);
+    }
   }
 
   setStatusFilter(status: StatusFilter): void {

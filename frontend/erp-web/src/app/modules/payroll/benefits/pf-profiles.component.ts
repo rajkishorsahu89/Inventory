@@ -9,6 +9,7 @@ import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { PaginationComponent } from '../../../shared/components/pagination.component';
+import { ComboboxComponent, ComboboxOption } from '../../../shared/components/combobox.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
@@ -30,7 +31,7 @@ function today(): string {
   selector: 'app-pf-profiles',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, ComboboxComponent, EmptyStateComponent, IconComponent,
     InputComponent, PageHeaderComponent, PaginationComponent, SelectComponent, SkeletonComponent,
     SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
@@ -55,8 +56,8 @@ export class PfProfilesComponent implements OnInit {
     { value: 'OptedOut', label: 'Opted out' },
   ];
 
-  employeeOptions = computed<SelectOption[]>(() =>
-    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
+  employeeOptions = computed<ComboboxOption[]>(() =>
+    this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}`, sublabel: e.employeeCode }))
   );
 
   filteredProfiles = computed(() => {
@@ -107,6 +108,10 @@ export class PfProfilesComponent implements OnInit {
   editForm: UpdatePfProfileRequest = { uan: '', pensionApplicable: true, voluntaryPfPercentage: 0, effectiveFrom: today() };
   editSaving = signal(false);
   editError = signal('');
+
+  // Opt-out confirmation modal
+  optOutTarget = signal<PfProfile | null>(null);
+  optOutSaving = signal(false);
 
   // Add modal
   addingProfile = signal(false);
@@ -230,15 +235,28 @@ export class PfProfilesComponent implements OnInit {
     }
   }
 
-  async optOut(profile: PfProfile): Promise<void> {
+  optOut(profile: PfProfile): void {
+    this.optOutTarget.set(profile);
+  }
+
+  cancelOptOut(): void {
+    this.optOutTarget.set(null);
+  }
+
+  async confirmOptOut(): Promise<void> {
+    const profile = this.optOutTarget();
+    if (!profile) return;
+    this.optOutSaving.set(true);
     this.optingOutId.set(profile.id);
     try {
       await this.pfProfileService.optOut(profile.employeeId);
       this.toast.success(`${this.employeeName(profile.employeeId)} opted out of PF.`);
+      this.optOutTarget.set(null);
       await this.refresh();
     } catch {
       this.toast.error('Could not opt this employee out of PF.');
     } finally {
+      this.optOutSaving.set(false);
       this.optingOutId.set(null);
     }
   }

@@ -1,6 +1,16 @@
 <div class="space-y-6">
   <app-page-header title="My Tax Declaration" [subtitle]="financialYearLabel + ': your CTC, earnings, and tax computation.'" />
 
+  @if (activeWindow()) {
+    <div class="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3.5">
+      <app-icon name="bell" class="mt-0.5 shrink-0 text-warning" />
+      <div>
+        <p class="text-[13px] font-semibold text-fg">Tax declaration window is open for FY {{ financialYearLabel }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">Submit your investment declarations below so that your TDS can be calculated accurately for this year.</p>
+      </div>
+    </div>
+  }
+
   @if (loading()) {
     <app-card><app-skeleton [rows]="3" /></app-card>
   } @else if (!profile()) {
@@ -171,7 +181,7 @@
             @if (taxComputation()?.isProjected) {
               Projected from your current CTC — this switches to your actual completed payroll runs for {{ financialYearLabel }} as they happen.
             } @else {
-              Based on your completed payroll runs for {{ financialYearLabel }} — this fills in as more runs complete through the year.
+              Projected annual income based on completed payroll runs for {{ financialYearLabel }}, with remaining months estimated from your latest pay. Updates each month as new runs complete.
             }
           </p>
 
@@ -189,6 +199,18 @@
               }
               @if (tc.breakup.section80DAmount > 0) {
                 <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | orgCurrency }}</span></div>
+              }
+              @if (tc.breakup.section24BAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 24B (home loan interest)</span><span class="text-danger">− {{ tc.breakup.section24BAmount | orgCurrency }}</span></div>
+              }
+              @if (tc.breakup.section80CCD1BAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80CCD(1B) — NPS</span><span class="text-danger">− {{ tc.breakup.section80CCD1BAmount | orgCurrency }}</span></div>
+              }
+              @if (tc.breakup.section80EAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80E (education loan interest)</span><span class="text-danger">− {{ tc.breakup.section80EAmount | orgCurrency }}</span></div>
+              }
+              @if (tc.breakup.section80GAmount > 0) {
+                <div class="flex justify-between"><span class="text-fg-muted">Section 80G (donations)</span><span class="text-danger">− {{ tc.breakup.section80GAmount | orgCurrency }}</span></div>
               }
               @if (tc.breakup.priorEmployerIncome > 0) {
                 <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ tc.breakup.priorEmployerIncome | orgCurrency }}</span></div>
@@ -220,6 +242,10 @@
               You haven't submitted a declaration for this financial year yet. Once verified, this is used to compute
               your HRA exemption and deductions, and reduce your monthly tax deduction.
             </p>
+          } @else if (declaration()!.status === 'Draft') {
+            <p class="mb-4 text-[13px] text-fg-muted">
+              Your draft has been saved. Fill in the remaining details and click <strong>Save &amp; submit</strong> when ready.
+            </p>
           } @else if (declaration()!.status === 'Submitted') {
             <p class="mb-4 text-[13px] text-fg-muted">
               Your declaration is awaiting review. It won't affect your tax deduction until it's verified.
@@ -235,7 +261,7 @@
             <p class="mb-4 text-[13px] text-fg-muted">Update the details below and resubmit.</p>
           }
 
-          @if (!declaration() || declaration()!.status === 'Rejected') {
+          @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
             <form (ngSubmit)="submit()" class="space-y-6">
               <div>
                 <span class="mb-1.5 block text-[13px] font-medium text-fg">Tax regime</span>
@@ -287,22 +313,71 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                   <app-input label="Section 80D (self &amp; family)" type="number" [(ngModel)]="form.section80DSelfAndFamily" name="section80DSelfAndFamily" />
-                  <p class="mt-1 text-[11px] text-fg-muted">Up to 25,000</p>
+                  <p class="mt-1 text-[11px] text-fg-muted">Up to 25,000 — health insurance premium</p>
                 </div>
                 <div>
                   <app-input label="Section 80D (parents)" type="number" [(ngModel)]="form.section80DParents" name="section80DParents" />
-                  <p class="mt-1 text-[11px] text-fg-muted">Up to 50,000</p>
+                  <p class="mt-1 text-[11px] text-fg-muted">Up to 50,000 — parents' health insurance premium</p>
                 </div>
               </div>
+
+              <div>
+                <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 24B — Home loan interest</span>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <app-input label="Interest paid on home loan" type="number" [(ngModel)]="form.homeLoanInterestAmount" name="homeLoanInterestAmount" />
+                    <p class="mt-1 text-[11px] text-fg-muted">Capped at ₹2,00,000 (Old regime only)</p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80CCD(1B) — NPS additional contribution</span>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <app-input label="NPS contribution (Tier I)" type="number" [(ngModel)]="form.npsContributionAmount" name="npsContributionAmount" />
+                    <p class="mt-1 text-[11px] text-fg-muted">Capped at ₹50,000 — applies under both Old and New regime</p>
+                  </div>
+                </div>
+              </div>
+
+              @if (form.regime === 'Old') {
+                <div>
+                  <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80E — Education loan interest</span>
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <app-input label="Interest paid on education loan" type="number" [(ngModel)]="form.educationLoanInterestAmount" name="educationLoanInterestAmount" />
+                      <p class="mt-1 text-[11px] text-fg-muted">No upper cap — full interest amount deductible (Old regime only)</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80G — Donations</span>
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <app-input label="Donations to eligible funds / charities" type="number" [(ngModel)]="form.donation80GAmount" name="donation80GAmount" />
+                      <p class="mt-1 text-[11px] text-fg-muted">50% of declared amount deductible (Old regime only)</p>
+                    </div>
+                  </div>
+                </div>
+              }
 
               @if (formError()) {
                 <p class="text-[13px] text-danger">{{ formError() }}</p>
               }
-
-              <app-button type="submit" [loading]="submitting()">
-                {{ declaration()?.status === 'Rejected' ? 'Resubmit' : 'Submit declaration' }}
-              </app-button>
             </form>
+          }
+
+          @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+            <div class="sticky bottom-0 z-10 mt-4 flex items-center gap-3 border-t border-border bg-surface py-3">
+              <app-button type="button" variant="secondary" [loading]="savingDraft()" [disabled]="submitting()" (click)="saveDraft()">
+                Save as draft
+              </app-button>
+              <app-button type="button" [loading]="submitting()" [disabled]="savingDraft()" (click)="submit()">
+                {{ declaration()?.status === 'Rejected' ? 'Resubmit' : declaration()?.status === 'Submitted' ? 'Update submission' : 'Save &amp; submit' }}
+              </app-button>
+            </div>
           } @else if (declaration(); as d) {
             <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <div class="flex justify-between"><span class="text-fg-muted">Regime</span><span class="text-fg">{{ d.regime }}</span></div>
@@ -341,6 +416,29 @@
             <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | orgCurrency }}</span></div>
               <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | orgCurrency }}</span></div>
+            </div>
+
+            @if (d.homeLoanInterestAmount > 0 || d.npsContributionAmount > 0 || d.educationLoanInterestAmount > 0 || d.donation80GAmount > 0) {
+              <div class="mt-4">
+                <p class="mb-1.5 text-[11px] font-medium text-fg-muted">Other deductions</p>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
+                  @if (d.homeLoanInterestAmount > 0) {
+                    <div class="flex justify-between"><span class="text-fg-muted">Sec 24B — Home loan interest</span><span class="text-fg">{{ d.homeLoanInterestAmount | orgCurrency }}</span></div>
+                  }
+                  @if (d.npsContributionAmount > 0) {
+                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80CCD(1B) — NPS</span><span class="text-fg">{{ d.npsContributionAmount | orgCurrency }}</span></div>
+                  }
+                  @if (d.educationLoanInterestAmount > 0) {
+                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80E — Education loan</span><span class="text-fg">{{ d.educationLoanInterestAmount | orgCurrency }}</span></div>
+                  }
+                  @if (d.donation80GAmount > 0) {
+                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80G — Donations</span><span class="text-fg">{{ d.donation80GAmount | orgCurrency }}</span></div>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
               <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
             </div>
           }
@@ -388,6 +486,249 @@
                 }
               </div>
             }
+          </div>
+        </app-card>
+      }
+
+      @if (activeProofWindow()) {
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center gap-3">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon name="upload" [size]="4.5" />
+              </span>
+              <div>
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Investment proof upload</h2>
+                <p class="text-[11px] text-fg-muted">
+                  Window open until {{ activeProofWindow()!.endsAt | date: 'mediumDate' }}
+                </p>
+              </div>
+            </div>
+
+            @if (proofWindowDaysLeft() !== null && proofWindowDaysLeft()! <= 7) {
+              <div class="mb-4 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+                <app-icon name="alert-triangle" class="mt-0.5 shrink-0 text-danger" [size]="4" />
+                <div>
+                  <p class="text-[13px] font-semibold text-danger">
+                    @if (proofWindowDaysLeft()! <= 0) {
+                      Window closes today!
+                    } @else if (proofWindowDaysLeft()! === 1) {
+                      Last day to upload — window closes tomorrow
+                    } @else {
+                      Only {{ proofWindowDaysLeft() }} days left to upload
+                    }
+                  </p>
+                  <p class="mt-0.5 text-[12px] text-fg-muted">
+                    Last date: <strong>{{ proofWindowEndDateLabel() }}</strong>. Any draft declarations will be auto-submitted when the window closes.
+                  </p>
+                </div>
+              </div>
+            }
+
+            <p class="mb-4 text-[13px] text-fg-muted">
+              Categories with a declared amount are pre-filled. Edit the amount or attach proof files for each. Accepted formats: PDF, JPG, PNG. Max 10 MB per file.
+            </p>
+
+            @if (proofRows().length === 0) {
+              <app-empty-state icon="upload" title="No proof entries yet" description="Click 'Add category' below to start uploading proof documents." />
+            } @else {
+              <div class="overflow-hidden rounded-[5px] border border-border">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-surface-hover/40 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                      <th class="px-4 py-2.5 text-left">Category</th>
+                      <th class="px-4 py-2.5 text-left">Declared amount (₹)</th>
+                      <th class="px-4 py-2.5 text-left">Proof files</th>
+                      <th class="px-4 py-2.5 text-left">Attach</th>
+                      <th class="px-4 py-2.5"></th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    @for (row of proofRows(); track row.category) {
+                      <tr class="align-top">
+                        <td class="px-4 py-3 font-medium text-fg">{{ row.label }}</td>
+
+                        <td class="px-4 py-3">
+                          <input
+                            type="number"
+                            min="0"
+                            class="w-32 rounded border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                            [value]="row.declaredAmount"
+                            (change)="updateDeclaredAmount(row.category, +$any($event.target).value)"
+                          />
+                        </td>
+
+                        <td class="px-4 py-3">
+                          @if (row.docs.length > 0) {
+                            <div class="space-y-1.5">
+                              @for (doc of row.docs; track doc.id) {
+                                <div [class]="(doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected') ? 'rounded-[4px] border border-warning/40 bg-warning-bg/50 px-2 py-1.5' : 'flex items-center gap-2'">
+                                  <div class="flex items-center gap-2">
+                                    <app-icon
+                                      [name]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'alert-triangle' : 'file-text'"
+                                      [size]="3.5"
+                                      [class]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'shrink-0 text-warning' : 'shrink-0 text-fg-muted'"
+                                    />
+                                    <span class="max-w-[160px] truncate text-fg-muted">{{ doc.fileName }}</span>
+                                    @if (row.category === 'Rent' && doc.month && doc.year) {
+                                      <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ monthName(doc.month) }} {{ doc.year }}</span>
+                                    }
+                                    @if (doc.referenceNumber) {
+                                      <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ doc.referenceNumber }}</span>
+                                    }
+                                    <span class="shrink-0 text-[11px] text-fg-muted/60">{{ formatBytes(doc.sizeBytes) }}</span>
+                                    <button type="button" (click)="downloadRowDoc(doc)" class="shrink-0 text-primary hover:opacity-70">
+                                      <app-icon name="download" [size]="3.5" />
+                                    </button>
+                                    @if (!proofLocked()) {
+                                      <button type="button" (click)="deleteRowDoc(row.category, doc)" class="shrink-0 text-danger hover:opacity-70">
+                                        <app-icon name="trash" [size]="3.5" />
+                                      </button>
+                                    }
+                                  </div>
+                                  @if (doc.reviewStatus === 'ResubmissionRequired') {
+                                    <p class="mt-1 text-[11px] font-medium text-warning">
+                                      Resubmission required{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}
+                                    </p>
+                                  } @else if (doc.reviewStatus === 'Rejected') {
+                                    <p class="mt-1 text-[11px] font-medium text-danger">
+                                      Rejected{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}
+                                    </p>
+                                  }
+                                </div>
+                              }
+                            </div>
+                          } @else {
+                            <span class="text-[12px] text-fg-muted/50">No files yet</span>
+                          }
+                          @if (row.error) {
+                            <p class="mt-1 text-[12px] text-danger">{{ row.error }}</p>
+                          }
+                        </td>
+
+                        <td class="px-4 py-3">
+                          @if (!proofLocked()) {
+                          @if (row.category === 'Rent') {
+                            <div class="mb-2">
+                              <select
+                                class="w-full rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                                [value]="row.pendingMonth !== null ? row.pendingMonth + '-' + row.pendingYear : ''"
+                                (change)="onRentPeriodChange(row.category, $any($event.target).value)"
+                              >
+                                <option value="">— Month —</option>
+                                @for (opt of rentMonthOptions; track opt.label) {
+                                  <option [value]="opt.value + '-' + opt.year">{{ opt.label }}</option>
+                                }
+                              </select>
+                            </div>
+                          }
+                          @if (categoryReferenceLabel[row.category]) {
+                            <div class="mb-2">
+                              <input
+                                type="text"
+                                class="w-full rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg placeholder:text-fg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                                [placeholder]="categoryReferenceLabel[row.category]!"
+                                [value]="row.pendingReferenceNumber"
+                                (input)="setReferenceNumber(row.category, $any($event.target).value)"
+                              />
+                            </div>
+                          }
+                          <!-- File info — always in DOM, hidden until a file is chosen.
+                               Avoiding @if here prevents Angular from creating/destroying
+                               app-button and app-icon mid-change-detection, which can crash
+                               the app on some Angular 19 + zone.js versions. -->
+                          <div class="flex items-center gap-2" [class.hidden]="!row.pendingFile">
+                            <app-icon name="file-text" [size]="3.5" class="shrink-0 text-fg-muted" />
+                            <span class="max-w-[100px] truncate text-[12px] text-fg-muted">{{ row.pendingFile?.name ?? '' }}</span>
+                            <app-button [loading]="row.uploading" (click)="uploadRowDoc(row.category)">Upload</app-button>
+                            <button type="button" (click)="clearPendingFile(row.category)" class="text-fg-muted hover:text-fg">
+                              <app-icon name="x" [size]="3.5" />
+                            </button>
+                          </div>
+                          <!-- Choose-file label — always in DOM, hidden once a file is chosen. -->
+                          <label
+                            [class.hidden]="!!row.pendingFile"
+                            class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border px-3 py-1.5 text-[12px] font-medium text-fg hover:bg-surface-hover"
+                          >
+                            <app-icon name="paperclip" [size]="3.5" />
+                            Choose file
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              class="absolute w-0 h-0 opacity-0 overflow-hidden"
+                              (click)="$any($event.target).value = ''"
+                              (change)="onProofFileSelected(row.category, $event)"
+                              [disabled]="row.uploading"
+                            />
+                          </label>
+                          }
+                        </td>
+
+                        <td class="px-4 py-3 text-right">
+                          @if (!proofLocked()) {
+                          <button
+                            type="button"
+                            (click)="removeProofRow(row.category)"
+                            class="text-fg-muted/50 hover:text-danger"
+                            [class.hidden]="row.docs.length > 0 || !!row.pendingFile"
+                          >
+                            <app-icon name="x" [size]="3.5" />
+                          </button>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <div class="mt-3 flex items-center gap-2">
+              @if (showAddRowPicker()) {
+                <select
+                  class="rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                  [(ngModel)]="newRowCategory"
+                  name="newRowCat"
+                >
+                  <option value="">— Select category —</option>
+                  @for (cat of availableCategoriesToAdd; track cat.value) {
+                    <option [value]="cat.value">{{ cat.label }}</option>
+                  }
+                </select>
+                <app-button [disabled]="!newRowCategory" (click)="addProofRow()">Add</app-button>
+                <app-button variant="secondary" (click)="showAddRowPicker.set(false); newRowCategory = ''">Cancel</app-button>
+              } @else if (!proofLocked()) {
+                <app-button variant="secondary" (click)="showAddRowPicker.set(true)">
+                  <app-icon name="plus" [size]="4" />
+                  Add category
+                </app-button>
+              }
+            </div>
+
+            @if (proofSubmission()?.status === 'ResubmissionRequired' && proofSubmission()!.reviewNotes) {
+              <div class="mt-3 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2.5 text-[12px] text-danger">
+                <span class="font-semibold">HR note: </span>{{ proofSubmission()!.reviewNotes }}
+              </div>
+            }
+
+            <div class="mt-4 flex items-center gap-3 border-t border-border pt-4">
+              @if (proofSubmission()) {
+                <app-badge [tone]="proofSubmissionStatusTone()">{{ proofSubmissionStatusLabel() }}</app-badge>
+                @if (proofSubmission()!.status === 'Submitted') {
+                  <span class="text-[11px] text-fg-muted">Submitted {{ proofSubmission()!.submittedAt | date:'mediumDate' }}</span>
+                }
+              }
+              @if (proofSubmission()?.status !== 'Approved') {
+                <div class="flex items-center gap-2 ml-auto">
+                  <app-button type="button" variant="secondary" [loading]="savingProofDraft()" [disabled]="submittingProofs()" (click)="saveProofDraft()">
+                    Save as draft
+                  </app-button>
+                  <app-button type="button" [loading]="submittingProofs()" [disabled]="savingProofDraft()" (click)="submitProofs()">
+                    {{ proofSubmission()?.status === 'Submitted' ? 'Update submission' : proofSubmission()?.status === 'ResubmissionRequired' ? 'Resubmit proofs' : 'Submit proofs' }}
+                  </app-button>
+                </div>
+              }
+            </div>
           </div>
         </app-card>
       }

@@ -12,6 +12,13 @@ import { Employee, EmployeeService } from '../../hr/employees/employee.service';
 import { SalaryStructureService } from './salary-structure.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
+export const MEAL_ALLOWANCE_TIERS: SelectOption[] = [
+  { value: '0', label: 'None' },
+  { value: '1500', label: '₹1,500 / month' },
+  { value: '3000', label: '₹3,000 / month' },
+  { value: '4500', label: '₹4,500 / month' },
+];
+
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -31,6 +38,7 @@ export class SalaryStructureFormComponent implements OnInit {
 
   isEdit = signal(false);
   editEmployeeName = signal('');
+  editEmployeeCode = signal<string | null>(null);
 
   breadcrumbs = computed(() => [
     { label: 'Salary Structures', routerLink: '/payroll/salary-structures' },
@@ -42,13 +50,24 @@ export class SalaryStructureFormComponent implements OnInit {
   saving = signal(false);
   error = signal('');
 
-  form = { employeeId: '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today() };
+  form = {
+    employeeId: '', basic: 0, hra: 0, specialAllowance: 0, effectiveFrom: today(),
+    ltaAllowance: 0, mobileAllowance: 0, petrolAllowance: 0, driverAllowance: 0,
+    professionalImprovementAllowance: 0, internetAllowance: 0, mealAllowance: '0',
+  };
+
+  readonly mealAllowanceTiers = MEAL_ALLOWANCE_TIERS;
 
   employeeOptions = computed<SelectOption[]>(() =>
     this.employees().map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}` }))
   );
 
-  previewGross = computed(() => Number(this.form.basic || 0) + Number(this.form.hra || 0) + Number(this.form.specialAllowance || 0));
+  get previewGross(): number {
+    return Number(this.form.basic || 0) + Number(this.form.hra || 0) + Number(this.form.specialAllowance || 0)
+      + Number(this.form.ltaAllowance || 0) + Number(this.form.mobileAllowance || 0) + Number(this.form.petrolAllowance || 0)
+      + Number(this.form.driverAllowance || 0) + Number(this.form.professionalImprovementAllowance || 0)
+      + Number(this.form.internetAllowance || 0) + Number(+this.form.mealAllowance || 0);
+  }
 
   async ngOnInit(): Promise<void> {
     const editEmployeeId = this.route.snapshot.paramMap.get('employeeId');
@@ -66,12 +85,20 @@ export class SalaryStructureFormComponent implements OnInit {
           hra: existing.hra,
           specialAllowance: existing.specialAllowance,
           effectiveFrom: today(),
+          ltaAllowance: existing.ltaAllowance ?? 0,
+          mobileAllowance: existing.mobileAllowance ?? 0,
+          petrolAllowance: existing.petrolAllowance ?? 0,
+          driverAllowance: existing.driverAllowance ?? 0,
+          professionalImprovementAllowance: existing.professionalImprovementAllowance ?? 0,
+          internetAllowance: existing.internetAllowance ?? 0,
+          mealAllowance: String(existing.mealAllowance ?? 0),
         };
       } else {
         this.form.employeeId = editEmployeeId;
       }
       const emp = employees.find((e) => e.id === editEmployeeId);
       this.editEmployeeName.set(emp ? `${emp.firstName} ${emp.lastName}` : '');
+      this.editEmployeeCode.set(emp?.employeeCode ?? null);
     } else {
       this.form.employeeId = this.employeeOptions()[0]?.value ?? '';
     }
@@ -89,6 +116,13 @@ export class SalaryStructureFormComponent implements OnInit {
         hra: Number(this.form.hra),
         specialAllowance: Number(this.form.specialAllowance),
         effectiveFrom: this.form.effectiveFrom,
+        ltaAllowance: Number(this.form.ltaAllowance || 0),
+        mobileAllowance: Number(this.form.mobileAllowance || 0),
+        petrolAllowance: Number(this.form.petrolAllowance || 0),
+        driverAllowance: Number(this.form.driverAllowance || 0),
+        professionalImprovementAllowance: Number(this.form.professionalImprovementAllowance || 0),
+        internetAllowance: Number(this.form.internetAllowance || 0),
+        mealAllowance: Number(this.form.mealAllowance || 0),
       });
       this.toast.success('Salary structure saved.');
       await this.router.navigate(['/payroll/salary-structures']);

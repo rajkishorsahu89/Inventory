@@ -43,5 +43,8 @@ public class SalaryStructureReadService : ISalaryStructureReadService
     }
 
     private static IQueryable<SalaryStructureDto> Project(IQueryable<SalaryStructure> source)
-        => source.AsNoTracking().Select(s => new SalaryStructureDto(s.Id, s.EmployeeId, s.Basic, s.Hra, s.SpecialAllowance, s.Gross, s.EffectiveFrom));
+        => source.AsNoTracking().Select(s => new SalaryStructureDto(
+            s.Id, s.EmployeeId, s.Basic, s.Hra, s.SpecialAllowance, s.Gross, s.EffectiveFrom,
+            s.LtaAllowance, s.MobileAllowance, s.PetrolAllowance, s.DriverAllowance,
+            s.ProfessionalImprovementAllowance, s.InternetAllowance, s.MealAllowance));
 }

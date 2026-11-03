@@ -1,6 +1,9 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.BuildingBlocks.Time;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
 using ERP.Modules.Payroll.Application.Payslips.GetPayslip;
+using ERP.Modules.Payroll.Application.Payslips.GetPayslipsForFinancialYear;
+using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Platform.Organisations;
 using MediatR;
 using QuestPDF.Fluent;
@@ -40,6 +43,12 @@ public class PayslipPdfBuilder
         var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your Organisation";
         var compliance = await _complianceService.Get(_tenantContext.TenantId, cancellationToken);
 
+        var fyStartYear = FinancialYear.StartYearFor(payslip.PayPeriodMonth, payslip.PayPeriodYear);
+        var declaration = await _mediator.Send(new GetDeclarationForEmployeeQuery(employeeId, fyStartYear), cancellationToken);
+        var taxRegime = declaration?.Regime == "Old" ? "Old Regime" : "New Regime";
+
+        var fyPayslips = await _mediator.Send(new GetPayslipsForFinancialYearQuery(employeeId, fyStartYear), cancellationToken);
+
         var model = new PayslipPdfModel(
             organisationName,
             compliance?.RegisteredAddress,
@@ -77,7 +86,37 @@ public class PayslipPdfBuilder
             payslip.LeaveEncashmentAmount,
             payslip.LopDays,
             payslip.LopDeduction,
-            payslip.NetPay);
+            payslip.NetPay,
+            taxRegime,
+            payslip.LtaAllowance,
+            payslip.MobileAllowance,
+            payslip.PetrolAllowance,
+            payslip.DriverAllowance,
+            payslip.ProfessionalImprovementAllowance,
+            payslip.InternetAllowance,
+            payslip.MealAllowance,
+            fyPayslips.Sum(p => p.Basic),
+            fyPayslips.Sum(p => p.Hra),
+            fyPayslips.Sum(p => p.SpecialAllowance),
+            fyPayslips.Sum(p => p.LtaAllowance),
+            fyPayslips.Sum(p => p.MobileAllowance),
+            fyPayslips.Sum(p => p.PetrolAllowance),
+            fyPayslips.Sum(p => p.DriverAllowance),
+            fyPayslips.Sum(p => p.ProfessionalImprovementAllowance),
+            fyPayslips.Sum(p => p.InternetAllowance),
+            fyPayslips.Sum(p => p.MealAllowance),
+            fyPayslips.Sum(p => p.GrossPay),
+            fyPayslips.Sum(p => p.BonusAmount),
+            fyPayslips.Sum(p => p.ReimbursementAmount),
+            fyPayslips.Sum(p => p.GratuityAmount),
+            fyPayslips.Sum(p => p.LeaveEncashmentAmount),
+            fyPayslips.Sum(p => p.PfEmployeeContribution),
+            fyPayslips.Sum(p => p.ProfessionalTaxDeducted),
+            fyPayslips.Sum(p => p.EsiEmployeeDeduction),
+            fyPayslips.Sum(p => p.TaxDeducted),
+            fyPayslips.Sum(p => p.LoanDeduction),
+            fyPayslips.Sum(p => p.LopDeduction),
+            fyPayslips.Sum(p => p.NetPay));
 
         return new PayslipDocument(model).GeneratePdf();
     }
