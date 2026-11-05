@@ -190,12 +190,14 @@
       </div>
 
       <div class="space-y-4 p-6">
-        <div class="flex items-end gap-3">
-          <div class="flex-1">
-            <app-input label="Arrears effective from" type="date" [(ngModel)]="arrearsFrom" name="arrearsFrom" />
-            <p class="mt-1 text-[11px] text-fg-muted">First month the new salary should have been paid.</p>
+        <div>
+          <div class="flex items-end gap-3">
+            <div class="flex-1">
+              <app-input label="Arrears effective from" type="date" [(ngModel)]="arrearsFrom" name="arrearsFrom" />
+            </div>
+            <app-button [loading]="arrearsLoading()" (click)="calculateArrears()">Calculate</app-button>
           </div>
-          <app-button [loading]="arrearsLoading()" (click)="calculateArrears()">Calculate</app-button>
+          <p class="mt-1.5 text-[11px] text-fg-muted">First month the new salary should have been paid.</p>
         </div>
 
         @if (arrearsResult(); as result) {

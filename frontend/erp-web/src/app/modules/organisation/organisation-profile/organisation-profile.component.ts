@@ -126,11 +126,30 @@ export class OrganisationProfileComponent implements OnInit {
   loading = signal(true);
   saving = signal(false);
   editing = signal(false);
+  uploadingLogo = signal(false);
   form = { name: '', logoUrl: '', timezone: '', locale: '', currency: '', phone: '', email: '', website: '' };
   private snapshot = { ...this.form };
 
   startEdit() { this.snapshot = { ...this.form }; this.editing.set(true); }
   cancelEdit() { this.form = { ...this.snapshot }; this.editing.set(false); }
+  removeLogo() { this.form.logoUrl = ''; }
+
+  async uploadLogoFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingLogo.set(true);
+    try {
+      const { logoUrl } = await this.organisationProfileService.uploadLogo(file);
+      this.form.logoUrl = logoUrl;
+      this.toast.success('Logo uploaded.');
+    } catch {
+      this.toast.error('Could not upload the logo — please try again.');
+    } finally {
+      this.uploadingLogo.set(false);
+      input.value = '';
+    }
+  }
 
   securityPolicyLoading = signal(true);
   requireMfaForAllUsers = signal(false);

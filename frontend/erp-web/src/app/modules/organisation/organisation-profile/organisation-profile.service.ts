@@ -37,4 +37,12 @@ export class OrganisationProfileService {
   update(request: UpdateOrganisationProfileRequest): Promise<void> {
     return firstValueFrom(this.http.put<void>(this.baseUrl, request));
   }
+
+  uploadLogo(file: File): Promise<{ logoUrl: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return firstValueFrom(
+      this.http.post<{ logoUrl: string }>(`${API_BASE_URL}/api/organisation/compliance-profile/logo`, formData),
+    );
+  }
 }

@@ -1,6 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { TitleStrategy } from '@angular/router';
+import { ErpTitleStrategy } from './core/erp-title.strategy';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
@@ -24,6 +26,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor, unauthorizedInterceptor])),
     provideCharts(withDefaultRegisterables()),
+    { provide: TitleStrategy, useClass: ErpTitleStrategy },
     { provide: AI_REPORT_PROVIDERS, useClass: CrmReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: HrReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: PayrollReportProvider, multi: true },

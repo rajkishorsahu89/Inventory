@@ -14,6 +14,15 @@ export interface Offer {
   respondedAt: string | null;
   declineReason: string | null;
   offerLetterFileName: string | null;
+  basicMonthly: number | null;
+  hraMonthly: number | null;
+  specialAllowanceMonthly: number | null;
+  ltaMonthly: number | null;
+  mobileMonthly: number | null;
+  petrolMonthly: number | null;
+  driverMonthly: number | null;
+  professionalImprovementMonthly: number | null;
+  internetMonthly: number | null;
 }
 
 export interface ExtendOfferRequest {

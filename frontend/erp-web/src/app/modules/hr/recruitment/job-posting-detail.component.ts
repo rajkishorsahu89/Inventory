@@ -1,9 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
+import { RichHtmlEditorComponent } from '@richhtmleditor/angular';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -14,8 +15,11 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../branches/branch.service';
+import { Department, DepartmentService } from '../departments/department.service';
+import { Designation, DesignationService } from '../designations/designation.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
 import { FeedbackAreas, Interview, InterviewService } from './interview.service';
 import { Offer, OfferService } from './offer.service';
@@ -76,19 +80,23 @@ function todayIso(): string {
   selector: 'app-job-posting-detail',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, BaseChartDirective,
-    OrgCurrencyPipe],
+    CurrencyPipe, DatePipe, FormsModule, RouterLink, RichHtmlEditorComponent, BadgeComponent, ButtonComponent, CardComponent,
+    EmptyStateComponent, IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
+    BaseChartDirective, OrgCurrencyPipe],
   templateUrl: './job-posting-detail.component.html',
 })
 export class JobPostingDetailComponent implements OnInit {
   private readonly recruitmentService = inject(RecruitmentService);
   private readonly employeeService = inject(EmployeeService);
   private readonly branchService = inject(BranchService);
+  private readonly departmentService = inject(DepartmentService);
+  private readonly designationService = inject(DesignationService);
   private readonly interviewService = inject(InterviewService);
   private readonly offerService = inject(OfferService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  protected readonly theme = inject(ThemeService);
 
   private readonly postingId = this.route.snapshot.paramMap.get('id')!;
 
@@ -98,6 +106,19 @@ export class JobPostingDetailComponent implements OnInit {
   candidates = signal<Candidate[]>([]);
   employees = signal<Employee[]>([]);
   branches = signal<Branch[]>([]);
+  departments = signal<Department[]>([]);
+  designations = signal<Designation[]>([]);
+
+  editingPosting = signal(false);
+  savingEdit = signal(false);
+  editForm = { title: '', departmentId: '', designationId: '', description: '', employmentType: 'FullTime', positionsCount: 1 };
+
+  readonly employmentTypeOptions: SelectOption[] = [
+    { value: 'FullTime', label: 'Full-time' },
+    { value: 'PartTime', label: 'Part-time' },
+    { value: 'Contract', label: 'Contract' },
+    { value: 'Intern', label: 'Intern' },
+  ];
 
   addingToPipeline = signal(false);
   savingAddToPipeline = signal(false);
@@ -112,7 +133,7 @@ export class JobPostingDetailComponent implements OnInit {
   rejectReasonDraft: Record<string, string> = {};
   confirmingRejectApplication = signal<JobApplication | null>(null);
   rejectReasonModal = signal('');
-  hiringApplicationId = signal<string | null>(null);
+  hiringApplication = signal<JobApplication | null>(null);
   savingHire = signal(false);
   hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
 
@@ -201,6 +222,16 @@ export class JobPostingDetailComponent implements OnInit {
     ...this.branches().map((b) => ({ value: b.id, label: b.name })),
   ]);
 
+  departmentOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No department' },
+    ...this.departments().map((d) => ({ value: d.id, label: d.name })),
+  ]);
+
+  designationOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'No designation' },
+    ...this.designations().map((d) => ({ value: d.id, label: d.name })),
+  ]);
+
   managerOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'No manager' },
     ...this.employees()
@@ -217,18 +248,22 @@ export class JobPostingDetailComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
-      const [posting, applications, candidates, employees, branches] = await Promise.all([
+      const [posting, applications, candidates, employees, branches, departments, designations] = await Promise.all([
         this.recruitmentService.getJobPosting(this.postingId),
         this.recruitmentService.getApplications(this.postingId),
         this.recruitmentService.getCandidates(),
         this.employeeService.getAll(),
         this.branchService.getAll(),
+        this.departmentService.getAll(),
+        this.designationService.getAll(),
       ]);
       this.posting.set(posting);
       this.applications.set(applications);
       this.candidates.set(candidates);
       this.employees.set(employees);
       this.branches.set(branches);
+      this.departments.set(departments);
+      this.designations.set(designations);
       await this.loadOffers();
     } finally {
       this.loading.set(false);
@@ -328,12 +363,51 @@ export class JobPostingDetailComponent implements OnInit {
     }
   }
 
-  startHire(application: JobApplication): void {
-    this.hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
-    this.hiringApplicationId.set(application.id);
+  startEditPosting(): void {
+    const p = this.posting();
+    if (!p) return;
+    this.editForm = {
+      title: p.title,
+      departmentId: p.departmentId ?? '',
+      designationId: p.designationId ?? '',
+      description: p.description ?? '',
+      employmentType: p.employmentType,
+      positionsCount: p.positionsCount,
+    };
+    this.editingPosting.set(true);
   }
 
-  async confirmHire(application: JobApplication): Promise<void> {
+  async saveEditPosting(): Promise<void> {
+    if (!this.editForm.title.trim()) return;
+    this.savingEdit.set(true);
+    try {
+      await this.recruitmentService.updateJobPosting(this.postingId, {
+        title: this.editForm.title.trim(),
+        departmentId: this.editForm.departmentId || null,
+        designationId: this.editForm.designationId || null,
+        description: this.editForm.description.trim() || null,
+        employmentType: this.editForm.employmentType,
+        positionsCount: Number(this.editForm.positionsCount) || 1,
+      });
+      const updated = await this.recruitmentService.getJobPosting(this.postingId);
+      this.posting.set(updated);
+      this.editingPosting.set(false);
+      this.toast.success('Job posting updated.');
+    } catch {
+      this.toast.error('Could not update the job posting — please try again.');
+    } finally {
+      this.savingEdit.set(false);
+    }
+  }
+
+  startHire(application: JobApplication): void {
+    this.hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
+    this.hiringApplication.set(application);
+  }
+
+  async confirmHire(): Promise<void> {
+    const application = this.hiringApplication();
+    if (!application) return;
     this.savingHire.set(true);
     try {
       await this.recruitmentService.hireApplication(application.id, {
@@ -342,8 +416,8 @@ export class JobPostingDetailComponent implements OnInit {
         managerId: this.hireForm.managerId || null,
       });
       await this.refreshApplications();
-      this.hiringApplicationId.set(null);
-      this.toast.success(`${application.candidateName} has been hired.`);
+      this.hiringApplication.set(null);
+      this.toast.success(`${application.candidateName} hired — check HR → Onboarding for their tasks.`);
     } catch {
       this.toast.error('Could not hire this candidate — check the date of joining and try again.');
     } finally {

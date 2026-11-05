@@ -10,6 +10,10 @@
       [subtitle]="(posting.departmentName ?? 'No department') + ' · ' + (posting.positionsCount + (posting.positionsCount === 1 ? ' position' : ' positions'))"
     >
       <app-badge [tone]="posting.status === 'Open' ? 'success' : 'neutral'">{{ posting.status }}</app-badge>
+      <app-button variant="ghost" (click)="startEditPosting()" title="Edit posting">
+        <app-icon name="pencil" [size]="3.5" />
+        Edit
+      </app-button>
     </app-page-header>
 
     @if (posting.description) {
@@ -348,17 +352,7 @@
               }
 
               @if (!isTerminal(application.stage)) {
-                @if (hiringApplicationId() === application.id) {
-                  <div class="mt-3 grid grid-cols-1 gap-3 rounded-[5px] border border-border p-3 sm:grid-cols-3">
-                    <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="hireForm.dateOfJoining" name="dateOfJoining" />
-                    <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="hireForm.branchId" name="branchId" />
-                    <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="hireForm.managerId" name="managerId" />
-                    <div class="col-span-3 flex justify-end gap-2">
-                      <app-button variant="secondary" (click)="hiringApplicationId.set(null)">Cancel</app-button>
-                      <app-button [loading]="savingHire()" [disabled]="!hireForm.dateOfJoining" (click)="confirmHire(application)">Confirm hire</app-button>
-                    </div>
-                  </div>
-                } @else if (extendingOfferApplicationId() !== application.id) {
+                @if (extendingOfferApplicationId() !== application.id) {
                   @if (confirmingAdvanceId() === application.id) {
                     @if (nextStage(application.stage); as next) {
                       <div class="mt-3 flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover/40 px-3 py-2.5">
@@ -418,6 +412,49 @@
     <div class="mt-5 flex justify-end gap-2">
       <app-button variant="secondary" (click)="confirmingRejectApplication.set(null)">Cancel</app-button>
       <app-button variant="danger" [loading]="rejectingId() === application.id" (click)="confirmReject()">Confirm reject</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (hiringApplication(); as application) {
+  <app-modal title="Hire candidate" maxWidth="520px" (close)="hiringApplication.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Hiring <strong class="text-fg">{{ application.candidateName }}</strong> will create their employee record and add default onboarding tasks.
+    </p>
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="hireForm.dateOfJoining" name="dateOfJoining" />
+      <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="hireForm.branchId" name="branchId" />
+      <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="hireForm.managerId" name="managerId" />
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="hiringApplication.set(null)">Cancel</app-button>
+      <app-button [loading]="savingHire()" [disabled]="!hireForm.dateOfJoining" (click)="confirmHire()">Confirm hire</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (editingPosting()) {
+  <app-modal title="Edit job posting" maxWidth="680px" (close)="editingPosting.set(false)">
+    <div class="grid max-h-[70vh] gap-4 overflow-y-auto sm:grid-cols-2">
+      <app-input label="Title" [required]="true" [(ngModel)]="editForm.title" name="editTitle" class="sm:col-span-2" placeholder="e.g. Senior Backend Engineer" />
+      <app-select label="Department" [options]="departmentOptions()" [(ngModel)]="editForm.departmentId" name="editDepartmentId" />
+      <app-select label="Designation" [options]="designationOptions()" [(ngModel)]="editForm.designationId" name="editDesignationId" />
+      <app-select label="Employment type" [options]="employmentTypeOptions" [(ngModel)]="editForm.employmentType" name="editEmploymentType" />
+      <app-input label="Open positions" type="number" [(ngModel)]="editForm.positionsCount" name="editPositionsCount" />
+      <label class="block sm:col-span-2">
+        <span class="mb-1.5 block text-[13px] font-medium text-fg">Description</span>
+        <richhtmleditor
+          [(ngModel)]="editForm.description"
+          name="editDescription"
+          [toolbar]="'standard'"
+          [dark]="theme.theme() === 'dark'"
+          class="block overflow-hidden rounded-[5px] border border-border"
+        />
+      </label>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="editingPosting.set(false)">Cancel</app-button>
+      <app-button [loading]="savingEdit()" [disabled]="!editForm.title.trim()" (click)="saveEditPosting()">Save changes</app-button>
     </div>
   </app-modal>
 }

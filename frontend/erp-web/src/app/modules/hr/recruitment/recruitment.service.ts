@@ -28,6 +28,15 @@ export interface CreateJobPostingRequest {
   positionsCount: number;
 }
 
+export interface UpdateJobPostingRequest {
+  title: string;
+  departmentId: string | null;
+  designationId: string | null;
+  description: string | null;
+  employmentType: string;
+  positionsCount: number;
+}
+
 export interface CandidateApplication {
   jobPostingTitle: string;
   stage: string;
@@ -103,6 +112,10 @@ export class RecruitmentService {
 
   createJobPosting(request: CreateJobPostingRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.postingsUrl, request));
+  }
+
+  updateJobPosting(id: string, request: UpdateJobPostingRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.postingsUrl}/${id}`, request));
   }
 
   closeJobPosting(id: string): Promise<void> {

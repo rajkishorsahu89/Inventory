@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -41,7 +42,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
   imports: [DatePipe, DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, OrgCurrencyPipe],
   templateUrl: './pos-sell.component.html',
 })
-export class PosSellComponent implements OnInit {
+export class PosSellComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
   readonly orgCurrency = inject(OrgCurrencyService);
@@ -50,6 +51,7 @@ export class PosSellComponent implements OnInit {
   private readonly profileService = inject(OrganisationProfileService);
 
   @ViewChild('productInput') productInputEl?: ElementRef<HTMLInputElement>;
+  @ViewChild('scannerVideo') scannerVideoEl?: ElementRef<HTMLVideoElement>;
 
   orgProfile: OrganisationProfile | null = null;
   orgCompliance: OrganisationComplianceProfile | null = null;
@@ -122,13 +124,87 @@ export class PosSellComponent implements OnInit {
   showScanner = signal(false);
   manualBarcode = '';
   scannerError = signal('');
+  scannerCameraError = signal('');
+  scannerReady = signal(false);
 
-  openBarcodeScanner(): void { this.showScanner.set(true); this.manualBarcode = ''; this.scannerError.set(''); }
-  closeScanner(): void { this.showScanner.set(false); }
+  private cameraStream: MediaStream | null = null;
+  private scanInterval: ReturnType<typeof setInterval> | null = null;
+  private zxingControls: IScannerControls | null = null;
+
+  openBarcodeScanner(): void {
+    this.showScanner.set(true);
+    this.manualBarcode = '';
+    this.scannerError.set('');
+    this.scannerCameraError.set('');
+    this.scannerReady.set(false);
+    // Give Angular one tick to render the @if block and stamp the video element
+    setTimeout(() => this.startCamera(), 80);
+  }
+
+  closeScanner(): void {
+    this.stopCamera();
+    this.showScanner.set(false);
+  }
+
+  private async startCamera(): Promise<void> {
+    const videoEl = this.scannerVideoEl?.nativeElement;
+    if (!videoEl) {
+      this.scannerCameraError.set('Camera element not found — use the text input below.');
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.scannerCameraError.set('Camera API not available in this browser — use the text input below.');
+      return;
+    }
+
+    try {
+      // Start camera stream first so the preview is visible immediately
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      this.cameraStream = stream;
+      videoEl.srcObject = stream;
+      await videoEl.play();
+      this.scannerReady.set(true);
+
+      // ZXing works in all browsers (no BarcodeDetector API needed)
+      const reader = new BrowserMultiFormatReader();
+      this.zxingControls = await reader.decodeFromVideoElement(videoEl, (result, err) => {
+        if (result) {
+          this.lookupBarcode(result.getText());
+        }
+      });
+    } catch (err: unknown) {
+      const name = (err as { name?: string })?.name;
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        this.scannerCameraError.set('Camera access denied — allow camera permission and try again, or use the text input.');
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        this.scannerCameraError.set('No camera found on this device — use the text input below.');
+      } else {
+        this.scannerCameraError.set('Could not start camera — use the text input below.');
+      }
+    }
+  }
+
+  private stopCamera(): void {
+    if (this.scanInterval) { clearInterval(this.scanInterval); this.scanInterval = null; }
+    if (this.zxingControls) { try { this.zxingControls.stop(); } catch { /* ignore */ } this.zxingControls = null; }
+    if (this.cameraStream) { this.cameraStream.getTracks().forEach(t => t.stop()); this.cameraStream = null; }
+    const videoEl = this.scannerVideoEl?.nativeElement;
+    if (videoEl) { videoEl.srcObject = null; }
+    this.scannerReady.set(false);
+  }
+
+  ngOnDestroy(): void { this.stopCamera(); }
+
   lookupBarcode(barcode: string): void {
-    const b = barcode.trim().toLowerCase();
+    const b = barcode.trim();
     if (!b) return;
-    const product = this.products().find(p => p.sku.toLowerCase() === b || p.name.toLowerCase() === b);
+    const bl = b.toLowerCase();
+    const product = this.products().find(p =>
+      p.sku.toLowerCase() === bl || p.name.toLowerCase() === bl ||
+      ((p as any).barcode && (p as any).barcode.toLowerCase() === bl));
     if (product) { this.selectProduct(product); this.addLine(); this.closeScanner(); }
     else { this.scannerError.set(`No product found for "${barcode}".`); }
   }

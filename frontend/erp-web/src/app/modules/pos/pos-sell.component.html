@@ -429,8 +429,34 @@
           <app-icon name="x" [size]="4" />
         </button>
       </div>
-      <p class="text-[12px] text-fg-muted mb-3">Point camera at product barcode. Or type barcode below.</p>
-      <video #scannerVideo autoplay playsinline class="w-full rounded border border-border bg-black aspect-video mb-3"></video>
+
+      @if (scannerCameraError()) {
+        <!-- Camera unavailable — show error, keep manual input -->
+        <div class="mb-3 flex items-start gap-2 rounded-[5px] border border-warning/40 bg-warning/10 px-3 py-2.5">
+          <app-icon name="alert-triangle" [size]="4" class="mt-0.5 shrink-0 text-warning" />
+          <p class="text-[12px] text-fg-muted">{{ scannerCameraError() }}</p>
+        </div>
+      } @else {
+        <!-- Camera feed -->
+        <div class="relative mb-3 overflow-hidden rounded border border-border bg-black aspect-video">
+          <video #scannerVideo autoplay playsinline muted class="w-full h-full object-cover"></video>
+          @if (!scannerReady()) {
+            <div class="absolute inset-0 flex items-center justify-center">
+              <div class="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white"></div>
+            </div>
+          } @else {
+            <!-- Scan guide overlay -->
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div class="h-28 w-56 rounded border-2 border-primary/70 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"></div>
+            </div>
+            <p class="absolute bottom-2 left-0 right-0 text-center text-[11px] text-white/70">
+              Scanning…
+            </p>
+          }
+        </div>
+        <p class="mb-3 text-[11px] text-fg-muted">Point camera at barcode, or type below.</p>
+      }
+
       <div class="flex gap-2">
         <input type="text" [(ngModel)]="manualBarcode" placeholder="Type barcode / SKU and press Enter"
           (keydown.enter)="lookupBarcode(manualBarcode)"
