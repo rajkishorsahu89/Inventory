@@ -1,14 +1,38 @@
-<div class="min-h-screen bg-bg">
-  <div class="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+<div class="flex h-screen flex-col overflow-hidden bg-bg">
+
+  <!-- Header -->
+  <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 sm:px-6">
+      @if (careerPage(); as page) {
+        <div class="flex items-center gap-2.5">
+          @if (page.logoUrl) {
+            <img [src]="page.logoUrl" alt="{{ page.organisationName }} logo" class="h-8 w-auto max-w-[100px] rounded-[5px] object-contain" />
+          } @else {
+            <div class="flex h-8 w-8 items-center justify-center rounded-[5px] bg-primary/10">
+              <app-icon name="briefcase" [size]="4" class="text-primary" />
+            </div>
+          }
+          <span class="text-sm font-semibold text-fg">{{ page.organisationName }}</span>
+        </div>
+      } @else {
+        <div class="h-8 w-32 animate-pulse rounded-[5px] bg-surface-hover"></div>
+      }
+      <button type="button" (click)="signOut()" class="inline-flex items-center gap-1.5 text-[13px] text-fg-muted transition-colors hover:text-fg">
+        <app-icon name="logout" [size]="3.5" />
+        Sign out
+      </button>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 overflow-y-auto">
+    <div class="mx-auto max-w-2xl px-4 py-10 sm:px-6">
     @if (loading()) {
       <app-card><app-skeleton [rows]="6" /></app-card>
     } @else if (profile(); as profile) {
-      <div class="mb-6 flex items-center justify-between">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-fg">Hi, {{ profile.firstName }}</h1>
-          <p class="mt-1 text-[13px] text-fg-muted">{{ profile.email }}</p>
-        </div>
-        <button type="button" (click)="signOut()" class="text-[13px] text-fg-muted hover:text-fg">Sign out</button>
+      <div class="mb-6">
+        <h1 class="text-xl font-bold tracking-tight text-fg">Hi, {{ profile.firstName }}</h1>
+        <p class="mt-1 text-[13px] text-fg-muted">{{ profile.email }}</p>
       </div>
 
       <app-card class="mb-6">
@@ -65,6 +89,67 @@
                   <app-badge [tone]="stageTone(application.stage)">{{ application.stage | humanizeStatus }}</app-badge>
                 </div>
 
+                @if (['Interview', 'Offer', 'Hired'].includes(application.stage)) {
+                  <button
+                    type="button"
+                    (click)="toggleInterviews(application)"
+                    class="mt-2 flex items-center gap-1.5 text-[11px] text-fg-muted hover:text-fg"
+                  >
+                    <app-icon name="calendar" [size]="3.5" />
+                    Interviews ({{ interviewsFor(application).length || '—' }})
+                    <app-icon name="chevron-down" [size]="3" [class.rotate-180]="expandedInterviewsAppId() === application.id" />
+                  </button>
+
+                  @if (expandedInterviewsAppId() === application.id) {
+                    <div class="mt-2 space-y-2 rounded-[5px] border border-border bg-surface-hover/40 p-3">
+                      @if (loadingInterviewsAppId() === application.id) {
+                        <app-skeleton [rows]="2" />
+                      } @else if (interviewsFor(application).length === 0) {
+                        <p class="text-[11px] text-fg-muted">No interviews scheduled yet.</p>
+                      } @else {
+                        @for (iv of interviewsFor(application); track iv.id) {
+                          <div class="rounded-[5px] border border-border bg-surface p-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                @if (iv.roundLabel) {
+                                  <app-badge tone="primary">{{ iv.roundLabel }}</app-badge>
+                                }
+                                <p class="text-[12px] font-medium text-fg">with {{ iv.interviewerName }}</p>
+                              </div>
+                              <p class="text-[11px] text-fg-muted">{{ iv.scheduledAt | date: 'MMM d, y, h:mm a' }}</p>
+                            </div>
+                            @if (iv.notes) {
+                              <p class="mt-1 text-[11px] text-fg-muted">{{ iv.notes }}</p>
+                            }
+                            <div class="mt-2 flex items-center gap-2">
+                              @if (iv.candidateStatus === 'Accepted') {
+                                <span class="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-medium text-success">
+                                  <app-icon name="check" [size]="3" /> Accepted
+                                </span>
+                              } @else if (iv.candidateStatus === 'Declined') {
+                                <span class="inline-flex items-center gap-1 rounded-full bg-danger/10 px-2.5 py-0.5 text-[11px] font-medium text-danger">
+                                  <app-icon name="x" [size]="3" /> Declined
+                                </span>
+                              } @else {
+                                <app-button
+                                  variant="secondary"
+                                  [loading]="respondingInterviewId() === iv.id"
+                                  (click)="acceptInterview(iv, application)"
+                                >Accept</app-button>
+                                <app-button
+                                  variant="ghost"
+                                  [loading]="respondingInterviewId() === iv.id"
+                                  (click)="declineInterview(iv, application)"
+                                ><span class="text-danger">Decline</span></app-button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                }
+
                 @if (offerFor(application); as offer) {
                   <div class="mt-3 rounded-[5px] border border-border bg-surface-hover/40 p-4">
                     <div class="flex items-center gap-2">
@@ -111,6 +196,127 @@
           </div>
         }
       </app-card>
+
+      @if (documentRequests().length > 0) {
+        <app-card class="mt-6">
+          <div class="px-6 py-4">
+            <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Documents requested</h2>
+            <div class="space-y-2 rounded-lg border border-border bg-surface-hover/40 p-3">
+              @for (req of documentRequests(); track req.id) {
+                <div class="rounded-lg border border-border bg-surface p-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[13px] font-medium text-fg">{{ req.title }}</p>
+                      @if (req.description) {
+                        <p class="mt-0.5 text-[11px] text-fg-muted">{{ req.description }}</p>
+                      }
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      @if (req.uploadedAt) {
+                        <app-badge tone="success">Uploaded</app-badge>
+                        <span class="text-[11px] text-fg-muted">{{ req.uploadedAt | date: 'mediumDate' }}</span>
+                        <button
+                          type="button"
+                          title="View"
+                          (click)="openDocPreview(req)"
+                          [disabled]="previewDocLoading() && previewDocMeta()?.id === req.id"
+                          class="inline-flex items-center gap-1 text-[11px] text-primary hover:underline disabled:opacity-50"
+                        ><app-icon name="eye" [size]="3.5" /> View</button>
+                        <button
+                          type="button"
+                          title="Download"
+                          (click)="reviewDocument(req)"
+                          [disabled]="reviewingDocRequestId() === req.id"
+                          class="text-[11px] text-fg-muted hover:text-fg disabled:opacity-50"
+                        ><app-icon name="download" [size]="3.5" /></button>
+                        <label class="cursor-pointer text-[11px] text-fg-muted hover:text-fg">
+                          Re-upload<input type="file" class="hidden" [disabled]="uploadingDocRequestId() === req.id" (change)="onDocumentSelected(req.id, $event)" />
+                        </label>
+                        <button
+                          type="button"
+                          (click)="removeDocument(req)"
+                          [disabled]="removingDocRequestId() === req.id"
+                          class="text-[11px] text-danger hover:underline disabled:opacity-50"
+                        >{{ removingDocRequestId() === req.id ? '…' : 'Remove' }}</button>
+                      } @else {
+                        <app-badge tone="warning">Pending</app-badge>
+                        <label class="cursor-pointer">
+                          <span class="text-[11px] text-primary hover:underline">
+                            {{ uploadingDocRequestId() === req.id ? 'Uploading…' : 'Upload file' }}
+                          </span>
+                          <input type="file" class="hidden" [disabled]="uploadingDocRequestId() === req.id" (change)="onDocumentSelected(req.id, $event)" />
+                        </label>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+            @if (hasAnyPendingDoc()) {
+              <div class="mt-4 flex justify-end">
+                <app-button [loading]="submittingDocuments()" (click)="submitDocuments()">Submit documents</app-button>
+              </div>
+            }
+          </div>
+        </app-card>
+      }
     }
-  </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="shrink-0 border-t border-border bg-surface">
+    <div class="mx-auto flex max-w-2xl flex-col items-center justify-between gap-3 px-4 py-5 text-center sm:flex-row sm:px-6 sm:text-left">
+      <p class="text-[12px] text-fg-subtle">
+        &copy; {{ currentYear }} {{ careerPage()?.organisationName ?? '' }}. All rights reserved.
+      </p>
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[11px] text-fg-subtle transition-colors hover:text-fg-muted">
+        Powered by
+        <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
+      </a>
+    </div>
+  </footer>
+
 </div>
+
+@if (previewDocMeta(); as meta) {
+  <div class="fixed inset-0 z-50 flex flex-col" style="background: rgba(0,0,0,0.82)">
+    <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
+      <div>
+        <h2 class="text-[13px] font-semibold text-fg">{{ meta.title }}</h2>
+        <p class="text-[11px] text-fg-muted">Document preview</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="closeDocPreview()"
+          class="rounded-[3px] p-2 text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Close preview"
+        >
+          <app-icon name="x" [size]="5" />
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-1 items-center justify-center p-6">
+      @if (previewDocLoading()) {
+        <p class="text-[13px] text-white/70">Loading preview…</p>
+      } @else if (previewDocSafeUrl(); as safeUrl) {
+        @if (isImageFile(previewDocMeta()?.fileName ?? null)) {
+          <img [src]="safeUrl" class="max-h-[85vh] max-w-3xl rounded-[5px] border border-border shadow-2xl object-contain" alt="Document preview" />
+        } @else if (isPreviewable(previewDocMeta()?.fileName ?? null)) {
+          <embed [src]="safeUrl" type="application/pdf" class="h-[85vh] w-full max-w-3xl rounded-[5px] border border-border shadow-2xl" />
+        } @else {
+          <div class="flex flex-col items-center gap-4 rounded-[5px] border border-border bg-surface p-10 text-center shadow-2xl">
+            <app-icon name="file-text" [size]="12" class="text-fg-muted" />
+            <p class="text-[14px] font-medium text-fg">Preview not available</p>
+            <p class="text-[12px] text-fg-muted">This file type cannot be displayed in the browser.</p>
+            <app-button (click)="downloadPreviewedDoc()">
+              <app-icon name="download" [size]="3.5" />
+              Download to view
+            </app-button>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

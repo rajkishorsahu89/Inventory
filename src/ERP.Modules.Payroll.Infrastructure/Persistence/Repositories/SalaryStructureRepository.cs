@@ -24,9 +24,18 @@ public class SalaryStructureRepository : ISalaryStructureRepository
     public Task<bool> ExistsForEmployeeAndDate(Guid employeeId, DateOnly effectiveFrom, CancellationToken cancellationToken)
         => _db.SalaryStructures.AnyAsync(s => s.EmployeeId == employeeId && s.EffectiveFrom == effectiveFrom, cancellationToken);
 
+    public Task<SalaryStructure?> GetByEmployeeAndDate(Guid employeeId, DateOnly effectiveFrom, CancellationToken cancellationToken)
+        => _db.SalaryStructures.FirstOrDefaultAsync(s => s.EmployeeId == employeeId && s.EffectiveFrom == effectiveFrom, cancellationToken);
+
     public Task Add(SalaryStructure salaryStructure, CancellationToken cancellationToken)
     {
         _db.SalaryStructures.Add(salaryStructure);
+        return Task.CompletedTask;
+    }
+
+    public Task Delete(SalaryStructure salaryStructure, CancellationToken cancellationToken)
+    {
+        _db.SalaryStructures.Remove(salaryStructure);
         return Task.CompletedTask;
     }
 }

@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollItemsForFinancialYear;
+using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Tax.Application.TaxCalculation;
 using ERP.Modules.Tax.Application.TaxDeclarations;
 using ERP.Modules.Tax.Application.TaxDeclarations.GetAllDeclarations;
@@ -133,27 +134,31 @@ public class TaxDeclarationsController : ControllerBase
 
         var items = await _mediator.Send(new GetPayrollItemsForFinancialYearQuery(employeeId, fy), cancellationToken);
 
-        decimal annualBasic, annualHra, annualGross;
+        decimal annualBasic, annualHra, annualGross, annualCtc, annualEmployeePf, annualNpsEmployer;
         bool isProjected;
 
         if (items.Count > 0)
         {
+            var ytdHra = items.Sum(i => i.Hra);
             var ytdGross = items.Sum(i => i.GrossPay);
             var last = items.OrderByDescending(i => i.PayPeriodYear).ThenByDescending(i => i.PayPeriodMonth).First();
             var monthsRemaining = Math.Max(0, FinancialYear.MonthsRemainingInFinancialYear(last.PayPeriodMonth, last.PayPeriodYear) - 1);
             var recurringGross = last.GrossPay - last.BonusAmount;
             annualBasic = last.Basic * 12;
-            annualHra = last.Hra * 12;
+            annualHra = ytdHra + (last.Hra * monthsRemaining);
             annualGross = ytdGross + (recurringGross * monthsRemaining);
+            annualCtc = recurringGross * 12;
+            annualEmployeePf = items.Sum(i => i.PfEmployeeContribution) + (last.PfEmployeeContribution * monthsRemaining);
+            var structure = await _mediator.Send(new GetSalaryStructureQuery(employeeId), cancellationToken);
+            annualNpsEmployer = structure is not null ? structure.NpsEmployerContribution * 12 : 0;
             isProjected = false;
         }
         else
         {
             return Ok(null);
         }
-
-        var breakup = await _taxCalculationService.GetAnnualBreakup(employeeId, fy, annualGross, annualBasic, annualHra, cancellationToken);
-        return Ok(new DeclarationTaxComputationResponse(breakup, isProjected));
+        var breakup = await _taxCalculationService.GetAnnualBreakup(employeeId, fy, annualGross, annualBasic, annualHra, cancellationToken, annualEmployeePf, annualNpsEmployer);
+        return Ok(new DeclarationTaxComputationResponse(breakup, isProjected, annualCtc));
     }
 
     [HttpPost("{id:guid}/verify")]
@@ -176,4 +181,4 @@ public class TaxDeclarationsController : ControllerBase
 public record RejectDeclarationRequest(string? Reason);
 public record RequestResubmissionBody(string? Notes);
 public record ReviewProofDocumentRequest(string Action, string? Note);
-public record DeclarationTaxComputationResponse(TaxAnnualBreakupResult Breakup, bool IsProjected);
+public record DeclarationTaxComputationResponse(TaxAnnualBreakupResult Breakup, bool IsProjected, decimal AnnualCtc);

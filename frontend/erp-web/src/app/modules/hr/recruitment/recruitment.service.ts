@@ -28,6 +28,11 @@ export interface CreateJobPostingRequest {
   positionsCount: number;
 }
 
+export interface CandidateApplication {
+  jobPostingTitle: string;
+  stage: string;
+}
+
 export interface Candidate {
   id: string;
   firstName: string;
@@ -36,6 +41,7 @@ export interface Candidate {
   phone: string | null;
   resumeFileName: string | null;
   createdAt: string;
+  applications: CandidateApplication[];
 }
 
 export interface CreateCandidateRequest {
@@ -147,6 +153,10 @@ export class RecruitmentService {
     link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  getApplicationsByCandidate(candidateId: string): Promise<JobApplication[]> {
+    return firstValueFrom(this.http.get<JobApplication[]>(`${this.candidatesUrl}/${candidateId}/applications`));
   }
 
   advanceStage(applicationId: string, stage: string, notes: string | null): Promise<void> {

@@ -23,10 +23,12 @@ public class SetSalaryStructureCommandHandler : IRequestHandler<SetSalaryStructu
 
     public async Task<Guid> Handle(SetSalaryStructureCommand request, CancellationToken cancellationToken)
     {
-        // A raise/revision is a new row, not an edit — but two rows effective on
-        // the exact same date for the same employee would make "current" ambiguous.
-        if (await _repository.ExistsForEmployeeAndDate(request.EmployeeId, request.EffectiveFrom, cancellationToken))
-            throw new DomainException("A salary structure already exists for this employee effective on this date.");
+        // If a structure already exists on the exact same date, replace it (same-day
+        // correction). Two rows on different dates are fine; two on the same date
+        // would make "current" ambiguous, so the old one is removed first.
+        var existing = await _repository.GetByEmployeeAndDate(request.EmployeeId, request.EffectiveFrom, cancellationToken);
+        if (existing is not null)
+            await _repository.Delete(existing, cancellationToken);
 
         var structure = SalaryStructure.Create(
             _tenantContext.TenantId,
@@ -41,7 +43,9 @@ public class SetSalaryStructureCommandHandler : IRequestHandler<SetSalaryStructu
             request.DriverAllowance,
             request.ProfessionalImprovementAllowance,
             request.InternetAllowance,
-            request.MealAllowance);
+            request.MealAllowance,
+            request.EmployerPfRatePct,
+            request.NpsEmployerContributionPct);
 
         await _repository.Add(structure, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

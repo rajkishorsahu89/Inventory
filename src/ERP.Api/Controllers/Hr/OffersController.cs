@@ -6,6 +6,7 @@ using ERP.Platform.Email;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ERP.BuildingBlocks.MultiTenancy;
 
 namespace ERP.Api.Controllers.Hr;
 
@@ -21,12 +22,14 @@ public class OffersController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IEmailSender _emailSender;
     private readonly OfferLetterPdfBuilder _offerLetterPdfBuilder;
+    private readonly ITenantContext _tenantContext;
 
-    public OffersController(IMediator mediator, IEmailSender emailSender, OfferLetterPdfBuilder offerLetterPdfBuilder)
+    public OffersController(IMediator mediator, IEmailSender emailSender, OfferLetterPdfBuilder offerLetterPdfBuilder, ITenantContext tenantContext)
     {
         _mediator = mediator;
         _emailSender = emailSender;
         _offerLetterPdfBuilder = offerLetterPdfBuilder;
+        _tenantContext = tenantContext;
     }
 
     [HttpPost]
@@ -59,10 +62,33 @@ public class OffersController : ControllerBase
         return offer is null ? NotFound() : Ok(offer);
     }
 
+    [HttpPost("{offerId:guid}/letter")]
+    [RequirePermission("Recruitment.Manage")]
+    public async Task<IActionResult> UploadLetter(Guid offerId, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest("No file provided.");
+
+        var ext = Path.GetExtension(file.FileName);
+        await using var stream = file.OpenReadStream();
+        await _mediator.Send(
+            new UploadOfferLetterCommand(_tenantContext.TenantId, offerId, ext, stream, file.FileName), cancellationToken);
+
+        return NoContent();
+    }
+
     [HttpGet("application/{jobApplicationId:guid}/letter")]
     [RequirePermission("Recruitment.Manage")]
     public async Task<IActionResult> GetLetter(Guid jobApplicationId, CancellationToken cancellationToken)
     {
+        var offer = await _mediator.Send(new GetOfferForApplicationQuery(jobApplicationId), cancellationToken);
+        if (offer?.OfferLetterFileName is not null && offer.Id != default)
+        {
+            var stream = await _mediator.Send(new DownloadUploadedOfferLetterQuery(offer.Id), cancellationToken);
+            if (stream is not null)
+                return File(stream, "application/octet-stream", offer.OfferLetterFileName);
+        }
+
         var pdf = await _offerLetterPdfBuilder.Build(jobApplicationId, cancellationToken);
         return pdf is null ? NotFound() : File(pdf, "application/pdf", $"Offer-Letter-{jobApplicationId}.pdf");
     }

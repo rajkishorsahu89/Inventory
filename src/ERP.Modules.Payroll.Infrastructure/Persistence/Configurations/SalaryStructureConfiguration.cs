@@ -20,7 +20,12 @@ public class SalaryStructureConfiguration : IEntityTypeConfiguration<SalaryStruc
         builder.Property(s => s.ProfessionalImprovementAllowance).HasPrecision(12, 2);
         builder.Property(s => s.InternetAllowance).HasPrecision(12, 2);
         builder.Property(s => s.MealAllowance).HasPrecision(12, 2);
-        builder.Ignore(s => s.Gross); // computed property, not a column
+        builder.Property(s => s.EmployerPfRatePct).HasPrecision(5, 2).HasDefaultValue(12m);
+        builder.Property(s => s.NpsEmployerContributionPct).HasPrecision(5, 2).HasDefaultValue(0m);
+        builder.Ignore(s => s.Gross);
+        builder.Ignore(s => s.EmployerPfContribution);
+        builder.Ignore(s => s.NpsEmployerContribution);
+        builder.Ignore(s => s.CostToCompany);
 
         // Not unique — an employee can have multiple structures over time (a raise
         // is a new effective-dated row, not an edit to the old one). See

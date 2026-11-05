@@ -18,6 +18,7 @@ export interface PublicJobPostingDetail extends PublicJobPosting {
 
 export interface CareersPage {
   organisationName: string;
+  logoUrl: string | null;
   postings: PublicJobPosting[];
 }
 
@@ -38,9 +39,9 @@ export class CareersService {
     return firstValueFrom(this.http.get<CareersPage>(`${this.baseUrl}/${organisationId}`));
   }
 
-  getPosting(organisationId: string, jobPostingId: string): Promise<{ organisationName: string; posting: PublicJobPostingDetail }> {
+  getPosting(organisationId: string, jobPostingId: string): Promise<{ organisationName: string; logoUrl: string | null; posting: PublicJobPostingDetail }> {
     return firstValueFrom(
-      this.http.get<{ organisationName: string; posting: PublicJobPostingDetail }>(
+      this.http.get<{ organisationName: string; logoUrl: string | null; posting: PublicJobPostingDetail }>(
         `${this.baseUrl}/${organisationId}/postings/${jobPostingId}`
       )
     );

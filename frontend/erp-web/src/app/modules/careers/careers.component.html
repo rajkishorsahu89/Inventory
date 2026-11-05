@@ -1,49 +1,180 @@
-<div class="min-h-screen bg-bg">
-  <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+<div class="h-screen overflow-y-auto flex flex-col bg-bg">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-10 border-b border-border bg-surface/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      @if (page(); as page) {
+        <div class="flex items-center gap-2.5">
+          @if (page.logoUrl) {
+            <img [src]="page.logoUrl" alt="{{ page.organisationName }} logo" class="h-10 w-auto max-w-[120px] rounded-lg object-contain" />
+          } @else {
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <app-icon name="briefcase" [size]="4" class="text-primary" />
+            </div>
+          }
+          <span class="text-sm font-semibold text-fg">{{ page.organisationName }}</span>
+        </div>
+      } @else {
+        <div class="h-8 w-32 animate-pulse rounded-lg bg-surface-hover"></div>
+      }
+      <a
+        [routerLink]="['/careers', organisationId, 'login']"
+        class="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-muted transition-colors hover:text-primary"
+      >
+        <app-icon name="users" [size]="3.5" />
+        My Applications
+      </a>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1">
+
     @if (loading()) {
-      <app-card><app-skeleton [rows]="5" /></app-card>
+      <div class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <app-card><app-skeleton [rows]="5" /></app-card>
+      </div>
     } @else if (notFound()) {
-      <app-empty-state icon="briefcase" title="Careers page not found" description="This link may be out of date, or the page is no longer available." />
+      <div class="mx-auto max-w-3xl px-4 py-24 sm:px-6">
+        <app-empty-state icon="briefcase" title="Careers page not found" description="This link may be out of date, or the page is no longer available." />
+      </div>
     } @else if (page(); as page) {
-      <div class="mb-10 text-center">
-        <p class="text-[13px] font-semibold uppercase tracking-wide text-primary">Careers at {{ page.organisationName }}</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight text-fg">Open positions</h1>
-        <p class="mt-2 text-fg-muted">
-          {{ page.postings.length }} open {{ page.postings.length === 1 ? 'position' : 'positions' }} right now.
-        </p>
-        <a [routerLink]="['/careers', organisationId, 'login']" class="mt-3 inline-block text-[13px] text-primary hover:underline">
-          Already applied? Check your status
-        </a>
+
+      <!-- Hero -->
+      <div class="border-b border-border bg-gradient-to-b from-primary/5 to-transparent">
+        <div class="mx-auto max-w-5xl px-4 py-14 text-center sm:px-6 sm:py-20">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-primary">
+            <span class="inline-block h-1.5 w-1.5 rounded-full bg-primary"></span>
+            We're hiring
+          </span>
+          <h1 class="mt-4 text-4xl font-bold tracking-tight text-fg sm:text-5xl">
+            Join&nbsp;<span class="text-primary">{{ page.organisationName }}</span>
+          </h1>
+          <p class="mx-auto mt-4 max-w-xl text-base text-fg-muted">
+            {{ page.postings.length === 0
+              ? 'No open positions right now — check back soon.'
+              : page.postings.length === 1
+                ? '1 open position right now. Find the role that fits you.'
+                : page.postings.length + ' open positions right now. Find the role that fits you.' }}
+          </p>
+          <p class="mt-2 text-sm text-fg-muted/70">
+            Use the filters below to narrow by department or job type.
+          </p>
+        </div>
       </div>
 
-      @if (page.postings.length === 0) {
-        <app-empty-state icon="briefcase" title="No open positions right now" description="Check back soon — new roles are posted here as they open." />
-      } @else {
-        <div class="space-y-3">
-          @for (posting of page.postings; track posting.id) {
-            <a
-              [routerLink]="['/careers', organisationId, 'postings', posting.id]"
-              class="group flex items-center justify-between gap-4 rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]"
-            >
-              <div class="min-w-0">
-                <p class="text-base font-semibold text-fg">{{ posting.title }}</p>
-                <p class="mt-1 text-[13px] text-fg-muted">
-                  {{ posting.departmentName ?? 'General' }} · {{ posting.employmentType | humanizeStatus }}
-                  @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
-                </p>
-              </div>
-              <app-icon name="arrow-right" [size]="4.5" class="shrink-0 text-fg-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
-            </a>
-          }
+      <!-- Filters -->
+      <div class="border-b border-border bg-surface/60">
+        <div class="mx-auto max-w-3xl px-4 py-4 sm:px-6">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Search -->
+            <div class="relative min-w-0 flex-1">
+              <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
+              <input
+                type="text"
+                placeholder="Search roles…"
+                [ngModel]="searchText()"
+                (ngModelChange)="searchText.set($event)"
+                class="h-9 w-full rounded-[5px] border border-border bg-surface pl-9 pr-3 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <!-- Department filter -->
+            @if (departments().length > 0) {
+              <select
+                [ngModel]="selectedDepartment()"
+                (ngModelChange)="selectedDepartment.set($event)"
+                class="h-9 rounded-[5px] border border-border bg-surface px-3 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">All departments</option>
+                @for (dept of departments(); track dept) {
+                  <option [value]="dept">{{ dept }}</option>
+                }
+              </select>
+            }
+            <!-- Job type filter -->
+            @if (jobTypes().length > 1) {
+              <select
+                [ngModel]="selectedJobType()"
+                (ngModelChange)="selectedJobType.set($event)"
+                class="h-9 rounded-[5px] border border-border bg-surface px-3 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">All job types</option>
+                @for (type of jobTypes(); track type) {
+                  <option [value]="type">{{ type | humanizeStatus }}</option>
+                }
+              </select>
+            }
+            <!-- Clear -->
+            @if (hasFilters) {
+              <button
+                type="button"
+                (click)="clearFilters()"
+                class="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[12px] text-fg-muted transition-colors hover:text-fg"
+              >
+                <app-icon name="x" [size]="3.5" />
+                Clear
+              </button>
+            }
+          </div>
         </div>
-      }
+      </div>
+
+      <!-- Job listings -->
+      <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+
+        @if (filteredPostings().length === 0) {
+          @if (hasFilters) {
+            <app-empty-state icon="search" title="No matching roles" description="Try adjusting your search or filters." />
+          } @else {
+            <app-empty-state icon="briefcase" title="No open positions right now" description="Check back soon — new roles are posted here as they open." />
+          }
+        } @else {
+          <div class="space-y-3">
+            @for (posting of filteredPostings(); track posting.id) {
+              <a
+                [routerLink]="['/careers', organisationId, 'postings', posting.id]"
+                class="group flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)]"
+              >
+                <div class="min-w-0 flex-1">
+                  <p class="text-base font-semibold text-fg">{{ posting.title }}</p>
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg-muted">
+                      {{ posting.departmentName ?? 'General' }}
+                    </span>
+                    <span class="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg-muted">
+                      {{ posting.employmentType | humanizeStatus }}
+                    </span>
+                    @if (posting.positionsCount > 1) {
+                      <span class="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/8 px-2 py-0.5 text-[11px] font-medium text-primary">
+                        {{ posting.positionsCount }} openings
+                      </span>
+                    }
+                  </div>
+                </div>
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface-hover transition-all duration-200 group-hover:border-primary/30 group-hover:bg-primary/8">
+                  <app-icon name="arrow-right" [size]="3.5" class="text-fg-subtle transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
+                </div>
+              </a>
+            }
+          </div>
+        }
+
+      </div>
     }
 
-    <div class="mt-16 flex justify-center">
-      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-[11px] text-fg-subtle hover:text-fg-muted">
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-border bg-surface">
+    <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
+      <p class="text-[12px] text-fg-subtle">
+        &copy; {{ currentYear }} {{ page()?.organisationName ?? '' }}. All rights reserved.
+      </p>
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[11px] text-fg-subtle transition-colors hover:text-fg-muted">
         Powered by
         <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
       </a>
     </div>
-  </div>
+  </footer>
+
 </div>

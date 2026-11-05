@@ -6,7 +6,12 @@ public record InterviewDto(
     Guid InterviewerEmployeeId,
     string InterviewerName,
     DateTimeOffset ScheduledAt,
+    string? RoundLabel,
     string? Notes,
     int? Rating,
+    int? TechnicalRating,
+    int? CommunicationRating,
+    int? ProblemSolvingRating,
+    int? CultureFitRating,
     string? Feedback,
     DateTimeOffset? FeedbackSubmittedAt);

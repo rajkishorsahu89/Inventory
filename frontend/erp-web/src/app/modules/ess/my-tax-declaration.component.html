@@ -6,13 +6,13 @@
       <app-icon name="bell" class="mt-0.5 shrink-0 text-warning" />
       <div>
         <p class="text-[13px] font-semibold text-fg">Tax declaration window is open for FY {{ financialYearLabel }}</p>
-        <p class="mt-0.5 text-[12px] text-fg-muted">Submit your investment declarations below so that your TDS can be calculated accurately for this year.</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">Submit your investment declarations below so your TDS is calculated accurately.</p>
       </div>
     </div>
   }
 
   @if (loading()) {
-    <app-card><app-skeleton [rows]="3" /></app-card>
+    <app-card><app-skeleton [rows]="4" /></app-card>
   } @else if (!profile()) {
     <app-card>
       <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
@@ -20,6 +20,8 @@
       </app-empty-state>
     </app-card>
   } @else {
+
+    <!-- ── Stats row ── -->
     @if (payrollSummaryAvailable()) {
       <div class="grid gap-4 sm:grid-cols-3">
         <app-stat-card label="Annual CTC" [value]="(annualCtc() | orgCurrency:'1.0-0') ?? '—'" icon="banknote" tone="primary" />
@@ -39,650 +41,935 @@
         />
       </div>
 
-      <app-card>
-        <div class="p-5">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My current CTC</h2>
-            @if (salaryStructure(); as s) {
-              <span class="text-[11px] text-fg-muted">Effective {{ s.effectiveFrom | date: 'mediumDate' }}</span>
-            }
-          </div>
+      <!-- ── Two-column: CTC+Earnings | IT Computation ── -->
+      @if (declarationAvailable() && taxComputation()) {
+        <div class="grid gap-4 items-start lg:grid-cols-[1fr_380px]">
 
-          @if (!salaryStructure()) {
-            <app-empty-state icon="banknote" title="No salary structure set" description="Ask HR or Payroll to set up your compensation structure." />
-          } @else {
-            <div class="overflow-hidden rounded-[5px] border border-border">
-              <table class="w-full text-[13px]">
-                <thead>
-                  <tr class="border-b border-border bg-surface-hover/40 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                    <th class="px-4 py-2 text-left">Component</th>
-                    <th class="px-4 py-2 text-right">Monthly</th>
-                    <th class="px-4 py-2 text-right">Annual</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  <tr>
-                    <td class="px-4 py-2 text-fg-muted">Basic</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic | orgCurrency }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.basic * 12 | orgCurrency }}</td>
-                  </tr>
-                  <tr>
-                    <td class="px-4 py-2 text-fg-muted">HRA</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra | orgCurrency }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.hra * 12 | orgCurrency }}</td>
-                  </tr>
-                  <tr>
-                    <td class="px-4 py-2 text-fg-muted">Special allowance</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance | orgCurrency }}</td>
-                    <td class="px-4 py-2 text-right text-fg">{{ salaryStructure()!.specialAllowance * 12 | orgCurrency }}</td>
-                  </tr>
-                  <tr class="bg-surface-hover/30 font-semibold">
-                    <td class="px-4 py-2.5 text-fg">Gross (CTC)</td>
-                    <td class="px-4 py-2.5 text-right text-fg">{{ salaryStructure()!.gross | orgCurrency }}</td>
-                    <td class="px-4 py-2.5 text-right text-primary">{{ (annualCtc() | orgCurrency:'1.0-0') ?? '—' }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          }
-        </div>
-      </app-card>
+          <!-- Left: CTC breakdown + monthly earnings -->
+          <div class="space-y-4">
 
-      <app-card>
-        <div class="p-5">
-          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My earnings &amp; tax ({{ financialYearLabel }})</h2>
-
-          @if (projectedMonthlyBreakdown().length > 0) {
-            <p class="mb-3 text-[11px] text-fg-muted">
-              Projected from your salary structure — updates with actual payroll runs as the year progresses.
-            </p>
-            <div class="overflow-x-auto">
-              <table class="w-full text-[13px]">
-                <thead>
-                  <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                    <th class="px-3 py-2 text-left">Month</th>
-                    <th class="px-3 py-2 text-right">Gross pay (est.)</th>
-                    <th class="px-3 py-2 text-right">TDS deducted (est.)</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (item of projectedMonthlyBreakdown(); track item.year + '-' + item.month) {
-                    <tr class="text-fg-muted">
-                      <td class="px-3 py-2">{{ monthName(item.month) }} {{ item.year }}</td>
-                      <td class="px-3 py-2 text-right">{{ item.gross | orgCurrency:'1.0-0' }}</td>
-                      <td class="px-3 py-2 text-right">{{ item.tds | orgCurrency:'1.0-0' }}</td>
-                    </tr>
+            <!-- CTC breakdown -->
+            <app-card>
+              <div class="p-5">
+                <div class="mb-4 flex items-center justify-between">
+                  <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My current CTC</h2>
+                  @if (salaryStructure(); as s) {
+                    <span class="text-[11px] text-fg-muted">Effective {{ s.effectiveFrom | date: 'mediumDate' }}</span>
                   }
-                </tbody>
-                <tfoot>
-                  <tr class="border-t-2 border-border font-semibold">
-                    <td class="px-3 py-2.5 text-fg">Annual total</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ annualCtc() | orgCurrency:'1.0-0' }}</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ taxComputation()!.breakup.totalTaxLiability | orgCurrency:'1.0-0' }}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          } @else if (monthlyEarnings().length > 0) {
-            <div class="overflow-x-auto">
-              <table class="w-full text-[13px]">
-                <thead>
-                  <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                    <th class="px-3 py-2 text-left">Month</th>
-                    <th class="px-3 py-2 text-right">Gross pay</th>
-                    <th class="px-3 py-2 text-right">Bonus</th>
-                    <th class="px-3 py-2 text-right">PF</th>
-                    <th class="px-3 py-2 text-right">TDS deducted</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                  @for (item of monthlyEarnings(); track item.payPeriodYear + '-' + item.payPeriodMonth) {
-                    <tr>
-                      <td class="px-3 py-2 text-fg">{{ monthName(item.payPeriodMonth) }} {{ item.payPeriodYear }}</td>
-                      <td class="px-3 py-2 text-right text-fg">{{ item.grossPay | orgCurrency }}</td>
-                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.bonusAmount | orgCurrency }}</td>
-                      <td class="px-3 py-2 text-right text-fg-muted">{{ item.pfEmployeeContribution | orgCurrency }}</td>
-                      <td class="px-3 py-2 text-right text-fg">{{ item.taxDeducted | orgCurrency }}</td>
-                    </tr>
-                  }
-                </tbody>
-                <tfoot>
-                  <tr class="border-t-2 border-border font-semibold">
-                    <td class="px-3 py-2.5 text-fg">Total YTD</td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdGross() | orgCurrency:'1.0-0' }}</td>
-                    <td></td>
-                    <td></td>
-                    <td class="px-3 py-2.5 text-right text-fg">{{ ytdTaxDeducted() | orgCurrency:'1.0-0' }}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          } @else {
-            <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings and tax deducted will appear here once payroll runs for you." />
-          }
-        </div>
-      </app-card>
-    }
+                </div>
+                @if (!salaryStructure()) {
+                  <app-empty-state icon="banknote" title="No salary structure set" description="Ask HR or Payroll to set up your compensation structure." />
+                } @else {
+                  <div class="overflow-hidden rounded-[5px] border border-border">
+                    <table class="w-full text-[13px]">
+                      <thead>
+                        <tr class="border-b border-border bg-surface-hover/40 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                          <th class="px-4 py-2 text-left">Component</th>
+                          <th class="px-4 py-2 text-right">Monthly</th>
+                          <th class="px-4 py-2 text-right">Annual</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-border">
+                        <tr>
+                          <td class="px-4 py-2 text-fg-muted">Basic</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.basic | orgCurrency }}</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.basic * 12 | orgCurrency }}</td>
+                        </tr>
+                        <tr>
+                          <td class="px-4 py-2 text-fg-muted">HRA</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.hra | orgCurrency }}</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.hra * 12 | orgCurrency }}</td>
+                        </tr>
+                        <tr>
+                          <td class="px-4 py-2 text-fg-muted">Special allowance</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.specialAllowance | orgCurrency }}</td>
+                          <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.specialAllowance * 12 | orgCurrency }}</td>
+                        </tr>
+                        <tr class="bg-surface-hover/30 font-semibold">
+                          <td class="px-4 py-2.5 text-fg">Gross (CTC)</td>
+                          <td class="px-4 py-2.5 text-right tabular-nums text-fg">{{ salaryStructure()!.gross | orgCurrency }}</td>
+                          <td class="px-4 py-2.5 text-right tabular-nums text-primary">{{ (annualCtc() | orgCurrency:'1.0-0') ?? '—' }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            </app-card>
 
+            <!-- Monthly earnings -->
+            <app-card>
+              <div class="p-5">
+                <div class="mb-3 flex items-center justify-between">
+                  <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly earnings &amp; TDS — {{ financialYearLabel }}</h2>
+                  <button
+                    type="button"
+                    (click)="earningsExpanded.set(!earningsExpanded())"
+                    class="flex items-center gap-1 text-[11px] text-fg-muted hover:text-fg transition-colors"
+                  >
+                    {{ earningsExpanded() ? 'Collapse' : 'Expand' }}
+                    <app-icon [name]="earningsExpanded() ? 'chevron-up' : 'chevron-down'" [size]="3.5" />
+                  </button>
+                </div>
+
+                @if (!earningsExpanded()) {
+                  <!-- Collapsed: 3-tile summary -->
+                  @if (monthlyEarnings().length > 0 || projectedMonthlyBreakdown().length > 0) {
+                    <div class="grid grid-cols-3 gap-3">
+                      <div class="rounded-lg bg-surface-hover/50 px-3 py-2.5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted">Months</p>
+                        <p class="mt-1 text-[20px] font-bold tabular-nums text-fg">{{ monthlyEarnings().length || 12 }}</p>
+                      </div>
+                      <div class="rounded-lg bg-surface-hover/50 px-3 py-2.5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted">YTD gross</p>
+                        <p class="mt-1 text-[15px] font-bold tabular-nums text-fg">{{ (monthlyEarnings().length > 0 ? ytdGross() : annualCtc()) | orgCurrency:'1.0-0' }}</p>
+                      </div>
+                      <div class="rounded-lg bg-surface-hover/50 px-3 py-2.5">
+                        <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted">YTD TDS</p>
+                        <p class="mt-1 text-[15px] font-bold tabular-nums text-fg">{{ (monthlyEarnings().length > 0 ? ytdTaxDeducted() : taxComputation()!.breakup.totalTaxLiability) | orgCurrency:'1.0-0' }}</p>
+                      </div>
+                    </div>
+                  } @else {
+                    <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings will appear here once payroll runs." />
+                  }
+                } @else {
+                  <!-- Expanded: full table -->
+                  @if (projectedMonthlyBreakdown().length > 0) {
+                    <p class="mb-3 text-[11px] text-fg-muted">Projected from your salary structure — updates with actual payroll runs as the year progresses.</p>
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-[13px]">
+                        <thead>
+                          <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                            <th class="py-2 text-left">Month</th>
+                            <th class="py-2 text-right">Gross (est.)</th>
+                            <th class="py-2 text-right">TDS (est.)</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                          @for (item of projectedMonthlyBreakdown(); track item.year + '-' + item.month) {
+                            <tr class="text-fg-muted">
+                              <td class="py-2">{{ monthName(item.month) }} {{ item.year }}</td>
+                              <td class="py-2 text-right tabular-nums">{{ item.gross | orgCurrency:'1.0-0' }}</td>
+                              <td class="py-2 text-right tabular-nums">{{ item.tds | orgCurrency:'1.0-0' }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                        <tfoot>
+                          <tr class="border-t-2 border-border font-semibold">
+                            <td class="py-2.5 text-fg">Annual total</td>
+                            <td class="py-2.5 text-right tabular-nums text-fg">{{ annualCtc() | orgCurrency:'1.0-0' }}</td>
+                            <td class="py-2.5 text-right tabular-nums text-fg">{{ taxComputation()!.breakup.totalTaxLiability | orgCurrency:'1.0-0' }}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  } @else if (monthlyEarnings().length > 0) {
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-[13px]">
+                        <thead>
+                          <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                            <th class="py-2 text-left">Month</th>
+                            <th class="py-2 text-right">Gross</th>
+                            <th class="py-2 text-right">Bonus</th>
+                            <th class="py-2 text-right">PF</th>
+                            <th class="py-2 text-right">TDS</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border">
+                          @for (item of monthlyEarnings(); track item.payPeriodYear + '-' + item.payPeriodMonth) {
+                            <tr>
+                              <td class="py-2 text-fg">{{ monthName(item.payPeriodMonth) }} {{ item.payPeriodYear }}</td>
+                              <td class="py-2 text-right tabular-nums text-fg">{{ item.grossPay | orgCurrency }}</td>
+                              <td class="py-2 text-right tabular-nums text-fg-muted">{{ item.bonusAmount | orgCurrency }}</td>
+                              <td class="py-2 text-right tabular-nums text-fg-muted">{{ item.pfEmployeeContribution | orgCurrency }}</td>
+                              <td class="py-2 text-right tabular-nums text-fg">{{ item.taxDeducted | orgCurrency }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                        <tfoot>
+                          <tr class="border-t-2 border-border font-semibold">
+                            <td class="py-2.5 text-fg">Total YTD</td>
+                            <td class="py-2.5 text-right tabular-nums text-fg">{{ ytdGross() | orgCurrency:'1.0-0' }}</td>
+                            <td></td>
+                            <td></td>
+                            <td class="py-2.5 text-right tabular-nums text-fg">{{ ytdTaxDeducted() | orgCurrency:'1.0-0' }}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  } @else {
+                    <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings and tax deducted will appear here once payroll runs for you." />
+                  }
+                }
+              </div>
+            </app-card>
+
+          </div><!-- /left col -->
+
+          <!-- Right: IT Computation -->
+          @if (taxComputation(); as tc) {
+            <app-card>
+              <div class="p-5">
+                <div class="mb-3 flex items-center justify-between">
+                  <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">IT computation</h2>
+                  <app-badge tone="primary">{{ tc.breakup.regime }} regime</app-badge>
+                </div>
+                <p class="mb-4 text-[11px] text-fg-muted">
+                  @if (tc.isProjected) {
+                    Projected from your current CTC — switches to actual runs as they complete.
+                  } @else {
+                    Based on completed payroll runs. Updates each month.
+                  }
+                </p>
+
+                <div class="space-y-0">
+
+                  <!-- Income group -->
+                  <p class="mb-1 text-[10px] font-bold uppercase tracking-[.06em] text-fg-muted/60">Income</p>
+
+                  @if (tc.annualCtc > tc.breakup.grossSalary + 1) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted line-through">Annual CTC (full year)</span>
+                      <span class="text-[12px] tabular-nums text-fg-muted/60 line-through">{{ tc.annualCtc | orgCurrency }}</span>
+                    </div>
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] font-medium text-fg">Eligible pay this year</span>
+                      <span class="text-[13px] font-semibold tabular-nums text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span>
+                    </div>
+                    <p class="text-[11px] text-fg-muted mb-2">Tax is computed on eligible pay — what you'll actually receive this FY.</p>
+                  } @else {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Gross salary</span>
+                      <span class="text-[12px] tabular-nums text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span>
+                    </div>
+                  }
+
+                  @if (tc.breakup.priorEmployerIncome > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Prior employer income</span>
+                      <span class="text-[12px] tabular-nums text-success">+ {{ tc.breakup.priorEmployerIncome | orgCurrency }}</span>
+                    </div>
+                  }
+
+                  <!-- Deductions group -->
+                  <p class="mt-3 mb-1 text-[10px] font-bold uppercase tracking-[.06em] text-fg-muted/60">Deductions</p>
+
+                  <div class="flex justify-between items-baseline py-1 gap-2">
+                    <span class="text-[12px] text-fg-muted">Standard deduction</span>
+                    <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.standardDeduction | orgCurrency }}</span>
+                  </div>
+                  @if (tc.breakup.hraExemption > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">HRA exemption</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.hraExemption | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section80CAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Section 80C</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section80CAmount | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section80DAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Section 80D</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section80DAmount | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section24BAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Section 24B</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section24BAmount | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section80CCD1BAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Sec 80CCD(1B) — NPS</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section80CCD1BAmount | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section80EAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Sec 80E — Education loan</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section80EAmount | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section80GAmount > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Sec 80G — Donations</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section80GAmount | orgCurrency }}</span>
+                    </div>
+                  }
+
+                  <!-- Taxable income subtotal -->
+                  <div class="flex justify-between items-baseline border-t border-border mt-2 pt-3 pb-1 gap-2">
+                    <span class="text-[13px] font-semibold text-fg">Taxable income</span>
+                    <span class="text-[14px] font-bold tabular-nums text-fg">{{ tc.breakup.taxableIncome | orgCurrency }}</span>
+                  </div>
+
+                  <!-- Tax group -->
+                  <p class="mt-3 mb-1 text-[10px] font-bold uppercase tracking-[.06em] text-fg-muted/60">Tax</p>
+
+                  @if (tc.breakup.surcharge > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Surcharge</span>
+                      <span class="text-[12px] tabular-nums text-fg">{{ tc.breakup.surcharge | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.section87ARebate > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Section 87A rebate</span>
+                      <span class="text-[12px] tabular-nums text-danger">− {{ tc.breakup.section87ARebate | orgCurrency }}</span>
+                    </div>
+                  }
+                  @if (tc.breakup.priorEmployerTaxDeducted > 0) {
+                    <div class="flex justify-between items-baseline py-1 gap-2">
+                      <span class="text-[12px] text-fg-muted">Prior employer TDS</span>
+                      <span class="text-[12px] tabular-nums text-fg-muted">{{ tc.breakup.priorEmployerTaxDeducted | orgCurrency }}</span>
+                    </div>
+                  }
+
+                  <!-- Total -->
+                  <div class="flex justify-between items-baseline border-t-2 border-border mt-3 pt-3 gap-2">
+                    <span class="text-[14px] font-bold text-fg">Total tax liability</span>
+                    <span class="text-[18px] font-bold tabular-nums text-primary">{{ tc.breakup.totalTaxLiability | orgCurrency }}</span>
+                  </div>
+
+                  <!-- Refund notice: liability ₹0 but TDS already deducted -->
+                  @if (!tc.isProjected && tc.breakup.totalTaxLiability === 0 && ytdTaxDeducted() > 0) {
+                    <div class="mt-4 rounded-lg border border-success/30 bg-success/8 px-3 py-3">
+                      <div class="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-success">
+                        <app-icon name="refresh" [size]="3.5" />
+                        Refund of {{ ytdTaxDeducted() | orgCurrency:'1.0-0' }} expected
+                      </div>
+                      <p class="text-[11px] leading-relaxed text-fg-muted">
+                        Your tax liability is ₹0 (Section 87A rebate applies). The TDS already deducted will be refunded by the <strong class="text-fg">Income Tax Department</strong> when you file your ITR — not by the company.
+                      </p>
+                    </div>
+                  }
+
+                  <!-- TDS progress bar -->
+                  @if (!tc.isProjected && tc.breakup.totalTaxLiability > 0) {
+                    <div class="mt-4 rounded-lg bg-surface-hover/50 px-3 py-2.5">
+                      <div class="mb-1.5 flex justify-between text-[12px]">
+                        <span class="text-fg-muted">TDS deducted so far</span>
+                        <span class="tabular-nums font-semibold text-success">{{ ytdTaxDeducted() | orgCurrency:'1.0-0' }}</span>
+                      </div>
+                      <div class="h-1.5 overflow-hidden rounded-full bg-border">
+                        <div
+                          class="h-full rounded-full bg-primary transition-all"
+                          [style.width.%]="tdsProgressPct(ytdTaxDeducted(), tc.breakup.totalTaxLiability)"
+                        ></div>
+                      </div>
+                    </div>
+                  }
+
+                </div>
+              </div>
+            </app-card>
+          }
+
+        </div><!-- /two-col grid -->
+
+      } @else {
+        <!-- Single-column fallback: CTC + earnings stacked -->
+        <div class="space-y-4">
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My current CTC</h2>
+                @if (salaryStructure(); as s) {
+                  <span class="text-[11px] text-fg-muted">Effective {{ s.effectiveFrom | date: 'mediumDate' }}</span>
+                }
+              </div>
+              @if (!salaryStructure()) {
+                <app-empty-state icon="banknote" title="No salary structure set" description="Ask HR or Payroll to set up your compensation structure." />
+              } @else {
+                <div class="overflow-hidden rounded-[5px] border border-border">
+                  <table class="w-full text-[13px]">
+                    <thead>
+                      <tr class="border-b border-border bg-surface-hover/40 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                        <th class="px-4 py-2 text-left">Component</th>
+                        <th class="px-4 py-2 text-right">Monthly</th>
+                        <th class="px-4 py-2 text-right">Annual</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                      <tr>
+                        <td class="px-4 py-2 text-fg-muted">Basic</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.basic | orgCurrency }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.basic * 12 | orgCurrency }}</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-2 text-fg-muted">HRA</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.hra | orgCurrency }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.hra * 12 | orgCurrency }}</td>
+                      </tr>
+                      <tr>
+                        <td class="px-4 py-2 text-fg-muted">Special allowance</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.specialAllowance | orgCurrency }}</td>
+                        <td class="px-4 py-2 text-right tabular-nums text-fg">{{ salaryStructure()!.specialAllowance * 12 | orgCurrency }}</td>
+                      </tr>
+                      <tr class="bg-surface-hover/30 font-semibold">
+                        <td class="px-4 py-2.5 text-fg">Gross (CTC)</td>
+                        <td class="px-4 py-2.5 text-right tabular-nums text-fg">{{ salaryStructure()!.gross | orgCurrency }}</td>
+                        <td class="px-4 py-2.5 text-right tabular-nums text-primary">{{ (annualCtc() | orgCurrency:'1.0-0') ?? '—' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          </app-card>
+
+          <app-card>
+            <div class="p-5">
+              <h2 class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My earnings &amp; tax ({{ financialYearLabel }})</h2>
+              @if (projectedMonthlyBreakdown().length > 0) {
+                <p class="mb-3 text-[11px] text-fg-muted">Projected from your salary structure.</p>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-[13px]">
+                    <thead>
+                      <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                        <th class="px-3 py-2 text-left">Month</th>
+                        <th class="px-3 py-2 text-right">Gross (est.)</th>
+                        <th class="px-3 py-2 text-right">TDS (est.)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                      @for (item of projectedMonthlyBreakdown(); track item.year + '-' + item.month) {
+                        <tr class="text-fg-muted">
+                          <td class="px-3 py-2">{{ monthName(item.month) }} {{ item.year }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums">{{ item.gross | orgCurrency:'1.0-0' }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums">{{ item.tds | orgCurrency:'1.0-0' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else if (monthlyEarnings().length > 0) {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-[13px]">
+                    <thead>
+                      <tr class="border-b border-border text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                        <th class="px-3 py-2 text-left">Month</th>
+                        <th class="px-3 py-2 text-right">Gross</th>
+                        <th class="px-3 py-2 text-right">Bonus</th>
+                        <th class="px-3 py-2 text-right">PF</th>
+                        <th class="px-3 py-2 text-right">TDS</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                      @for (item of monthlyEarnings(); track item.payPeriodYear + '-' + item.payPeriodMonth) {
+                        <tr>
+                          <td class="px-3 py-2 text-fg">{{ monthName(item.payPeriodMonth) }} {{ item.payPeriodYear }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums text-fg">{{ item.grossPay | orgCurrency }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums text-fg-muted">{{ item.bonusAmount | orgCurrency }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums text-fg-muted">{{ item.pfEmployeeContribution | orgCurrency }}</td>
+                          <td class="px-3 py-2 text-right tabular-nums text-fg">{{ item.taxDeducted | orgCurrency }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr class="border-t-2 border-border font-semibold">
+                        <td class="px-3 py-2.5 text-fg">Total YTD</td>
+                        <td class="px-3 py-2.5 text-right tabular-nums text-fg">{{ ytdGross() | orgCurrency:'1.0-0' }}</td>
+                        <td></td>
+                        <td></td>
+                        <td class="px-3 py-2.5 text-right tabular-nums text-fg">{{ ytdTaxDeducted() | orgCurrency:'1.0-0' }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              } @else {
+                <app-empty-state icon="trending-up" title="No payroll runs yet" description="Your monthly earnings and tax deducted will appear here once payroll runs for you." />
+              }
+            </div>
+          </app-card>
+        </div>
+      }<!-- /payrollSummaryAvailable two-col else -->
+    }<!-- /payrollSummaryAvailable -->
+
+    <!-- ── Declaration, Proofs, etc. ── -->
     @if (!declarationAvailable()) {
       <app-card>
         <app-empty-state icon="shield-check" title="Tax declarations aren't available" description="This organisation doesn't have the Tax module active." />
       </app-card>
     } @else {
-      <app-card>
-        <div class="p-5">
-          <div class="mb-1 flex items-center justify-between">
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">IT computation</h2>
-            @if (taxComputation(); as tc) {
-              <app-badge tone="primary">{{ tc.breakup.regime }} regime</app-badge>
-            }
-          </div>
-          <p class="mb-4 text-[11px] text-fg-muted">
-            @if (taxComputation()?.isProjected) {
-              Projected from your current CTC — this switches to your actual completed payroll runs for {{ financialYearLabel }} as they happen.
-            } @else {
-              Projected annual income based on completed payroll runs for {{ financialYearLabel }}, with remaining months estimated from your latest pay. Updates each month as new runs complete.
-            }
-          </p>
 
-          @if (!taxComputation()) {
-            <app-empty-state icon="shield-check" title="Nothing computed yet" description="Ask HR or Payroll to set up your salary structure — this needs at least that to estimate your tax." />
-          } @else if (taxComputation(); as tc) {
+      <!-- Show IT computation full-width when payroll is NOT available -->
+      @if (!payrollSummaryAvailable() && taxComputation(); as tc) {
+        <app-card>
+          <div class="p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">IT computation</h2>
+              <app-badge tone="primary">{{ tc.breakup.regime }} regime</app-badge>
+            </div>
             <div class="space-y-1.5 text-[13px]">
-              <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span></div>
+              @if (tc.annualCtc > tc.breakup.grossSalary + 1) {
+                <div class="flex justify-between"><span class="text-fg-muted">Annual CTC (full year)</span><span class="text-fg">{{ tc.annualCtc | orgCurrency }}</span></div>
+                <div class="flex justify-between font-medium"><span class="text-fg">Eligible pay this year</span><span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span></div>
+              } @else {
+                <div class="flex justify-between"><span class="text-fg-muted">Gross salary</span><span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span></div>
+              }
               <div class="flex justify-between"><span class="text-fg-muted">Standard deduction</span><span class="text-danger">− {{ tc.breakup.standardDeduction | orgCurrency }}</span></div>
-              @if (tc.breakup.hraExemption > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ tc.breakup.hraExemption | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section80CAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ tc.breakup.section80CAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section80DAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section24BAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 24B (home loan interest)</span><span class="text-danger">− {{ tc.breakup.section24BAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section80CCD1BAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80CCD(1B) — NPS</span><span class="text-danger">− {{ tc.breakup.section80CCD1BAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section80EAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80E (education loan interest)</span><span class="text-danger">− {{ tc.breakup.section80EAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.section80GAmount > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Section 80G (donations)</span><span class="text-danger">− {{ tc.breakup.section80GAmount | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.priorEmployerIncome > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Prior employer income</span><span class="text-fg">+ {{ tc.breakup.priorEmployerIncome | orgCurrency }}</span></div>
-              }
+              @if (tc.breakup.hraExemption > 0) { <div class="flex justify-between"><span class="text-fg-muted">HRA exemption</span><span class="text-danger">− {{ tc.breakup.hraExemption | orgCurrency }}</span></div> }
+              @if (tc.breakup.section80CAmount > 0) { <div class="flex justify-between"><span class="text-fg-muted">Section 80C</span><span class="text-danger">− {{ tc.breakup.section80CAmount | orgCurrency }}</span></div> }
+              @if (tc.breakup.section80DAmount > 0) { <div class="flex justify-between"><span class="text-fg-muted">Section 80D</span><span class="text-danger">− {{ tc.breakup.section80DAmount | orgCurrency }}</span></div> }
               <div class="flex justify-between border-t border-border pt-1.5 font-medium"><span class="text-fg">Taxable income</span><span class="text-fg">{{ tc.breakup.taxableIncome | orgCurrency }}</span></div>
-              @if (tc.breakup.surcharge > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ tc.breakup.surcharge | orgCurrency }}</span></div>
-              }
-              @if (tc.breakup.priorEmployerTaxDeducted > 0) {
-                <div class="flex justify-between"><span class="text-fg-muted">Tax deducted by prior employer</span><span class="text-fg">{{ tc.breakup.priorEmployerTaxDeducted | orgCurrency }}</span></div>
-              }
+              @if (tc.breakup.surcharge > 0) { <div class="flex justify-between"><span class="text-fg-muted">Surcharge</span><span class="text-fg">{{ tc.breakup.surcharge | orgCurrency }}</span></div> }
+              @if (tc.breakup.section87ARebate > 0) { <div class="flex justify-between"><span class="text-fg-muted">Section 87A rebate</span><span class="text-danger">− {{ tc.breakup.section87ARebate | orgCurrency }}</span></div> }
               <div class="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span class="text-fg">Total tax liability</span><span class="text-primary">{{ tc.breakup.totalTaxLiability | orgCurrency }}</span></div>
             </div>
-          }
-        </div>
-      </app-card>
+          </div>
+        </app-card>
+      } @else if (!payrollSummaryAvailable() && !taxComputation()) {
+        <app-card>
+          <div class="p-5">
+            <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">IT computation</h2>
+            <app-empty-state icon="shield-check" title="Nothing computed yet" description="Ask HR or Payroll to set up your salary structure — this needs at least that to estimate your tax." />
+          </div>
+        </app-card>
+      }
 
+      <!-- ── Tabbed declaration form ── -->
       <app-card>
-        <div class="p-5">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ financialYearLabel }}</h2>
+        <!-- Card header with status -->
+        <div class="flex items-start justify-between border-b border-border px-5 py-4">
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Tax declaration — {{ financialYearLabel }}</h2>
             @if (declaration(); as d) {
-              <app-badge [tone]="statusTone(d.status)">{{ d.status }}</app-badge>
+              @if (d.status === 'Verified') {
+                <p class="mt-0.5 text-[11px] text-success">Verified — your declaration is in use for TDS calculation</p>
+              } @else if (d.status === 'Submitted') {
+                <p class="mt-0.5 text-[11px] text-fg-muted">Awaiting review by HR/Payroll</p>
+              } @else if (d.status === 'Rejected') {
+                <p class="mt-0.5 text-[11px] text-danger">Rejected — update and resubmit</p>
+              } @else {
+                <p class="mt-0.5 text-[11px] text-fg-muted">Draft saved</p>
+              }
+            } @else {
+              <p class="mt-0.5 text-[11px] text-fg-muted">Not yet submitted for {{ financialYearLabel }}</p>
             }
           </div>
-
-          @if (!declaration()) {
-            <p class="mb-4 text-[13px] text-fg-muted">
-              You haven't submitted a declaration for this financial year yet. Once verified, this is used to compute
-              your HRA exemption and deductions, and reduce your monthly tax deduction.
-            </p>
-          } @else if (declaration()!.status === 'Draft') {
-            <p class="mb-4 text-[13px] text-fg-muted">
-              Your draft has been saved. Fill in the remaining details and click <strong>Save &amp; submit</strong> when ready.
-            </p>
-          } @else if (declaration()!.status === 'Submitted') {
-            <p class="mb-4 text-[13px] text-fg-muted">
-              Your declaration is awaiting review. It won't affect your tax deduction until it's verified.
-            </p>
-          } @else if (declaration()!.status === 'Verified') {
-            <p class="mb-4 text-[13px] text-success">
-              Verified — this declaration is being used to compute your tax.
-            </p>
-          } @else if (declaration()!.status === 'Rejected') {
-            <p class="mb-1 text-[13px] text-danger">
-              Rejected{{ declaration()!.rejectionReason ? ': ' + declaration()!.rejectionReason : '.' }}
-            </p>
-            <p class="mb-4 text-[13px] text-fg-muted">Update the details below and resubmit.</p>
+          @if (declaration(); as d) {
+            <app-badge [tone]="statusTone(d.status)">{{ d.status }}</app-badge>
           }
+        </div>
 
-          @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
-            <form (ngSubmit)="submit()" class="space-y-6">
-              <div>
-                <span class="mb-1.5 block text-[13px] font-medium text-fg">Tax regime</span>
+        <!-- Rejection notice -->
+        @if (declaration()?.status === 'Rejected') {
+          <div class="mx-5 mt-4 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-[13px] text-danger">
+            {{ declaration()!.rejectionReason ? declaration()!.rejectionReason : 'Your declaration was rejected. Update the details below and resubmit.' }}
+          </div>
+        }
+
+        <!-- Tab bar -->
+        <div class="border-b border-border px-5 pt-3">
+          <div class="flex gap-0 overflow-x-auto scrollbar-hide">
+            @for (tab of declarationTabs; track tab.id) {
+              <button
+                type="button"
+                (click)="activeDeclarationTab.set(tab.id)"
+                [class]="activeDeclarationTab() === tab.id
+                  ? 'border-b-2 border-primary px-4 pb-3 pt-1 text-[12px] font-semibold text-primary whitespace-nowrap'
+                  : 'border-b-2 border-transparent px-4 pb-3 pt-1 text-[12px] font-medium text-fg-muted hover:text-fg whitespace-nowrap transition-colors'"
+              >{{ tab.label }}</button>
+            }
+          </div>
+        </div>
+
+        <!-- Tab content -->
+        <div class="p-5">
+
+          <!-- Regime tab -->
+          @if (activeDeclarationTab() === 'regime') {
+            @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+              <form (ngSubmit)="submit()" class="space-y-4">
+                <p class="text-[13px] text-fg-muted max-w-lg">Choose which tax regime you want to be assessed under. The New Regime offers lower slab rates but doesn't allow HRA exemption or most deductions.</p>
                 <div class="flex gap-1 rounded-[5px] border border-border bg-surface p-1 w-fit">
                   @for (option of ['Old', 'New']; track option) {
                     <button
                       type="button"
                       (click)="form.regime = $any(option)"
                       [class]="form.regime === option
-                        ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
-                        : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
-                    >
-                      {{ option }}
-                    </button>
+                        ? 'rounded-[3px] bg-primary px-5 py-2 text-[12px] font-semibold text-white transition-colors'
+                        : 'rounded-[3px] px-5 py-2 text-[12px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+                    >{{ option }} Regime</button>
                   }
                 </div>
                 @if (form.regime === 'New') {
-                  <p class="mt-1.5 text-[11px] text-fg-muted">
-                    Under the New regime, HRA exemption and Section 80C/80D deductions below don't apply — only a
-                    higher standard deduction and different slab rates do.
-                  </p>
+                  <div class="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-[12px] text-fg-muted max-w-lg">
+                    <strong class="text-fg">New Regime</strong> — Higher standard deduction (₹75,000), lower slab rates. HRA exemption, Section 80C/80D deductions don't apply. Best if you have fewer investments.
+                  </div>
+                } @else {
+                  <div class="rounded-lg border border-border bg-surface-hover/40 px-4 py-3 text-[12px] text-fg-muted max-w-lg">
+                    <strong class="text-fg">Old Regime</strong> — Standard deduction ₹50,000, HRA exemption, Section 80C (up to ₹1.5L), 80D and other deductions apply. Best if you have significant investments and rent.
+                  </div>
                 }
-              </div>
-
-              <div class="grid gap-4 sm:grid-cols-2">
-                <app-input label="Rent paid (annual)" type="number" [(ngModel)]="form.rentPaidAnnual" name="rentPaidAnnual" />
-                <label class="flex items-center gap-2 self-end pb-2.5 text-[13px] text-fg">
-                  <input type="checkbox" [(ngModel)]="form.isMetroCity" name="isMetroCity" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
-                  I live in a metro city
-                </label>
-              </div>
-
-              <div>
-                <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80C</span>
-                <div class="grid gap-4 sm:grid-cols-3">
-                  <app-input label="PPF" type="number" [(ngModel)]="form.ppfAmount" name="ppfAmount" />
-                  <app-input label="ELSS" type="number" [(ngModel)]="form.elssAmount" name="elssAmount" />
-                  <app-input label="Life insurance premium" type="number" [(ngModel)]="form.lifeInsurancePremiumAmount" name="lifeInsurancePremiumAmount" />
-                  <app-input label="Home loan principal" type="number" [(ngModel)]="form.homeLoanPrincipalAmount" name="homeLoanPrincipalAmount" />
-                  <app-input label="Tuition fees" type="number" [(ngModel)]="form.tuitionFeesAmount" name="tuitionFeesAmount" />
-                  <app-input label="Other" type="number" [(ngModel)]="form.otherSection80CAmount" name="otherSection80CAmount" />
+              </form>
+            } @else if (declaration(); as d) {
+              <div class="max-w-lg space-y-3">
+                <div class="flex flex-wrap items-center gap-3">
+                  <app-badge tone="primary">{{ d.regime }} Regime</app-badge>
+                  @if (d.isMetroCity !== undefined) {
+                    <app-badge>{{ d.isMetroCity ? 'Metro city' : 'Non-metro city' }}</app-badge>
+                  }
+                  <span class="text-[12px] text-fg-muted">Submitted {{ d.submittedAt | date: 'mediumDate' }}</span>
                 </div>
-                <p class="mt-1.5 text-[11px] text-fg-muted">
-                  Declared: {{ section80CDeclaredTotal | orgCurrency }} · Counted toward your deduction (capped at 1,50,000):
-                  {{ section80CCappedTotal | orgCurrency }}
+                <p class="text-[12px] leading-relaxed text-fg-muted">
+                  @if (d.regime === 'Old') {
+                    Standard deduction ₹50,000 · HRA exemption · Sec 80C up to ₹1.5L · 80D and other deductions apply.
+                  } @else {
+                    Standard deduction ₹75,000 · Lower slab rates · HRA exemption and Sec 80C deductions not applicable.
+                  }
                 </p>
               </div>
-
-              <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <app-input label="Section 80D (self &amp; family)" type="number" [(ngModel)]="form.section80DSelfAndFamily" name="section80DSelfAndFamily" />
-                  <p class="mt-1 text-[11px] text-fg-muted">Up to 25,000 — health insurance premium</p>
-                </div>
-                <div>
-                  <app-input label="Section 80D (parents)" type="number" [(ngModel)]="form.section80DParents" name="section80DParents" />
-                  <p class="mt-1 text-[11px] text-fg-muted">Up to 50,000 — parents' health insurance premium</p>
-                </div>
-              </div>
-
-              <div>
-                <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 24B — Home loan interest</span>
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <app-input label="Interest paid on home loan" type="number" [(ngModel)]="form.homeLoanInterestAmount" name="homeLoanInterestAmount" />
-                    <p class="mt-1 text-[11px] text-fg-muted">Capped at ₹2,00,000 (Old regime only)</p>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80CCD(1B) — NPS additional contribution</span>
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <app-input label="NPS contribution (Tier I)" type="number" [(ngModel)]="form.npsContributionAmount" name="npsContributionAmount" />
-                    <p class="mt-1 text-[11px] text-fg-muted">Capped at ₹50,000 — applies under both Old and New regime</p>
-                  </div>
-                </div>
-              </div>
-
-              @if (form.regime === 'Old') {
-                <div>
-                  <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80E — Education loan interest</span>
-                  <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <app-input label="Interest paid on education loan" type="number" [(ngModel)]="form.educationLoanInterestAmount" name="educationLoanInterestAmount" />
-                      <p class="mt-1 text-[11px] text-fg-muted">No upper cap — full interest amount deductible (Old regime only)</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <span class="mb-1.5 block text-[13px] font-medium text-fg">Section 80G — Donations</span>
-                  <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <app-input label="Donations to eligible funds / charities" type="number" [(ngModel)]="form.donation80GAmount" name="donation80GAmount" />
-                      <p class="mt-1 text-[11px] text-fg-muted">50% of declared amount deductible (Old regime only)</p>
-                    </div>
-                  </div>
-                </div>
-              }
-
-              @if (formError()) {
-                <p class="text-[13px] text-danger">{{ formError() }}</p>
-              }
-            </form>
+            }
           }
 
-          @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
-            <div class="sticky bottom-0 z-10 mt-4 flex items-center gap-3 border-t border-border bg-surface py-3">
-              <app-button type="button" variant="secondary" [loading]="savingDraft()" [disabled]="submitting()" (click)="saveDraft()">
-                Save as draft
-              </app-button>
-              <app-button type="button" [loading]="submitting()" [disabled]="savingDraft()" (click)="submit()">
-                {{ declaration()?.status === 'Rejected' ? 'Resubmit' : declaration()?.status === 'Submitted' ? 'Update submission' : 'Save &amp; submit' }}
-              </app-button>
-            </div>
-          } @else if (declaration(); as d) {
-            <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-              <div class="flex justify-between"><span class="text-fg-muted">Regime</span><span class="text-fg">{{ d.regime }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">City</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Rent paid (annual)</span><span class="text-fg">{{ d.rentPaidAnnual | orgCurrency }}</span></div>
-            </div>
+          <!-- HRA & Rent tab -->
+          @if (activeDeclarationTab() === 'hra') {
+            @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+              @if (form.regime === 'New') {
+                <p class="text-[13px] text-fg-muted">HRA exemption is not available under the New Regime. Switch to Old Regime to claim it.</p>
+              } @else {
+                <p class="mb-4 text-[13px] text-fg-muted max-w-lg">HRA exemption = least of: HRA actually received, rent paid minus 10% of Basic, and 50%/40% of Basic for metro/non-metro city.</p>
+                <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2 max-w-lg">
+                  <app-input label="Rent paid (annual)" type="number" [(ngModel)]="form.rentPaidAnnual" name="rentPaidAnnual" />
+                  <label class="flex items-center gap-2 self-end pb-2.5 text-[13px] text-fg">
+                    <input type="checkbox" [(ngModel)]="form.isMetroCity" name="isMetroCity" class="size-4 rounded border-border-strong text-primary focus:ring-primary/40" />
+                    I live in a metro city
+                  </label>
+                </form>
+              }
+            } @else if (declaration(); as d) {
+              <div class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-[13px]">
+                <span class="text-fg-muted">Rent paid (annual)</span><span class="tabular-nums text-fg">{{ d.rentPaidAnnual | orgCurrency }}</span>
+                <span class="text-fg-muted">City type</span><span class="text-fg">{{ d.isMetroCity ? 'Metro' : 'Non-metro' }}</span>
+              </div>
+            }
+          }
 
-            <div class="mt-4">
-              <p class="mb-1.5 text-[11px] font-medium text-fg-muted">Section 80C</p>
-              <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
+          <!-- Section 80C tab -->
+          @if (activeDeclarationTab() === '80c') {
+            @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+              @if (form.regime === 'New') {
+                <p class="text-[13px] text-fg-muted">Section 80C deductions are not available under the New Regime.</p>
+              } @else {
+                <form (ngSubmit)="submit()">
+                  <div class="grid gap-4 sm:grid-cols-3 max-w-2xl mb-4">
+                    <app-input label="PPF" type="number" [(ngModel)]="form.ppfAmount" name="ppfAmount" />
+                    <app-input label="ELSS" type="number" [(ngModel)]="form.elssAmount" name="elssAmount" />
+                    <app-input label="Life insurance premium" type="number" [(ngModel)]="form.lifeInsurancePremiumAmount" name="lifeInsurancePremiumAmount" />
+                    <app-input label="Home loan principal" type="number" [(ngModel)]="form.homeLoanPrincipalAmount" name="homeLoanPrincipalAmount" />
+                    <app-input label="Tuition fees" type="number" [(ngModel)]="form.tuitionFeesAmount" name="tuitionFeesAmount" />
+                    <app-input label="Other" type="number" [(ngModel)]="form.otherSection80CAmount" name="otherSection80CAmount" />
+                  </div>
+                  <div class="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface-hover/40 px-4 py-3 max-w-2xl">
+                    <div class="text-[13px]">
+                      <span class="text-fg-muted">Total declared: </span>
+                      <span class="tabular-nums font-medium text-fg">{{ section80CDeclaredTotal | orgCurrency }}</span>
+                    </div>
+                    <div class="h-px w-px bg-border-2 self-stretch hidden sm:block"></div>
+                    <div class="text-[13px]">
+                      <span class="text-fg-muted">Counted (capped at ₹1,50,000): </span>
+                      <span class="tabular-nums font-semibold text-primary">{{ section80CCappedTotal | orgCurrency }}</span>
+                    </div>
+                    <div class="ml-auto h-2 w-20 overflow-hidden rounded-full bg-border shrink-0">
+                      <div
+                        class="h-full rounded-full bg-primary transition-all"
+                        [style.width.%]="tdsProgressPct(section80CDeclaredTotal, 150000)"
+                      ></div>
+                    </div>
+                  </div>
+                </form>
+              }
+            } @else if (declaration(); as d) {
+              <div class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-[13px]">
                 @if (d.ppfAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">PPF</span><span class="text-fg">{{ d.ppfAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">PPF</span><span class="tabular-nums text-fg">{{ d.ppfAmount | orgCurrency }}</span>
                 }
                 @if (d.elssAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">ELSS</span><span class="text-fg">{{ d.elssAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">ELSS</span><span class="tabular-nums text-fg">{{ d.elssAmount | orgCurrency }}</span>
                 }
                 @if (d.lifeInsurancePremiumAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Life insurance premium</span><span class="text-fg">{{ d.lifeInsurancePremiumAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">Life insurance premium</span><span class="tabular-nums text-fg">{{ d.lifeInsurancePremiumAmount | orgCurrency }}</span>
                 }
                 @if (d.homeLoanPrincipalAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Home loan principal</span><span class="text-fg">{{ d.homeLoanPrincipalAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">Home loan principal</span><span class="tabular-nums text-fg">{{ d.homeLoanPrincipalAmount | orgCurrency }}</span>
                 }
                 @if (d.tuitionFeesAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Tuition fees</span><span class="text-fg">{{ d.tuitionFeesAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">Tuition fees</span><span class="tabular-nums text-fg">{{ d.tuitionFeesAmount | orgCurrency }}</span>
                 }
                 @if (d.otherSection80CAmount > 0) {
-                  <div class="flex justify-between"><span class="text-fg-muted">Other</span><span class="text-fg">{{ d.otherSection80CAmount | orgCurrency }}</span></div>
+                  <span class="text-fg-muted">Other</span><span class="tabular-nums text-fg">{{ d.otherSection80CAmount | orgCurrency }}</span>
                 }
-              </div>
-              <div class="mt-1.5 flex justify-between text-[13px] font-medium">
-                <span class="text-fg-muted">Counted toward your deduction</span>
-                <span class="text-fg">{{ d.section80CAmount | orgCurrency }}</span>
-              </div>
-            </div>
-
-            <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="text-fg">{{ d.section80DSelfAndFamily | orgCurrency }}</span></div>
-              <div class="flex justify-between"><span class="text-fg-muted">Section 80D (parents)</span><span class="text-fg">{{ d.section80DParents | orgCurrency }}</span></div>
-            </div>
-
-            @if (d.homeLoanInterestAmount > 0 || d.npsContributionAmount > 0 || d.educationLoanInterestAmount > 0 || d.donation80GAmount > 0) {
-              <div class="mt-4">
-                <p class="mb-1.5 text-[11px] font-medium text-fg-muted">Other deductions</p>
-                <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-                  @if (d.homeLoanInterestAmount > 0) {
-                    <div class="flex justify-between"><span class="text-fg-muted">Sec 24B — Home loan interest</span><span class="text-fg">{{ d.homeLoanInterestAmount | orgCurrency }}</span></div>
-                  }
-                  @if (d.npsContributionAmount > 0) {
-                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80CCD(1B) — NPS</span><span class="text-fg">{{ d.npsContributionAmount | orgCurrency }}</span></div>
-                  }
-                  @if (d.educationLoanInterestAmount > 0) {
-                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80E — Education loan</span><span class="text-fg">{{ d.educationLoanInterestAmount | orgCurrency }}</span></div>
-                  }
-                  @if (d.donation80GAmount > 0) {
-                    <div class="flex justify-between"><span class="text-fg-muted">Sec 80G — Donations</span><span class="text-fg">{{ d.donation80GAmount | orgCurrency }}</span></div>
-                  }
-                </div>
+                <span class="text-fg-muted font-medium">Total counted</span>
+                <span class="tabular-nums font-semibold text-primary">{{ d.section80CAmount | orgCurrency }}</span>
               </div>
             }
-
-            <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px]">
-              <div class="col-span-2 flex justify-between"><span class="text-fg-muted">Submitted</span><span class="text-fg">{{ d.submittedAt | date: 'mediumDate' }}</span></div>
-            </div>
           }
-        </div>
-      </app-card>
 
-      @if (entriesAvailable()) {
-        <app-card>
-          <div class="p-5">
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Income from previous employer(s) this year</h2>
-              <app-button (click)="startAddEntry()">
-                <app-icon name="plus" [size]="4" />
-                Add entry
-              </app-button>
-            </div>
-
-            <p class="mb-4 text-[13px] text-fg-muted">
-              If you joined mid-year, add the income and tax already deducted by your previous employer(s) so your
-              tax here is computed on your combined income — not just what you've earned since joining.
-            </p>
-
-            @if (entries().length === 0) {
-              <app-empty-state icon="shield-check" title="No entries yet" description="Add one above if you had a prior employer this financial year." />
-            } @else {
-              <div class="space-y-3">
-                @for (entry of entries(); track entry.id) {
-                  <div class="flex items-center justify-between border-b border-border pb-3 last:border-0 last:pb-0">
-                    <div>
-                      <p class="flex items-center gap-2 text-[13px] text-fg">
-                        {{ entry.employerName }}
-                        <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
-                      </p>
-                      <p class="text-[11px] text-fg-muted">
-                        {{ entry.incomeEarned | orgCurrency }} earned · {{ entry.taxDeducted | orgCurrency }} deducted
-                        @if (entry.status === 'Rejected' && entry.rejectionReason) {
-                          · {{ entry.rejectionReason }}
-                        }
-                      </p>
-                    </div>
-                    @if (entry.status === 'Rejected') {
-                      <app-button variant="secondary" (click)="startAmendEntry(entry)">Amend</app-button>
-                    }
+          <!-- 80D & Others tab -->
+          @if (activeDeclarationTab() === 'others') {
+            @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+              <form (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2 max-w-2xl">
+                <div>
+                  <app-input label="Section 80D — self & family" type="number" [(ngModel)]="form.section80DSelfAndFamily" name="section80DSelfAndFamily" />
+                  <p class="mt-1 text-[11px] text-fg-muted">Health insurance premium, capped at ₹25,000</p>
+                </div>
+                <div>
+                  <app-input label="Section 80D — parents" type="number" [(ngModel)]="form.section80DParents" name="section80DParents" />
+                  <p class="mt-1 text-[11px] text-fg-muted">Parents' health insurance, capped at ₹50,000</p>
+                </div>
+                <div>
+                  <app-input label="Section 80CCD(1B) — NPS" type="number" [(ngModel)]="form.npsContributionAmount" name="npsContributionAmount" />
+                  <p class="mt-1 text-[11px] text-fg-muted">Additional NPS Tier I, capped at ₹50,000 · applies under both regimes</p>
+                </div>
+                <div>
+                  <app-input label="Section 24B — home loan interest" type="number" [(ngModel)]="form.homeLoanInterestAmount" name="homeLoanInterestAmount" />
+                  <p class="mt-1 text-[11px] text-fg-muted">Old Regime only, capped at ₹2,00,000</p>
+                </div>
+                @if (form.regime === 'Old') {
+                  <div>
+                    <app-input label="Section 80E — education loan interest" type="number" [(ngModel)]="form.educationLoanInterestAmount" name="educationLoanInterestAmount" />
+                    <p class="mt-1 text-[11px] text-fg-muted">Old Regime only, no upper cap</p>
+                  </div>
+                  <div>
+                    <app-input label="Section 80G — donations" type="number" [(ngModel)]="form.donation80GAmount" name="donation80GAmount" />
+                    <p class="mt-1 text-[11px] text-fg-muted">Old Regime only, 50% of declared amount deductible</p>
                   </div>
                 }
+              </form>
+            } @else if (declaration(); as d) {
+              <div class="grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-[13px]">
+                <span class="text-fg-muted">Section 80D (self &amp; family)</span><span class="tabular-nums text-fg">{{ d.section80DSelfAndFamily | orgCurrency }}</span>
+                <span class="text-fg-muted">Section 80D (parents)</span><span class="tabular-nums text-fg">{{ d.section80DParents | orgCurrency }}</span>
+                @if (d.npsContributionAmount > 0) {
+                  <span class="text-fg-muted">Sec 80CCD(1B) — NPS</span><span class="tabular-nums text-fg">{{ d.npsContributionAmount | orgCurrency }}</span>
+                }
+                @if (d.homeLoanInterestAmount > 0) {
+                  <span class="text-fg-muted">Sec 24B — Home loan interest</span><span class="tabular-nums text-fg">{{ d.homeLoanInterestAmount | orgCurrency }}</span>
+                }
+                @if (d.educationLoanInterestAmount > 0) {
+                  <span class="text-fg-muted">Sec 80E — Education loan</span><span class="tabular-nums text-fg">{{ d.educationLoanInterestAmount | orgCurrency }}</span>
+                }
+                @if (d.donation80GAmount > 0) {
+                  <span class="text-fg-muted">Sec 80G — Donations</span><span class="tabular-nums text-fg">{{ d.donation80GAmount | orgCurrency }}</span>
+                }
               </div>
             }
-          </div>
-        </app-card>
-      }
+          }
 
+          @if (formError()) {
+            <p class="mt-4 text-[13px] text-danger">{{ formError() }}</p>
+          }
+        </div><!-- /tab content -->
+
+        <!-- Sticky footer -->
+        @if (!declaration() || declaration()!.status === 'Draft' || declaration()!.status === 'Submitted' || declaration()!.status === 'Rejected') {
+          <div class="sticky bottom-0 z-10 flex items-center gap-3 border-t border-border bg-surface px-5 py-3">
+            <app-button type="button" variant="secondary" [loading]="savingDraft()" [disabled]="submitting()" (click)="saveDraft()">
+              Save as draft
+            </app-button>
+            <app-button type="button" [loading]="submitting()" [disabled]="savingDraft()" (click)="submit()">
+              {{ declaration()?.status === 'Rejected' ? 'Resubmit' : declaration()?.status === 'Submitted' ? 'Update submission' : 'Save & submit' }}
+            </app-button>
+          </div>
+        }
+      </app-card><!-- /declaration form -->
+
+      <!-- ── Investment proof upload ── -->
       @if (activeProofWindow()) {
         <app-card>
-          <div class="p-5">
-            <div class="mb-4 flex items-center gap-3">
+          <div class="flex items-center justify-between border-b border-border px-5 py-4">
+            <div class="flex items-center gap-3">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                 <app-icon name="upload" [size]="4.5" />
               </span>
               <div>
                 <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Investment proof upload</h2>
-                <p class="text-[11px] text-fg-muted">
-                  Window open until {{ activeProofWindow()!.endsAt | date: 'mediumDate' }}
-                </p>
+                <p class="text-[11px] text-fg-muted">Window open until {{ activeProofWindow()!.endsAt | date: 'mediumDate' }}</p>
               </div>
             </div>
-
-            @if (proofWindowDaysLeft() !== null && proofWindowDaysLeft()! <= 7) {
-              <div class="mb-4 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
-                <app-icon name="alert-triangle" class="mt-0.5 shrink-0 text-danger" [size]="4" />
-                <div>
-                  <p class="text-[13px] font-semibold text-danger">
-                    @if (proofWindowDaysLeft()! <= 0) {
-                      Window closes today!
-                    } @else if (proofWindowDaysLeft()! === 1) {
-                      Last day to upload — window closes tomorrow
-                    } @else {
-                      Only {{ proofWindowDaysLeft() }} days left to upload
-                    }
-                  </p>
-                  <p class="mt-0.5 text-[12px] text-fg-muted">
-                    Last date: <strong>{{ proofWindowEndDateLabel() }}</strong>. Any draft declarations will be auto-submitted when the window closes.
-                  </p>
-                </div>
-              </div>
+            @if (proofSubmission()) {
+              <app-badge [tone]="proofSubmissionStatusTone()">{{ proofSubmissionStatusLabel() }}</app-badge>
             }
+          </div>
 
-            <p class="mb-4 text-[13px] text-fg-muted">
-              Categories with a declared amount are pre-filled. Edit the amount or attach proof files for each. Accepted formats: PDF, JPG, PNG. Max 10 MB per file.
-            </p>
+          @if (proofWindowDaysLeft() !== null && proofWindowDaysLeft()! <= 7) {
+            <div class="mx-5 mt-4 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3">
+              <app-icon name="alert-triangle" class="mt-0.5 shrink-0 text-danger" [size]="4" />
+              <p class="text-[13px] font-semibold text-danger">
+                @if (proofWindowDaysLeft()! <= 0) { Window closes today! }
+                @else if (proofWindowDaysLeft()! === 1) { Last day to upload — window closes tomorrow }
+                @else { Only {{ proofWindowDaysLeft() }} days left · closes {{ proofWindowEndDateLabel() }} }
+              </p>
+            </div>
+          }
+
+          @if (proofSubmission()?.status === 'ResubmissionRequired' && proofSubmission()!.reviewNotes) {
+            <div class="mx-5 mt-4 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2.5 text-[12px] text-danger">
+              <span class="font-semibold">HR note: </span>{{ proofSubmission()!.reviewNotes }}
+            </div>
+          }
+
+          <div class="p-5">
+            <p class="mb-4 text-[13px] text-fg-muted">Accepted formats: PDF, JPG, PNG &nbsp;·&nbsp; Max 10 MB per file. Declared amounts are pre-filled from your declaration.</p>
 
             @if (proofRows().length === 0) {
               <app-empty-state icon="upload" title="No proof entries yet" description="Click 'Add category' below to start uploading proof documents." />
             } @else {
-              <div class="overflow-hidden rounded-[5px] border border-border">
-                <table class="w-full text-[13px]">
-                  <thead>
-                    <tr class="border-b border-border bg-surface-hover/40 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                      <th class="px-4 py-2.5 text-left">Category</th>
-                      <th class="px-4 py-2.5 text-left">Declared amount (₹)</th>
-                      <th class="px-4 py-2.5 text-left">Proof files</th>
-                      <th class="px-4 py-2.5 text-left">Attach</th>
-                      <th class="px-4 py-2.5"></th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-border">
-                    @for (row of proofRows(); track row.category) {
-                      <tr class="align-top">
-                        <td class="px-4 py-3 font-medium text-fg">{{ row.label }}</td>
+              <div class="divide-y divide-border overflow-hidden rounded-[6px] border border-border">
+                @for (row of proofRows(); track row.category) {
+                  <div class="bg-surface p-4">
 
-                        <td class="px-4 py-3">
-                          <input
-                            type="number"
-                            min="0"
-                            class="w-32 rounded border border-border bg-surface px-2 py-1 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
-                            [value]="row.declaredAmount"
-                            (change)="updateDeclaredAmount(row.category, +$any($event.target).value)"
-                          />
-                        </td>
+                    <!-- Row header -->
+                    <div class="flex items-center gap-3 flex-wrap">
+                      <p class="flex-1 min-w-0 text-[13px] font-medium text-fg truncate">{{ row.label }}</p>
 
-                        <td class="px-4 py-3">
-                          @if (row.docs.length > 0) {
-                            <div class="space-y-1.5">
-                              @for (doc of row.docs; track doc.id) {
-                                <div [class]="(doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected') ? 'rounded-[4px] border border-warning/40 bg-warning-bg/50 px-2 py-1.5' : 'flex items-center gap-2'">
-                                  <div class="flex items-center gap-2">
-                                    <app-icon
-                                      [name]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'alert-triangle' : 'file-text'"
-                                      [size]="3.5"
-                                      [class]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'shrink-0 text-warning' : 'shrink-0 text-fg-muted'"
-                                    />
-                                    <span class="max-w-[160px] truncate text-fg-muted">{{ doc.fileName }}</span>
-                                    @if (row.category === 'Rent' && doc.month && doc.year) {
-                                      <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ monthName(doc.month) }} {{ doc.year }}</span>
-                                    }
-                                    @if (doc.referenceNumber) {
-                                      <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ doc.referenceNumber }}</span>
-                                    }
-                                    <span class="shrink-0 text-[11px] text-fg-muted/60">{{ formatBytes(doc.sizeBytes) }}</span>
-                                    <button type="button" (click)="downloadRowDoc(doc)" class="shrink-0 text-primary hover:opacity-70">
-                                      <app-icon name="download" [size]="3.5" />
-                                    </button>
-                                    @if (!proofLocked()) {
-                                      <button type="button" (click)="deleteRowDoc(row.category, doc)" class="shrink-0 text-danger hover:opacity-70">
-                                        <app-icon name="trash" [size]="3.5" />
-                                      </button>
-                                    }
-                                  </div>
-                                  @if (doc.reviewStatus === 'ResubmissionRequired') {
-                                    <p class="mt-1 text-[11px] font-medium text-warning">
-                                      Resubmission required{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}
-                                    </p>
-                                  } @else if (doc.reviewStatus === 'Rejected') {
-                                    <p class="mt-1 text-[11px] font-medium text-danger">
-                                      Rejected{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}
-                                    </p>
-                                  }
-                                </div>
+                      <!-- Declared amount -->
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="text-[11px] text-fg-muted">₹</span>
+                        <input
+                          type="number"
+                          min="0"
+                          [disabled]="proofLocked()"
+                          [class]="proofLocked()
+                            ? 'w-28 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] tabular-nums text-fg-muted cursor-not-allowed'
+                            : 'w-28 rounded border border-border bg-surface px-2 py-1 text-[12px] tabular-nums text-fg focus:outline-none focus:ring-2 focus:ring-primary'"
+                          [value]="row.declaredAmount"
+                          (change)="!proofLocked() && updateDeclaredAmount(row.category, +$any($event.target).value)"
+                        />
+                      </div>
+
+                      <!-- Review status indicator -->
+                      @if (row.docs.length > 0) {
+                        @if (row.docs[row.docs.length - 1].reviewStatus === 'Accepted') {
+                          <span class="shrink-0 rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-semibold text-success">✓ Accepted</span>
+                        } @else if (row.docs[row.docs.length - 1].reviewStatus === 'ResubmissionRequired') {
+                          <span class="shrink-0 rounded-full bg-warning/10 px-2.5 py-0.5 text-[11px] font-semibold text-warning">↩ Resubmit</span>
+                        } @else if (row.docs[row.docs.length - 1].reviewStatus === 'Rejected') {
+                          <span class="shrink-0 rounded-full bg-danger/10 px-2.5 py-0.5 text-[11px] font-semibold text-danger">✗ Rejected</span>
+                        } @else {
+                          <span class="shrink-0 rounded-full bg-surface-hover px-2.5 py-0.5 text-[11px] font-medium text-fg-muted border border-border">Pending</span>
+                        }
+                      }
+
+                      <!-- Remove btn -->
+                      @if (!proofLocked()) {
+                        <button
+                          type="button"
+                          (click)="removeProofRow(row.category)"
+                          class="shrink-0 text-fg-muted/50 hover:text-danger"
+                          [class.hidden]="row.docs.length > 0 || !!row.pendingFile"
+                        >
+                          <app-icon name="x" [size]="3.5" />
+                        </button>
+                      }
+                    </div>
+
+                    <!-- Uploaded docs -->
+                    @if (row.docs.length > 0) {
+                      <div class="mt-2.5 space-y-1.5">
+                        @for (doc of row.docs; track doc.id) {
+                          <div [class]="(doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected') ? 'rounded-[4px] border border-warning/40 bg-warning-bg/50 px-2.5 py-2' : 'flex items-center flex-wrap gap-2 rounded-[4px] bg-surface-hover/50 px-2.5 py-2'">
+                            <div class="flex items-center flex-wrap gap-2">
+                              <app-icon
+                                [name]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'alert-triangle' : 'file-text'"
+                                [size]="3.5"
+                                [class]="doc.reviewStatus === 'ResubmissionRequired' || doc.reviewStatus === 'Rejected' ? 'shrink-0 text-warning' : 'shrink-0 text-fg-muted'"
+                              />
+                              <span class="max-w-[160px] truncate text-[12px] text-fg-muted">{{ doc.fileName }}</span>
+                              @if (row.category === 'Rent' && doc.month && doc.year) {
+                                <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ monthName(doc.month) }} {{ doc.year }}</span>
+                              }
+                              @if (doc.referenceNumber) {
+                                <span class="shrink-0 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] text-fg-muted">{{ doc.referenceNumber }}</span>
+                              }
+                              <span class="shrink-0 text-[11px] text-fg-muted/60">{{ formatBytes(doc.sizeBytes) }}</span>
+                              <button type="button" (click)="downloadRowDoc(doc)" class="shrink-0 text-primary hover:opacity-70">
+                                <app-icon name="download" [size]="3.5" />
+                              </button>
+                              @if (!proofLocked()) {
+                                <button type="button" (click)="deleteRowDoc(row.category, doc)" class="shrink-0 text-danger hover:opacity-70">
+                                  <app-icon name="trash" [size]="3.5" />
+                                </button>
                               }
                             </div>
-                          } @else {
-                            <span class="text-[12px] text-fg-muted/50">No files yet</span>
-                          }
-                          @if (row.error) {
-                            <p class="mt-1 text-[12px] text-danger">{{ row.error }}</p>
-                          }
-                        </td>
-
-                        <td class="px-4 py-3">
-                          @if (!proofLocked()) {
-                          @if (row.category === 'Rent') {
-                            <div class="mb-2">
-                              <select
-                                class="w-full rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
-                                [value]="row.pendingMonth !== null ? row.pendingMonth + '-' + row.pendingYear : ''"
-                                (change)="onRentPeriodChange(row.category, $any($event.target).value)"
-                              >
-                                <option value="">— Month —</option>
-                                @for (opt of rentMonthOptions; track opt.label) {
-                                  <option [value]="opt.value + '-' + opt.year">{{ opt.label }}</option>
-                                }
-                              </select>
-                            </div>
-                          }
-                          @if (categoryReferenceLabel[row.category]) {
-                            <div class="mb-2">
-                              <input
-                                type="text"
-                                class="w-full rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg placeholder:text-fg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary"
-                                [placeholder]="categoryReferenceLabel[row.category]!"
-                                [value]="row.pendingReferenceNumber"
-                                (input)="setReferenceNumber(row.category, $any($event.target).value)"
-                              />
-                            </div>
-                          }
-                          <!-- File info — always in DOM, hidden until a file is chosen.
-                               Avoiding @if here prevents Angular from creating/destroying
-                               app-button and app-icon mid-change-detection, which can crash
-                               the app on some Angular 19 + zone.js versions. -->
-                          <div class="flex items-center gap-2" [class.hidden]="!row.pendingFile">
-                            <app-icon name="file-text" [size]="3.5" class="shrink-0 text-fg-muted" />
-                            <span class="max-w-[100px] truncate text-[12px] text-fg-muted">{{ row.pendingFile?.name ?? '' }}</span>
-                            <app-button [loading]="row.uploading" (click)="uploadRowDoc(row.category)">Upload</app-button>
-                            <button type="button" (click)="clearPendingFile(row.category)" class="text-fg-muted hover:text-fg">
-                              <app-icon name="x" [size]="3.5" />
-                            </button>
+                            @if (doc.reviewStatus === 'ResubmissionRequired') {
+                              <p class="mt-1 text-[11px] font-medium text-warning">Resubmission required{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}</p>
+                            } @else if (doc.reviewStatus === 'Rejected') {
+                              <p class="mt-1 text-[11px] font-medium text-danger">Rejected{{ doc.rejectionNote ? ' — ' + doc.rejectionNote : '' }}</p>
+                            }
                           </div>
-                          <!-- Choose-file label — always in DOM, hidden once a file is chosen. -->
-                          <label
-                            [class.hidden]="!!row.pendingFile"
-                            class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border px-3 py-1.5 text-[12px] font-medium text-fg hover:bg-surface-hover"
-                          >
-                            <app-icon name="paperclip" [size]="3.5" />
-                            Choose file
-                            <input
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png"
-                              class="absolute w-0 h-0 opacity-0 overflow-hidden"
-                              (click)="$any($event.target).value = ''"
-                              (change)="onProofFileSelected(row.category, $event)"
-                              [disabled]="row.uploading"
-                            />
-                          </label>
-                          }
-                        </td>
+                        }
+                      </div>
+                    }
 
-                        <td class="px-4 py-3 text-right">
-                          @if (!proofLocked()) {
-                          <button
-                            type="button"
-                            (click)="removeProofRow(row.category)"
-                            class="text-fg-muted/50 hover:text-danger"
-                            [class.hidden]="row.docs.length > 0 || !!row.pendingFile"
+                    @if (row.error) {
+                      <p class="mt-1.5 text-[12px] text-danger">{{ row.error }}</p>
+                    }
+
+                    <!-- Attach controls -->
+                    @if (!proofLocked()) {
+                      <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                        @if (row.category === 'Rent') {
+                          <select
+                            class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                            [value]="row.pendingMonth !== null ? row.pendingMonth + '-' + row.pendingYear : ''"
+                            (change)="onRentPeriodChange(row.category, $any($event.target).value)"
                           >
+                            <option value="">— Month —</option>
+                            @for (opt of rentMonthOptions; track opt.label) {
+                              <option [value]="opt.value + '-' + opt.year">{{ opt.label }}</option>
+                            }
+                          </select>
+                        }
+                        @if (categoryReferenceLabel[row.category]) {
+                          <input
+                            type="text"
+                            class="rounded border border-border bg-surface px-2 py-1 text-[12px] text-fg placeholder:text-fg-muted/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                            [placeholder]="categoryReferenceLabel[row.category]!"
+                            [value]="row.pendingReferenceNumber"
+                            (input)="setReferenceNumber(row.category, $any($event.target).value)"
+                          />
+                        }
+                        <!-- File selected: show name + upload btn -->
+                        <div class="flex items-center gap-2" [class.hidden]="!row.pendingFile">
+                          <app-icon name="file-text" [size]="3.5" class="shrink-0 text-fg-muted" />
+                          <span class="max-w-[100px] truncate text-[12px] text-fg-muted">{{ row.pendingFile?.name ?? '' }}</span>
+                          <app-button [loading]="row.uploading" (click)="uploadRowDoc(row.category)">Upload</app-button>
+                          <button type="button" (click)="clearPendingFile(row.category)" class="text-fg-muted hover:text-fg">
                             <app-icon name="x" [size]="3.5" />
                           </button>
-                          }
-                        </td>
-                      </tr>
+                        </div>
+                        <!-- No file: show choose label -->
+                        <label
+                          [class.hidden]="!!row.pendingFile"
+                          class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-border px-3 py-1.5 text-[12px] font-medium text-fg hover:bg-surface-hover"
+                        >
+                          <app-icon name="paperclip" [size]="3.5" />
+                          Choose file
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            class="absolute w-0 h-0 opacity-0 overflow-hidden"
+                            (click)="$any($event.target).value = ''"
+                            (change)="onProofFileSelected(row.category, $event)"
+                            [disabled]="row.uploading"
+                          />
+                        </label>
+                      </div>
                     }
-                  </tbody>
-                </table>
+
+                  </div>
+                }
               </div>
             }
 
+            <!-- Add category -->
             <div class="mt-3 flex items-center gap-2">
               @if (showAddRowPicker()) {
                 <select
@@ -704,77 +991,116 @@
                 </app-button>
               }
             </div>
+          </div>
 
-            @if (proofSubmission()?.status === 'ResubmissionRequired' && proofSubmission()!.reviewNotes) {
-              <div class="mt-3 rounded-lg border border-danger/30 bg-danger-bg px-3 py-2.5 text-[12px] text-danger">
-                <span class="font-semibold">HR note: </span>{{ proofSubmission()!.reviewNotes }}
+          <!-- Proof footer -->
+          <div class="flex items-center gap-3 border-t border-border px-5 py-3">
+            @if (proofSubmission()) {
+              <app-badge [tone]="proofSubmissionStatusTone()">{{ proofSubmissionStatusLabel() }}</app-badge>
+              @if (proofSubmission()!.status === 'Submitted') {
+                <span class="text-[11px] text-fg-muted">Submitted {{ proofSubmission()!.submittedAt | date:'mediumDate' }}</span>
+              }
+            }
+            @if (proofSubmission()?.status !== 'Approved') {
+              <div class="flex items-center gap-2 ml-auto">
+                <app-button type="button" variant="secondary" [loading]="savingProofDraft()" [disabled]="submittingProofs()" (click)="saveProofDraft()">
+                  Save as draft
+                </app-button>
+                <app-button type="button" [loading]="submittingProofs()" [disabled]="savingProofDraft()" (click)="submitProofs()">
+                  {{ proofSubmission()?.status === 'Submitted' ? 'Update submission' : proofSubmission()?.status === 'ResubmissionRequired' ? 'Resubmit proofs' : 'Submit proofs' }}
+                </app-button>
               </div>
             }
+          </div>
+        </app-card>
+      }<!-- /activeProofWindow -->
 
-            <div class="mt-4 flex items-center gap-3 border-t border-border pt-4">
-              @if (proofSubmission()) {
-                <app-badge [tone]="proofSubmissionStatusTone()">{{ proofSubmissionStatusLabel() }}</app-badge>
-                @if (proofSubmission()!.status === 'Submitted') {
-                  <span class="text-[11px] text-fg-muted">Submitted {{ proofSubmission()!.submittedAt | date:'mediumDate' }}</span>
-                }
-              }
-              @if (proofSubmission()?.status !== 'Approved') {
-                <div class="flex items-center gap-2 ml-auto">
-                  <app-button type="button" variant="secondary" [loading]="savingProofDraft()" [disabled]="submittingProofs()" (click)="saveProofDraft()">
-                    Save as draft
-                  </app-button>
-                  <app-button type="button" [loading]="submittingProofs()" [disabled]="savingProofDraft()" (click)="submitProofs()">
-                    {{ proofSubmission()?.status === 'Submitted' ? 'Update submission' : proofSubmission()?.status === 'ResubmissionRequired' ? 'Resubmit proofs' : 'Submit proofs' }}
-                  </app-button>
+      <!-- ── Bottom row: Prior employer + Form 16 ── -->
+      <div class="grid gap-4 sm:grid-cols-2">
+
+        @if (entriesAvailable()) {
+          <app-card>
+            <div class="flex items-center justify-between border-b border-border px-5 py-4">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Prior employer income</h2>
+              <app-button variant="secondary" (click)="startAddEntry()">
+                <app-icon name="plus" [size]="4" />
+                Add entry
+              </app-button>
+            </div>
+            <div class="p-5">
+              <p class="mb-4 text-[13px] text-fg-muted">Joined mid-year? Add income and TDS from previous employers so your combined income determines the right tax bracket.</p>
+              @if (entries().length === 0) {
+                <app-empty-state icon="shield-check" title="No entries yet" description="Add one above if you had a prior employer this financial year." />
+              } @else {
+                <div class="divide-y divide-border">
+                  @for (entry of entries(); track entry.id) {
+                    <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                      <div>
+                        <p class="flex items-center gap-2 text-[13px] font-medium text-fg">
+                          {{ entry.employerName }}
+                          <app-badge [tone]="statusTone(entry.status)">{{ entry.status }}</app-badge>
+                        </p>
+                        <p class="mt-0.5 text-[11px] tabular-nums text-fg-muted">
+                          {{ entry.incomeEarned | orgCurrency }} earned · {{ entry.taxDeducted | orgCurrency }} deducted
+                          @if (entry.status === 'Rejected' && entry.rejectionReason) {
+                            · {{ entry.rejectionReason }}
+                          }
+                        </p>
+                      </div>
+                      @if (entry.status === 'Rejected') {
+                        <app-button variant="secondary" (click)="startAmendEntry(entry)">Amend</app-button>
+                      }
+                    </div>
+                  }
                 </div>
               }
             </div>
-          </div>
-        </app-card>
-      }
+          </app-card>
+        }
 
-      <app-card>
-        <div class="p-5">
-          <div class="mb-4 flex items-center gap-3">
+        <app-card>
+          <div class="flex items-center gap-3 border-b border-border px-5 py-4">
             <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
               <app-icon name="file-text" [size]="4.5" />
             </span>
             <div>
               <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Form 16</h2>
-              <p class="text-[11px] text-fg-muted">TDS certificate issued by your employer</p>
+              <p class="text-[11px] text-fg-muted">TDS certificate from your employer</p>
             </div>
           </div>
-
-          <p class="mb-4 text-[13px] text-fg-muted">
-            Form 16 is your TDS certificate for the selected financial year. It summarises salary paid and tax deducted —
-            useful for filing your income tax return.
-          </p>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-2">
-              <label class="text-[13px] text-fg-muted">Financial year</label>
-              <select
-                class="rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
-                [(ngModel)]="form16FinancialYearStartYear"
-                name="form16FY"
-              >
-                @for (opt of form16FinancialYearOptions; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
-                }
-              </select>
+          <div class="p-5">
+            <p class="mb-4 text-[13px] text-fg-muted">
+              Form 16 summarises salary paid and tax deducted for the year — needed for filing your income tax return.
+            </p>
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <label class="mb-1.5 block text-[12px] font-medium text-fg">Financial year</label>
+                <select
+                  class="rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary"
+                  [(ngModel)]="form16FinancialYearStartYear"
+                  name="form16FY"
+                >
+                  @for (opt of form16FinancialYearOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <app-button [loading]="downloadingForm16()" (click)="downloadForm16()">
+                <app-icon name="download" [size]="4" />
+                Download PDF
+              </app-button>
             </div>
-
-            <app-button [loading]="downloadingForm16()" (click)="downloadForm16()">
-              <app-icon name="download" [size]="4" />
-              Download PDF
-            </app-button>
           </div>
-        </div>
-      </app-card>
-    }
-  }
+        </app-card>
+
+      </div><!-- /bottom row -->
+
+    }<!-- /declarationAvailable -->
+
+  }<!-- /profile -->
 </div>
 
+<!-- Prior employer entry modal -->
 @if (showEntryForm()) {
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" (click)="showEntryForm.set(false)">
     <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
@@ -787,19 +1113,16 @@
           <p class="text-[11px] text-fg-muted">{{ financialYearLabel }}</p>
         </div>
       </div>
-
       <form (ngSubmit)="submitEntryForm()" class="space-y-4 p-6">
         <app-input label="Prior employer name" [(ngModel)]="entryForm.employerName" name="employerName" />
         <div class="grid gap-4 sm:grid-cols-2">
           <app-input label="Income earned" type="number" [(ngModel)]="entryForm.incomeEarned" name="incomeEarned" />
           <app-input label="Tax deducted" type="number" [(ngModel)]="entryForm.taxDeducted" name="taxDeducted" />
         </div>
-
         @if (entryFormError()) {
           <p class="text-[13px] text-danger">{{ entryFormError() }}</p>
         }
       </form>
-
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
         <app-button type="button" variant="secondary" (click)="showEntryForm.set(false)">Cancel</app-button>
         <app-button [loading]="submittingEntry()" (click)="submitEntryForm()">

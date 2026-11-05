@@ -68,6 +68,7 @@ public class HrDbContext : DbContext
     public DbSet<Interview> Interviews => Set<Interview>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<CandidateLoginToken> CandidateLoginTokens => Set<CandidateLoginToken>();
+    public DbSet<CandidateDocumentRequest> CandidateDocumentRequests => Set<CandidateDocumentRequest>();
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<ExitInterview> ExitInterviews => Set<ExitInterview>();
     public DbSet<EmployeeCase> EmployeeCases => Set<EmployeeCase>();
@@ -142,6 +143,7 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<CandidateLoginToken>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Interview>().HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Offer>().HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<CandidateDocumentRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
 
         modelBuilder.Entity<ActivityHeartbeat>(e =>
         {

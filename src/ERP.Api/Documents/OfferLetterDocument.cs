@@ -69,6 +69,50 @@ public class OfferLetterDocument : IDocument
                     }
                 });
 
+                // Salary breakdown section — only shown if at least one component was stored
+                var hasComponents = _model.BasicMonthly.HasValue || _model.HraMonthly.HasValue
+                    || _model.SpecialAllowanceMonthly.HasValue || _model.LtaMonthly.HasValue
+                    || _model.MobileMonthly.HasValue || _model.PetrolMonthly.HasValue
+                    || _model.DriverMonthly.HasValue || _model.ProfessionalImprovementMonthly.HasValue
+                    || _model.InternetMonthly.HasValue;
+
+                if (hasComponents)
+                {
+                    col.Item().PaddingTop(10).Text("Compensation Breakdown").SemiBold().FontSize(12);
+
+                    col.Item().Border(1).BorderColor(Colors.Grey.Lighten1).Column(table =>
+                    {
+                        // Header row
+                        table.Item().Background(Colors.Grey.Lighten3).Padding(6).Row(hdr =>
+                        {
+                            hdr.RelativeItem(3).Text("Component").SemiBold().FontSize(10);
+                            hdr.RelativeItem(2).AlignRight().Text("Monthly (INR)").SemiBold().FontSize(10);
+                            hdr.RelativeItem(2).AlignRight().Text("Annual (INR)").SemiBold().FontSize(10);
+                        });
+
+                        void CompRow(string label, decimal? monthly)
+                        {
+                            if (!monthly.HasValue || monthly.Value == 0) return;
+                            table.Item().BorderTop(1).BorderColor(Colors.Grey.Lighten2).Padding(6).Row(r =>
+                            {
+                                r.RelativeItem(3).Text(label).FontSize(10);
+                                r.RelativeItem(2).AlignRight().Text($"{monthly.Value:N2}").FontSize(10);
+                                r.RelativeItem(2).AlignRight().Text($"{monthly.Value * 12:N2}").FontSize(10);
+                            });
+                        }
+
+                        CompRow("Basic", _model.BasicMonthly);
+                        CompRow("House Rent Allowance (HRA)", _model.HraMonthly);
+                        CompRow("Special Allowance", _model.SpecialAllowanceMonthly);
+                        CompRow("Leave Travel Allowance (LTA)", _model.LtaMonthly);
+                        CompRow("Mobile Allowance", _model.MobileMonthly);
+                        CompRow("Petrol Allowance", _model.PetrolMonthly);
+                        CompRow("Driver Allowance", _model.DriverMonthly);
+                        CompRow("Professional Improvement", _model.ProfessionalImprovementMonthly);
+                        CompRow("Internet Allowance", _model.InternetMonthly);
+                    });
+                }
+
                 if (!string.IsNullOrWhiteSpace(_model.Notes))
                     col.Item().Text(_model.Notes).FontColor(Colors.Grey.Darken1);
 

@@ -34,9 +34,24 @@ public class ExtendOfferCommandHandler : IRequestHandler<ExtendOfferCommand, Gui
         var application = await _applicationRepository.GetById(request.JobApplicationId, cancellationToken)
             ?? throw new DomainException("Application not found.");
 
-        application.AdvanceStage(JobApplicationStage.Offer, request.Notes);
+        if (application.Stage != JobApplicationStage.Offer)
+            application.AdvanceStage(JobApplicationStage.Offer, request.Notes);
 
-        var offer = Offer.Extend(_tenantContext.TenantId, application.Id, request.OfferedCtc, request.ProposedStartDate, request.Notes);
+        var offer = Offer.Extend(
+            _tenantContext.TenantId,
+            application.Id,
+            request.OfferedCtc,
+            request.ProposedStartDate,
+            request.Notes,
+            request.BasicMonthly,
+            request.HraMonthly,
+            request.SpecialAllowanceMonthly,
+            request.LtaMonthly,
+            request.MobileMonthly,
+            request.PetrolMonthly,
+            request.DriverMonthly,
+            request.ProfessionalImprovementMonthly,
+            request.InternetMonthly);
         await _offerRepository.Add(offer, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

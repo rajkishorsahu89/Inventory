@@ -149,6 +149,11 @@ public class Form16Document : IDocument
                     table.Cell().AlignRight().Text($"{_model.Section80CAmount:N2}");
                     table.Cell().Text("Section 80D");
                     table.Cell().AlignRight().Text($"{_model.Section80DAmount:N2}");
+                    if (_model.Section80CCD2Amount > 0)
+                    {
+                        table.Cell().Text("Section 80CCD(2) — Employer NPS");
+                        table.Cell().AlignRight().Text($"{_model.Section80CCD2Amount:N2}");
+                    }
                 });
 
                 if (_model.Surcharge > 0)

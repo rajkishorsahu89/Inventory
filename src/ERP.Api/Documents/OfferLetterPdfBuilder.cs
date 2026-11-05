@@ -45,7 +45,16 @@ public class OfferLetterPdfBuilder
             offer.ProposedStartDate,
             offer.Notes,
             offer.Status,
-            offer.ExtendedAt);
+            offer.ExtendedAt,
+            offer.BasicMonthly,
+            offer.HraMonthly,
+            offer.SpecialAllowanceMonthly,
+            offer.LtaMonthly,
+            offer.MobileMonthly,
+            offer.PetrolMonthly,
+            offer.DriverMonthly,
+            offer.ProfessionalImprovementMonthly,
+            offer.InternetMonthly);
 
         return new OfferLetterDocument(model).GeneratePdf();
     }

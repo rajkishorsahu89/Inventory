@@ -17,7 +17,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from './salary-structure.service';
+import { SalaryArrears, SalaryRevisionRequest, SalaryStructure, SalaryStructureService } from './salary-structure.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const PAGE_SIZE = 20;
@@ -101,6 +101,44 @@ export class SalaryStructuresComponent implements OnInit {
     const start = (this.page() - 1) * this.pageSize;
     return this.sortedStructures().slice(start, start + this.pageSize);
   });
+
+  // Arrears calculator
+  arrearsTarget = signal<SalaryStructure | null>(null);
+  arrearsFrom = '';
+  arrearsLoading = signal(false);
+  arrearsResult = signal<SalaryArrears | null>(null);
+  arrearsError = signal('');
+
+  startArrears(structure: SalaryStructure): void {
+    this.arrearsTarget.set(structure);
+    this.arrearsFrom = new Date().toISOString().slice(0, 7) + '-01';
+    this.arrearsResult.set(null);
+    this.arrearsError.set('');
+  }
+
+  cancelArrears(): void {
+    this.arrearsTarget.set(null);
+  }
+
+  async calculateArrears(): Promise<void> {
+    const structure = this.arrearsTarget();
+    if (!structure || !this.arrearsFrom) return;
+    this.arrearsLoading.set(true);
+    this.arrearsError.set('');
+    this.arrearsResult.set(null);
+    try {
+      const result = await this.salaryStructureService.getArrears(structure.employeeId, this.arrearsFrom);
+      this.arrearsResult.set(result);
+    } catch {
+      this.arrearsError.set('Could not calculate arrears — check the date and try again.');
+    } finally {
+      this.arrearsLoading.set(false);
+    }
+  }
+
+  monthLabel(month: number, year: number): string {
+    return new Date(year, month - 1, 1).toLocaleString('default', { month: 'short', year: 'numeric' });
+  }
 
   confirmDeleteStructure = signal<SalaryStructure | null>(null);
   deleting = signal(false);
@@ -281,6 +319,8 @@ export class SalaryStructuresComponent implements OnInit {
         professionalImprovementAllowance: 0,
         internetAllowance: 0,
         mealAllowance: 0,
+        employerPfRatePct: 12,
+        npsEmployerContributionPct: 0,
       });
       this.toast.success('Salary structure saved.');
       this.addingStructure.set(false);

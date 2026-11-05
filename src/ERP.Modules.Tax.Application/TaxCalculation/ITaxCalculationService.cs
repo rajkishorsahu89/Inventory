@@ -29,16 +29,23 @@ public interface ITaxCalculationService
         decimal annualHraReceived,
         int payPeriodMonth,
         int payPeriodYear,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        decimal annualEmployeePfContribution = 0,
+        decimal annualNpsEmployerContribution = 0);
 
     // Form 16's annual breakup for a FINISHED financial year — no projection, no
     // YTD true-up (the year is already known), just the same exemption/deduction
     // rules Calculate applies monthly, run once over the year's actual totals.
+    // annualEmployeePfContribution: employee's own EPF deduction for the year —
+    // eligible under Section 80C (Old regime only), folded into the 80C pool before
+    // the ₹1,50,000 cap is applied. Pass 0 when no PF profile exists.
     Task<TaxAnnualBreakupResult> GetAnnualBreakup(
         Guid employeeId,
         int financialYearStartYear,
         decimal annualGrossIncome,
         decimal annualBasic,
         decimal annualHraReceived,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        decimal annualEmployeePfContribution = 0,
+        decimal annualNpsEmployerContribution = 0);
 }

@@ -18,6 +18,9 @@ public class OfferReadService : IOfferReadService
             .Where(o => o.JobApplicationId == jobApplicationId)
             .Select(o => new OfferDto(
                 o.Id, o.JobApplicationId, o.OfferedCtc, o.ProposedStartDate, o.Notes,
-                o.Status.ToString(), o.ExtendedAt, o.RespondedAt, o.DeclineReason))
+                o.Status.ToString(), o.ExtendedAt, o.RespondedAt, o.DeclineReason, o.OfferLetterFileName,
+                o.BasicMonthly, o.HraMonthly, o.SpecialAllowanceMonthly,
+                o.LtaMonthly, o.MobileMonthly, o.PetrolMonthly, o.DriverMonthly,
+                o.ProfessionalImprovementMonthly, o.InternetMonthly))
             .SingleOrDefaultAsync(cancellationToken);
 }

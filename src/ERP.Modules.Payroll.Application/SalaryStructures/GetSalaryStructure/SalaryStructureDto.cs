@@ -14,4 +14,11 @@ public record SalaryStructureDto(
     decimal DriverAllowance = 0,
     decimal ProfessionalImprovementAllowance = 0,
     decimal InternetAllowance = 0,
-    decimal MealAllowance = 0);
+    decimal MealAllowance = 0,
+    decimal EmployerPfContribution = 0,
+    decimal CostToCompany = 0,
+    decimal EmployerPfRatePct = 12,
+    decimal NpsEmployerContributionPct = 0)
+{
+    public decimal NpsEmployerContribution => Math.Round(Basic * (NpsEmployerContributionPct / 100m), 2);
+}

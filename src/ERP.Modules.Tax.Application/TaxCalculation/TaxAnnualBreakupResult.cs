@@ -19,4 +19,6 @@ public record TaxAnnualBreakupResult(
     decimal Section24BAmount = 0,
     decimal Section80CCD1BAmount = 0,
     decimal Section80EAmount = 0,
-    decimal Section80GAmount = 0);
+    decimal Section80GAmount = 0,
+    decimal Section87ARebate = 0,
+    decimal Section80CCD2Amount = 0);

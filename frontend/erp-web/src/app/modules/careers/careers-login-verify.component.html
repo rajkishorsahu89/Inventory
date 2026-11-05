@@ -1,20 +1,60 @@
-﻿<div class="flex min-h-screen items-center justify-center bg-bg px-4">
-  <div class="w-full max-w-sm">
-    <app-card>
-      <div class="p-6 text-center">
-        @if (verifying()) {
-          <app-skeleton [rows]="3" />
-        } @else if (failed()) {
-          <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-bg text-danger">
-            <app-icon name="x-circle" [size]="6" />
-          </span>
-          <h1 class="text-lg font-semibold text-fg">Link invalid or expired</h1>
-          <p class="mt-2 text-[13px] text-fg-muted">This sign-in link no longer works. Request a new one below.</p>
-          <app-button class="mt-5" [fullWidth]="true" [routerLink]="['/careers', organisationId, 'login']">
-            Request a new link
-          </app-button>
+﻿<div class="h-screen overflow-y-auto flex flex-col bg-bg">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-10 border-b border-border bg-surface/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <a [routerLink]="['/careers', organisationId]" class="flex items-center gap-2.5 transition-opacity hover:opacity-80">
+        @if (logoUrl()) {
+          <img [src]="logoUrl()!" [alt]="organisationName() + ' logo'" class="h-8 w-auto max-w-[100px] rounded-[5px] object-contain" />
+        } @else if (organisationName()) {
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+            <app-icon name="briefcase" [size]="4" class="text-primary" />
+          </div>
+        } @else {
+          <div class="h-8 w-8 animate-pulse rounded-[5px] bg-surface-hover"></div>
         }
-      </div>
-    </app-card>
-  </div>
+        @if (organisationName()) {
+          <span class="text-sm font-semibold text-fg">{{ organisationName() }}</span>
+        } @else {
+          <div class="h-4 w-24 animate-pulse rounded bg-surface-hover"></div>
+        }
+      </a>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex flex-1 items-center justify-center px-4 py-10">
+    <div class="w-full max-w-sm">
+      <app-card>
+        <div class="p-6 text-center">
+          @if (verifying()) {
+            <app-skeleton [rows]="3" />
+          } @else if (failed()) {
+            <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-bg text-danger">
+              <app-icon name="x-circle" [size]="6" />
+            </span>
+            <h1 class="text-lg font-semibold text-fg">Link invalid or expired</h1>
+            <p class="mt-2 text-[13px] text-fg-muted">This sign-in link no longer works. Request a new one below.</p>
+            <app-button class="mt-5" [fullWidth]="true" [routerLink]="['/careers', organisationId, 'login']">
+              Request a new link
+            </app-button>
+          }
+        </div>
+      </app-card>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-border bg-surface">
+    <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
+      <p class="text-[12px] text-fg-subtle">
+        &copy; {{ currentYear }} {{ organisationName() }}. All rights reserved.
+      </p>
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[11px] text-fg-subtle transition-colors hover:text-fg-muted">
+        Powered by
+        <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
+      </a>
+    </div>
+  </footer>
+
 </div>

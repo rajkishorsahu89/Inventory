@@ -1,5 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { isImageFile, isPreviewable } from './candidate-portal.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -12,8 +14,10 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { CandidateAuthService } from './candidate-auth.service';
-import { CandidatePortalService, CandidateProfile, MyApplication, MyOffer } from './candidate-portal.service';
+import { CandidatePortalService, CandidateProfile, MyApplication, MyDocumentRequest, MyInterview, MyOffer } from './candidate-portal.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
+import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
+import { CareersPage, CareersService } from './careers.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Applied: 'neutral',
@@ -28,21 +32,24 @@ const STAGE_TONES: Record<string, BadgeTone> = {
   selector: 'app-career-portal',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    HumanizeStatusPipe, IconComponent, InputComponent, SkeletonComponent,
-    OrgCurrencyPipe],
+    CurrencyPipe, DatePipe, FormsModule, BadgeComponent, BrandLogoComponent, ButtonComponent, CardComponent,
+    EmptyStateComponent, HumanizeStatusPipe, IconComponent, InputComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './career-portal.component.html',
 })
 export class CareerPortalComponent implements OnInit {
   private readonly candidatePortalService = inject(CandidatePortalService);
   private readonly candidateAuth = inject(CandidateAuthService);
+  private readonly careersService = inject(CareersService);
   private readonly toast = inject(ToastService);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly organisationId = this.route.snapshot.paramMap.get('orgId')!;
+  readonly currentYear = new Date().getFullYear();
 
   loading = signal(true);
+  careerPage = signal<CareersPage | null>(null);
   profile = signal<CandidateProfile | null>(null);
   applications = signal<MyApplication[]>([]);
 
@@ -55,16 +62,40 @@ export class CareerPortalComponent implements OnInit {
   respondingId = signal<string | null>(null);
   declineReasonDraft: Record<string, string> = {};
 
+  interviewsByApplication = signal<Record<string, MyInterview[]>>({});
+  expandedInterviewsAppId = signal<string | null>(null);
+  loadingInterviewsAppId = signal<string | null>(null);
+  documentRequests = signal<MyDocumentRequest[]>([]);
+  respondingInterviewId = signal<string | null>(null);
+  uploadingDocRequestId = signal<string | null>(null);
+  reviewingDocRequestId = signal<string | null>(null);
+  removingDocRequestId = signal<string | null>(null);
+  submittingDocuments = signal(false);
+  hasAnyPendingDoc = computed(() => this.documentRequests().some((r) => !r.uploadedAt));
+
+  readonly isPreviewable = isPreviewable;
+  readonly isImageFile = isImageFile;
+  previewDocMeta = signal<{ id: string; title: string; fileName: string } | null>(null);
+  previewDocLoading = signal(false);
+  private previewDocRawUrl = signal<string | null>(null);
+  previewDocSafeUrl = computed<SafeResourceUrl | null>(() => {
+    const url = this.previewDocRawUrl();
+    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+  });
+
   async ngOnInit(): Promise<void> {
-    const [profile, applications] = await Promise.all([
+    const [profile, applications, careerPage] = await Promise.all([
       this.candidatePortalService.getMe(),
       this.candidatePortalService.getApplications(),
+      this.careersService.getCareersPage(this.organisationId).catch(() => null),
     ]);
+    this.careerPage.set(careerPage);
     this.profile.set(profile);
     this.form = { firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone ?? '' };
     this.applications.set(applications);
     this.loading.set(false);
     await this.loadOffers();
+    this.candidatePortalService.getMyDocumentRequests().then((r) => this.documentRequests.set(r)).catch(() => {});
   }
 
   // Only applications sitting at (or past) the Offer stage can have one — same
@@ -170,6 +201,141 @@ export class CareerPortalComponent implements OnInit {
 
   stageTone(stage: string): BadgeTone {
     return STAGE_TONES[stage] ?? 'neutral';
+  }
+
+  interviewsFor(application: MyApplication): MyInterview[] {
+    return this.interviewsByApplication()[application.id] ?? [];
+  }
+
+  async toggleInterviews(application: MyApplication): Promise<void> {
+    if (this.expandedInterviewsAppId() === application.id) {
+      this.expandedInterviewsAppId.set(null);
+      return;
+    }
+    this.expandedInterviewsAppId.set(application.id);
+    if (this.interviewsByApplication()[application.id]) return;
+
+    this.loadingInterviewsAppId.set(application.id);
+    try {
+      const interviews = await this.candidatePortalService.getMyInterviews(application.id);
+      this.interviewsByApplication.update((m) => ({ ...m, [application.id]: interviews }));
+    } finally {
+      this.loadingInterviewsAppId.set(null);
+    }
+  }
+
+  async acceptInterview(interview: MyInterview, application: MyApplication): Promise<void> {
+    this.respondingInterviewId.set(interview.id);
+    try {
+      await this.candidatePortalService.acceptInterview(interview.id);
+      const updated = await this.candidatePortalService.getMyInterviews(application.id);
+      this.interviewsByApplication.update((m) => ({ ...m, [application.id]: updated }));
+    } catch {
+      this.toast.error('Could not accept the interview.');
+    } finally {
+      this.respondingInterviewId.set(null);
+    }
+  }
+
+  async declineInterview(interview: MyInterview, application: MyApplication): Promise<void> {
+    this.respondingInterviewId.set(interview.id);
+    try {
+      await this.candidatePortalService.declineInterview(interview.id);
+      const updated = await this.candidatePortalService.getMyInterviews(application.id);
+      this.interviewsByApplication.update((m) => ({ ...m, [application.id]: updated }));
+    } catch {
+      this.toast.error('Could not decline the interview.');
+    } finally {
+      this.respondingInterviewId.set(null);
+    }
+  }
+
+  async openDocPreview(req: MyDocumentRequest): Promise<void> {
+    if (!req.originalFileName) return;
+    this.previewDocMeta.set({ id: req.id, title: req.title, fileName: req.originalFileName });
+    this.previewDocLoading.set(true);
+    this.previewDocRawUrl.set(null);
+    try {
+      const url = await this.candidatePortalService.getDocumentBlobUrl(req.id, req.originalFileName);
+      this.previewDocRawUrl.set(url);
+    } catch {
+      this.toast.error('Could not load document preview.');
+      this.previewDocMeta.set(null);
+    } finally {
+      this.previewDocLoading.set(false);
+    }
+  }
+
+  async downloadPreviewedDoc(): Promise<void> {
+    const meta = this.previewDocMeta();
+    if (!meta) return;
+    try {
+      await this.candidatePortalService.downloadMyDocument(meta.id, meta.fileName);
+    } catch {
+      this.toast.error('Could not download that document.');
+    }
+  }
+
+  closeDocPreview(): void {
+    const url = this.previewDocRawUrl();
+    if (url) URL.revokeObjectURL(url);
+    this.previewDocMeta.set(null);
+    this.previewDocRawUrl.set(null);
+  }
+
+  async reviewDocument(req: MyDocumentRequest): Promise<void> {
+    if (!req.originalFileName) return;
+    this.reviewingDocRequestId.set(req.id);
+    try {
+      await this.candidatePortalService.downloadMyDocument(req.id, req.originalFileName);
+    } catch {
+      this.toast.error('Could not download that document.');
+    } finally {
+      this.reviewingDocRequestId.set(null);
+    }
+  }
+
+  async removeDocument(req: MyDocumentRequest): Promise<void> {
+    this.removingDocRequestId.set(req.id);
+    try {
+      await this.candidatePortalService.removeDocument(req.id);
+      const updated = await this.candidatePortalService.getMyDocumentRequests();
+      this.documentRequests.set(updated);
+      this.toast.info('Document removed — you can upload a new one.');
+    } catch {
+      this.toast.error('Could not remove that document.');
+    } finally {
+      this.removingDocRequestId.set(null);
+    }
+  }
+
+  async submitDocuments(): Promise<void> {
+    this.submittingDocuments.set(true);
+    try {
+      await new Promise((r) => setTimeout(r, 400));
+      this.toast.success('Documents submitted successfully.');
+    } finally {
+      this.submittingDocuments.set(false);
+    }
+  }
+
+  async onDocumentSelected(requestId: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.uploadingDocRequestId.set(requestId);
+    try {
+      await this.candidatePortalService.uploadDocument(requestId, file);
+      const updated = await this.candidatePortalService.getMyDocumentRequests();
+      this.documentRequests.set(updated);
+      this.toast.success('Document uploaded.');
+    } catch {
+      this.toast.error('Could not upload that document.');
+    } finally {
+      this.uploadingDocRequestId.set(null);
+      input.value = '';
+    }
   }
 
   signOut(): void {

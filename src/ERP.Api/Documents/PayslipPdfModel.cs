@@ -68,7 +68,8 @@ public record PayslipPdfModel(
     decimal YtdTaxDeducted = 0,
     decimal YtdLoanDeduction = 0,
     decimal YtdLopDeduction = 0,
-    decimal YtdNetPay = 0)
+    decimal YtdNetPay = 0,
+    byte[]? LogoBytes = null)
 {
     public string MonthName => new DateTime(PayPeriodYear, PayPeriodMonth, 1).ToString("MMMM");
 }

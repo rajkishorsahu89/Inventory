@@ -74,7 +74,16 @@ export interface Payslip {
   basic: number;
   hra: number;
   specialAllowance: number;
+  ltaAllowance: number;
+  mobileAllowance: number;
+  petrolAllowance: number;
+  driverAllowance: number;
+  professionalImprovementAllowance: number;
+  internetAllowance: number;
+  mealAllowance: number;
   grossPay: number;
+  lopDays: number;
+  lopDeduction: number;
   pfEmployeeContribution: number;
   pfEmployerContribution: number;
   pensionContribution: number;
@@ -88,6 +97,14 @@ export interface Payslip {
   gratuityAmount: number;
   leaveEncashmentAmount: number;
   netPay: number;
+}
+
+export interface RequestSalaryRevision {
+  proposedBasic: number;
+  proposedHra: number;
+  proposedSpecialAllowance: number;
+  effectiveFrom: string;
+  reason: string;
 }
 
 export interface InsurancePlan {
@@ -238,11 +255,13 @@ export interface TaxAnnualBreakup {
   priorEmployerIncome: number;
   priorEmployerTaxDeducted: number;
   surcharge: number;
+  section87ARebate: number;
 }
 
 export interface TaxComputationResult {
   breakup: TaxAnnualBreakup;
   isProjected: boolean;
+  annualCtc: number;
 }
 
 export interface PriorEmployerIncome {
@@ -531,6 +550,10 @@ export class EssService {
 
   getMySalaryStructure(): Promise<SalaryStructure | null> {
     return firstValueFrom(this.http.get<SalaryStructure | null>(`${this.baseUrl}/salary-structure`));
+  }
+
+  requestSalaryRevision(body: RequestSalaryRevision): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/salary-revision/request`, body));
   }
 
   getMyEarnings(financialYearStartYear: number): Promise<PayrollItemPeriod[]> {

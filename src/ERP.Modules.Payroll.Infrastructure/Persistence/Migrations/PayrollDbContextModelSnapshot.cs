@@ -619,6 +619,16 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<decimal>("EmployerPfRatePct")
+                        .HasPrecision(5, 2)
+                        .HasDefaultValue(12m)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("NpsEmployerContributionPct")
+                        .HasPrecision(5, 2)
+                        .HasDefaultValue(0m)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 

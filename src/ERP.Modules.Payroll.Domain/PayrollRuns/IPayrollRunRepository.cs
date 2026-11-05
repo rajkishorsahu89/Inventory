@@ -41,4 +41,9 @@ public interface IPayrollRunRepository
     // half for the ESI Return.
     Task<IReadOnlyList<PayrollItemHalfDto>> GetCompletedItemsForContributionPeriod(
         int financialYearStartYear, int half, CancellationToken cancellationToken);
+
+    // One employee's Completed items whose pay period is on or after the given
+    // month/year — used for retroactive arrears calculation.
+    Task<IReadOnlyList<PayrollItemPeriodDto>> GetCompletedItemsForEmployeeSince(
+        Guid employeeId, int fromMonth, int fromYear, CancellationToken cancellationToken);
 }

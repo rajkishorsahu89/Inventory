@@ -19,6 +19,6 @@ export class BadgeComponent {
   };
 
   classes = computed(
-    () => `inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${this.tones[this.tone()]}`
+    () => `inline-flex items-center rounded px-2.5 py-0.5 text-[11px] font-semibold ${this.tones[this.tone()]}`
   );
 }

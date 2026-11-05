@@ -80,7 +80,7 @@
               }
 
               @if (offerFor(application); as offer) {
-                <div class="mt-2 flex items-center gap-2 rounded-lg border border-border bg-surface-hover/40 px-3 py-2">
+                <div class="mt-2 flex items-center gap-2 rounded-[5px] border border-border bg-surface-hover/40 px-3 py-2">
                   <app-icon name="banknote" [size]="3.5" class="text-fg-muted" />
                   <p class="text-[11px] text-fg">
                     Offered <span class="font-semibold">{{ offer.offeredCtc | orgCurrency:'1.0-0' }}</span>
@@ -115,14 +115,19 @@
               </button>
 
               @if (expandedInterviewsId() === application.id) {
-                <div class="mt-2 space-y-2 rounded-lg border border-border bg-surface-hover/40 p-3">
+                <div class="mt-2 space-y-2 rounded-[5px] border border-border bg-surface-hover/40 p-3">
                   @if (interviewsLoading()) {
                     <app-skeleton [rows]="2" />
                   } @else {
                     @for (interview of interviewsFor(application); track interview.id) {
-                      <div class="rounded-lg border border-border bg-surface p-3">
-                        <div class="flex items-center justify-between">
-                          <p class="text-[13px] font-medium text-fg">{{ interview.interviewerName }}</p>
+                      <div class="rounded-[5px] border border-border bg-surface p-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2">
+                            @if (interview.roundLabel) {
+                              <app-badge tone="primary">{{ interview.roundLabel }}</app-badge>
+                            }
+                            <p class="text-[13px] font-medium text-fg">{{ interview.interviewerName }}</p>
+                          </div>
                           <p class="text-[11px] text-fg-muted">{{ interview.scheduledAt | date: 'medium' }}</p>
                         </div>
                         @if (interview.notes) {
@@ -130,41 +135,77 @@
                         }
 
                         @if (interview.feedbackSubmittedAt) {
-                          <div class="mt-2 flex items-start gap-1.5">
-                            <app-icon name="star" [size]="3.5" class="mt-0.5 shrink-0 text-warning" />
-                            <p class="text-[11px] text-fg"><span class="font-semibold">{{ interview.rating }}/5</span> — {{ interview.feedback }}</p>
+                          <div class="mt-2 space-y-1 rounded-[5px] border border-border bg-surface-hover/40 p-2">
+                            <p class="text-[11px] font-medium text-fg">Overall: {{ interview.rating }}/5</p>
+                            @if (interview.technicalRating) { <p class="text-[11px] text-fg-muted">Technical: {{ interview.technicalRating }}/5</p> }
+                            @if (interview.communicationRating) { <p class="text-[11px] text-fg-muted">Communication: {{ interview.communicationRating }}/5</p> }
+                            @if (interview.problemSolvingRating) { <p class="text-[11px] text-fg-muted">Problem Solving: {{ interview.problemSolvingRating }}/5</p> }
+                            @if (interview.cultureFitRating) { <p class="text-[11px] text-fg-muted">Culture Fit: {{ interview.cultureFitRating }}/5</p> }
+                            <p class="mt-1 text-[11px] text-fg">{{ interview.feedback }}</p>
                           </div>
                         } @else {
-                          <div class="mt-2 flex items-end gap-2">
-                            <app-select
-                              label="Rating"
-                              [options]="[
-                                { value: '5', label: '5 — Strong yes' },
-                                { value: '4', label: '4 — Yes' },
-                                { value: '3', label: '3 — Neutral' },
-                                { value: '2', label: '2 — No' },
-                                { value: '1', label: '1 — Strong no' },
-                              ]"
-                              [ngModel]="feedbackFor(interview).rating + ''"
-                              (ngModelChange)="feedbackFor(interview).rating = +$event"
-                              [name]="'rating-' + interview.id"
-                              class="w-40"
-                            />
-                            <app-input
-                              [ngModel]="feedbackFor(interview).feedback"
-                              (ngModelChange)="feedbackFor(interview).feedback = $event"
-                              [name]="'feedback-' + interview.id"
-                              placeholder="Feedback notes"
-                              class="flex-1"
-                            />
-                            <app-button
-                              variant="secondary"
-                              [loading]="submittingFeedbackId() === interview.id"
-                              [disabled]="!feedbackFor(interview).feedback.trim()"
-                              (click)="submitFeedback(application, interview)"
-                            >
-                              Submit
-                            </app-button>
+                          <div class="mt-2 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                              <app-select
+                                label="Technical"
+                                [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                [ngModel]="feedbackFor(interview).technicalRating + ''"
+                                (ngModelChange)="feedbackFor(interview).technicalRating = +$event"
+                                [name]="'tech-' + interview.id"
+                              />
+                              <app-select
+                                label="Communication"
+                                [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                [ngModel]="feedbackFor(interview).communicationRating + ''"
+                                (ngModelChange)="feedbackFor(interview).communicationRating = +$event"
+                                [name]="'comm-' + interview.id"
+                              />
+                              <app-select
+                                label="Problem Solving"
+                                [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                [ngModel]="feedbackFor(interview).problemSolvingRating + ''"
+                                (ngModelChange)="feedbackFor(interview).problemSolvingRating = +$event"
+                                [name]="'prob-' + interview.id"
+                              />
+                              <app-select
+                                label="Culture Fit"
+                                [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                [ngModel]="feedbackFor(interview).cultureFitRating + ''"
+                                (ngModelChange)="feedbackFor(interview).cultureFitRating = +$event"
+                                [name]="'cult-' + interview.id"
+                              />
+                            </div>
+                            <div class="flex items-end gap-2">
+                              <app-select
+                                label="Overall"
+                                [options]="[
+                                  { value: '5', label: '5 — Strong yes' },
+                                  { value: '4', label: '4 — Yes' },
+                                  { value: '3', label: '3 — Neutral' },
+                                  { value: '2', label: '2 — No' },
+                                  { value: '1', label: '1 — Strong no' },
+                                ]"
+                                [ngModel]="feedbackFor(interview).rating + ''"
+                                (ngModelChange)="feedbackFor(interview).rating = +$event"
+                                [name]="'rating-' + interview.id"
+                                class="w-40"
+                              />
+                              <app-input
+                                [ngModel]="feedbackFor(interview).feedback"
+                                (ngModelChange)="feedbackFor(interview).feedback = $event"
+                                [name]="'feedback-' + interview.id"
+                                placeholder="Feedback notes"
+                                class="flex-1"
+                              />
+                              <app-button
+                                variant="secondary"
+                                [loading]="submittingFeedbackId() === interview.id"
+                                [disabled]="!feedbackFor(interview).feedback.trim()"
+                                (click)="submitFeedback(application, interview)"
+                              >
+                                Submit
+                              </app-button>
+                            </div>
                           </div>
                         }
                       </div>
@@ -172,7 +213,19 @@
                   }
 
                   @if (schedulingApplicationId() === application.id) {
-                    <div class="grid grid-cols-1 gap-2 rounded-lg border border-border p-3 sm:grid-cols-3">
+                    <div class="grid grid-cols-1 gap-2 rounded-[5px] border border-border p-3 sm:grid-cols-3">
+                      <app-select
+                        label="Round"
+                        [options]="[
+                          { value: '', label: 'Select round…' },
+                          { value: '1st Round', label: '1st Round' },
+                          { value: '2nd Round', label: '2nd Round' },
+                          { value: 'Managerial Round', label: 'Managerial Round' },
+                          { value: 'HR Round', label: 'HR Round' },
+                        ]"
+                        [(ngModel)]="scheduleForm.roundLabel"
+                        name="roundLabel"
+                      />
                       <app-select label="Interviewer" [options]="interviewerOptions()" [(ngModel)]="scheduleForm.interviewerEmployeeId" name="interviewerEmployeeId" />
                       <app-input label="Date" type="date" [(ngModel)]="scheduleForm.date" name="interviewDate" />
                       <app-input label="Time" type="time" [(ngModel)]="scheduleForm.time" name="interviewTime" />
@@ -188,7 +241,7 @@
                         </app-button>
                       </div>
                     </div>
-                  } @else {
+                  } @else if (application.stage !== 'Offer') {
                     <app-button variant="secondary" (click)="startSchedule(application)">
                       <app-icon name="plus" [size]="3.5" />
                       Schedule interview
@@ -198,20 +251,105 @@
               }
 
               @if (!isTerminal(application.stage) && !offerFor(application) && extendingOfferApplicationId() === application.id) {
-                <div class="mt-3 grid grid-cols-1 gap-3 rounded-lg border border-border p-3 sm:grid-cols-3">
-                  <app-input label="Offered CTC" type="number" [required]="true" [(ngModel)]="offerForm.offeredCtc" name="offeredCtc" />
-                  <app-input label="Proposed start date" type="date" [(ngModel)]="offerForm.proposedStartDate" name="proposedStartDate" />
+                <div class="mt-3 space-y-4 rounded-[5px] border border-border p-4">
+                  <!-- CTC + date -->
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <app-input label="Annual CTC (₹)" type="number" [required]="true" [(ngModel)]="offerForm.offeredCtc" name="offeredCtc" placeholder="e.g. 1200000" />
+                    <app-input label="Proposed start date" type="date" [(ngModel)]="offerForm.proposedStartDate" name="proposedStartDate" />
+                  </div>
+
+                  <!-- Salary breakdown -->
+                  <div>
+                    <p class="mb-2 text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Salary breakdown</p>
+                    <div class="rounded-[5px] border border-border overflow-hidden">
+
+                      <!-- Core: % of CTC -->
+                      <div class="border-b border-border">
+                        <div class="grid grid-cols-[1fr_80px_88px_88px] border-b border-border bg-surface-hover px-3 py-1.5">
+                          <span class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Core</span>
+                          <span class="text-[10px] text-fg-muted text-right">% of CTC</span>
+                          <span class="text-[10px] text-fg-muted text-right">Monthly</span>
+                          <span class="text-[10px] text-fg-muted text-right">Annual</span>
+                        </div>
+                        <div class="px-3 py-2 space-y-2">
+                          @for (row of [
+                            { label: 'Basic', key: 'basicPct' },
+                            { label: 'HRA', key: 'hraPct' },
+                            { label: 'Special allowance', key: 'specialAllowancePct' }
+                          ]; track row.key) {
+                            <div class="grid grid-cols-[1fr_80px_88px_88px] items-center gap-1">
+                              <span class="text-[12px] text-fg">{{ row.label }}</span>
+                              <div class="flex items-center gap-0.5 justify-end">
+                                <input type="number" min="0" max="100"
+                                  [ngModel]="offerField(row.key)"
+                                  (ngModelChange)="setOfferField(row.key, $event)"
+                                  [name]="row.key + '-' + application.id"
+                                  class="w-12 rounded-[4px] border border-border bg-surface px-1.5 py-0.5 text-[12px] text-fg text-right focus:outline-none focus:ring-1 focus:ring-primary" />
+                                <span class="text-[11px] text-fg-muted">%</span>
+                              </div>
+                              <span class="text-[12px] tabular-nums text-fg text-right">{{ offerCompMonthly(offerField(row.key)) | orgCurrency }}</span>
+                              <span class="text-[12px] tabular-nums text-fg-muted text-right">{{ offerCompAnnual(offerField(row.key)) | orgCurrency }}</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Additional allowances: direct monthly amounts -->
+                      <div class="border-b border-border">
+                        <div class="grid grid-cols-[1fr_120px_88px] border-b border-border bg-surface-hover px-3 py-1.5">
+                          <span class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Additional allowances</span>
+                          <span class="text-[10px] text-fg-muted text-right">Monthly (₹)</span>
+                          <span class="text-[10px] text-fg-muted text-right">Annual</span>
+                        </div>
+                        <div class="px-3 py-2 space-y-2">
+                          @for (row of [
+                            { label: 'LTA', key: 'ltaMonthly' },
+                            { label: 'Mobile', key: 'mobileMonthly' },
+                            { label: 'Petrol', key: 'petrolMonthly' },
+                            { label: 'Driver', key: 'driverMonthly' },
+                            { label: 'Professional improvement', key: 'professionalImprovementMonthly' },
+                            { label: 'Internet', key: 'internetMonthly' }
+                          ]; track row.key) {
+                            <div class="grid grid-cols-[1fr_120px_88px] items-center gap-1">
+                              <span class="text-[12px] text-fg">{{ row.label }}</span>
+                              <input type="number" min="0"
+                                [ngModel]="offerField(row.key)"
+                                (ngModelChange)="setOfferField(row.key, $event)"
+                                [name]="row.key + '-' + application.id"
+                                class="rounded-[4px] border border-border bg-surface px-2 py-0.5 text-[12px] text-fg text-right focus:outline-none focus:ring-1 focus:ring-primary" />
+                              <span class="text-[12px] tabular-nums text-fg-muted text-right">{{ offerField(row.key) * 12 | orgCurrency }}</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- Summary row -->
+                      <div class="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2.5 bg-surface-hover">
+                        <div>
+                          <span class="text-[12px] font-semibold text-fg">Total annual</span>
+                          @if (offerCorePct > 100) {
+                            <span class="ml-2 text-[11px] text-danger">Core % exceeds 100%</span>
+                          }
+                        </div>
+                        <span class="text-[13px] font-bold tabular-nums"
+                              [class.text-primary]="offerCorePct <= 100"
+                              [class.text-danger]="offerCorePct > 100">{{ offerTotalAnnual | orgCurrency }}</span>
+                      </div>
+                    </div>
+                  </div>
+
                   <app-input label="Notes (optional)" [(ngModel)]="offerForm.notes" name="offerNotes" />
-                  <div class="col-span-3 flex justify-end gap-2">
+
+                  <div class="flex justify-end gap-2">
                     <app-button variant="secondary" (click)="extendingOfferApplicationId.set(null)">Cancel</app-button>
-                    <app-button [loading]="savingOffer()" [disabled]="!offerForm.offeredCtc" (click)="confirmExtendOffer(application)">Extend offer</app-button>
+                    <app-button [loading]="savingOffer()" [disabled]="!offerForm.offeredCtc || offerCorePct > 100" (click)="confirmExtendOffer(application)">Extend offer</app-button>
                   </div>
                 </div>
               }
 
               @if (!isTerminal(application.stage)) {
                 @if (hiringApplicationId() === application.id) {
-                  <div class="mt-3 grid grid-cols-1 gap-3 rounded-lg border border-border p-3 sm:grid-cols-3">
+                  <div class="mt-3 grid grid-cols-1 gap-3 rounded-[5px] border border-border p-3 sm:grid-cols-3">
                     <app-input label="Date of joining" type="date" [required]="true" [(ngModel)]="hireForm.dateOfJoining" name="dateOfJoining" />
                     <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="hireForm.branchId" name="branchId" />
                     <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="hireForm.managerId" name="managerId" />
@@ -221,33 +359,38 @@
                     </div>
                   </div>
                 } @else if (extendingOfferApplicationId() !== application.id) {
-                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                  @if (confirmingAdvanceId() === application.id) {
                     @if (nextStage(application.stage); as next) {
-                      <app-button variant="secondary" [loading]="advancingId() === application.id" (click)="advance(application)">
-                        Move to {{ next }}
-                      </app-button>
+                      <div class="mt-3 flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover/40 px-3 py-2.5">
+                        <p class="text-[13px] text-fg">Move <span class="font-medium">{{ application.candidateName }}</span> to <span class="font-medium">{{ next }}</span>?</p>
+                        <div class="ml-auto flex gap-2">
+                          <app-button variant="secondary" (click)="confirmingAdvanceId.set(null)">Cancel</app-button>
+                          <app-button [loading]="advancingId() === application.id" (click)="advance(application)">Confirm</app-button>
+                        </div>
+                      </div>
                     }
-                    @if (!offerFor(application)) {
-                      <app-button variant="secondary" (click)="startExtendOffer(application)">Extend offer</app-button>
-                    }
-                    @if (canHire(application)) {
-                      <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
-                    } @else if (offerFor(application); as offer) {
-                      @if (offer.status === 'Pending') {
-                        <span class="text-[11px] text-fg-muted">Waiting on the candidate to accept the offer before this can be hired.</span>
-                      } @else if (offer.status === 'Declined') {
-                        <span class="text-[11px] text-fg-muted">Offer declined — this candidate can't be hired.</span>
+                  } @else {
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                      @if (nextStage(application.stage); as next) {
+                        <app-button variant="secondary" (click)="confirmingAdvanceId.set(application.id)">
+                          Move to {{ next }}
+                        </app-button>
                       }
-                    }
-                    <app-input
-                      [ngModel]="rejectReasonDraft[application.id]"
-                      (ngModelChange)="rejectReasonDraft[application.id] = $event"
-                      [name]="'reason-' + application.id"
-                      placeholder="Rejection reason (optional)"
-                      class="w-56"
-                    />
-                    <app-button variant="secondary" [loading]="rejectingId() === application.id" (click)="reject(application)">Reject</app-button>
-                  </div>
+                      @if (application.stage === 'Offer' && !offerFor(application)) {
+                        <app-button variant="secondary" (click)="startExtendOffer(application)">Extend offer</app-button>
+                      }
+                      @if (canHire(application)) {
+                        <app-button variant="secondary" (click)="startHire(application)">Hire</app-button>
+                      } @else if (offerFor(application); as offer) {
+                        @if (offer.status === 'Pending') {
+                          <span class="text-[11px] text-fg-muted">Waiting on the candidate to accept the offer before this can be hired.</span>
+                        } @else if (offer.status === 'Declined') {
+                          <span class="text-[11px] text-fg-muted">Offer declined — this candidate can't be hired.</span>
+                        }
+                      }
+                      <app-button variant="secondary" (click)="startReject(application)">Reject</app-button>
+                    </div>
+                  }
                 }
               }
             </div>
@@ -256,4 +399,25 @@
       }
     </app-card>
   </div>
+}
+
+@if (confirmingRejectApplication(); as application) {
+  <app-modal title="Reject candidate?" maxWidth="420px" (close)="confirmingRejectApplication.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      You are about to reject <strong class="text-fg">{{ application.candidateName }}</strong> for this position. This cannot be undone.
+    </p>
+    <div class="mt-4">
+      <app-input
+        label="Rejection reason (optional)"
+        [ngModel]="rejectReasonModal()"
+        (ngModelChange)="rejectReasonModal.set($event)"
+        name="rejectReasonModal"
+        placeholder="e.g. Position filled, overqualified…"
+      />
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="confirmingRejectApplication.set(null)">Cancel</app-button>
+      <app-button variant="danger" [loading]="rejectingId() === application.id" (click)="confirmReject()">Confirm reject</app-button>
+    </div>
+  </app-modal>
 }

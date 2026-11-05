@@ -13,6 +13,7 @@ export interface Offer {
   extendedAt: string;
   respondedAt: string | null;
   declineReason: string | null;
+  offerLetterFileName: string | null;
 }
 
 export interface ExtendOfferRequest {
@@ -20,6 +21,15 @@ export interface ExtendOfferRequest {
   offeredCtc: number;
   proposedStartDate: string | null;
   notes: string | null;
+  basicMonthly?: number | null;
+  hraMonthly?: number | null;
+  specialAllowanceMonthly?: number | null;
+  ltaMonthly?: number | null;
+  mobileMonthly?: number | null;
+  petrolMonthly?: number | null;
+  driverMonthly?: number | null;
+  professionalImprovementMonthly?: number | null;
+  internetMonthly?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,6 +47,12 @@ export class OfferService {
 
   extend(request: ExtendOfferRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
+  }
+
+  uploadLetter(offerId: string, file: File): Promise<void> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${offerId}/letter`, form));
   }
 
   async downloadLetter(jobApplicationId: string, fileName: string): Promise<void> {

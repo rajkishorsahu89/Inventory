@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.BuildingBlocks.Time;
 using ERP.Modules.HR.Application.Employees.GetEmployee;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollItemsForFinancialYear;
+using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Tax.Application.TaxCalculation;
 using ERP.Platform.Organisations;
@@ -51,6 +52,9 @@ public class Form16PdfBuilder
         var annualBonusAmount = items.Sum(i => i.BonusAmount);
         var annualGross = items.Sum(i => i.GrossPay);
         var totalTaxDeposited = items.Sum(i => i.TaxDeducted);
+        var annualEmployeePf = items.Sum(i => i.PfEmployeeContribution);
+        var structure = await _mediator.Send(new GetSalaryStructureQuery(employeeId), cancellationToken);
+        var annualNpsEmployer = structure is not null ? structure.NpsEmployerContribution * 12 : 0;
 
         var quarterlyTds = items
             .GroupBy(i => FinancialYear.QuarterFor(i.PayPeriodMonth))
@@ -60,7 +64,7 @@ public class Form16PdfBuilder
             .ToList();
 
         var breakup = await _taxCalculationService.GetAnnualBreakup(
-            employeeId, financialYearStartYear, annualGross, annualBasic, annualHra, cancellationToken);
+            employeeId, financialYearStartYear, annualGross, annualBasic, annualHra, cancellationToken, annualEmployeePf, annualNpsEmployer);
 
         var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your organisation";
         var complianceProfile = await _organisationComplianceService.Get(_tenantContext.TenantId, cancellationToken);
@@ -91,7 +95,8 @@ public class Form16PdfBuilder
             breakup.Regime,
             breakup.PriorEmployerIncome,
             breakup.PriorEmployerTaxDeducted,
-            breakup.Surcharge);
+            breakup.Surcharge,
+            breakup.Section80CCD2Amount);
 
         return new Form16Document(model).GeneratePdf();
     }

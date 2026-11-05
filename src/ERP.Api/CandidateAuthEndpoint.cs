@@ -31,10 +31,11 @@ public static class CandidateAuthEndpoint
             IConfiguration configuration,
             CancellationToken cancellationToken) =>
         {
-            var organisationName = await PublicCareersEndpoint.ResolveCareersOrgName(organisationId, platformDb, entitlementService, cancellationToken);
+            var org = await PublicCareersEndpoint.ResolveCareersOrg(organisationId, platformDb, entitlementService, cancellationToken);
             const string genericMessage = "If that email has an application on file, we've sent a sign-in link.";
-            if (organisationName is null)
+            if (org is null)
                 return Results.Ok(new { message = genericMessage });
+            var organisationName = org.Value.Name;
 
             // Candidate.Email is stored normalized (Candidate.Create) — match that here
             // too, or a candidate who types their email with different casing than they

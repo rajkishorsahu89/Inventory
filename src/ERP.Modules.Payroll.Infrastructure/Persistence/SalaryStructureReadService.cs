@@ -46,5 +46,6 @@ public class SalaryStructureReadService : ISalaryStructureReadService
         => source.AsNoTracking().Select(s => new SalaryStructureDto(
             s.Id, s.EmployeeId, s.Basic, s.Hra, s.SpecialAllowance, s.Gross, s.EffectiveFrom,
             s.LtaAllowance, s.MobileAllowance, s.PetrolAllowance, s.DriverAllowance,
-            s.ProfessionalImprovementAllowance, s.InternetAllowance, s.MealAllowance));
+            s.ProfessionalImprovementAllowance, s.InternetAllowance, s.MealAllowance,
+            s.EmployerPfContribution, s.CostToCompany, s.EmployerPfRatePct, s.NpsEmployerContributionPct));
 }

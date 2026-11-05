@@ -1,5 +1,7 @@
 namespace ERP.Modules.HR.Application.Recruitment.Candidates;
 
+public record CandidateApplicationSummary(string JobPostingTitle, string Stage);
+
 public record CandidateDto(
     Guid Id,
     string FirstName,
@@ -7,4 +9,5 @@ public record CandidateDto(
     string Email,
     string? Phone,
     string? ResumeFileName,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<CandidateApplicationSummary> Applications);

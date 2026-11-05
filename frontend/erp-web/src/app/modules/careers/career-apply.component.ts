@@ -28,9 +28,12 @@ export class CareerApplyComponent implements OnInit {
   readonly organisationId = this.route.snapshot.paramMap.get('orgId')!;
   readonly jobPostingId = this.route.snapshot.paramMap.get('postingId')!;
 
+  readonly currentYear = new Date().getFullYear();
+
   loading = signal(true);
   notFound = signal(false);
   organisationName = signal('');
+  logoUrl = signal<string | null>(null);
   posting = signal<PublicJobPostingDetail | null>(null);
 
   form = { firstName: '', lastName: '', email: '', phone: '' };
@@ -41,8 +44,12 @@ export class CareerApplyComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const { organisationName, posting } = await this.careersService.getPosting(this.organisationId, this.jobPostingId);
+      const [{ organisationName, logoUrl, posting }, careersPage] = await Promise.all([
+        this.careersService.getPosting(this.organisationId, this.jobPostingId),
+        this.careersService.getCareersPage(this.organisationId).catch(() => null),
+      ]);
       this.organisationName.set(organisationName);
+      this.logoUrl.set(logoUrl ?? careersPage?.logoUrl ?? null);
       this.posting.set(posting);
     } catch {
       this.notFound.set(true);

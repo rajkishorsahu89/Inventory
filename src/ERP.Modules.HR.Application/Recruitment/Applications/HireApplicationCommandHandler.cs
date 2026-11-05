@@ -8,7 +8,7 @@ using MediatR;
 
 namespace ERP.Modules.HR.Application.Recruitment.Applications;
 
-public class HireApplicationCommandHandler : IRequestHandler<HireApplicationCommand, Guid>
+public class HireApplicationCommandHandler : IRequestHandler<HireApplicationCommand, HireApplicationResult>
 {
     private readonly IJobApplicationRepository _applicationRepository;
     private readonly IJobPostingRepository _jobPostingRepository;
@@ -42,7 +42,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Guid> Handle(HireApplicationCommand request, CancellationToken cancellationToken)
+    public async Task<HireApplicationResult> Handle(HireApplicationCommand request, CancellationToken cancellationToken)
     {
         var application = await _applicationRepository.GetById(request.Id, cancellationToken)
             ?? throw new DomainException("Application not found.");
@@ -82,6 +82,6 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return employee.Id;
+        return new HireApplicationResult(employee.Id, offer.OfferedCtc);
     }
 }

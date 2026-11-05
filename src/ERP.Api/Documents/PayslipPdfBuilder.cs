@@ -7,6 +7,7 @@ using ERP.Modules.Tax.Application.TaxDeclarations.GetDeclarationForEmployee;
 using ERP.Platform.Organisations;
 using MediatR;
 using QuestPDF.Fluent;
+using System.Net.Http;
 
 namespace ERP.Api.Documents;
 
@@ -20,14 +21,19 @@ public class PayslipPdfBuilder
     private readonly ITenantContext _tenantContext;
     private readonly IOrganisationDirectory _organisationDirectory;
     private readonly IOrganisationComplianceService _complianceService;
+    private readonly IOrganisationProfileService _organisationProfileService;
+    private readonly IHttpClientFactory _httpClientFactory;
 
     public PayslipPdfBuilder(IMediator mediator, ITenantContext tenantContext,
-        IOrganisationDirectory organisationDirectory, IOrganisationComplianceService complianceService)
+        IOrganisationDirectory organisationDirectory, IOrganisationComplianceService complianceService,
+        IOrganisationProfileService organisationProfileService, IHttpClientFactory httpClientFactory)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _organisationDirectory = organisationDirectory;
         _complianceService = complianceService;
+        _organisationProfileService = organisationProfileService;
+        _httpClientFactory = httpClientFactory;
     }
 
     public async Task<byte[]?> Build(Guid employeeId, Guid payrollRunId, CancellationToken cancellationToken)
@@ -42,6 +48,19 @@ public class PayslipPdfBuilder
 
         var organisationName = await _organisationDirectory.GetName(_tenantContext.TenantId, cancellationToken) ?? "Your Organisation";
         var compliance = await _complianceService.Get(_tenantContext.TenantId, cancellationToken);
+
+        byte[]? logoBytes = null;
+        var profile = await _organisationProfileService.Get(_tenantContext.TenantId, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(profile?.LogoUrl))
+        {
+            try
+            {
+                using var http = _httpClientFactory.CreateClient();
+                http.Timeout = TimeSpan.FromSeconds(5);
+                logoBytes = await http.GetByteArrayAsync(profile.LogoUrl, cancellationToken);
+            }
+            catch { /* logo fetch failure must never break PDF generation */ }
+        }
 
         var fyStartYear = FinancialYear.StartYearFor(payslip.PayPeriodMonth, payslip.PayPeriodYear);
         var declaration = await _mediator.Send(new GetDeclarationForEmployeeQuery(employeeId, fyStartYear), cancellationToken);
@@ -116,7 +135,8 @@ public class PayslipPdfBuilder
             fyPayslips.Sum(p => p.TaxDeducted),
             fyPayslips.Sum(p => p.LoanDeduction),
             fyPayslips.Sum(p => p.LopDeduction),
-            fyPayslips.Sum(p => p.NetPay));
+            fyPayslips.Sum(p => p.NetPay),
+            LogoBytes: logoBytes);
 
         return new PayslipDocument(model).GeneratePdf();
     }

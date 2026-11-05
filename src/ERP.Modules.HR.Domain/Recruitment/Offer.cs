@@ -19,13 +19,38 @@ public class Offer : Entity
     public DateTimeOffset ExtendedAt { get; private set; }
     public DateTimeOffset? RespondedAt { get; private set; }
     public string? DeclineReason { get; private set; }
+    public string? OfferLetterStorageKey { get; private set; }
+    public string? OfferLetterFileName { get; private set; }
+    public decimal? BasicMonthly { get; private set; }
+    public decimal? HraMonthly { get; private set; }
+    public decimal? SpecialAllowanceMonthly { get; private set; }
+    public decimal? LtaMonthly { get; private set; }
+    public decimal? MobileMonthly { get; private set; }
+    public decimal? PetrolMonthly { get; private set; }
+    public decimal? DriverMonthly { get; private set; }
+    public decimal? ProfessionalImprovementMonthly { get; private set; }
+    public decimal? InternetMonthly { get; private set; }
 
     private Offer()
     {
         // EF Core
     }
 
-    public static Offer Extend(Guid tenantId, Guid jobApplicationId, decimal offeredCtc, DateOnly? proposedStartDate, string? notes)
+    public static Offer Extend(
+        Guid tenantId,
+        Guid jobApplicationId,
+        decimal offeredCtc,
+        DateOnly? proposedStartDate,
+        string? notes,
+        decimal? basicMonthly = null,
+        decimal? hraMonthly = null,
+        decimal? specialAllowanceMonthly = null,
+        decimal? ltaMonthly = null,
+        decimal? mobileMonthly = null,
+        decimal? petrolMonthly = null,
+        decimal? driverMonthly = null,
+        decimal? professionalImprovementMonthly = null,
+        decimal? internetMonthly = null)
     {
         if (offeredCtc <= 0)
             throw new DomainException("Offered CTC must be greater than zero.");
@@ -39,7 +64,16 @@ public class Offer : Entity
             ProposedStartDate = proposedStartDate,
             Notes = notes,
             Status = OfferStatus.Pending,
-            ExtendedAt = DateTimeOffset.UtcNow
+            ExtendedAt = DateTimeOffset.UtcNow,
+            BasicMonthly = basicMonthly,
+            HraMonthly = hraMonthly,
+            SpecialAllowanceMonthly = specialAllowanceMonthly,
+            LtaMonthly = ltaMonthly,
+            MobileMonthly = mobileMonthly,
+            PetrolMonthly = petrolMonthly,
+            DriverMonthly = driverMonthly,
+            ProfessionalImprovementMonthly = professionalImprovementMonthly,
+            InternetMonthly = internetMonthly,
         };
     }
 
@@ -50,6 +84,12 @@ public class Offer : Entity
 
         Status = OfferStatus.Accepted;
         RespondedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void AttachLetter(string storageKey, string fileName)
+    {
+        OfferLetterStorageKey = storageKey;
+        OfferLetterFileName = fileName;
     }
 
     public void Decline(string? reason)

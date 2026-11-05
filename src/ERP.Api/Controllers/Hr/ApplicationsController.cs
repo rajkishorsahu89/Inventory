@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application.Recruitment.Applications;
+using ERP.Modules.Payroll.Application.SalaryStructures.SetSalaryStructure;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using MediatR;
@@ -71,7 +72,18 @@ public class ApplicationsController : ControllerBase
     [HttpPost("{id:guid}/hire")]
     [RequirePermission("Recruitment.Manage")]
     public async Task<ActionResult<Guid>> Hire(Guid id, HireRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new HireApplicationCommand(id, body.DateOfJoining, body.BranchId, body.ManagerId), cancellationToken));
+    {
+        var result = await _mediator.Send(new HireApplicationCommand(id, body.DateOfJoining, body.BranchId, body.ManagerId), cancellationToken);
+
+        // Auto-create salary structure from offered CTC using a standard 40/20/40 breakdown.
+        var monthly = Math.Round(result.OfferedCtc / 12m, 0);
+        var basic = Math.Round(monthly * 0.40m, 0);
+        var hra = Math.Round(basic * 0.50m, 0);
+        var specialAllowance = monthly - basic - hra;
+        await _mediator.Send(new SetSalaryStructureCommand(result.EmployeeId, basic, hra, specialAllowance, body.DateOfJoining), cancellationToken);
+
+        return Ok(result.EmployeeId);
+    }
 
     // Org-wide across every posting — which channels actually produce hires,
     // not a single posting's pipeline. Placed here rather than under

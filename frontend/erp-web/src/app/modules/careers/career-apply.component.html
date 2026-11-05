@@ -1,83 +1,173 @@
-﻿<div class="min-h-screen bg-bg">
-  <div class="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-    @if (loading()) {
-      <app-card><app-skeleton [rows]="6" /></app-card>
-    } @else if (notFound()) {
-      <app-empty-state icon="briefcase" title="Position not found" description="This role may have closed, or the link is out of date.">
-        <app-button variant="secondary" [routerLink]="['/careers', organisationId]">Back to open positions</app-button>
-      </app-empty-state>
-    } @else if (posting(); as posting) {
-      <a [routerLink]="['/careers', organisationId]" class="mb-6 inline-flex items-center gap-1.5 text-[13px] text-fg-muted hover:text-fg">
-        <app-icon name="chevron-left" [size]="3.5" />
-        All open positions at {{ organisationName() }}
+﻿<div class="h-screen overflow-y-auto flex flex-col bg-bg">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-10 border-b border-border bg-surface/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <!-- Logo + org name -->
+      <a [routerLink]="['/careers', organisationId]" class="flex items-center gap-2.5 transition-opacity hover:opacity-80">
+        @if (logoUrl()) {
+          <img [src]="logoUrl()!" [alt]="organisationName() + ' logo'" class="h-8 w-auto max-w-[100px] rounded-[5px] object-contain" />
+        } @else if (organisationName()) {
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-primary/10">
+            <app-icon name="briefcase" [size]="4" class="text-primary" />
+          </div>
+        } @else {
+          <div class="h-8 w-8 animate-pulse rounded-[5px] bg-surface-hover"></div>
+        }
+        @if (organisationName()) {
+          <span class="text-sm font-semibold text-fg">{{ organisationName() }}</span>
+        } @else {
+          <div class="h-4 w-24 animate-pulse rounded bg-surface-hover"></div>
+        }
       </a>
+      <a
+        [routerLink]="['/careers', organisationId, 'login']"
+        class="inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-muted transition-colors hover:text-primary"
+      >
+        <app-icon name="users" [size]="3.5" />
+        My Applications
+      </a>
+    </div>
+  </header>
 
-      <app-card class="mb-6">
-        <div class="p-6">
-          <h1 class="text-2xl font-bold tracking-tight text-fg">{{ posting.title }}</h1>
-          <p class="mt-1.5 text-[13px] text-fg-muted">
-            {{ posting.departmentName ?? 'General' }} · {{ posting.employmentType | humanizeStatus }}
-            @if (posting.positionsCount > 1) { · {{ posting.positionsCount }} openings }
-          </p>
-          @if (posting.description) {
-            <div class="prose prose-sm dark:prose-invert mt-5 max-w-none" [innerHTML]="posting.description"></div>
-          }
-        </div>
-      </app-card>
+  <!-- Main -->
+  <main class="flex-1">
 
-      <app-card>
-        <div class="p-6">
-          @if (submitted()) {
-            <app-empty-state icon="check-circle" title="Application submitted" [description]="'Thanks for applying to ' + posting.title + ' at ' + organisationName() + '. We will be in touch if there is a match.'">
-              <app-button variant="secondary" [routerLink]="['/careers', organisationId, 'login']">Sign in to track your status</app-button>
-            </app-empty-state>
-          } @else {
-            <h2 class="mb-4 text-lg font-semibold text-fg">Apply for this role</h2>
+    @if (loading()) {
+      <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+        <app-card><app-skeleton [rows]="8" /></app-card>
+      </div>
+    } @else if (notFound()) {
+      <div class="mx-auto max-w-3xl px-4 py-24 sm:px-6">
+        <app-empty-state icon="briefcase" title="Position not found" description="This role may have closed, or the link is out of date.">
+          <app-button variant="secondary" [routerLink]="['/careers', organisationId]">Back to open positions</app-button>
+        </app-empty-state>
+      </div>
+    } @else if (posting(); as posting) {
 
-            <div class="space-y-4">
-              <div class="grid grid-cols-2 gap-3">
-                <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
-                <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
-              </div>
-              <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
-              <app-input label="Phone" [(ngModel)]="form.phone" name="phone" placeholder="Optional" />
-
-              <label class="block">
-                <span class="mb-1.5 block text-[13px] font-medium text-fg">
-                  Resume <span class="text-danger">*</span>
+      <!-- Role title bar -->
+      <div class="border-b border-border bg-gradient-to-b from-primary/5 to-transparent">
+        <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+              <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{{ posting.title }}</h1>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-[12px] font-medium text-fg-muted">
+                  {{ posting.departmentName ?? 'General' }}
                 </span>
-                <label
-                  class="flex cursor-pointer items-center justify-center gap-2 rounded-[5px] border border-dashed border-border-strong px-4 py-6 text-[13px] text-fg-muted transition-colors duration-150 hover:border-primary hover:bg-surface-hover"
-                >
-                  <app-icon name="paperclip" [size]="4" />
-                  {{ resumeFile()?.name ?? 'Choose a PDF or Word document (max 10 MB)' }}
-                  <input type="file" class="hidden" (change)="onResumeSelected($event)" accept=".pdf,.doc,.docx" />
-                </label>
-              </label>
-
-              @if (error()) {
-                <p class="text-[13px] text-danger">{{ error() }}</p>
-              }
-
-              <app-button
-                [fullWidth]="true"
-                [loading]="submitting()"
-                [disabled]="!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !resumeFile()"
-                (click)="submit()"
-              >
-                Submit application
-              </app-button>
+                <span class="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-[12px] font-medium text-fg-muted">
+                  {{ posting.employmentType | humanizeStatus }}
+                </span>
+                @if (posting.positionsCount > 1) {
+                  <span class="inline-flex items-center rounded-md border border-primary/20 bg-primary/8 px-2 py-0.5 text-[12px] font-medium text-primary">
+                    {{ posting.positionsCount }} openings
+                  </span>
+                }
+              </div>
             </div>
-          }
+            <a
+              [routerLink]="['/careers', organisationId]"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] font-medium text-fg-muted shadow-sm transition-colors hover:border-border-strong hover:text-fg"
+            >
+              <app-icon name="chevron-left" [size]="3.5" />
+              All positions
+            </a>
+          </div>
         </div>
-      </app-card>
+      </div>
+
+      <!-- Two-column body -->
+      <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
+
+          <!-- Left: Job description -->
+          <div class="min-w-0 flex-1">
+            @if (posting.description) {
+              <app-card>
+                <div class="p-6">
+                  <h2 class="mb-4 text-base font-semibold text-fg">About this role</h2>
+                  <div class="prose prose-sm dark:prose-invert max-w-none" [innerHTML]="posting.description"></div>
+                </div>
+              </app-card>
+            } @else {
+              <app-card>
+                <div class="flex flex-col items-center justify-center gap-2 p-10 text-center">
+                  <app-icon name="briefcase" [size]="8" class="text-fg-subtle" />
+                  <p class="text-[13px] text-fg-muted">No description provided for this role.</p>
+                </div>
+              </app-card>
+            }
+          </div>
+
+          <!-- Right: Apply form (sticky on desktop) -->
+          <div class="w-full shrink-0 lg:sticky lg:top-[61px] lg:w-[380px]">
+            <app-card>
+              <div class="p-6">
+                @if (submitted()) {
+                  <app-empty-state icon="check-circle" title="Application submitted!" [description]="'Thanks for applying to ' + posting.title + '. We\'ll be in touch if there\'s a match.'">
+                    <app-button variant="secondary" [routerLink]="['/careers', organisationId, 'login']">Track your status</app-button>
+                  </app-empty-state>
+                } @else {
+                  <h2 class="mb-5 text-lg font-semibold text-fg">Apply for this role</h2>
+
+                  <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                      <app-input label="First name" [required]="true" [(ngModel)]="form.firstName" name="firstName" />
+                      <app-input label="Last name" [required]="true" [(ngModel)]="form.lastName" name="lastName" />
+                    </div>
+                    <app-input label="Email" type="email" [required]="true" [(ngModel)]="form.email" name="email" />
+                    <app-input label="Phone" [(ngModel)]="form.phone" name="phone" placeholder="Optional" />
+
+                    <div>
+                      <span class="mb-1.5 block text-[13px] font-medium text-fg">
+                        Resume <span class="text-danger">*</span>
+                      </span>
+                      <label
+                        class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border-strong px-4 py-5 text-center text-[13px] text-fg-muted transition-colors hover:border-primary hover:bg-surface-hover"
+                      >
+                        <app-icon name="paperclip" [size]="5" class="text-fg-subtle" />
+                        <span>{{ resumeFile()?.name ?? 'Choose a PDF or Word document' }}</span>
+                        <span class="text-[11px] text-fg-subtle">Max 10 MB</span>
+                        <input type="file" class="hidden" (change)="onResumeSelected($event)" accept=".pdf,.doc,.docx" />
+                      </label>
+                    </div>
+
+                    @if (error()) {
+                      <p class="rounded-lg bg-danger-bg px-3 py-2 text-[13px] text-danger">{{ error() }}</p>
+                    }
+
+                    <app-button
+                      [fullWidth]="true"
+                      [loading]="submitting()"
+                      [disabled]="!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !resumeFile()"
+                      (click)="submit()"
+                    >
+                      Submit application
+                    </app-button>
+                  </div>
+                }
+              </div>
+            </app-card>
+          </div>
+
+        </div>
+      </div>
+
     }
 
-    <div class="mt-16 flex justify-center">
-      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-[11px] text-fg-subtle hover:text-fg-muted">
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-border bg-surface">
+    <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-6 text-center sm:flex-row sm:px-6 sm:text-left">
+      <p class="text-[12px] text-fg-subtle">
+        &copy; {{ currentYear }} {{ organisationName() }}. All rights reserved.
+      </p>
+      <a href="https://stackkitlabs.com" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[11px] text-fg-subtle transition-colors hover:text-fg-muted">
         Powered by
         <app-brand-logo [wordmark]="true" [size]="5" [chip]="false" tone="dark" />
       </a>
     </div>
-  </div>
+  </footer>
+
 </div>

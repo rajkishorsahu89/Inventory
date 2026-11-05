@@ -9,4 +9,13 @@ public record OfferLetterPdfModel(
     DateOnly? ProposedStartDate,
     string? Notes,
     string Status,
-    DateTimeOffset ExtendedAt);
+    DateTimeOffset ExtendedAt,
+    decimal? BasicMonthly = null,
+    decimal? HraMonthly = null,
+    decimal? SpecialAllowanceMonthly = null,
+    decimal? LtaMonthly = null,
+    decimal? MobileMonthly = null,
+    decimal? PetrolMonthly = null,
+    decimal? DriverMonthly = null,
+    decimal? ProfessionalImprovementMonthly = null,
+    decimal? InternetMonthly = null);

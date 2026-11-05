@@ -20,7 +20,7 @@ public class SubmitInterviewFeedbackCommandHandler : IRequestHandler<SubmitInter
         var interview = await _interviewRepository.GetById(request.InterviewId, cancellationToken)
             ?? throw new DomainException("Interview not found.");
 
-        interview.SubmitFeedback(request.Rating, request.Feedback);
+        interview.SubmitFeedback(request.Rating, request.Feedback, request.TechnicalRating, request.CommunicationRating, request.ProblemSolvingRating, request.CultureFitRating);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

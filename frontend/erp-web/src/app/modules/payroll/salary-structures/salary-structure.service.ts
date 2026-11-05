@@ -18,6 +18,8 @@ export interface SalaryStructure {
   professionalImprovementAllowance: number;
   internetAllowance: number;
   mealAllowance: number;
+  employerPfRatePct: number;
+  npsEmployerContributionPct: number;
 }
 
 export interface SetSalaryStructureRequest {
@@ -33,6 +35,21 @@ export interface SetSalaryStructureRequest {
   professionalImprovementAllowance: number;
   internetAllowance: number;
   mealAllowance: number;
+  employerPfRatePct: number;
+  npsEmployerContributionPct: number;
+}
+
+export interface SalaryArrearsMonth {
+  month: number;
+  year: number;
+  paidGross: number;
+  currentGross: number;
+  arrears: number;
+}
+
+export interface SalaryArrears {
+  totalArrears: number;
+  months: SalaryArrearsMonth[];
 }
 
 export interface SalaryRevisionRequest {
@@ -88,6 +105,12 @@ export class SalaryStructureService {
 
   delete(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
+
+  getArrears(employeeId: string, effectiveFrom: string): Promise<SalaryArrears> {
+    return firstValueFrom(this.http.get<SalaryArrears>(`${this.baseUrl}/${employeeId}/arrears`, {
+      params: { effectiveFrom },
+    }));
   }
 
   getPendingRevisions(): Promise<SalaryRevisionRequest[]> {

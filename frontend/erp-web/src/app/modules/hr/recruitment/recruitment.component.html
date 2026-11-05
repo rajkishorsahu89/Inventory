@@ -29,7 +29,7 @@
       <button
         type="button"
         (click)="setTab('postings')"
-        class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
+        class="rounded-[5px] px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
         [class.bg-surface]="activeTab() === 'postings'"
         [class.text-fg]="activeTab() === 'postings'"
         [class.shadow-sm]="activeTab() === 'postings'"
@@ -40,7 +40,7 @@
       <button
         type="button"
         (click)="setTab('candidates')"
-        class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
+        class="rounded-[5px] px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
         [class.bg-surface]="activeTab() === 'candidates'"
         [class.text-fg]="activeTab() === 'candidates'"
         [class.shadow-sm]="activeTab() === 'candidates'"
@@ -146,7 +146,7 @@
         } @else {
           <div class="space-y-2 p-5">
             @for (candidate of pagedCandidates(); track candidate.id) {
-              <div class="rounded-lg border border-border px-3.5 py-2.5">
+              <div class="rounded-[5px] border border-border px-3.5 py-2.5">
                 @if (editingCandidateId() === candidate.id) {
                   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <app-input label="First name" [required]="true" [(ngModel)]="candidateEditForm.firstName" name="editFirstName" />
@@ -172,9 +172,23 @@
                       <div class="min-w-0">
                         <p class="text-[13px] font-medium text-fg">{{ candidate.firstName }} {{ candidate.lastName }}</p>
                         <p class="text-[11px] text-fg-muted">{{ candidate.email }}{{ candidate.phone ? ' · ' + candidate.phone : '' }}</p>
+                        @if (candidate.applications.length > 0) {
+                          <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            @for (app of candidate.applications; track app.jobPostingTitle) {
+                              <span class="inline-flex items-center gap-1">
+                                <span class="text-[10px] text-fg-muted">{{ app.jobPostingTitle }}</span>
+                                <app-badge [tone]="stageTone(app.stage)">{{ app.stage }}</app-badge>
+                              </span>
+                            }
+                          </div>
+                        }
                       </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
+                      <app-button variant="secondary" (click)="openCandidatePanel(candidate)">
+                        <app-icon name="clipboard-list" [size]="3.5" />
+                        Applications
+                      </app-button>
                       @if (candidate.resumeFileName) {
                         <app-button
                           variant="secondary"
@@ -217,6 +231,533 @@
         }
       </app-card>
     }
+  }
+
+  @if (selectedCandidate()) {
+    <div class="fixed inset-0 z-50 flex justify-end" (click)="closeCandidatePanel()">
+      <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
+      <div
+        class="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-border bg-surface shadow-[var(--shadow-raised)]"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex shrink-0 items-start justify-between border-b border-border px-5 py-4">
+          <div class="flex items-center gap-3">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-accent">
+              <app-icon name="user-circle" [size]="5" />
+            </span>
+            <div>
+              <p class="text-[14px] font-semibold text-fg">{{ selectedCandidate()!.firstName }} {{ selectedCandidate()!.lastName }}</p>
+              <p class="text-[12px] text-fg-muted">{{ selectedCandidate()!.email }}{{ selectedCandidate()!.phone ? ' · ' + selectedCandidate()!.phone : '' }}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <app-button variant="secondary" (click)="openDocRequestModal()">
+              <app-icon name="file-plus" [size]="3.5" />
+              Request doc
+            </app-button>
+            <button type="button" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="closeCandidatePanel()">
+              <app-icon name="x" [size]="4" />
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5">
+          @if (panelLoading()) {
+            <app-skeleton [rows]="4" />
+          } @else if (panelApplications().length === 0) {
+            <div class="flex flex-col items-center justify-center gap-2 py-16 text-center">
+              <span class="flex size-12 items-center justify-center rounded-full bg-surface-hover text-fg-muted">
+                <app-icon name="briefcase" [size]="6" />
+              </span>
+              <p class="text-[13px] font-medium text-fg">No applications yet</p>
+              <p class="text-[12px] text-fg-muted">This candidate hasn't been added to any job pipeline.</p>
+            </div>
+          } @else {
+            <div class="space-y-4">
+              @for (app of panelApplications(); track app.id) {
+                <div class="rounded-[5px] border border-border bg-bg p-4">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <a [routerLink]="['/hr/recruitment', app.jobPostingId]" class="text-[13px] font-semibold text-fg hover:text-primary hover:underline">
+                        {{ app.jobPostingTitle }}
+                      </a>
+                      <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-fg-muted">
+                        <span>Applied {{ app.appliedAt | date : 'dd MMM yyyy' }}</span>
+                        <span class="text-border">·</span>
+                        <span>{{ sourceLabel(app.source) }}</span>
+                        @if (app.sourceDetail) {
+                          <span class="text-border">·</span>
+                          <span>{{ app.sourceDetail }}</span>
+                        }
+                      </div>
+                    </div>
+                    <app-badge [tone]="appStageTone(app.stage)" class="shrink-0">{{ app.stage }}</app-badge>
+                  </div>
+
+                  @if (app.notes) {
+                    <p class="mt-2 rounded bg-surface-hover px-2.5 py-1.5 text-[12px] text-fg-muted italic">{{ app.notes }}</p>
+                  }
+                  @if (app.rejectedReason) {
+                    <p class="mt-2 rounded bg-danger-bg px-2.5 py-1.5 text-[12px] text-danger">Rejected: {{ app.rejectedReason }}</p>
+                  }
+
+                  @if (app.hiredEmployeeId) {
+                    <div class="mt-3 flex items-center gap-1.5 rounded-lg bg-success-bg px-3 py-2 text-[12px] font-medium text-success">
+                      <app-icon name="check-circle" [size]="3.5" />
+                      Hired — employee record created
+                      <a [routerLink]="['/hr/employees', app.hiredEmployeeId]" class="ml-auto text-success underline hover:no-underline">View employee</a>
+                    </div>
+                  }
+
+                  @if ((app.stage === 'Offer' || app.stage === 'Hired') && offerForApp(app.id); as offer) {
+                    <div class="mt-3 rounded-[5px] border border-border bg-surface px-3.5 py-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <div>
+                          <p class="text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Offer</p>
+                          <p class="mt-0.5 text-[14px] font-semibold text-fg">{{ offer.offeredCtc | orgCurrency }} / yr</p>
+                          @if (offer.proposedStartDate) {
+                            <p class="text-[11px] text-fg-muted">Start: {{ offer.proposedStartDate | date : 'dd MMM yyyy' }}</p>
+                          }
+                        </div>
+                        <div class="flex flex-col items-end gap-1.5">
+                          <app-badge [tone]="offerStatusTone(offer.status)">{{ offer.status }}</app-badge>
+                          <app-button variant="secondary" [loading]="downloadingOfferId() === app.id" (click)="downloadOffer(app)">
+                            <app-icon name="download" [size]="3.5" />
+                            Letter
+                          </app-button>
+                        </div>
+                      </div>
+                      @if (offer.declineReason) {
+                        <p class="mt-2 text-[11px] text-fg-muted">Decline reason: {{ offer.declineReason }}</p>
+                      }
+                    </div>
+                  }
+
+                  <div class="mt-3">
+                    <button
+                      type="button"
+                      (click)="toggleInterviewsForApp(app)"
+                      class="flex items-center gap-1.5 text-[11px] font-medium text-fg-muted hover:text-fg"
+                    >
+                      <app-icon name="calendar" [size]="3.5" />
+                      Interviews ({{ interviewsForApp(app.id).length || '—' }})
+                      <app-icon name="chevron-down" [size]="3" [class.rotate-180]="expandedInterviewsAppId() === app.id" />
+                    </button>
+
+                    @if (expandedInterviewsAppId() === app.id) {
+                      <div class="mt-2 space-y-2 rounded-[5px] border border-border bg-surface-hover/40 p-3">
+                        @if (loadingInterviewsAppId() === app.id) {
+                          <app-skeleton [rows]="2" />
+                        } @else {
+                          @for (iv of interviewsForApp(app.id); track iv.id) {
+                            <div class="rounded-[5px] border border-border bg-surface p-3">
+                              <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                  @if (iv.roundLabel) {
+                                    <app-badge tone="primary">{{ iv.roundLabel }}</app-badge>
+                                  }
+                                  <p class="text-[12px] font-medium text-fg">{{ iv.interviewerName }}</p>
+                                </div>
+                                <p class="text-[11px] text-fg-muted">{{ iv.scheduledAt | date: 'mediumDate' }}</p>
+                              </div>
+                              @if (iv.notes) {
+                                <p class="mt-1 text-[11px] text-fg-muted">{{ iv.notes }}</p>
+                              }
+                              @if (iv.feedbackSubmittedAt) {
+                                <div class="mt-2 rounded-lg bg-surface-hover/40 p-2">
+                                  <p class="text-[11px] font-medium text-fg">Overall: {{ iv.rating }}/5</p>
+                                  @if (iv.technicalRating) { <p class="text-[11px] text-fg-muted">Technical: {{ iv.technicalRating }}/5</p> }
+                                  @if (iv.communicationRating) { <p class="text-[11px] text-fg-muted">Communication: {{ iv.communicationRating }}/5</p> }
+                                  @if (iv.problemSolvingRating) { <p class="text-[11px] text-fg-muted">Problem Solving: {{ iv.problemSolvingRating }}/5</p> }
+                                  @if (iv.cultureFitRating) { <p class="text-[11px] text-fg-muted">Culture Fit: {{ iv.cultureFitRating }}/5</p> }
+                                  <p class="mt-1 text-[11px] italic text-fg-muted">{{ iv.feedback }}</p>
+                                </div>
+                              } @else {
+                                <div class="mt-2 space-y-2">
+                                  <div class="grid grid-cols-2 gap-1.5">
+                                    <app-select label="Technical" [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                      [ngModel]="feedbackForInterview(iv).technicalRating + ''" (ngModelChange)="feedbackForInterview(iv).technicalRating = +$event" [name]="'ptech-' + iv.id" />
+                                    <app-select label="Communication" [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                      [ngModel]="feedbackForInterview(iv).communicationRating + ''" (ngModelChange)="feedbackForInterview(iv).communicationRating = +$event" [name]="'pcomm-' + iv.id" />
+                                    <app-select label="Problem Solving" [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                      [ngModel]="feedbackForInterview(iv).problemSolvingRating + ''" (ngModelChange)="feedbackForInterview(iv).problemSolvingRating = +$event" [name]="'pprob-' + iv.id" />
+                                    <app-select label="Culture Fit" [options]="[{ value: '0', label: 'Skip' },{ value: '5', label: '5' },{ value: '4', label: '4' },{ value: '3', label: '3' },{ value: '2', label: '2' },{ value: '1', label: '1' }]"
+                                      [ngModel]="feedbackForInterview(iv).cultureFitRating + ''" (ngModelChange)="feedbackForInterview(iv).cultureFitRating = +$event" [name]="'pcult-' + iv.id" />
+                                  </div>
+                                  <div class="flex items-end gap-2">
+                                    <app-select label="Overall" class="w-36"
+                                      [options]="[{ value: '5', label: '5 — Strong yes' },{ value: '4', label: '4 — Yes' },{ value: '3', label: '3 — Neutral' },{ value: '2', label: '2 — No' },{ value: '1', label: '1 — Strong no' }]"
+                                      [ngModel]="feedbackForInterview(iv).rating + ''" (ngModelChange)="feedbackForInterview(iv).rating = +$event" [name]="'prat-' + iv.id" />
+                                    <app-input [ngModel]="feedbackForInterview(iv).feedback" (ngModelChange)="feedbackForInterview(iv).feedback = $event"
+                                      [name]="'pfb-' + iv.id" placeholder="Feedback notes" class="flex-1" />
+                                    <app-button variant="secondary" [loading]="submittingFeedbackInterviewId() === iv.id"
+                                      [disabled]="!feedbackForInterview(iv).feedback.trim()" (click)="submitFeedbackForInterview(app, iv)">Submit</app-button>
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          }
+                        }
+
+                        @if (schedulingInterviewAppId() === app.id) {
+                          <div class="grid grid-cols-2 gap-2 rounded-[5px] border border-border p-3">
+                            <app-select label="Round"
+                              [options]="[{ value: '', label: 'Select round…' },{ value: '1st Round', label: '1st Round' },{ value: '2nd Round', label: '2nd Round' },{ value: 'Managerial Round', label: 'Managerial Round' },{ value: 'HR Round', label: 'HR Round' }]"
+                              [(ngModel)]="interviewScheduleForm.roundLabel" name="pRoundLabel" />
+                            <app-select label="Interviewer" [options]="interviewerOptions()" [(ngModel)]="interviewScheduleForm.interviewerEmployeeId" name="pInterviewerEmployeeId" />
+                            <app-input label="Date" type="date" [(ngModel)]="interviewScheduleForm.date" name="pInterviewDate" />
+                            <app-input label="Time" type="time" [(ngModel)]="interviewScheduleForm.time" name="pInterviewTime" />
+                            <app-input label="Notes (optional)" [(ngModel)]="interviewScheduleForm.notes" name="pInterviewNotes" class="col-span-2" />
+                            <div class="col-span-2 flex justify-end gap-2">
+                              <app-button variant="secondary" (click)="cancelScheduleInterviewForApp()">Cancel</app-button>
+                              <app-button [loading]="savingInterviewSchedule()" [disabled]="!interviewScheduleForm.interviewerEmployeeId" (click)="confirmScheduleInterviewForApp(app)">Schedule</app-button>
+                            </div>
+                          </div>
+                        } @else if (app.stage !== 'Offer') {
+                          <app-button variant="secondary" (click)="startScheduleInterviewForApp(app)">
+                            <app-icon name="plus" [size]="3.5" />
+                            Schedule interview
+                          </app-button>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  @if (!isTerminal(app.stage)) {
+                    <div class="mt-3 border-t border-border pt-3">
+                      @if (rejectingAppId() === app.id) {
+                        <div class="space-y-2">
+                          <app-input label="Rejection reason (optional)" [(ngModel)]="rejectReasonDraft[app.id]" [name]="'reject-' + app.id" placeholder="e.g. Position filled" />
+                          <div class="flex gap-2">
+                            <app-button variant="secondary" (click)="cancelReject()">Cancel</app-button>
+                            <app-button variant="danger" [loading]="advancingAppId() === app.id" (click)="confirmReject(app)">Confirm reject</app-button>
+                          </div>
+                        </div>
+                      } @else if (hiringAppId() === app.id) {
+                        <div class="space-y-3">
+                          <div class="rounded-lg bg-primary-bg px-3 py-2 text-[12px] text-primary">
+                            Salary structure will be created automatically from offered CTC
+                            @if (offerForApp(app.id); as o) {
+                              <strong> ({{ o.offeredCtc | orgCurrency }}/yr)</strong>
+                            }
+                          </div>
+                          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <app-input label="Date of joining" type="date" [(ngModel)]="hireForm.dateOfJoining" [name]="'doj-' + app.id" class="sm:col-span-2" />
+                            <app-select label="Branch" [options]="branchOptions()" [(ngModel)]="hireForm.branchId" [name]="'branch-' + app.id" />
+                            <app-select label="Reporting manager" [options]="managerOptions()" [(ngModel)]="hireForm.managerId" [name]="'mgr-' + app.id" />
+                          </div>
+                          <div class="flex gap-2">
+                            <app-button variant="secondary" (click)="cancelHire()">Cancel</app-button>
+                            <app-button [loading]="savingHire()" [disabled]="!hireForm.dateOfJoining" (click)="confirmHire(app)">
+                              <app-icon name="check-circle" [size]="3.5" />
+                              Confirm hire
+                            </app-button>
+                          </div>
+                        </div>
+                      } @else if (extendingOfferAppId() === app.id) {
+                        <div class="space-y-4">
+                          <!-- CTC + dates -->
+                          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <app-input label="Annual CTC (₹)" type="number" [(ngModel)]="offerForm.offeredCtc" [name]="'ctc-' + app.id" placeholder="e.g. 1200000" />
+                            <app-input label="Proposed start date" type="date" [(ngModel)]="offerForm.proposedStartDate" [name]="'start-' + app.id" />
+                          </div>
+
+                          <!-- Salary breakdown -->
+                          <div>
+                            <p class="mb-2 text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Salary breakdown</p>
+                            <div class="rounded-[5px] border border-border overflow-hidden">
+
+                              <!-- Core: % of CTC -->
+                              <div class="border-b border-border">
+                                <div class="grid grid-cols-[1fr_80px_88px_88px] border-b border-border bg-surface-hover px-3 py-1.5">
+                                  <span class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Core</span>
+                                  <span class="text-[10px] text-fg-muted text-right">% of CTC</span>
+                                  <span class="text-[10px] text-fg-muted text-right">Monthly</span>
+                                  <span class="text-[10px] text-fg-muted text-right">Annual</span>
+                                </div>
+                                <div class="px-3 py-2 space-y-2">
+                                  @for (row of [
+                                    { label: 'Basic', key: 'basicPct' },
+                                    { label: 'HRA', key: 'hraPct' },
+                                    { label: 'Special allowance', key: 'specialAllowancePct' }
+                                  ]; track row.key) {
+                                    <div class="grid grid-cols-[1fr_80px_88px_88px] items-center gap-1">
+                                      <span class="text-[12px] text-fg">{{ row.label }}</span>
+                                      <div class="flex items-center gap-0.5 justify-end">
+                                        <input type="number" min="0" max="100"
+                                          [ngModel]="offerField(row.key)"
+                                          (ngModelChange)="setOfferField(row.key, $event)"
+                                          [name]="row.key + '-' + app.id"
+                                          class="w-12 rounded-[4px] border border-border bg-surface px-1.5 py-0.5 text-[12px] text-fg text-right focus:outline-none focus:ring-1 focus:ring-primary" />
+                                        <span class="text-[11px] text-fg-muted">%</span>
+                                      </div>
+                                      <span class="text-[12px] tabular-nums text-fg text-right">{{ offerCompMonthly(offerField(row.key)) | orgCurrency }}</span>
+                                      <span class="text-[12px] tabular-nums text-fg-muted text-right">{{ offerCompAnnual(offerField(row.key)) | orgCurrency }}</span>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
+
+                              <!-- Additional allowances: direct monthly amounts -->
+                              <div class="border-b border-border">
+                                <div class="grid grid-cols-[1fr_120px_88px] border-b border-border bg-surface-hover px-3 py-1.5">
+                                  <span class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Additional allowances</span>
+                                  <span class="text-[10px] text-fg-muted text-right">Monthly (₹)</span>
+                                  <span class="text-[10px] text-fg-muted text-right">Annual</span>
+                                </div>
+                                <div class="px-3 py-2 space-y-2">
+                                  @for (row of [
+                                    { label: 'LTA', key: 'ltaMonthly' },
+                                    { label: 'Mobile', key: 'mobileMonthly' },
+                                    { label: 'Petrol', key: 'petrolMonthly' },
+                                    { label: 'Driver', key: 'driverMonthly' },
+                                    { label: 'Professional improvement', key: 'professionalImprovementMonthly' },
+                                    { label: 'Internet', key: 'internetMonthly' }
+                                  ]; track row.key) {
+                                    <div class="grid grid-cols-[1fr_120px_88px] items-center gap-1">
+                                      <span class="text-[12px] text-fg">{{ row.label }}</span>
+                                      <input type="number" min="0"
+                                        [ngModel]="offerField(row.key)"
+                                        (ngModelChange)="setOfferField(row.key, $event)"
+                                        [name]="row.key + '-' + app.id"
+                                        class="rounded-[4px] border border-border bg-surface px-2 py-0.5 text-[12px] text-fg text-right focus:outline-none focus:ring-1 focus:ring-primary" />
+                                      <span class="text-[12px] tabular-nums text-fg-muted text-right">{{ offerField(row.key) * 12 | orgCurrency }}</span>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
+
+                              <!-- Summary row -->
+                              <div class="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2.5 bg-surface-hover">
+                                <div>
+                                  <span class="text-[12px] font-semibold text-fg">Total annual</span>
+                                  @if (offerCorePct > 100) {
+                                    <span class="ml-2 text-[11px] text-danger">Core % exceeds 100%</span>
+                                  }
+                                </div>
+                                <span class="text-[13px] font-bold tabular-nums"
+                                      [class.text-primary]="offerCorePct <= 100"
+                                      [class.text-danger]="offerCorePct > 100">{{ offerTotalAnnual | orgCurrency }}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Notes -->
+                          <app-input label="Notes (optional)" [(ngModel)]="offerForm.notes" [name]="'onotes-' + app.id" />
+
+                          <!-- Offer letter -->
+                          <div>
+                            <span class="mb-1.5 block text-[12px] font-medium text-fg">Offer letter <span class="text-fg-muted">(optional)</span></span>
+                            <label class="flex cursor-pointer items-center gap-2 rounded-[5px] border border-dashed border-border-strong px-3 py-2 text-[12px] text-fg-muted transition-colors hover:border-primary hover:bg-surface-hover">
+                              <app-icon name="paperclip" [size]="3.5" />
+                              {{ offerLetterFile ? offerLetterFile.name : 'Attach offer letter (PDF, Word, etc.)' }}
+                              <input type="file" class="hidden" (change)="onOfferLetterSelected($event)" accept=".pdf,.doc,.docx,.png,.jpg" />
+                            </label>
+                            @if (offerLetterFile) {
+                              <button type="button" (click)="offerLetterFile = null" class="mt-1 text-[11px] text-fg-muted hover:text-danger">Remove file</button>
+                            }
+                          </div>
+
+                          <div class="flex gap-2">
+                            <app-button variant="secondary" (click)="cancelExtendOffer()">Cancel</app-button>
+                            <app-button [loading]="savingOffer()" [disabled]="!offerForm.offeredCtc || offerCorePct > 100" (click)="confirmExtendOffer(app)">Extend offer</app-button>
+                          </div>
+                        </div>
+                      } @else {
+                        @if (confirmingAdvanceAppId() === app.id) {
+                          @if (nextStage(app.stage); as next) {
+                            <div class="flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover/40 px-3 py-2.5">
+                              <p class="text-[13px] text-fg">Move <span class="font-medium">{{ app.candidateName }}</span> to <span class="font-medium">{{ next }}</span>?</p>
+                              <div class="ml-auto flex gap-2">
+                                <app-button variant="secondary" (click)="confirmingAdvanceAppId.set(null)">Cancel</app-button>
+                                <app-button [loading]="advancingAppId() === app.id" (click)="advanceApp(app)">Confirm</app-button>
+                              </div>
+                            </div>
+                          }
+                        } @else {
+                          <div class="flex flex-wrap gap-2">
+                            @if (nextStage(app.stage); as next) {
+                              <app-button (click)="confirmingAdvanceAppId.set(app.id)">
+                                <app-icon name="arrow-right" [size]="3.5" />
+                                Move to {{ next }}
+                              </app-button>
+                            }
+                            @if (app.stage === 'Offer' && !offerForApp(app.id)) {
+                              <app-button variant="secondary" (click)="startExtendOffer(app)">
+                                <app-icon name="file-text" [size]="3.5" />
+                                Extend offer
+                              </app-button>
+                            }
+                            @if (canHire(app)) {
+                              <app-button (click)="startHire(app)">
+                                <app-icon name="check-circle" [size]="3.5" />
+                                Hire candidate
+                              </app-button>
+                            }
+                            <app-button variant="danger" (click)="startReject(app)">
+                              <app-icon name="x-circle" [size]="3.5" />
+                              Reject
+                            </app-button>
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (documentRequests().length > 0) {
+            <div class="mt-4">
+              <h3 class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Document requests</h3>
+              <div class="space-y-2 rounded-[5px] border border-border bg-surface-hover/40 p-3">
+                @for (req of documentRequests(); track req.id) {
+                  <div class="flex items-center justify-between rounded-[5px] border border-border bg-surface p-3">
+                    <div>
+                      <p class="text-[13px] font-medium text-fg">{{ req.title }}</p>
+                      @if (req.description) {
+                        <p class="text-[11px] text-fg-muted">{{ req.description }}</p>
+                      }
+                    </div>
+                    @if (req.uploadedAt) {
+                      <div class="flex items-center gap-2">
+                        <app-badge tone="success">Uploaded</app-badge>
+                        <app-button variant="secondary" [loading]="previewDocLoading() && previewDocMeta()?.id === req.id" (click)="openDocPreview(req)">
+                          <app-icon name="eye" [size]="3.5" />
+                        </app-button>
+                        <app-button variant="secondary" [loading]="downloadingDocId() === req.id" (click)="downloadDocument(req)">
+                          <app-icon name="download" [size]="3.5" />
+                        </app-button>
+                        <app-button variant="ghost" [loading]="removingDocUploadId() === req.id" (click)="removeDocumentUpload(req)">
+                          <app-icon name="trash-2" [size]="3.5" class="text-danger" />
+                        </app-button>
+                      </div>
+                    } @else {
+                      <app-badge tone="warning">Pending</app-badge>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showDocRequestModal()) {
+    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closeDocRequestModal()">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center justify-between border-b border-border px-5 py-4">
+          <h2 class="text-[13px] font-semibold text-fg">Request document from candidate</h2>
+          <button type="button" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="closeDocRequestModal()">
+            <app-icon name="x" [size]="4" />
+          </button>
+        </div>
+        <div class="p-5">
+          <p class="mb-3 text-[12px] text-fg-muted">Select the documents you need from this candidate. Each item creates a separate upload request.</p>
+          <div class="grid grid-cols-2 gap-2">
+            @for (label of docTypes; track label) {
+              <label
+                class="flex cursor-pointer items-center gap-2 rounded-[5px] border px-3 py-2 text-[12px] transition-colors duration-100"
+                [class.border-primary]="isDocTypeSelected(label)"
+                [class.bg-primary/5]="isDocTypeSelected(label)"
+                [class.border-border]="!isDocTypeSelected(label)"
+                [class.hover:border-border-strong]="!isDocTypeSelected(label)"
+              >
+                <input type="checkbox" class="hidden" [checked]="isDocTypeSelected(label)" (change)="toggleDocType(label)" />
+                <span
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border transition-colors duration-100"
+                  [class.bg-primary]="isDocTypeSelected(label)"
+                  [class.border-primary]="isDocTypeSelected(label)"
+                  [class.border-border-strong]="!isDocTypeSelected(label)"
+                >
+                  @if (isDocTypeSelected(label)) {
+                    <app-icon name="check" [size]="2.5" class="text-white" />
+                  }
+                </span>
+                <span [class.text-fg]="isDocTypeSelected(label)" [class.text-fg-muted]="!isDocTypeSelected(label)">{{ label }}</span>
+              </label>
+            }
+          </div>
+          <div class="mt-4">
+            <p class="mb-1.5 text-[12px] font-medium text-fg">Add custom document</p>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                [(ngModel)]="customDocDraft"
+                name="customDoc"
+                placeholder="e.g. NOC from previous employer"
+                (keydown.enter)="addCustomDocItem()"
+                class="flex-1 rounded-[5px] border border-border bg-bg px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+              />
+              <app-button variant="secondary" [disabled]="!customDocDraft.trim()" (click)="addCustomDocItem()">
+                <app-icon name="plus" [size]="4" />
+                Add
+              </app-button>
+            </div>
+            @if (docRequestForm.customItems.length > 0) {
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                @for (item of docRequestForm.customItems; track item) {
+                  <span class="flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 pl-2.5 pr-1.5 py-0.5 text-[11px] text-primary">
+                    {{ item }}
+                    <button type="button" (click)="removeCustomDocItem(item)" class="ml-0.5 rounded-full hover:text-danger">
+                      <app-icon name="x" [size]="3" />
+                    </button>
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          <div class="mt-4">
+            <app-input label="Note for candidate (optional)" [(ngModel)]="docRequestForm.description" name="docDesc" placeholder="Any specific instructions, e.g. certified copies required" />
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <p class="text-[11px] text-fg-muted">{{ totalDocCount() }} selected</p>
+            <div class="flex gap-2">
+              <app-button variant="secondary" (click)="closeDocRequestModal()">Cancel</app-button>
+              <app-button [loading]="savingDocRequest()" [disabled]="totalDocCount() === 0" (click)="saveDocRequest()">Send requests</app-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (previewDocMeta(); as meta) {
+    <div class="fixed inset-0 z-[70] flex flex-col" style="background: rgba(0,0,0,0.82)">
+      <div class="flex shrink-0 items-center justify-between border-b border-border bg-surface px-6 py-3 shadow-sm">
+        <div>
+          <h2 class="text-[13px] font-semibold text-fg">{{ meta.title }}</h2>
+          <p class="text-[11px] text-fg-muted">Document preview</p>
+        </div>
+        <button type="button" (click)="closeDocPreview()" class="rounded-[3px] p-2 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Close preview">
+          <app-icon name="x" [size]="5" />
+        </button>
+      </div>
+      <div class="flex flex-1 items-center justify-center p-6">
+        @if (previewDocLoading()) {
+          <p class="text-[13px] text-white/70">Loading preview…</p>
+        } @else if (previewDocSafeUrl(); as safeUrl) {
+          @if (isImageFile(previewDocMeta()?.fileName ?? null)) {
+            <img [src]="safeUrl" class="max-h-[85vh] max-w-3xl rounded-[5px] border border-border shadow-2xl object-contain" alt="Document preview" />
+          } @else if (isPreviewable(previewDocMeta()?.fileName ?? null)) {
+            <embed [src]="safeUrl" type="application/pdf" class="h-[85vh] w-full max-w-3xl rounded-[5px] border border-border shadow-2xl" />
+          } @else {
+            <div class="flex flex-col items-center gap-4 rounded-[5px] border border-border bg-surface p-10 text-center shadow-2xl">
+              <app-icon name="file-text" [size]="12" class="text-fg-muted" />
+              <p class="text-[14px] font-medium text-fg">Preview not available</p>
+              <p class="text-[12px] text-fg-muted">This file type cannot be displayed in the browser.</p>
+              <app-button (click)="downloadPreviewedDoc()">
+                <app-icon name="download" [size]="3.5" />
+                Download to view
+              </app-button>
+            </div>
+          }
+        }
+      </div>
+    </div>
   }
 
   @if (addingPosting()) {
@@ -292,3 +833,15 @@
     </div>
   }
 </div>
+
+@if (confirmingClosePosting(); as posting) {
+  <app-modal title="Close job posting?" maxWidth="420px" (close)="confirmingClosePosting.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Closing <strong class="text-fg">{{ posting.title }}</strong> will remove it from the public careers page and prevent new applications. You can reopen it at any time.
+    </p>
+    <div class="mt-5 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="confirmingClosePosting.set(null)">Cancel</app-button>
+      <app-button variant="danger" [loading]="togglingPostingId() === posting.id" (click)="confirmClosePosting()">Close posting</app-button>
+    </div>
+  </app-modal>
+}

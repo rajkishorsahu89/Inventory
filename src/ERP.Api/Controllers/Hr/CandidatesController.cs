@@ -1,5 +1,7 @@
+using ERP.Modules.HR.Application.Recruitment.Applications;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.Candidates.UpdateCandidate;
+using ERP.Modules.HR.Application.Recruitment.DocumentRequests;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -51,12 +53,46 @@ public class CandidatesController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("{id:guid}/applications")]
+    [RequirePermission("Recruitment.View")]
+    public async Task<ActionResult<IReadOnlyList<JobApplicationDto>>> GetApplications(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetApplicationsForCandidateQuery(id), cancellationToken));
+
     [HttpGet("{id:guid}/resume")]
     [RequirePermission("Recruitment.View")]
     public async Task<IActionResult> DownloadResume(Guid id, CancellationToken cancellationToken)
     {
         var download = await _mediator.Send(new DownloadCandidateResumeQuery(id), cancellationToken);
         return download is null ? NotFound() : File(download.Content, "application/octet-stream", download.FileName);
+    }
+
+    [HttpPost("{id:guid}/document-requests")]
+    [RequirePermission("Recruitment.Manage")]
+    public async Task<ActionResult<Guid>> CreateDocumentRequest(Guid id, CreateDocumentRequestBody body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new CreateDocumentRequestCommand(id, body.Title, body.Description), cancellationToken));
+
+    [HttpGet("{id:guid}/document-requests")]
+    [RequirePermission("Recruitment.View")]
+    public async Task<ActionResult<IReadOnlyList<CandidateDocumentRequestDto>>> GetDocumentRequests(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetDocumentRequestsQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/document-requests/{requestId:guid}/download")]
+    [RequirePermission("Recruitment.View")]
+    public async Task<IActionResult> DownloadDocument(Guid id, Guid requestId, CancellationToken cancellationToken)
+    {
+        var download = await _mediator.Send(new DownloadCandidateDocumentQuery(requestId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, "application/octet-stream", download.FileName);
+    }
+
+    [HttpDelete("{id:guid}/document-requests/{requestId:guid}/file")]
+    [RequirePermission("Recruitment.Manage")]
+    public async Task<IActionResult> RemoveDocumentUpload(Guid id, Guid requestId, CancellationToken cancellationToken)
+    {
+        // HR-side removal: use a dedicated query to verify the request belongs to this candidate
+        var requests = await _mediator.Send(new GetDocumentRequestsQuery(id), cancellationToken);
+        if (requests.All(r => r.Id != requestId)) return NotFound();
+        await _mediator.Send(new RemoveMyDocumentCommand(requestId, id), cancellationToken);
+        return NoContent();
     }
 }
 
@@ -66,3 +102,5 @@ public class UploadResumeForm
 }
 
 public record UpdateCandidateRequest(string FirstName, string LastName, string? Phone);
+
+public record CreateDocumentRequestBody(string Title, string? Description);

@@ -36,7 +36,7 @@ public class ScheduleInterviewCommandHandler : IRequestHandler<ScheduleInterview
             throw new DomainException("Interviewer not found.");
 
         var interview = Interview.Schedule(
-            _tenantContext.TenantId, request.JobApplicationId, request.InterviewerEmployeeId, request.ScheduledAt, request.Notes);
+            _tenantContext.TenantId, request.JobApplicationId, request.InterviewerEmployeeId, request.ScheduledAt, request.RoundLabel, request.Notes);
 
         await _interviewRepository.Add(interview, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -132,10 +132,21 @@
             }
           </p>
           <div class="space-y-1.5 text-[13px]">
-            <div class="flex justify-between">
-              <span class="text-fg-muted">Gross salary</span>
-              <span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span>
-            </div>
+            @if (tc.annualCtc > tc.breakup.grossSalary + 1) {
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Annual CTC (full year)</span>
+                <span class="text-fg">{{ tc.annualCtc | orgCurrency }}</span>
+              </div>
+              <div class="flex justify-between font-medium">
+                <span class="text-fg">Eligible pay this year</span>
+                <span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span>
+              </div>
+            } @else {
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Gross salary</span>
+                <span class="text-fg">{{ tc.breakup.grossSalary | orgCurrency }}</span>
+              </div>
+            }
             <div class="flex justify-between">
               <span class="text-fg-muted">Standard deduction</span>
               <span class="text-danger">− {{ tc.breakup.standardDeduction | orgCurrency }}</span>
@@ -196,6 +207,12 @@
               <div class="flex justify-between">
                 <span class="text-fg-muted">Surcharge</span>
                 <span class="text-fg">{{ tc.breakup.surcharge | orgCurrency }}</span>
+              </div>
+            }
+            @if (tc.breakup.section87ARebate > 0) {
+              <div class="flex justify-between">
+                <span class="text-fg-muted">Section 87A rebate</span>
+                <span class="text-danger">− {{ tc.breakup.section87ARebate | orgCurrency }}</span>
               </div>
             }
             @if (tc.breakup.priorEmployerTaxDeducted > 0) {

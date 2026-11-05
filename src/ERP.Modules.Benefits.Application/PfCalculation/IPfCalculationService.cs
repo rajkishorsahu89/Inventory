@@ -5,5 +5,5 @@ namespace ERP.Modules.Benefits.Application.PfCalculation;
 // PlatformDbContext-equivalent persistence directly; it only ever sees this.
 public interface IPfCalculationService
 {
-    Task<PfCalculationResult> Calculate(Guid employeeId, decimal basicWage, CancellationToken cancellationToken);
+    Task<PfCalculationResult> Calculate(Guid employeeId, decimal basicWage, CancellationToken cancellationToken, decimal pfRatePct = 12m);
 }

@@ -46,6 +46,7 @@ using ERP.Modules.Payroll.Application.Loans.GetLoansForEmployee;
 using ERP.Modules.Payroll.Application.Loans.RequestLoan;
 using ERP.Modules.Payroll.Application.PayrollRuns.GetPayrollItemsForFinancialYear;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
+using ERP.Modules.Payroll.Application.SalaryRevisions.RequestSalaryRevision;
 using ERP.Modules.Payroll.Domain.PayrollRuns;
 using ERP.Modules.Payroll.Application.Payslips;
 using ERP.Modules.Payroll.Application.Reimbursements;
@@ -79,6 +80,7 @@ using ERP.Modules.Tax.Application.TaxProofDocuments.UploadProofDocument;
 using ERP.Modules.Tax.Domain.TaxSlabs;
 using ERP.Modules.HR.Application.ShiftRota;
 using ERP.Modules.HR.Application.ShiftRota.GetShiftRota;
+using ERP.Modules.Benefits.Application.PfCalculation;
 using ERP.Platform.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -100,15 +102,17 @@ public class EssController : ControllerBase
     private readonly PayslipPdfBuilder _payslipPdfBuilder;
     private readonly Form16PdfBuilder _form16PdfBuilder;
     private readonly ITaxCalculationService _taxCalculationService;
+    private readonly IPfCalculationService _pfCalculationService;
     private readonly ITaxProofDocumentReadService _proofDocReadService;
     private readonly IEmployeeProofSubmissionReadService _proofSubmissionReadService;
 
-    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, Form16PdfBuilder form16PdfBuilder, ITaxCalculationService taxCalculationService, ITaxProofDocumentReadService proofDocReadService, IEmployeeProofSubmissionReadService proofSubmissionReadService)
+    public EssController(IMediator mediator, PayslipPdfBuilder payslipPdfBuilder, Form16PdfBuilder form16PdfBuilder, ITaxCalculationService taxCalculationService, IPfCalculationService pfCalculationService, ITaxProofDocumentReadService proofDocReadService, IEmployeeProofSubmissionReadService proofSubmissionReadService)
     {
         _mediator = mediator;
         _payslipPdfBuilder = payslipPdfBuilder;
         _form16PdfBuilder = form16PdfBuilder;
         _taxCalculationService = taxCalculationService;
+        _pfCalculationService = pfCalculationService;
         _proofDocReadService = proofDocReadService;
         _proofSubmissionReadService = proofSubmissionReadService;
     }
@@ -266,6 +270,23 @@ public class EssController : ControllerBase
     {
         var me = await ResolveMe(cancellationToken);
         return Ok(await _mediator.Send(new GetSalaryStructureQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("salary-revision/request")]
+    [RequirePermission("ESS.View")]
+    [RequireModule("PAYROLL")]
+    public async Task<IActionResult> RequestSalaryRevision(
+        [FromBody] RequestSalaryRevisionBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        var id = await _mediator.Send(new RequestSalaryRevisionCommand(
+            me.Id,
+            body.ProposedBasic,
+            body.ProposedHra,
+            body.ProposedSpecialAllowance,
+            DateOnly.Parse(body.EffectiveFrom),
+            body.Reason), cancellationToken);
+        return Ok(new { id });
     }
 
     // Month-by-month earnings and tax deducted for a financial year — the same
@@ -491,13 +512,12 @@ public class EssController : ControllerBase
 
         var items = await _mediator.Send(new GetPayrollItemsForFinancialYearQuery(me.Id, fy), cancellationToken);
 
-        decimal annualBasic, annualHra, annualGross;
+        decimal annualBasic, annualHra, annualGross, annualCtc, annualEmployeePf, annualNpsEmployer;
         bool isProjected;
 
         if (items.Count > 0)
         {
             // YTD actuals already earned in completed runs
-            var ytdBasic = items.Sum(i => i.Basic);
             var ytdHra = items.Sum(i => i.Hra);
             var ytdGross = items.Sum(i => i.GrossPay);
 
@@ -507,23 +527,23 @@ public class EssController : ControllerBase
             var monthsRemaining = Math.Max(0, FinancialYear.MonthsRemainingInFinancialYear(last.PayPeriodMonth, last.PayPeriodYear) - 1);
             var recurringGross = last.GrossPay - last.BonusAmount;
 
-            // Basic and HRA are structural (non-variable) — use full 12-month
-            // annualized values, same as TaxCalculationService.Calculate uses
-            // structure.Basic * 12 / structure.Hra * 12 during payroll runs.
-            // Only gross is projected (it varies with bonuses).
             annualBasic = last.Basic * 12;
-            annualHra = last.Hra * 12;
+            annualHra = ytdHra + (last.Hra * monthsRemaining);
             annualGross = ytdGross + (recurringGross * monthsRemaining);
+            annualCtc = recurringGross * 12;
+            annualEmployeePf = items.Sum(i => i.PfEmployeeContribution)
+                + (last.PfEmployeeContribution * monthsRemaining);
+            // NPS employer contribution: use current structure rate projected over the year
+            var structureForNps = await _mediator.Send(new GetSalaryStructureQuery(me.Id), cancellationToken);
+            annualNpsEmployer = structureForNps is not null
+                ? structureForNps.NpsEmployerContribution * 12
+                : 0;
             isProjected = false;
         }
         else
         {
             // No payroll has actually run for this employee yet this year — fall
-            // back to a projection off their current salary structure (x12) so
-            // "IT computation" has something useful to show as soon as a
-            // declaration is verified, not just once the first payroll run
-            // completes. Same tax engine either way; only the input income figures
-            // differ, and the response says which one this is.
+            // back to a projection off their current salary structure (x12).
             var structure = await _mediator.Send(new GetSalaryStructureQuery(me.Id), cancellationToken);
             if (structure is null)
                 return Ok(null);
@@ -531,11 +551,15 @@ public class EssController : ControllerBase
             annualBasic = structure.Basic * 12;
             annualHra = structure.Hra * 12;
             annualGross = structure.Gross * 12;
+            annualCtc = annualGross;
+            var pfResult = await _pfCalculationService.Calculate(me.Id, structure.Basic, cancellationToken, structure.EmployerPfRatePct);
+            annualEmployeePf = pfResult.EmployeeContribution * 12;
+            annualNpsEmployer = structure.NpsEmployerContribution * 12;
             isProjected = true;
         }
 
-        var breakup = await _taxCalculationService.GetAnnualBreakup(me.Id, fy, annualGross, annualBasic, annualHra, cancellationToken);
-        return Ok(new TaxComputationResponse(breakup, isProjected));
+        var breakup = await _taxCalculationService.GetAnnualBreakup(me.Id, fy, annualGross, annualBasic, annualHra, cancellationToken, annualEmployeePf, annualNpsEmployer);
+        return Ok(new TaxComputationResponse(breakup, isProjected, annualCtc));
     }
 
     // Form 16 self-service — same module-crossing reasoning as tax-declaration
@@ -994,6 +1018,13 @@ public class UploadProofDocumentForm
     public string? ReferenceNumber { get; set; }
 }
 
+public record RequestSalaryRevisionBody(
+    decimal ProposedBasic,
+    decimal ProposedHra,
+    decimal ProposedSpecialAllowance,
+    string EffectiveFrom,
+    string Reason);
+
 public record SubmitTaxDeclarationBody(
     int FinancialYearStartYear,
     decimal RentPaidAnnual,
@@ -1012,11 +1043,11 @@ public record SubmitTaxDeclarationBody(
     decimal EducationLoanInterestAmount = 0,
     decimal Donation80GAmount = 0);
 
-// IsProjected tells the caller whether Breakup was computed from actual
-// Completed payroll items this year (false) or projected off the employee's
-// current salary structure because none have completed yet (true) — see
-// GetMyTaxComputation above.
-public record TaxComputationResponse(TaxAnnualBreakupResult Breakup, bool IsProjected);
+// IsProjected: computed from salary structure projection (no runs yet).
+// AnnualCtc: nominal full-year package (bonus-free monthly gross × 12).
+//   For a mid-year joiner Breakup.GrossSalary < AnnualCtc — the difference
+//   shows how many months they were not yet employed this FY.
+public record TaxComputationResponse(TaxAnnualBreakupResult Breakup, bool IsProjected, decimal AnnualCtc);
 
 public record SubmitPriorEmployerIncomeBody(int FinancialYearStartYear, string EmployerName, decimal IncomeEarned, decimal TaxDeducted);
 

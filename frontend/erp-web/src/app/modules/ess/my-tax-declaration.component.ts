@@ -154,6 +154,15 @@ export class MyTaxDeclarationComponent implements OnInit {
   amendingEntryId = signal<string | null>(null);
   entryForm = emptyEntryForm();
 
+  earningsExpanded = signal(false);
+  activeDeclarationTab = signal<string>('regime');
+  readonly declarationTabs: { id: string; label: string }[] = [
+    { id: 'regime', label: 'Regime' },
+    { id: 'hra', label: 'HRA & Rent' },
+    { id: '80c', label: 'Section 80C' },
+    { id: 'others', label: '80D & Others' },
+  ];
+
   downloadingForm16 = signal(false);
   form16FinancialYearStartYear = this.financialYearStartYear;
   readonly form16FinancialYearOptions = [this.financialYearStartYear - 1, this.financialYearStartYear].map((year) => ({
@@ -616,6 +625,10 @@ export class MyTaxDeclarationComponent implements OnInit {
     } catch {
       // silently ignore
     }
+  }
+
+  tdsProgressPct(ytd: number, total: number): number {
+    return total > 0 ? Math.min(100, (ytd / total) * 100) : 0;
   }
 
   formatBytes(bytes: number): string {

@@ -49,11 +49,13 @@ export interface TaxAnnualBreakup {
   priorEmployerIncome: number;
   priorEmployerTaxDeducted: number;
   surcharge: number;
+  section87ARebate: number;
 }
 
 export interface DeclarationTaxComputation {
   breakup: TaxAnnualBreakup;
   isProjected: boolean;
+  annualCtc: number;
 }
 
 export interface EmployeeTaxDeclaration {

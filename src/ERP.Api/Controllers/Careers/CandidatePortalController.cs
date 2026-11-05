@@ -2,6 +2,7 @@ using ERP.Api.Documents;
 using ERP.BuildingBlocks.Identity;
 using ERP.Modules.HR.Application.Recruitment.Candidates;
 using ERP.Modules.HR.Application.Recruitment.CandidatePortal;
+using ERP.Modules.HR.Application.Recruitment.DocumentRequests;
 using ERP.Modules.HR.Application.Recruitment.Offers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -70,6 +71,56 @@ public class CandidatePortalController : ControllerBase
         return download is null ? NotFound() : File(download.Content, "application/octet-stream", download.FileName);
     }
 
+    [HttpGet("applications/{applicationId:guid}/interviews")]
+    public async Task<ActionResult<IReadOnlyList<CandidateInterviewDto>>> GetMyInterviews(Guid applicationId, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMyInterviewsForApplicationQuery(applicationId, _currentCandidate.CandidateId), cancellationToken));
+
+    [HttpPost("interviews/{interviewId:guid}/accept")]
+    public async Task<IActionResult> AcceptInterview(Guid interviewId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new AcceptInterviewCommand(interviewId, _currentCandidate.CandidateId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("interviews/{interviewId:guid}/decline")]
+    public async Task<IActionResult> DeclineInterview(Guid interviewId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeclineInterviewCommand(interviewId, _currentCandidate.CandidateId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("document-requests")]
+    public async Task<ActionResult<IReadOnlyList<CandidateDocumentRequestDto>>> GetMyDocumentRequests(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetMyDocumentRequestsQuery(_currentCandidate.CandidateId), cancellationToken));
+
+    [HttpPost("document-requests/{requestId:guid}/upload")]
+    [RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<IActionResult> UploadDocument(Guid requestId, [FromForm] UploadDocumentForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+            return BadRequest(new { error = "No file was uploaded." });
+        await using var stream = form.File.OpenReadStream();
+        await _mediator.Send(new UploadCandidateDocumentCommand(requestId, _currentCandidate.CandidateId, form.File.FileName, form.File.Length, stream), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("document-requests/{requestId:guid}/download")]
+    public async Task<IActionResult> DownloadMyDocument(Guid requestId, CancellationToken cancellationToken)
+    {
+        var requests = await _mediator.Send(new GetMyDocumentRequestsQuery(_currentCandidate.CandidateId), cancellationToken);
+        var req = requests.FirstOrDefault(r => r.Id == requestId);
+        if (req?.UploadedAt is null) return NotFound();
+        var download = await _mediator.Send(new DownloadCandidateDocumentQuery(requestId), cancellationToken);
+        return download is null ? NotFound() : File(download.Content, "application/octet-stream", req.OriginalFileName ?? "document");
+    }
+
+    [HttpDelete("document-requests/{requestId:guid}/file")]
+    public async Task<IActionResult> RemoveMyDocument(Guid requestId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new RemoveMyDocumentCommand(requestId, _currentCandidate.CandidateId), cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet("applications/{applicationId:guid}/offer")]
     public async Task<ActionResult<OfferDto>> GetMyOffer(Guid applicationId, CancellationToken cancellationToken)
     {
@@ -111,6 +162,11 @@ public record DeclineOfferRequest(string? Reason);
 public record UpdateMyProfileRequest(string FirstName, string LastName, string? Phone);
 
 public class UploadResumeForm
+{
+    public IFormFile? File { get; set; }
+}
+
+public class UploadDocumentForm
 {
     public IFormFile? File { get; set; }
 }

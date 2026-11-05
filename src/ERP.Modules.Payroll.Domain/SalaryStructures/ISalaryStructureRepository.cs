@@ -7,5 +7,7 @@ public interface ISalaryStructureRepository
     // revisions.
     Task<SalaryStructure?> GetCurrentByEmployeeId(Guid employeeId, CancellationToken cancellationToken);
     Task<bool> ExistsForEmployeeAndDate(Guid employeeId, DateOnly effectiveFrom, CancellationToken cancellationToken);
+    Task<SalaryStructure?> GetByEmployeeAndDate(Guid employeeId, DateOnly effectiveFrom, CancellationToken cancellationToken);
     Task Add(SalaryStructure salaryStructure, CancellationToken cancellationToken);
+    Task Delete(SalaryStructure salaryStructure, CancellationToken cancellationToken);
 }

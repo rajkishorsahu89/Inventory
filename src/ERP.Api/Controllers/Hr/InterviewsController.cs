@@ -34,7 +34,7 @@ public class InterviewsController : ControllerBase
     public async Task<ActionResult<Guid>> Schedule(ScheduleInterviewRequest body, CancellationToken cancellationToken)
     {
         var id = await _mediator.Send(
-            new ScheduleInterviewCommand(body.JobApplicationId, body.InterviewerEmployeeId, body.ScheduledAt, body.Notes), cancellationToken);
+            new ScheduleInterviewCommand(body.JobApplicationId, body.InterviewerEmployeeId, body.ScheduledAt, body.RoundLabel, body.Notes), cancellationToken);
 
         // Best-effort: the interviewer only sees this if their Employee record is
         // linked to a login (see LeaveController.NotifyEmployee for the same
@@ -55,7 +55,7 @@ public class InterviewsController : ControllerBase
     [RequirePermission("Recruitment.Manage")]
     public async Task<IActionResult> SubmitFeedback(Guid id, SubmitFeedbackRequest body, CancellationToken cancellationToken)
     {
-        await _mediator.Send(new SubmitInterviewFeedbackCommand(id, body.Rating, body.Feedback), cancellationToken);
+        await _mediator.Send(new SubmitInterviewFeedbackCommand(id, body.Rating, body.Feedback, body.TechnicalRating, body.CommunicationRating, body.ProblemSolvingRating, body.CultureFitRating), cancellationToken);
         return NoContent();
     }
 
@@ -65,6 +65,6 @@ public class InterviewsController : ControllerBase
         => Ok(await _mediator.Send(new GetInterviewsForApplicationQuery(jobApplicationId), cancellationToken));
 }
 
-public record ScheduleInterviewRequest(Guid JobApplicationId, Guid InterviewerEmployeeId, DateTimeOffset ScheduledAt, string? Notes);
+public record ScheduleInterviewRequest(Guid JobApplicationId, Guid InterviewerEmployeeId, DateTimeOffset ScheduledAt, string? RoundLabel, string? Notes);
 
-public record SubmitFeedbackRequest(int Rating, string Feedback);
+public record SubmitFeedbackRequest(int Rating, string Feedback, int? TechnicalRating, int? CommunicationRating, int? ProblemSolvingRating, int? CultureFitRating);

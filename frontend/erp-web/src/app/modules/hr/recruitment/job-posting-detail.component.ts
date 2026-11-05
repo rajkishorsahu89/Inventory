@@ -10,13 +10,14 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Branch, BranchService } from '../branches/branch.service';
 import { Employee, EmployeeService } from '../employees/employee.service';
-import { Interview, InterviewService } from './interview.service';
+import { FeedbackAreas, Interview, InterviewService } from './interview.service';
 import { Offer, OfferService } from './offer.service';
 import { Candidate, JobApplication, JobPosting, RecruitmentService } from './recruitment.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
@@ -76,7 +77,7 @@ function todayIso(): string {
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, BaseChartDirective,
+    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent, BaseChartDirective,
     OrgCurrencyPipe],
   templateUrl: './job-posting-detail.component.html',
 })
@@ -106,8 +107,11 @@ export class JobPostingDetailComponent implements OnInit {
   readonly sourceOptions = SOURCE_OPTIONS;
 
   advancingId = signal<string | null>(null);
+  confirmingAdvanceId = signal<string | null>(null);
   rejectingId = signal<string | null>(null);
   rejectReasonDraft: Record<string, string> = {};
+  confirmingRejectApplication = signal<JobApplication | null>(null);
+  rejectReasonModal = signal('');
   hiringApplicationId = signal<string | null>(null);
   savingHire = signal(false);
   hireForm = { dateOfJoining: todayIso(), branchId: '', managerId: '' };
@@ -118,15 +122,41 @@ export class JobPostingDetailComponent implements OnInit {
 
   schedulingApplicationId = signal<string | null>(null);
   savingSchedule = signal(false);
-  scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', notes: '' };
+  scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', roundLabel: '', notes: '' };
 
   submittingFeedbackId = signal<string | null>(null);
-  feedbackDraft: Record<string, { rating: number; feedback: string }> = {};
+  feedbackDraft: Record<string, { rating: number; feedback: string; technicalRating: number; communicationRating: number; problemSolvingRating: number; cultureFitRating: number }> = {};
 
   offersByApplication = signal<Record<string, Offer | null>>({});
   extendingOfferApplicationId = signal<string | null>(null);
   savingOffer = signal(false);
-  offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
+  offerForm = {
+    offeredCtc: '', proposedStartDate: '', notes: '',
+    basicPct: 40, hraPct: 20, specialAllowancePct: 40,
+    ltaMonthly: 0, mobileMonthly: 0, petrolMonthly: 0, driverMonthly: 0,
+    professionalImprovementMonthly: 0, internetMonthly: 0,
+  };
+
+  get offerCtcNum(): number { return Number(this.offerForm.offeredCtc) || 0; }
+
+  get offerCorePct(): number {
+    return (this.offerForm.basicPct || 0) + (this.offerForm.hraPct || 0) + (this.offerForm.specialAllowancePct || 0);
+  }
+
+  get offerAdditionalAnnual(): number {
+    const f = this.offerForm;
+    return ((f.ltaMonthly || 0) + (f.mobileMonthly || 0) + (f.petrolMonthly || 0)
+      + (f.driverMonthly || 0) + (f.professionalImprovementMonthly || 0) + (f.internetMonthly || 0)) * 12;
+  }
+
+  get offerTotalAnnual(): number {
+    return Math.round(this.offerCtcNum * this.offerCorePct / 100) + this.offerAdditionalAnnual;
+  }
+
+  offerCompAnnual(pct: number): number { return Math.round(this.offerCtcNum * (pct || 0) / 100); }
+  offerCompMonthly(pct: number): number { return Math.round(this.offerCtcNum * (pct || 0) / 100 / 12); }
+  offerField(key: string): number { return (this.offerForm as unknown as Record<string, number>)[key] || 0; }
+  setOfferField(key: string, val: number): void { (this.offerForm as unknown as Record<string, number>)[key] = +val; }
 
   hasPipelineChartData = computed(() => this.applications().length > 0);
 
@@ -268,6 +298,7 @@ export class JobPostingDetailComponent implements OnInit {
     this.advancingId.set(application.id);
     try {
       await this.recruitmentService.advanceStage(application.id, next, null);
+      this.confirmingAdvanceId.set(null);
       await this.refreshApplications();
     } catch {
       this.toast.error('Could not move that application forward.');
@@ -276,10 +307,18 @@ export class JobPostingDetailComponent implements OnInit {
     }
   }
 
-  async reject(application: JobApplication): Promise<void> {
+  startReject(application: JobApplication): void {
+    this.rejectReasonModal.set('');
+    this.confirmingRejectApplication.set(application);
+  }
+
+  async confirmReject(): Promise<void> {
+    const application = this.confirmingRejectApplication();
+    if (!application) return;
     this.rejectingId.set(application.id);
     try {
-      await this.recruitmentService.rejectApplication(application.id, this.rejectReasonDraft[application.id]?.trim() || null);
+      await this.recruitmentService.rejectApplication(application.id, this.rejectReasonModal().trim() || null);
+      this.confirmingRejectApplication.set(null);
       await this.refreshApplications();
       this.toast.info(`${application.candidateName} was rejected.`);
     } catch {
@@ -338,7 +377,7 @@ export class JobPostingDetailComponent implements OnInit {
   }
 
   startSchedule(application: JobApplication): void {
-    this.scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', notes: '' };
+    this.scheduleForm = { interviewerEmployeeId: '', date: todayIso(), time: '10:00', roundLabel: '', notes: '' };
     this.schedulingApplicationId.set(application.id);
   }
 
@@ -352,6 +391,7 @@ export class JobPostingDetailComponent implements OnInit {
         jobApplicationId: application.id,
         interviewerEmployeeId: this.scheduleForm.interviewerEmployeeId,
         scheduledAt,
+        roundLabel: this.scheduleForm.roundLabel || null,
         notes: this.scheduleForm.notes.trim() || null,
       });
       const interviews = await this.interviewService.getForApplication(application.id);
@@ -365,8 +405,8 @@ export class JobPostingDetailComponent implements OnInit {
     }
   }
 
-  feedbackFor(interview: Interview): { rating: number; feedback: string } {
-    return this.feedbackDraft[interview.id] ?? (this.feedbackDraft[interview.id] = { rating: 5, feedback: '' });
+  feedbackFor(interview: Interview): { rating: number; feedback: string; technicalRating: number; communicationRating: number; problemSolvingRating: number; cultureFitRating: number } {
+    return this.feedbackDraft[interview.id] ?? (this.feedbackDraft[interview.id] = { rating: 5, feedback: '', technicalRating: 0, communicationRating: 0, problemSolvingRating: 0, cultureFitRating: 0 });
   }
 
   async submitFeedback(application: JobApplication, interview: Interview): Promise<void> {
@@ -375,7 +415,12 @@ export class JobPostingDetailComponent implements OnInit {
 
     this.submittingFeedbackId.set(interview.id);
     try {
-      await this.interviewService.submitFeedback(interview.id, draft.rating, draft.feedback.trim());
+      await this.interviewService.submitFeedback(interview.id, draft.rating, draft.feedback.trim(), {
+        technicalRating: draft.technicalRating || null,
+        communicationRating: draft.communicationRating || null,
+        problemSolvingRating: draft.problemSolvingRating || null,
+        cultureFitRating: draft.cultureFitRating || null,
+      });
       const interviews = await this.interviewService.getForApplication(application.id);
       this.interviewsByApplication.update((map) => ({ ...map, [application.id]: interviews }));
       this.toast.success('Feedback submitted.');
@@ -395,7 +440,12 @@ export class JobPostingDetailComponent implements OnInit {
   }
 
   startExtendOffer(application: JobApplication): void {
-    this.offerForm = { offeredCtc: '', proposedStartDate: '', notes: '' };
+    this.offerForm = {
+      offeredCtc: '', proposedStartDate: '', notes: '',
+      basicPct: 40, hraPct: 20, specialAllowancePct: 40,
+      ltaMonthly: 0, mobileMonthly: 0, petrolMonthly: 0, driverMonthly: 0,
+      professionalImprovementMonthly: 0, internetMonthly: 0,
+    };
     this.extendingOfferApplicationId.set(application.id);
   }
 
@@ -405,11 +455,21 @@ export class JobPostingDetailComponent implements OnInit {
 
     this.savingOffer.set(true);
     try {
+      const f = this.offerForm;
       await this.offerService.extend({
         jobApplicationId: application.id,
         offeredCtc: ctc,
-        proposedStartDate: this.offerForm.proposedStartDate || null,
-        notes: this.offerForm.notes.trim() || null,
+        proposedStartDate: f.proposedStartDate || null,
+        notes: f.notes.trim() || null,
+        basicMonthly: this.offerCompMonthly(f.basicPct) || null,
+        hraMonthly: this.offerCompMonthly(f.hraPct) || null,
+        specialAllowanceMonthly: this.offerCompMonthly(f.specialAllowancePct) || null,
+        ltaMonthly: f.ltaMonthly || null,
+        mobileMonthly: f.mobileMonthly || null,
+        petrolMonthly: f.petrolMonthly || null,
+        driverMonthly: f.driverMonthly || null,
+        professionalImprovementMonthly: f.professionalImprovementMonthly || null,
+        internetMonthly: f.internetMonthly || null,
       });
       await this.refreshApplications();
       this.extendingOfferApplicationId.set(null);

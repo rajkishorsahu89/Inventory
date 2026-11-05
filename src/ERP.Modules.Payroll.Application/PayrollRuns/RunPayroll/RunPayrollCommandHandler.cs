@@ -156,7 +156,7 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             if (structure is null)
                 continue;
 
-            var pf = await _pfCalculationService.Calculate(employee.Id, structure.Basic, cancellationToken);
+            var pf = await _pfCalculationService.Calculate(employee.Id, structure.Basic, cancellationToken, structure.EmployerPfRatePct);
 
             // Computed on Gross (ESI's own wage definition), not Basic like PF.
             // Not folded into taxable income anywhere below — ESI is a welfare-fund
@@ -190,10 +190,13 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             var ytdTaxableIncome = ytd is null ? 0 : ytd.GrossPay + ytd.BonusAmount - ytd.PfEmployeeContribution;
             var ytdTaxDeducted = ytd?.TaxDeducted ?? 0;
 
+            var annualEmployeePf = pf.EmployeeContribution * 12;
+            var annualNpsEmployer = structure.NpsEmployerContribution * 12;
             var tax = await _taxCalculationService.Calculate(
                 employee.Id, taxableIncome, recurringMonthlyTaxableIncome, ytdTaxableIncome, ytdTaxDeducted,
                 structure.Basic * 12, structure.Hra * 12,
-                request.PayPeriodMonth, request.PayPeriodYear, cancellationToken);
+                request.PayPeriodMonth, request.PayPeriodYear, cancellationToken,
+                annualEmployeePf, annualNpsEmployer);
 
             // Gross-wage-based like ESI, no annualization — flat monthly amount
             // per the employee's state, zero if they have none set.

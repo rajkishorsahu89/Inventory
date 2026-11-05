@@ -28,12 +28,25 @@ public class PayslipDocument : IDocument
             {
                 // ── Company header ─────────────────────────────────────────────
                 col.Item().BorderBottom(1).BorderColor(BorderClr)
-                    .Padding(10).Column(c =>
+                    .Padding(10).Row(row =>
                     {
-                        c.Item().AlignCenter().Text(_model.OrganisationName).FontSize(14).Bold();
-                        if (!string.IsNullOrWhiteSpace(_model.OrganisationAddress))
-                            c.Item().AlignCenter().Text(_model.OrganisationAddress)
-                                .FontSize(8).FontColor("#6B7280");
+                        // Logo on the left — fixed 50pt wide; invisible spacer when no logo
+                        if (_model.LogoBytes is { Length: > 0 })
+                            row.ConstantItem(50).PaddingRight(8).Image(_model.LogoBytes).FitArea();
+                        else
+                            row.ConstantItem(50);
+
+                        // Company name + address centred in the remaining space
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().AlignCenter().Text(_model.OrganisationName).FontSize(14).Bold();
+                            if (!string.IsNullOrWhiteSpace(_model.OrganisationAddress))
+                                c.Item().AlignCenter().Text(_model.OrganisationAddress)
+                                    .FontSize(8).FontColor("#6B7280");
+                        });
+
+                        // Matching right spacer keeps the text visually centred
+                        row.ConstantItem(50);
                     });
 
                 // ── Title bar ──────────────────────────────────────────────────

@@ -1321,6 +1321,48 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("Candidate", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.CandidateDocumentRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("UploadedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.ToTable("CandidateDocumentRequest", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Recruitment.CandidateLoginToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1362,6 +1404,19 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CandidateStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<int?>("CommunicationRating")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CultureFitRating")
+                        .HasColumnType("int");
+
                     b.Property<string>("Feedback")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1379,11 +1434,21 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("ProblemSolvingRating")
+                        .HasColumnType("int");
+
                     b.Property<int?>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<string>("RoundLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTimeOffset>("ScheduledAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("TechnicalRating")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
@@ -1505,21 +1570,53 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("BasicMonthly")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("DeclineReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<decimal?>("DriverMonthly")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTimeOffset>("ExtendedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<decimal?>("HraMonthly")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("InternetMonthly")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid>("JobApplicationId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("LtaMonthly")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MobileMonthly")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("OfferLetterFileName")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OfferLetterStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<decimal>("OfferedCtc")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PetrolMonthly")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ProfessionalImprovementMonthly")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateOnly?>("ProposedStartDate")
@@ -1527,6 +1624,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("RespondedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("SpecialAllowanceMonthly")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Status")
                         .IsRequired()

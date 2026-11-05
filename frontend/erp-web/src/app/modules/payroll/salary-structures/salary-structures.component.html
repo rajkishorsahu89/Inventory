@@ -110,6 +110,14 @@
               <td class="text-fg-muted">{{ structure.effectiveFrom | date: 'mediumDate' }}</td>
               <td class="text-right">
                 <div class="flex justify-end gap-1">
+                  <button
+                    type="button"
+                    (click)="startArrears(structure)"
+                    class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
+                    title="Calculate arrears"
+                  >
+                    <app-icon name="calculator" [size]="3.5" />
+                  </button>
                   <a
                     [routerLink]="['/payroll/salary-structures', structure.employeeId, 'edit']"
                     class="inline-flex size-7 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
@@ -158,6 +166,83 @@
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
         <app-button variant="secondary" (click)="cancelDelete()">Cancel</app-button>
         <app-button variant="danger" [loading]="deleting()" (click)="confirmDelete()">Delete</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (arrearsTarget(); as structure) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="cancelArrears()">
+    <div class="w-full max-w-lg rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-border px-6 py-4">
+        <div class="flex items-center gap-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="calculator" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Salary arrears</h2>
+            <p class="text-[11px] text-fg-muted">{{ employeeName(structure.employeeId) }}</p>
+          </div>
+        </div>
+        <button type="button" (click)="cancelArrears()" class="rounded p-1 text-fg-muted hover:bg-surface-hover">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <div class="space-y-4 p-6">
+        <div class="flex items-end gap-3">
+          <div class="flex-1">
+            <app-input label="Arrears effective from" type="date" [(ngModel)]="arrearsFrom" name="arrearsFrom" />
+            <p class="mt-1 text-[11px] text-fg-muted">First month the new salary should have been paid.</p>
+          </div>
+          <app-button [loading]="arrearsLoading()" (click)="calculateArrears()">Calculate</app-button>
+        </div>
+
+        @if (arrearsResult(); as result) {
+          @if (result.months.length === 0) {
+            <p class="text-[13px] text-fg-muted">No completed payroll runs found from this date onward.</p>
+          } @else {
+            <div class="rounded-lg border border-border">
+              <table class="w-full text-[12px]">
+                <thead>
+                  <tr class="border-b border-border bg-surface-hover/60">
+                    <th class="px-4 py-2 text-left font-medium text-fg-muted">Month</th>
+                    <th class="px-4 py-2 text-right font-medium text-fg-muted">Paid gross</th>
+                    <th class="px-4 py-2 text-right font-medium text-fg-muted">Current gross</th>
+                    <th class="px-4 py-2 text-right font-medium text-fg-muted">Arrears</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of result.months; track m.month + '-' + m.year) {
+                    <tr class="border-b border-border last:border-b-0">
+                      <td class="px-4 py-2 text-fg-muted">{{ monthLabel(m.month, m.year) }}</td>
+                      <td class="px-4 py-2 text-right tabular-nums text-fg-muted">{{ m.paidGross | orgCurrency:'1.0-0' }}</td>
+                      <td class="px-4 py-2 text-right tabular-nums text-fg">{{ m.currentGross | orgCurrency:'1.0-0' }}</td>
+                      <td class="px-4 py-2 text-right tabular-nums" [class.text-success]="m.arrears > 0" [class.text-danger]="m.arrears < 0" [class.text-fg-muted]="m.arrears === 0">
+                        {{ m.arrears > 0 ? '+' : '' }}{{ m.arrears | orgCurrency:'1.0-0' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-border bg-surface-hover/40">
+                    <td class="px-4 py-2.5 text-[13px] font-semibold text-fg" colspan="3">Total arrears</td>
+                    <td class="px-4 py-2.5 text-right text-[14px] font-bold tabular-nums"
+                        [class.text-success]="result.totalArrears > 0"
+                        [class.text-danger]="result.totalArrears < 0"
+                        [class.text-fg]="result.totalArrears === 0">
+                      {{ result.totalArrears > 0 ? '+' : '' }}{{ result.totalArrears | orgCurrency:'1.0-0' }}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        }
+
+        @if (arrearsError()) {
+          <p class="text-[13px] text-danger">{{ arrearsError() }}</p>
+        }
       </div>
     </div>
   </div>

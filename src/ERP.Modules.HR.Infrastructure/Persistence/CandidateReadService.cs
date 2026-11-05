@@ -16,6 +16,14 @@ public class CandidateReadService : ICandidateReadService
         => await _db.Candidates
             .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
-            .Select(c => new CandidateDto(c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.ResumeFileName, c.CreatedAt))
+            .Select(c => new CandidateDto(
+                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.ResumeFileName, c.CreatedAt,
+                _db.JobApplications
+                    .Where(a => a.CandidateId == c.Id)
+                    .OrderByDescending(a => a.StageUpdatedAt)
+                    .Select(a => new CandidateApplicationSummary(
+                        _db.JobPostings.Where(j => j.Id == a.JobPostingId).Select(j => j.Title).FirstOrDefault() ?? "",
+                        a.Stage.ToString()))
+                    .ToList()))
             .ToListAsync(cancellationToken);
 }

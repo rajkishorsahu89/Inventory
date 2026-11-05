@@ -6,6 +6,7 @@ using ERP.Modules.Payroll.Application.SalaryRevisions.GetSalaryRevision;
 using ERP.Modules.Payroll.Application.SalaryRevisions.GetSalaryRevisionsForEmployee;
 using ERP.Modules.Payroll.Application.SalaryRevisions.RejectSalaryRevision;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetAllSalaryStructures;
+using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryArrears;
 using ERP.Modules.Payroll.Application.SalaryStructures.GetSalaryStructure;
 using ERP.Modules.Payroll.Application.SalaryStructures.SetSalaryStructure;
 using ERP.Platform.Authorization;
@@ -59,6 +60,11 @@ public class SalaryStructuresController : ControllerBase
     [RequirePermission("SalaryStructure.Set")]
     public async Task<ActionResult<IReadOnlyList<SalaryRevisionRequestDto>>> GetPendingRevisions(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetPendingSalaryRevisionsQuery(), cancellationToken));
+
+    [HttpGet("{employeeId:guid}/arrears")]
+    [RequirePermission("SalaryStructure.View")]
+    public async Task<ActionResult<SalaryArrearsDto>> GetArrears(Guid employeeId, [FromQuery] DateOnly effectiveFrom, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetSalaryArrearsQuery(employeeId, effectiveFrom), cancellationToken));
 
     [HttpGet("{employeeId:guid}/revisions")]
     [RequirePermission("SalaryStructure.View")]

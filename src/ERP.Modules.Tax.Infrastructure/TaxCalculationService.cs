@@ -83,7 +83,9 @@ public class TaxCalculationService : ITaxCalculationService
         decimal annualHraReceived,
         int payPeriodMonth,
         int payPeriodYear,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        decimal annualEmployeePfContribution = 0,
+        decimal annualNpsEmployerContribution = 0)
     {
         var financialYearStartYear = FinancialYear.StartYearFor(payPeriodMonth, payPeriodYear);
 
@@ -100,10 +102,21 @@ public class TaxCalculationService : ITaxCalculationService
         var projectedAnnualIncome = ytdTaxableIncome + taxableMonthlyIncome + (recurringMonthlyTaxableIncome * monthsRemainingAfterThis) + priorEmployerIncomeTotal;
 
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
-        var npsDeduction = declaration?.Section80CCD1BDeduction ?? 0; // allowed under both regimes
+        var npsDeduction = declaration?.Section80CCD1BDeduction ?? 0;
+
+        const decimal Section80CCap = 150_000m;
+        var declared80C = declaration?.Section80CAmount ?? 0;
+        var section80CAmount = regime == TaxRegime.Old
+            ? Math.Min(declared80C + annualEmployeePfContribution, Section80CCap)
+            : 0;
+
+        // 80CCD(2): employer NPS contribution, capped at 10% of Basic. Deductible under
+        // BOTH regimes — one of the few deductions available under the New regime.
+        var section80CCD2Amount = Math.Min(annualNpsEmployerContribution, annualBasic * 0.10m);
+
         var exemptionsAndDeductions = regime == TaxRegime.Old
-            ? GetHraExemption(declaration, annualBasic, annualHraReceived) + GetSection80Deductions(declaration)
-            : npsDeduction;
+            ? GetHraExemption(declaration, annualBasic, annualHraReceived) + section80CAmount + GetSection80OtherDeductions(declaration) + section80CCD2Amount
+            : npsDeduction + section80CCD2Amount;
         var taxableAnnualIncome = Math.Max(0, projectedAnnualIncome - standardDeduction - exemptionsAndDeductions);
 
         var breakdown = await GetAnnualTaxBreakdown(taxableAnnualIncome, financialYearStartYear, regime, cancellationToken);
@@ -119,7 +132,9 @@ public class TaxCalculationService : ITaxCalculationService
         decimal annualGrossIncome,
         decimal annualBasic,
         decimal annualHraReceived,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        decimal annualEmployeePfContribution = 0,
+        decimal annualNpsEmployerContribution = 0)
     {
         var declaration = await _declarationRepository.GetVerifiedForEmployeeAndFinancialYear(employeeId, financialYearStartYear, cancellationToken);
         var regime = declaration?.Regime ?? TaxRegime.New;
@@ -129,24 +144,35 @@ public class TaxCalculationService : ITaxCalculationService
 
         var standardDeduction = StandardDeductionCatalog.GetFor(financialYearStartYear, regime);
         var hraExemption = regime == TaxRegime.Old ? GetHraExemption(declaration, annualBasic, annualHraReceived) : 0;
-        var section80CAmount = regime == TaxRegime.Old ? declaration?.Section80CAmount ?? 0 : 0;
+
+        // Employee EPF contribution is 80C-eligible (Old regime only). Add it to the
+        // declared 80C pool before applying the ₹1,50,000 cap so it isn't double-counted
+        // if the employee also listed EPF under "Other" in their declaration.
+        const decimal Section80CCap = 150_000m;
+        var declared80C = declaration?.Section80CAmount ?? 0; // already capped inside the DTO
+        var section80CAmount = regime == TaxRegime.Old
+            ? Math.Min(declared80C + annualEmployeePfContribution, Section80CCap)
+            : 0;
+
         var section80DAmount = regime == TaxRegime.Old ? (declaration?.Section80DSelfAndFamily ?? 0) + (declaration?.Section80DParents ?? 0) : 0;
         var section24BAmount = regime == TaxRegime.Old ? declaration?.Section24BDeduction ?? 0 : 0;
         var section80CCD1BAmount = declaration?.Section80CCD1BDeduction ?? 0; // both regimes
         var section80EAmount = regime == TaxRegime.Old ? declaration?.EducationLoanInterestAmount ?? 0 : 0;
         var section80GAmount = regime == TaxRegime.Old ? declaration?.Section80GDeduction ?? 0 : 0;
+        var section80CCD2Amount = Math.Min(annualNpsEmployerContribution, annualBasic * 0.10m); // both regimes
 
         var combinedAnnualIncome = annualGrossIncome + priorEmployerIncomeTotal;
         var taxableIncome = Math.Max(0, combinedAnnualIncome - standardDeduction - hraExemption
             - section80CAmount - section80DAmount - section24BAmount
-            - section80CCD1BAmount - section80EAmount - section80GAmount);
+            - section80CCD1BAmount - section80EAmount - section80GAmount - section80CCD2Amount);
         var breakdown = await GetAnnualTaxBreakdown(taxableIncome, financialYearStartYear, regime, cancellationToken);
 
         return new TaxAnnualBreakupResult(
             annualGrossIncome, standardDeduction, hraExemption, section80CAmount, section80DAmount,
             taxableIncome, Math.Round(breakdown.TotalWithCess, 2), regime.ToString(),
             priorEmployerIncomeTotal, priorEmployerTaxDeductedTotal, Math.Round(breakdown.Surcharge, 2),
-            section24BAmount, section80CCD1BAmount, section80EAmount, section80GAmount);
+            section24BAmount, section80CCD1BAmount, section80EAmount, section80GAmount,
+            Math.Round(breakdown.Section87ARebate, 2), section80CCD2Amount);
     }
 
     private async Task<(decimal IncomeTotal, decimal TaxDeductedTotal)> GetPriorEmployerTotals(
@@ -156,15 +182,17 @@ public class TaxCalculationService : ITaxCalculationService
         return (priorEmployerIncomes.Sum(p => p.IncomeEarned), priorEmployerIncomes.Sum(p => p.TaxDeducted));
     }
 
-    private async Task<(decimal TaxBeforeSurcharge, decimal Surcharge, decimal TotalWithCess)> GetAnnualTaxBreakdown(
+    private async Task<(decimal TaxBeforeSurcharge, decimal Surcharge, decimal Section87ARebate, decimal TotalWithCess)> GetAnnualTaxBreakdown(
         decimal taxableAnnualIncome, int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
     {
         var slabs = await GetSlabs(financialYearStartYear, regime, cancellationToken);
         var taxBeforeSurcharge = WalkSlabs(taxableAnnualIncome, slabs);
-        var surcharge = ComputeSurcharge(taxableAnnualIncome, taxBeforeSurcharge, slabs, financialYearStartYear, regime);
-        var totalWithCess = (taxBeforeSurcharge + surcharge) * (1 + CessRate);
+        var rebate = Section87ACatalog.GetRebate(taxableAnnualIncome, taxBeforeSurcharge, financialYearStartYear, regime);
+        var taxAfterRebate = taxBeforeSurcharge - rebate;
+        var surcharge = ComputeSurcharge(taxableAnnualIncome, taxAfterRebate, slabs, financialYearStartYear, regime);
+        var totalWithCess = (taxAfterRebate + surcharge) * (1 + CessRate);
 
-        return (taxBeforeSurcharge, surcharge, totalWithCess);
+        return (taxBeforeSurcharge, surcharge, rebate, totalWithCess);
     }
 
     private async Task<(decimal Min, decimal? Max, decimal Rate)[]> GetSlabs(int financialYearStartYear, TaxRegime regime, CancellationToken cancellationToken)
@@ -239,10 +267,11 @@ public class TaxCalculationService : ITaxCalculationService
         return Math.Max(0, Math.Min(annualHraReceived, Math.Min(rentMinusThreshold, annualBasic * hraPercentOfBasic)));
     }
 
-    private static decimal GetSection80Deductions(EmployeeTaxDeclaration? declaration)
+    // All 80-series deductions EXCEPT 80C — used by Calculate() which now computes
+    // 80C separately so employee PF contribution can be folded in before the cap.
+    private static decimal GetSection80OtherDeductions(EmployeeTaxDeclaration? declaration)
         => declaration is null ? 0 :
-            declaration.Section80CAmount
-            + declaration.Section80DSelfAndFamily + declaration.Section80DParents
+            declaration.Section80DSelfAndFamily + declaration.Section80DParents
             + declaration.Section24BDeduction
             + declaration.Section80CCD1BDeduction
             + declaration.EducationLoanInterestAmount

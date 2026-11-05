@@ -58,6 +58,18 @@
             <p class="mt-1 text-[11px] text-fg-muted">Tax-exempt perquisite; select the monthly tier that applies.</p>
           </div>
 
+          <!-- PF rate -->
+          <div>
+            <app-select label="PF Contribution Rate" [options]="pfRateOptions" [(ngModel)]="form.pfRatePct" name="pfRatePct" />
+            <p class="mt-1 text-[11px] text-fg-muted">Applies to both employer and employee EPF. Default is 12% (statutory).</p>
+          </div>
+
+          <!-- NPS employer contribution -->
+          <div>
+            <app-select label="NPS Employer Contribution" [options]="npsEmployerRateOptions" [(ngModel)]="form.npsEmployerPct" name="npsEmployerPct" />
+            <p class="mt-1 text-[11px] text-fg-muted">Deductible under Section 80CCD(2) under both Old &amp; New regime, capped at 10% of Basic.</p>
+          </div>
+
         </div>
 
         @if (error()) {
@@ -160,22 +172,72 @@
               </div>
             }
 
-            <!-- Gross total -->
-            <div class="flex items-center justify-between pt-3">
-              <span class="text-[13px] font-semibold text-fg">Annual gross (CTC)</span>
+            <!-- Gross subtotal -->
+            <div class="flex items-center justify-between border-t border-border pt-3">
+              <span class="text-[13px] font-semibold text-fg">Annual gross</span>
               <div class="text-right">
                 <span class="text-[15px] font-bold text-fg">{{ previewGross * 12 | orgCurrency }}</span>
                 <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
               </div>
             </div>
+
+            <!-- Statutory contributions -->
+            <div class="mt-3 rounded-lg border border-border bg-surface-hover/40 px-4 py-3 space-y-2">
+              <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted">Statutory contributions (employer)</p>
+              @if ((+form.pfRatePct || 0) === 0) {
+                <p class="text-[12px] text-fg-muted italic">PF Exempt — no contribution</p>
+              } @else {
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] text-fg-muted">
+                    Employer PF ({{ form.pfRatePct }}% of basic, capped ₹{{ pfCapPerMonth | number }}/mo)
+                  </span>
+                  <div class="text-right">
+                    <span class="text-[12px] tabular-nums text-fg">{{ previewEmployerPf * 12 | orgCurrency }}</span>
+                    <span class="ml-1 text-[11px] text-fg-muted">/ yr</span>
+                  </div>
+                </div>
+              }
+              @if ((+form.npsEmployerPct || 0) > 0) {
+                <div class="flex items-center justify-between">
+                  <span class="text-[12px] text-fg-muted">NPS employer ({{ form.npsEmployerPct }}% of basic)</span>
+                  <div class="text-right">
+                    <span class="text-[12px] tabular-nums text-fg">{{ (form.basic || 0) * (+form.npsEmployerPct / 100) * 12 | orgCurrency }}</span>
+                    <span class="ml-1 text-[11px] text-fg-muted">/ yr</span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- CTC total -->
+            <div class="flex items-center justify-between pt-2">
+              <div>
+                <span class="text-[13px] font-semibold text-fg">Cost to Company (CTC)</span>
+                <p class="text-[11px] text-fg-muted">Gross + employer PF + NPS</p>
+              </div>
+              <div class="text-right">
+                <span class="text-[15px] font-bold text-primary">{{ (previewGross + previewEmployerPf) * 12 | orgCurrency }}</span>
+                <span class="ml-1.5 text-[11px] text-fg-muted">/ yr</span>
+              </div>
+            </div>
+
           </div>
         </div>
       </app-card>
 
-      <!-- Monthly gross callout -->
-      <div class="rounded-lg border border-border bg-surface-hover px-4 py-3 flex items-center justify-between">
-        <span class="text-[12px] text-fg-muted">Monthly gross</span>
-        <span class="text-[14px] font-semibold text-fg">{{ previewGross | orgCurrency }}</span>
+      <!-- Monthly summary callout -->
+      <div class="rounded-lg border border-border bg-surface-hover px-4 py-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] text-fg-muted">Monthly gross</span>
+          <span class="text-[13px] font-semibold text-fg">{{ previewGross | orgCurrency }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-[12px] text-fg-muted">Monthly employer PF</span>
+          <span class="text-[13px] tabular-nums text-fg">{{ previewEmployerPf | orgCurrency }}</span>
+        </div>
+        <div class="flex items-center justify-between border-t border-border pt-1.5">
+          <span class="text-[12px] font-semibold text-fg">Monthly CTC</span>
+          <span class="text-[14px] font-bold text-primary">{{ previewGross + previewEmployerPf | orgCurrency }}</span>
+        </div>
       </div>
     </div>
 

@@ -12,6 +12,9 @@ public class OfferRepository : IOfferRepository
         _db = db;
     }
 
+    public Task<Offer?> GetById(Guid id, CancellationToken cancellationToken)
+        => _db.Offers.SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public Task<Offer?> GetByJobApplicationId(Guid jobApplicationId, CancellationToken cancellationToken)
         => _db.Offers.SingleOrDefaultAsync(o => o.JobApplicationId == jobApplicationId, cancellationToken);
 

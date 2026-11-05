@@ -9,8 +9,13 @@ export interface Interview {
   interviewerEmployeeId: string;
   interviewerName: string;
   scheduledAt: string;
+  roundLabel: string | null;
   notes: string | null;
   rating: number | null;
+  technicalRating: number | null;
+  communicationRating: number | null;
+  problemSolvingRating: number | null;
+  cultureFitRating: number | null;
   feedback: string | null;
   feedbackSubmittedAt: string | null;
 }
@@ -19,7 +24,15 @@ export interface ScheduleInterviewRequest {
   jobApplicationId: string;
   interviewerEmployeeId: string;
   scheduledAt: string;
+  roundLabel: string | null;
   notes: string | null;
+}
+
+export interface FeedbackAreas {
+  technicalRating: number | null;
+  communicationRating: number | null;
+  problemSolvingRating: number | null;
+  cultureFitRating: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,7 +48,7 @@ export class InterviewService {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
 
-  submitFeedback(interviewId: string, rating: number, feedback: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${interviewId}/feedback`, { rating, feedback }));
+  submitFeedback(interviewId: string, rating: number, feedback: string, areas: FeedbackAreas): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${interviewId}/feedback`, { rating, feedback, ...areas }));
   }
 }

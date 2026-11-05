@@ -33,8 +33,8 @@ public static class PublicCareersEndpoint
             IEntitlementService entitlementService,
             CancellationToken cancellationToken) =>
         {
-            var organisationName = await ResolveCareersOrgName(organisationId, platformDb, entitlementService, cancellationToken);
-            if (organisationName is null)
+            var org = await ResolveCareersOrg(organisationId, platformDb, entitlementService, cancellationToken);
+            if (org is null)
                 return Results.NotFound(new { error = "This careers page could not be found." });
 
             var postings = await (
@@ -47,7 +47,7 @@ public static class PublicCareersEndpoint
                 select new PublicJobPostingSummary(j.Id, j.Title, d != null ? d.Name : null, j.EmploymentType.ToString(), j.PositionsCount, j.OpenedAt)
             ).ToListAsync(cancellationToken);
 
-            return Results.Ok(new PublicCareersPageResponse(organisationName, postings));
+            return Results.Ok(new PublicCareersPageResponse(org.Value.Name, org.Value.LogoUrl, postings));
         });
 
         app.MapGet("/api/public/careers/{organisationId:guid}/postings/{jobPostingId:guid}", async (
@@ -58,8 +58,8 @@ public static class PublicCareersEndpoint
             IEntitlementService entitlementService,
             CancellationToken cancellationToken) =>
         {
-            var organisationName = await ResolveCareersOrgName(organisationId, platformDb, entitlementService, cancellationToken);
-            if (organisationName is null)
+            var org = await ResolveCareersOrg(organisationId, platformDb, entitlementService, cancellationToken);
+            if (org is null)
                 return Results.NotFound(new { error = "This careers page could not be found." });
 
             var posting = await (
@@ -73,7 +73,7 @@ public static class PublicCareersEndpoint
 
             return posting is null
                 ? Results.NotFound(new { error = "This position is no longer open." })
-                : Results.Ok(new { organisationName, posting });
+                : Results.Ok(new { organisationName = org.Value.Name, logoUrl = org.Value.LogoUrl, posting });
         });
 
         app.MapPost("/api/public/careers/{organisationId:guid}/postings/{jobPostingId:guid}/apply", async (
@@ -90,8 +90,8 @@ public static class PublicCareersEndpoint
             IEntitlementService entitlementService,
             CancellationToken cancellationToken) =>
         {
-            var organisationName = await ResolveCareersOrgName(organisationId, platformDb, entitlementService, cancellationToken);
-            if (organisationName is null)
+            var org = await ResolveCareersOrg(organisationId, platformDb, entitlementService, cancellationToken);
+            if (org is null)
                 return Results.NotFound(new { error = "This careers page could not be found." });
 
             var postingOpen = await hrDb.JobPostings.IgnoreQueryFilters().AsNoTracking()
@@ -147,20 +147,22 @@ public static class PublicCareersEndpoint
     // has HR entitled — same "no module, no page" reasoning RequireModuleAttribute
     // applies to authenticated HR endpoints, just re-derived here since that
     // attribute itself requires a JWT claim this caller doesn't have.
-    internal static async Task<string?> ResolveCareersOrgName(
+    internal static async Task<(string Name, string? LogoUrl)?> ResolveCareersOrg(
         Guid organisationId, PlatformDbContext platformDb, IEntitlementService entitlementService, CancellationToken cancellationToken)
     {
-        var organisationName = await platformDb.Organisations
+        var org = await platformDb.Organisations
             .Where(o => o.Id == organisationId)
-            .Select(o => o.Name)
+            .Select(o => new { o.Name, o.LogoUrl })
             .SingleOrDefaultAsync(cancellationToken);
-        if (organisationName is null)
+        if (org is null)
             return null;
 
-        return await entitlementService.HasModule(organisationId, "HR", cancellationToken) ? organisationName : null;
+        return await entitlementService.HasModule(organisationId, "HR", cancellationToken)
+            ? (org.Name, org.LogoUrl)
+            : null;
     }
 }
 
 public record PublicJobPostingSummary(Guid Id, string Title, string? DepartmentName, string EmploymentType, int PositionsCount, DateTimeOffset OpenedAt);
 public record PublicJobPostingDetail(Guid Id, string Title, string? DepartmentName, string? Description, string EmploymentType, int PositionsCount, DateTimeOffset OpenedAt);
-public record PublicCareersPageResponse(string OrganisationName, IReadOnlyList<PublicJobPostingSummary> Postings);
+public record PublicCareersPageResponse(string OrganisationName, string? LogoUrl, IReadOnlyList<PublicJobPostingSummary> Postings);

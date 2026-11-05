@@ -14,4 +14,6 @@ public record SetSalaryStructureCommand(
     decimal DriverAllowance = 0,
     decimal ProfessionalImprovementAllowance = 0,
     decimal InternetAllowance = 0,
-    decimal MealAllowance = 0) : IRequest<Guid>;
+    decimal MealAllowance = 0,
+    decimal EmployerPfRatePct = 12,
+    decimal NpsEmployerContributionPct = 0) : IRequest<Guid>;

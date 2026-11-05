@@ -28,29 +28,35 @@ public class PfCalculationService : IPfCalculationService
         _repository = repository;
     }
 
-    public async Task<PfCalculationResult> Calculate(Guid employeeId, decimal basicWage, CancellationToken cancellationToken)
+    public async Task<PfCalculationResult> Calculate(Guid employeeId, decimal basicWage, CancellationToken cancellationToken, decimal pfRatePct = 12m)
     {
+        // Salary structure says PF exempt — skip profile lookup entirely
+        if (pfRatePct == 0m)
+            return new PfCalculationResult(0, 0, 0, 0, 0);
+
         var profile = await _repository.GetActiveByEmployeeId(employeeId, cancellationToken);
         if (profile is null || !profile.PfApplicable)
             return new PfCalculationResult(0, 0, 0, 0, 0);
 
         var pfWage = Math.Min(basicWage, PfWageCeiling);
+        var rate = pfRatePct / 100m;
 
-        var employeeContribution = Math.Round(pfWage * EmployeeContributionRate, 2);
+        var employeeContribution = Math.Round(pfWage * rate, 2);
         if (profile.VoluntaryPfPercentage > 0)
             employeeContribution += Math.Round(basicWage * (profile.VoluntaryPfPercentage / 100m), 2);
 
         decimal pensionContribution = 0;
         decimal employerContribution;
 
+        // EPS rate is always 8.33% regardless of whether the total rate is 10% or 12%
         if (profile.PensionApplicable)
         {
             pensionContribution = Math.Round(pfWage * EmployerEpsRate, 2);
-            employerContribution = Math.Round(pfWage * EmployerTotalRate, 2) - pensionContribution;
+            employerContribution = Math.Round(pfWage * rate, 2) - pensionContribution;
         }
         else
         {
-            employerContribution = Math.Round(pfWage * EmployerTotalRate, 2);
+            employerContribution = Math.Round(pfWage * rate, 2);
         }
 
         var edliContribution = Math.Round(pfWage * EdliRate, 2);
