@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { moduleGuard } from './core/modules/module.guard';
+import { permissionGuard } from './core/auth/permission.guard';
 import { ShellComponent } from './layout/shell.component';
 import { candidatePortalGuard } from './modules/careers/candidate-portal.guard';
 import { supplierPortalGuard } from './modules/supplier-portal/supplier-portal.guard';
@@ -548,8 +549,8 @@ export const routes: Routes = [
       // ── PAYROLL module ────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'PAYROLL' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'PAYROLL', requiresPermission: 'Payroll.View' },
         children: [
           {
             path: 'payroll/payslips',
@@ -713,8 +714,8 @@ export const routes: Routes = [
       // ── CRM module ────────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'CRM' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'CRM', requiresPermission: 'Lead.View' },
         children: [
           {
             path: 'crm/reports',
@@ -1314,8 +1315,8 @@ export const routes: Routes = [
       // ── PROJECTS module ───────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'PROJECTS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'PROJECTS', requiresPermission: 'Project.View' },
         children: [
           {
             path: 'projects/dashboard',

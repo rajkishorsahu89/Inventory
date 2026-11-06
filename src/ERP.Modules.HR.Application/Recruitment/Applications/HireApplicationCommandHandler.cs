@@ -4,6 +4,7 @@ using ERP.Modules.HR.Domain.Employees;
 using ERP.Modules.HR.Domain.JobHistory;
 using ERP.Modules.HR.Domain.Onboarding;
 using ERP.Modules.HR.Domain.Recruitment;
+using ERP.Platform.Notifications;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Recruitment.Applications;
@@ -17,6 +18,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IEmployeeJobHistoryRepository _jobHistoryRepository;
     private readonly IOnboardingTaskRepository _onboardingTaskRepository;
+    private readonly INotificationBroadcaster _broadcaster;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -28,6 +30,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         IEmployeeRepository employeeRepository,
         IEmployeeJobHistoryRepository jobHistoryRepository,
         IOnboardingTaskRepository onboardingTaskRepository,
+        INotificationBroadcaster broadcaster,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork)
     {
@@ -38,6 +41,7 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         _employeeRepository = employeeRepository;
         _jobHistoryRepository = jobHistoryRepository;
         _onboardingTaskRepository = onboardingTaskRepository;
+        _broadcaster = broadcaster;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
     }
@@ -81,6 +85,19 @@ public class HireApplicationCommandHandler : IRequestHandler<HireApplicationComm
         application.Hire(employee.Id);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            var candidateName = $"{candidate.FirstName} {candidate.LastName}";
+            await _broadcaster.BroadcastToTenant(
+                _tenantContext.TenantId,
+                $"New hire — {candidateName}",
+                $"{candidateName} has been hired as {jobPosting.Title}. Onboarding tasks have been created automatically.",
+                "/hr/onboarding",
+                NotificationCategory.Recruitment,
+                cancellationToken);
+        }
+        catch { /* notification failure must not fail the hire transaction */ }
 
         return new HireApplicationResult(employee.Id, offer.OfferedCtc);
     }

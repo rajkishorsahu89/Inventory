@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using ERP.BuildingBlocks.Identity;
+using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Platform.Authorization;
+using ERP.Platform.Entitlement;
 using ERP.Platform.Sessions;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
@@ -24,12 +26,18 @@ public class AccountController : ControllerBase
     private readonly IUserService _userService;
     private readonly IUserSessionService _sessionService;
     private readonly ICurrentUserContext _currentUserContext;
+    private readonly ITenantContext _tenantContext;
+    private readonly IEntitlementService _entitlementService;
 
-    public AccountController(IUserService userService, IUserSessionService sessionService, ICurrentUserContext currentUserContext)
+    public AccountController(
+        IUserService userService, IUserSessionService sessionService, ICurrentUserContext currentUserContext,
+        ITenantContext tenantContext, IEntitlementService entitlementService)
     {
         _userService = userService;
         _sessionService = sessionService;
         _currentUserContext = currentUserContext;
+        _tenantContext = tenantContext;
+        _entitlementService = entitlementService;
     }
 
     [HttpPost("change-password")]
@@ -44,6 +52,15 @@ public class AccountController : ControllerBase
     // code. CurrentSessionId comes straight off the request's own "sid" claim
     // (see Program.cs's OnTokenValidated) rather than ICurrentUserContext, which
     // only carries the user id.
+    // Returns the flat list of permission codes this user holds via their role(s).
+    // No gate needed — a user reading their own permissions is self-info, same
+    // reasoning as /api/organisation/modules: knowing what you can do shouldn't
+    // itself require a permission.
+    [HttpGet("permissions")]
+    public async Task<ActionResult<IReadOnlyList<string>>> GetPermissions(CancellationToken cancellationToken)
+        => Ok(await _entitlementService.GetUserPermissions(
+            _currentUserContext.UserId, _tenantContext.TenantId, cancellationToken));
+
     [HttpGet("profile")]
     public async Task<ActionResult<UserProfileDto>> GetProfile(CancellationToken cancellationToken)
     {

@@ -6,6 +6,7 @@ import { BaseChartDirective } from 'ng2-charts';
 import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { EntitledModulesStore } from '../../core/modules/entitled-modules.store';
+import { UserPermissionsStore } from '../../core/auth/user-permissions.store';
 import {
   MODULE_TONE_CLASSES,
   MODULE_TONE_TINT_CLASSES,
@@ -91,6 +92,7 @@ const GREETING_BY_HOUR = (hour: number): string => {
 export class DesktopComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly entitledModules = inject(EntitledModulesStore);
+  private readonly userPermissions = inject(UserPermissionsStore);
   private readonly announcementService = inject(AnnouncementService);
   private readonly employeeService = inject(EmployeeService);
   private readonly leaveAdminService = inject(LeaveAdminService);
@@ -230,7 +232,13 @@ export class DesktopComponent implements OnInit {
     return Math.max(0, Math.ceil((new Date(sub.trialEndsAt).getTime() - Date.now()) / MS_PER_DAY));
   });
 
-  readonly modules = computed<ModuleDef[]>(() => [...this.entitledModules.modules(), this.organizationSection, FRAMEWORK_TILE]);
+  readonly modules = computed<ModuleDef[]>(() => [
+    ...this.entitledModules.modules().filter(
+      (m) => !m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission),
+    ),
+    this.organizationSection,
+    FRAMEWORK_TILE,
+  ]);
 
   readonly hasProjectsModule = computed(() => this.entitledModules.modules().some((m) => m.code === 'PROJECTS'));
   readonly activeProjects = computed(() => this.projects().filter((p) => p.status === 'InProgress'));

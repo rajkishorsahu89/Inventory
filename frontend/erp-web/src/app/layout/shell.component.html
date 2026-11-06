@@ -223,7 +223,7 @@
               <div class="min-h-0 overflow-y-auto px-3 pt-2.5 pb-1 scrollbar-thin-light">
                 <p class="mb-2 text-[10px] font-bold uppercase tracking-[1px] text-fg-muted">Modules</p>
                 <div class="grid grid-cols-2 gap-1.5">
-                  @for (m of entitledModules.modules(); track m.code) {
+                  @for (m of visibleModules(); track m.code) {
                     <button type="button" (click)="goToModule(m)"
                       class="group flex flex-col items-center gap-1.5 rounded-[5px] px-2 py-2.5 text-center transition-all hover:bg-surface-hover"
                       [class.bg-primary-bg]="module.code === m.code"

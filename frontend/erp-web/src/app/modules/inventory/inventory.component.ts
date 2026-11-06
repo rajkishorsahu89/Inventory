@@ -2,6 +2,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import QRCode from 'qrcode';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -440,6 +441,46 @@ export class InventoryComponent implements OnInit {
     } finally {
       this.actingId.set(null);
     }
+  }
+
+  // QR code label
+  qrProduct = signal<Product | null>(null);
+  qrDataUrl = signal<string | null>(null);
+  qrLoading = signal(false);
+
+  async openQrModal(product: Product): Promise<void> {
+    this.qrProduct.set(product);
+    this.qrDataUrl.set(null);
+    this.qrLoading.set(true);
+    const value = (product as any).barcode?.trim() || product.sku;
+    try {
+      const url = await QRCode.toDataURL(value, { width: 240, margin: 2, errorCorrectionLevel: 'M' });
+      this.qrDataUrl.set(url);
+    } finally {
+      this.qrLoading.set(false);
+    }
+  }
+
+  closeQrModal(): void { this.qrProduct.set(null); this.qrDataUrl.set(null); }
+
+  printQrLabel(product: Product, dataUrl: string): void {
+    const scanValue = (product as any).barcode?.trim() || product.sku;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Label – ${product.name}</title>
+<style>
+  body{font-family:Arial,sans-serif;text-align:center;padding:24px;margin:0}
+  img{display:block;margin:0 auto 8px;width:160px;height:160px}
+  .name{font-size:14px;font-weight:700;margin:4px 0 2px}
+  .sku{font-size:11px;color:#666;margin:0}
+  @media print{body{padding:0}}
+</style></head><body>
+<img src="${dataUrl}" alt="QR"/>
+<p class="name">${product.name}</p>
+<p class="sku">SKU: ${product.sku}${(product as any).barcode ? ' · Barcode: ' + (product as any).barcode : ''}</p>
+<p class="sku" style="font-size:10px;margin-top:4px;color:#999">Scan value: ${scanValue}</p>
+<script>window.onload=()=>window.print()<\/script>
+</body></html>`;
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
   }
 
   // CSV export

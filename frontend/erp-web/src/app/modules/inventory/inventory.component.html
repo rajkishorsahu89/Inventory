@@ -109,6 +109,9 @@
                   <app-button variant="ghost" size="md" (click)="openGallery(product)" title="Manage images">
                     <app-icon name="photo" [size]="3.5" />
                   </app-button>
+                  <app-button variant="ghost" size="md" (click)="openQrModal(product)" title="View / print QR label">
+                    <app-icon name="qr-code" [size]="3.5" />
+                  </app-button>
                   <app-button variant="secondary" size="md" [loading]="actingId() === product.id" (click)="openAdjust(product)">
                     <app-icon name="arrow-up" [size]="3.5" />
                     Adjust
@@ -350,6 +353,36 @@
       <div class="flex gap-2 pt-1">
         <app-button [loading]="editSaving()" (click)="submitEdit()">Save changes</app-button>
         <app-button variant="ghost" (click)="closeEditModal()">Cancel</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (qrProduct()) {
+  <app-modal [title]="'QR Label — ' + qrProduct()!.name" icon="qr-code" (close)="closeQrModal()" maxWidth="360px">
+    <div class="flex flex-col items-center gap-4 py-2">
+      @if (qrLoading()) {
+        <div class="flex size-[160px] items-center justify-center rounded-[8px] border border-border bg-surface-hover">
+          <app-icon name="loader-2" [size]="6" class="animate-spin text-fg-muted" />
+        </div>
+      } @else if (qrDataUrl()) {
+        <img [src]="qrDataUrl()!" alt="QR code" class="size-[160px] rounded-[8px] border border-border" />
+      }
+      <div class="text-center">
+        <p class="text-[14px] font-semibold text-fg">{{ qrProduct()!.name }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted font-mono">{{ qrProduct()!.sku }}</p>
+        @if ($any(qrProduct()).barcode) {
+          <p class="mt-0.5 text-[11px] text-fg-subtle">Barcode: {{ $any(qrProduct()).barcode }}</p>
+        }
+        <p class="mt-1 text-[10px] text-fg-subtle">Scan with POS scanner to add to cart</p>
+      </div>
+      <div class="flex w-full gap-2 border-t border-border pt-3">
+        @if (qrDataUrl()) {
+          <app-button class="flex-1" (click)="printQrLabel(qrProduct()!, qrDataUrl()!)">
+            <app-icon name="printer" [size]="3.5" />Print label
+          </app-button>
+        }
+        <app-button variant="ghost" class="flex-1" (click)="closeQrModal()">Close</app-button>
       </div>
     </div>
   </app-modal>

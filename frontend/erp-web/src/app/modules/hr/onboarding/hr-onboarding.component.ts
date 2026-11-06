@@ -50,6 +50,11 @@ export class HrOnboardingComponent implements OnInit {
   loadingDetail = signal<string | null>(null);
   togglingTaskId = signal<string | null>(null);
 
+  addingTaskForId = signal<string | null>(null);
+  addTaskForm = { title: '', category: 'General', dueDate: '' };
+  addTaskSaving = signal(false);
+  deletingTaskId = signal<string | null>(null);
+
   readonly today = new Date();
 
   newThisMonth = computed(() => {
@@ -126,6 +131,48 @@ export class HrOnboardingComponent implements OnInit {
       this.toast.error('Could not update this task.');
     } finally {
       this.togglingTaskId.set(null);
+    }
+  }
+
+  startAddTask(employeeId: string): void {
+    this.addTaskForm = { title: '', category: 'General', dueDate: '' };
+    this.addingTaskForId.set(employeeId);
+  }
+
+  cancelAddTask(): void {
+    this.addingTaskForId.set(null);
+  }
+
+  async submitAddTask(employee: Employee): Promise<void> {
+    const title = this.addTaskForm.title.trim();
+    if (!title) return;
+    this.addTaskSaving.set(true);
+    try {
+      await this.employeeService.createOnboardingTask(employee.id, {
+        title,
+        category: this.addTaskForm.category || 'General',
+        dueDate: this.addTaskForm.dueDate || null,
+      });
+      const updated = await this.employeeService.getOnboardingTasks(employee.id);
+      this.expandedTasks.update((m) => ({ ...m, [employee.id]: updated }));
+      this.addingTaskForId.set(null);
+    } catch {
+      this.toast.error('Could not add task.');
+    } finally {
+      this.addTaskSaving.set(false);
+    }
+  }
+
+  async deleteTask(employee: Employee, task: OnboardingTaskEntry): Promise<void> {
+    this.deletingTaskId.set(task.id);
+    try {
+      await this.employeeService.deleteOnboardingTask(employee.id, task.id);
+      const updated = await this.employeeService.getOnboardingTasks(employee.id);
+      this.expandedTasks.update((m) => ({ ...m, [employee.id]: updated }));
+    } catch {
+      this.toast.error('Could not delete task.');
+    } finally {
+      this.deletingTaskId.set(null);
     }
   }
 

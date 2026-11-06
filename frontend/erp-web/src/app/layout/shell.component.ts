@@ -7,7 +7,8 @@ import { AccountService, UserProfile } from '../core/auth/account.service';
 import { AiFeatureService } from '../core/ai-report/ai-feature.service';
 import { AiReportRegistry } from '../core/ai-report/ai-report.registry';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
-import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
+import { UserPermissionsStore } from '../core/auth/user-permissions.store';
+import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, MODULES, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
 import { NotificationsHubService } from '../core/notifications/notifications-hub.service';
 import { ThemeService } from '../core/theme/theme.service';
@@ -52,6 +53,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     );
   });
   protected readonly entitledModules = inject(EntitledModulesStore);
+  protected readonly userPermissions = inject(UserPermissionsStore);
   private readonly notificationService = inject(NotificationService);
   private readonly notificationsHub = inject(NotificationsHubService);
   private readonly accountService = inject(AccountService);
@@ -67,6 +69,15 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly currentModule = computed(() => findModuleForUrl(this.currentUrl()));
   protected readonly toneClasses = MODULE_TONE_CLASSES;
   protected readonly organizationSection = ORGANIZATION_SECTION;
+
+  // Modules the org is entitled to AND the current user has permission to see.
+  protected readonly visibleModules = computed(() =>
+    MODULES.filter(
+      (m) =>
+        this.entitledModules.modules().some((e) => e.code === m.code) &&
+        (!m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission)),
+    ),
+  );
 
   userProfile = signal<UserProfile | null>(null);
   readonly userInitials = computed(() => {
@@ -119,7 +130,10 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.aiFeature.load();
 
     try {
-      await this.entitledModules.ensureLoaded();
+      await Promise.all([
+        this.entitledModules.ensureLoaded(),
+        this.userPermissions.ensureLoaded(),
+      ]);
     } catch {
       this.toast.error('Could not load your modules — check your connection and refresh.');
     }
@@ -228,12 +242,12 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.router.navigate([ORGANIZATION_SECTION.homeRoute]);
   }
 
-  // Organization's Department/Designation/Holiday items point into HR's data, so
-  // they're hidden (rather than shown as a dead link) for an org without HR —
-  // MODULES entries have no requiresModule set, so this is a no-op for them.
+  // Filters nav items by org entitlement (requiresModule) and user permission (requiresPermission).
   visibleNavItems(items: ModuleNavItem[]): ModuleNavItem[] {
     return items.filter(
-      (item) => !item.requiresModule || this.entitledModules.modules().some((m) => m.code === item.requiresModule),
+      (item) =>
+        (!item.requiresModule || this.entitledModules.modules().some((m) => m.code === item.requiresModule)) &&
+        (!item.requiresPermission || this.userPermissions.hasPermission(item.requiresPermission)),
     );
   }
 

@@ -123,7 +123,7 @@
                         } @else {
                           <div class="space-y-1.5">
                             @for (task of tasksFor(employee.id); track task.id) {
-                              <div class="flex items-center gap-3">
+                              <div class="group flex items-center gap-3">
                                 <button
                                   type="button"
                                   [disabled]="togglingTaskId() === task.id"
@@ -146,20 +146,89 @@
                                 @if (task.dueDate) {
                                   <span class="shrink-0 text-[11px] text-fg-subtle">due {{ task.dueDate | date: 'mediumDate' }}</span>
                                 }
+                                <button
+                                  type="button"
+                                  [disabled]="deletingTaskId() === task.id"
+                                  (click)="deleteTask(employee, task)"
+                                  class="ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100 disabled:opacity-50"
+                                  title="Delete task"
+                                >
+                                  <app-icon name="trash-2" [size]="3.5" class="text-danger" />
+                                </button>
                               </div>
                             }
                           </div>
                         }
 
-                        <div class="flex items-center gap-2 pt-1">
-                          <a
-                            [routerLink]="['/hr/employees', employee.id]"
-                            [queryParams]="{ tab: 'onboarding' }"
-                            class="text-[11px] font-medium text-primary hover:underline"
+                        @if (addingTaskForId() === employee.id) {
+                          <form
+                            (ngSubmit)="submitAddTask(employee)"
+                            class="rounded-lg border border-border bg-surface-hover p-3 space-y-2"
                           >
-                            Manage tasks in profile →
-                          </a>
-                        </div>
+                            <p class="text-[11px] font-semibold text-fg-muted">Add custom task</p>
+                            <input
+                              type="text"
+                              [(ngModel)]="addTaskForm.title"
+                              name="taskTitle"
+                              placeholder="Task title"
+                              required
+                              class="w-full rounded border border-border bg-surface px-2.5 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none"
+                            />
+                            <div class="flex gap-2">
+                              <select
+                                [(ngModel)]="addTaskForm.category"
+                                name="taskCategory"
+                                class="flex-1 rounded border border-border bg-surface px-2.5 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none"
+                              >
+                                <option>General</option>
+                                <option>IT Setup</option>
+                                <option>HR Documents</option>
+                                <option>Training</option>
+                                <option>Access & Accounts</option>
+                              </select>
+                              <input
+                                type="date"
+                                [(ngModel)]="addTaskForm.dueDate"
+                                name="taskDueDate"
+                                class="rounded border border-border bg-surface px-2.5 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none"
+                              />
+                            </div>
+                            <div class="flex items-center gap-2">
+                              <button
+                                type="submit"
+                                [disabled]="addTaskSaving() || !addTaskForm.title.trim()"
+                                class="rounded bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-fg transition-opacity disabled:opacity-50"
+                              >
+                                {{ addTaskSaving() ? 'Saving…' : 'Add task' }}
+                              </button>
+                              <button
+                                type="button"
+                                (click)="cancelAddTask()"
+                                class="text-[11px] font-medium text-fg-muted hover:text-fg"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        } @else {
+                          <div class="flex items-center gap-4 pt-1">
+                            <button
+                              type="button"
+                              (click)="startAddTask(employee.id)"
+                              class="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary hover:underline"
+                            >
+                              <app-icon name="plus" [size]="3.5" />
+                              Add task
+                            </button>
+                            <a
+                              [routerLink]="['/hr/employees', employee.id]"
+                              [queryParams]="{ tab: 'onboarding' }"
+                              class="text-[11px] font-medium text-fg-muted hover:text-fg hover:underline"
+                            >
+                              Full profile →
+                            </a>
+                          </div>
+                        }
                       </div>
                     }
                   </div>

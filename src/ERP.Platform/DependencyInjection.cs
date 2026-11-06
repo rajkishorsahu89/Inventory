@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantActivityLogger>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<ITenantActivityReadService>(sp => sp.GetRequiredService<TenantActivityLogger>());
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<INotificationBroadcaster, NotificationBroadcaster>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IOrganisationDocumentService, OrganisationDocumentService>();
         services.AddScoped<IOrganisationDocumentStorage, LocalOrganisationDocumentStorage>();
