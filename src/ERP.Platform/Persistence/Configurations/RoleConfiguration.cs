@@ -11,6 +11,7 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.ToTable("Roles");
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Name).HasMaxLength(100).IsRequired();
+        builder.Property(r => r.IsSystem).HasDefaultValue(false).IsRequired();
 
         builder.Metadata.FindNavigation(nameof(Role.Permissions))!
             .SetPropertyAccessMode(PropertyAccessMode.Field);

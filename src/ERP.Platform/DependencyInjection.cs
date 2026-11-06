@@ -25,7 +25,8 @@ public static class DependencyInjection
     public static IServiceCollection AddPlatform(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<PlatformDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("Erp")));
+            options.UseSqlServer(configuration.GetConnectionString("Erp"))
+                   .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IEntitlementService, EntitlementService>();
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();

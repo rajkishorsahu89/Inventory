@@ -39,21 +39,21 @@ public class SubscriptionService
         foreach (var moduleCode in plan.ModuleCodes)
             _db.OrganisationModules.Add(OrganisationModule.Activate(organisationId, moduleCode));
 
-        var adminRole = Role.Create(organisationId, "Admin");
+        var adminRole = Role.Create(organisationId, "Admin", isSystem: true);
         foreach (var permission in plan.PermissionCodes)
             adminRole.Grant(permission);
         _db.Roles.Add(adminRole);
 
         // Seeded up front, not lazily on first invite, so Invite always has
         // somewhere real to assign a restricted teammate to.
-        var employeeRole = Role.Create(organisationId, "Employee");
+        var employeeRole = Role.Create(organisationId, "Employee", isSystem: true);
         foreach (var permission in PlanCatalog.EmployeeRolePermissionCodes)
             employeeRole.Grant(permission);
         _db.Roles.Add(employeeRole);
 
         // A real middle tier (§ manager-scoped leave approval / "my team" view) —
         // see PlanCatalog.ManagerRolePermissionCodes.
-        var managerRole = Role.Create(organisationId, "Manager");
+        var managerRole = Role.Create(organisationId, "Manager", isSystem: true);
         foreach (var permission in PlanCatalog.ManagerRolePermissionCodes)
             managerRole.Grant(permission);
         _db.Roles.Add(managerRole);

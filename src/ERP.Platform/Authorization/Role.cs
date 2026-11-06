@@ -6,6 +6,9 @@ public class Role
     public Guid Id { get; private set; }
     public Guid OrganisationId { get; private set; }
     public string Name { get; private set; } = null!;
+    // System roles (Admin, Employee, Manager) are seeded at signup and must
+    // not be deleted, since the permission guard and invite flow depend on them.
+    public bool IsSystem { get; private set; }
 
     private readonly List<RolePermission> _permissions = new();
     public IReadOnlyCollection<RolePermission> Permissions => _permissions;
@@ -15,12 +18,13 @@ public class Role
         // EF Core
     }
 
-    public static Role Create(Guid organisationId, string name)
+    public static Role Create(Guid organisationId, string name, bool isSystem = false)
         => new()
         {
             Id = Guid.NewGuid(),
             OrganisationId = organisationId,
-            Name = name
+            Name = name,
+            IsSystem = isSystem
         };
 
     // Returns the created row (or null if already granted) rather than just

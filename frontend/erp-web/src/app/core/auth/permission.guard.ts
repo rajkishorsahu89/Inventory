@@ -1,19 +1,20 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { UserPermissionsStore } from './user-permissions.store';
+import { ToastService } from '../toast/toast.service';
 
-// Usage: add  data: { requiresPermission: 'Employee.View' }  to a route and put
-// permissionGuard in canActivate. The shell already hides the nav link, but this
-// prevents a direct-URL navigation from reaching a page the user lacks permission for.
 export const permissionGuard: CanActivateFn = async (route) => {
   const permCode: string | undefined = route.data?.['requiresPermission'];
   if (!permCode) return true;
 
   const store = inject(UserPermissionsStore);
   const router = inject(Router);
+  const toast = inject(ToastService);
 
   await store.ensureLoaded();
 
   if (store.hasAny([permCode])) return true;
+
+  toast.error("You don't have access to this page.");
   return router.createUrlTree(['/desktop']);
 };
