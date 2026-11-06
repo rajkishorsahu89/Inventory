@@ -46,6 +46,7 @@ public static class DependencyInjection
         });
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IModuleAccessService, ModuleAccessService>();
         services.AddScoped<IPlatformStaffUserService, PlatformStaffUserService>();
         services.AddScoped<TenantActivityLogger>();
         services.AddScoped<ITenantActivityLogger>(sp => sp.GetRequiredService<TenantActivityLogger>());

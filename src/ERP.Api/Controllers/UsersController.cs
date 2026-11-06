@@ -5,6 +5,7 @@ using ERP.Platform.Authorization;
 using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ERP.Platform.Entitlement;
 
 namespace ERP.Api.Controllers;
 
@@ -17,14 +18,17 @@ namespace ERP.Api.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IModuleAccessService _moduleAccess;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserContext _currentUserContext;
     private readonly ITenantActivityLogger _activityLogger;
 
     public UsersController(
-        IUserService userService, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
+        IUserService userService, IModuleAccessService moduleAccess,
+        ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger)
     {
         _userService = userService;
+        _moduleAccess = moduleAccess;
         _tenantContext = tenantContext;
         _currentUserContext = currentUserContext;
         _activityLogger = activityLogger;
@@ -63,6 +67,22 @@ public class UsersController : ControllerBase
     // the target user belongs to this org (not just any org) and throws
     // DomainException otherwise — ExceptionMiddleware turns that into a clean 400
     // rather than a cross-org lookup ever succeeding.
+    [HttpGet("{id:guid}/module-access")]
+    [RequirePermission("User.Manage")]
+    public async Task<ActionResult<IReadOnlyList<string>>> GetModuleAccess(Guid id, CancellationToken cancellationToken)
+        => Ok(await _moduleAccess.GetUserModuleAccess(_tenantContext.TenantId, id, cancellationToken));
+
+    [HttpPut("{id:guid}/module-access")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> SetModuleAccess(Guid id, SetModuleAccessRequest request, CancellationToken cancellationToken)
+    {
+        await _moduleAccess.SetUserModuleAccess(_tenantContext.TenantId, id, request.ModuleCodes, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.module_access_changed",
+            $"Updated module access for user {id}: {string.Join(", ", request.ModuleCodes)}.", cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut("{id:guid}/role")]
     [RequirePermission("User.Manage")]
     public async Task<IActionResult> ChangeRole(Guid id, ChangeRoleRequest request, CancellationToken cancellationToken)
@@ -114,3 +134,4 @@ public class UsersController : ControllerBase
 public record InviteUserRequest(string Email, string FirstName, string LastName, string Password, string Role);
 public record ResetPasswordRequest(string NewPassword);
 public record ChangeRoleRequest(string Role);
+public record SetModuleAccessRequest(IReadOnlyList<string> ModuleCodes);

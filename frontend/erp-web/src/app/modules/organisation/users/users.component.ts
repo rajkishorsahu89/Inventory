@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { EntitledModulesStore } from '../../../core/modules/entitled-modules.store';
+import { MODULES } from '../../../core/modules/module-registry';
 import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
@@ -10,6 +12,7 @@ import { SelectComponent, SelectOption } from '../../../shared/components/select
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { UsersService, OrgUser } from './users.service';
 import { RolesService } from '../roles/roles.service';
 
@@ -17,7 +20,7 @@ import { RolesService } from '../roles/roles.service';
   selector: 'app-org-users',
   standalone: true,
   imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
-    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent],
+    ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './users.component.html',
 })
 export class UsersComponent implements OnInit {
@@ -32,6 +35,59 @@ export class UsersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
   inviteForm = { email: '', firstName: '', lastName: '', password: '', role: 'Employee' };
+
+  // --- Module Access ---
+  private readonly entitledModules = inject(EntitledModulesStore);
+
+  // All org-entitled modules that have a requiresPermission gate (only these
+  // can be toggled; modules without a gate are always accessible to all).
+  readonly gatedModules = computed(() =>
+    MODULES.filter(
+      (m) => m.requiresPermission && this.entitledModules.modules().some((e) => e.code === m.code),
+    ),
+  );
+
+  showManageAccess = signal(false);
+  manageAccessTarget = signal<OrgUser | null>(null);
+  manageAccessModules = signal<Set<string>>(new Set());
+  manageAccessLoading = signal(false);
+  manageAccessSaving = signal(false);
+  manageAccessError = signal('');
+
+  async openManageAccess(u: OrgUser) {
+    this.manageAccessTarget.set(u);
+    this.manageAccessError.set('');
+    this.manageAccessLoading.set(true);
+    this.showManageAccess.set(true);
+    try {
+      const codes = await this.service.getModuleAccess(u.id);
+      this.manageAccessModules.set(new Set(codes));
+    } catch { this.manageAccessError.set('Failed to load module access.'); }
+    this.manageAccessLoading.set(false);
+  }
+
+  toggleModule(code: string) {
+    this.manageAccessModules.update(s => {
+      const next = new Set(s);
+      if (next.has(code)) next.delete(code); else next.add(code);
+      return next;
+    });
+  }
+
+  hasModuleAccess(code: string) { return this.manageAccessModules().has(code); }
+
+  async saveManageAccess() {
+    const u = this.manageAccessTarget();
+    if (!u) return;
+    this.manageAccessSaving.set(true); this.manageAccessError.set('');
+    try {
+      await this.service.setModuleAccess(u.id, [...this.manageAccessModules()]);
+      this.users.set(await this.service.getUsers());
+      this.showManageAccess.set(false);
+    } catch { this.manageAccessError.set('Failed to update module access.'); }
+    this.manageAccessSaving.set(false);
+  }
+  // --- End Module Access ---
 
   showChangeRole = signal(false);
   changeRoleTarget = signal<OrgUser | null>(null);
@@ -67,6 +123,7 @@ export class UsersComponent implements OnInit {
       const [users, roles] = await Promise.all([
         this.service.getUsers(),
         this.rolesService.getRoles(),
+        this.entitledModules.ensureLoaded(),
       ]);
       this.users.set(users);
       if (roles.length > 0)
