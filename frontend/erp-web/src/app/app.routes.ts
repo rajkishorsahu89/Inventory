@@ -316,8 +316,8 @@ export const routes: Routes = [
       // ── HR module ─────────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'HR' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'HR', requiresPermission: 'ESS.View' },
         children: [
           {
             path: 'hr/dashboard',
@@ -666,6 +666,25 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/payroll/bonuses/bonuses.component').then((m) => m.BonusesComponent),
           },
           {
+            path: 'payroll/gratuity',
+            loadComponent: () =>
+              import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
+          },
+          {
+            path: 'payroll/reports',
+            loadComponent: () =>
+              import('./modules/payroll/payroll-reports.component').then((m) => m.PayrollReportsComponent),
+          },
+        ],
+      }, // end PAYROLL
+
+      // ── BENEFITS module ───────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'BENEFITS', requiresPermission: 'Pf.View' },
+        children: [
+          {
             path: 'payroll/benefits/dashboard',
             loadComponent: () => import('./modules/payroll/benefits/benefits-dashboard.component').then((m) => m.BenefitsDashboardComponent),
           },
@@ -691,16 +710,6 @@ export const routes: Routes = [
               import('./modules/payroll/benefits/insurance-enrollments.component').then((m) => m.InsuranceEnrollmentsComponent),
           },
           {
-            path: 'payroll/gratuity',
-            loadComponent: () =>
-              import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
-          },
-          {
-            path: 'payroll/reports',
-            loadComponent: () =>
-              import('./modules/payroll/payroll-reports.component').then((m) => m.PayrollReportsComponent),
-          },
-          {
             path: 'payroll/insurance-plans',
             loadComponent: () => import('./modules/payroll/benefits/insurance-plans.component').then((m) => m.InsurancePlansComponent),
           },
@@ -710,7 +719,7 @@ export const routes: Routes = [
               import('./modules/payroll/benefits/insurance-plan-form.component').then((m) => m.InsurancePlanFormComponent),
           },
         ],
-      }, // end PAYROLL
+      }, // end BENEFITS
 
       // ── CRM module ────────────────────────────────────────────────────────
       {
