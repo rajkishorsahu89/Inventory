@@ -63,6 +63,16 @@ public class UsersController : ControllerBase
     // the target user belongs to this org (not just any org) and throws
     // DomainException otherwise — ExceptionMiddleware turns that into a clean 400
     // rather than a cross-org lookup ever succeeding.
+    [HttpPut("{id:guid}/role")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> ChangeRole(Guid id, ChangeRoleRequest request, CancellationToken cancellationToken)
+    {
+        await _userService.ChangeRole(_tenantContext.TenantId, id, request.Role, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.role_changed", $"Changed role for user {id} to {request.Role}.", cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/reset-password")]
     [RequirePermission("User.Manage")]
     public async Task<IActionResult> ResetPassword(Guid id, ResetPasswordRequest request, CancellationToken cancellationToken)
@@ -103,3 +113,4 @@ public class UsersController : ControllerBase
 
 public record InviteUserRequest(string Email, string FirstName, string LastName, string Password, string Role);
 public record ResetPasswordRequest(string NewPassword);
+public record ChangeRoleRequest(string Role);

@@ -27,6 +27,7 @@ export class UsersService {
 
   getUsers(): Promise<OrgUser[]> { return firstValueFrom(this.http.get<OrgUser[]>(this.base)); }
   invite(r: InviteUserRequest): Promise<string> { return firstValueFrom(this.http.post<string>(this.base, r)); }
+  changeRole(id: string, role: string): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/role`, { role })); }
   resetPassword(id: string, newPassword: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reset-password`, { newPassword })); }
   deactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/deactivate`, {})); }
   reactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reactivate`, {})); }

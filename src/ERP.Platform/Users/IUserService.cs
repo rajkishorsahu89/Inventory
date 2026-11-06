@@ -31,6 +31,11 @@ public interface IUserService
     // use now that email exists.
     Task ResetPassword(Guid organisationId, Guid userId, string newPassword, CancellationToken cancellationToken);
 
+    // Swaps the user's current role to a different one in the same org. Removes all
+    // existing UserRole rows for this user in this org and adds the new role. Throws
+    // DomainException if the role name doesn't exist for the org.
+    Task ChangeRole(Guid organisationId, Guid userId, string roleName, CancellationToken cancellationToken);
+
     // Manual suspension by an org Admin — distinct from EmployeeOffboardedEventHandler,
     // which deactivates a login automatically as a side effect of HR offboarding but
     // only for users linked to an Employee record. This is the direct path, for

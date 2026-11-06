@@ -183,6 +183,23 @@ public class UserService : IUserService
         return true;
     }
 
+    public async Task ChangeRole(Guid organisationId, Guid userId, string roleName, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        var role = await _db.Roles.SingleOrDefaultAsync(r => r.OrganisationId == organisationId && r.Name == roleName, cancellationToken)
+            ?? throw new DomainException($"Role '{roleName}' does not exist for this organisation.");
+
+        var existing = await _db.UserRoles
+            .Where(ur => ur.UserId == userId && ur.OrganisationId == organisationId)
+            .ToListAsync(cancellationToken);
+        _db.UserRoles.RemoveRange(existing);
+        _db.UserRoles.Add(UserRole.Assign(userId, role.Id, organisationId));
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task ResetPassword(Guid organisationId, Guid userId, string newPassword, CancellationToken cancellationToken)
     {
         var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)

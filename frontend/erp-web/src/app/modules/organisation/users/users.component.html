@@ -44,6 +44,7 @@
             <td class="text-fg-muted">{{ u.createdAt | date:'dd MMM yyyy' }}</td>
             <td class="text-right">
               <div class="flex items-center justify-end gap-1">
+                <app-button variant="ghost" (click)="openChangeRole(u)">Change Role</app-button>
                 <app-button variant="ghost" (click)="openReset(u)">Reset Password</app-button>
                 @if (u.isActive) {
                   <app-button variant="ghost" (click)="confirmDeactivate.set(u)">Deactivate</app-button>
@@ -74,13 +75,32 @@
       </div>
       <app-input label="Email Address" type="email" placeholder="jane@company.com" [ngModel]="inviteForm.email" (ngModelChange)="inviteForm.email = $event" />
       <app-input label="Temporary Password" type="password" placeholder="Set a temporary password" [ngModel]="inviteForm.password" (ngModelChange)="inviteForm.password = $event" />
-      <app-select label="Role" [options]="roleOptions" [ngModel]="inviteForm.role" (ngModelChange)="inviteForm.role = $event" />
+      <app-select label="Role" [options]="roleOptions()" [ngModel]="inviteForm.role" (ngModelChange)="inviteForm.role = $event" />
       @if (modalError()) {
         <p class="rounded-lg bg-danger/10 px-3 py-2 text-[13px] text-danger">{{ modalError() }}</p>
       }
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="showInvite.set(false)">Cancel</app-button>
         <app-button [loading]="saving()" (click)="saveInvite()">Send Invite</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showChangeRole() && changeRoleTarget()) {
+  <app-modal [title]="'Change Role — ' + fullName(changeRoleTarget()!)" icon="shield-check" (close)="showChangeRole.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        Select a new role for <span class="font-medium text-fg">{{ fullName(changeRoleTarget()!) }}</span>.
+        Their access will update immediately on next login or page refresh.
+      </p>
+      <app-select label="Role" [options]="roleOptions()" [ngModel]="changeRoleValue()" (ngModelChange)="changeRoleValue.set($event)" />
+      @if (changeRoleError()) {
+        <p class="rounded-lg bg-danger/10 px-3 py-2 text-[13px] text-danger">{{ changeRoleError() }}</p>
+      }
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="showChangeRole.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="saveChangeRole()">Save Role</app-button>
       </div>
     </div>
   </app-modal>

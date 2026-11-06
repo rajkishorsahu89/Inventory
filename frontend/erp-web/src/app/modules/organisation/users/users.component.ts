@@ -11,6 +11,7 @@ import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.comp
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { UsersService, OrgUser } from './users.service';
+import { RolesService } from '../roles/roles.service';
 
 @Component({
   selector: 'app-org-users',
@@ -21,6 +22,7 @@ import { UsersService, OrgUser } from './users.service';
 })
 export class UsersComponent implements OnInit {
   private readonly service = inject(UsersService);
+  private readonly rolesService = inject(RolesService);
 
   users = signal<OrgUser[]>([]);
   loading = signal(true);
@@ -31,6 +33,11 @@ export class UsersComponent implements OnInit {
   modalError = signal('');
   inviteForm = { email: '', firstName: '', lastName: '', password: '', role: 'Employee' };
 
+  showChangeRole = signal(false);
+  changeRoleTarget = signal<OrgUser | null>(null);
+  changeRoleValue = signal('Employee');
+  changeRoleError = signal('');
+
   showReset = signal(false);
   resetTarget = signal<OrgUser | null>(null);
   resetPassword = signal('');
@@ -38,10 +45,10 @@ export class UsersComponent implements OnInit {
 
   confirmDeactivate = signal<OrgUser | null>(null);
 
-  readonly roleOptions: SelectOption[] = [
+  roleOptions = signal<SelectOption[]>([
     { value: 'Admin', label: 'Admin' },
     { value: 'Employee', label: 'Employee' },
-  ];
+  ]);
 
   totalCount  = computed(() => this.users().length);
   activeCount = computed(() => this.users().filter(u => u.isActive).length);
@@ -56,8 +63,15 @@ export class UsersComponent implements OnInit {
   });
 
   async ngOnInit() {
-    try { this.users.set(await this.service.getUsers()); }
-    finally { this.loading.set(false); }
+    try {
+      const [users, roles] = await Promise.all([
+        this.service.getUsers(),
+        this.rolesService.getRoles(),
+      ]);
+      this.users.set(users);
+      if (roles.length > 0)
+        this.roleOptions.set(roles.map(r => ({ value: r.name, label: r.name })));
+    } finally { this.loading.set(false); }
   }
 
   openInvite() {
@@ -77,6 +91,25 @@ export class UsersComponent implements OnInit {
       this.users.set(await this.service.getUsers());
       this.showInvite.set(false);
     } catch { this.modalError.set('Failed to invite user. Email may already exist.'); }
+    this.saving.set(false);
+  }
+
+  openChangeRole(u: OrgUser) {
+    this.changeRoleTarget.set(u);
+    this.changeRoleValue.set(u.roleName);
+    this.changeRoleError.set('');
+    this.showChangeRole.set(true);
+  }
+
+  async saveChangeRole() {
+    const u = this.changeRoleTarget();
+    if (!u) return;
+    this.saving.set(true); this.changeRoleError.set('');
+    try {
+      await this.service.changeRole(u.id, this.changeRoleValue());
+      this.users.set(await this.service.getUsers());
+      this.showChangeRole.set(false);
+    } catch { this.changeRoleError.set('Failed to change role.'); }
     this.saving.set(false);
   }
 
