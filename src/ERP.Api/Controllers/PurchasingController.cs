@@ -15,6 +15,7 @@ namespace ERP.Api.Controllers;
 [Route("api/purchasing")]
 [Authorize]
 [RequireModule("PURCHASING")]
+[RequirePermission("Purchasing.View")]
 public class PurchasingController : ControllerBase
 {
     private readonly IPurchasingService _purchasing;

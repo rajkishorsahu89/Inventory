@@ -13,6 +13,7 @@ namespace ERP.Api.Controllers;
 [Route("api/pos")]
 [Authorize]
 [RequireModule("POS")]
+[RequirePermission("Pos.View")]
 public class PosController : ControllerBase
 {
     private readonly IPosService _pos;

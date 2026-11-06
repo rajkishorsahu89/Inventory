@@ -10,6 +10,7 @@ namespace ERP.Api.Controllers;
 [Route("api/finance")]
 [Authorize]
 [RequireModule("FINANCE")]
+[RequirePermission("Finance.View")]
 public class FinanceController : ControllerBase
 {
     private readonly IFinanceService _finance;

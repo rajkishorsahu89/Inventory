@@ -39,13 +39,15 @@ export class UsersComponent implements OnInit {
   // --- Module Access ---
   private readonly entitledModules = inject(EntitledModulesStore);
 
-  // All org-entitled modules that have a requiresPermission gate (only these
-  // can be toggled; modules without a gate are always accessible to all).
-  readonly gatedModules = computed(() =>
-    MODULES.filter(
-      (m) => m.requiresPermission && this.entitledModules.modules().some((e) => e.code === m.code),
-    ),
-  );
+  // All org-entitled modules — deduplicated by code (registry has two INVENTORY entries).
+  readonly gatedModules = computed(() => {
+    const seen = new Set<string>();
+    return MODULES.filter((m) => {
+      if (seen.has(m.code)) return false;
+      seen.add(m.code);
+      return this.entitledModules.modules().some((e) => e.code === m.code);
+    });
+  });
 
   showManageAccess = signal(false);
   manageAccessTarget = signal<OrgUser | null>(null);

@@ -10,6 +10,7 @@ namespace ERP.Api.Controllers;
 [Route("api/maintenance")]
 [Authorize]
 [RequireModule("MAINTENANCE")]
+[RequirePermission("Maintenance.View")]
 public class MaintenanceController : ControllerBase
 {
     private readonly IMaintenanceService _maintenance;

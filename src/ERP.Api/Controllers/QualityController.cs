@@ -12,6 +12,7 @@ namespace ERP.Api.Controllers;
 [Route("api/quality")]
 [Authorize]
 [RequireModule("QUALITY")]
+[RequirePermission("Quality.View")]
 public class QualityController : ControllerBase
 {
     private readonly IQualityService _quality;

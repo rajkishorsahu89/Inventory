@@ -10,6 +10,7 @@ namespace ERP.Api.Controllers;
 [Route("api/workflows")]
 [Authorize]
 [RequireModule("WORKFLOWS")]
+[RequirePermission("Workflow.View")]
 public class WorkflowsController : ControllerBase
 {
     private readonly IWorkflowsService _workflows;

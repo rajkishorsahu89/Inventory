@@ -217,6 +217,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'package',
     tone: 'success',
     homeRoute: '/inventory/dashboard',
+    requiresPermission: 'Inventory.View',
     navItems: [
       { routerLink: '/inventory/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/inventory/products', icon: 'package', label: 'Products' },
@@ -236,6 +237,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'shopping-cart',
     tone: 'accent',
     homeRoute: '/purchasing/dashboard',
+    requiresPermission: 'Purchasing.View',
     navItems: [
       { routerLink: '/purchasing/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/purchasing/suppliers', icon: 'building', label: 'Suppliers' },
@@ -254,6 +256,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'trending-up',
     tone: 'success',
     homeRoute: '/sales/dashboard',
+    requiresPermission: 'Sales.View',
     navItems: [
       { routerLink: '/sales/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/sales/customers', icon: 'users', label: 'Customers' },
@@ -274,6 +277,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'check-circle',
     tone: 'primary',
     homeRoute: '/quality/dashboard',
+    requiresPermission: 'Quality.View',
     navItems: [
       { routerLink: '/quality/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/quality/inspections', icon: 'check-circle', label: 'Inspections' },
@@ -287,6 +291,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'wallet',
     tone: 'success',
     homeRoute: '/finance/dashboard',
+    requiresPermission: 'Finance.View',
     navItems: [
       { routerLink: '/finance/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/finance/accounts', icon: 'wallet', label: 'Chart of Accounts', group: 'Accounting' },
@@ -305,6 +310,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'settings',
     tone: 'accent',
     homeRoute: '/production/dashboard',
+    requiresPermission: 'Production.View',
     navItems: [
       { routerLink: '/production/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials', group: 'Manufacturing' },
@@ -319,6 +325,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'shopping-cart',
     tone: 'success',
     homeRoute: '/pos/dashboard',
+    requiresPermission: 'Pos.View',
     navItems: [
       { routerLink: '/pos/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/pos/sell', icon: 'shopping-cart', label: 'New Sale', group: 'Terminal' },
@@ -335,6 +342,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'briefcase',
     tone: 'warning',
     homeRoute: '/assets/dashboard',
+    requiresPermission: 'FixedAsset.View',
     navItems: [
       { routerLink: '/assets/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/assets', icon: 'briefcase', label: 'Assets' },
@@ -349,6 +357,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'file-text',
     tone: 'accent',
     homeRoute: '/contracts',
+    requiresPermission: 'Contract.View',
     navItems: [
       { routerLink: '/contracts', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/contracts/list', icon: 'file-text', label: 'All Contracts', group: 'Contracts' },
@@ -364,6 +373,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'settings',
     tone: 'warning',
     homeRoute: '/maintenance',
+    requiresPermission: 'Maintenance.View',
     navItems: [
       { routerLink: '/maintenance', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/maintenance/schedules', icon: 'calendar', label: 'Schedules', group: 'Maintenance' },
@@ -378,6 +388,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'package',
     tone: 'primary',
     homeRoute: '/inventory',
+    requiresPermission: 'Inventory.View',
     navItems: [
       { routerLink: '/inventory', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/inventory/items', icon: 'box', label: 'Stock Items', group: 'Stock' },
@@ -390,6 +401,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'refresh',
     tone: 'success',
     homeRoute: '/subscriptions',
+    requiresPermission: 'Subscription.View',
     navItems: [
       { routerLink: '/subscriptions', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/subscriptions/plans', icon: 'tag', label: 'Plans', group: 'Setup' },
@@ -403,6 +415,7 @@ export const MODULES: ModuleDef[] = [
     icon: 'check-circle',
     tone: 'primary',
     homeRoute: '/workflows',
+    requiresPermission: 'Workflow.View',
     navItems: [
       { routerLink: '/workflows', icon: 'home', label: 'Definitions', group: 'Overview' },
       { routerLink: '/workflows/pending', icon: 'alert-circle', label: 'Pending Approvals' },

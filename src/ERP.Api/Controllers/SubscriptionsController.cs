@@ -13,6 +13,7 @@ namespace ERP.Api.Controllers;
 [Route("api/subscriptions")]
 [Authorize]
 [RequireModule("SUBSCRIPTIONS")]
+[RequirePermission("Subscription.View")]
 public class SubscriptionsController : ControllerBase
 {
     private readonly ISubscriptionsService _subscriptions;

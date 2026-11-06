@@ -16,6 +16,7 @@ public record SendForSignatureRequest(string RecipientEmail);
 [Route("api/contracts")]
 [Authorize]
 [RequireModule("CONTRACTS")]
+[RequirePermission("Contract.View")]
 public class ContractsController : ControllerBase
 {
     private readonly IContractsService _contracts;

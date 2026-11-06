@@ -16,6 +16,7 @@ namespace ERP.Api.Controllers;
 [Route("api/sales")]
 [Authorize]
 [RequireModule("SALES")]
+[RequirePermission("Sales.View")]
 public class SalesController : ControllerBase
 {
     private readonly ISalesService _sales;

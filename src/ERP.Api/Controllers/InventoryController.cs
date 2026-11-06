@@ -13,6 +13,7 @@ namespace ERP.Api.Controllers;
 [Route("api/inventory")]
 [Authorize]
 [RequireModule("INVENTORY")]
+[RequirePermission("Inventory.View")]
 public class InventoryController : ControllerBase
 {
     private static readonly HashSet<string> AllowedImageMime = new(StringComparer.OrdinalIgnoreCase)

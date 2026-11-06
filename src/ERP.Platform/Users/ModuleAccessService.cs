@@ -14,11 +14,23 @@ public static class ModulePermissionMap
 {
     public static readonly IReadOnlyDictionary<string, string[]> ByModule = new Dictionary<string, string[]>
     {
-        ["HR"]       = ["Employee.View", "Attendance.View", "Leave.View", "Holiday.View", "Survey.View", "Recruitment.View"],
-        ["PAYROLL"]  = ["Payroll.View", "SalaryStructure.View", "Tax.View", "TaxDeclaration.View", "Loan.View", "Reimbursement.View", "Bonus.View"],
-        ["BENEFITS"] = ["Pf.View", "Esi.View", "Insurance.View"],
-        ["CRM"]      = ["Lead.View", "Contact.View", "Opportunity.View"],
-        ["PROJECTS"] = ["Project.View"],
+        ["HR"]            = ["Employee.View", "Attendance.View", "Leave.View", "Holiday.View", "Survey.View", "Recruitment.View"],
+        ["PAYROLL"]       = ["Payroll.View", "SalaryStructure.View", "Tax.View", "TaxDeclaration.View", "Loan.View", "Reimbursement.View", "Bonus.View"],
+        ["BENEFITS"]      = ["Pf.View", "Esi.View", "Insurance.View"],
+        ["CRM"]           = ["Lead.View", "Contact.View", "Opportunity.View"],
+        ["PROJECTS"]      = ["Project.View"],
+        ["INVENTORY"]     = ["Inventory.View"],
+        ["PURCHASING"]    = ["Purchasing.View"],
+        ["SALES"]         = ["Sales.View"],
+        ["QUALITY"]       = ["Quality.View"],
+        ["FINANCE"]       = ["Finance.View"],
+        ["PRODUCTION"]    = ["Production.View"],
+        ["POS"]           = ["Pos.View"],
+        ["ASSETS"]        = ["FixedAsset.View"],
+        ["CONTRACTS"]     = ["Contract.View"],
+        ["MAINTENANCE"]   = ["Maintenance.View"],
+        ["SUBSCRIPTIONS"] = ["Subscription.View"],
+        ["WORKFLOWS"]     = ["Workflow.View"],
     };
 
     // Returns the first (primary) permission code for a module — the one that

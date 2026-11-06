@@ -12,6 +12,7 @@ namespace ERP.Api.Controllers;
 [Route("api/production")]
 [Authorize]
 [RequireModule("PRODUCTION")]
+[RequirePermission("Production.View")]
 public class ProductionController : ControllerBase
 {
     private readonly IProductionService _production;

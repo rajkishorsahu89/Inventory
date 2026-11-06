@@ -21,7 +21,7 @@ public class EntitlementService : IEntitlementService
         => _db.UserRoles
             .Where(ur => ur.UserId == userId && ur.OrganisationId == organisationId)
             .Join(_db.RolePermissions, ur => ur.RoleId, rp => rp.RoleId, (ur, rp) => rp)
-            .AnyAsync(rp => rp.PermissionCode == permissionCode, cancellationToken);
+            .AnyAsync(rp => rp.PermissionCode == "*" || rp.PermissionCode == permissionCode, cancellationToken);
 
     public async Task<IReadOnlyList<string>> GetActiveModules(Guid organisationId, CancellationToken cancellationToken)
         => await _db.OrganisationModules

@@ -13,6 +13,7 @@ namespace ERP.Api.Controllers;
 [Route("api/assets")]
 [Authorize]
 [RequireModule("ASSETS")]
+[RequirePermission("FixedAsset.View")]
 public class AssetController : ControllerBase
 {
     private readonly IAssetService _service;
