@@ -1,9 +1,11 @@
+using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.PlatformAdmin.Application.Organisations;
 using ERP.Modules.PlatformAdmin.Application.Organisations.GetOrganisationSubscription;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Organisations;
+using ERP.Platform.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +25,9 @@ public class OrganisationController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ITenantContext _tenantContext;
+    private readonly ICurrentUserContext _currentUserContext;
     private readonly IEntitlementService _entitlementService;
+    private readonly IModuleAccessService _moduleAccessService;
     private readonly IOrganisationComplianceService _complianceService;
     private readonly IOrganisationProfileService _profileService;
     private readonly IOrganisationSecurityPolicyService _securityPolicyService;
@@ -32,7 +36,8 @@ public class OrganisationController : ControllerBase
     private readonly IOrganisationWorkScheduleService _workScheduleService;
 
     public OrganisationController(
-        IMediator mediator, ITenantContext tenantContext, IEntitlementService entitlementService,
+        IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext,
+        IEntitlementService entitlementService, IModuleAccessService moduleAccessService,
         IOrganisationComplianceService complianceService, IOrganisationProfileService profileService,
         IOrganisationSecurityPolicyService securityPolicyService,
         IOrganisationAiSettingsService aiSettingsService,
@@ -41,7 +46,9 @@ public class OrganisationController : ControllerBase
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
+        _currentUserContext = currentUserContext;
         _entitlementService = entitlementService;
+        _moduleAccessService = moduleAccessService;
         _complianceService = complianceService;
         _profileService = profileService;
         _securityPolicyService = securityPolicyService;
@@ -59,7 +66,20 @@ public class OrganisationController : ControllerBase
 
     [HttpGet("modules")]
     public async Task<ActionResult<IReadOnlyList<string>>> GetActiveModules(CancellationToken cancellationToken)
-        => Ok(await _entitlementService.GetActiveModules(_tenantContext.TenantId, cancellationToken));
+    {
+        var orgId = _tenantContext.TenantId;
+        var userId = _currentUserContext.UserId;
+
+        // Admin users see all org-subscribed modules; everyone else sees only the
+        // modules their role grants them access to.
+        var isAdmin = await _entitlementService.HasPermission(userId, orgId, "User.Manage", cancellationToken);
+        if (isAdmin)
+            return Ok(await _entitlementService.GetActiveModules(orgId, cancellationToken));
+
+        var orgModules = new HashSet<string>(await _entitlementService.GetActiveModules(orgId, cancellationToken));
+        var userModules = await _moduleAccessService.GetUserModuleAccess(orgId, userId, cancellationToken);
+        return Ok(userModules.Where(m => orgModules.Contains(m)).ToList());
+    }
 
     // PAN/TAN/registered address — the deductor identity compliance exports
     // (Form 16/24Q) print. Reading needs no extra gate (same reasoning as

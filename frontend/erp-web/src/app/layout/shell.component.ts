@@ -8,7 +8,7 @@ import { AiFeatureService } from '../core/ai-report/ai-feature.service';
 import { AiReportRegistry } from '../core/ai-report/ai-report.registry';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { UserPermissionsStore } from '../core/auth/user-permissions.store';
-import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, MODULES, ORGANIZATION_SECTION } from '../core/modules/module-registry';
+import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
 import { AppNotification, NotificationService } from '../core/notifications/notification.service';
 import { NotificationsHubService } from '../core/notifications/notifications-hub.service';
 import { ThemeService } from '../core/theme/theme.service';
@@ -70,18 +70,9 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly toneClasses = MODULE_TONE_CLASSES;
   protected readonly organizationSection = ORGANIZATION_SECTION;
 
-  // Modules the org is entitled to AND the current user has permission to see.
-  // Admin users (User.Manage) see all entitled modules including ungated ones.
-  // Non-admins see only modules with an explicit requiresPermission they hold;
-  // ungated modules (Contracts, Inventory, Sales…) are admin-only by default.
-  protected readonly visibleModules = computed(() => {
-    const isAdmin = this.userPermissions.hasPermission('User.Manage');
-    return MODULES.filter(
-      (m) =>
-        this.entitledModules.modules().some((e) => e.code === m.code) &&
-        (isAdmin || (!!m.requiresPermission && this.userPermissions.hasPermission(m.requiresPermission))),
-    );
-  });
+  // The modules endpoint already returns only the modules this user can access
+  // (all org modules for admins, only assigned modules for everyone else).
+  protected readonly visibleModules = computed(() => this.entitledModules.modules());
 
   userProfile = signal<UserProfile | null>(null);
   readonly userInitials = computed(() => {
