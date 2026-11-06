@@ -15,6 +15,12 @@ interface PermissionGroup {
   codes: string[];
 }
 
+const GROUP_DISPLAY_NAMES: Record<string, string> = {
+  Lead: 'CRM',
+  Opportunity: 'CRM',
+  Contact: 'CRM',
+};
+
 @Component({
   selector: 'app-role-permissions',
   standalone: true,
@@ -52,7 +58,13 @@ export class RolePermissionsComponent implements OnInit {
       list.push(code);
       groups.set(groupName, list);
     }
-    return [...groups.entries()]
+    // Merge entries that share the same display name (e.g. Lead/Opportunity/Contact → CRM)
+    const merged = new Map<string, string[]>();
+    for (const [prefix, codes] of groups.entries()) {
+      const display = GROUP_DISPLAY_NAMES[prefix] ?? prefix;
+      merged.set(display, [...(merged.get(display) ?? []), ...codes]);
+    }
+    return [...merged.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([name, codes]) => ({ name, codes }));
   });

@@ -44,7 +44,7 @@
                     <app-button
                       variant="secondary"
                       [loading]="actingEnrollmentId() === enrollment.id"
-                      (click)="cancel(enrollment)"
+                      (click)="confirmCancel(enrollment)"
                     >
                       Cancel
                     </app-button>
@@ -100,3 +100,27 @@
     </app-card>
   }
 </div>
+
+@if (cancelTarget(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="dismissCancel()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="x-circle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cancel enrollment</h2>
+          <p class="text-[11px] text-fg-muted">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="px-6 py-4 text-[13px] text-fg">
+        Are you sure you want to cancel your <strong>{{ target.planName }}</strong> enrollment?
+        You will lose your current coverage.
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="dismissCancel()">Keep it</app-button>
+        <app-button variant="danger" (click)="cancel()">Yes, cancel</app-button>
+      </div>
+    </div>
+  </div>
+}

@@ -54,6 +54,7 @@ export class MyInsuranceComponent implements OnInit {
   enrollments = signal<InsuranceEnrollment[]>([]);
   actingPlanId = signal<string | null>(null);
   actingEnrollmentId = signal<string | null>(null);
+  cancelTarget = signal<InsuranceEnrollment | null>(null);
 
   // A plan already actively enrolled in shouldn't also show an "Enrol" button —
   // the enrollments list below is where you'd cancel it instead.
@@ -104,7 +105,18 @@ export class MyInsuranceComponent implements OnInit {
     }
   }
 
-  async cancel(enrollment: InsuranceEnrollment): Promise<void> {
+  confirmCancel(enrollment: InsuranceEnrollment): void {
+    this.cancelTarget.set(enrollment);
+  }
+
+  dismissCancel(): void {
+    this.cancelTarget.set(null);
+  }
+
+  async cancel(): Promise<void> {
+    const enrollment = this.cancelTarget();
+    if (!enrollment) return;
+    this.cancelTarget.set(null);
     this.actingEnrollmentId.set(enrollment.id);
     try {
       await this.ess.cancelInsuranceEnrollment(enrollment.id);

@@ -18,6 +18,7 @@ import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
+import { WorkSchedule, WorkScheduleService } from '../organisation/work-schedule/work-schedule.service';
 import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
@@ -103,7 +104,9 @@ interface MonthlyLeaveBar {
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly leavePolicyService = inject(LeavePolicyService);
+  private readonly workScheduleService = inject(WorkScheduleService);
   private readonly announcementService = inject(AnnouncementService);
+  private workSchedule = signal<WorkSchedule | null>(null);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   leaveTypeOptions = signal<SelectOption[]>([]);
@@ -147,6 +150,7 @@ export class MyWorkspaceComponent implements OnInit {
   leaveSubmitting = signal(false);
   leaveError = signal('');
   showLeaveModal = signal(false);
+  cancelLeaveTarget = signal<LeaveRequest | null>(null);
 
   // Payslips depend on the Payroll module being active for this org — fetched
   // separately from the rest of ESS (own try/catch) so an org without Payroll
@@ -351,7 +355,19 @@ export class MyWorkspaceComponent implements OnInit {
     const start = parseDateOnly(this.leaveForm.startDate);
     const end = parseDateOnly(this.leaveForm.endDate);
     if (end < start) return 0;
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    return this.countWorkingDays(start, end);
+  }
+
+  private countWorkingDays(start: Date, end: Date): number {
+    const schedule = this.workSchedule();
+    if (!schedule) return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    let count = 0;
+    const cursor = new Date(start);
+    while (cursor <= end) {
+      if (this.workScheduleService.isWorkingDay(schedule, cursor)) count++;
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return count;
   }
 
   exceedsBalance(): boolean {
@@ -411,13 +427,15 @@ export class MyWorkspaceComponent implements OnInit {
   });
 
   leaveDaysCount(request: LeaveRequest): number {
-    const start = parseDateOnly(request.startDate);
-    const end = parseDateOnly(request.endDate);
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    return this.countWorkingDays(parseDateOnly(request.startDate), parseDateOnly(request.endDate));
   }
 
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
+    // Load independently so leave day calculation works even if profile fails
+    this.workScheduleService.getCached()
+      .then(s => this.workSchedule.set(s))
+      .catch(() => {});
     try {
       this.profile.set(await this.ess.getMyProfile());
       await Promise.all([
@@ -470,11 +488,11 @@ export class MyWorkspaceComponent implements OnInit {
   }
 
   private async refreshGoals(): Promise<void> {
-    this.goals.set(await this.ess.getMyGoals());
+    try { this.goals.set(await this.ess.getMyGoals()); } catch { /* permission not granted */ }
   }
 
   private async refreshReviews(): Promise<void> {
-    this.reviews.set(await this.ess.getMyReviews());
+    try { this.reviews.set(await this.ess.getMyReviews()); } catch { /* permission not granted */ }
   }
 
   private async refreshAssets(): Promise<void> {
@@ -657,7 +675,18 @@ export class MyWorkspaceComponent implements OnInit {
     }
   }
 
-  async cancelLeave(item: LeaveRequest): Promise<void> {
+  confirmCancelLeave(item: LeaveRequest): void {
+    this.cancelLeaveTarget.set(item);
+  }
+
+  dismissCancelLeave(): void {
+    this.cancelLeaveTarget.set(null);
+  }
+
+  async cancelLeave(): Promise<void> {
+    const item = this.cancelLeaveTarget();
+    if (!item) return;
+    this.cancelLeaveTarget.set(null);
     await this.ess.cancelLeave(item.id);
     await this.refreshLeave();
   }

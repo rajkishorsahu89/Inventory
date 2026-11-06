@@ -15,6 +15,7 @@ export const permissionGuard: CanActivateFn = async (route) => {
 
   if (store.hasAny([permCode])) return true;
 
+  const redirectTo: string = route.data?.['redirectTo'] ?? '/desktop';
   toast.error("You don't have access to this page.");
-  return router.createUrlTree(['/desktop']);
+  return router.createUrlTree([redirectTo]);
 };

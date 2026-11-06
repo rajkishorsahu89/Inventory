@@ -5,6 +5,7 @@ using ERP.Modules.HR.Application.Leave;
 using ERP.Modules.HR.Domain.Holidays;
 using ERP.Modules.HR.Domain.Leave;
 using ERP.Platform.Notifications;
+using ERP.Platform.Organisations;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Leave.RequestLeave;
@@ -14,6 +15,7 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
     private readonly ILeaveRequestRepository _leaveRequestRepository;
     private readonly IHolidayRepository _holidayRepository;
     private readonly ILeavePolicyReadService _leavePolicyReadService;
+    private readonly IOrganisationWorkScheduleService _workScheduleService;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
     private readonly INotificationService _notifications;
@@ -23,6 +25,7 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
         ILeaveRequestRepository leaveRequestRepository,
         IHolidayRepository holidayRepository,
         ILeavePolicyReadService leavePolicyReadService,
+        IOrganisationWorkScheduleService workScheduleService,
         ITenantContext tenantContext,
         IUnitOfWork unitOfWork,
         INotificationService notifications,
@@ -31,6 +34,7 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
         _leaveRequestRepository = leaveRequestRepository;
         _holidayRepository = holidayRepository;
         _leavePolicyReadService = leavePolicyReadService;
+        _workScheduleService = workScheduleService;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
         _notifications = notifications;
@@ -50,11 +54,14 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
         var yearEnd = new DateOnly(year, 12, 31);
         var holidays = await _holidayRepository.GetDatesBetween(yearStart, yearEnd, cancellationToken);
 
-        var requestedDays = LeaveDayCalculator.CountChargeableDays(request.StartDate, request.EndDate, holidays);
+        var schedule = await _workScheduleService.Get(_tenantContext.TenantId, cancellationToken);
+        var workingDays = new HashSet<DayOfWeek>(schedule.WorkingDays.Select(d => (DayOfWeek)d));
+
+        var requestedDays = LeaveDayCalculator.CountChargeableDays(request.StartDate, request.EndDate, holidays, workingDays);
 
         var approvedThisYear = await _leaveRequestRepository.GetApprovedForEmployeeInYear(
             request.EmployeeId, request.LeaveType, year, cancellationToken);
-        var usedDays = approvedThisYear.Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays));
+        var usedDays = approvedThisYear.Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays, workingDays));
 
         var policies = await _leavePolicyReadService.GetAll(cancellationToken);
         var policy = policies.SingleOrDefault(p => p.Code == request.LeaveType && p.IsActive)

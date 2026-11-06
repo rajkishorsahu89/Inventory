@@ -130,7 +130,7 @@
                 @for (day of week; track day.date.getTime()) {
                   <div
                     class="min-h-[6.5rem] border-b border-r border-border p-1.5 last:border-r-0"
-                    [class.bg-surface-hover]="!day.inMonth"
+                    [class.bg-surface-hover]="!day.inMonth || !day.isWorkingDay"
                   >
                     <span
                       class="inline-flex size-6 items-center justify-center rounded-full text-[11px]"
@@ -264,7 +264,7 @@
                               <app-icon name="x" [size]="3.5" />
                               Reject
                             </app-button>
-                            <app-button [loading]="actingId() === request.id" (click)="approve(request)">
+                            <app-button [loading]="actingId() === request.id" (click)="confirmApprove(request)">
                               <app-icon name="check" [size]="3.5" />
                               Approve
                             </app-button>
@@ -357,3 +357,32 @@
     </div>
   }
 </div>
+
+@if (approveTarget(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="dismissApprove()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Approve leave request</h2>
+          <p class="text-[11px] text-fg-muted">The employee will be notified.</p>
+        </div>
+      </div>
+      <div class="px-6 py-4 text-[13px] text-fg">
+        Approve <strong>{{ target.employeeName }}</strong>'s
+        <strong>{{ target.leaveType }}</strong> leave from
+        <strong>{{ target.startDate | date:'mediumDate' }}</strong> to
+        <strong>{{ target.endDate | date:'mediumDate' }}</strong>?
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="dismissApprove()">Cancel</app-button>
+        <app-button (click)="approve()">
+          <app-icon name="check" [size]="3.5" />
+          Approve
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

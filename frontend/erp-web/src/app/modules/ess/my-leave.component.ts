@@ -14,6 +14,7 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
 import { LeavePolicyService } from '../hr/leave/leave-policy.service';
+import { WorkSchedule, WorkScheduleService } from '../organisation/work-schedule/work-schedule.service';
 import { EssService, LeaveBalance, LeaveRequest } from './ess.service';
 
 type StatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -49,7 +50,10 @@ function todayIso(): string {
 export class MyLeaveComponent implements OnInit {
   private readonly ess = inject(EssService);
   private readonly leavePolicyService = inject(LeavePolicyService);
+  private readonly workScheduleService = inject(WorkScheduleService);
   private readonly toast = inject(ToastService);
+
+  private workSchedule = signal<WorkSchedule | null>(null);
 
   loading = signal(true);
   profile = signal<Employee | null>(null);
@@ -61,6 +65,7 @@ export class MyLeaveComponent implements OnInit {
   showModal = signal(false);
   submitting = signal(false);
   cancellingId = signal<string | null>(null);
+  cancelTarget = signal<LeaveRequest | null>(null);
   formError = signal('');
 
   // Plain object bound by ngModel — not a signal — same pattern as My Workspace.
@@ -99,11 +104,12 @@ export class MyLeaveComponent implements OnInit {
   });
 
   readonly calendarWeeks = computed<
-    { iso: string; day: number; currentMonth: boolean; leaveStatus: 'approved' | 'pending' | null }[][]
+    { iso: string; day: number; currentMonth: boolean; isWorkingDay: boolean; leaveStatus: 'approved' | 'pending' | null }[][]
   >(() => {
     const year = this.calendarYear();
     const month = this.calendarMonth();
     const leaves = this.leave();
+    const schedule = this.workSchedule();
     const startOffset = new Date(year, month, 1).getDay();
     const cursor = new Date(year, month, 1 - startOffset);
     const weeks = [];
@@ -114,14 +120,17 @@ export class MyLeaveComponent implements OnInit {
           cursor.getFullYear() +
           '-' + String(cursor.getMonth() + 1).padStart(2, '0') +
           '-' + String(cursor.getDate()).padStart(2, '0');
+        const isWorkingDay = !schedule || schedule.workingDays.includes(cursor.getDay());
         let leaveStatus: 'approved' | 'pending' | null = null;
-        for (const r of leaves) {
-          if (r.startDate <= iso && iso <= r.endDate) {
-            if (r.status === 'Approved') { leaveStatus = 'approved'; break; }
-            if (r.status === 'Pending') leaveStatus = 'pending';
+        if (isWorkingDay) {
+          for (const r of leaves) {
+            if (r.startDate <= iso && iso <= r.endDate) {
+              if (r.status === 'Approved') { leaveStatus = 'approved'; break; }
+              if (r.status === 'Pending') leaveStatus = 'pending';
+            }
           }
         }
-        week.push({ iso, day: cursor.getDate(), currentMonth: cursor.getMonth() === month, leaveStatus });
+        week.push({ iso, day: cursor.getDate(), currentMonth: cursor.getMonth() === month, isWorkingDay, leaveStatus });
         cursor.setDate(cursor.getDate() + 1);
       }
       weeks.push(week);
@@ -148,6 +157,7 @@ export class MyLeaveComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    this.workScheduleService.getCached().then((s) => this.workSchedule.set(s)).catch(() => {});
     this.loading.set(true);
     try {
       this.profile.set(await this.ess.getMyProfile());
@@ -195,7 +205,7 @@ export class MyLeaveComponent implements OnInit {
     const start = parseDateOnly(this.leaveForm.startDate);
     const end = parseDateOnly(this.leaveForm.endDate);
     if (end < start) return 0;
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    return this.countWorkingDays(start, end);
   }
 
   exceedsBalance(): boolean {
@@ -213,9 +223,19 @@ export class MyLeaveComponent implements OnInit {
   }
 
   leaveDays(request: LeaveRequest): number {
-    const start = parseDateOnly(request.startDate);
-    const end = parseDateOnly(request.endDate);
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    return this.countWorkingDays(parseDateOnly(request.startDate), parseDateOnly(request.endDate));
+  }
+
+  private countWorkingDays(start: Date, end: Date): number {
+    const schedule = this.workSchedule();
+    if (!schedule) return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    let count = 0;
+    const cursor = new Date(start);
+    while (cursor <= end) {
+      if (schedule.workingDays.includes(cursor.getDay())) count++;
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return count;
   }
 
   balanceUsedPct(b: LeaveBalance): number {
@@ -258,7 +278,18 @@ export class MyLeaveComponent implements OnInit {
     }
   }
 
-  async cancelLeave(request: LeaveRequest): Promise<void> {
+  confirmCancel(request: LeaveRequest): void {
+    this.cancelTarget.set(request);
+  }
+
+  dismissCancel(): void {
+    this.cancelTarget.set(null);
+  }
+
+  async cancelLeave(): Promise<void> {
+    const request = this.cancelTarget();
+    if (!request) return;
+    this.cancelTarget.set(null);
     this.cancellingId.set(request.id);
     try {
       await this.ess.cancelLeave(request.id);

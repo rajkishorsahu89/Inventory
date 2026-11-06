@@ -118,11 +118,11 @@
 
           <!-- Weeks -->
           @for (week of calendarWeeks(); track $index) {
-            <div class="grid grid-cols-7">
+            <div class="grid grid-cols-7 gap-y-1">
               @for (cell of week; track cell.iso) {
                 <div
-                  class="flex aspect-square items-center justify-center rounded-full text-[11px] transition-colors"
-                  [class.opacity-30]="!cell.currentMonth"
+                  class="mx-auto flex size-7 items-center justify-center rounded-full text-[11px] transition-colors"
+                  [class.opacity-30]="!cell.currentMonth || !cell.isWorkingDay"
                   [class.bg-success-bg]="cell.leaveStatus === 'approved' && cell.currentMonth"
                   [class.text-success]="cell.leaveStatus === 'approved' && cell.currentMonth"
                   [class.font-semibold]="cell.leaveStatus !== null && cell.currentMonth"
@@ -207,7 +207,7 @@
                     <button
                       type="button"
                       [disabled]="cancellingId() === item.id"
-                      (click)="cancelLeave(item)"
+                      (click)="confirmCancel(item)"
                       class="text-[11px] font-medium text-danger hover:underline disabled:opacity-50"
                     >
                       Cancel
@@ -292,6 +292,31 @@
       <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
         <app-button variant="secondary" (click)="closeModal()">Cancel</app-button>
         <app-button [loading]="submitting()" [disabled]="invalidDateRange()" (click)="submitLeave()">Submit request</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (cancelTarget(); as target) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="dismissCancel()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="x-circle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cancel leave request</h2>
+          <p class="text-[11px] text-fg-muted">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="px-6 py-4 text-[13px] text-fg">
+        Are you sure you want to cancel your <strong>{{ target.leaveType }}</strong> leave
+        from <strong>{{ target.startDate | date:'mediumDate' }}</strong>
+        to <strong>{{ target.endDate | date:'mediumDate' }}</strong>?
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="dismissCancel()">Keep it</app-button>
+        <app-button variant="danger" (click)="cancelLeave()">Yes, cancel</app-button>
       </div>
     </div>
   </div>

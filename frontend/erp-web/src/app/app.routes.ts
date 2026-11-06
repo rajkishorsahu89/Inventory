@@ -321,6 +321,8 @@ export const routes: Routes = [
         children: [
           {
             path: 'hr/dashboard',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Employee.View', redirectTo: '/my-workspace' },
             loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
           },
           {

@@ -15,6 +15,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { exportToCsv } from '../../../shared/utils/csv-export';
+import { WorkSchedule, WorkScheduleService } from '../../organisation/work-schedule/work-schedule.service';
 import { LeaveAdminService, LeaveRequestAdmin } from './leave-admin.service';
 
 export type LeaveStatusFilter = 'all' | 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
@@ -40,6 +41,7 @@ interface CalendarDay {
   date: Date;
   inMonth: boolean;
   isToday: boolean;
+  isWorkingDay: boolean;
   entries: LeaveRequestAdmin[];
 }
 
@@ -66,10 +68,17 @@ function parseDateOnly(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function leaveDaysCount(request: LeaveRequestAdmin): number {
+function leaveDaysCount(request: LeaveRequestAdmin, schedule?: WorkSchedule | null): number {
   const start = parseDateOnly(request.startDate);
   const end = parseDateOnly(request.endDate);
-  return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  if (!schedule) return Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  let count = 0;
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    if (schedule.workingDays.includes(cursor.getDay())) count++;
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return count;
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -85,7 +94,10 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 })
 export class LeaveAdminComponent implements OnInit {
   private readonly leaveAdminService = inject(LeaveAdminService);
+  private readonly workScheduleService = inject(WorkScheduleService);
   private readonly toast = inject(ToastService);
+
+  workSchedule = signal<WorkSchedule | null>(null);
 
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
   readonly breadcrumbs = [{ label: 'HR' }];
@@ -135,6 +147,7 @@ export class LeaveAdminComponent implements OnInit {
   requests = signal<LeaveRequestAdmin[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
+  approveTarget = signal<LeaveRequestAdmin | null>(null);
 
   statusFilter = signal<LeaveStatusFilter>('Pending');
   search = signal('');
@@ -185,7 +198,7 @@ export class LeaveAdminComponent implements OnInit {
     );
   });
 
-  leaveDaysThisMonth = computed(() => this.approvedRequestsInMonth().reduce((sum, r) => sum + leaveDaysCount(r), 0));
+  leaveDaysThisMonth = computed(() => this.approvedRequestsInMonth().reduce((sum, r) => sum + leaveDaysCount(r, this.workSchedule()), 0));
 
   onLeaveTodayCount = computed(() => {
     const today = toDateOnly(new Date());
@@ -198,8 +211,9 @@ export class LeaveAdminComponent implements OnInit {
 
   leaveTypeBars = computed<LeaveTypeBar[]>(() => {
     const byType = new Map<string, number>();
+    const schedule = this.workSchedule();
     for (const r of this.approvedRequestsInMonth()) {
-      byType.set(r.leaveType, (byType.get(r.leaveType) ?? 0) + leaveDaysCount(r));
+      byType.set(r.leaveType, (byType.get(r.leaveType) ?? 0) + leaveDaysCount(r, schedule));
     }
     const max = Math.max(1, ...byType.values());
     return Array.from(byType.entries())
@@ -210,6 +224,7 @@ export class LeaveAdminComponent implements OnInit {
   calendarWeeks = computed<CalendarDay[][]>(() => {
     const month = this.currentMonth();
     const today = toDateOnly(new Date());
+    const schedule = this.workSchedule();
     const firstOfMonth = new Date(month.getFullYear(), month.getMonth(), 1);
     const gridStart = new Date(firstOfMonth);
     gridStart.setDate(gridStart.getDate() - firstOfMonth.getDay());
@@ -223,8 +238,11 @@ export class LeaveAdminComponent implements OnInit {
     for (let i = 0; i < 42; i++) {
       const date = new Date(gridStart);
       date.setDate(gridStart.getDate() + i);
-      const entries = relevant.filter((r) => date >= parseDateOnly(r.startDate) && date <= parseDateOnly(r.endDate));
-      days.push({ date, inMonth: date.getMonth() === month.getMonth(), isToday: isSameDate(date, today), entries });
+      const isWorkingDay = !schedule || schedule.workingDays.includes(date.getDay());
+      const entries = isWorkingDay
+        ? relevant.filter((r) => date >= parseDateOnly(r.startDate) && date <= parseDateOnly(r.endDate))
+        : [];
+      days.push({ date, inMonth: date.getMonth() === month.getMonth(), isToday: isSameDate(date, today), isWorkingDay, entries });
     }
 
     const weeks: CalendarDay[][] = [];
@@ -233,6 +251,7 @@ export class LeaveAdminComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.workScheduleService.getCached().then((s) => this.workSchedule.set(s)).catch(() => {});
     await this.refresh();
   }
 
@@ -319,7 +338,18 @@ export class LeaveAdminComponent implements OnInit {
     }
   }
 
-  async approve(request: LeaveRequestAdmin): Promise<void> {
+  confirmApprove(request: LeaveRequestAdmin): void {
+    this.approveTarget.set(request);
+  }
+
+  dismissApprove(): void {
+    this.approveTarget.set(null);
+  }
+
+  async approve(): Promise<void> {
+    const request = this.approveTarget();
+    if (!request) return;
+    this.approveTarget.set(null);
     this.actingId.set(request.id);
     try {
       await this.leaveAdminService.approve(request.id);
@@ -350,7 +380,7 @@ export class LeaveAdminComponent implements OnInit {
   }
 
   leaveDaysCount(request: LeaveRequestAdmin): number {
-    return leaveDaysCount(request);
+    return leaveDaysCount(request, this.workSchedule());
   }
 
   isSelected(request: LeaveRequestAdmin): boolean {

@@ -5,9 +5,7 @@
     <app-card><app-skeleton [rows]="3" /></app-card>
   } @else if (!profile()) {
     <app-card>
-      <app-empty-state icon="user-circle" title="No employee record linked" description="Go to Employees, create one for yourself, and click 'Link to my account'.">
-        <app-button routerLink="/hr/employees">Go to Employees</app-button>
-      </app-empty-state>
+      <app-empty-state icon="user-circle" title="No employee record linked" description="Your account hasn't been linked to an employee record yet. Please contact your HR administrator to set this up." />
     </app-card>
   } @else {
     <div class="grid gap-4 sm:grid-cols-3">
@@ -504,7 +502,7 @@
                       @if (item.status === 'Pending') {
                         <button
                           type="button"
-                          (click)="cancelLeave(item)"
+                          (click)="confirmCancelLeave(item)"
                           class="text-[11px] font-medium text-danger hover:underline"
                         >
                           Cancel
@@ -1171,6 +1169,31 @@
           >
             Save
           </app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (cancelLeaveTarget(); as target) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="dismissCancelLeave()">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+            <app-icon name="x-circle" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Cancel leave request</h2>
+            <p class="text-[11px] text-fg-muted">This action cannot be undone.</p>
+          </div>
+        </div>
+        <div class="px-6 py-4 text-[13px] text-fg">
+          Are you sure you want to cancel your <strong>{{ target.leaveType }}</strong> leave
+          from <strong>{{ target.startDate | date:'mediumDate' }}</strong>
+          to <strong>{{ target.endDate | date:'mediumDate' }}</strong>?
+        </div>
+        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="dismissCancelLeave()">Keep it</app-button>
+          <app-button variant="danger" (click)="cancelLeave()">Yes, cancel</app-button>
         </div>
       </div>
     </div>
