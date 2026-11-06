@@ -13,6 +13,7 @@ namespace ERP.Api.Controllers;
 [Route("api/contract-approvals")]
 [Authorize]
 [RequireModule("CONTRACTS")]
+[RequirePermission("Contract.View")]
 public class ContractApprovalsController : ControllerBase
 {
     private readonly IContractsService _contracts;

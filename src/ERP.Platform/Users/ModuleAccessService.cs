@@ -14,7 +14,7 @@ public static class ModulePermissionMap
 {
     public static readonly IReadOnlyDictionary<string, string[]> ByModule = new Dictionary<string, string[]>
     {
-        ["HR"]            = ["Employee.View", "Attendance.View", "Leave.View", "Holiday.View", "Survey.View", "Recruitment.View"],
+        ["HR"]            = ["ESS.View", "Employee.View", "Attendance.View", "Leave.View", "Holiday.View", "Survey.View", "Recruitment.View"],
         ["PAYROLL"]       = ["Payroll.View", "SalaryStructure.View", "Tax.View", "TaxDeclaration.View", "Loan.View", "Reimbursement.View", "Bonus.View"],
         ["BENEFITS"]      = ["Pf.View", "Esi.View", "Insurance.View"],
         ["CRM"]           = ["Lead.View", "Contact.View", "Opportunity.View"],

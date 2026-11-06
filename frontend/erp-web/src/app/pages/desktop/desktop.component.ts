@@ -409,13 +409,14 @@ export class DesktopComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , announcements, reviews, projects] = await Promise.allSettled([
+    const [employees, pendingLeave, payrollRuns, pfProfiles, subscription, , , announcements, reviews, projects] = await Promise.allSettled([
       this.employeeService.getAll(),
       this.leaveAdminService.getPending(),
       this.payrollRunService.getAll(),
       this.pfProfileService.getAll(),
       this.subscriptionService.getSubscription(),
       this.entitledModules.ensureLoaded(),
+      this.userPermissions.ensureLoaded(),
       this.announcementService.getActive(),
       this.reviewCycleService.getAll(),
       this.projectService.getAll(),

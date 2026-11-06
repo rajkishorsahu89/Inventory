@@ -10,6 +10,7 @@ namespace ERP.Api.Controllers;
 [Route("api/contract-templates")]
 [Authorize]
 [RequireModule("CONTRACTS")]
+[RequirePermission("Contract.View")]
 public class ContractTemplatesController : ControllerBase
 {
     private readonly IContractsService _contracts;

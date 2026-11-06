@@ -383,19 +383,6 @@ export const MODULES: ModuleDef[] = [
     ],
   },
   {
-    code: 'INVENTORY',
-    title: 'Inventory',
-    icon: 'package',
-    tone: 'primary',
-    homeRoute: '/inventory',
-    requiresPermission: 'Inventory.View',
-    navItems: [
-      { routerLink: '/inventory', icon: 'home', label: 'Dashboard', group: 'Overview' },
-      { routerLink: '/inventory/items', icon: 'box', label: 'Stock Items', group: 'Stock' },
-      { routerLink: '/inventory/movements', icon: 'activity', label: 'Movements' },
-    ],
-  },
-  {
     code: 'SUBSCRIPTIONS',
     title: 'Subscriptions',
     icon: 'refresh',
