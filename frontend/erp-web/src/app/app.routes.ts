@@ -845,8 +845,8 @@ export const routes: Routes = [
       // ── INVENTORY module ──────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'INVENTORY' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'INVENTORY', requiresPermission: 'Inventory.View' },
         children: [
           {
             path: 'inventory/dashboard',
@@ -894,8 +894,8 @@ export const routes: Routes = [
       // ── PURCHASING module ─────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'PURCHASING' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'PURCHASING', requiresPermission: 'Purchasing.View' },
         children: [
           {
             path: 'purchasing/dashboard',
@@ -939,8 +939,8 @@ export const routes: Routes = [
       // ── SALES module ──────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'SALES' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'SALES', requiresPermission: 'Sales.View' },
         children: [
           {
             path: 'sales/dashboard',
@@ -992,8 +992,8 @@ export const routes: Routes = [
       // ── QUALITY module ────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'QUALITY' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'QUALITY', requiresPermission: 'Quality.View' },
         children: [
           {
             path: 'quality/dashboard',
@@ -1017,8 +1017,8 @@ export const routes: Routes = [
       // ── FINANCE module ────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'FINANCE' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'FINANCE', requiresPermission: 'Finance.View' },
         children: [
           {
             path: 'finance/accounts',
@@ -1062,8 +1062,8 @@ export const routes: Routes = [
       // ── PRODUCTION module ─────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'PRODUCTION' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'PRODUCTION', requiresPermission: 'Production.View' },
         children: [
           {
             path: 'production/dashboard',
@@ -1091,8 +1091,8 @@ export const routes: Routes = [
       // ── INVENTORY module ──────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'INVENTORY' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'INVENTORY', requiresPermission: 'Inventory.View' },
         children: [
           {
             path: 'inventory',
@@ -1112,8 +1112,8 @@ export const routes: Routes = [
       // ── ASSETS module ─────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'ASSETS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'ASSETS', requiresPermission: 'FixedAsset.View' },
         children: [
           {
             path: 'assets',
@@ -1145,8 +1145,8 @@ export const routes: Routes = [
       // ── POS module ────────────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'POS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'POS', requiresPermission: 'Pos.View' },
         children: [
           {
             path: 'pos/dashboard',
@@ -1182,8 +1182,8 @@ export const routes: Routes = [
       // ── CONTRACTS module ─────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'CONTRACTS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'CONTRACTS', requiresPermission: 'Contract.View' },
         children: [
           {
             path: 'contracts',
@@ -1219,8 +1219,8 @@ export const routes: Routes = [
       // ── MAINTENANCE module ────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'MAINTENANCE' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'MAINTENANCE', requiresPermission: 'Maintenance.View' },
         children: [
           {
             path: 'maintenance',
@@ -1252,8 +1252,8 @@ export const routes: Routes = [
       // ── SUBSCRIPTIONS module ──────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'SUBSCRIPTIONS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'SUBSCRIPTIONS', requiresPermission: 'Subscription.View' },
         children: [
           {
             path: 'subscriptions',
@@ -1281,8 +1281,8 @@ export const routes: Routes = [
       // ── WORKFLOWS module ──────────────────────────────────────────────────
       {
         path: '',
-        canActivate: [moduleGuard],
-        data: { requiresModule: 'WORKFLOWS' },
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'WORKFLOWS', requiresPermission: 'Workflow.View' },
         children: [
           {
             path: 'workflows',
