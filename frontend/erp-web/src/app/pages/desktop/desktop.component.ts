@@ -11,6 +11,7 @@ import {
   MODULE_TONE_CLASSES,
   MODULE_TONE_TINT_CLASSES,
   ModuleDef,
+  MODULES,
   ORGANIZATION_SECTION,
 } from '../../core/modules/module-registry';
 import { Subscription, SubscriptionService } from '../../core/organisation/subscription.service';
@@ -232,13 +233,22 @@ export class DesktopComponent implements OnInit {
     return Math.max(0, Math.ceil((new Date(sub.trialEndsAt).getTime() - Date.now()) / MS_PER_DAY));
   });
 
-  readonly modules = computed<ModuleDef[]>(() => [
-    ...this.entitledModules.modules().filter(
-      (m) => !m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission),
-    ),
-    this.organizationSection,
-    FRAMEWORK_TILE,
-  ]);
+  // Builds the desktop module grid. Uses MODULES from the registry (which carries
+  // requiresPermission) cross-referenced against the org's entitled modules.
+  // Admins (User.Manage) see all entitled modules; non-admins see only those with
+  // an explicit requiresPermission they hold — ungated modules are admin-only.
+  readonly modules = computed<ModuleDef[]>(() => {
+    const isAdmin = this.userPermissions.hasPermission('User.Manage');
+    return [
+      ...MODULES.filter(
+        (m) =>
+          this.entitledModules.modules().some((e) => e.code === m.code) &&
+          (isAdmin || (!!m.requiresPermission && this.userPermissions.hasPermission(m.requiresPermission))),
+      ),
+      this.organizationSection,
+      FRAMEWORK_TILE,
+    ];
+  });
 
   readonly hasProjectsModule = computed(() => this.entitledModules.modules().some((m) => m.code === 'PROJECTS'));
   readonly activeProjects = computed(() => this.projects().filter((p) => p.status === 'InProgress'));

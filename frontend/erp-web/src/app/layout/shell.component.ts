@@ -71,13 +71,17 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly organizationSection = ORGANIZATION_SECTION;
 
   // Modules the org is entitled to AND the current user has permission to see.
-  protected readonly visibleModules = computed(() =>
-    MODULES.filter(
+  // Admin users (User.Manage) see all entitled modules including ungated ones.
+  // Non-admins see only modules with an explicit requiresPermission they hold;
+  // ungated modules (Contracts, Inventory, Sales…) are admin-only by default.
+  protected readonly visibleModules = computed(() => {
+    const isAdmin = this.userPermissions.hasPermission('User.Manage');
+    return MODULES.filter(
       (m) =>
         this.entitledModules.modules().some((e) => e.code === m.code) &&
-        (!m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission)),
-    ),
-  );
+        (isAdmin || (!!m.requiresPermission && this.userPermissions.hasPermission(m.requiresPermission))),
+    );
+  });
 
   userProfile = signal<UserProfile | null>(null);
   readonly userInitials = computed(() => {

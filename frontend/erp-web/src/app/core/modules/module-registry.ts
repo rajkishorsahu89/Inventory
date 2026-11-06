@@ -421,10 +421,10 @@ export const ORGANIZATION_SECTION: ModuleDef = {
   title: 'Organization',
   icon: 'building',
   tone: 'accent',
-  homeRoute: '/team/users',
+  homeRoute: '/organisation/users',
   navItems: [
     { routerLink: '/organisation/framework', icon: 'settings', label: 'Framework', group: 'Admin', requiresPermission: 'User.Manage' },
-    { routerLink: '/team/users', icon: 'users', label: 'Users', requiresPermission: 'User.Manage' },
+    { routerLink: '/organisation/users', icon: 'users', label: 'Users', requiresPermission: 'User.Manage' },
     { routerLink: '/team/roles', icon: 'shield-check', label: 'Role Permissions', requiresPermission: 'User.Manage' },
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log', requiresPermission: 'User.Manage' },
     { routerLink: '/organisation/audit-log', icon: 'activity', label: 'Audit Log', requiresPermission: 'User.Manage' },

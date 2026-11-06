@@ -100,7 +100,8 @@ export const routes: Routes = [
       },
       {
         path: 'team/users',
-        loadComponent: () => import('./modules/team/users.component').then((m) => m.UsersComponent),
+        redirectTo: '/organisation/users',
+        pathMatch: 'full',
       },
       {
         path: 'team/users/new',
