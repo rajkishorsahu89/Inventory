@@ -14,5 +14,7 @@ public interface IAnnouncementService
     // announcement doesn't just disappear from whoever published it.
     Task<IReadOnlyList<AnnouncementDto>> GetAll(Guid tenantId, CancellationToken cancellationToken);
 
+    Task Update(Guid tenantId, Guid id, string title, string body, DateOnly? expiresOn, CancellationToken cancellationToken);
+
     Task Delete(Guid tenantId, Guid id, CancellationToken cancellationToken);
 }

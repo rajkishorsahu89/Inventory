@@ -62,6 +62,74 @@
     </div>
   }
 
+  <!-- Review Templates -->
+  <div class="mt-8">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Review templates</h2>
+      <app-button variant="secondary" (click)="toggleTemplateForm()">
+        <app-icon [name]="showTemplateForm() ? 'x' : 'plus'" [size]="3.5" />
+        {{ showTemplateForm() ? 'Cancel' : 'New template' }}
+      </app-button>
+    </div>
+
+    @if (showTemplateForm()) {
+      <app-card class="mb-4">
+        <div class="p-5 space-y-4">
+          <h3 class="text-[13px] font-semibold text-fg">Create review template</h3>
+          <app-input label="Template name" [(ngModel)]="templateForm.name" name="templateName" placeholder="e.g. Standard annual review" />
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-medium text-fg-muted">Questions <span class="text-fg-muted font-normal">(one per line)</span></label>
+            <textarea
+              [(ngModel)]="templateForm.questionsText"
+              name="templateQuestions"
+              rows="5"
+              placeholder="What were your key achievements this period?&#10;Where do you feel you need to improve?&#10;What support do you need from your manager?"
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none resize-none"
+            ></textarea>
+          </div>
+          <div class="flex gap-2">
+            <app-button (click)="createTemplate()" [loading]="creatingTemplate()" [disabled]="!templateForm.name.trim() || !templateForm.questionsText.trim()">
+              Save template
+            </app-button>
+          </div>
+        </div>
+      </app-card>
+    }
+
+    @if (templatesLoading()) {
+      <app-card><app-skeleton [rows]="2" /></app-card>
+    } @else if (templates().length === 0) {
+      <app-card>
+        <app-empty-state icon="template" title="No templates yet" description="Create a template to standardise the questions used across review cycles." />
+      </app-card>
+    } @else {
+      <div class="space-y-2">
+        @for (t of templates(); track t.id) {
+          <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+            <div class="flex items-center justify-between px-5 py-3">
+              <div class="flex items-center gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="template" [size]="4" />
+                </span>
+                <div>
+                  <p class="text-[13px] font-semibold text-fg">{{ t.name }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ t.questions.length }} question{{ t.questions.length === 1 ? '' : 's' }} · Created {{ t.createdAt | date: 'mediumDate' }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="border-t border-border px-5 py-3">
+              <ol class="space-y-1 list-decimal list-inside">
+                @for (q of t.questions; track $index) {
+                  <li class="text-[12px] text-fg-muted">{{ q }}</li>
+                }
+              </ol>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
   <div class="mt-8">
     <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Past cycles</h2>
 
@@ -126,8 +194,20 @@
                   </thead>
                   <tbody>
                     @for (review of group.reviews; track review.id) {
-                      <tr>
-                        <td class="font-medium text-fg">{{ review.employeeName }}</td>
+                      <tr
+                        class="cursor-pointer hover:bg-surface-hover"
+                        (click)="toggleReviewExpand(review)"
+                      >
+                        <td class="font-medium text-fg">
+                          <span class="flex items-center gap-1.5">
+                            <app-icon
+                              [name]="expandedReviewId() === review.id ? 'chevron-down' : 'chevron-right'"
+                              [size]="3.5"
+                              class="shrink-0 text-fg-muted"
+                            />
+                            {{ review.employeeName }}
+                          </span>
+                        </td>
                         <td class="text-fg-muted">{{ review.reviewerName }}</td>
                         <td><app-badge [tone]="statusTone(review.status)">{{ review.status }}</app-badge></td>
                         <td class="text-fg-muted">
@@ -145,6 +225,51 @@
                           }
                         </td>
                       </tr>
+                      @if (expandedReviewId() === review.id) {
+                        <tr>
+                          <td colspan="5" class="bg-surface-hover/50 p-0">
+                            <div class="border-t border-border px-6 py-4">
+                              <div class="mb-3 flex items-center justify-between">
+                                <p class="text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Peer / 360 reviews</p>
+                                <app-button variant="secondary" (click)="openNominateModal(review); $event.stopPropagation()">
+                                  <app-icon name="plus" [size]="3.5" />
+                                  Nominate peer
+                                </app-button>
+                              </div>
+                              @if (isPeerReviewsLoading(review.id)) {
+                                <p class="text-[12px] text-fg-muted">Loading…</p>
+                              } @else if (peerReviews(review.id).length === 0) {
+                                <p class="text-[12px] italic text-fg-muted">No peer reviewers nominated yet.</p>
+                              } @else {
+                                <div class="space-y-2">
+                                  @for (pr of peerReviews(review.id); track pr.id) {
+                                    <div class="flex items-center justify-between rounded-[5px] border border-border bg-surface px-4 py-2.5">
+                                      <div>
+                                        <p class="text-[12px] font-medium text-fg">{{ pr.peerEmployeeName }}</p>
+                                        @if (pr.status === 'Submitted') {
+                                          <p class="text-[11px] text-fg-muted">
+                                            Rating: {{ pr.rating }}/5 · "{{ pr.comments }}"
+                                          </p>
+                                        } @else {
+                                          <p class="text-[11px] text-fg-muted">Awaiting response</p>
+                                        }
+                                      </div>
+                                      <div class="flex items-center gap-2">
+                                        <app-badge [tone]="pr.status === 'Submitted' ? 'success' : 'warning'">{{ pr.status }}</app-badge>
+                                        @if (pr.status === 'Pending') {
+                                          <app-button variant="secondary" (click)="openSubmitPeerModal(pr); $event.stopPropagation()">
+                                            Submit review
+                                          </app-button>
+                                        }
+                                      </div>
+                                    </div>
+                                  }
+                                </div>
+                              }
+                            </div>
+                          </td>
+                        </tr>
+                      }
                     }
                   </tbody>
                 </table></div>
@@ -156,3 +281,79 @@
     }
   </div>
 </div>
+
+<!-- Nominate peer modal -->
+@if (nominateModal(); as modal) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeNominateModal()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="users" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Nominate peer reviewer</h2>
+          <p class="text-[11px] text-fg-muted">For {{ modal.revieweeName }}</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <app-select
+          label="Select employee"
+          [options]="employeeOptions()"
+          [ngModel]="nominateEmployeeId()"
+          (ngModelChange)="nominateEmployeeId.set($event)"
+          name="nominatePeer"
+        />
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeNominateModal()">Cancel</app-button>
+        <app-button [loading]="nominating()" [disabled]="!nominateEmployeeId()" (click)="confirmNominate()">Nominate</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Submit peer review modal -->
+@if (submitPeerModal(); as modal) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeSubmitPeerModal()">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="star" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Submit peer review</h2>
+          <p class="text-[11px] text-fg-muted">For {{ modal.peerReview.peerEmployeeName }}</p>
+        </div>
+      </div>
+      <div class="grid gap-4 p-6">
+        <app-input
+          label="Rating (1–5)"
+          type="number"
+          [(ngModel)]="peerSubmitForm.rating"
+          name="peerRating"
+          placeholder="1 to 5"
+        />
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Comments</label>
+          <textarea
+            [(ngModel)]="peerSubmitForm.comments"
+            name="peerComments"
+            rows="4"
+            placeholder="Share your observations…"
+            class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none resize-none"
+          ></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="closeSubmitPeerModal()">Cancel</app-button>
+        <app-button
+          [loading]="submittingPeer()"
+          [disabled]="peerSubmitForm.rating < 1 || peerSubmitForm.rating > 5 || !peerSubmitForm.comments.trim()"
+          (click)="confirmSubmitPeer()"
+        >
+          Submit
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

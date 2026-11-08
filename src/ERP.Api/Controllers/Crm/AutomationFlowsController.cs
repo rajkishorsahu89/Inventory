@@ -22,10 +22,12 @@ public class AutomationFlowsController : ControllerBase
     }
 
     [HttpGet]
+    [RequirePermission("Automation.View")]
     public async Task<IActionResult> GetAll([FromQuery] string? channel, CancellationToken ct)
         => Ok(await _service.GetAll(channel, ct));
 
     [HttpGet("{id:guid}")]
+    [RequirePermission("Automation.View")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var flow = await _service.GetById(id, ct);
@@ -33,6 +35,7 @@ public class AutomationFlowsController : ControllerBase
     }
 
     [HttpPost]
+    [RequirePermission("Automation.Manage")]
     public async Task<IActionResult> Create([FromBody] CreateAutomationFlowRequest request, CancellationToken ct)
     {
         var id = await _service.Create(_tenantContext.TenantId, request, ct);
@@ -40,6 +43,7 @@ public class AutomationFlowsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [RequirePermission("Automation.Manage")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateAutomationFlowRequest request, CancellationToken ct)
     {
         await _service.Update(id, request, ct);
@@ -47,6 +51,7 @@ public class AutomationFlowsController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
+    [RequirePermission("Automation.Manage")]
     public async Task<IActionResult> SetStatus(Guid id, [FromBody] SetFlowStatusRequest request, CancellationToken ct)
     {
         await _service.SetStatus(id, request.Status, ct);
@@ -54,6 +59,7 @@ public class AutomationFlowsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [RequirePermission("Automation.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _service.Delete(id, ct);

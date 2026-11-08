@@ -4,8 +4,9 @@ import { UserPermissionsStore } from './user-permissions.store';
 import { ToastService } from '../toast/toast.service';
 
 export const permissionGuard: CanActivateFn = async (route) => {
-  const permCode: string | undefined = route.data?.['requiresPermission'];
-  if (!permCode) return true;
+  const raw: string | string[] | undefined = route.data?.['requiresPermission'];
+  if (!raw) return true;
+  const permCodes = Array.isArray(raw) ? raw : [raw];
 
   const store = inject(UserPermissionsStore);
   const router = inject(Router);
@@ -13,7 +14,7 @@ export const permissionGuard: CanActivateFn = async (route) => {
 
   await store.ensureLoaded();
 
-  if (store.hasAny([permCode])) return true;
+  if (store.hasAny(permCodes)) return true;
 
   const redirectTo: string = route.data?.['redirectTo'] ?? '/desktop';
   toast.error("You don't have access to this page.");

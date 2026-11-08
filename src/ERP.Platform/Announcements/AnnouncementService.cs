@@ -46,6 +46,15 @@ public class AnnouncementService : IAnnouncementService
     public Task<IReadOnlyList<AnnouncementDto>> GetAll(Guid tenantId, CancellationToken cancellationToken)
         => Project(_db.Announcements.Where(a => a.TenantId == tenantId), cancellationToken);
 
+    public async Task Update(Guid tenantId, Guid id, string title, string body, DateOnly? expiresOn, CancellationToken cancellationToken)
+    {
+        var announcement = await _db.Announcements.SingleOrDefaultAsync(a => a.Id == id && a.TenantId == tenantId, cancellationToken);
+        if (announcement is null) return;
+
+        announcement.Update(title, body, expiresOn);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task Delete(Guid tenantId, Guid id, CancellationToken cancellationToken)
     {
         var announcement = await _db.Announcements.SingleOrDefaultAsync(a => a.Id == id && a.TenantId == tenantId, cancellationToken);

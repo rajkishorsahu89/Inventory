@@ -168,6 +168,11 @@ export const routes: Routes = [
           import('./modules/organisation/announcements/announcements.component').then((m) => m.AnnouncementsComponent),
       },
       {
+        path: 'organisation/communication',
+        loadComponent: () =>
+          import('./modules/organisation/communication/communication.component').then((m) => m.CommunicationComponent),
+      },
+      {
         path: 'organisation/documents',
         loadComponent: () =>
           import('./modules/organisation/documents/organisation-documents.component').then((m) => m.OrganisationDocumentsComponent),
@@ -319,232 +324,157 @@ export const routes: Routes = [
         canActivate: [moduleGuard, permissionGuard],
         data: { requiresModule: 'HR', requiresPermission: 'ESS.View' },
         children: [
+          // ESS-level pages — accessible to any HR module user (Employee / Manager)
+          { path: 'hr/calendar', loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent) },
+          { path: 'hr/leave/apply', loadComponent: () => import('./modules/hr/leave/leave-apply.component').then((m) => m.LeaveApplyComponent) },
+          { path: 'hr/activity/my', loadComponent: () => import('./modules/hr/activity/my-activity.component').then((m) => m.MyActivityComponent) },
+          { path: 'hr/my-team', loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent) },
+          { path: 'hr/my-team/:id', loadComponent: () => import('./modules/hr/team/team-member-detail.component').then((m) => m.TeamMemberDetailComponent) },
+
+          // HR dashboard — requires Employee.View; redirects managers to My Workspace
           {
             path: 'hr/dashboard',
             canActivate: [permissionGuard],
             data: { requiresPermission: 'Employee.View', redirectTo: '/my-workspace' },
             loadComponent: () => import('./modules/hr/dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
           },
+
+          // Employee admin pages — requires Employee.View
           {
-            path: 'hr/analytics',
-            loadComponent: () => import('./modules/hr/analytics/people-analytics.component').then((m) => m.PeopleAnalyticsComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Employee.View' },
+            children: [
+              { path: 'hr/analytics', loadComponent: () => import('./modules/hr/analytics/people-analytics.component').then((m) => m.PeopleAnalyticsComponent) },
+              { path: 'hr/directory', loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent) },
+              { path: 'hr/employees', loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent) },
+              { path: 'hr/employees/new', loadComponent: () => import('./modules/hr/employees/employee-form.component').then((m) => m.EmployeeFormComponent) },
+              { path: 'hr/employees/:id/edit', loadComponent: () => import('./modules/hr/employees/employee-edit-form.component').then((m) => m.EmployeeEditFormComponent) },
+              { path: 'hr/employees/:id', loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent) },
+              { path: 'hr/onboarding/dashboard', loadComponent: () => import('./modules/hr/onboarding/onboarding-dashboard.component').then((m) => m.OnboardingDashboardComponent) },
+              { path: 'hr/onboarding', loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent) },
+              { path: 'hr/offboarding', loadComponent: () => import('./modules/hr/offboarding/hr-offboarding.component').then((m) => m.HrOffboardingComponent) },
+              { path: 'hr/org-chart', loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent) },
+              { path: 'hr/departments', loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent) },
+              { path: 'hr/departments/new', loadComponent: () => import('./modules/hr/departments/department-form.component').then((m) => m.DepartmentFormComponent) },
+              { path: 'hr/designations', loadComponent: () => import('./modules/hr/designations/designations.component').then((m) => m.DesignationsComponent) },
+              { path: 'hr/designations/new', loadComponent: () => import('./modules/hr/designations/designation-form.component').then((m) => m.DesignationFormComponent) },
+              { path: 'hr/branches', loadComponent: () => import('./modules/hr/branches/branches.component').then((m) => m.BranchesComponent) },
+              { path: 'hr/branches/new', loadComponent: () => import('./modules/hr/branches/branch-form.component').then((m) => m.BranchFormComponent) },
+              { path: 'hr/shifts', loadComponent: () => import('./modules/hr/shifts/shifts.component').then((m) => m.ShiftsComponent) },
+              { path: 'hr/shifts/new', loadComponent: () => import('./modules/hr/shifts/shift-form.component').then((m) => m.ShiftFormComponent) },
+              { path: 'hr/geo-fence-zones', loadComponent: () => import('./modules/hr/geo-fencing/geo-fence-zones.component').then((m) => m.GeoFenceZonesComponent) },
+              { path: 'hr/shift-rota', loadComponent: () => import('./modules/hr/shift-rota/shift-rota.component').then((m) => m.ShiftRotaComponent) },
+              { path: 'hr/assets', loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent) },
+              { path: 'hr/skills', loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent) },
+              { path: 'hr/training/dashboard', loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent) },
+              { path: 'hr/training', loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent) },
+              { path: 'hr/reports', loadComponent: () => import('./modules/hr/hr-reports.component').then((m) => m.HrReportsComponent) },
+            ],
           },
+
+          // Attendance admin — requires Attendance.Manage
           {
-            path: 'hr/directory',
-            loadComponent: () => import('./modules/hr/directory/employee-directory.component').then((m) => m.EmployeeDirectoryComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Attendance.Manage' },
+            children: [
+              { path: 'hr/attendance', loadComponent: () => import('./modules/hr/attendance/attendance-admin.component').then((m) => m.AttendanceAdminComponent) },
+              { path: 'hr/attendance/new', loadComponent: () => import('./modules/hr/attendance/attendance-manual-form.component').then((m) => m.AttendanceManualFormComponent) },
+              { path: 'hr/attendance/:id/regularize', loadComponent: () => import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent) },
+              { path: 'hr/attendance/face-enroll', loadComponent: () => import('./modules/hr/attendance/face-enroll.component').then((m) => m.FaceEnrollComponent) },
+              { path: 'hr/attendance/face-kiosk', loadComponent: () => import('./modules/hr/attendance/face-kiosk.component').then((m) => m.FaceKioskComponent) },
+            ],
           },
+
+          // Attendance view — requires Attendance.View
           {
-            path: 'hr/employees',
-            loadComponent: () => import('./modules/hr/employees/employees.component').then((m) => m.EmployeesComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Attendance.View' },
+            children: [
+              { path: 'hr/timesheet', loadComponent: () => import('./modules/hr/timesheet/hr-timesheet.component').then((m) => m.HrTimesheetComponent) },
+              { path: 'hr/activity', loadComponent: () => import('./modules/hr/activity/activity-dashboard.component').then((m) => m.ActivityDashboardComponent) },
+              { path: 'hr/activity/:employeeId', loadComponent: () => import('./modules/hr/activity/activity-detail.component').then((m) => m.ActivityDetailComponent) },
+            ],
           },
+
+          // Leave admin — requires Leave.View
           {
-            path: 'hr/employees/new',
-            loadComponent: () => import('./modules/hr/employees/employee-form.component').then((m) => m.EmployeeFormComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Leave.View' },
+            children: [
+              { path: 'hr/leave/dashboard', loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent) },
+              { path: 'hr/leave', loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent) },
+              { path: 'hr/leave/types', loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent) },
+              { path: 'hr/leave/balances', loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent) },
+              { path: 'hr/leave/calendar', loadComponent: () => import('./modules/hr/leave/leave-calendar.component').then((m) => m.LeaveCalendarComponent) },
+            ],
           },
+
+          // Leave approvals — requires Leave.Approve (admin) or Leave.ApproveTeam (manager)
           {
-            path: 'hr/employees/:id/edit',
-            loadComponent: () =>
-              import('./modules/hr/employees/employee-edit-form.component').then((m) => m.EmployeeEditFormComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: ['Leave.Approve', 'Leave.ApproveTeam'] },
+            children: [
+              { path: 'hr/approvals', loadComponent: () => import('./modules/hr/approvals/approvals.component').then((m) => m.ApprovalsComponent) },
+            ],
           },
+
+          // Holiday admin — requires Holiday.Manage
           {
-            path: 'hr/employees/:id',
-            loadComponent: () => import('./modules/hr/employees/employee-detail.component').then((m) => m.EmployeeDetailComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Holiday.Manage' },
+            children: [
+              { path: 'hr/holidays', loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent) },
+              { path: 'hr/holidays/new', loadComponent: () => import('./modules/hr/holidays/holiday-form.component').then((m) => m.HolidayFormComponent) },
+            ],
           },
+
+          // Surveys — requires Survey.View
           {
-            path: 'hr/onboarding/dashboard',
-            loadComponent: () => import('./modules/hr/onboarding/onboarding-dashboard.component').then((m) => m.OnboardingDashboardComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Survey.View' },
+            children: [
+              { path: 'hr/surveys', loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent) },
+            ],
           },
+
+          // Review cycle admin — requires Review.ManageCycle
           {
-            path: 'hr/onboarding',
-            loadComponent: () => import('./modules/hr/onboarding/hr-onboarding.component').then((m) => m.HrOnboardingComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Review.ManageCycle' },
+            children: [
+              { path: 'hr/review-cycles/dashboard', loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent) },
+              { path: 'hr/review-cycles', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
+            ],
           },
+
+          // Recruitment — requires Recruitment.View
           {
-            path: 'hr/offboarding',
-            loadComponent: () => import('./modules/hr/offboarding/hr-offboarding.component').then((m) => m.HrOffboardingComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Recruitment.View' },
+            children: [
+              { path: 'hr/recruitment/dashboard', loadComponent: () => import('./modules/hr/recruitment/recruitment-dashboard.component').then((m) => m.RecruitmentDashboardComponent) },
+              { path: 'hr/recruitment', loadComponent: () => import('./modules/hr/recruitment/recruitment.component').then((m) => m.RecruitmentComponent) },
+              { path: 'hr/recruitment/:id', loadComponent: () => import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent) },
+            ],
           },
+
+          // Employee cases — requires EmployeeCase.View
           {
-            path: 'hr/org-chart',
-            loadComponent: () => import('./modules/hr/org-chart/org-chart.component').then((m) => m.OrgChartComponent),
-          },
-          {
-            path: 'hr/departments',
-            loadComponent: () => import('./modules/hr/departments/departments.component').then((m) => m.DepartmentsComponent),
-          },
-          {
-            path: 'hr/departments/new',
-            loadComponent: () =>
-              import('./modules/hr/departments/department-form.component').then((m) => m.DepartmentFormComponent),
-          },
-          {
-            path: 'hr/designations',
-            loadComponent: () => import('./modules/hr/designations/designations.component').then((m) => m.DesignationsComponent),
-          },
-          {
-            path: 'hr/designations/new',
-            loadComponent: () =>
-              import('./modules/hr/designations/designation-form.component').then((m) => m.DesignationFormComponent),
-          },
-          {
-            path: 'hr/branches',
-            loadComponent: () => import('./modules/hr/branches/branches.component').then((m) => m.BranchesComponent),
-          },
-          {
-            path: 'hr/branches/new',
-            loadComponent: () => import('./modules/hr/branches/branch-form.component').then((m) => m.BranchFormComponent),
-          },
-          {
-            path: 'hr/shifts',
-            loadComponent: () => import('./modules/hr/shifts/shifts.component').then((m) => m.ShiftsComponent),
-          },
-          {
-            path: 'hr/geo-fence-zones',
-            loadComponent: () => import('./modules/hr/geo-fencing/geo-fence-zones.component').then((m) => m.GeoFenceZonesComponent),
-          },
-          {
-            path: 'hr/shift-rota',
-            loadComponent: () => import('./modules/hr/shift-rota/shift-rota.component').then((m) => m.ShiftRotaComponent),
-          },
-          {
-            path: 'hr/shifts/new',
-            loadComponent: () => import('./modules/hr/shifts/shift-form.component').then((m) => m.ShiftFormComponent),
-          },
-          {
-            path: 'hr/assets',
-            loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent),
-          },
-          {
-            path: 'hr/employee-cases',
-            loadComponent: () => import('./modules/hr/employee-cases/employee-cases.component').then((m) => m.EmployeeCasesComponent),
-          },
-          {
-            path: 'hr/skills',
-            loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent),
-          },
-          {
-            path: 'hr/training/dashboard',
-            loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent),
-          },
-          {
-            path: 'hr/training',
-            loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent),
-          },
-          {
-            path: 'hr/approvals',
-            loadComponent: () => import('./modules/hr/approvals/approvals.component').then((m) => m.ApprovalsComponent),
-          },
-          {
-            path: 'hr/surveys',
-            loadComponent: () => import('./modules/hr/surveys/surveys.component').then((m) => m.SurveysComponent),
-          },
-          {
-            path: 'hr/review-cycles/dashboard',
-            loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent),
-          },
-          {
-            path: 'hr/review-cycles',
-            loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent),
-          },
-          {
-            path: 'hr/holidays',
-            loadComponent: () => import('./modules/hr/holidays/holidays.component').then((m) => m.HolidaysComponent),
-          },
-          {
-            path: 'hr/holidays/new',
-            loadComponent: () => import('./modules/hr/holidays/holiday-form.component').then((m) => m.HolidayFormComponent),
-          },
-          {
-            path: 'hr/activity',
-            loadComponent: () =>
-              import('./modules/hr/activity/activity-dashboard.component').then((m) => m.ActivityDashboardComponent),
-          },
-          {
-            path: 'hr/activity/my',
-            loadComponent: () =>
-              import('./modules/hr/activity/my-activity.component').then((m) => m.MyActivityComponent),
-          },
-          {
-            path: 'hr/activity/:employeeId',
-            loadComponent: () =>
-              import('./modules/hr/activity/activity-detail.component').then((m) => m.ActivityDetailComponent),
-          },
-          {
-            path: 'hr/attendance',
-            loadComponent: () =>
-              import('./modules/hr/attendance/attendance-admin.component').then((m) => m.AttendanceAdminComponent),
-          },
-          {
-            path: 'hr/attendance/new',
-            loadComponent: () =>
-              import('./modules/hr/attendance/attendance-manual-form.component').then((m) => m.AttendanceManualFormComponent),
-          },
-          {
-            path: 'hr/attendance/:id/regularize',
-            loadComponent: () =>
-              import('./modules/hr/attendance/attendance-regularize-form.component').then((m) => m.AttendanceRegularizeFormComponent),
-          },
-          {
-            path: 'hr/attendance/face-enroll',
-            loadComponent: () =>
-              import('./modules/hr/attendance/face-enroll.component').then((m) => m.FaceEnrollComponent),
-          },
-          {
-            path: 'hr/attendance/face-kiosk',
-            loadComponent: () =>
-              import('./modules/hr/attendance/face-kiosk.component').then((m) => m.FaceKioskComponent),
-          },
-          {
-            path: 'hr/timesheet',
-            loadComponent: () =>
-              import('./modules/hr/timesheet/hr-timesheet.component').then((m) => m.HrTimesheetComponent),
-          },
-          {
-            path: 'hr/calendar',
-            loadComponent: () => import('./modules/hr/calendar/hr-calendar.component').then((m) => m.HrCalendarComponent),
-          },
-          {
-            path: 'hr/leave/dashboard',
-            loadComponent: () => import('./modules/hr/leave/leave-dashboard.component').then((m) => m.LeaveDashboardComponent),
-          },
-          {
-            path: 'hr/leave',
-            loadComponent: () => import('./modules/hr/leave/leave-admin.component').then((m) => m.LeaveAdminComponent),
-          },
-          {
-            path: 'hr/leave/types',
-            loadComponent: () => import('./modules/hr/leave/leave-types.component').then((m) => m.LeaveTypesComponent),
-          },
-          {
-            path: 'hr/leave/balances',
-            loadComponent: () => import('./modules/hr/leave/leave-balance.component').then((m) => m.LeaveBalanceComponent),
-          },
-          {
-            path: 'hr/leave/apply',
-            loadComponent: () => import('./modules/hr/leave/leave-apply.component').then((m) => m.LeaveApplyComponent),
-          },
-          {
-            path: 'hr/leave/calendar',
-            loadComponent: () => import('./modules/hr/leave/leave-calendar.component').then((m) => m.LeaveCalendarComponent),
-          },
-          {
-            path: 'hr/reports',
-            loadComponent: () => import('./modules/hr/hr-reports.component').then((m) => m.HrReportsComponent),
-          },
-          {
-            path: 'hr/my-team',
-            loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent),
-          },
-          {
-            path: 'hr/recruitment/dashboard',
-            loadComponent: () => import('./modules/hr/recruitment/recruitment-dashboard.component').then((m) => m.RecruitmentDashboardComponent),
-          },
-          {
-            path: 'hr/recruitment',
-            loadComponent: () => import('./modules/hr/recruitment/recruitment.component').then((m) => m.RecruitmentComponent),
-          },
-          {
-            path: 'hr/recruitment/:id',
-            loadComponent: () =>
-              import('./modules/hr/recruitment/job-posting-detail.component').then((m) => m.JobPostingDetailComponent),
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'EmployeeCase.View' },
+            children: [
+              { path: 'hr/employee-cases', loadComponent: () => import('./modules/hr/employee-cases/employee-cases.component').then((m) => m.EmployeeCasesComponent) },
+            ],
           },
         ],
       }, // end HR

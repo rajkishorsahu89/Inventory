@@ -74,7 +74,14 @@
                 </div>
                 <!-- Info -->
                 <div class="min-w-0 flex-1">
-                  <p class="text-[12px] font-semibold text-fg">{{ b.leaveType }}</p>
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[12px] font-semibold text-fg">{{ b.leaveType }}</p>
+                    @if (b.leaveType === 'Earned' && b.remaining > 0) {
+                      <app-button variant="ghost" (click)="openEncash(row.employee, b.leaveType, b.remaining)">
+                        Encash
+                      </app-button>
+                    }
+                  </div>
                   <p class="mt-0.5 text-[11px] text-fg-muted">{{ b.remaining }} / {{ total }} remaining</p>
                   <div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-fg-subtle">
                     <span>Used <span class="font-medium text-fg-muted">{{ b.used }}</span></span>
@@ -93,3 +100,37 @@
   </div>
 }
 </div>
+
+@if (encashModal()) {
+  @let modal = encashModal()!;
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div class="w-full max-w-sm rounded-[6px] bg-surface shadow-xl border border-border">
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <h3 class="text-[14px] font-semibold text-fg">Request Leave Encashment</h3>
+        <button class="text-fg-muted hover:text-fg" (click)="closeEncash()">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+      <div class="space-y-4 px-5 py-4">
+        <p class="text-[13px] text-fg-muted">
+          Encashing <strong class="text-fg">{{ modal.leaveType }}</strong> leave for
+          <strong class="text-fg">{{ modal.employee.firstName }} {{ modal.employee.lastName }}</strong>.
+          This creates a pending request; payout is processed at Full &amp; Final settlement.
+        </p>
+        <div>
+          <label class="mb-1 block text-[12px] font-medium text-fg">Days to encash (max {{ modal.maxDays }})</label>
+          <input type="number"
+            [min]="1" [max]="modal.maxDays" [ngModel]="encashDays()" (ngModelChange)="encashDays.set($event)"
+            name="encashDays"
+            class="w-full rounded border border-border bg-surface px-3 py-2 text-[13px] text-fg outline-none focus:border-primary" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-3">
+        <app-button variant="ghost" (click)="closeEncash()">Cancel</app-button>
+        <app-button variant="primary" [disabled]="encashDays() <= 0 || encashDays() > modal.maxDays || encashing()" (click)="confirmEncash()">
+          @if (encashing()) { Submitting… } @else { Submit Request }
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

@@ -21,8 +21,8 @@ public static class CandidateAuthEndpoint
 {
     public static void MapCandidateAuthEndpoint(this WebApplication app)
     {
-        app.MapPost("/api/public/careers/{organisationId:guid}/login/request", async (
-            Guid organisationId,
+        app.MapPost("/api/public/careers/{orgIdOrSlug}/login/request", async (
+            string orgIdOrSlug,
             CandidateLoginRequestBody request,
             PlatformDbContext platformDb,
             HrDbContext hrDb,
@@ -31,10 +31,12 @@ public static class CandidateAuthEndpoint
             IConfiguration configuration,
             CancellationToken cancellationToken) =>
         {
-            var org = await PublicCareersEndpoint.ResolveCareersOrg(organisationId, platformDb, entitlementService, cancellationToken);
+            var org = await PublicCareersEndpoint.ResolveCareersOrg(orgIdOrSlug, platformDb, entitlementService, cancellationToken);
             const string genericMessage = "If that email has an application on file, we've sent a sign-in link.";
             if (org is null)
                 return Results.Ok(new { message = genericMessage });
+
+            var organisationId = org.Value.Id;
             var organisationName = org.Value.Name;
 
             // Candidate.Email is stored normalized (Candidate.Create) — match that here
@@ -51,25 +53,31 @@ public static class CandidateAuthEndpoint
             await hrDb.SaveChangesAsync(cancellationToken);
 
             var webBaseUrl = configuration["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
-            var signInLink = $"{webBaseUrl}/careers/{organisationId}/login/verify?token={Uri.EscapeDataString(rawToken)}";
+            var orgSlug = PublicCareersEndpoint.Slugify(organisationName);
+            var signInLink = $"{webBaseUrl}/careers/{orgSlug}/login/verify?token={Uri.EscapeDataString(rawToken)}";
             await emailSender.SendAsync(
                 candidate.Email,
                 $"Sign in to your {organisationName} application",
-                $"<p>Click the link below to sign in and check your application status. This link expires in 15 minutes and can only be used once.</p>" +
-                $"<p><a href=\"{signInLink}\">Sign in to {organisationName}</a></p>" +
-                "<p>If you didn't request this, you can ignore this email.</p>",
+                EmailTemplateCatalog.BuildMagicLinkEmail(organisationName, signInLink, "application portal"),
                 cancellationToken, context: "recruitment.candidate_magic_link");
 
             return Results.Ok(new { message = genericMessage });
         }).RequireRateLimiting("AuthEndpoints");
 
-        app.MapPost("/api/public/careers/{organisationId:guid}/login/verify", async (
-            Guid organisationId,
+        app.MapPost("/api/public/careers/{orgIdOrSlug}/login/verify", async (
+            string orgIdOrSlug,
             CandidateLoginVerifyBody request,
             IConfiguration configuration,
+            PlatformDbContext platformDb,
             HrDbContext hrDb,
+            IEntitlementService entitlementService,
             CancellationToken cancellationToken) =>
         {
+            var org = await PublicCareersEndpoint.ResolveCareersOrg(orgIdOrSlug, platformDb, entitlementService, cancellationToken);
+            if (org is null)
+                return Results.Json(new { error = "This sign-in link is invalid or has expired." }, statusCode: StatusCodes.Status400BadRequest);
+
+            var organisationId = org.Value.Id;
             var tokenHash = SecureToken.Hash(request.Token);
             var loginToken = await hrDb.CandidateLoginTokens.IgnoreQueryFilters()
                 .SingleOrDefaultAsync(t => t.TenantId == organisationId && t.TokenHash == tokenHash, cancellationToken);

@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AvatarComponent } from '../../../shared/components/avatar.component';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -46,6 +47,7 @@ function todayIsoDate(): string {
     CurrencyPipe,
     DatePipe,
     FormsModule,
+    RouterLink,
     AvatarComponent,
     BadgeComponent,
     ButtonComponent,

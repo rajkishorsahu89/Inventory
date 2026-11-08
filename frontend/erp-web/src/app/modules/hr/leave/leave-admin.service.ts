@@ -65,4 +65,14 @@ export class LeaveAdminService {
   cancel(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
   }
+
+  getEncashmentBalance(employeeId: string): Promise<{ leaveType: string; remainingDays: number; eligibleDays: number }[]> {
+    return firstValueFrom(this.http.get<{ leaveType: string; remainingDays: number; eligibleDays: number }[]>(
+      `${this.baseUrl}/employee/${employeeId}/encashment-balance`
+    ));
+  }
+
+  encash(employeeId: string, leaveType: string, days: number): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/employee/${employeeId}/encash`, { leaveType, days }));
+  }
 }

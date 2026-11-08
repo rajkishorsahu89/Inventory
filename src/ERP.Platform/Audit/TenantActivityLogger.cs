@@ -19,7 +19,25 @@ public class TenantActivityLogger : ITenantActivityLogger, ITenantActivityReadSe
     }
 
     public async Task<IReadOnlyList<TenantActivityLogEntryDto>> GetRecent(
-        Guid tenantId, int take, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+        Guid tenantId, int take, int skip, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+    {
+        var query = BuildQuery(tenantId, from, to, action, actorUserId);
+
+        return await query
+            .OrderByDescending(a => a.OccurredAt)
+            .Skip(skip)
+            .Take(take)
+            .Join(_db.Users.AsNoTracking(), a => a.UserId, u => u.Id, (a, u) => new TenantActivityLogEntryDto(
+                a.Id, a.Action, a.Details, u.FirstName + " " + u.LastName, u.Email, a.OccurredAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> GetCount(
+        Guid tenantId, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+        => BuildQuery(tenantId, from, to, action, actorUserId).CountAsync(cancellationToken);
+
+    private IQueryable<TenantActivityLog> BuildQuery(
+        Guid tenantId, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId)
     {
         var query = _db.TenantActivityLog.AsNoTracking().Where(a => a.TenantId == tenantId);
 
@@ -32,12 +50,7 @@ public class TenantActivityLogger : ITenantActivityLogger, ITenantActivityReadSe
         if (actorUserId is not null)
             query = query.Where(a => a.UserId == actorUserId);
 
-        return await query
-            .OrderByDescending(a => a.OccurredAt)
-            .Take(take)
-            .Join(_db.Users.AsNoTracking(), a => a.UserId, u => u.Id, (a, u) => new TenantActivityLogEntryDto(
-                a.Id, a.Action, a.Details, u.FirstName + " " + u.LastName, u.Email, a.OccurredAt))
-            .ToListAsync(cancellationToken);
+        return query;
     }
 
     public async Task<IReadOnlyList<string>> GetDistinctActions(Guid tenantId, CancellationToken cancellationToken)

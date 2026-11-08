@@ -14,7 +14,10 @@ public record TenantActivityLogEntryDto(Guid Id, string Action, string Details, 
 public interface ITenantActivityReadService
 {
     Task<IReadOnlyList<TenantActivityLogEntryDto>> GetRecent(
-        Guid tenantId, int take, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken);
+        Guid tenantId, int take, int skip, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken);
+
+    Task<int> GetCount(
+        Guid tenantId, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken);
 
     // Powers the action-type filter dropdown — distinct actions this tenant has
     // actually recorded, not every action string ITenantActivityLogger.Record could

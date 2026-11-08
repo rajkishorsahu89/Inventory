@@ -60,6 +60,21 @@ public class EmailAccount
         };
     }
 
+    public void Update(string name, string fromDisplayName, string? service, string? domain, bool enableIncoming, bool enableOutgoing)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainException("Name is required.");
+        if (string.IsNullOrWhiteSpace(fromDisplayName))
+            throw new DomainException("From display name is required.");
+
+        Name = name.Trim();
+        FromDisplayName = fromDisplayName.Trim();
+        Service = string.IsNullOrWhiteSpace(service) ? null : service.Trim();
+        Domain = string.IsNullOrWhiteSpace(domain) ? null : domain.Trim();
+        EnableIncoming = enableIncoming;
+        EnableOutgoing = enableOutgoing;
+    }
+
     public void SetAsDefault() => IsDefaultOutgoing = true;
 
     public void ClearDefault() => IsDefaultOutgoing = false;

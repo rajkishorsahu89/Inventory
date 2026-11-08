@@ -72,6 +72,9 @@ export class CareerPortalComponent implements OnInit {
   removingDocRequestId = signal<string | null>(null);
   submittingDocuments = signal(false);
   hasAnyPendingDoc = computed(() => this.documentRequests().some((r) => !r.uploadedAt));
+  allApplicationsRejected = computed(() =>
+    this.applications().length > 0 && this.applications().every((a) => a.stage === 'Rejected')
+  );
 
   readonly isPreviewable = isPreviewable;
   readonly isImageFile = isImageFile;

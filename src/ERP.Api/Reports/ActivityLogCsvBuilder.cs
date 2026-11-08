@@ -20,7 +20,7 @@ public class ActivityLogCsvBuilder
     public async Task<byte[]> Build(
         Guid tenantId, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
     {
-        var entries = await _activityReadService.GetRecent(tenantId, ExportCap, from, to, action, actorUserId, cancellationToken);
+        var entries = await _activityReadService.GetRecent(tenantId, ExportCap, 0, from, to, action, actorUserId, cancellationToken);
 
         var sb = new StringBuilder();
         sb.AppendLine("Occurred At (UTC),Actor Name,Actor Email,Action,Details");

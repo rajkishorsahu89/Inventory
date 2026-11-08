@@ -14,4 +14,7 @@ public interface ILeaveRequestReadService
     // (resolved from Employee.ManagerId), not a caller-supplied filter, so this can
     // never be used to see another manager's team's pending requests.
     Task<IReadOnlyList<LeaveRequestDto>> GetPendingForEmployees(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken);
+
+    // All statuses for a set of employees — same scoping guarantee as above.
+    Task<IReadOnlyList<LeaveRequestDto>> GetForEmployees(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken);
 }

@@ -20,7 +20,7 @@ public class UpdateGeoFenceZoneCommandHandler : IRequestHandler<UpdateGeoFenceZo
         var zone = await _repository.GetById(request.Id, cancellationToken)
             ?? throw new DomainException($"Geo-fence zone {request.Id} not found.");
 
-        zone.Update(request.Name, request.Latitude, request.Longitude, request.RadiusMeters, request.IsActive);
+        zone.Update(request.Name, request.Latitude, request.Longitude, request.RadiusMeters, request.IsActive, request.BranchId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

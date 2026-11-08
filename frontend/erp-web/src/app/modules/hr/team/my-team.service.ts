@@ -18,12 +18,42 @@ export interface SubmitReviewRequest {
 
 export interface DirectReport {
   id: string;
+  employeeCode: string;
   firstName: string;
   lastName: string;
   email: string;
+  dateOfJoining: string;
   status: string;
   departmentName: string | null;
   designationName: string | null;
+  branchName: string | null;
+}
+
+export interface TeamMemberGoal {
+  id: string;
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  status: string;
+  progressPercent: number;
+}
+
+export interface TeamMemberReview {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  status: string;
+  overallRating: number | null;
+  managerComments: string | null;
+  submittedAt: string | null;
+}
+
+export interface TeamMemberDetail {
+  profile: DirectReport;
+  recentLeave: TeamLeaveRequest[];
+  recentAttendance: TeamAttendanceRecord[];
+  goals: TeamMemberGoal[];
+  reviews: TeamMemberReview[];
 }
 
 export interface TeamLeaveRequest {
@@ -46,6 +76,7 @@ export interface TeamAttendanceRecord {
   checkInAt: string;
   checkOutAt: string | null;
   source: string;
+  lateByMinutes: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -55,6 +86,10 @@ export class MyTeamService {
 
   getDirectReports(): Promise<DirectReport[]> {
     return firstValueFrom(this.http.get<DirectReport[]>(`${this.baseUrl}/direct-reports`));
+  }
+
+  getDirectReportDetail(id: string): Promise<TeamMemberDetail> {
+    return firstValueFrom(this.http.get<TeamMemberDetail>(`${this.baseUrl}/direct-reports/${id}`));
   }
 
   getPendingLeave(): Promise<TeamLeaveRequest[]> {

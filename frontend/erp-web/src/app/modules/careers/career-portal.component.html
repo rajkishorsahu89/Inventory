@@ -252,7 +252,7 @@
                 </div>
               }
             </div>
-            @if (hasAnyPendingDoc()) {
+            @if (hasAnyPendingDoc() && !allApplicationsRejected()) {
               <div class="mt-4 flex justify-end">
                 <app-button [loading]="submittingDocuments()" (click)="submitDocuments()">Submit documents</app-button>
               </div>

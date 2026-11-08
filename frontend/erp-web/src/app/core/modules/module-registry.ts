@@ -50,12 +50,12 @@ export const MODULES: ModuleDef[] = [
     requiresPermission: 'ESS.View',
     navItems: [
       { routerLink: '/hr/dashboard', icon: 'home', label: 'Dashboard', group: 'People', requiresPermission: 'Employee.View' },
-      { routerLink: '/hr/analytics', icon: 'trending-up', label: 'People Analytics', requiresPermission: 'Employee.View' },
+      { routerLink: '/hr/analytics', icon: 'trending-up', label: 'People Analytics', requiresPermission: 'Employee.Update' },
       { routerLink: '/hr/directory', icon: 'grid', label: 'Directory', requiresPermission: 'Employee.View' },
-      { routerLink: '/hr/employees', icon: 'users', label: 'Employees', requiresPermission: 'Employee.View' },
+      { routerLink: '/hr/employees', icon: 'users', label: 'Employees', requiresPermission: 'Employee.Update' },
       {
         routerLink: '/hr/onboarding', icon: 'check-circle', label: 'Onboarding', group: 'Lifecycle',
-        requiresPermission: 'Employee.View',
+        requiresPermission: 'Employee.Onboard',
         children: [
           { routerLink: '/hr/onboarding/dashboard', icon: 'home', label: 'Dashboard' },
         ],
@@ -63,9 +63,9 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/offboarding', icon: 'x-circle', label: 'Offboarding', requiresPermission: 'Employee.Offboard' },
       { routerLink: '/hr/assets', icon: 'briefcase', label: 'IT Assets', group: 'Development', requiresPermission: 'Asset.View' },
       { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases', requiresPermission: 'EmployeeCase.View' },
-      { routerLink: '/hr/skills', icon: 'star', label: 'Skills', requiresPermission: 'Employee.View' },
+      { routerLink: '/hr/skills', icon: 'star', label: 'Skills', requiresPermission: 'Employee.Update' },
       {
-        routerLink: '/hr/training', icon: 'book-open', label: 'Training', requiresPermission: 'Employee.View',
+        routerLink: '/hr/training', icon: 'book-open', label: 'Training', requiresPermission: 'Employee.Update',
         children: [
           { routerLink: '/hr/training/dashboard', icon: 'home', label: 'Dashboard' },
         ],
@@ -183,7 +183,7 @@ export const MODULES: ModuleDef[] = [
     navItems: [
       { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/inbox', icon: 'inbox', label: 'Inbox', requiresPermission: 'Lead.View' },
-      { routerLink: '/crm/inbox/whatsapp-templates', icon: 'file-text', label: 'WA Templates', requiresPermission: 'Lead.Manage' },
+      { routerLink: '/crm/inbox/whatsapp-templates', icon: 'file-text', label: 'WA Templates', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/reports', icon: 'file-text', label: 'Reports', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/pipeline', icon: 'target', label: 'Pipeline', group: 'Pipeline', requiresPermission: 'Opportunity.View' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads', requiresPermission: 'Lead.View' },
@@ -191,10 +191,10 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/crm/opportunities', icon: 'banknote', label: 'Opportunities', requiresPermission: 'Opportunity.View' },
       { routerLink: '/crm/activities', icon: 'clipboard-list', label: 'Activities', group: 'Activity', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/goals', icon: 'flag', label: 'Sales Goals', requiresPermission: 'Lead.View' },
-      { routerLink: '/crm/sequences', icon: 'mail-open', label: 'Sequences', requiresPermission: 'Lead.Manage' },
-      { routerLink: '/crm/automation/whatsapp', icon: 'chat-bubble-left-right', label: 'WA Automation', group: 'Automation', requiresPermission: 'Lead.Manage' },
-      { routerLink: '/crm/automation/instagram', icon: 'camera', label: 'IG Automation', requiresPermission: 'Lead.Manage' },
-      { routerLink: '/crm/automation/ai-calls', icon: 'microphone', label: 'AI Call Agents', requiresPermission: 'Lead.Manage' },
+      { routerLink: '/crm/sequences', icon: 'mail-open', label: 'Sequences', requiresPermission: 'Lead.View' },
+      { routerLink: '/crm/automation/whatsapp', icon: 'chat-bubble-left-right', label: 'WA Automation', group: 'Automation', requiresPermission: 'Automation.View' },
+      { routerLink: '/crm/automation/instagram', icon: 'camera', label: 'IG Automation', requiresPermission: 'Automation.View' },
+      { routerLink: '/crm/automation/ai-calls', icon: 'microphone', label: 'AI Call Agents', requiresPermission: 'AiCallAgent.View' },
     ],
   },
   {
@@ -440,8 +440,9 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     },
     { routerLink: '/organisation/announcements', icon: 'bell', label: 'Announcements', requiresPermission: 'Organisation.ManageAnnouncements' },
     { routerLink: '/organisation/documents', icon: 'paperclip', label: 'Company Documents', requiresPermission: 'Organisation.ManageDocuments' },
+    { routerLink: '/organisation/communication', icon: 'mail', label: 'Email Settings', group: 'Communication', requiresPermission: 'User.Manage' },
     {
-      routerLink: '/organisation/email', icon: 'inbox', label: 'Email', group: 'Communication', requiresPermission: 'Organisation.ManageEmail',
+      routerLink: '/organisation/email', icon: 'inbox', label: 'Email', requiresPermission: 'Organisation.ManageEmail',
       children: [
         { routerLink: '/organisation/email/communications', icon: 'inbox', label: 'Communications' },
         { routerLink: '/organisation/email/queue', icon: 'refresh', label: 'Email Queue' },

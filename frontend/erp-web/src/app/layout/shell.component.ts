@@ -72,9 +72,11 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly toneClasses = MODULE_TONE_CLASSES;
   protected readonly organizationSection = ORGANIZATION_SECTION;
 
-  // The modules endpoint already returns only the modules this user can access
-  // (all org modules for admins, only assigned modules for everyone else).
-  protected readonly visibleModules = computed(() => this.entitledModules.modules());
+  protected readonly visibleModules = computed(() =>
+    this.entitledModules.modules().filter(m =>
+      !m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission)
+    )
+  );
 
   userProfile = signal<UserProfile | null>(null);
   readonly userInitials = computed(() => {
@@ -86,6 +88,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     const p = this.userProfile();
     return p ? `${p.firstName} ${p.lastName}` : '';
   });
+
 
   profileMenuOpen = signal(false);
   switcherOpen = signal(false);
@@ -271,6 +274,8 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   logout(): void {
     this.auth.logout();
+    this.entitledModules.invalidate();
+    this.userPermissions.invalidate();
     this.closeProfileMenu();
     this.closeSwitcher();
     this.router.navigate(['/login']);

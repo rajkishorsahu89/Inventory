@@ -1,81 +1,120 @@
+using System.Reflection;
+
 namespace ERP.Platform.Email;
 
 public record EmailTemplateDefinition(string Code, string Label, string DefaultSubject, string DefaultBody, IReadOnlyList<string> Placeholders);
 
-// The fixed set of system emails a tenant can customize the wording of —
-// deliberately a small, curated subset (the identity/access emails a tenant's
-// own users see) rather than every one of the dozen-plus call sites across the
-// codebase that send email; recruitment/candidate-facing emails and system
-// alerts still use their own hardcoded content, not this catalog.
-// Subject/Body are real Liquid templates (see LiquidTemplateRenderer) — plain
-// {{ Variable }} interpolation still works exactly like the old string-replace
-// did, but {% if %}/{% for %}/filters are now available too; the User invited
-// default below uses a conditional to show the point. {{ SenderName }}
-// resolves to the tenant's default EmailAccount's display name (see
-// EmailTemplateService.Render) — falls back to "AdvancedERP" if the tenant
-// hasn't set one up.
+// The fixed set of system emails a tenant can customize the wording of.
+// Subject/Body are real Liquid templates — plain {{ Variable }} interpolation
+// works, as do {% if %}/{% for %}/filters. {{ SenderName }} is auto-resolved
+// from the tenant's default EmailAccount display name in EmailTemplateService.Render.
+//
+// HTML bodies live in Email/Templates/*.html (embedded resources) so they can
+// be edited as plain HTML without touching C# code.
 public static class EmailTemplateCatalog
 {
-    public const string UserInvited = "user-invited";
-    public const string EmployeeInvited = "employee-invited";
-    public const string PasswordAdminReset = "password-admin-reset";
-    public const string PasswordResetRequested = "password-reset-requested";
-    public const string TaxDeclarationReminder = "tax-declaration-reminder";
+    public const string UserInvited              = "user-invited";
+    public const string EmployeeInvited          = "employee-invited";
+    public const string PasswordAdminReset       = "password-admin-reset";
+    public const string PasswordResetRequested   = "password-reset-requested";
+    public const string TaxDeclarationReminder   = "tax-declaration-reminder";
 
+    // Business-event emails — fired automatically by the respective service
+    public const string SalesOrderConfirmed      = "sales-order-confirmed";
+    public const string QuotationSent            = "quotation-sent";
+    public const string PurchaseOrderSent        = "purchase-order-sent";
+
+    // ── Template loading ──────────────────────────────────────────────────
+    // Loads an embedded HTML file from Email/Templates/ by its code name.
+    // Throws at startup if any file is missing (fail-fast: bad deploy > silent bug).
+    private static string LoadResource(string filename)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var resourceName = assembly.GetManifestResourceNames()
+            .SingleOrDefault(n => n.EndsWith(filename, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException(
+                $"Embedded email template '{filename}' not found. " +
+                $"Check ERP.Platform.csproj EmbeddedResource glob and rebuild.");
+
+        using var stream = assembly.GetManifestResourceStream(resourceName)!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    // Injects a content fragment into the shared _layout.html wrapper.
+    private static readonly string _layout = LoadResource("_layout.html");
+    private static string Wrap(string contentHtml)
+        => _layout.Replace("<!-- BODY_CONTENT -->", contentHtml);
+
+    // Loads a named content template and wraps it in the layout.
+    private static string LoadAndWrap(string code) => Wrap(LoadResource($"{code}.html"));
+
+    // ── Definitions ───────────────────────────────────────────────────────
     public static readonly IReadOnlyList<EmailTemplateDefinition> Definitions =
     [
-        new EmailTemplateDefinition(
-            UserInvited,
+        new(UserInvited,
             "User invited",
-            "You've been added to AdvancedERP",
-            "<p>Hi {{ FirstName }},</p><p>You've been added to your organisation's AdvancedERP workspace as {{ RoleName }}. " +
-            "Sign in at <a href=\"{{ LoginUrl }}\">{{ LoginUrl }}</a> with this email address and the password your admin gave you.</p>" +
-            "{% if RoleName == \"Admin\" %}<p>As an admin, you'll have full access to every module and can invite more teammates.</p>{% endif %}" +
-            "<p>— {{ SenderName }}</p>",
+            "You've been added to StackKit Labs ERP",
+            LoadAndWrap(UserInvited),
             ["FirstName", "RoleName", "LoginUrl", "SenderName"]),
 
-        new EmailTemplateDefinition(
-            EmployeeInvited,
+        new(EmployeeInvited,
             "Employee invited",
-            "Welcome to AdvancedERP",
-            "<p>Hi {{ FirstName }},</p><p>An account was created for you in your organisation's AdvancedERP workspace as {{ RoleName }}. " +
-            "Sign in at <a href=\"{{ LoginUrl }}\">{{ LoginUrl }}</a> with this email address and the temporary password below:</p>" +
-            "<p><strong>{{ TemporaryPassword }}</strong></p>" +
-            "<p>You'll be asked to change it as soon as you sign in.</p>" +
-            "<p>— {{ SenderName }}</p>",
+            "Your StackKit Labs ERP account is ready",
+            LoadAndWrap(EmployeeInvited),
             ["FirstName", "RoleName", "LoginUrl", "TemporaryPassword", "SenderName"]),
 
-        new EmailTemplateDefinition(
-            PasswordAdminReset,
+        new(PasswordAdminReset,
             "Password reset by admin",
-            "Your AdvancedERP password was reset",
-            "<p>An administrator in your organisation just reset your password. " +
-            "If you didn't expect this, contact them directly.</p><p>— {{ SenderName }}</p>",
+            "Your StackKit Labs ERP password was reset",
+            LoadAndWrap(PasswordAdminReset),
             ["SenderName"]),
 
-        new EmailTemplateDefinition(
-            PasswordResetRequested,
+        new(PasswordResetRequested,
             "Password reset requested (self-service)",
-            "Reset your AdvancedERP password",
-            "<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
-            "<p><a href=\"{{ ResetLink }}\">Reset your password</a></p>" +
-            "<p>If you didn't request this, you can ignore this email.</p><p>— {{ SenderName }}</p>",
+            "Reset your StackKit Labs ERP password",
+            LoadAndWrap(PasswordResetRequested),
             ["ResetLink", "SenderName"]),
 
-        new EmailTemplateDefinition(
-            TaxDeclarationReminder,
+        new(TaxDeclarationReminder,
             "Tax declaration window opened",
             "Submit your tax declaration for FY {{ FyLabel }}",
-            "<p>Hi {{ FirstName }},</p>" +
-            "<p>Your organisation has opened the tax declaration window for FY {{ FyLabel }}. " +
-            "Please log in to the Employee Self Service portal and submit your investment declarations " +
-            "so that your TDS can be calculated accurately for the year.</p>" +
-            "<p>Log in at <a href=\"{{ LoginUrl }}\">{{ LoginUrl }}</a> and go to <strong>My Tax Declaration</strong>.</p>" +
-            "<p>— {{ SenderName }}</p>",
-            ["FirstName", "FyLabel", "LoginUrl", "SenderName"])
+            LoadAndWrap(TaxDeclarationReminder),
+            ["FirstName", "FyLabel", "LoginUrl", "SenderName"]),
+
+        new(SalesOrderConfirmed,
+            "Sales order confirmed",
+            "Your order {{ SoNumber }} is confirmed — {{ CompanyName }}",
+            LoadAndWrap(SalesOrderConfirmed),
+            ["CustomerName", "SoNumber", "OrderDate", "CompanyName", "SenderName"]),
+
+        new(QuotationSent,
+            "Quotation sent to customer",
+            "Quotation {{ QuoteNumber }} from {{ CompanyName }}",
+            LoadAndWrap(QuotationSent),
+            ["CustomerName", "QuoteNumber", "QuoteDate", "ValidUntil", "CompanyName", "SenderName"]),
+
+        new(PurchaseOrderSent,
+            "Purchase order sent to vendor",
+            "Purchase Order {{ PoNumber }} — {{ CompanyName }}",
+            LoadAndWrap(PurchaseOrderSent),
+            ["VendorName", "PoNumber", "OrderDate", "CompanyName", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)
         => Definitions.SingleOrDefault(d => d.Code == code)
             ?? throw new ArgumentException($"Unknown email template code '{code}'.");
+
+    // Builds a one-off styled magic-link email (candidate / supplier / customer portals).
+    // Variables are known at call time so we render here directly.
+    public static string BuildMagicLinkEmail(string organisationName, string signInLink, string portalLabel = "account")
+        => LiquidTemplateRenderer.Render(
+            LoadAndWrap("magic-link"),
+            new Dictionary<string, string>
+            {
+                ["OrgName"]     = organisationName,
+                ["SignInLink"]  = signInLink,
+                ["PortalLabel"] = portalLabel,
+                ["SenderName"]  = "StackKit Labs ERP",
+            });
 }

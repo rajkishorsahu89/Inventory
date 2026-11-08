@@ -7,6 +7,39 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { RolesService, OrgRole } from './roles.service';
 
+const MODULE_SECTIONS: Record<string, string> = {
+  Employee: 'HR', Attendance: 'HR', Leave: 'HR', Holiday: 'HR',
+  Survey: 'HR', Recruitment: 'HR', Goal: 'HR', Review: 'HR',
+  Team: 'HR', ESS: 'HR', BiometricDevice: 'HR', Asset: 'HR',
+  EmployeeCase: 'HR', SalaryRevision: 'HR',
+  Payroll: 'Payroll', SalaryStructure: 'Payroll', Tax: 'Payroll',
+  TaxDeclaration: 'Payroll', Loan: 'Payroll', Reimbursement: 'Payroll',
+  Bonus: 'Payroll', PriorEmployerIncome: 'Payroll', SalaryBankFile: 'Payroll',
+  TaxCompliance: 'Payroll',
+  Pf: 'Benefits', PfEcr: 'Benefits', Esi: 'Benefits', EsiReturn: 'Benefits', Insurance: 'Benefits',
+  Lead: 'CRM', Contact: 'CRM', Opportunity: 'CRM', Automation: 'CRM', AiCallAgent: 'CRM',
+  Project: 'Projects',
+  Inventory: 'Inventory',
+  Purchasing: 'Purchasing',
+  Sales: 'Sales',
+  Quality: 'Quality',
+  Finance: 'Finance',
+  Production: 'Production',
+  Pos: 'POS',
+  FixedAsset: 'Assets',
+  Contract: 'Contracts',
+  Maintenance: 'Maintenance',
+  Subscription: 'Subscriptions',
+  Workflow: 'Workflows',
+  User: 'Organization', Organisation: 'Organization', Billing: 'Organization',
+};
+
+const MODULE_ORDER = [
+  'HR', 'Payroll', 'Benefits', 'CRM', 'Projects', 'Inventory',
+  'Purchasing', 'Sales', 'Quality', 'Finance', 'Production', 'POS',
+  'Assets', 'Contracts', 'Maintenance', 'Subscriptions', 'Workflows', 'Organization',
+];
+
 @Component({
   selector: 'app-org-roles',
   standalone: true,
@@ -30,13 +63,21 @@ export class RolesComponent implements OnInit {
   togglingCode = signal<string | null>(null);
 
   permGroups = computed(() => {
-    const perms = this.allPermissions();
-    const groups: Record<string, string[]> = {};
-    for (const p of perms) {
-      const group = p.split('.')[0];
-      (groups[group] ??= []).push(p);
+    const merged = new Map<string, string[]>();
+    for (const code of this.allPermissions()) {
+      const prefix = code.includes('.') ? code.split('.')[0] : code;
+      const section = MODULE_SECTIONS[prefix] ?? prefix;
+      merged.set(section, [...(merged.get(section) ?? []), code]);
     }
-    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+    return [...merged.entries()]
+      .sort(([a], [b]) => {
+        const ai = MODULE_ORDER.indexOf(a);
+        const bi = MODULE_ORDER.indexOf(b);
+        if (ai !== -1 && bi !== -1) return ai - bi;
+        if (ai !== -1) return -1;
+        if (bi !== -1) return 1;
+        return a.localeCompare(b);
+      });
   });
 
   async ngOnInit() {
@@ -86,11 +127,20 @@ export class RolesComponent implements OnInit {
   hasPermission(code: string) { return this.editingRole()?.permissionCodes.includes(code) ?? false; }
 
   categoryTags(role: OrgRole): string[] {
-    const cats = new Set(role.permissionCodes.map(c => c.split('.')[0]));
-    return [...cats].sort();
+    const modules = new Set(role.permissionCodes.map(c => {
+      const prefix = c.split('.')[0];
+      return MODULE_SECTIONS[prefix] ?? prefix;
+    }));
+    const ordered = MODULE_ORDER.filter(m => modules.has(m));
+    const others = [...modules].filter(m => !MODULE_ORDER.includes(m)).sort();
+    return [...ordered, ...others];
   }
 
-  actionLabel(code: string) { return code.split('.')[1] ?? code; }
+  actionLabel(code: string): string {
+    const [prefix, action] = code.split('.');
+    if (!action) return code;
+    return MODULE_SECTIONS[prefix] ? `${prefix} · ${action}` : action;
+  }
 
   groupGrantedCount(codes: string[]): number {
     const role = this.editingRole();

@@ -17,6 +17,7 @@ export interface PublicJobPostingDetail extends PublicJobPosting {
 }
 
 export interface CareersPage {
+  organisationId: string;
   organisationName: string;
   logoUrl: string | null;
   postings: PublicJobPosting[];

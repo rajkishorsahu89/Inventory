@@ -42,15 +42,25 @@
                 }
               </p>
             </div>
-            <button
-              type="button"
-              [disabled]="deletingId() === item.id"
-              (click)="remove(item)"
-              class="shrink-0 rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
-              aria-label="Withdraw"
-            >
-              <app-icon name="trash" [size]="4" />
-            </button>
+            <div class="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                (click)="openEdit(item)"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+                aria-label="Edit"
+              >
+                <app-icon name="pencil" [size]="4" />
+              </button>
+              <button
+                type="button"
+                [disabled]="deletingId() === item.id"
+                (click)="confirmDeleteTarget.set(item)"
+                class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                aria-label="Withdraw"
+              >
+                <app-icon name="trash" [size]="4" />
+              </button>
+            </div>
           </div>
         }
       </div>
@@ -80,4 +90,34 @@
       </div>
     </div>
   </div>
+}
+
+<!-- Edit announcement modal -->
+@if (editingAnnouncement()) {
+  <app-modal title="Edit Announcement" icon="pencil" maxWidth="480px" (close)="editingAnnouncement.set(null)">
+    <div class="space-y-4">
+      <app-input label="Title" [required]="true" [(ngModel)]="editForm.title" name="editTitle" placeholder="e.g. Office closed Friday" />
+      <app-textarea label="Body" [required]="true" [(ngModel)]="editForm.body" name="editBody" placeholder="What should everyone know?" [rows]="4" />
+      <app-input label="Expires on (optional)" type="date" [(ngModel)]="editForm.expiresOn" name="editExpiresOn" />
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="editingAnnouncement.set(null)">Cancel</app-button>
+        <app-button [loading]="savingEdit()" [disabled]="!editForm.title.trim() || !editForm.body.trim()" (click)="saveEdit()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete confirmation modal -->
+@if (confirmDeleteTarget()) {
+  <app-modal title="Withdraw Announcement?" icon="trash" maxWidth="420px" (close)="confirmDeleteTarget.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        "<span class="font-medium text-fg">{{ confirmDeleteTarget()!.title }}</span>" will be permanently removed and no longer visible to users.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="confirmDeleteTarget.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="deletingId() === confirmDeleteTarget()!.id" (click)="remove(confirmDeleteTarget()!)">Withdraw</app-button>
+      </div>
+    </div>
+  </app-modal>
 }

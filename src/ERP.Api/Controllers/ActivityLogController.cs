@@ -31,9 +31,16 @@ public class ActivityLogController : ControllerBase
     [HttpGet]
     [RequirePermission("User.Manage")]
     public async Task<ActionResult<IReadOnlyList<TenantActivityLogEntryDto>>> GetRecent(
-        int take, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+        int take, int skip, DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
         => Ok(await _activityReadService.GetRecent(
-            _tenantContext.TenantId, take == 0 ? 100 : take, from, to, action, actorUserId, cancellationToken));
+            _tenantContext.TenantId, take == 0 ? 10 : take, skip, from, to, action, actorUserId, cancellationToken));
+
+    [HttpGet("count")]
+    [RequirePermission("User.Manage")]
+    public async Task<ActionResult<int>> GetCount(
+        DateOnly? from, DateOnly? to, string? action, Guid? actorUserId, CancellationToken cancellationToken)
+        => Ok(await _activityReadService.GetCount(
+            _tenantContext.TenantId, from, to, action, actorUserId, cancellationToken));
 
     // Powers the action-type filter dropdown — see ITenantActivityReadService.GetDistinctActions.
     [HttpGet("actions")]

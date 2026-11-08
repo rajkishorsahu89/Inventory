@@ -13,6 +13,7 @@ public class SavedEmailTemplate
     public Guid Id { get; private set; }
     public Guid TenantId { get; private set; }
     public string Name { get; private set; } = null!;
+    public string Category { get; private set; } = null!;
     public string Subject { get; private set; } = null!;
     public string Body { get; private set; } = null!;
     public DateTimeOffset CreatedAt { get; private set; }
@@ -23,7 +24,7 @@ public class SavedEmailTemplate
         // EF Core
     }
 
-    public static SavedEmailTemplate Create(Guid tenantId, string name, string subject, string body)
+    public static SavedEmailTemplate Create(Guid tenantId, string name, string category, string subject, string body)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Name is required.");
@@ -38,6 +39,7 @@ public class SavedEmailTemplate
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             Name = name.Trim(),
+            Category = string.IsNullOrWhiteSpace(category) ? "General" : category.Trim(),
             Subject = subject.Trim(),
             Body = body.Trim(),
             CreatedAt = now,
@@ -45,7 +47,7 @@ public class SavedEmailTemplate
         };
     }
 
-    public void Update(string name, string subject, string body)
+    public void Update(string name, string category, string subject, string body)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Name is required.");
@@ -55,6 +57,7 @@ public class SavedEmailTemplate
             throw new DomainException("Body is required.");
 
         Name = name.Trim();
+        Category = string.IsNullOrWhiteSpace(category) ? "General" : category.Trim();
         Subject = subject.Trim();
         Body = body.Trim();
         UpdatedAt = DateTimeOffset.UtcNow;

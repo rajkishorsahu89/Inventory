@@ -1,0 +1,299 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Communication"
+    subtitle="Email settings, outbound sender identity, and message templates."
+    [breadcrumbs]="breadcrumbs"
+  >
+    <app-button (click)="openNew()">
+      <app-icon name="plus" [size]="3.5" />
+      New template
+    </app-button>
+  </app-page-header>
+
+  <!-- Stats row -->
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <app-stat-card label="Templates" [value]="templates().length" icon="mail" tone="success" />
+    <div class="rounded-[5px] border border-border bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+      <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Sender Account</p>
+      <div class="mt-2 flex items-center gap-2">
+        @if (hasAccount()) {
+          <span class="size-2 rounded-full bg-success shadow-[0_0_0_3px_var(--success-bg)]"></span>
+          <span class="text-[13px] font-semibold text-fg">Configured</span>
+        } @else {
+          <span class="size-2 rounded-full bg-fg-muted"></span>
+          <span class="text-[13px] font-semibold text-fg-muted">Not set up</span>
+        }
+      </div>
+      <p class="mt-0.5 text-[11px] text-fg-muted">
+        {{ hasAccount() ? accountForm.fromDisplayName : 'Go to Settings tab' }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="border-b border-border">
+    <div class="flex gap-0">
+      <button
+        class="flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors"
+        [class]="activeTab() === 'templates' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg'"
+        (click)="activeTab.set('templates')"
+      >
+        <app-icon name="file-text" [size]="4" />
+        Templates
+      </button>
+      <button
+        class="flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors"
+        [class]="activeTab() === 'settings' ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg'"
+        (click)="activeTab.set('settings')"
+      >
+        <app-icon name="settings" [size]="4" />
+        Settings
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TEMPLATES TAB ─────────────────────────────────────────────── -->
+  @if (activeTab() === 'templates') {
+    <app-card>
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div>
+          <p class="text-[13px] font-bold text-fg">Email Templates</p>
+          <p class="text-[11px] text-fg-muted">Reusable templates with dynamic variable substitution</p>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="flex items-center justify-center py-12 text-[13px] text-fg-muted">Loading…</div>
+      } @else if (templates().length === 0) {
+        <app-empty-state icon="mail" title="No templates yet" description="Create your first email template to send consistent messages." />
+      } @else {
+        <div class="divide-y divide-border">
+          @for (tpl of templates(); track tpl.id) {
+            <div class="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-hover/40">
+              <!-- Icon chip -->
+              <span
+                class="flex size-9 shrink-0 items-center justify-center rounded-lg"
+                [class]="tpl.category === 'SalesOrder' ? 'bg-success-bg text-success' :
+                         tpl.category === 'Quotation'  ? 'bg-warning-bg text-warning' :
+                         tpl.category === 'LeadAssignment' ? 'bg-primary-bg text-primary' :
+                         'bg-surface-hover text-fg-muted'"
+              >
+                <app-icon name="mail" [size]="4" />
+              </span>
+
+              <!-- Info -->
+              <div class="min-w-0 flex-1">
+                <p class="text-[13px] font-semibold text-fg">{{ tpl.name }}</p>
+                <p class="mt-0.5 truncate text-[11px] text-fg-muted">{{ tpl.subject }}</p>
+              </div>
+
+              <app-badge [tone]="categoryBadgeTone(tpl.category)">{{ tpl.category }}</app-badge>
+
+              <!-- Actions -->
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  class="flex size-8 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+                  title="Edit template"
+                  (click)="openEdit(tpl)"
+                >
+                  <app-icon name="pencil" [size]="3.5" />
+                </button>
+                <button
+                  class="flex size-8 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-danger-bg hover:text-danger"
+                  title="Delete template"
+                  (click)="confirmDelete(tpl.id)"
+                >
+                  <app-icon name="trash" [size]="3.5" />
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+
+  <!-- ── SETTINGS TAB ──────────────────────────────────────────────── -->
+  @if (activeTab() === 'settings') {
+    <app-card>
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div>
+          <p class="text-[13px] font-bold text-fg">Sender Account</p>
+          <p class="text-[11px] text-fg-muted">Configure the sender identity used for outgoing emails from this organisation</p>
+        </div>
+        @if (hasAccount()) {
+          <div class="flex items-center gap-1.5 text-[12px] font-medium text-success">
+            <span class="size-2 rounded-full bg-success"></span> Configured
+          </div>
+        }
+      </div>
+      <div class="space-y-4 p-5">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-input label="Account Name" [(ngModel)]="accountForm.name" name="accountName" placeholder="e.g. Main Sender" />
+          <app-input label="From Display Name" [(ngModel)]="accountForm.fromDisplayName" name="fromDisplayName" placeholder="Your company name" />
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-input label="From Address / Domain" [(ngModel)]="accountForm.domain" name="domain" placeholder="noreply@example.com" />
+          <app-select label="Email Service" [(ngModel)]="accountForm.service" name="service" [options]="serviceOptions" />
+        </div>
+
+        <div class="relative flex items-center gap-2">
+          <div class="flex-1 border-t border-border"></div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-fg-muted">Routing</span>
+          <div class="flex-1 border-t border-border"></div>
+        </div>
+
+        <!-- Outgoing toggle -->
+        <button
+          type="button"
+          class="flex w-full items-center gap-3 rounded-[5px] border border-border bg-surface-hover/50 px-4 py-3 text-left"
+          (click)="accountForm.enableOutgoing = !accountForm.enableOutgoing"
+        >
+          <div
+            class="relative h-5 w-9 rounded-full transition-colors"
+            [class]="accountForm.enableOutgoing ? 'bg-primary' : 'bg-border'"
+          >
+            <div
+              class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all"
+              [class]="accountForm.enableOutgoing ? 'left-4' : 'left-0.5'"
+            ></div>
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-fg">Enable outgoing email</p>
+            <p class="text-[11px] text-fg-muted">Use this account to send emails</p>
+          </div>
+        </button>
+
+        <!-- Incoming toggle -->
+        <button
+          type="button"
+          class="flex w-full items-center gap-3 rounded-[5px] border border-border bg-surface-hover/50 px-4 py-3 text-left"
+          (click)="accountForm.enableIncoming = !accountForm.enableIncoming"
+        >
+          <div
+            class="relative h-5 w-9 rounded-full transition-colors"
+            [class]="accountForm.enableIncoming ? 'bg-primary' : 'bg-border'"
+          >
+            <div
+              class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all"
+              [class]="accountForm.enableIncoming ? 'left-4' : 'left-0.5'"
+            ></div>
+          </div>
+          <div>
+            <p class="text-[13px] font-medium text-fg">Enable incoming email</p>
+            <p class="text-[11px] text-fg-muted">Route inbound emails to this account</p>
+          </div>
+        </button>
+
+        <div class="flex justify-end">
+          <app-button [loading]="savingAccount()" (click)="saveAccount()">Save settings</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+</div>
+
+<!-- ── Template editor modal ───────────────────────────────────────────── -->
+@if (editingTemplate()) {
+  <app-modal
+    [title]="isNewTemplate() ? 'New Template' : 'Edit Template'"
+    icon="mail"
+    maxWidth="660px"
+    (close)="closeEdit()"
+  >
+    <div class="space-y-4">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-input
+          label="Template Name"
+          [(ngModel)]="editForm.name"
+          name="tplName"
+          placeholder="e.g. Order Confirmation"
+        />
+        <app-select
+          label="Category"
+          [(ngModel)]="editForm.category"
+          name="tplCategory"
+          [options]="categoryOptions"
+          (ngModelChange)="onCategoryChange($event)"
+        />
+      </div>
+
+      <app-input
+        label="Subject Line"
+        [(ngModel)]="editForm.subject"
+        name="tplSubject"
+        [placeholder]="'e.g. Your order {{OrderId}} is confirmed — {{CompanyName}}'"
+      />
+
+      <!-- Variable chips -->
+      <div class="rounded-[5px] border border-border">
+        <div class="flex items-center gap-2 border-b border-border bg-surface-hover/60 px-3 py-2">
+          <app-icon name="sparkle" [size]="3.5" class="text-fg-muted" />
+          <span class="text-[10px] font-bold uppercase tracking-widest text-fg-muted">Dynamic variables — click to insert</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 p-3">
+          @for (v of categoryVars(); track v) {
+            <button
+              type="button"
+              class="inline-flex items-center rounded-full border border-primary/20 bg-primary-bg px-2.5 py-1 font-mono text-[11px] font-semibold text-primary transition-all hover:border-transparent hover:bg-primary hover:text-white"
+              (click)="insertVar(v)"
+            >{{ v }}</button>
+          }
+        </div>
+      </div>
+
+      <!-- Body textarea -->
+      <div class="space-y-1">
+        <label class="block text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Body</label>
+        <textarea
+          #bodyTextareaEl
+          class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-2.5 font-mono text-[12px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          rows="9"
+          [(ngModel)]="editForm.body"
+          name="tplBody"
+          placeholder="Write your email body here…"
+        ></textarea>
+      </div>
+
+      <!-- Live preview -->
+      <div class="rounded-[5px] border border-border">
+        <div class="flex items-center gap-2 border-b border-border bg-surface-hover/60 px-3 py-2">
+          <app-icon name="eye" [size]="3.5" class="text-fg-muted" />
+          <span class="text-[10px] font-bold uppercase tracking-widest text-fg-muted">Preview — variables highlighted</span>
+        </div>
+        <div
+          class="min-h-[80px] whitespace-pre-wrap break-words px-4 py-3 font-mono text-[12px] text-fg-muted"
+          [innerHTML]="highlightVars(editForm.body)"
+        ></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="closeEdit()">Cancel</app-button>
+        <app-button
+          [loading]="saving()"
+          [disabled]="!editForm.name.trim() || !editForm.subject.trim() || !editForm.body.trim()"
+          (click)="saveTemplate()"
+        >
+          <app-icon name="check" [size]="3.5" />
+          {{ isNewTemplate() ? 'Create template' : 'Save template' }}
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Delete confirmation modal ──────────────────────────────────────── -->
+@if (confirmDeleteId()) {
+  <app-modal title="Delete Template?" icon="trash" maxWidth="420px" (close)="confirmDeleteId.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        This template will be permanently deleted and cannot be recovered.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="confirmDeleteId.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="deleteTemplate()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

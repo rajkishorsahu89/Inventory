@@ -10,6 +10,14 @@ import { InputComponent } from '../../shared/components/input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 
+const PAGE_SIZE = 10;
+
+type DatePreset = 'today' | '7d' | '30d' | 'custom';
+
+function toIsoDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 @Component({
   selector: 'app-audit-log',
   standalone: true,
@@ -28,67 +36,145 @@ export class AuditLogComponent implements OnInit {
     { label: 'Audit Log' },
   ];
 
+  readonly pageSize = PAGE_SIZE;
+
   loading = signal(true);
   entries = signal<AuditLogEntry[]>([]);
-  search = signal('');
-  entityTypeFilter = signal('');
-  expandedId = signal<string | null>(null);
+  total = signal(0);
+  currentPage = signal(1);
+  distinctActions = signal<string[]>([]);
 
-  searchVal = '';
-  entityTypeVal = '';
+  // Filter state — each change resets to page 1 and re-fetches
+  actionFilter = signal('');
+  fromDate = signal('');
+  toDate = signal('');
+  datePreset = signal<DatePreset>('30d');
 
-  readonly entityTypes = computed(() =>
-    [...new Set(this.entries().map((e) => e.entityType))].sort(),
-  );
+  readonly presets: { value: DatePreset; label: string }[] = [
+    { value: 'today', label: 'Today' },
+    { value: '7d', label: 'Last 7 days' },
+    { value: '30d', label: 'Last 30 days' },
+    { value: 'custom', label: 'Custom range' },
+  ];
+
+  // Client-side text search on the loaded page
+  searchQuery = signal('');
+
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
 
   readonly filtered = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    const et = this.entityTypeFilter();
-    return this.entries().filter((e) => {
-      if (et && e.entityType !== et) return false;
-      if (!q) return true;
-      return (
-        e.performedBy.toLowerCase().includes(q) ||
-        (e.entityLabel ?? '').toLowerCase().includes(q) ||
-        e.entityType.toLowerCase().includes(q) ||
-        e.action.toLowerCase().includes(q)
-      );
-    });
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.entries();
+    return this.entries().filter(
+      (e) =>
+        e.actorName.toLowerCase().includes(q) ||
+        e.details.toLowerCase().includes(q) ||
+        e.action.toLowerCase().includes(q),
+    );
   });
 
+  readonly rangeStart = computed(() => (this.currentPage() - 1) * PAGE_SIZE + 1);
+  readonly rangeEnd = computed(() => Math.min(this.currentPage() * PAGE_SIZE, this.total()));
+  readonly hasActiveFilters = computed(() => !!this.actionFilter() || this.datePreset() !== '30d');
+
   actionTone(action: string): BadgeTone {
-    switch (action) {
-      case 'Created': return 'success';
-      case 'Deleted': return 'danger';
-      case 'Approved': return 'success';
-      case 'Rejected': return 'danger';
-      case 'StatusChanged': return 'warning';
-      default: return 'neutral';
+    if (/delete|reject|cancel|offboard|suspend/i.test(action)) return 'danger';
+    if (/create|invite|approve|activate|enable/i.test(action)) return 'success';
+    if (/update|change|edit|grant|revoke/i.test(action)) return 'warning';
+    return 'neutral';
+  }
+
+  selectPreset(preset: DatePreset): void {
+    this.datePreset.set(preset);
+    const today = new Date();
+    if (preset === 'today') {
+      const d = toIsoDate(today);
+      this.fromDate.set(d);
+      this.toDate.set(d);
+    } else if (preset === '7d') {
+      const from = new Date(today); from.setDate(from.getDate() - 6);
+      this.fromDate.set(toIsoDate(from));
+      this.toDate.set(toIsoDate(today));
+    } else if (preset === '30d') {
+      const from = new Date(today); from.setDate(from.getDate() - 29);
+      this.fromDate.set(toIsoDate(from));
+      this.toDate.set(toIsoDate(today));
+    } else {
+      // custom — keep current dates, just allow editing
     }
   }
 
-  toggleExpand(id: string): void {
-    this.expandedId.set(this.expandedId() === id ? null : id);
+  onCustomDateChange(): void {
+    this.datePreset.set('custom');
   }
 
-  formatOldNew(val: string | null): string {
-    return val == null || val === '' ? '—' : val;
+  async applyFilters(): Promise<void> {
+    this.currentPage.set(1);
+    await this.fetch();
   }
 
-  onSearch(val: string): void {
-    this.search.set(val);
+  async clearFilters(): Promise<void> {
+    this.actionFilter.set('');
+    this.fromDate.set('');
+    this.toDate.set('');
+    this.searchQuery.set('');
+    this.datePreset.set('30d');
+    this.currentPage.set(1);
+    await this.fetch();
   }
 
-  onEntityTypeChange(val: string): void {
-    this.entityTypeFilter.set(val);
+  async goToPage(page: number): Promise<void> {
+    if (page < 1 || page > this.totalPages()) return;
+    this.currentPage.set(page);
+    await this.fetch();
+  }
+
+  readonly pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages: (number | null)[] = [];
+    pages.push(1);
+    if (current > 3) pages.push(null);
+    for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) pages.push(p);
+    if (current < total - 2) pages.push(null);
+    pages.push(total);
+    return pages;
+  });
+
+  private async fetch(): Promise<void> {
+    this.loading.set(true);
+    try {
+      const params = {
+        take: PAGE_SIZE,
+        skip: (this.currentPage() - 1) * PAGE_SIZE,
+        from: this.fromDate() || undefined,
+        to: this.toDate() || undefined,
+        action: this.actionFilter() || undefined,
+      };
+      const [entries, total] = await Promise.all([
+        this.auditSvc.getAll(params),
+        this.auditSvc.getCount({ from: params.from, to: params.to, action: params.action }),
+      ]);
+      this.entries.set(entries);
+      this.total.set(total);
+    } catch {
+      // silent
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   async ngOnInit(): Promise<void> {
+    // Apply the default 30-day preset before first fetch
+    this.selectPreset('30d');
     try {
-      this.entries.set(await this.auditSvc.getAll({ take: 200 }));
+      const [, actions] = await Promise.all([
+        this.fetch(),
+        this.auditSvc.getDistinctActions(),
+      ]);
+      this.distinctActions.set(actions);
     } catch {
-      // silently handle 404/403 if audit endpoint not yet live
-    } finally {
       this.loading.set(false);
     }
   }

@@ -232,13 +232,13 @@ export class DesktopComponent implements OnInit {
     return Math.max(0, Math.ceil((new Date(sub.trialEndsAt).getTime() - Date.now()) / MS_PER_DAY));
   });
 
-  // The modules endpoint already returns only the modules this user can access
-  // (all org modules for admins, only assigned modules for everyone else), so
-  // no additional permission filtering is needed here.
   readonly modules = computed<ModuleDef[]>(() => {
     const isAdmin = this.userPermissions.hasPermission('User.Manage');
+    const entitled = this.entitledModules.modules().filter(m =>
+      !m.requiresPermission || this.userPermissions.hasPermission(m.requiresPermission)
+    );
     return [
-      ...this.entitledModules.modules(),
+      ...entitled,
       ...(isAdmin ? [this.organizationSection, FRAMEWORK_TILE] : []),
     ];
   });

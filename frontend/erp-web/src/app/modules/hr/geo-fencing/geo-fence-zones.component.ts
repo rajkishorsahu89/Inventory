@@ -51,6 +51,11 @@ export class GeoFenceZonesComponent implements OnInit {
 
   activeCount = computed(() => this.zones().filter((z) => z.isActive).length);
 
+  branchName(branchId: string | null): string {
+    if (!branchId) return 'All branches';
+    return this.branches().find(b => b.id === branchId)?.name ?? 'Unknown branch';
+  }
+
   addingZone = signal(false);
   addForm = { name: '', latitude: 0, longitude: 0, radiusMeters: 200 };
   addSelectedBranchId = signal('');
@@ -58,7 +63,7 @@ export class GeoFenceZonesComponent implements OnInit {
   confirmDeleteZone = signal<GeoFenceZone | null>(null);
 
   editingZone = signal<GeoFenceZone | null>(null);
-  editingForm = { name: '', latitude: 0, longitude: 0, radiusMeters: 200, isActive: true };
+  editingForm = { name: '', latitude: 0, longitude: 0, radiusMeters: 200, isActive: true, branchId: null as string | null };
   saving = signal(false);
   deletingId = signal<string | null>(null);
   togglingId = signal<string | null>(null);
@@ -105,11 +110,13 @@ export class GeoFenceZonesComponent implements OnInit {
     if (!this.addForm.name.trim()) return;
     this.addSaving.set(true);
     try {
+      const branchId = this.addSelectedBranchId() || null;
       const id = await this.zoneService.create({
         name: this.addForm.name.trim(),
         latitude: Number(this.addForm.latitude),
         longitude: Number(this.addForm.longitude),
         radiusMeters: Number(this.addForm.radiusMeters),
+        branchId,
       });
       this.zones.update((list) => [...list, {
         id,
@@ -118,6 +125,7 @@ export class GeoFenceZonesComponent implements OnInit {
         longitude: Number(this.addForm.longitude),
         radiusMeters: Number(this.addForm.radiusMeters),
         isActive: true,
+        branchId,
       }]);
       this.addingZone.set(false);
       this.toast.success('Geo-fence zone added.');
@@ -136,6 +144,7 @@ export class GeoFenceZonesComponent implements OnInit {
       longitude: zone.longitude,
       radiusMeters: zone.radiusMeters,
       isActive: zone.isActive,
+      branchId: zone.branchId,
     };
   }
 
@@ -154,6 +163,7 @@ export class GeoFenceZonesComponent implements OnInit {
         longitude: Number(this.editingForm.longitude),
         radiusMeters: Number(this.editingForm.radiusMeters),
         isActive: this.editingForm.isActive,
+        branchId: this.editingForm.branchId,
       };
       await this.zoneService.update(zone.id, request);
       this.zones.update((list) => list.map((z) => z.id === zone.id ? { ...z, ...request } : z));

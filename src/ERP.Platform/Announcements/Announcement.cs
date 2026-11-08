@@ -23,6 +23,18 @@ public class Announcement
         // EF Core
     }
 
+    public void Update(string title, string body, DateOnly? expiresOn)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new DomainException("Title is required.");
+        if (string.IsNullOrWhiteSpace(body))
+            throw new DomainException("Body is required.");
+
+        Title = title.Trim();
+        Body = body.Trim();
+        ExpiresOn = expiresOn;
+    }
+
     public static Announcement Publish(Guid tenantId, string title, string body, Guid publishedByUserId, DateOnly? expiresOn)
     {
         if (string.IsNullOrWhiteSpace(title))

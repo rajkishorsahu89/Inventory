@@ -51,9 +51,7 @@ public static class SupplierAuthEndpoint
             await emailSender.SendAsync(
                 supplier.Email!,
                 $"Sign in to {org.Name} Supplier Portal",
-                $"<p>Click the link below to sign in to your supplier portal. This link expires in 15 minutes and can only be used once.</p>" +
-                $"<p><a href=\"{signInLink}\">Sign in to {org.Name} Supplier Portal</a></p>" +
-                "<p>If you didn't request this, you can ignore this email.</p>",
+                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "supplier portal"),
                 cancellationToken, context: "purchasing.supplier_magic_link");
 
             return Results.Ok(new { message = genericMessage });

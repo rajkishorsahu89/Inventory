@@ -121,6 +121,14 @@ export class RecruitmentComponent implements OnInit {
   togglingPostingId = signal<string | null>(null);
   confirmingClosePosting = signal<JobPosting | null>(null);
 
+  careersSlug = computed(() => {
+    const name = this.auth.organisationName();
+    return name.trim().toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/[\s-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  });
+
   openPostingsCount = computed(() => this.postings().filter((p) => p.status === 'Open').length);
   inPipelineCount = computed(() => this.postings().reduce((sum, p) => sum + p.applicationCount, 0));
 

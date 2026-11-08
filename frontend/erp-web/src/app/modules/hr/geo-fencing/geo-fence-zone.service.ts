@@ -10,6 +10,7 @@ export interface GeoFenceZone {
   longitude: number;
   radiusMeters: number;
   isActive: boolean;
+  branchId: string | null;
 }
 
 export interface GeoFenceZoneRequest {
@@ -18,6 +19,7 @@ export interface GeoFenceZoneRequest {
   longitude: number;
   radiusMeters: number;
   isActive: boolean;
+  branchId?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -35,6 +35,10 @@ export class AnnouncementService {
     return firstValueFrom(this.http.post<string>(this.baseUrl, request));
   }
 
+  update(id: string, request: PublishAnnouncementRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
+  }
+
   delete(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
   }

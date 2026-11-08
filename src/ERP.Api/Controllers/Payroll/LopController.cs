@@ -1,4 +1,5 @@
 using ERP.Modules.Payroll.Application.Lop;
+using ERP.Modules.Payroll.Application.Lop.AutoGenerateLop;
 using ERP.Modules.Payroll.Application.Lop.CreateLopEntry;
 using ERP.Modules.Payroll.Application.Lop.DeleteLopEntry;
 using ERP.Modules.Payroll.Application.Lop.GetLopEntries;
@@ -49,6 +50,14 @@ public class LopController : ControllerBase
         await _mediator.Send(new DeleteLopEntryCommand(id), cancellationToken);
         return NoContent();
     }
+
+    // Scans all active employees' attendance for the given month, computes absent
+    // working days with no approved leave coverage, and upserts LOP entries.
+    [HttpPost("auto-generate")]
+    [RequirePermission("Payroll.Manage")]
+    public async Task<ActionResult<IReadOnlyList<LopGenerationResultDto>>> AutoGenerate(
+        [FromQuery] int month, [FromQuery] int year, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new AutoGenerateLopCommand(month, year), cancellationToken));
 }
 
 public record UpdateLopEntryBody(decimal LopDays, string? Reason);

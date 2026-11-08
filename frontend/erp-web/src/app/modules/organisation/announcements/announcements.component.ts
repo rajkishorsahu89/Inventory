@@ -8,6 +8,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { TextareaComponent } from '../../../shared/components/textarea.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
@@ -22,7 +23,7 @@ function isExpired(announcement: Announcement): boolean {
 @Component({
   selector: 'app-announcements',
   standalone: true,
-  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TextareaComponent],
+  imports: [DatePipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TextareaComponent],
   templateUrl: './announcements.component.html',
 })
 export class AnnouncementsComponent implements OnInit {
@@ -40,6 +41,11 @@ export class AnnouncementsComponent implements OnInit {
   announcementForm = { title: '', body: '', expiresOn: '' };
 
   deletingId = signal<string | null>(null);
+  confirmDeleteTarget = signal<Announcement | null>(null);
+
+  editingAnnouncement = signal<Announcement | null>(null);
+  savingEdit = signal(false);
+  editForm = { title: '', body: '', expiresOn: '' };
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -79,7 +85,44 @@ export class AnnouncementsComponent implements OnInit {
     }
   }
 
+  openEdit(announcement: Announcement): void {
+    this.editForm = {
+      title: announcement.title,
+      body: announcement.body,
+      expiresOn: announcement.expiresOn ?? '',
+    };
+    this.editingAnnouncement.set(announcement);
+  }
+
+  async saveEdit(): Promise<void> {
+    const ann = this.editingAnnouncement();
+    if (!ann || !this.editForm.title.trim() || !this.editForm.body.trim()) return;
+
+    this.savingEdit.set(true);
+    try {
+      await this.announcementService.update(ann.id, {
+        title: this.editForm.title.trim(),
+        body: this.editForm.body.trim(),
+        expiresOn: this.editForm.expiresOn || null,
+      });
+      this.announcements.update((list) =>
+        list.map((a) =>
+          a.id === ann.id
+            ? { ...a, title: this.editForm.title.trim(), body: this.editForm.body.trim(), expiresOn: this.editForm.expiresOn || null }
+            : a,
+        ),
+      );
+      this.editingAnnouncement.set(null);
+      this.toast.success('Announcement updated.');
+    } catch {
+      this.toast.error('Could not update this announcement.');
+    } finally {
+      this.savingEdit.set(false);
+    }
+  }
+
   async remove(announcement: Announcement): Promise<void> {
+    this.confirmDeleteTarget.set(null);
     this.deletingId.set(announcement.id);
     try {
       await this.announcementService.delete(announcement.id);

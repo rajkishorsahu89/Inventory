@@ -61,9 +61,9 @@ export class SavedEmailTemplateFormComponent implements OnInit {
     this.saving.set(true);
     try {
       if (this.isNew) {
-        await this.emailService.createSavedTemplate(this.form.name.trim(), this.form.subject.trim(), this.form.body);
+        await this.emailService.createSavedTemplate(this.form.name.trim(), 'General', this.form.subject.trim(), this.form.body);
       } else {
-        await this.emailService.updateSavedTemplate(this.id!, this.form.name.trim(), this.form.subject.trim(), this.form.body);
+        await this.emailService.updateSavedTemplate(this.id!, this.form.name.trim(), 'General', this.form.subject.trim(), this.form.body);
       }
       this.toast.success('Template saved.');
       this.router.navigate(['/organisation/email/templates']);

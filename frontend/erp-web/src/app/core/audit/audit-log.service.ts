@@ -3,40 +3,48 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 
-export interface AuditChange {
-  field: string;
-  oldValue: string | null;
-  newValue: string | null;
-}
-
 export interface AuditLogEntry {
   id: string;
-  entityType: string;
-  entityId: string;
-  entityLabel: string | null;
   action: string;
-  performedBy: string;
-  performedAt: string;
-  changes: AuditChange[] | null;
-  metadata: Record<string, unknown> | null;
+  details: string;
+  actorName: string;
+  actorEmail: string;
+  occurredAt: string;
+}
+
+export interface AuditLogParams {
+  take?: number;
+  skip?: number;
+  from?: string;
+  to?: string;
+  action?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuditLogService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${API_BASE_URL}/api/audit`;
+  private readonly base = `${API_BASE_URL}/api/activity-log`;
 
-  getAll(params?: { entityType?: string; take?: number; skip?: number }): Promise<AuditLogEntry[]> {
+  getAll(params?: AuditLogParams): Promise<AuditLogEntry[]> {
     return firstValueFrom(
-      this.http.get<AuditLogEntry[]>(this.base, {
-        params: (params ?? {}) as Record<string, string | number>,
-      }),
+      this.http.get<AuditLogEntry[]>(this.base, { params: this.clean(params) }),
     );
   }
 
-  getForRecord(entityType: string, entityId: string): Promise<AuditLogEntry[]> {
+  getCount(params?: Omit<AuditLogParams, 'take' | 'skip'>): Promise<number> {
     return firstValueFrom(
-      this.http.get<AuditLogEntry[]>(`${this.base}/${entityType}/${entityId}`),
+      this.http.get<number>(`${this.base}/count`, { params: this.clean(params) }),
     );
+  }
+
+  getDistinctActions(): Promise<string[]> {
+    return firstValueFrom(this.http.get<string[]>(`${this.base}/actions`));
+  }
+
+  private clean(params?: object): Record<string, string | number> {
+    if (!params) return {};
+    return Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null),
+    ) as Record<string, string | number>;
   }
 }

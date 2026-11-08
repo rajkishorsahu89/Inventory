@@ -41,12 +41,16 @@
               <td>{{ r.sendHourUtc }}:00</td>
               <td><span [class]="r.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">{{ r.isActive ? 'Active' : 'Paused' }}</span></td>
               <td class="text-right">
-                <button type="button" class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="toggle(r.id)">{{ r.isActive ? 'Pause' : 'Activate' }}</button>
+                <button type="button"
+                  class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  (click)="requestToggle(r)">
+                  {{ r.isActive ? 'Pause' : 'Activate' }}
+                </button>
                 <button type="button" (click)="openEdit(r)"
                   class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" aria-label="Edit">
                   <app-icon name="pencil" [size]="4" />
                 </button>
-                <button type="button" (click)="remove(r.id)"
+                <button type="button" (click)="requestDelete(r)"
                   class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" aria-label="Delete">
                   <app-icon name="trash" [size]="4" />
                 </button>
@@ -58,6 +62,43 @@
     }
   </app-card>
 </div>
+
+<!-- ── Pause / Activate / Delete confirmation modal ──────────────────── -->
+@if (confirmAction()) {
+  @let action = confirmAction()!;
+  <app-modal
+    [title]="action.type === 'delete' ? 'Delete Schedule?' : action.type === 'pause' ? 'Pause Schedule?' : 'Activate Schedule?'"
+    [icon]="action.type === 'delete' ? 'trash' : action.type === 'pause' ? 'pause-circle' : 'play-circle'"
+    maxWidth="420px"
+    (close)="cancelConfirm()"
+  >
+    <div class="space-y-4">
+      @if (action.type === 'delete') {
+        <p class="text-[13px] text-fg-muted">
+          <strong class="text-fg">{{ action.name }}</strong> will be permanently deleted and cannot be recovered.
+        </p>
+      } @else if (action.type === 'pause') {
+        <p class="text-[13px] text-fg-muted">
+          <strong class="text-fg">{{ action.name }}</strong> will stop sending reports until you reactivate it.
+        </p>
+      } @else {
+        <p class="text-[13px] text-fg-muted">
+          <strong class="text-fg">{{ action.name }}</strong> will resume sending reports on the next scheduled run.
+        </p>
+      }
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="cancelConfirm()">Cancel</app-button>
+        <app-button
+          [variant]="action.type === 'delete' ? 'danger' : 'primary'"
+          [loading]="confirming()"
+          (click)="executeConfirmed()"
+        >
+          {{ action.type === 'delete' ? 'Delete' : action.type === 'pause' ? 'Pause' : 'Activate' }}
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
 
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Scheduled Report' : 'New Scheduled Report'" icon="calendar" (close)="showModal=false">

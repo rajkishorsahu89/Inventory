@@ -8,4 +8,5 @@ public record UpdateGeoFenceZoneCommand(
     double Latitude,
     double Longitude,
     int RadiusMeters,
-    bool IsActive) : IRequest;
+    bool IsActive,
+    Guid? BranchId = null) : IRequest;

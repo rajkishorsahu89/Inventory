@@ -26,9 +26,15 @@ public class CommunicationsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CommunicationDto>>> GetAll(
-        [FromQuery] CommunicationStatus? status, CancellationToken cancellationToken)
-        => Ok(await _communicationService.GetAll(_tenantContext.TenantId, status, cancellationToken));
+    public async Task<ActionResult<PagedResult<CommunicationDto>>> GetAll(
+        [FromQuery] CommunicationStatus? status,
+        [FromQuery] string? search,
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken cancellationToken = default)
+        => Ok(await _communicationService.GetAll(_tenantContext.TenantId, status, search, from, to, page, pageSize, cancellationToken));
 
     [HttpPost("{id:guid}/resend")]
     public async Task<IActionResult> Resend(Guid id, CancellationToken cancellationToken)

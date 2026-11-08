@@ -18,6 +18,7 @@ import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
+import { UserPermissionsStore } from '../../core/auth/user-permissions.store';
 import { WorkSchedule, WorkScheduleService } from '../organisation/work-schedule/work-schedule.service';
 import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
 import { Asset } from '../hr/assets/asset.service';
@@ -108,6 +109,7 @@ export class MyWorkspaceComponent implements OnInit {
   private readonly announcementService = inject(AnnouncementService);
   private workSchedule = signal<WorkSchedule | null>(null);
   private readonly toast = inject(ToastService);
+  readonly userPermissions = inject(UserPermissionsStore);
   private readonly route = inject(ActivatedRoute);
   leaveTypeOptions = signal<SelectOption[]>([]);
 
@@ -391,7 +393,9 @@ export class MyWorkspaceComponent implements OnInit {
   totalLeaveEntitlement = computed(() => this.balance().reduce((sum, b) => sum + b.entitlement + b.carriedForward, 0));
   totalLeaveUsed = computed(() => this.balance().reduce((sum, b) => sum + b.used, 0));
   totalLeaveRemaining = computed(() => this.totalLeaveEntitlement() - this.totalLeaveUsed());
+  totalCarryOver = computed(() => this.balance().reduce((sum, b) => sum + b.carriedForward, 0));
   pendingLeaveCount = computed(() => this.leave().filter((r) => r.status === 'Pending').length);
+  showNetPay = signal(false);
   leaveUsedPct = computed(() => {
     const total = this.totalLeaveEntitlement();
     return total > 0 ? Math.min(100, Math.round((this.totalLeaveUsed() / total) * 100)) : 0;

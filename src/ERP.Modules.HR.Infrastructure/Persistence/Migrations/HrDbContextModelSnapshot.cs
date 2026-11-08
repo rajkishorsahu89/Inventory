@@ -820,6 +820,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -909,6 +912,44 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId", "EffectiveDate");
 
                     b.ToTable("EmployeeJobHistory", "hr");
+                });
+
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Leave.LeaveEncashmentRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LeaveType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("LeaveEncashmentRequest", "hr");
                 });
 
             modelBuilder.Entity("ERP.Modules.HR.Domain.Leave.LeavePolicy", b =>
@@ -1175,6 +1216,48 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.ToTable("Goal", "hr");
                 });
 
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Performance.PeerReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset>("NominatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ParentReviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PeerEmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentReviewId");
+
+                    b.HasIndex("PeerEmployeeId");
+
+                    b.ToTable("PeerReview", "hr");
+                });
+
             modelBuilder.Entity("ERP.Modules.HR.Domain.Performance.PerformanceReview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1237,6 +1320,34 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReviewerId");
 
                     b.ToTable("PerformanceReview", "hr");
+                });
+
+            modelBuilder.Entity("ERP.Modules.HR.Domain.Performance.ReviewTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name");
+
+                    b.ToTable("ReviewTemplate", "hr");
                 });
 
             modelBuilder.Entity("ERP.Modules.HR.Domain.PriorEmployments.PriorEmployment", b =>

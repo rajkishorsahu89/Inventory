@@ -17,4 +17,5 @@ public record ReviewDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? SubmittedAt,
     DateTimeOffset? AcknowledgedAt,
-    DateTimeOffset? SelfAssessedAt);
+    DateTimeOffset? SelfAssessedAt,
+    ReviewType ReviewType = ReviewType.ManagerReview);

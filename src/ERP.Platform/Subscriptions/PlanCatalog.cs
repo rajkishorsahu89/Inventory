@@ -16,7 +16,7 @@ public static class PlanCatalog
             ModuleCodes: ["HR", "FINANCE", "CRM", "INVENTORY", "PURCHASE", "SALES"],
             PermissionCodes:
             [
-                "Employee.Create", "Employee.View", "Employee.Update", "Employee.Offboard", "Employee.LinkUser",
+                "Employee.Create", "Employee.View", "Employee.Update", "Employee.Onboard", "Employee.Offboard", "Employee.LinkUser",
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
@@ -25,6 +25,8 @@ public static class PlanCatalog
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
+                "Automation.View", "Automation.Manage",
+                "AiCallAgent.View", "AiCallAgent.Manage",
                 "User.Manage",
                 "Organisation.ManageAnnouncements",
                 "Organisation.ManageDocuments",
@@ -36,7 +38,7 @@ public static class PlanCatalog
             ModuleCodes: ["HR", "PAYROLL", "FINANCE", "CRM", "INVENTORY", "PURCHASE", "SALES", "PRODUCTION", "POS", "QUALITY"],
             PermissionCodes:
             [
-                "Employee.Create", "Employee.View", "Employee.Update", "Employee.Offboard", "Employee.LinkUser",
+                "Employee.Create", "Employee.View", "Employee.Update", "Employee.Onboard", "Employee.Offboard", "Employee.LinkUser",
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
@@ -59,6 +61,8 @@ public static class PlanCatalog
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
+                "Automation.View", "Automation.Manage",
+                "AiCallAgent.View", "AiCallAgent.Manage",
                 "Project.View", "Project.Manage",
                 "User.Manage",
                 "Organisation.ManageComplianceProfile",
@@ -74,7 +78,7 @@ public static class PlanCatalog
                           "CUSTOMER_PORTAL", "SUPPLIER_PORTAL"],
             PermissionCodes:
             [
-                "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Offboard",
+                "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Onboard", "Employee.Offboard",
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
@@ -109,6 +113,8 @@ public static class PlanCatalog
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
+                "Automation.View", "Automation.Manage",
+                "AiCallAgent.View", "AiCallAgent.Manage",
                 "Project.View", "Project.Manage",
                 "Inventory.View", "Inventory.Manage",
                 "Purchasing.View", "Purchasing.Manage",
@@ -131,7 +137,7 @@ public static class PlanCatalog
             ModuleCodes: ["HR", "PAYROLL", "BENEFITS", "TAX", "CRM", "PROJECTS"],
             PermissionCodes:
             [
-                "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Offboard",
+                "Employee.Create", "Employee.View", "Employee.LinkUser", "Employee.Update", "Employee.Onboard", "Employee.Offboard",
                 "Attendance.CheckIn", "Attendance.View", "Attendance.Manage",
                 "Leave.Request", "Leave.Approve", "Leave.View", "Leave.ManagePolicy",
                 "Holiday.View", "Holiday.Manage",
@@ -166,6 +172,8 @@ public static class PlanCatalog
                 "Lead.Create", "Lead.View", "Lead.Manage",
                 "Contact.Create", "Contact.View",
                 "Opportunity.Create", "Opportunity.View", "Opportunity.Manage",
+                "Automation.View", "Automation.Manage",
+                "AiCallAgent.View", "AiCallAgent.Manage",
                 "Project.View", "Project.Manage",
                 "Billing.View", "Billing.Manage",
             ])

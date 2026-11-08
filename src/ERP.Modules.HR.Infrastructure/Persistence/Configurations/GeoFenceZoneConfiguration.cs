@@ -15,6 +15,7 @@ public class GeoFenceZoneConfiguration : IEntityTypeConfiguration<GeoFenceZone>
         builder.Property(z => z.Longitude).IsRequired();
         builder.Property(z => z.RadiusMeters).IsRequired();
         builder.Property(z => z.IsActive).IsRequired();
+        builder.Property(z => z.BranchId);
 
         builder.HasIndex(z => z.TenantId);
     }

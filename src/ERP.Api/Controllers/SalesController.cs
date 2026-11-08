@@ -3,6 +3,7 @@ using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
+using ERP.Platform.Email;
 using ERP.Modules.Purchasing.Application;
 using ERP.Modules.Sales.Application;
 using ERP.Platform.Authorization;
@@ -32,18 +33,23 @@ public class SalesController : ControllerBase
     private readonly SalesOrderPdfBuilder _salesOrderPdf;
     private readonly DeliveryNotePdfBuilder _deliveryNotePdf;
     private readonly CustomerStatementPdfBuilder _customerStatementPdf;
+    private readonly IEmailTemplateService _emailTemplates;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<SalesController> _logger;
 
     public SalesController(ISalesService sales, IInventoryService inventory, IFinanceService finance,
         IPurchasingService purchasing, ITenantContext tenant, ICurrentUserContext currentUser,
         INotificationService notifications, InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
         QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf,
-        DeliveryNotePdfBuilder deliveryNotePdf, CustomerStatementPdfBuilder customerStatementPdf)
+        DeliveryNotePdfBuilder deliveryNotePdf, CustomerStatementPdfBuilder customerStatementPdf,
+        IEmailTemplateService emailTemplates, IEmailSender emailSender, ILogger<SalesController> logger)
     {
         _sales = sales; _inventory = inventory; _finance = finance; _purchasing = purchasing;
         _tenant = tenant; _currentUser = currentUser; _notifications = notifications;
         _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
         _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
         _deliveryNotePdf = deliveryNotePdf; _customerStatementPdf = customerStatementPdf;
+        _emailTemplates = emailTemplates; _emailSender = emailSender; _logger = logger;
     }
 
     [HttpGet("orders")]
@@ -70,8 +76,38 @@ public class SalesController : ControllerBase
     [HttpPost("orders/{id:guid}/confirm")]
     public async Task<IActionResult> Confirm(Guid id, CancellationToken ct)
     {
+        var order = await _sales.GetOrder(id, ct);
         await _sales.ConfirmOrder(id, ct);
+
+        if (order is not null && !string.IsNullOrWhiteSpace(order.CustomerEmail))
+            _ = SendSalesOrderEmailAsync(order, ct);
+
         return NoContent();
+    }
+
+    private async Task SendSalesOrderEmailAsync(SalesOrderDto order, CancellationToken ct)
+    {
+        try
+        {
+            var (subject, body) = await _emailTemplates.Render(
+                _tenant.TenantId,
+                EmailTemplateCatalog.SalesOrderConfirmed,
+                new Dictionary<string, string>
+                {
+                    ["CustomerName"] = order.CustomerName,
+                    ["SoNumber"]     = order.SoNumber,
+                    ["OrderDate"]    = order.OrderDate.ToString("dd MMM yyyy"),
+                    ["CompanyName"]  = "AdvancedERP",
+                },
+                ct);
+
+            await _emailSender.SendAsync(order.CustomerEmail!, subject, body, ct,
+                context: "sales.order_confirmed");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send confirmation email for SO {SoNumber}.", order.SoNumber);
+        }
     }
 
     [HttpPost("orders/{id:guid}/fulfill")]
@@ -127,7 +163,41 @@ public class SalesController : ControllerBase
 
     [HttpPost("quotations/{id:guid}/send")]
     public async Task<IActionResult> SendQuotation(Guid id, CancellationToken ct)
-    { await _sales.SendQuotation(id, ct); return NoContent(); }
+    {
+        var quotation = await _sales.GetQuotation(id, ct);
+        await _sales.SendQuotation(id, ct);
+
+        if (quotation is not null && !string.IsNullOrWhiteSpace(quotation.CustomerEmail))
+            _ = SendQuotationEmailAsync(quotation, ct);
+
+        return NoContent();
+    }
+
+    private async Task SendQuotationEmailAsync(SalesQuotationDto q, CancellationToken ct)
+    {
+        try
+        {
+            var (subject, body) = await _emailTemplates.Render(
+                _tenant.TenantId,
+                EmailTemplateCatalog.QuotationSent,
+                new Dictionary<string, string>
+                {
+                    ["CustomerName"] = q.CustomerName,
+                    ["QuoteNumber"]  = q.QuoteNumber,
+                    ["QuoteDate"]    = q.QuoteDate.ToString("dd MMM yyyy"),
+                    ["ValidUntil"]   = q.ExpiryDate.HasValue ? q.ExpiryDate.Value.ToString("dd MMM yyyy") : "",
+                    ["CompanyName"]  = "AdvancedERP",
+                },
+                ct);
+
+            await _emailSender.SendAsync(q.CustomerEmail!, subject, body, ct,
+                context: "sales.quotation_sent");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send quotation email for {QuoteNumber}.", q.QuoteNumber);
+        }
+    }
 
     [HttpPost("quotations/{id:guid}/accept")]
     public async Task<IActionResult> AcceptQuotation(Guid id, CancellationToken ct)

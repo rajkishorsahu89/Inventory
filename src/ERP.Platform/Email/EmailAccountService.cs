@@ -35,6 +35,17 @@ public class EmailAccountService : IEmailAccountService
         return account.Id;
     }
 
+    public async Task Update(
+        Guid tenantId, Guid id, string name, string fromDisplayName, string? service, string? domain,
+        bool enableIncoming, bool enableOutgoing, CancellationToken cancellationToken)
+    {
+        var account = await _db.EmailAccounts.SingleOrDefaultAsync(a => a.Id == id && a.TenantId == tenantId, cancellationToken)
+            ?? throw new DomainException("Email account not found.");
+
+        account.Update(name, fromDisplayName, service, domain, enableIncoming, enableOutgoing);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task SetDefault(Guid tenantId, Guid id, CancellationToken cancellationToken)
     {
         var accounts = await _db.EmailAccounts.Where(a => a.TenantId == tenantId).ToListAsync(cancellationToken);

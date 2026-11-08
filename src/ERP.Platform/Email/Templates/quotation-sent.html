@@ -1,0 +1,52 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  Your quotation is ready
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Hi {{ CustomerName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Thank you for your interest in <strong style="color:#1e293b">{{ CompanyName }}</strong>.
+  Please find your quotation details below.
+</p>
+
+<!-- Quotation details — ValidUntil row is conditional -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:10px;overflow:hidden;margin:20px 0 24px">
+  <tr>
+    <td width="130" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Quotation number
+      </p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ QuoteNumber }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="130" style="padding:14px 16px;{% if ValidUntil != '' %}border-bottom:1px solid #e2e8f0;{% endif %}vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Date
+      </p>
+    </td>
+    <td style="padding:14px 16px;{% if ValidUntil != '' %}border-bottom:1px solid #e2e8f0;{% endif %}vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ QuoteDate }}</p>
+    </td>
+  </tr>
+  {% if ValidUntil != '' %}
+  <tr>
+    <td width="130" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Valid until
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ ValidUntil }}</p>
+    </td>
+  </tr>
+  {% endif %}
+</table>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Please review the attached quotation and don&rsquo;t hesitate to reach out
+  if you&rsquo;d like to discuss anything.
+</p>

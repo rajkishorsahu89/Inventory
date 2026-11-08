@@ -37,7 +37,7 @@ public class GeoFenceZonesController : ControllerBase
     [RequirePermission("Employee.Update")]
     public async Task<IActionResult> Update(Guid id, UpdateGeoFenceZoneRequest body, CancellationToken cancellationToken)
     {
-        await _mediator.Send(new UpdateGeoFenceZoneCommand(id, body.Name, body.Latitude, body.Longitude, body.RadiusMeters, body.IsActive), cancellationToken);
+        await _mediator.Send(new UpdateGeoFenceZoneCommand(id, body.Name, body.Latitude, body.Longitude, body.RadiusMeters, body.IsActive, body.BranchId), cancellationToken);
         return NoContent();
     }
 
@@ -50,4 +50,4 @@ public class GeoFenceZonesController : ControllerBase
     }
 }
 
-public record UpdateGeoFenceZoneRequest(string Name, double Latitude, double Longitude, int RadiusMeters, bool IsActive);
+public record UpdateGeoFenceZoneRequest(string Name, double Latitude, double Longitude, int RadiusMeters, bool IsActive, Guid? BranchId = null);

@@ -1,15 +1,21 @@
+using System.Security.Claims;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Application.Employees.GetEmployeeUserId;
 using ERP.Modules.HR.Application.Leave.ApproveLeave;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
 using ERP.Modules.HR.Application.Leave.GetAllLeaveRequests;
+using ERP.Modules.HR.Application.Leave.EncashLeave;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
+using ERP.Modules.HR.Application.Leave.GetLeaveEncashmentBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequest;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.GetPendingLeaveRequests;
 using ERP.Modules.HR.Application.Leave.RejectLeave;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
+using ERP.Modules.HR.Application.Team.GetTeamAllLeave;
+using ERP.Modules.HR.Application.Team.GetTeamPendingLeave;
 using ERP.Platform.Authorization;
+using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -26,12 +32,14 @@ public class LeaveController : ControllerBase
     private readonly IMediator _mediator;
     private readonly ITenantContext _tenantContext;
     private readonly INotificationService _notificationService;
+    private readonly IEntitlementService _entitlementService;
 
-    public LeaveController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService)
+    public LeaveController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService, IEntitlementService entitlementService)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _notificationService = notificationService;
+        _entitlementService = entitlementService;
     }
 
     [HttpPost]
@@ -88,18 +96,48 @@ public class LeaveController : ControllerBase
         => Ok(await _mediator.Send(new GetLeaveRequestsForEmployeeQuery(employeeId), cancellationToken));
 
     [HttpGet("pending")]
-    [RequirePermission("Leave.Approve")]
+    [RequirePermission("Leave.ApproveTeam")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetPending(CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new GetPendingLeaveRequestsQuery(), cancellationToken));
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var orgId = _tenantContext.TenantId;
+        var isAdmin = await _entitlementService.HasPermission(userId, orgId, "User.Manage", cancellationToken);
+        var query = isAdmin
+            ? (IRequest<IReadOnlyList<LeaveRequestDto>>)new GetPendingLeaveRequestsQuery()
+            : new GetTeamPendingLeaveQuery();
+        return Ok(await _mediator.Send(query, cancellationToken));
+    }
 
+    // Admin (Leave.Approve) → all org leave; manager (Leave.ApproveTeam only) → direct reports.
     [HttpGet]
-    [RequirePermission("Leave.Approve")]
+    [RequirePermission("Leave.ApproveTeam")]
     public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetAll(CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new GetAllLeaveRequestsQuery(), cancellationToken));
+    {
+        var userId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var orgId = _tenantContext.TenantId;
+        var isAdmin = await _entitlementService.HasPermission(userId, orgId, "User.Manage", cancellationToken);
+        var query = isAdmin
+            ? (IRequest<IReadOnlyList<LeaveRequestDto>>)new GetAllLeaveRequestsQuery()
+            : new GetTeamAllLeaveQuery();
+        return Ok(await _mediator.Send(query, cancellationToken));
+    }
 
     [HttpGet("employee/{employeeId:guid}/balance")]
     [RequirePermission("Leave.View")]
     public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> GetBalance(
         Guid employeeId, [FromQuery] int? year, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetLeaveBalanceQuery(employeeId, year ?? DateTime.UtcNow.Year), cancellationToken));
+
+    [HttpGet("employee/{employeeId:guid}/encashment-balance")]
+    [RequirePermission("Leave.View")]
+    public async Task<ActionResult<IReadOnlyList<LeaveEncashmentBalanceDto>>> GetEncashmentBalance(
+        Guid employeeId, [FromQuery] int? year, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetLeaveEncashmentBalanceQuery(employeeId, year ?? DateTime.UtcNow.Year), cancellationToken));
+
+    [HttpPost("employee/{employeeId:guid}/encash")]
+    [RequirePermission("Leave.View")]
+    public async Task<ActionResult<Guid>> Encash(Guid employeeId, EncashLeaveRequest body, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new EncashLeaveCommand(employeeId, body.LeaveType, body.Days), cancellationToken));
 }
+
+public record EncashLeaveRequest(string LeaveType, int Days);

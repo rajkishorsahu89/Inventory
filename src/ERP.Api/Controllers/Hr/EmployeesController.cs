@@ -227,12 +227,12 @@ public class EmployeesController : ControllerBase
         => Ok(await _mediator.Send(new GetOnboardingTasksQuery(id), cancellationToken));
 
     [HttpPost("{id:guid}/onboarding-tasks")]
-    [RequirePermission("Employee.Update")]
+    [RequirePermission("Employee.Onboard")]
     public async Task<ActionResult<Guid>> CreateOnboardingTask(Guid id, CreateOnboardingTaskRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new CreateOnboardingTaskCommand(id, body.Title, body.Category, body.DueDate), cancellationToken));
 
     [HttpPost("{id:guid}/onboarding-tasks/{taskId:guid}/complete")]
-    [RequirePermission("Employee.Update")]
+    [RequirePermission("Employee.Onboard")]
     public async Task<IActionResult> CompleteOnboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
     {
         await _mediator.Send(new CompleteOnboardingTaskCommand(id, taskId), cancellationToken);
@@ -240,7 +240,7 @@ public class EmployeesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/onboarding-tasks/{taskId:guid}/reopen")]
-    [RequirePermission("Employee.Update")]
+    [RequirePermission("Employee.Onboard")]
     public async Task<IActionResult> ReopenOnboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ReopenOnboardingTaskCommand(id, taskId), cancellationToken);
@@ -248,7 +248,7 @@ public class EmployeesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}/onboarding-tasks/{taskId:guid}")]
-    [RequirePermission("Employee.Update")]
+    [RequirePermission("Employee.Onboard")]
     public async Task<IActionResult> DeleteOnboardingTask(Guid id, Guid taskId, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeleteOnboardingTaskCommand(id, taskId), cancellationToken);

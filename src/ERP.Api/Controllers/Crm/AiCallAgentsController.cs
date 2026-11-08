@@ -22,10 +22,12 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpGet]
+    [RequirePermission("AiCallAgent.View")]
     public async Task<IActionResult> GetAll(CancellationToken ct)
         => Ok(await _service.GetAll(ct));
 
     [HttpGet("{id:guid}")]
+    [RequirePermission("AiCallAgent.View")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
         var agent = await _service.GetById(id, ct);
@@ -33,6 +35,7 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpPost]
+    [RequirePermission("AiCallAgent.Manage")]
     public async Task<IActionResult> Create([FromBody] CreateAiCallAgentRequest request, CancellationToken ct)
     {
         var id = await _service.Create(_tenantContext.TenantId, request, ct);
@@ -40,6 +43,7 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [RequirePermission("AiCallAgent.Manage")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateAiCallAgentRequest request, CancellationToken ct)
     {
         await _service.Update(id, request, ct);
@@ -47,6 +51,7 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
+    [RequirePermission("AiCallAgent.Manage")]
     public async Task<IActionResult> SetStatus(Guid id, [FromBody] SetAgentStatusRequest request, CancellationToken ct)
     {
         await _service.SetStatus(id, request.Status, ct);
@@ -54,6 +59,7 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [RequirePermission("AiCallAgent.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _service.Delete(id, ct);
@@ -61,6 +67,7 @@ public class AiCallAgentsController : ControllerBase
     }
 
     [HttpGet("{id:guid}/logs")]
+    [RequirePermission("AiCallAgent.View")]
     public async Task<IActionResult> GetLogs(Guid id, CancellationToken ct)
         => Ok(await _service.GetLogs(id, ct));
 }

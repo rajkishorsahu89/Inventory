@@ -43,6 +43,14 @@ public class AnnouncementsController : ControllerBase
         => Ok(await _announcementService.Publish(
             _tenantContext.TenantId, body.Title, body.Body, _currentUserContext.UserId, body.ExpiresOn, cancellationToken));
 
+    [HttpPut("{id:guid}")]
+    [RequirePermission("Organisation.ManageAnnouncements")]
+    public async Task<IActionResult> Update(Guid id, UpdateAnnouncementRequest body, CancellationToken cancellationToken)
+    {
+        await _announcementService.Update(_tenantContext.TenantId, id, body.Title, body.Body, body.ExpiresOn, cancellationToken);
+        return NoContent();
+    }
+
     [HttpDelete("{id:guid}")]
     [RequirePermission("Organisation.ManageAnnouncements")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
@@ -53,3 +61,4 @@ public class AnnouncementsController : ControllerBase
 }
 
 public record PublishAnnouncementRequest(string Title, string Body, DateOnly? ExpiresOn);
+public record UpdateAnnouncementRequest(string Title, string Body, DateOnly? ExpiresOn);

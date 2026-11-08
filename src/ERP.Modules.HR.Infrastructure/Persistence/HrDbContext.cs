@@ -86,6 +86,9 @@ public class HrDbContext : DbContext
     public DbSet<ActivityHeartbeat> ActivityHeartbeats => Set<ActivityHeartbeat>();
     public DbSet<EmployeeActivitySummary> EmployeeActivitySummaries => Set<EmployeeActivitySummary>();
     public DbSet<EmployeeFaceDescriptor> FaceDescriptors => Set<EmployeeFaceDescriptor>();
+    public DbSet<PeerReview> PeerReviews => Set<PeerReview>();
+    public DbSet<ReviewTemplate> ReviewTemplates => Set<ReviewTemplate>();
+    public DbSet<LeaveEncashmentRequest> LeaveEncashmentRequests => Set<LeaveEncashmentRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -144,6 +147,9 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<Interview>().HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<Offer>().HasQueryFilter(o => o.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<CandidateDocumentRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<PeerReview>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ReviewTemplate>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<LeaveEncashmentRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
 
         modelBuilder.Entity<ActivityHeartbeat>(e =>
         {

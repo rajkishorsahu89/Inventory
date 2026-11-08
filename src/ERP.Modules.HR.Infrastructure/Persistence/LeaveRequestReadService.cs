@@ -39,6 +39,12 @@ public class LeaveRequestReadService : ILeaveRequestReadService
                 .OrderBy(l => l.RequestedAt))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<LeaveRequestDto>> GetForEmployees(IReadOnlyList<Guid> employeeIds, CancellationToken cancellationToken)
+        => await Project(_db.LeaveRequests
+                .Where(l => employeeIds.Contains(l.EmployeeId))
+                .OrderByDescending(l => l.RequestedAt))
+            .ToListAsync(cancellationToken);
+
     // Ordering is applied by the caller before projecting, not after: EF Core
     // couldn't translate an OrderBy applied to the already-projected DTO shape
     // (it tried to reconstruct the record just to read one property back out of it).

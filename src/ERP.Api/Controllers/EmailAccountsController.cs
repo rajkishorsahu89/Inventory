@@ -31,6 +31,15 @@ public class EmailAccountsController : ControllerBase
             _tenantContext.TenantId, body.Name, body.FromDisplayName, body.Service, body.Domain,
             body.EnableIncoming, body.EnableOutgoing, cancellationToken));
 
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(Guid id, CreateEmailAccountRequest body, CancellationToken cancellationToken)
+    {
+        await _emailAccountService.Update(
+            _tenantContext.TenantId, id, body.Name, body.FromDisplayName, body.Service, body.Domain,
+            body.EnableIncoming, body.EnableOutgoing, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/set-default")]
     public async Task<IActionResult> SetDefault(Guid id, CancellationToken cancellationToken)
     {

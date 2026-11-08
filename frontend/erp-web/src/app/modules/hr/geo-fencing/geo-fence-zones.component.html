@@ -35,6 +35,7 @@
         <thead>
           <tr>
             <th>Name</th>
+            <th>Branch scope</th>
             <th>Coordinates</th>
             <th>Radius</th>
             <th>Status</th>
@@ -51,6 +52,16 @@
                   </span>
                   {{ zone.name }}
                 </span>
+              </td>
+              <td class="text-fg-muted text-[12px]">
+                @if (zone.branchId) {
+                  <span class="inline-flex items-center gap-1">
+                    <app-icon name="building" [size]="3" />
+                    {{ branchName(zone.branchId) }}
+                  </span>
+                } @else {
+                  <span class="text-fg-subtle italic">All branches</span>
+                }
               </td>
               <td class="text-fg-muted font-mono text-[11px]">{{ zone.latitude.toFixed(5) }}, {{ zone.longitude.toFixed(5) }}</td>
               <td class="text-fg-muted">{{ zone.radiusMeters }} m</td>
@@ -172,6 +183,21 @@
       </div>
       <div class="grid gap-4 p-6 sm:grid-cols-2">
         <app-input label="Zone name" [(ngModel)]="editingForm.name" name="editName" class="sm:col-span-2" />
+        @if (branches().length > 0) {
+          <div class="sm:col-span-2">
+            <label class="mb-1.5 block text-[11px] font-medium uppercase tracking-[.6px] text-fg-muted">Branch scope <span class="normal-case tracking-normal text-fg-muted/60">(leave blank for org-wide)</span></label>
+            <select
+              [(ngModel)]="editingForm.branchId"
+              name="editBranchId"
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
+            >
+              <option [ngValue]="null">All branches (org-wide)</option>
+              @for (b of branches(); track b.id) {
+                <option [value]="b.id">{{ b.name }}</option>
+              }
+            </select>
+          </div>
+        }
         <app-input label="Latitude" type="number" [(ngModel)]="editingForm.latitude" name="editLat" />
         <app-input label="Longitude" type="number" [(ngModel)]="editingForm.longitude" name="editLng" />
         <app-input label="Radius (metres)" type="number" [(ngModel)]="editingForm.radiusMeters" name="editRadius" class="sm:col-span-2" />

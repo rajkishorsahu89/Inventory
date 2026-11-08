@@ -28,7 +28,8 @@ public class CreateGeoFenceZoneCommandHandler : IRequestHandler<CreateGeoFenceZo
             request.Name,
             request.Latitude,
             request.Longitude,
-            request.RadiusMeters);
+            request.RadiusMeters,
+            request.BranchId);
 
         await _repository.Add(zone, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

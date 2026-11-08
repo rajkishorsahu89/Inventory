@@ -12,6 +12,10 @@ public interface IEmailAccountService
         Guid tenantId, string name, string fromDisplayName, string? service, string? domain,
         bool enableIncoming, bool enableOutgoing, CancellationToken cancellationToken);
 
+    Task Update(
+        Guid tenantId, Guid id, string name, string fromDisplayName, string? service, string? domain,
+        bool enableIncoming, bool enableOutgoing, CancellationToken cancellationToken);
+
     Task SetDefault(Guid tenantId, Guid id, CancellationToken cancellationToken);
 
     Task Delete(Guid tenantId, Guid id, CancellationToken cancellationToken);

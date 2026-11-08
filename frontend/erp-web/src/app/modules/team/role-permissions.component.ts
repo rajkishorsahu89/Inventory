@@ -4,6 +4,7 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { ModalComponent } from '../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
@@ -15,16 +16,61 @@ interface PermissionGroup {
   codes: string[];
 }
 
-const GROUP_DISPLAY_NAMES: Record<string, string> = {
-  Lead: 'CRM',
-  Opportunity: 'CRM',
-  Contact: 'CRM',
+const MODULE_SECTIONS: Record<string, string> = {
+  // HR
+  Employee: 'HR', Attendance: 'HR', Leave: 'HR', Holiday: 'HR',
+  Survey: 'HR', Recruitment: 'HR', Goal: 'HR', Review: 'HR',
+  Team: 'HR', ESS: 'HR', BiometricDevice: 'HR', Asset: 'HR',
+  EmployeeCase: 'HR', SalaryRevision: 'HR',
+  // Payroll
+  Payroll: 'Payroll', SalaryStructure: 'Payroll', Tax: 'Payroll',
+  TaxDeclaration: 'Payroll', Loan: 'Payroll', Reimbursement: 'Payroll',
+  Bonus: 'Payroll', PriorEmployerIncome: 'Payroll', SalaryBankFile: 'Payroll',
+  TaxCompliance: 'Payroll',
+  // Benefits
+  Pf: 'Benefits', PfEcr: 'Benefits', Esi: 'Benefits', EsiReturn: 'Benefits', Insurance: 'Benefits',
+  // CRM
+  Lead: 'CRM', Contact: 'CRM', Opportunity: 'CRM', Automation: 'CRM', AiCallAgent: 'CRM',
+  // Projects
+  Project: 'Projects',
+  // Inventory
+  Inventory: 'Inventory',
+  // Purchasing
+  Purchasing: 'Purchasing',
+  // Sales
+  Sales: 'Sales',
+  // Quality
+  Quality: 'Quality',
+  // Finance
+  Finance: 'Finance',
+  // Production
+  Production: 'Production',
+  // POS
+  Pos: 'POS',
+  // Fixed Assets
+  FixedAsset: 'Assets',
+  // Contracts
+  Contract: 'Contracts',
+  // Maintenance
+  Maintenance: 'Maintenance',
+  // Subscriptions
+  Subscription: 'Subscriptions',
+  // Workflows
+  Workflow: 'Workflows',
+  // Organization / Admin
+  User: 'Organization', Organisation: 'Organization', Billing: 'Organization',
 };
+
+const MODULE_ORDER = [
+  'HR', 'Payroll', 'Benefits', 'CRM', 'Projects', 'Inventory',
+  'Purchasing', 'Sales', 'Quality', 'Finance', 'Production', 'POS',
+  'Assets', 'Contracts', 'Maintenance', 'Subscriptions', 'Workflows', 'Organization',
+];
 
 @Component({
   selector: 'app-role-permissions',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
   templateUrl: './role-permissions.component.html',
 })
 export class RolePermissionsComponent implements OnInit {
@@ -51,21 +97,21 @@ export class RolePermissionsComponent implements OnInit {
   selectedRole = computed<Role | null>(() => this.roles().find((r) => r.id === this.selectedRoleId()) ?? null);
 
   permissionGroups = computed<PermissionGroup[]>(() => {
-    const groups = new Map<string, string[]>();
-    for (const code of this.allPermissionCodes()) {
-      const groupName = code.includes('.') ? code.split('.')[0] : code;
-      const list = groups.get(groupName) ?? [];
-      list.push(code);
-      groups.set(groupName, list);
-    }
-    // Merge entries that share the same display name (e.g. Lead/Opportunity/Contact → CRM)
     const merged = new Map<string, string[]>();
-    for (const [prefix, codes] of groups.entries()) {
-      const display = GROUP_DISPLAY_NAMES[prefix] ?? prefix;
-      merged.set(display, [...(merged.get(display) ?? []), ...codes]);
+    for (const code of this.allPermissionCodes()) {
+      const prefix = code.includes('.') ? code.split('.')[0] : code;
+      const section = MODULE_SECTIONS[prefix] ?? prefix;
+      merged.set(section, [...(merged.get(section) ?? []), code]);
     }
     return [...merged.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
+      .sort(([a], [b]) => {
+        const ai = MODULE_ORDER.indexOf(a);
+        const bi = MODULE_ORDER.indexOf(b);
+        if (ai !== -1 && bi !== -1) return ai - bi;
+        if (ai !== -1) return -1;
+        if (bi !== -1) return 1;
+        return a.localeCompare(b);
+      })
       .map(([name, codes]) => ({ name, codes }));
   });
 
@@ -114,6 +160,29 @@ export class RolePermissionsComponent implements OnInit {
         return next;
       });
     }
+  }
+
+  openEdit(roleId: string): void { this.selectedRoleId.set(roleId); }
+  closeEdit(): void { this.selectedRoleId.set(''); }
+
+  categoryTags(role: Role): string[] {
+    const modules = new Set(role.permissionCodes.map(c => {
+      const prefix = c.split('.')[0];
+      return MODULE_SECTIONS[prefix] ?? prefix;
+    }));
+    const ordered = MODULE_ORDER.filter(m => modules.has(m));
+    const others = [...modules].filter(m => !MODULE_ORDER.includes(m)).sort();
+    return [...ordered, ...others];
+  }
+
+  actionLabel(code: string): string {
+    const [prefix, action] = code.split('.');
+    if (!action) return code;
+    return MODULE_SECTIONS[prefix] ? `${prefix} · ${action}` : action;
+  }
+
+  groupGrantedCount(group: PermissionGroup): number {
+    return group.codes.filter(c => this.isGranted(c)).length;
   }
 
   async addRole(): Promise<void> {

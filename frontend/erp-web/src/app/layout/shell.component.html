@@ -151,7 +151,7 @@
   }
 
   <!-- Main content area -->
-  <div class="flex flex-1 flex-col overflow-hidden print:overflow-visible">
+  <div class="flex min-h-0 flex-1 flex-col print:overflow-visible">
 
     <!-- Topbar -->
     <header class="relative z-10 grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
@@ -166,7 +166,7 @@
           <app-icon name="menu" />
         </button>
 
-        <!-- Brand (desktop / no-module pages) -->
+        <!-- Desktop (no module): Brand → divider → Org identity -->
         @if (!currentModule()) {
           <div class="hidden items-center gap-2.5 lg:flex">
             <svg width="26" height="20" viewBox="0 0 120 96" fill="none" aria-hidden="true" class="shrink-0">
@@ -190,65 +190,98 @@
               <span class="block text-[9px] font-bold uppercase tracking-[1.1px] text-fg-muted">ERP Platform</span>
             </div>
           </div>
+          <span class="hidden h-5 w-px shrink-0 bg-border lg:block"></span>
+          @if (organisationLogoUrl(); as logoUrl) {
+            <img [src]="logoUrl" [alt]="auth.organisationName()" class="hidden h-7 w-auto max-w-[96px] shrink-0 rounded object-contain lg:block" />
+          } @else {
+            <span class="hidden max-w-[140px] truncate text-[13px] font-semibold text-fg lg:block">{{ auth.organisationName() }}</span>
+          }
         }
 
-        <!-- Module switcher -->
+        <!-- Module switcher — Org identity → divider → waffle button -->
         @if (currentModule(); as module) {
+          @if (organisationLogoUrl(); as logoUrl) {
+            <img [src]="logoUrl" [alt]="auth.organisationName()" class="hidden h-7 w-auto max-w-[96px] shrink-0 rounded object-contain lg:block" />
+          } @else {
+            <span class="hidden max-w-[140px] truncate text-[13px] font-semibold text-fg lg:block">{{ auth.organisationName() }}</span>
+          }
+          <span class="hidden h-5 w-px shrink-0 bg-border lg:block"></span>
           <button
             type="button"
             (click)="toggleSwitcher()"
-            [title]="module.title"
-            class="flex items-center gap-1.5 rounded-[5px] border border-border bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-fg shadow-[var(--shadow-xs)] transition-colors hover:bg-surface-hover"
+            title="Switch module"
+            class="flex size-8 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            [class.bg-surface-hover]="switcherOpen()"
+            [class.text-fg]="switcherOpen()"
           >
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+              <rect x="0.5" y="0.5" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="5.75" y="0.5" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="11" y="0.5" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="0.5" y="5.75" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="5.75" y="5.75" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="11" y="5.75" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="0.5" y="11" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="5.75" y="11" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+              <rect x="11" y="11" width="3.5" height="3.5" rx="0.75" fill="currentColor"/>
+            </svg>
+          </button>
+
+          <!-- Active module name as context label -->
+          <div class="hidden items-center gap-1.5 sm:flex">
             <div [class]="'flex size-5 shrink-0 items-center justify-center rounded-sm text-white ' + toneClasses[module.tone]">
               <app-icon [name]="module.icon" [size]="3" />
             </div>
-            <span class="hidden max-w-[80px] truncate sm:block">{{ module.title }}</span>
-            <app-icon name="chevron-down" [size]="3" class="shrink-0 transition-transform duration-150" [class.rotate-180]="switcherOpen()" />
-          </button>
+            <span class="text-[13px] font-semibold text-fg">{{ module.title }}</span>
+          </div>
 
           @if (switcherOpen()) {
             <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
-            <div class="absolute left-0 top-full z-50 mt-2 w-64 rounded-lg border border-border bg-surface-raised shadow-[var(--shadow-raised)] flex flex-col" style="max-height:calc(100vh - 80px)">
-              <div class="shrink-0 px-3 pt-3 pb-2">
+            <div class="absolute left-0 top-full z-50 mt-2 w-[228px] rounded-2xl border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)]">
+              <!-- 3-col module grid -->
+              <div class="grid grid-cols-3 gap-1">
+                @for (m of visibleModules(); track m.code) {
+                  <button type="button" (click)="goToModule(m)"
+                    class="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center transition-colors hover:bg-surface-hover"
+                    [class.bg-primary-bg]="module.code === m.code"
+                    [class.ring-1]="module.code === m.code"
+                    [class.ring-inset]="module.code === m.code"
+                    [class.ring-primary]="module.code === m.code">
+                    <div [class]="'flex size-9 items-center justify-center rounded-xl text-white ' + toneClasses[m.tone]">
+                      <app-icon [name]="m.icon" [size]="4" />
+                    </div>
+                    <span class="w-full truncate text-[10.5px] font-medium leading-tight"
+                      [class.text-primary]="module.code === m.code"
+                      [class.font-semibold]="module.code === m.code"
+                      [class.text-fg-muted]="module.code !== m.code">{{ m.title }}</span>
+                  </button>
+                }
+                <!-- Organisation — admin only -->
+                @if (userPermissions.hasPermission('User.Manage')) {
+                <button type="button" (click)="goToOrganization()"
+                  class="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center transition-colors hover:bg-surface-hover"
+                  [class.bg-primary-bg]="module.code === organizationSection.code"
+                  [class.ring-1]="module.code === organizationSection.code"
+                  [class.ring-inset]="module.code === organizationSection.code"
+                  [class.ring-primary]="module.code === organizationSection.code">
+                  <div [class]="'flex size-9 items-center justify-center rounded-xl text-white ' + toneClasses[organizationSection.tone]">
+                    <app-icon [name]="organizationSection.icon" [size]="4" />
+                  </div>
+                  <span class="w-full truncate text-[10.5px] font-medium leading-tight"
+                    [class.text-primary]="module.code === organizationSection.code"
+                    [class.font-semibold]="module.code === organizationSection.code"
+                    [class.text-fg-muted]="module.code !== organizationSection.code">{{ organizationSection.title }}</span>
+                </button>
+                }
+              </div>
+              <!-- Desktop — secondary footer link -->
+              <div class="mt-1.5 border-t border-border pt-1.5">
                 <button type="button" (click)="goToDesktop()"
-                  class="flex w-full items-center gap-2.5 rounded-[5px] bg-surface-hover px-3 py-2 text-left text-[13px] font-medium text-fg transition-colors hover:bg-border">
-                  <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-bg text-fg-muted shadow-[var(--shadow-xs)]">
+                  class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-surface-hover">
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-hover text-fg-muted">
                     <app-icon name="home" [size]="3.5" />
                   </span>
-                  Desktop
-                </button>
-              </div>
-              <div class="shrink-0 mx-3 h-px bg-border"></div>
-              <div class="min-h-0 overflow-y-auto px-3 pt-2.5 pb-1 scrollbar-thin-light">
-                <p class="mb-2 text-[10px] font-bold uppercase tracking-[1px] text-fg-muted">Modules</p>
-                <div class="grid grid-cols-2 gap-1.5">
-                  @for (m of visibleModules(); track m.code) {
-                    <button type="button" (click)="goToModule(m)"
-                      class="group flex flex-col items-center gap-1.5 rounded-[5px] px-2 py-2.5 text-center transition-all hover:bg-surface-hover"
-                      [class.bg-primary-bg]="module.code === m.code"
-                      [class.ring-2]="module.code === m.code"
-                      [class.ring-primary]="module.code === m.code">
-                      <div [class]="'flex size-9 items-center justify-center rounded-lg text-white shadow-[var(--shadow-xs)] ' + toneClasses[m.tone]">
-                        <app-icon [name]="m.icon" [size]="4.5" />
-                      </div>
-                      <span class="text-[11px] font-medium leading-tight"
-                        [class.text-primary]="module.code === m.code"
-                        [class.text-fg]="module.code !== m.code">{{ m.title }}</span>
-                    </button>
-                  }
-                </div>
-              </div>
-              <div class="shrink-0 mx-3 mt-1 h-px bg-border"></div>
-              <div class="shrink-0 px-3 py-2">
-                <button type="button" (click)="goToOrganization()"
-                  class="flex w-full items-center gap-2.5 rounded-[5px] px-3 py-2 text-left text-[13px] font-medium transition-colors hover:bg-surface-hover"
-                  [class.text-primary]="module.code === organizationSection.code"
-                  [class.text-fg]="module.code !== organizationSection.code">
-                  <div [class]="'flex size-7 shrink-0 items-center justify-center rounded-[5px] text-white ' + toneClasses[organizationSection.tone]">
-                    <app-icon [name]="organizationSection.icon" [size]="3.5" />
-                  </div>
-                  {{ organizationSection.title }}
+                  <span class="text-[12px] font-medium text-fg-muted">Desktop</span>
                 </button>
               </div>
             </div>

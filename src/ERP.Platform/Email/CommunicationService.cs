@@ -15,17 +15,50 @@ public class CommunicationService : ICommunicationService
         _emailSender = emailSender;
     }
 
-    public async Task<IReadOnlyList<CommunicationDto>> GetAll(Guid tenantId, CommunicationStatus? statusFilter, CancellationToken cancellationToken)
+    public async Task<PagedResult<CommunicationDto>> GetAll(
+        Guid tenantId,
+        CommunicationStatus? statusFilter,
+        string? search,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
         var query = _db.Communications.AsNoTracking().Where(c => c.TenantId == tenantId);
+
         if (statusFilter is not null)
             query = query.Where(c => c.Status == statusFilter);
 
-        return await query
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(c =>
+                c.ToEmail.ToLower().Contains(term) ||
+                c.Subject.ToLower().Contains(term) ||
+                (c.Context != null && c.Context.ToLower().Contains(term)));
+        }
+
+        if (from is not null)
+            query = query.Where(c => c.CreatedAt >= from.Value);
+
+        if (to is not null)
+            query = query.Where(c => c.CreatedAt <= to.Value);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
             .OrderByDescending(c => c.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(c => new CommunicationDto(
                 c.Id, c.ToEmail, c.Subject, c.Context, c.AttachmentNames, c.Status, c.ErrorMessage, c.RetryCount, c.CreatedAt, c.LastAttemptAt))
             .ToListAsync(cancellationToken);
+
+        return new PagedResult<CommunicationDto>(items, totalCount, page, pageSize);
     }
 
     public async Task Resend(Guid tenantId, Guid id, CancellationToken cancellationToken)

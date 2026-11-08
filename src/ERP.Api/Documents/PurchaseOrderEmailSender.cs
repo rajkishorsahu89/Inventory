@@ -8,21 +8,24 @@ public class PurchaseOrderEmailSender
     private readonly PurchaseOrderPdfBuilder _builder;
     private readonly IPurchasingService _purchasing;
     private readonly IEmailSender _emailSender;
+    private readonly IEmailTemplateService _emailTemplates;
     private readonly ILogger<PurchaseOrderEmailSender> _logger;
 
     public PurchaseOrderEmailSender(
         PurchaseOrderPdfBuilder builder,
         IPurchasingService purchasing,
         IEmailSender emailSender,
+        IEmailTemplateService emailTemplates,
         ILogger<PurchaseOrderEmailSender> logger)
     {
         _builder = builder;
         _purchasing = purchasing;
         _emailSender = emailSender;
+        _emailTemplates = emailTemplates;
         _logger = logger;
     }
 
-    public async Task Send(Guid orderId, CancellationToken ct)
+    public async Task Send(Guid orderId, Guid tenantId, CancellationToken ct)
     {
         var result = await _builder.Build(orderId, ct);
         if (result is null)
@@ -40,10 +43,17 @@ public class PurchaseOrderEmailSender
         if (string.IsNullOrWhiteSpace(email))
             throw new InvalidOperationException("No email address on record for this supplier.");
 
-        var subject = $"Purchase Order {poNumber}";
-        var body = $"<p>Dear {order.SupplierName},</p>"
-                 + $"<p>Please find attached our Purchase Order <strong>{poNumber}</strong>.</p>"
-                 + "<p>Kindly confirm receipt and expected delivery date at your earliest convenience.</p>";
+        var (subject, body) = await _emailTemplates.Render(
+            tenantId,
+            EmailTemplateCatalog.PurchaseOrderSent,
+            new Dictionary<string, string>
+            {
+                ["VendorName"]  = order.SupplierName,
+                ["PoNumber"]    = poNumber,
+                ["OrderDate"]   = order.OrderDate.ToString("dd MMM yyyy"),
+                ["CompanyName"] = "AdvancedERP",
+            },
+            ct);
 
         await _emailSender.SendAsync(
             email,

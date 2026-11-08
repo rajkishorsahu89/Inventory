@@ -21,6 +21,13 @@ export interface CreateLopRequest {
   reason: string | null;
 }
 
+export interface LopGenerationResult {
+  employeeId: string;
+  employeeName: string;
+  absentDays: number;
+  lopCreated: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LopService {
   private readonly http = inject(HttpClient);
@@ -43,5 +50,11 @@ export class LopService {
 
   delete(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
+
+  autoGenerate(month: number, year: number): Promise<LopGenerationResult[]> {
+    return firstValueFrom(
+      this.http.post<LopGenerationResult[]>(`${this.baseUrl}/auto-generate`, null, { params: { month: String(month), year: String(year) } })
+    );
   }
 }

@@ -15,6 +15,6 @@ public class GeoFenceZoneReadService : IGeoFenceZoneReadService
     public async Task<IReadOnlyList<GeoFenceZoneDto>> GetAll(CancellationToken cancellationToken)
     {
         var zones = await _context.GeoFenceZones.ToListAsync(cancellationToken);
-        return zones.Select(z => new GeoFenceZoneDto(z.Id, z.Name, z.Latitude, z.Longitude, z.RadiusMeters, z.IsActive)).ToList();
+        return zones.Select(z => new GeoFenceZoneDto(z.Id, z.Name, z.Latitude, z.Longitude, z.RadiusMeters, z.IsActive, z.BranchId)).ToList();
     }
 }

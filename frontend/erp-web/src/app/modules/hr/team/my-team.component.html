@@ -44,12 +44,13 @@
         } @else {
           <div class="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             @for (report of filteredDirectReports(); track report.id) {
-              <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
+              <a [routerLink]="['/hr/my-team', report.id]" class="block rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-all duration-150 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <div class="flex items-start gap-3">
                   <app-avatar [name]="report.firstName + ' ' + report.lastName" size="lg" />
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-[13px] font-semibold text-fg">{{ report.firstName }} {{ report.lastName }}</p>
                     <p class="truncate text-[11px] text-fg-muted">{{ report.email }}</p>
+                    <p class="mt-0.5 text-[10px] font-medium text-fg-subtle">{{ report.employeeCode }}</p>
                   </div>
                 </div>
                 <div class="mt-3 space-y-1.5 border-t border-border pt-3">
@@ -62,10 +63,11 @@
                     <span class="truncate">{{ report.departmentName ?? 'No department' }}</span>
                   </p>
                 </div>
-                <div class="mt-3">
+                <div class="mt-3 flex items-center justify-between">
                   <app-badge [tone]="report.status === 'Active' ? 'success' : 'neutral'">{{ report.status }}</app-badge>
+                  <app-icon name="arrow-right" [size]="3.5" class="text-fg-subtle" />
                 </div>
-              </div>
+              </a>
             }
           </div>
         }

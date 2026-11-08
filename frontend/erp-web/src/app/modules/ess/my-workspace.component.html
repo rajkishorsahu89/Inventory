@@ -8,9 +8,10 @@
       <app-empty-state icon="user-circle" title="No employee record linked" description="Your account hasn't been linked to an employee record yet. Please contact your HR administrator to set this up." />
     </app-card>
   } @else {
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <app-stat-card label="Present this month" [value]="presentDaysThisView()" icon="clock" tone="primary" />
       <app-stat-card label="Leave remaining" [value]="totalLeaveRemaining()" icon="calendar" tone="success" />
+      <app-stat-card label="Carry-over days" [value]="totalCarryOver()" icon="refresh" tone="primary" />
       <app-stat-card label="Pending requests" [value]="pendingLeaveCount()" icon="alert-circle" tone="warning" />
     </div>
 
@@ -183,12 +184,7 @@
                         {{ day.date.getDate() }}
                       </span>
                       @if (day.record) {
-                        <a
-                          [routerLink]="['/hr/attendance', day.record.id, 'regularize']"
-                          [queryParams]="{ returnUrl: '/ess/my-workspace' }"
-                          class="group relative mt-1 size-1.5 rounded-full bg-success"
-                          [title]="'Checked in ' + (day.record.checkInAt | date: 'shortTime') + ' — click to adjust'"
-                        ></a>
+                        <span class="mt-1 size-1.5 rounded-full bg-success"></span>
                       } @else if (day.inMonth && !day.isFuture) {
                         <span class="mt-1 size-1.5 rounded-full bg-fg-subtle/40"></span>
                       }
@@ -213,14 +209,6 @@
                         <span class="text-[11px] font-medium" [class.text-warning]="!record.checkOutAt" [class.text-fg-muted]="record.checkOutAt">
                           {{ attendanceDuration(record) }}
                         </span>
-                        <a
-                          [routerLink]="['/hr/attendance', record.id, 'regularize']"
-                          [queryParams]="{ returnUrl: '/ess/my-workspace?tab=leave' }"
-                          class="inline-flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
-                          title="Adjust check-in / check-out times"
-                        >
-                          <app-icon name="pencil" [size]="3" />
-                        </a>
                       </div>
                     </div>
                   }
@@ -305,7 +293,7 @@
                             </div>
                           </div>
                         }
-                        <app-input label="Comment (optional)" [(ngModel)]="surveyResponseForm[survey.id].comment" name="surveyComment" placeholder="Anything you'd like to share?" />
+                        <app-input label="Comment (optional)" [(ngModel)]="surveyResponseForm[survey.id].comment" name="surveyComment" placeholder="Anything you'd like to share?" [multiline]="true" />
                         <div class="flex justify-end gap-2">
                           <app-button variant="secondary" (click)="cancelSurveyResponse()">Cancel</app-button>
                           <app-button
@@ -651,7 +639,20 @@
               </div>
               <div class="rounded-[5px] bg-surface-hover px-4 py-3.5">
                 <p class="text-[11px] text-fg-muted">{{ monthLabel(payslips()[0].payPeriodMonth) }} {{ payslips()[0].payPeriodYear }}</p>
-                <p class="mt-0.5 text-2xl font-bold tracking-tight text-fg">{{ payslips()[0].netPay | orgCurrency : '1.0-0' }}</p>
+                <div class="mt-0.5 flex items-center gap-2">
+                  @if (showNetPay()) {
+                    <p class="text-2xl font-bold tracking-tight text-fg">{{ payslips()[0].netPay | orgCurrency : '1.0-0' }}</p>
+                  } @else {
+                    <p class="text-2xl font-bold tracking-tight text-fg-muted select-none">••••••</p>
+                  }
+                  <button
+                    type="button"
+                    (click)="showNetPay.set(!showNetPay())"
+                    class="mb-0.5 shrink-0 rounded p-0.5 text-fg-muted hover:text-fg transition-colors"
+                    [attr.aria-label]="showNetPay() ? 'Hide amount' : 'Show amount'">
+                    <app-icon [name]="showNetPay() ? 'eye-off' : 'eye'" [size]="3.5" />
+                  </button>
+                </div>
                 <p class="mt-1 text-[11px] text-fg-subtle">Net take-home</p>
               </div>
               <div class="mt-3">

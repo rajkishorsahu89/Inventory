@@ -4,6 +4,14 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 
 export type CommunicationStatus = 'Sent' | 'Failed';
+export type DateRangeFilter = 'all' | 'today' | '7d' | '30d' | 'custom';
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
 
 export interface Communication {
   id: string;
@@ -51,6 +59,7 @@ export interface EmailTemplate {
 export interface SavedEmailTemplate {
   id: string;
   name: string;
+  category: string;
   subject: string;
   body: string;
   updatedAt: string;
@@ -60,11 +69,25 @@ export interface SavedEmailTemplate {
 export class EmailService {
   private readonly http = inject(HttpClient);
 
-  getCommunications(status?: CommunicationStatus): Promise<Communication[]> {
-    const url = status
-      ? `${API_BASE_URL}/api/communications?status=${status}`
-      : `${API_BASE_URL}/api/communications`;
-    return firstValueFrom(this.http.get<Communication[]>(url));
+  getCommunications(params?: {
+    status?: CommunicationStatus;
+    search?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PagedResult<Communication>> {
+    const p = new URLSearchParams();
+    if (params?.status) p.set('status', params.status);
+    if (params?.search?.trim()) p.set('search', params.search.trim());
+    if (params?.from) p.set('from', params.from);
+    if (params?.to) p.set('to', params.to);
+    if (params?.page) p.set('page', String(params.page));
+    if (params?.pageSize) p.set('pageSize', String(params.pageSize));
+    const qs = p.toString();
+    return firstValueFrom(this.http.get<PagedResult<Communication>>(
+      `${API_BASE_URL}/api/communications${qs ? '?' + qs : ''}`
+    ));
   }
 
   resendCommunication(id: string): Promise<void> {
@@ -107,12 +130,16 @@ export class EmailService {
     return firstValueFrom(this.http.get<SavedEmailTemplate[]>(`${API_BASE_URL}/api/saved-email-templates`));
   }
 
-  createSavedTemplate(name: string, subject: string, body: string): Promise<string> {
-    return firstValueFrom(this.http.post<string>(`${API_BASE_URL}/api/saved-email-templates`, { name, subject, body }));
+  createSavedTemplate(name: string, category: string, subject: string, body: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${API_BASE_URL}/api/saved-email-templates`, { name, category, subject, body }));
   }
 
-  updateSavedTemplate(id: string, name: string, subject: string, body: string): Promise<void> {
-    return firstValueFrom(this.http.put<void>(`${API_BASE_URL}/api/saved-email-templates/${id}`, { name, subject, body }));
+  updateSavedTemplate(id: string, name: string, category: string, subject: string, body: string): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API_BASE_URL}/api/saved-email-templates/${id}`, { name, category, subject, body }));
+  }
+
+  updateAccount(id: string, request: CreateEmailAccountRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${API_BASE_URL}/api/email-accounts/${id}`, request));
   }
 
   deleteSavedTemplate(id: string): Promise<void> {

@@ -1,0 +1,39 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  Order confirmed
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Hi {{ CustomerName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Thank you for your order. We&rsquo;re pleased to confirm it has been received and is now being processed.
+</p>
+
+<!-- Order details -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:10px;overflow:hidden;margin:20px 0 24px">
+  <tr>
+    <td width="130" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Order number
+      </p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ SoNumber }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="130" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Order date
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ OrderDate }}</p>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  We&rsquo;ll keep you updated as your order progresses.
+  Feel free to get in touch if you have any questions.
+</p>

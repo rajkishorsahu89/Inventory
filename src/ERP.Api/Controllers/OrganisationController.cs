@@ -70,12 +70,6 @@ public class OrganisationController : ControllerBase
         var orgId = _tenantContext.TenantId;
         var userId = _currentUserContext.UserId;
 
-        // Admin users see all org-subscribed modules; everyone else sees only the
-        // modules their role grants them access to.
-        var isAdmin = await _entitlementService.HasPermission(userId, orgId, "User.Manage", cancellationToken);
-        if (isAdmin)
-            return Ok(await _entitlementService.GetActiveModules(orgId, cancellationToken));
-
         var orgModules = new HashSet<string>(await _entitlementService.GetActiveModules(orgId, cancellationToken));
         var userModules = await _moduleAccessService.GetUserModuleAccess(orgId, userId, cancellationToken);
         return Ok(userModules.Where(m => orgModules.Contains(m)).ToList());

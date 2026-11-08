@@ -23,7 +23,7 @@ public class GetTeamReviewsQueryHandler : IRequestHandler<GetTeamReviewsQuery, I
     {
         var me = await CurrentManagerResolver.ResolveAsync(_employeeReadService, _currentUserContext.UserId, cancellationToken);
         var reports = await _employeeReadService.GetByManagerId(me.Id, cancellationToken);
-        var reportIds = reports.Select(r => r.Id).ToList();
+        var reportIds = reports.Select(r => r.Id).Where(id => id != me.Id).ToList();
 
         return reportIds.Count == 0 ? [] : await _reviewReadService.GetForEmployees(reportIds, cancellationToken);
     }

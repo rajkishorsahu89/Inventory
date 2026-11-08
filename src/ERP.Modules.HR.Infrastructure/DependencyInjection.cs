@@ -123,6 +123,9 @@ public static class DependencyInjection
         services.AddScoped<IGoalReadService, GoalReadService>();
         services.AddScoped<IPerformanceReviewRepository, PerformanceReviewRepository>();
         services.AddScoped<IPerformanceReviewReadService, PerformanceReviewReadService>();
+        services.AddScoped<IPeerReviewRepository, PeerReviewRepository>();
+        services.AddScoped<IReviewTemplateRepository, ReviewTemplateRepository>();
+        services.AddScoped<ILeaveEncashmentRequestRepository, LeaveEncashmentRequestRepository>();
         services.AddScoped<IOnboardingTaskRepository, OnboardingTaskRepository>();
         services.AddScoped<IOnboardingTaskReadService, OnboardingTaskReadService>();
         services.AddScoped<IOffboardingTaskRepository, OffboardingTaskRepository>();

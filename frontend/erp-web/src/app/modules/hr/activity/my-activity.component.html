@@ -5,12 +5,10 @@
       subtitle="Your browser activity over the last 30 days."
     />
     @if (enabled()) {
-      <button
-        (click)="openAwModal()"
-        class="mt-1 flex shrink-0 items-center gap-1.5 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:border-primary hover:text-primary transition-colors">
+      <app-button variant="secondary" (click)="openAwModal()">
         <app-icon name="settings" [size]="3.5" />
         ActivityWatch Sync
-      </button>
+      </app-button>
     }
   </div>
 

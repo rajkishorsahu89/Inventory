@@ -17,21 +17,21 @@ public class SavedEmailTemplateService : ISavedEmailTemplateService
         => await _db.SavedEmailTemplates.AsNoTracking()
             .Where(t => t.TenantId == tenantId)
             .OrderBy(t => t.Name)
-            .Select(t => new SavedEmailTemplateDto(t.Id, t.Name, t.Subject, t.Body, t.UpdatedAt))
+            .Select(t => new SavedEmailTemplateDto(t.Id, t.Name, t.Category, t.Subject, t.Body, t.UpdatedAt))
             .ToListAsync(cancellationToken);
 
-    public async Task<Guid> Create(Guid tenantId, string name, string subject, string body, CancellationToken cancellationToken)
+    public async Task<Guid> Create(Guid tenantId, string name, string category, string subject, string body, CancellationToken cancellationToken)
     {
         LiquidTemplateRenderer.Validate(subject);
         LiquidTemplateRenderer.Validate(body);
 
-        var template = SavedEmailTemplate.Create(tenantId, name, subject, body);
+        var template = SavedEmailTemplate.Create(tenantId, name, category, subject, body);
         _db.SavedEmailTemplates.Add(template);
         await _db.SaveChangesAsync(cancellationToken);
         return template.Id;
     }
 
-    public async Task Update(Guid tenantId, Guid id, string name, string subject, string body, CancellationToken cancellationToken)
+    public async Task Update(Guid tenantId, Guid id, string name, string category, string subject, string body, CancellationToken cancellationToken)
     {
         LiquidTemplateRenderer.Validate(subject);
         LiquidTemplateRenderer.Validate(body);
@@ -39,7 +39,7 @@ public class SavedEmailTemplateService : ISavedEmailTemplateService
         var template = await _db.SavedEmailTemplates.SingleOrDefaultAsync(t => t.Id == id && t.TenantId == tenantId, cancellationToken)
             ?? throw new DomainException("Template not found.");
 
-        template.Update(name, subject, body);
+        template.Update(name, category, subject, body);
         await _db.SaveChangesAsync(cancellationToken);
     }
 

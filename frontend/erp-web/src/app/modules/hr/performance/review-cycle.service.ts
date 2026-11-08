@@ -15,6 +15,30 @@ export interface LaunchReviewCycleResult {
   skippedAlreadyExists: number;
 }
 
+export interface ReviewTemplate {
+  id: string;
+  name: string;
+  questions: string[];
+  createdAt: string;
+}
+
+export interface CreateReviewTemplateRequest {
+  name: string;
+  questions: string[];
+}
+
+export interface PeerReview {
+  id: string;
+  parentReviewId: string;
+  peerEmployeeId: string;
+  peerEmployeeName: string;
+  status: string;
+  rating: number | null;
+  comments: string | null;
+  nominatedAt: string;
+  submittedAt: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReviewCycleService {
   private readonly http = inject(HttpClient);
@@ -26,5 +50,25 @@ export class ReviewCycleService {
 
   launch(request: LaunchReviewCycleRequest): Promise<LaunchReviewCycleResult> {
     return firstValueFrom(this.http.post<LaunchReviewCycleResult>(this.baseUrl, request));
+  }
+
+  getTemplates(): Promise<ReviewTemplate[]> {
+    return firstValueFrom(this.http.get<ReviewTemplate[]>(`${this.baseUrl}/templates`));
+  }
+
+  createTemplate(request: CreateReviewTemplateRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/templates`, request));
+  }
+
+  getPeerReviews(reviewId: string): Promise<PeerReview[]> {
+    return firstValueFrom(this.http.get<PeerReview[]>(`${this.baseUrl}/${reviewId}/peer-reviews`));
+  }
+
+  nominatePeer(reviewId: string, peerEmployeeId: string): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${reviewId}/peer-reviews`, { peerEmployeeId }));
+  }
+
+  submitPeerReview(peerReviewId: string, rating: number, comments: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/peer-reviews/${peerReviewId}/submit`, { rating, comments }));
   }
 }

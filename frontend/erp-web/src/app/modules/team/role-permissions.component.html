@@ -1,76 +1,119 @@
-<div>
-  <app-page-header [breadcrumbs]="breadcrumbs" title="Role Permissions">
-    <app-button variant="secondary" (click)="addingRole.set(true)">
+<div class="space-y-6">
+  <app-page-header [breadcrumbs]="breadcrumbs" title="Role Permissions" subtitle="Define what each role can access across the system.">
+    <app-button (click)="addingRole.set(true)">
       <app-icon name="plus" [size]="3.5" />
       New role
     </app-button>
   </app-page-header>
 
   @if (loading()) {
-    <app-card><app-skeleton [rows]="4" /></app-card>
+    <div class="space-y-3">
+      @for (_ of [1,2,3]; track $index) {
+        <app-card><div class="p-5"><app-skeleton [rows]="2" /></div></app-card>
+      }
+    </div>
   } @else {
-    <div class="space-y-4">
-      <app-card>
-        <div class="flex items-center gap-3 border-b border-border p-4">
-          <span class="text-[13px] font-medium text-fg-muted">Role</span>
-          <div class="w-56">
-            <app-select
-              [options]="roleOptions()"
-              [ngModel]="selectedRoleId()"
-              (ngModelChange)="selectedRoleId.set($event)"
-              name="roleId"
-            />
-          </div>
-        </div>
+    <div class="space-y-3">
+      @for (role of roles(); track role.id) {
+        <div
+          class="group flex cursor-pointer items-center gap-4 rounded-[5px] border border-border bg-surface px-5 py-4 shadow-[var(--shadow-card)] transition-colors hover:border-primary/30 hover:bg-surface-hover"
+          (click)="openEdit(role.id)"
+        >
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <app-icon name="shield" [size]="5" />
+          </span>
 
-        @if (!selectedRole()) {
-          <div class="flex items-center justify-center p-10 text-[13px] text-fg-muted">Select a role to manage its permissions.</div>
-        } @else {
-          <div class="p-4">
-            <div class="space-y-4">
-              @for (group of permissionGroups(); track group.name) {
-                <div>
-                  <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{{ group.name }}</p>
-                  <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
-                    @for (code of group.codes; track code) {
-                      <label class="flex items-center gap-2 text-[13px] text-fg" [class.opacity-50]="isPending(code)">
-                        <input
-                          type="checkbox"
-                          class="size-4 rounded border-border"
-                          [checked]="isGranted(code)"
-                          [disabled]="isPending(code)"
-                          (change)="toggle(code)"
-                        />
-                        {{ code }}
-                      </label>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-fg">{{ role.name }}</p>
+            @if (role.permissionCodes.length === 0) {
+              <p class="mt-0.5 text-[11px] text-fg-muted">No permissions assigned yet</p>
+            } @else {
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                @for (cat of categoryTags(role); track cat) {
+                  <span class="inline-flex items-center rounded-md bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-fg-muted ring-1 ring-inset ring-border">
+                    {{ cat }}
+                  </span>
+                }
+              </div>
+            }
           </div>
-        }
-      </app-card>
+
+          <div class="shrink-0 text-right">
+            <p class="text-lg font-bold text-fg">{{ role.permissionCodes.length }}</p>
+            <p class="text-[11px] text-fg-muted">permission{{ role.permissionCodes.length !== 1 ? 's' : '' }}</p>
+          </div>
+
+          <app-icon name="chevron-right" [size]="4" class="shrink-0 text-fg-muted transition-transform group-hover:translate-x-0.5" />
+        </div>
+      } @empty {
+        <div class="flex h-48 flex-col items-center justify-center gap-2 rounded-[5px] border border-dashed border-border bg-surface">
+          <p class="text-[13px] font-medium text-fg">No roles yet</p>
+          <p class="text-[11px] text-fg-muted">Create your first role to start assigning permissions.</p>
+        </div>
+      }
     </div>
   }
 </div>
 
+<!-- Edit permissions modal -->
+@if (selectedRole()) {
+  <app-modal
+    [title]="selectedRole()!.name"
+    [subtitle]="selectedRole()!.permissionCodes.length + ' of ' + allPermissionCodes().length + ' permissions active'"
+    icon="shield"
+    maxWidth="640px"
+    (close)="closeEdit()"
+  >
+    <div class="space-y-6">
+      <p class="text-[13px] text-fg-muted">Click any permission to toggle it on or off. Changes take effect immediately.</p>
+
+      @for (group of permissionGroups(); track group.name) {
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{{ group.name }}</p>
+            <span class="text-[11px] text-fg-muted">{{ groupGrantedCount(group) }} / {{ group.codes.length }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            @for (code of group.codes; track code) {
+              <button
+                class="flex items-center gap-3 rounded-[5px] border px-3 py-2.5 text-left text-[13px] transition-all disabled:opacity-50"
+                [class]="isGranted(code) ? 'border-primary bg-primary/5 text-fg' : 'border-border bg-surface text-fg-muted hover:bg-surface-hover'"
+                [disabled]="isPending(code)"
+                (click)="toggle(code)"
+              >
+                <span
+                  class="flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                  [class]="isGranted(code) ? 'border-primary bg-primary' : 'border-border'"
+                >
+                  @if (isGranted(code)) {
+                    <svg class="size-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                  }
+                </span>
+                <span class="flex-1 font-medium">{{ actionLabel(code) }}</span>
+                @if (isPending(code)) {
+                  <span class="text-[11px] text-fg-muted">…</span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </app-modal>
+}
+
+<!-- New role modal -->
 @if (addingRole()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="addingRole.set(false); newRoleName = ''">
-    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
-      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
-        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-          <app-icon name="plus" [size]="4" />
-        </span>
-        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New role</h2>
-      </div>
-      <div class="p-6">
-        <app-input label="Role name" [(ngModel)]="newRoleName" name="newRoleName" placeholder="e.g. Recruiter" />
-      </div>
-      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
-        <app-button variant="secondary" (click)="addingRole.set(false); newRoleName = ''">Cancel</app-button>
-        <app-button [loading]="savingRole()" [disabled]="!newRoleName.trim()" (click)="addRole()">Save</app-button>
+  <app-modal title="New Role" icon="shield" (close)="addingRole.set(false); newRoleName = ''">
+    <div class="space-y-4">
+      <app-input label="Role name" [(ngModel)]="newRoleName" name="newRoleName" placeholder="e.g. Recruiter" />
+      <p class="text-[11px] text-fg-muted">You can assign permissions to this role after creating it.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="addingRole.set(false); newRoleName = ''">Cancel</app-button>
+        <app-button [loading]="savingRole()" [disabled]="!newRoleName.trim()" (click)="addRole()">Create Role</app-button>
       </div>
     </div>
-  </div>
+  </app-modal>
 }

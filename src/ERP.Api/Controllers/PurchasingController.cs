@@ -132,7 +132,7 @@ public class PurchasingController : ControllerBase
     {
         try
         {
-            await _purchaseOrderEmail.Send(id, ct);
+            await _purchaseOrderEmail.Send(id, _tenant.TenantId, ct);
             return NoContent();
         }
         catch (InvalidOperationException ex)

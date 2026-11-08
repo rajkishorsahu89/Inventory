@@ -30,12 +30,12 @@ public class SavedEmailTemplatesController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<Guid>> Create(SaveTemplateRequest body, CancellationToken cancellationToken)
-        => Ok(await _savedEmailTemplateService.Create(_tenantContext.TenantId, body.Name, body.Subject, body.Body, cancellationToken));
+        => Ok(await _savedEmailTemplateService.Create(_tenantContext.TenantId, body.Name, body.Category, body.Subject, body.Body, cancellationToken));
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, SaveTemplateRequest body, CancellationToken cancellationToken)
     {
-        await _savedEmailTemplateService.Update(_tenantContext.TenantId, id, body.Name, body.Subject, body.Body, cancellationToken);
+        await _savedEmailTemplateService.Update(_tenantContext.TenantId, id, body.Name, body.Category, body.Subject, body.Body, cancellationToken);
         return NoContent();
     }
 
@@ -47,4 +47,4 @@ public class SavedEmailTemplatesController : ControllerBase
     }
 }
 
-public record SaveTemplateRequest(string Name, string Subject, string Body);
+public record SaveTemplateRequest(string Name, string Category, string Subject, string Body);

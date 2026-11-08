@@ -6,4 +6,5 @@ public record GeoFenceZoneDto(
     double Latitude,
     double Longitude,
     int RadiusMeters,
-    bool IsActive);
+    bool IsActive,
+    Guid? BranchId);

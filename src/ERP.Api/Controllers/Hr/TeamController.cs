@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Employees;
 using ERP.Modules.HR.Application.Employees.GetEmployeeUserId;
+using ERP.Modules.HR.Application.Leave.GetLeaveRequest;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Performance.Goals;
 using ERP.Modules.HR.Application.Performance.Reviews;
@@ -49,6 +50,31 @@ public class TeamController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetDirectReports(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMyDirectReportsQuery(), cancellationToken));
 
+    [HttpGet("direct-reports/{id:guid}")]
+    [RequirePermission("Team.View")]
+    public async Task<ActionResult<TeamMemberDetailDto>> GetDirectReportDetail(Guid id, CancellationToken cancellationToken)
+    {
+        var directReports = await _mediator.Send(new GetMyDirectReportsQuery(), cancellationToken);
+        var employee = directReports.FirstOrDefault(r => r.Id == id);
+        if (employee is null) return NotFound();
+
+        var leaveTask = _mediator.Send(new GetLeaveRequestsForEmployeeQuery(id), cancellationToken);
+        var attendanceTask = _mediator.Send(new GetAttendanceForEmployeeQuery(id), cancellationToken);
+        await Task.WhenAll(leaveTask, attendanceTask);
+
+        IReadOnlyList<GoalDto> goals = [];
+        IReadOnlyList<ReviewDto> reviews = [];
+        try { goals = (await _mediator.Send(new GetTeamGoalsQuery(), cancellationToken)).Where(g => g.EmployeeId == id).ToList(); } catch { }
+        try { reviews = (await _mediator.Send(new GetTeamReviewsQuery(), cancellationToken)).Where(r => r.EmployeeId == id).ToList(); } catch { }
+
+        return Ok(new TeamMemberDetailDto(
+            employee,
+            leaveTask.Result.OrderByDescending(l => l.RequestedAt).Take(10).ToList(),
+            attendanceTask.Result.OrderByDescending(a => a.Date).Take(30).ToList(),
+            goals,
+            reviews));
+    }
+
     [HttpGet("attendance")]
     [RequirePermission("Team.View")]
     public async Task<ActionResult<IReadOnlyList<AttendanceRecordDto>>> GetAttendance(
@@ -65,6 +91,7 @@ public class TeamController : ControllerBase
     public async Task<IActionResult> ApproveLeave(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ApproveTeamLeaveCommand(id), cancellationToken);
+        await NotifyLeaveEmployee(id, "Leave request approved", "approved", cancellationToken);
         return NoContent();
     }
 
@@ -73,7 +100,21 @@ public class TeamController : ControllerBase
     public async Task<IActionResult> RejectLeave(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RejectTeamLeaveCommand(id), cancellationToken);
+        await NotifyLeaveEmployee(id, "Leave request rejected", "rejected", cancellationToken);
         return NoContent();
+    }
+
+    private async Task NotifyLeaveEmployee(Guid leaveRequestId, string title, string verb, CancellationToken cancellationToken)
+    {
+        var leaveRequest = await _mediator.Send(new GetLeaveRequestQuery(leaveRequestId), cancellationToken);
+        if (leaveRequest is null) return;
+
+        var userId = await _mediator.Send(new GetEmployeeUserIdQuery(leaveRequest.EmployeeId), cancellationToken);
+        if (userId is null) return;
+
+        var body = $"Your {leaveRequest.LeaveType} leave request ({leaveRequest.StartDate:MMM d} – {leaveRequest.EndDate:MMM d}) was {verb}.";
+        await _notificationService.Create(
+            _tenantContext.TenantId, userId.Value, title, body, "/hr/leave", NotificationCategory.LeaveDecision, cancellationToken);
     }
 
     [HttpGet("goals")]
@@ -135,6 +176,13 @@ public class TeamController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<SalaryRevisionRequestDto>>> GetMySalaryRevisions(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMySalaryRevisionRequestsQuery(), cancellationToken));
 }
+
+public record TeamMemberDetailDto(
+    EmployeeDto Profile,
+    IReadOnlyList<LeaveRequestDto> RecentLeave,
+    IReadOnlyList<AttendanceRecordDto> RecentAttendance,
+    IReadOnlyList<GoalDto> Goals,
+    IReadOnlyList<ReviewDto> Reviews);
 
 public record CreateReviewRequest(Guid EmployeeId, DateOnly PeriodStart, DateOnly PeriodEnd);
 

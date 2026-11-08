@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { exportToCsv } from '../../../shared/utils/csv-export';
+import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveBalance } from './leave-admin.service';
 import { EmployeeService } from '../employees/employee.service';
 import { Employee } from '../employees/employee.service';
@@ -12,6 +13,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { InputComponent } from '../../../shared/components/input.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
 import type { BadgeTone } from '../../../shared/components/badge.component';
@@ -29,13 +31,14 @@ interface EmployeeBalance {
   imports: [
     CommonModule, FormsModule,
     PageHeaderComponent, TableToolbarComponent, SkeletonComponent,
-    EmptyStateComponent, BadgeComponent, ButtonComponent, IconComponent, SelectComponent, StatCardComponent,
+    EmptyStateComponent, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, StatCardComponent,
   ],
   templateUrl: './leave-balance.component.html',
 })
 export class LeaveBalanceComponent implements OnInit {
   private readonly leaveSvc = inject(LeaveAdminService);
   private readonly empSvc = inject(EmployeeService);
+  private readonly toast = inject(ToastService);
 
   employees = signal<Employee[]>([]);
   rows = signal<EmployeeBalance[]>([]);
@@ -99,6 +102,42 @@ export class LeaveBalanceComponent implements OnInit {
         }
       }),
     );
+  }
+
+  // Leave encashment
+  encashModal = signal<{ employee: Employee; leaveType: string; maxDays: number } | null>(null);
+  encashDays = signal(0);
+  encashing = signal(false);
+
+  async openEncash(employee: Employee, leaveType: string, remaining: number): Promise<void> {
+    try {
+      const balances = await this.leaveSvc.getEncashmentBalance(employee.id);
+      const match = balances.find(b => b.leaveType === leaveType);
+      const eligible = match?.eligibleDays ?? remaining;
+      this.encashModal.set({ employee, leaveType, maxDays: eligible });
+      this.encashDays.set(Math.min(1, eligible));
+    } catch {
+      this.toast.error('Could not load encashment balance.');
+    }
+  }
+
+  closeEncash(): void {
+    this.encashModal.set(null);
+  }
+
+  async confirmEncash(): Promise<void> {
+    const modal = this.encashModal();
+    if (!modal || this.encashDays() <= 0) return;
+    this.encashing.set(true);
+    try {
+      await this.leaveSvc.encash(modal.employee.id, modal.leaveType, this.encashDays());
+      this.toast.success(`Encashment request for ${this.encashDays()} day(s) submitted.`);
+      this.encashModal.set(null);
+    } catch {
+      this.toast.error('Could not submit encashment request.');
+    } finally {
+      this.encashing.set(false);
+    }
   }
 
   remainingTone(remaining: number, entitlement: number): BadgeTone {

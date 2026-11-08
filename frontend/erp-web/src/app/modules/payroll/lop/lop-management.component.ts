@@ -12,7 +12,7 @@ import { StatCardComponent } from '../../../shared/components/stat-card.componen
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { LopEntry, LopService } from './lop.service';
+import { LopEntry, LopGenerationResult, LopService } from './lop.service';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -77,6 +77,10 @@ export class LopManagementComponent implements OnInit {
   confirmDelete = signal<LopEntry | null>(null);
   deleting = signal(false);
 
+  // Auto-generate
+  autoGenerating = signal(false);
+  autoGenResult = signal<LopGenerationResult[] | null>(null);
+
   get filterMonthStr(): string { return String(this.filterMonth()); }
   get filterYearStr(): string { return String(this.filterYear()); }
   get formMonthStr(): string { return String(this.form.month); }
@@ -98,7 +102,24 @@ export class LopManagementComponent implements OnInit {
   }
 
   async applyFilter(): Promise<void> {
+    this.autoGenResult.set(null);
     await this.load();
+  }
+
+  async runAutoGenerate(): Promise<void> {
+    this.autoGenerating.set(true);
+    this.autoGenResult.set(null);
+    try {
+      const results = await this.lopService.autoGenerate(this.filterMonth(), this.filterYear());
+      this.autoGenResult.set(results);
+      await this.load();
+      const created = results.filter(r => r.lopCreated).length;
+      this.toast.success(`Auto-generate complete — ${created} LOP entr${created === 1 ? 'y' : 'ies'} created or updated.`);
+    } catch {
+      this.toast.error('Auto-generate failed. Check attendance data and try again.');
+    } finally {
+      this.autoGenerating.set(false);
+    }
   }
 
   employeeName(employeeId: string): string {

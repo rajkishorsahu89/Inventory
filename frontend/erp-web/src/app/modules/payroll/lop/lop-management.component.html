@@ -4,11 +4,51 @@
     title="Loss of Pay Management"
     subtitle="Record and review LOP days before running payroll. LOP deductions are applied when the payroll run processes that month."
   >
-    <app-button (click)="openAdd()">
-      <app-icon name="plus" [size]="3.5" />
-      Add LOP entry
-    </app-button>
+    <div class="flex items-center gap-2">
+      <app-button variant="secondary" [loading]="autoGenerating()" (click)="runAutoGenerate()">
+        <app-icon name="refresh" [size]="3.5" />
+        Auto-generate
+      </app-button>
+      <app-button (click)="openAdd()">
+        <app-icon name="plus" [size]="3.5" />
+        Add LOP entry
+      </app-button>
+    </div>
   </app-page-header>
+
+  @if (autoGenResult(); as results) {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="flex items-center gap-3 border-b border-border px-5 py-3">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+          <app-icon name="check-circle" [size]="4" />
+        </span>
+        <div>
+          <p class="text-[13px] font-semibold text-fg">Auto-generate complete</p>
+          <p class="text-[11px] text-fg-muted">
+            {{ results.filter(r => r.lopCreated).length }} entries created/updated ·
+            {{ results.filter(r => !r.lopCreated).length }} employees had no absent days
+          </p>
+        </div>
+      </div>
+      @if (results.filter(r => r.lopCreated).length > 0) {
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead><tr><th>Employee</th><th class="text-right">Absent days</th></tr></thead>
+            <tbody>
+              @for (r of results; track r.employeeId) {
+                @if (r.lopCreated) {
+                  <tr>
+                    <td class="font-medium text-fg">{{ r.employeeName }}</td>
+                    <td class="text-right text-fg-muted">{{ r.absentDays }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
 
   <!-- Period selector -->
   <app-card>

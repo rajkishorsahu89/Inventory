@@ -52,6 +52,15 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
         // them a phantom carry-forward credit for a year they didn't work.
         var eligibleForCarryForward = employee is not null && employee.DateOfJoining <= priorYearStart;
 
+        // Pro-rate the annual entitlement for employees who joined mid-year. Count
+        // remaining months (inclusive) from join month to December. Full-year employees
+        // and employees who joined before this year get the full entitlement.
+        var yearStart = new DateOnly(request.Year, 1, 1);
+        var joinedMidYear = employee is not null && employee.DateOfJoining > yearStart;
+        var proRateFactor = joinedMidYear
+            ? (13 - employee!.DateOfJoining.Month) / 12.0
+            : 1.0;
+
         var approvedThisYear = allRequests.Where(r => r.Status == "Approved" && r.StartDate.Year == request.Year);
         var approvedPriorYear = allRequests.Where(r => r.Status == "Approved" && r.StartDate.Year == request.Year - 1);
 
@@ -59,6 +68,9 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
             .Where(p => p.IsActive)
             .Select(policy =>
             {
+                // Round down to whole days — a partial day is not granted.
+                var entitlement = (int)Math.Floor(policy.AnnualDays * proRateFactor);
+
                 var usedDays = approvedThisYear
                     .Where(r => r.LeaveType == policy.Code)
                     .Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays, workingDays));
@@ -73,7 +85,7 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
                     carriedForward = Math.Min(policy.CarryForwardLimit, priorYearRemaining);
                 }
 
-                return new LeaveBalanceDto(policy.Code, policy.AnnualDays, carriedForward, usedDays, policy.AnnualDays + carriedForward - usedDays);
+                return new LeaveBalanceDto(policy.Code, entitlement, carriedForward, usedDays, entitlement + carriedForward - usedDays);
             })
             .ToList();
     }

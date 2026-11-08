@@ -31,7 +31,8 @@ export class EmailQueueComponent implements OnInit {
   private async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      this.failed.set(await this.emailService.getCommunications('Failed'));
+      const result = await this.emailService.getCommunications({ status: 'Failed', pageSize: 100 });
+      this.failed.set(result.items);
     } finally {
       this.loading.set(false);
     }

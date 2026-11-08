@@ -1,0 +1,283 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Team Member"
+    subtitle="Profile, leave, attendance, goals and reviews."
+    [breadcrumbs]="[{ label: 'My Team', routerLink: '/hr/my-team' }, { label: fullName || 'Team Member' }]"
+  />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  } @else if (!detail()) {
+    <app-empty-state icon="users" title="Not found" description="This employee is not in your direct reports." />
+  } @else {
+    <!-- Profile header -->
+    <app-card>
+      <div class="p-5">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+          <app-avatar [name]="fullName" size="lg" />
+          <div class="flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-semibold text-fg">{{ fullName }}</h2>
+              <app-badge [tone]="profile!.status === 'Active' ? 'success' : 'neutral'">{{ profile!.status }}</app-badge>
+            </div>
+            <p class="text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{{ profile!.employeeCode }}</p>
+            <p class="text-[13px] text-fg-muted">{{ profile!.email }}</p>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-4">
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Designation</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ profile!.designationName ?? '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Department</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ profile!.departmentName ?? '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Branch</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ profile!.branchName ?? '—' }}</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Joined</p>
+            <p class="mt-0.5 text-[13px] text-fg">{{ profile!.dateOfJoining | date:'mediumDate' }}</p>
+          </div>
+        </div>
+      </div>
+    </app-card>
+
+    <!-- Tabs -->
+    <app-tabs [tabs]="tabs" [(active)]="activeTab" />
+
+    <!-- Overview -->
+    @if (activeTab() === 'overview') {
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Leave requests</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ detail()!.recentLeave.length }}</p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">{{ pendingLeaveCount() }} pending · {{ approvedLeaveCount() }} approved</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Attendance (30d)</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ detail()!.recentAttendance.length }}</p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">days checked in</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Goals</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ detail()!.goals.length }}</p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">{{ activeGoalsCount() }} active · {{ completedGoalsCount() }} done</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">Reviews</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ detail()!.reviews.length }}</p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">performance reviews</p>
+        </div>
+      </div>
+
+      <!-- Recent leave & goals side by side -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <app-card>
+          <div class="border-b border-border px-5 py-3">
+            <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Leave</h3>
+          </div>
+          @if (detail()!.recentLeave.length === 0) {
+            <app-empty-state icon="calendar" title="No leave requests" description="No leave has been recorded yet." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (leave of detail()!.recentLeave.slice(0, 5); track leave.id) {
+                <div class="flex items-center justify-between px-5 py-3">
+                  <div>
+                    <p class="text-[13px] text-fg">{{ leave.leaveType }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ leave.startDate | date:'mediumDate' }} – {{ leave.endDate | date:'mediumDate' }}</p>
+                  </div>
+                  <app-badge [tone]="leaveTone(leave.status)">{{ leave.status }}</app-badge>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+
+        <app-card>
+          <div class="border-b border-border px-5 py-3">
+            <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Goals</h3>
+          </div>
+          @if (detail()!.goals.length === 0) {
+            <app-empty-state icon="target" title="No goals" description="No goals have been assigned yet." />
+          } @else {
+            <div class="divide-y divide-border">
+              @for (goal of detail()!.goals.slice(0, 5); track goal.id) {
+                <div class="px-5 py-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="text-[13px] font-medium text-fg">{{ goal.title }}</p>
+                    <app-badge [tone]="goalTone(goal.status)">{{ goalLabel(goal.status) }}</app-badge>
+                  </div>
+                  <div class="mt-2 flex items-center gap-2">
+                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                      <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="goal.progressPercent"></div>
+                    </div>
+                    <span class="text-[11px] tabular-nums text-fg-muted">{{ goal.progressPercent }}%</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </app-card>
+      </div>
+    }
+
+    <!-- Leave tab -->
+    @if (activeTab() === 'leave') {
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Leave History</h3>
+        </div>
+        @if (detail()!.recentLeave.length === 0) {
+          <app-empty-state icon="calendar" title="No leave requests" description="No leave has been recorded for this employee." />
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-border text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">
+                  <th class="px-5 py-2.5">Type</th>
+                  <th class="px-5 py-2.5">From</th>
+                  <th class="px-5 py-2.5">To</th>
+                  <th class="px-5 py-2.5">Reason</th>
+                  <th class="px-5 py-2.5">Status</th>
+                  <th class="px-5 py-2.5">Requested</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (leave of detail()!.recentLeave; track leave.id) {
+                  <tr class="text-[13px] text-fg">
+                    <td class="px-5 py-3 font-medium">{{ leave.leaveType }}</td>
+                    <td class="px-5 py-3 text-fg-muted">{{ leave.startDate | date:'mediumDate' }}</td>
+                    <td class="px-5 py-3 text-fg-muted">{{ leave.endDate | date:'mediumDate' }}</td>
+                    <td class="max-w-[200px] truncate px-5 py-3 text-fg-muted">{{ leave.reason }}</td>
+                    <td class="px-5 py-3"><app-badge [tone]="leaveTone(leave.status)">{{ leave.status }}</app-badge></td>
+                    <td class="px-5 py-3 text-fg-muted">{{ leave.requestedAt | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+
+    <!-- Attendance tab -->
+    @if (activeTab() === 'attendance') {
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">This month's attendance</h3>
+        </div>
+        <div class="p-5">
+          @if (detail()!.recentAttendance.length === 0) {
+            <app-empty-state icon="clock" title="No attendance" description="No check-ins recorded in the last 30 days." />
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full text-left">
+                <thead>
+                  <tr class="border-b border-border text-[10px] font-semibold uppercase tracking-[.6px] text-fg-subtle">
+                    <th class="px-4 py-2.5">Date</th>
+                    <th class="px-4 py-2.5">Check In</th>
+                    <th class="px-4 py-2.5">Check Out</th>
+                    <th class="px-4 py-2.5">Late by</th>
+                    <th class="px-4 py-2.5">Source</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (rec of detail()!.recentAttendance; track rec.id) {
+                    <tr class="text-[13px] text-fg">
+                      <td class="px-4 py-3 font-medium">{{ rec.date | date:'mediumDate' }}</td>
+                      <td class="px-4 py-3 text-fg-muted">{{ rec.checkInAt | date:'shortTime' }}</td>
+                      <td class="px-4 py-3 text-fg-muted">{{ rec.checkOutAt ? (rec.checkOutAt | date:'shortTime') : '—' }}</td>
+                      <td class="px-4 py-3">
+                        @if (rec.lateByMinutes === null) {
+                          <span class="text-fg-subtle">—</span>
+                        } @else if (rec.lateByMinutes === 0) {
+                          <app-badge tone="success">On time</app-badge>
+                        } @else {
+                          <app-badge tone="warning">{{ rec.lateByMinutes }}m late</app-badge>
+                        }
+                      </td>
+                      <td class="px-4 py-3 text-fg-muted">{{ rec.source }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </app-card>
+    }
+
+    <!-- Goals tab -->
+    @if (activeTab() === 'goals') {
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Goals</h3>
+        </div>
+        @if (detail()!.goals.length === 0) {
+          <app-empty-state icon="target" title="No goals" description="No goals have been assigned to this employee." />
+        } @else {
+          <div class="divide-y divide-border">
+            @for (goal of detail()!.goals; track goal.id) {
+              <div class="px-5 py-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="flex-1">
+                    <p class="text-[13px] font-semibold text-fg">{{ goal.title }}</p>
+                    @if (goal.description) {
+                      <p class="mt-0.5 text-[12px] text-fg-muted">{{ goal.description }}</p>
+                    }
+                  </div>
+                  <app-badge [tone]="goalTone(goal.status)">{{ goalLabel(goal.status) }}</app-badge>
+                </div>
+                <div class="mt-3 flex items-center gap-3">
+                  <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                    <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="goal.progressPercent"></div>
+                  </div>
+                  <span class="text-[11px] tabular-nums text-fg-muted">{{ goal.progressPercent }}%</span>
+                  @if (goal.dueDate) {
+                    <span class="text-[11px] text-fg-subtle">Due {{ goal.dueDate | date:'mediumDate' }}</span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    }
+
+    <!-- Reviews tab -->
+    @if (activeTab() === 'reviews') {
+      <app-card>
+        <div class="border-b border-border px-5 py-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Performance Reviews</h3>
+        </div>
+        @if (detail()!.reviews.length === 0) {
+          <app-empty-state icon="clipboard-list" title="No reviews" description="No performance reviews have been created yet." />
+        } @else {
+          <div class="divide-y divide-border">
+            @for (review of detail()!.reviews; track review.id) {
+              <div class="px-5 py-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p class="text-[13px] font-semibold text-fg">
+                      {{ review.periodStart | date:'mediumDate' }} – {{ review.periodEnd | date:'mediumDate' }}
+                    </p>
+                    @if (review.overallRating) {
+                      <p class="mt-0.5 text-[12px] text-fg-muted">Rating: {{ ratingLabel(review.overallRating) }}</p>
+                    }
+                    @if (review.managerComments) {
+                      <p class="mt-1 text-[12px] italic text-fg-muted">"{{ review.managerComments }}"</p>
+                    }
+                  </div>
+                  <app-badge [tone]="reviewTone(review.status)">{{ review.status }}</app-badge>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+    }
+  }
+</div>

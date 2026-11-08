@@ -9,10 +9,12 @@ public class GeoFenceZone : Entity
     public double Longitude { get; private set; }
     public int RadiusMeters { get; private set; }
     public bool IsActive { get; private set; }
+    // Null = applies org-wide; set = applies only to employees assigned to this branch.
+    public Guid? BranchId { get; private set; }
 
     private GeoFenceZone() { }
 
-    public static GeoFenceZone Create(Guid tenantId, string name, double latitude, double longitude, int radiusMeters)
+    public static GeoFenceZone Create(Guid tenantId, string name, double latitude, double longitude, int radiusMeters, Guid? branchId = null)
     {
         Validate(name, latitude, longitude, radiusMeters);
         return new GeoFenceZone
@@ -24,10 +26,11 @@ public class GeoFenceZone : Entity
             Longitude = longitude,
             RadiusMeters = radiusMeters,
             IsActive = true,
+            BranchId = branchId,
         };
     }
 
-    public void Update(string name, double latitude, double longitude, int radiusMeters, bool isActive)
+    public void Update(string name, double latitude, double longitude, int radiusMeters, bool isActive, Guid? branchId = null)
     {
         Validate(name, latitude, longitude, radiusMeters);
         Name = name;
@@ -35,6 +38,7 @@ public class GeoFenceZone : Entity
         Longitude = longitude;
         RadiusMeters = radiusMeters;
         IsActive = isActive;
+        BranchId = branchId;
     }
 
     // Returns distance in metres between this zone's centre and the given point using

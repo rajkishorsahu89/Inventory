@@ -67,7 +67,12 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
         var policy = policies.SingleOrDefault(p => p.Code == request.LeaveType && p.IsActive)
             ?? throw new DomainException($"\"{request.LeaveType}\" is not a configured leave type.");
 
-        var entitlement = policy.AnnualDays;
+        // Pro-rate for mid-year joiners — same formula as GetLeaveBalanceQueryHandler.
+        var employee = await _employeeReadService.GetById(request.EmployeeId, cancellationToken);
+        var entitlement = employee is not null && employee.DateOfJoining > yearStart
+            ? (int)Math.Floor(policy.AnnualDays * ((13 - employee.DateOfJoining.Month) / 12.0))
+            : policy.AnnualDays;
+
         if (usedDays + requestedDays > entitlement)
         {
             throw new DomainException(
@@ -86,7 +91,6 @@ public class RequestLeaveCommandHandler : IRequestHandler<RequestLeaveCommand, G
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Notify the reporting manager — best-effort
-        var employee = await _employeeReadService.GetById(request.EmployeeId, cancellationToken);
         if (employee?.ManagerId is not null)
         {
             var managerUserId = await _employeeReadService.GetUserId(employee.ManagerId.Value, cancellationToken);

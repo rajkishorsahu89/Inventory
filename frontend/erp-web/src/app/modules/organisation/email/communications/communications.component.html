@@ -1,4 +1,4 @@
-﻿<div class=" space-y-6">
+﻿<div class="space-y-6">
   <app-page-header
     [breadcrumbs]="[{ label: 'Email', routerLink: '/organisation/email' }]"
     title="Communications"
@@ -12,17 +12,86 @@
   </app-page-header>
 
   @if (!loading() && communications().length > 0) {
-    <div class="mb-5 grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 sm:grid-cols-2">
       <app-stat-card label="Sent" [value]="sentCount()" icon="check-circle" tone="success" />
       <app-stat-card label="Failed" [value]="failedCount()" icon="alert-circle" tone="warning" />
     </div>
   }
 
-  <app-card>
+  <!-- ── Filter bar ───────────────────────────────────────────────────── -->
+  <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+    <div class="flex flex-wrap items-end gap-3">
+
+      <!-- Search -->
+      <div class="min-w-0 flex-1">
+        <label class="mb-1 block text-[11px] font-medium text-fg">Search</label>
+        <div class="relative">
+          <app-icon name="search" [size]="3.5" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+          <input
+            type="text"
+            placeholder="Search by subject or recipient…"
+            class="w-full rounded-[5px] border border-border bg-surface-hover py-[7px] pl-8 pr-3 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+      </div>
+
+      <!-- Date preset -->
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Period</label>
+        <div class="flex rounded-[5px] border border-border bg-surface-hover">
+          @for (preset of presets; track preset.value) {
+            <button
+              class="px-3 py-[7px] text-[12px] font-medium transition-colors first:rounded-l-[4px] last:rounded-r-[4px]"
+              [class]="datePreset() === preset.value
+                ? 'bg-primary text-primary-fg'
+                : 'text-fg-muted hover:bg-surface-hover'"
+              (click)="selectPreset(preset.value)"
+            >{{ preset.label }}</button>
+          }
+        </div>
+      </div>
+
+      <!-- Custom date pickers -->
+      @if (datePreset() === 'custom') {
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">From</label>
+          <input
+            type="date"
+            class="rounded-[5px] border border-border bg-surface-hover px-3 py-[7px] text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="fromDate()"
+            (ngModelChange)="fromDate.set($event); onCustomDateChange()"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">To</label>
+          <input
+            type="date"
+            class="rounded-[5px] border border-border bg-surface-hover px-3 py-[7px] text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="toDate()"
+            (ngModelChange)="toDate.set($event); onCustomDateChange()"
+          />
+        </div>
+      }
+
+      <div class="flex gap-2">
+        <app-button (click)="applyFilters()" [loading]="loading()">Apply</app-button>
+        @if (hasActiveFilters()) {
+          <app-button variant="secondary" (click)="clearFilters()">Clear</app-button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Table ────────────────────────────────────────────────────────── -->
+  <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
     @if (loading()) {
-      <app-skeleton [rows]="5" />
+      <div class="px-5 py-4"><app-skeleton [rows]="8" /></div>
     } @else if (communications().length === 0) {
-      <app-empty-state icon="inbox" title="No emails sent yet" description="Every email the system sends will show up here." />
+      <div class="px-5 py-12">
+        <app-empty-state icon="inbox" title="No emails found" description="No emails match your current filters." />
+      </div>
     } @else {
       <div class="divide-y divide-border">
         @for (item of communications(); track item.id) {
@@ -40,8 +109,49 @@
           </div>
         }
       </div>
+
+      <!-- Pagination footer -->
+      <div class="flex items-center justify-between border-t border-border px-5 py-3">
+        <span class="text-[12px] text-fg-muted">
+          {{ rangeStart() }}–{{ rangeEnd() }} of {{ total() }} emails
+        </span>
+
+        <div class="flex items-center gap-1">
+          <button
+            class="flex size-7 items-center justify-center rounded-[3px] border border-border text-fg-muted transition-colors hover:bg-surface-hover disabled:opacity-40"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+            title="Previous page"
+          >
+            <app-icon name="chevron-left" [size]="3.5" />
+          </button>
+
+          @for (p of pageNumbers(); track $index) {
+            @if (p === null) {
+              <span class="flex size-7 items-center justify-center text-[12px] text-fg-muted">…</span>
+            } @else {
+              <button
+                class="flex size-7 items-center justify-center rounded-[3px] border text-[12px] font-medium transition-colors"
+                [class]="p === currentPage()
+                  ? 'border-primary bg-primary text-primary-fg'
+                  : 'border-border text-fg-muted hover:bg-surface-hover'"
+                (click)="goToPage(p)"
+              >{{ p }}</button>
+            }
+          }
+
+          <button
+            class="flex size-7 items-center justify-center rounded-[3px] border border-border text-fg-muted transition-colors hover:bg-surface-hover disabled:opacity-40"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            title="Next page"
+          >
+            <app-icon name="chevron-right" [size]="3.5" />
+          </button>
+        </div>
+      </div>
     }
-  </app-card>
+  </div>
 </div>
 
 @if (composing()) {

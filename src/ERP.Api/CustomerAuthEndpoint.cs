@@ -51,9 +51,7 @@ public static class CustomerAuthEndpoint
             await emailSender.SendAsync(
                 customer.Email!,
                 $"Sign in to {org.Name} Customer Portal",
-                $"<p>Click the link below to sign in to your customer portal. This link expires in 15 minutes and can only be used once.</p>" +
-                $"<p><a href=\"{signInLink}\">Sign in to {org.Name} Customer Portal</a></p>" +
-                "<p>If you didn't request this, you can ignore this email.</p>",
+                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "customer portal"),
                 cancellationToken, context: "sales.customer_magic_link");
 
             return Results.Ok(new { message = genericMessage });
