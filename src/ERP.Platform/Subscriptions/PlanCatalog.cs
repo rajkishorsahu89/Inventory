@@ -188,7 +188,8 @@ public static class PlanCatalog
     [
         "ESS.View", "ESS.CheckIn", "ESS.RequestLeave", "ESS.RequestLoan", "ESS.SubmitClaim", "ESS.SubmitTaxDeclaration",
         "ESS.SubmitPriorEmployerIncome", "ESS.EnrolInsurance", "ESS.SignDocument", "ESS.RespondToSurvey", "ESS.RaiseCase",
-        "ESS.UpdateOwnProfile", "Goal.ManageOwn", "Review.Acknowledge"
+        "ESS.UpdateOwnProfile", "Goal.ManageOwn", "Review.Acknowledge",
+        "Pos.View"
     ];
 
     // A real middle tier between Admin (everything) and Employee (self only): can

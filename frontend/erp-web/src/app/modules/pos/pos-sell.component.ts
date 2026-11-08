@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
-import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import type { IScannerControls } from '@zxing/browser';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -168,13 +168,16 @@ export class PosSellComponent implements OnInit, OnDestroy {
       await videoEl.play();
       this.scannerReady.set(true);
 
-      // ZXing works in all browsers (no BarcodeDetector API needed)
-      const reader = new BrowserMultiFormatReader();
-      this.zxingControls = await reader.decodeFromVideoElement(videoEl, (result, err) => {
-        if (result) {
-          this.lookupBarcode(result.getText());
-        }
-      });
+      // ZXing barcode detection — loaded on demand; falls back to text input if unavailable
+      try {
+        const { BrowserMultiFormatReader } = await import('@zxing/browser');
+        const reader = new BrowserMultiFormatReader();
+        this.zxingControls = await reader.decodeFromVideoElement(videoEl, (result, _err) => {
+          if (result) this.lookupBarcode(result.getText());
+        });
+      } catch {
+        this.scannerCameraError.set('Auto-detect unavailable — type the barcode below and press Enter.');
+      }
     } catch (err: unknown) {
       const name = (err as { name?: string })?.name;
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {

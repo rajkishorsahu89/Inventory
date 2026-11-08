@@ -1,0 +1,55 @@
+<div class="space-y-6">
+  <app-page-header title="Team Attendance" subtitle="Weekly attendance grid for your direct reports.">
+    <div class="flex items-center gap-2">
+      <app-button variant="secondary" (click)="prevWeek()">
+        <app-icon name="chevron-left" [size]="4" />
+      </app-button>
+      <span class="min-w-[160px] text-center text-[13px] font-medium text-fg">{{ weekLabel() }}</span>
+      <app-button variant="secondary" (click)="nextWeek()">
+        <app-icon name="chevron-right" [size]="4" />
+      </app-button>
+    </div>
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-stat-card label="Present today" [value]="presentToday()" icon="check-circle" tone="success" />
+    <app-stat-card label="Team size" [value]="members().length" icon="users" tone="primary" />
+  </div>
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (members().length === 0) {
+    <app-empty-state icon="users" title="No direct reports found." />
+  } @else {
+    <div class="overflow-x-auto rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <table class="w-full text-left text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-bg text-[11px] font-semibold uppercase tracking-wide text-fg-muted">
+            <th class="px-4 py-3">Employee</th>
+            @for (d of weekDays(); track d.toISOString()) {
+              <th class="px-3 py-3 text-center min-w-[90px]">
+                {{ d | date: 'EEE d' }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of members(); track m.id) {
+            <tr class="border-b border-border last:border-0 hover:bg-bg">
+              <td class="px-4 py-3">
+                <p class="font-medium text-fg">{{ m.firstName }} {{ m.lastName }}</p>
+                <p class="text-[11px] text-fg-muted">{{ m.designationName ?? m.departmentName ?? '' }}</p>
+              </td>
+              @for (d of weekDays(); track d.toISOString()) {
+                @let rec = recordFor(m.id, d);
+                <td class="px-3 py-3 text-center">
+                  <app-badge [tone]="cellTone(rec, d)">{{ cellLabel(rec, d) }}</app-badge>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

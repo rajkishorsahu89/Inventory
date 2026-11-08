@@ -5,8 +5,11 @@ using ERP.Modules.HR.Application.Leave.ApproveLeave;
 using ERP.Modules.HR.Application.Leave.CancelLeave;
 using ERP.Modules.HR.Application.Leave.GetAllLeaveRequests;
 using ERP.Modules.HR.Application.Leave.EncashLeave;
+using ERP.Modules.HR.Application.Leave.GetAllEncashmentRequests;
 using ERP.Modules.HR.Application.Leave.GetLeaveBalance;
 using ERP.Modules.HR.Application.Leave.GetLeaveEncashmentBalance;
+using ERP.Modules.HR.Application.Leave.ProcessEncashmentRequest;
+using ERP.Modules.HR.Application.Leave.RejectEncashmentRequest;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequest;
 using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.GetPendingLeaveRequests;
@@ -138,6 +141,27 @@ public class LeaveController : ControllerBase
     [RequirePermission("Leave.View")]
     public async Task<ActionResult<Guid>> Encash(Guid employeeId, EncashLeaveRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new EncashLeaveCommand(employeeId, body.LeaveType, body.Days), cancellationToken));
+
+    [HttpGet("encashment-requests")]
+    [RequirePermission("Leave.View")]
+    public async Task<ActionResult<IReadOnlyList<EncashmentRequestDto>>> GetAllEncashmentRequests(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetAllEncashmentRequestsQuery(), cancellationToken));
+
+    [HttpPost("encashment-requests/{id:guid}/process")]
+    [RequirePermission("Leave.Approve")]
+    public async Task<IActionResult> ProcessEncashmentRequest(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new ProcessEncashmentRequestCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("encashment-requests/{id:guid}/reject")]
+    [RequirePermission("Leave.Approve")]
+    public async Task<IActionResult> RejectEncashmentRequest(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new RejectEncashmentRequestCommand(id), cancellationToken);
+        return NoContent();
+    }
 }
 
 public record EncashLeaveRequest(string LeaveType, int Days);

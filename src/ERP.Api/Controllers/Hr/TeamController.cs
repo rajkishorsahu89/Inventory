@@ -10,6 +10,7 @@ using ERP.Modules.HR.Application.Performance.Reviews.GetReview;
 using ERP.Modules.HR.Application.Team.ApproveTeamLeave;
 using ERP.Modules.HR.Application.Team.GetMyDirectReports;
 using ERP.Modules.HR.Application.Team.GetTeamAttendance;
+using ERP.Modules.HR.Application.Team.GetTeamAllLeave;
 using ERP.Modules.HR.Application.Team.GetTeamPendingLeave;
 using ERP.Modules.HR.Application.Team.RejectTeamLeave;
 using ERP.Modules.Payroll.Application.SalaryRevisions;
@@ -80,6 +81,11 @@ public class TeamController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<AttendanceRecordDto>>> GetAttendance(
         [FromQuery] DateOnly? date, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetTeamAttendanceQuery(date ?? DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken));
+
+    [HttpGet("leave")]
+    [RequirePermission("Team.View")]
+    public async Task<ActionResult<IReadOnlyList<LeaveRequestDto>>> GetAllTeamLeave(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetTeamAllLeaveQuery(), cancellationToken));
 
     [HttpGet("leave/pending")]
     [RequirePermission("Leave.ApproveTeam")]

@@ -90,6 +90,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/desktop/desktop.component').then((m) => m.DesktopComponent),
       },
       {
+        path: 'unauthorized',
+        loadComponent: () => import('./pages/unauthorized/unauthorized.component').then((m) => m.UnauthorizedComponent),
+      },
+      {
         path: 'reports',
         loadComponent: () => import('./pages/reports/reports.component').then((m) => m.ReportsComponent),
       },
@@ -330,6 +334,9 @@ export const routes: Routes = [
           { path: 'hr/activity/my', loadComponent: () => import('./modules/hr/activity/my-activity.component').then((m) => m.MyActivityComponent) },
           { path: 'hr/my-team', loadComponent: () => import('./modules/hr/team/my-team.component').then((m) => m.MyTeamComponent) },
           { path: 'hr/my-team/:id', loadComponent: () => import('./modules/hr/team/team-member-detail.component').then((m) => m.TeamMemberDetailComponent) },
+          { path: 'hr/team-attendance', loadComponent: () => import('./modules/hr/team/team-attendance.component').then((m) => m.TeamAttendanceComponent) },
+          { path: 'hr/team-leave-calendar', loadComponent: () => import('./modules/hr/team/team-leave-calendar.component').then((m) => m.TeamLeaveCalendarComponent) },
+          { path: 'hr/team-performance', loadComponent: () => import('./modules/hr/team/team-performance.component').then((m) => m.TeamPerformanceComponent) },
 
           // HR dashboard — requires Employee.View; redirects managers to My Workspace
           {
@@ -413,6 +420,16 @@ export const routes: Routes = [
             ],
           },
 
+          // Encashment requests — requires Leave.Approve
+          {
+            path: '',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'Leave.Approve' },
+            children: [
+              { path: 'hr/leave/encashment-requests', loadComponent: () => import('./modules/hr/leave/leave-encashment-requests.component').then((m) => m.LeaveEncashmentRequestsComponent) },
+            ],
+          },
+
           // Leave approvals — requires Leave.Approve (admin) or Leave.ApproveTeam (manager)
           {
             path: '',
@@ -452,6 +469,7 @@ export const routes: Routes = [
             children: [
               { path: 'hr/review-cycles/dashboard', loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent) },
               { path: 'hr/review-cycles', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
+              { path: 'hr/review-cycles/templates', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
             ],
           },
 

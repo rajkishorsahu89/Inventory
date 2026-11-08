@@ -11,21 +11,24 @@
   <div class="mb-4 inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
     <button type="button" (click)="setTab('leave')"
       [class]="activeTab() === 'leave'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
-      Leave <span class="ml-1.5 rounded-full bg-warning px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingLeave().length }}</span>
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Leave
+      <span [class]="'ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ' + (activeTab() === 'leave' ? 'bg-white/20 text-primary-fg' : 'bg-fg-muted/15 text-fg-muted')">{{ pendingLeave().length }}</span>
     </button>
     <button type="button" (click)="setTab('revisions')"
       [class]="activeTab() === 'revisions'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
-      Salary revisions <span class="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingRevisions().length }}</span>
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Salary revisions
+      <span [class]="'ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ' + (activeTab() === 'revisions' ? 'bg-white/20 text-primary-fg' : 'bg-fg-muted/15 text-fg-muted')">{{ pendingRevisions().length }}</span>
     </button>
     <button type="button" (click)="setTab('reimbursements')"
       [class]="activeTab() === 'reimbursements'
-        ? 'rounded-lg bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
-        : 'rounded-lg px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
-      Expenses <span class="ml-1.5 rounded-full bg-success px-1.5 py-0.5 text-[11px] font-medium text-white">{{ pendingReimbursements().length }}</span>
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Expenses
+      <span [class]="'ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ' + (activeTab() === 'reimbursements' ? 'bg-white/20 text-primary-fg' : 'bg-fg-muted/15 text-fg-muted')">{{ pendingReimbursements().length }}</span>
     </button>
   </div>
 

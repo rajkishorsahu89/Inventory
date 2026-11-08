@@ -23,6 +23,17 @@ export interface LeaveBalance {
   remaining: number;
 }
 
+export interface EncashmentRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  leaveType: string;
+  days: number;
+  status: string;
+  requestedAt: string;
+  processedAt: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LeaveAdminService {
   private readonly http = inject(HttpClient);
@@ -64,6 +75,18 @@ export class LeaveAdminService {
 
   cancel(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}`));
+  }
+
+  getAllEncashmentRequests(): Promise<EncashmentRequest[]> {
+    return firstValueFrom(this.http.get<EncashmentRequest[]>(`${this.baseUrl}/encashment-requests`));
+  }
+
+  processEncashmentRequest(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/encashment-requests/${id}/process`, {}));
+  }
+
+  rejectEncashmentRequest(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/encashment-requests/${id}/reject`, {}));
   }
 
   getEncashmentBalance(employeeId: string): Promise<{ leaveType: string; remainingDays: number; eligibleDays: number }[]> {

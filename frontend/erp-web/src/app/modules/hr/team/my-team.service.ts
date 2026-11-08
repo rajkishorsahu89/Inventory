@@ -92,6 +92,10 @@ export class MyTeamService {
     return firstValueFrom(this.http.get<TeamMemberDetail>(`${this.baseUrl}/direct-reports/${id}`));
   }
 
+  getAllTeamLeave(): Promise<TeamLeaveRequest[]> {
+    return firstValueFrom(this.http.get<TeamLeaveRequest[]>(`${this.baseUrl}/leave`));
+  }
+
   getPendingLeave(): Promise<TeamLeaveRequest[]> {
     return firstValueFrom(this.http.get<TeamLeaveRequest[]>(`${this.baseUrl}/leave/pending`));
   }
