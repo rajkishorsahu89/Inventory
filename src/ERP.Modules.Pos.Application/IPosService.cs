@@ -112,6 +112,6 @@ public interface IPosService
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
     Task<ShiftCloseDto> GetShiftClose(DateTime? date, CancellationToken ct);
     Task<Guid> SaveShiftClose(Guid tenantId, string closedBy, SaveShiftCloseRequest request, CancellationToken ct);
-    Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(int limit, CancellationToken ct);
+    Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(DateTime? from, DateTime? to, int limit, CancellationToken ct);
     Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct);
 }

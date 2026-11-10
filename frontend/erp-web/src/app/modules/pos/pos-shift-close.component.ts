@@ -28,33 +28,51 @@ const PAYMENT_COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '
   template: `
 <div class="space-y-6">
   <app-page-header title="Shift Close" subtitle="End-of-day cash drawer reconciliation">
-    <div class="flex items-center gap-3">
-      <app-input type="date" [ngModel]="selectedDate" (ngModelChange)="selectedDate = $event" />
-      <app-button variant="primary" (click)="load()">
-        <app-icon name="refresh" [size]="3.5" />
-        Load
-      </app-button>
-      <app-button variant="secondary" (click)="print()">
-        <app-icon name="printer" [size]="4" />
-        Print
-      </app-button>
-    </div>
+    @if (activeTab() === 'count') {
+      <div class="flex items-center gap-3">
+        <app-input type="date" [ngModel]="selectedDate" (ngModelChange)="selectedDate = $event" />
+        <app-button variant="primary" (click)="load()">
+          <app-icon name="refresh" [size]="3.5" />
+          Load
+        </app-button>
+        <app-button variant="secondary" (click)="print()">
+          <app-icon name="printer" [size]="4" />
+          Print
+        </app-button>
+      </div>
+    }
   </app-page-header>
 
-  <!-- Tab switcher -->
-  <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
-    <button type="button" (click)="switchTab('count')"
-      [class]="activeTab() === 'count'
-        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
-        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
-      Today's Count
-    </button>
-    <button type="button" (click)="switchTab('history')"
-      [class]="activeTab() === 'history'
-        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
-        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
-      History
-    </button>
+  <!-- Tab switcher + history filter on same row -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      <button type="button" (click)="switchTab('count')"
+        [class]="activeTab() === 'count'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+          : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+        Today's Count
+      </button>
+      <button type="button" (click)="switchTab('history')"
+        [class]="activeTab() === 'history'
+          ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+          : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+        History
+      </button>
+    </div>
+    @if (activeTab() === 'history') {
+      <div class="flex items-center gap-2">
+        <app-input type="date" [ngModel]="historyFrom()" (ngModelChange)="historyFrom.set($event)" name="histFrom" />
+        <span class="text-[12px] text-fg-muted">to</span>
+        <app-input type="date" [ngModel]="historyTo()" (ngModelChange)="historyTo.set($event)" name="histTo" />
+        <app-button variant="primary" (click)="loadHistory()">
+          <app-icon name="search" [size]="3.5" />
+          Filter
+        </app-button>
+        @if (historyFrom() || historyTo()) {
+          <app-button variant="ghost" (click)="historyFrom.set(''); historyTo.set(''); loadHistory()">Clear</app-button>
+        }
+      </div>
+    }
   </div>
 
   @if (activeTab() === 'count') {
@@ -346,6 +364,8 @@ export class PosShiftCloseComponent implements OnInit {
   historyLoading = signal(false);
   history = signal<ShiftCloseHistoryItem[]>([]);
   expandedHistoryId = signal<string | null>(null);
+  historyFrom = signal('');
+  historyTo = signal('');
 
   // Save
   saving = signal(false);
@@ -415,7 +435,10 @@ export class PosShiftCloseComponent implements OnInit {
   async loadHistory() {
     this.historyLoading.set(true);
     try {
-      this.history.set(await this.posService.getShiftCloseHistory(30));
+      this.history.set(await this.posService.getShiftCloseHistory(
+        this.historyFrom() || undefined,
+        this.historyTo() || undefined,
+      ));
     } catch {
       this.toast.error('Could not load history.');
     } finally {

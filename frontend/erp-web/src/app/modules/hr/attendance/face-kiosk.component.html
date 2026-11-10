@@ -1,18 +1,33 @@
 <div class="relative flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-8">
 
-  <!-- Fullscreen toggle -->
-  <button
-    type="button"
-    (click)="toggleFullscreen()"
-    class="absolute right-4 top-4 flex size-9 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover hover:text-fg"
-    [title]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
-  >
-    @if (isFullscreen()) {
-      <app-icon name="minimize" class="size-4" />
-    } @else {
-      <app-icon name="maximize" class="size-4" />
+  <!-- Top-right controls -->
+  <div class="absolute right-4 top-4 flex items-center gap-2">
+    <!-- Open tablet view (only shown inside shell, i.e. not on /kiosk/* route) -->
+    @if (!isKioskRoute()) {
+      <button
+        type="button"
+        (click)="openTabletView()"
+        class="flex h-9 w-9 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover hover:text-fg"
+        title="Open in tablet view"
+      >
+        <app-icon name="device-mobile" [size]="4" />
+      </button>
     }
-  </button>
+
+    <!-- Fullscreen toggle -->
+    <button
+      type="button"
+      (click)="toggleFullscreen()"
+      class="flex h-9 w-9 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover hover:text-fg"
+      [title]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
+    >
+      @if (isFullscreen()) {
+        <app-icon name="minimize" [size]="4" />
+      } @else {
+        <app-icon name="maximize" [size]="4" />
+      }
+    </button>
+  </div>
 
   <!-- Clock -->
   <p class="mb-2 text-4xl font-bold tabular-nums text-fg">{{ now() | date:'HH:mm:ss' }}</p>

@@ -7,6 +7,7 @@ export interface UserProfile {
   firstName: string;
   lastName: string;
   email: string;
+  designation?: string | null;
 }
 
 export interface UserSession {

@@ -240,8 +240,11 @@ export class PosService {
   saveShiftClose(request: SaveShiftCloseRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.base}/shift-close`, request));
   }
-  getShiftCloseHistory(limit = 30): Promise<ShiftCloseHistoryItem[]> {
-    return firstValueFrom(this.http.get<ShiftCloseHistoryItem[]>(`${this.base}/shift-close/history`, { params: { limit: String(limit) } }));
+  getShiftCloseHistory(from?: string, to?: string, limit = 100): Promise<ShiftCloseHistoryItem[]> {
+    const params: Record<string, string> = { limit: String(limit) };
+    if (from) params['from'] = from;
+    if (to)   params['to']   = to;
+    return firstValueFrom(this.http.get<ShiftCloseHistoryItem[]>(`${this.base}/shift-close/history`, { params }));
   }
   getProfitLoss(from?: string, to?: string): Promise<ProfitLossDto> {
     const params: Record<string, string> = {};

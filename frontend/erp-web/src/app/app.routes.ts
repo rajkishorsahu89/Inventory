@@ -1313,5 +1313,10 @@ export const routes: Routes = [
     path: 'sign/:token',
     loadComponent: () => import('./modules/contracts/contract-sign.component').then((m) => m.ContractSignComponent),
   },
+  {
+    path: 'kiosk/face-attendance',
+    canActivate: [authGuard],
+    loadComponent: () => import('./modules/hr/attendance/face-kiosk.component').then((m) => m.FaceKioskComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

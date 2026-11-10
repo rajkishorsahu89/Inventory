@@ -1143,6 +1143,31 @@ namespace ERP.Platform.Persistence.Migrations
                     b.ToTable("Users", "platform");
                 });
 
+            modelBuilder.Entity("ERP.Platform.Users.UserModuleAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ModuleCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "OrganisationId", "ModuleCode")
+                        .IsUnique();
+
+                    b.ToTable("UserModuleAccess", "platform");
+                });
+
             modelBuilder.Entity("ERP.Platform.Authorization.RolePermission", b =>
                 {
                     b.HasOne("ERP.Platform.Authorization.Role", null)

@@ -27,6 +27,7 @@ public class PlatformDbContext : DbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<UserModuleAccess> UserModuleAccess => Set<UserModuleAccess>();
     public DbSet<PlatformAuditLog> PlatformAuditLog => Set<PlatformAuditLog>();
     public DbSet<TenantActivityLog> TenantActivityLog => Set<TenantActivityLog>();
     public DbSet<Notification> Notifications => Set<Notification>();

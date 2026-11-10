@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.HR.Application.Employees;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Sessions;
@@ -28,16 +29,19 @@ public class AccountController : ControllerBase
     private readonly ICurrentUserContext _currentUserContext;
     private readonly ITenantContext _tenantContext;
     private readonly IEntitlementService _entitlementService;
+    private readonly IEmployeeReadService _employeeReadService;
 
     public AccountController(
         IUserService userService, IUserSessionService sessionService, ICurrentUserContext currentUserContext,
-        ITenantContext tenantContext, IEntitlementService entitlementService)
+        ITenantContext tenantContext, IEntitlementService entitlementService,
+        IEmployeeReadService employeeReadService)
     {
         _userService = userService;
         _sessionService = sessionService;
         _currentUserContext = currentUserContext;
         _tenantContext = tenantContext;
         _entitlementService = entitlementService;
+        _employeeReadService = employeeReadService;
     }
 
     [HttpPost("change-password")]
@@ -66,7 +70,8 @@ public class AccountController : ControllerBase
     {
         var user = await _userService.GetById(_currentUserContext.UserId, cancellationToken);
         if (user is null) return NotFound();
-        return Ok(new UserProfileDto(user.FirstName, user.LastName, user.Email));
+        var employee = await _employeeReadService.GetByUserId(_currentUserContext.UserId, cancellationToken);
+        return Ok(new UserProfileDto(user.FirstName, user.LastName, user.Email, employee?.DesignationName));
     }
 
     [HttpGet("sessions")]
@@ -95,4 +100,4 @@ public class AccountController : ControllerBase
 }
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-public record UserProfileDto(string FirstName, string LastName, string Email);
+public record UserProfileDto(string FirstName, string LastName, string Email, string? Designation);

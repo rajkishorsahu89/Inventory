@@ -9,6 +9,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
+import { PaginationComponent } from '../../shared/components/pagination.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
@@ -36,7 +37,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
   imports: [
     DatePipe, DecimalPipe, FormsModule,
     BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent,
+    IconComponent, InputComponent, ModalComponent, PageHeaderComponent, PaginationComponent, SelectComponent,
     SkeletonComponent, StatCardComponent, TableToolbarComponent, OrgCurrencyPipe],
   templateUrl: './pos-history.component.html',
 })
@@ -54,14 +55,16 @@ export class PosHistoryComponent implements OnInit {
 
   sales = signal<PosSaleSummaryDto[]>([]);
   loading = signal(true);
-  search = signal('');
+  private readonly _search = signal('');
+  get search(): string { return this._search(); }
+  set search(v: string) { this._search.set(v); this.currentPage.set(1); }
 
   filterMonthStr = signal('');
   get filterMonth(): string { return this.filterMonthStr(); }
-  set filterMonth(v: string) { this.filterMonthStr.set(v); }
+  set filterMonth(v: string) { this.filterMonthStr.set(v); this.currentPage.set(1); }
 
   filteredSales = computed(() => {
-    const term = this.search().toLowerCase();
+    const term = this._search().toLowerCase();
     const month = Number(this.filterMonthStr()) || 0;
     return this.sales().filter((s) => {
       if (month && new Date(s.saleDate).getMonth() + 1 !== month) return false;
@@ -73,6 +76,13 @@ export class PosHistoryComponent implements OnInit {
   readonly totalRevenue = computed(() => this.filteredSales().reduce((s, r) => s + r.totalAmount, 0));
   readonly completedCount = computed(() => this.filteredSales().filter(s => s.status === 'Completed').length);
   readonly returnCount = computed(() => this.filteredSales().filter(s => s.status === 'Return').length);
+
+  readonly pageSize = 20;
+  currentPage = signal(1);
+  readonly pagedSales = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredSales().slice(start, start + this.pageSize);
+  });
 
   // Detail modal
   detail = signal<PosSaleDetailDto | null>(null);

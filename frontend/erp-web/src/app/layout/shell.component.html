@@ -122,9 +122,12 @@
             <!-- Name -->
             <div class="min-w-0 flex-1">
               <p class="truncate text-[12.5px] font-semibold text-sidebar-fg leading-tight">{{ userFullName() || 'My Account' }}</p>
-              <p class="truncate text-[10.5px] text-sidebar-fg-muted">
-                @if (userProfile(); as p) { {{ p.email }} }
-              </p>
+              @if (userProfile(); as p) {
+                @if (p.designation) {
+                  <p class="truncate text-[10.5px] font-medium text-sidebar-fg-muted leading-tight">{{ p.designation }}</p>
+                }
+                <p class="truncate text-[10.5px] text-sidebar-fg-muted">{{ p.email }}</p>
+              }
             </div>
             <!-- Logout -->
             <button
@@ -442,6 +445,9 @@
           <div class="min-w-0 pb-1">
             <p class="truncate text-[13px] font-semibold leading-tight text-fg">{{ userFullName() || 'My Account' }}</p>
             @if (userProfile(); as p) {
+              @if (p.designation) {
+                <p class="truncate text-[11.5px] font-medium text-fg-muted">{{ p.designation }}</p>
+              }
               <p class="truncate text-[11.5px] text-fg-muted">{{ p.email }}</p>
             }
           </div>

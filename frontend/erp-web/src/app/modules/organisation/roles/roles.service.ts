@@ -16,6 +16,6 @@ export class RolesService {
   getRoles(): Promise<OrgRole[]> { return firstValueFrom(this.http.get<OrgRole[]>(this.base)); }
   getAllPermissions(): Promise<string[]> { return firstValueFrom(this.http.get<string[]>(`${this.base}/permissions`)); }
   createRole(name: string): Promise<string> { return firstValueFrom(this.http.post<string>(this.base, { name })); }
-  grantPermission(roleId: string, code: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${roleId}/permissions/${code}`, {})); }
-  revokePermission(roleId: string, code: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/${roleId}/permissions/${code}`)); }
+  grantPermission(roleId: string, code: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${roleId}/permissions/${code}`, {}), { defaultValue: undefined }); }
+  revokePermission(roleId: string, code: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/${roleId}/permissions/${code}`), { defaultValue: undefined }); }
 }

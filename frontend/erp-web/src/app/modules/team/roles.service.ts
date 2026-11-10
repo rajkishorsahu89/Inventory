@@ -27,10 +27,10 @@ export class RolesService {
   }
 
   grant(roleId: string, code: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${roleId}/permissions/${encodeURIComponent(code)}`, {}));
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${roleId}/permissions/${encodeURIComponent(code)}`, {}), { defaultValue: undefined });
   }
 
   revoke(roleId: string, code: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${roleId}/permissions/${encodeURIComponent(code)}`));
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${roleId}/permissions/${encodeURIComponent(code)}`), { defaultValue: undefined });
   }
 }

@@ -157,8 +157,8 @@ public class PosController : ControllerBase
     }
 
     [HttpGet("shift-close/history")]
-    public async Task<IActionResult> GetShiftCloseHistory([FromQuery] int limit = 30, CancellationToken ct = default)
-        => Ok(await _pos.GetShiftCloseHistory(limit, ct));
+    public async Task<IActionResult> GetShiftCloseHistory([FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int limit = 30, CancellationToken ct = default)
+        => Ok(await _pos.GetShiftCloseHistory(from, to, limit, ct));
 
     [HttpGet("reports/profit-loss")]
     public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)

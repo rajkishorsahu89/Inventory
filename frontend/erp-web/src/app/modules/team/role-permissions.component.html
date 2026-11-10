@@ -67,10 +67,24 @@
     <div class="space-y-6">
       <p class="text-[13px] text-fg-muted">Click any permission to toggle it on or off. Changes take effect immediately.</p>
 
+      <!-- HR parent header (shown once before the first HR sub-section) -->
+      @if (permissionGroups()[0]?.name?.startsWith('HR')) {
+        <div class="flex items-center gap-2">
+          <span class="flex size-5 shrink-0 items-center justify-center rounded bg-primary/10">
+            <svg class="size-3 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
+          </span>
+          <p class="text-[12px] font-bold uppercase tracking-widest text-fg">HR</p>
+          <div class="flex-1 border-t border-border"></div>
+        </div>
+      }
+
       @for (group of permissionGroups(); track group.name) {
-        <div>
+        @let isHrSub = group.name.startsWith('HR ·');
+        <div [class]="isHrSub ? 'pl-4 border-l-2 border-primary/20' : ''">
           <div class="mb-2 flex items-center justify-between">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{{ group.name }}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">
+              {{ isHrSub ? group.name.slice(5) : group.name }}
+            </p>
             <span class="text-[11px] text-fg-muted">{{ groupGrantedCount(group) }} / {{ group.codes.length }}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -99,6 +113,11 @@
             }
           </div>
         </div>
+
+        <!-- Divider after last HR sub-section, before next module -->
+        @if (isHrSub && !permissionGroups()[$index + 1]?.name?.startsWith('HR')) {
+          <div class="border-t border-border"></div>
+        }
       }
     </div>
   </app-modal>

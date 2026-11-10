@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { FaceAttendanceService, VerifyResult } from './face-attendance.service';
 
@@ -30,6 +31,10 @@ export class FaceKioskComponent implements OnInit, OnDestroy {
   @ViewChild('videoEl') videoEl!: ElementRef<HTMLVideoElement>;
 
   private readonly svc = inject(FaceAttendanceService);
+  private readonly router = inject(Router);
+
+  isKioskRoute(): boolean { return this.router.url.startsWith('/kiosk/'); }
+  openTabletView(): void { window.open('/kiosk/face-attendance', '_blank', 'noopener'); }
   private stream: MediaStream | null = null;
   private scanInterval: ReturnType<typeof setInterval> | null = null;
 

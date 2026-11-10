@@ -1,7 +1,5 @@
-using ERP.BuildingBlocks.Domain;
 using ERP.Platform.Authorization;
 using ERP.Platform.Persistence;
-using ERP.Platform.Subscriptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Platform.Users;
@@ -51,11 +49,21 @@ public class ModuleAccessService : IModuleAccessService
 
     public ModuleAccessService(PlatformDbContext db) => _db = db;
 
-    // Returns module codes the user can currently access, based on their role's
-    // permission codes matched against ModulePermissionMap.
+    // Returns module codes from the UserModuleAccess table.
+    // Falls back to permission-based derivation for users whose module access
+    // has never been explicitly configured (backwards compatibility).
     public async Task<IReadOnlyList<string>> GetUserModuleAccess(
         Guid organisationId, Guid userId, CancellationToken cancellationToken)
     {
+        var explicit_ = await _db.UserModuleAccess
+            .Where(m => m.UserId == userId && m.OrganisationId == organisationId)
+            .Select(m => m.ModuleCode)
+            .ToListAsync(cancellationToken);
+
+        if (explicit_.Count > 0)
+            return explicit_;
+
+        // No explicit access configured — derive from role permissions (legacy behaviour)
         var userPerms = await _db.UserRoles
             .Where(ur => ur.UserId == userId && ur.OrganisationId == organisationId)
             .Join(_db.RolePermissions, ur => ur.RoleId, rp => rp.RoleId, (_, rp) => rp.PermissionCode)
@@ -64,8 +72,6 @@ public class ModuleAccessService : IModuleAccessService
 
         var permSet = userPerms.ToHashSet();
 
-        // Admin role shortcut: if user holds '*' or any primary permission from
-        // ALL mapped modules, treat them as having full access.
         if (permSet.Contains("*"))
             return ModulePermissionMap.ByModule.Keys.ToList();
 
@@ -77,78 +83,22 @@ public class ModuleAccessService : IModuleAccessService
         return accessible;
     }
 
-    // Swaps the user to a per-user "Custom" role that holds exactly:
-    //   - the ESS base permissions (self-service: leave, payslips, etc.)
-    //   - all permission codes for the selected modules
-    // If the user is currently on a system role (Admin / Employee / Manager),
-    // a new custom role is created for them. If they already have a custom role
-    // from a previous call, that same role is reused and its permissions replaced.
+    // Stores the selected module codes in the UserModuleAccess table.
+    // Does NOT touch the user's role or any permissions — the admin manages
+    // those independently through the Roles UI.
     public async Task SetUserModuleAccess(
         Guid organisationId, Guid userId, IEnumerable<string> moduleCodes, CancellationToken cancellationToken)
     {
-        var user = await _db.Users.SingleOrDefaultAsync(
-            u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
-            ?? throw new DomainException("User not found.");
-
         var selectedModules = moduleCodes.ToHashSet();
 
-        // Build the target permission set: ESS base + selected module permissions
-        var targetPerms = new HashSet<string>(PlanCatalog.EmployeeRolePermissionCodes);
-        foreach (var module in selectedModules)
-            if (ModulePermissionMap.ByModule.TryGetValue(module, out var codes))
-                foreach (var code in codes)
-                    targetPerms.Add(code);
+        var existing = await _db.UserModuleAccess
+            .Where(m => m.UserId == userId && m.OrganisationId == organisationId)
+            .ToListAsync(cancellationToken);
 
-        // Find the user's current role
-        var currentUserRole = await _db.UserRoles
-            .FirstOrDefaultAsync(ur => ur.UserId == userId && ur.OrganisationId == organisationId, cancellationToken);
+        _db.UserModuleAccess.RemoveRange(existing);
 
-        Role customRole;
-
-        if (currentUserRole is not null)
-        {
-            var currentRole = await _db.Roles.Include(r => r.Permissions)
-                .SingleOrDefaultAsync(r => r.Id == currentUserRole.RoleId, cancellationToken);
-
-            if (currentRole is not null && !currentRole.IsSystem)
-            {
-                // Reuse the existing custom role — clear and re-grant
-                customRole = currentRole;
-                var toRemove = customRole.Permissions.ToList();
-                foreach (var p in toRemove)
-                    _db.RolePermissions.Remove(p);
-                await _db.SaveChangesAsync(cancellationToken);
-
-                // Reload with cleared permissions
-                customRole = await _db.Roles.Include(r => r.Permissions)
-                    .SingleAsync(r => r.Id == currentRole.Id, cancellationToken);
-            }
-            else
-            {
-                // User is on a system role — create a fresh custom role
-                customRole = Role.Create(organisationId, $"Custom ({user.FirstName} {user.LastName})");
-                _db.Roles.Add(customRole);
-
-                // Move the user to the new custom role
-                _db.UserRoles.Remove(currentUserRole);
-                _db.UserRoles.Add(UserRole.Assign(userId, customRole.Id, organisationId));
-            }
-        }
-        else
-        {
-            // User has no role yet — create a custom role and assign
-            customRole = Role.Create(organisationId, $"Custom ({user.FirstName} {user.LastName})");
-            _db.Roles.Add(customRole);
-            _db.UserRoles.Add(UserRole.Assign(userId, customRole.Id, organisationId));
-        }
-
-        // Grant the computed permission set
-        foreach (var code in targetPerms)
-        {
-            var perm = customRole.Grant(code);
-            if (perm is not null)
-                _db.RolePermissions.Add(perm);
-        }
+        foreach (var moduleCode in selectedModules)
+            _db.UserModuleAccess.Add(UserModuleAccess.Create(userId, organisationId, moduleCode));
 
         await _db.SaveChangesAsync(cancellationToken);
     }

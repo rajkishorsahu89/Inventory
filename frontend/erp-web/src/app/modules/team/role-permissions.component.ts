@@ -17,11 +17,15 @@ interface PermissionGroup {
 }
 
 const MODULE_SECTIONS: Record<string, string> = {
-  // HR
-  Employee: 'HR', Attendance: 'HR', Leave: 'HR', Holiday: 'HR',
-  Survey: 'HR', Recruitment: 'HR', Goal: 'HR', Review: 'HR',
-  Team: 'HR', ESS: 'HR', BiometricDevice: 'HR', Asset: 'HR',
-  EmployeeCase: 'HR', SalaryRevision: 'HR',
+  // HR — Employee (self-service)
+  ESS: 'HR · Employee',
+  // HR — Manager (team oversight)
+  Leave: 'HR · Manager', Goal: 'HR · Manager', Review: 'HR · Manager',
+  Team: 'HR · Manager', Recruitment: 'HR · Manager',
+  // HR — Admin
+  Employee: 'HR · Admin', Attendance: 'HR · Admin', Holiday: 'HR · Admin',
+  Survey: 'HR · Admin', BiometricDevice: 'HR · Admin', Asset: 'HR · Admin',
+  EmployeeCase: 'HR · Admin', SalaryRevision: 'HR · Admin',
   // Payroll
   Payroll: 'Payroll', SalaryStructure: 'Payroll', Tax: 'Payroll',
   TaxDeclaration: 'Payroll', Loan: 'Payroll', Reimbursement: 'Payroll',
@@ -62,10 +66,13 @@ const MODULE_SECTIONS: Record<string, string> = {
 };
 
 const MODULE_ORDER = [
-  'HR', 'Payroll', 'Benefits', 'CRM', 'Projects', 'Inventory',
+  'HR · Employee', 'HR · Manager', 'HR · Admin',
+  'Payroll', 'Benefits', 'CRM', 'Projects', 'Inventory',
   'Purchasing', 'Sales', 'Quality', 'Finance', 'Production', 'POS',
   'Assets', 'Contracts', 'Maintenance', 'Subscriptions', 'Workflows', 'Organization',
 ];
+
+const HR_SECTIONS = new Set(['HR · Employee', 'HR · Manager', 'HR · Admin']);
 
 @Component({
   selector: 'app-role-permissions',
@@ -170,8 +177,11 @@ export class RolePermissionsComponent implements OnInit {
       const prefix = c.split('.')[0];
       return MODULE_SECTIONS[prefix] ?? prefix;
     }));
-    const ordered = MODULE_ORDER.filter(m => modules.has(m));
-    const others = [...modules].filter(m => !MODULE_ORDER.includes(m)).sort();
+    // Collapse all HR sub-sections into a single "HR" badge
+    const display = new Set([...modules].map(m => HR_SECTIONS.has(m) ? 'HR' : m));
+    const displayOrder = ['HR', ...MODULE_ORDER.filter(m => !HR_SECTIONS.has(m))];
+    const ordered = displayOrder.filter(m => display.has(m));
+    const others = [...display].filter(m => !displayOrder.includes(m)).sort();
     return [...ordered, ...others];
   }
 

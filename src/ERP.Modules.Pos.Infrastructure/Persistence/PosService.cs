@@ -337,11 +337,12 @@ public class PosService : IPosService
         return record.Id;
     }
 
-    public async Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(DateTime? from, DateTime? to, int limit, CancellationToken ct)
     {
-        var records = await _db.ShiftCloseRecords
-            .AsNoTracking()
-            .Include(r => r.Denominations)
+        var query = _db.ShiftCloseRecords.AsNoTracking().Include(r => r.Denominations).AsQueryable();
+        if (from.HasValue) query = query.Where(r => r.ShiftDate >= from.Value.Date);
+        if (to.HasValue)   query = query.Where(r => r.ShiftDate <= to.Value.Date);
+        var records = await query
             .OrderByDescending(r => r.ClosedAt)
             .Take(limit)
             .ToListAsync(ct);

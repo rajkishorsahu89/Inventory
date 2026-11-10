@@ -28,9 +28,9 @@ export class UsersService {
   getUsers(): Promise<OrgUser[]> { return firstValueFrom(this.http.get<OrgUser[]>(this.base)); }
   invite(r: InviteUserRequest): Promise<string> { return firstValueFrom(this.http.post<string>(this.base, r)); }
   getModuleAccess(id: string): Promise<string[]> { return firstValueFrom(this.http.get<string[]>(`${this.base}/${id}/module-access`)); }
-  setModuleAccess(id: string, moduleCodes: string[]): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/module-access`, { moduleCodes })); }
-  changeRole(id: string, role: string): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/role`, { role })); }
-  resetPassword(id: string, newPassword: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reset-password`, { newPassword })); }
-  deactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/deactivate`, {})); }
-  reactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reactivate`, {})); }
+  setModuleAccess(id: string, moduleCodes: string[]): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/module-access`, { moduleCodes }), { defaultValue: undefined }); }
+  changeRole(id: string, role: string): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/role`, { role }), { defaultValue: undefined }); }
+  resetPassword(id: string, newPassword: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reset-password`, { newPassword }), { defaultValue: undefined }); }
+  deactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/deactivate`, {}), { defaultValue: undefined }); }
+  reactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reactivate`, {}), { defaultValue: undefined }); }
 }
