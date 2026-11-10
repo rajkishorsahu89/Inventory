@@ -1,0 +1,127 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Review Templates"
+    subtitle="Reusable question sets for performance review cycles."
+    [breadcrumbs]="breadcrumbs"
+  >
+    <app-button (click)="openModal()">
+      <app-icon name="plus" [size]="3.5" />
+      New template
+    </app-button>
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-stat-card label="Templates" [value]="templates().length" icon="clipboard-list" tone="primary" />
+    <app-stat-card label="Total questions" [value]="totalQuestions()" icon="list" tone="accent" />
+  </div>
+
+  @if (loading()) {
+    <div class="rounded-[5px] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+      <app-skeleton [rows]="4" />
+    </div>
+  } @else if (templates().length === 0) {
+    <app-empty-state
+      icon="clipboard-list"
+      title="No templates yet"
+      description="Create a template with a set of standard questions to reuse across review cycles."
+    >
+      <app-button (click)="openModal()">
+        <app-icon name="plus" [size]="3.5" />
+        New template
+      </app-button>
+    </app-empty-state>
+  } @else {
+    <div class="space-y-3">
+      @for (t of templates(); track t.id) {
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+          <!-- Header row -->
+          <button
+            type="button"
+            (click)="toggleExpand(t.id)"
+            class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-hover/40"
+          >
+            <div class="flex items-center gap-3">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon name="clipboard-list" [size]="4" />
+              </span>
+              <div>
+                <p class="text-[13px] font-semibold text-fg">{{ t.name }}</p>
+                <p class="text-[11px] text-fg-muted">{{ t.questions.length }} question{{ t.questions.length === 1 ? '' : 's' }} · Created {{ t.createdAt | date: 'dd MMM yyyy' }}</p>
+              </div>
+            </div>
+            <app-icon [name]="expandedId() === t.id ? 'chevron-up' : 'chevron-down'" [size]="4" class="shrink-0 text-fg-muted" />
+          </button>
+
+          <!-- Expanded questions -->
+          @if (expandedId() === t.id) {
+            <div class="border-t border-border px-5 py-4">
+              <p class="mb-3 text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted">Questions</p>
+              <ol class="space-y-2">
+                @for (q of t.questions; track $index) {
+                  <li class="flex gap-3">
+                    <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-fg-muted/15 text-[10px] font-bold text-fg-muted">{{ $index + 1 }}</span>
+                    <p class="text-[13px] text-fg">{{ q }}</p>
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Create template modal -->
+@if (showModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-[5px] border border-border bg-surface shadow-xl">
+      <div class="flex items-center justify-between border-b border-border px-5 py-4">
+        <h2 class="text-[14px] font-semibold text-fg">New Review Template</h2>
+        <button type="button" (click)="closeModal()" class="rounded p-1 text-fg-muted hover:bg-surface-hover hover:text-fg">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <div class="space-y-4 p-5">
+        <app-input label="Template name" [(ngModel)]="form.name" name="templateName" placeholder="e.g. Mid-year Review, Probation Review" />
+
+        <div>
+          <div class="mb-2 flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-fg-muted uppercase tracking-[.6px]">Questions</label>
+            <button type="button" (click)="addQuestion()" class="flex items-center gap-1 text-[12px] text-primary hover:underline">
+              <app-icon name="plus" [size]="3" /> Add question
+            </button>
+          </div>
+          <div class="space-y-2">
+            @for (q of form.questions; track $index) {
+              <div class="flex items-start gap-2">
+                <span class="mt-2.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-fg-muted/15 text-[10px] font-bold text-fg-muted">{{ $index + 1 }}</span>
+                <input
+                  type="text"
+                  [value]="q"
+                  (input)="updateQuestion($index, $any($event.target).value)"
+                  placeholder="Enter question…"
+                  class="flex-1 rounded-[3px] border border-border bg-surface-hover/50 px-3 py-2 text-[13px] text-fg placeholder-fg-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/30"
+                />
+                @if (form.questions.length > 1) {
+                  <button type="button" (click)="removeQuestion($index)" class="mt-1.5 rounded p-1 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    <app-icon name="trash-2" [size]="3.5" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-5 py-4">
+        <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!form.name.trim()" (click)="save()">
+          <app-icon name="check" [size]="3.5" />
+          Save template
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

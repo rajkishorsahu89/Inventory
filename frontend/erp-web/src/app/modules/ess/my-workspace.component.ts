@@ -24,7 +24,7 @@ import { Announcement, AnnouncementService } from '../../core/announcements/anno
 import { Asset } from '../hr/assets/asset.service';
 import { Employee } from '../hr/employees/employee.service';
 import { LeavePolicyService } from '../hr/leave/leave-policy.service';
-import { Certification, EmployeeSkill } from '../hr/skills/skill.service';
+import { Certification, EmployeeSkill, Skill, SkillService } from '../hr/skills/skill.service';
 import { Survey } from '../hr/surveys/survey.service';
 import { AttendanceRecord, EssService, Goal, LeaveBalance, LeaveRequest, Payslip, PayslipSummary, Review } from './ess.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
@@ -104,6 +104,7 @@ interface MonthlyLeaveBar {
 })
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
+  private readonly skillService = inject(SkillService);
   private readonly leavePolicyService = inject(LeavePolicyService);
   private readonly workScheduleService = inject(WorkScheduleService);
   private readonly announcementService = inject(AnnouncementService);
@@ -180,6 +181,26 @@ export class MyWorkspaceComponent implements OnInit {
   assets = signal<Asset[]>([]);
 
   skills = signal<EmployeeSkill[]>([]);
+  masterSkills = signal<Skill[]>([]);
+  addingSkill = signal(false);
+  savingSkill = signal(false);
+  deletingSkillId = signal<string | null>(null);
+  confirmDeleteSkill = signal<EmployeeSkill | null>(null);
+  confirmDeleteCertification = signal<Certification | null>(null);
+  skillForm = { skillId: '', customSkillName: '', proficiency: 'Intermediate' };
+  skillInputMode = signal<'pick' | 'custom'>('pick');
+
+  masterSkillOptions = computed<SelectOption[]>(() =>
+    this.masterSkills().map((s) => ({ value: s.id, label: s.name })),
+  );
+
+  readonly PROFICIENCY_OPTIONS: SelectOption[] = [
+    { value: 'Beginner', label: 'Beginner' },
+    { value: 'Intermediate', label: 'Intermediate' },
+    { value: 'Advanced', label: 'Advanced' },
+    { value: 'Expert', label: 'Expert' },
+  ];
+
   certifications = signal<Certification[]>([]);
   addingCertification = signal(false);
   savingCertification = signal(false);
@@ -451,6 +472,7 @@ export class MyWorkspaceComponent implements OnInit {
         this.refreshAssets(),
         this.refreshSkills(),
         this.refreshCertifications(),
+        this.skillService.getAll().then((s) => this.masterSkills.set(s)).catch(() => {}),
         this.refreshSurveys(),
         this.refreshAnnouncements(),
         this.refreshLeaveTypes(),
@@ -563,6 +585,50 @@ export class MyWorkspaceComponent implements OnInit {
     }
   }
 
+  openAddSkill(): void {
+    this.skillForm = { skillId: '', customSkillName: '', proficiency: 'Intermediate' };
+    this.skillInputMode.set('pick');
+    this.addingSkill.set(true);
+  }
+
+  async saveSkill(): Promise<void> {
+    const isCustom = this.skillInputMode() === 'custom';
+    const hasSkill = isCustom ? !!this.skillForm.customSkillName.trim() : !!this.skillForm.skillId;
+    if (!hasSkill || !this.skillForm.proficiency) return;
+
+    this.savingSkill.set(true);
+    try {
+      await this.ess.addMySkill({
+        skillId: isCustom ? undefined : this.skillForm.skillId,
+        skillName: isCustom ? this.skillForm.customSkillName.trim() : undefined,
+        proficiency: this.skillForm.proficiency,
+      });
+      await this.refreshSkills();
+      this.addingSkill.set(false);
+      this.toast.success('Skill added.');
+    } catch {
+      this.toast.error('Could not add this skill.');
+    } finally {
+      this.savingSkill.set(false);
+    }
+  }
+
+  async removeSkill(): Promise<void> {
+    const skill = this.confirmDeleteSkill();
+    if (!skill) return;
+    this.confirmDeleteSkill.set(null);
+    this.deletingSkillId.set(skill.id);
+    try {
+      await this.ess.removeMySkill(skill.id);
+      this.skills.update((list) => list.filter((s) => s.id !== skill.id));
+      this.toast.success('Skill removed.');
+    } catch {
+      this.toast.error('Could not remove this skill.');
+    } finally {
+      this.deletingSkillId.set(null);
+    }
+  }
+
   async addCertification(): Promise<void> {
     if (!this.certificationForm.name.trim() || !this.certificationForm.issuedOn) return;
 
@@ -585,7 +651,10 @@ export class MyWorkspaceComponent implements OnInit {
     }
   }
 
-  async deleteCertification(certification: Certification): Promise<void> {
+  async deleteCertification(): Promise<void> {
+    const certification = this.confirmDeleteCertification();
+    if (!certification) return;
+    this.confirmDeleteCertification.set(null);
     this.deletingCertificationId.set(certification.id);
     try {
       await this.ess.deleteMyCertification(certification.id);

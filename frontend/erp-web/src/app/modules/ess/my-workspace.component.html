@@ -316,22 +316,46 @@
         }
 
         @if (activeTab() === 'skills') {
-        @if (skills().length > 0) {
-          <app-card>
-            <div class="p-5">
-              <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My skills</h2>
-              <div class="flex flex-wrap gap-2">
+        <app-card>
+          <div class="p-5">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">My skills</h2>
+              <app-button variant="secondary" (click)="openAddSkill()">
+                <app-icon name="plus" [size]="3.5" />
+                Add
+              </app-button>
+            </div>
+
+            @if (skills().length === 0) {
+              <app-empty-state icon="star" title="No skills added" description="Add skills from the master list or type a custom one." />
+            } @else {
+              <div class="space-y-2">
                 @for (item of skills(); track item.id) {
-                  <span class="inline-flex items-center gap-2.5 rounded-full border border-border bg-surface-hover py-1.5 pl-3.5 pr-3 text-[11px] font-medium text-fg">
-                    {{ item.skillName }}
-                    <app-proficiency-meter [proficiency]="item.proficiency" />
-                    <span class="text-fg-subtle">{{ item.proficiency }}</span>
-                  </span>
+                  <div class="flex items-center justify-between gap-3 rounded-[5px] border border-border px-3.5 py-2.5">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <div class="min-w-0">
+                        <p class="truncate text-[13px] font-medium text-fg">{{ item.skillName }}</p>
+                        <div class="mt-1 flex items-center gap-2">
+                          <app-proficiency-meter [proficiency]="item.proficiency" />
+                          <span class="text-[11px] text-fg-muted">{{ item.proficiency }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      [disabled]="deletingSkillId() === item.id"
+                      (click)="confirmDeleteSkill.set(item)"
+                      class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
+                      aria-label="Remove"
+                    >
+                      <app-icon name="trash" [size]="4" />
+                    </button>
+                  </div>
                 }
               </div>
-            </div>
-          </app-card>
-        }
+            }
+          </div>
+        </app-card>
 
         <app-card>
           <div class="p-5">
@@ -365,7 +389,7 @@
                     <button
                       type="button"
                       [disabled]="deletingCertificationId() === item.id"
-                      (click)="deleteCertification(item)"
+                      (click)="confirmDeleteCertification.set(item)"
                       class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-50"
                       aria-label="Delete"
                     >
@@ -790,6 +814,16 @@
               </a>
               <button
                 type="button"
+                (click)="activeTab.set('skills'); openAddSkill()"
+                class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
+              >
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                  <app-icon name="star" [size]="4" />
+                </span>
+                Add a skill
+              </button>
+              <button
+                type="button"
                 (click)="activeTab.set('skills'); addingCertification.set(true)"
                 class="flex w-full items-center gap-3 rounded-[5px] border border-border px-3.5 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover"
               >
@@ -1132,6 +1166,89 @@
           @if (review.status === 'Submitted') {
             <app-button [loading]="acknowledgingReviewId() === review.id" (click)="acknowledgeReview(review)">Acknowledge</app-button>
           }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (confirmDeleteSkill()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="confirmDeleteSkill.set(null)">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="p-6">
+          <h2 class="text-[15px] font-semibold text-fg">Remove skill?</h2>
+          <p class="mt-1 text-[13px] text-fg-muted">
+            <strong>{{ confirmDeleteSkill()!.skillName }}</strong> will be removed from your profile.
+          </p>
+        </div>
+        <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="confirmDeleteSkill.set(null)">Cancel</app-button>
+          <app-button variant="danger" (click)="removeSkill()">Remove</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (confirmDeleteCertification()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="confirmDeleteCertification.set(null)">
+      <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="p-6">
+          <h2 class="text-[15px] font-semibold text-fg">Delete certification?</h2>
+          <p class="mt-1 text-[13px] text-fg-muted">
+            <strong>{{ confirmDeleteCertification()!.name }}</strong> will be removed from your profile.
+          </p>
+        </div>
+        <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="confirmDeleteCertification.set(null)">Cancel</app-button>
+          <app-button variant="danger" (click)="deleteCertification()">Delete</app-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (addingSkill()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="addingSkill.set(false)">
+      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+            <app-icon name="star" [size]="4" />
+          </span>
+          <div>
+            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Add skill</h2>
+            <p class="text-[11px] text-fg-muted">Pick from the catalog or enter a custom skill.</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2 border-b border-border px-6 py-3">
+          <button
+            type="button"
+            (click)="skillInputMode.set('pick')"
+            class="rounded-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors"
+            [class]="skillInputMode() === 'pick' ? 'bg-primary text-white' : 'text-fg-muted hover:bg-surface-hover'"
+          >From catalog</button>
+          <button
+            type="button"
+            (click)="skillInputMode.set('custom')"
+            class="rounded-[3px] px-3 py-1.5 text-[11px] font-medium transition-colors"
+            [class]="skillInputMode() === 'custom' ? 'bg-primary text-white' : 'text-fg-muted hover:bg-surface-hover'"
+          >Custom</button>
+        </div>
+
+        <div class="grid gap-4 p-6">
+          @if (skillInputMode() === 'pick') {
+            <app-select label="Skill" [options]="masterSkillOptions()" [(ngModel)]="skillForm.skillId" name="mySkillId" />
+          } @else {
+            <app-input label="Skill name" [required]="true" [(ngModel)]="skillForm.customSkillName" name="mySkillCustomName" placeholder="e.g. GraphQL, Figma, Terraform" />
+          }
+          <app-select label="Proficiency" [options]="PROFICIENCY_OPTIONS" [(ngModel)]="skillForm.proficiency" name="mySkillProficiency" />
+        </div>
+
+        <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+          <app-button variant="secondary" (click)="addingSkill.set(false)">Cancel</app-button>
+          <app-button
+            [loading]="savingSkill()"
+            [disabled]="skillInputMode() === 'pick' ? !skillForm.skillId : !skillForm.customSkillName.trim()"
+            (click)="saveSkill()"
+          >Add skill</app-button>
         </div>
       </div>
     </div>

@@ -141,6 +141,27 @@ export interface ShiftCloseDto {
   byPaymentMethod: ShiftClosePaymentRow[];
 }
 
+export interface SaveShiftCloseDenomination { value: number; count: number; }
+export interface SaveShiftCloseRequest {
+  shiftDate: string;
+  countedCash: number;
+  recordedCash: number;
+  variance: number;
+  notes?: string;
+  denominations: SaveShiftCloseDenomination[];
+}
+export interface ShiftCloseHistoryItem {
+  id: string;
+  shiftDate: string;
+  countedCash: number;
+  recordedCash: number;
+  variance: number;
+  notes?: string;
+  closedBy: string;
+  closedAt: string;
+  denominations: SaveShiftCloseDenomination[];
+}
+
 export interface ProfitLossLineDto { label: string; amount: number; }
 export interface ProfitLossDto {
   from: string;
@@ -215,6 +236,12 @@ export class PosService {
     const params: Record<string, string> = {};
     if (date) params['date'] = date;
     return firstValueFrom(this.http.get<ShiftCloseDto>(`${this.base}/shift-close`, { params }));
+  }
+  saveShiftClose(request: SaveShiftCloseRequest): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.base}/shift-close`, request));
+  }
+  getShiftCloseHistory(limit = 30): Promise<ShiftCloseHistoryItem[]> {
+    return firstValueFrom(this.http.get<ShiftCloseHistoryItem[]>(`${this.base}/shift-close/history`, { params: { limit: String(limit) } }));
   }
   getProfitLoss(from?: string, to?: string): Promise<ProfitLossDto> {
     const params: Record<string, string> = {};

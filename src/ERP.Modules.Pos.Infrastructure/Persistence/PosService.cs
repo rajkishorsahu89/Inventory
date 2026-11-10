@@ -325,6 +325,34 @@ public class PosService : IPosService
             byPayment);
     }
 
+    public async Task<Guid> SaveShiftClose(Guid tenantId, string closedBy, SaveShiftCloseRequest request, CancellationToken ct)
+    {
+        var record = ShiftCloseRecord.Create(
+            tenantId, request.ShiftDate,
+            request.CountedCash, request.RecordedCash,
+            request.Notes, closedBy, request.Denominations);
+
+        _db.ShiftCloseRecords.Add(record);
+        await _db.SaveChangesAsync(ct);
+        return record.Id;
+    }
+
+    public async Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(int limit, CancellationToken ct)
+    {
+        var records = await _db.ShiftCloseRecords
+            .AsNoTracking()
+            .Include(r => r.Denominations)
+            .OrderByDescending(r => r.ClosedAt)
+            .Take(limit)
+            .ToListAsync(ct);
+
+        return records.Select(r => new ShiftCloseHistoryItemDto(
+            r.Id, r.ShiftDate, r.CountedCash, r.RecordedCash, r.Variance,
+            r.Notes, r.ClosedBy, r.ClosedAt,
+            r.Denominations.Select(d => new SaveShiftCloseDenomination(d.Value, d.Count)).ToList()
+        )).ToList();
+    }
+
     public async Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct)
     {
         var endDate = to.Date.AddDays(1);

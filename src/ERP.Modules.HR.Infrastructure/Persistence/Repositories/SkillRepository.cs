@@ -15,6 +15,9 @@ public class SkillRepository : ISkillRepository
     public Task<Skill?> GetById(Guid id, CancellationToken cancellationToken)
         => _db.Skills.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
 
+    public Task<Skill?> GetByName(Guid tenantId, string name, CancellationToken cancellationToken)
+        => _db.Skills.SingleOrDefaultAsync(s => s.TenantId == tenantId && s.Name.ToLower() == name.ToLower(), cancellationToken);
+
     public Task<bool> ExistsByName(Guid tenantId, string name, CancellationToken cancellationToken)
         => _db.Skills.AnyAsync(s => s.TenantId == tenantId && s.Name == name, cancellationToken);
 

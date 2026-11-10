@@ -2,6 +2,10 @@
 <app-page-header title="Leave Balances">
   <div class="flex items-center gap-2">
     <app-select [options]="yearOptions" [(ngModel)]="yearStr" name="lbYear" (ngModelChange)="reload()" />
+    <app-button variant="secondary" (click)="openCfPreview()">
+      <app-icon name="arrow-right" [size]="3.5" />
+      Carry-forward preview
+    </app-button>
     <app-button variant="secondary" (click)="exportCsv()">
       <app-icon name="download" [size]="3.5" />
       Export
@@ -130,6 +134,67 @@
         <app-button variant="primary" [disabled]="encashDays() <= 0 || encashDays() > modal.maxDays || encashing()" (click)="confirmEncash()">
           @if (encashing()) { Submitting… } @else { Submit Request }
         </app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showCfPreview()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="showCfPreview.set(false); cfRows.set([])">
+    <div class="flex max-h-[80vh] w-full max-w-2xl flex-col rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-border px-6 py-4">
+        <div>
+          <h2 class="text-[14px] font-semibold text-fg">Carry-forward preview — {{ +yearStr() + 1 }}</h2>
+          <p class="mt-0.5 text-[11px] text-fg-muted">
+            Based on {{ yearStr() }} remaining balances and each leave type's carry-forward limit.
+            This is computed automatically — no action needed.
+          </p>
+        </div>
+        <button type="button" (click)="showCfPreview.set(false); cfRows.set([])" class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        @if (cfLoading()) {
+          <div class="p-6"><app-skeleton [rows]="4" /></div>
+        } @else if (cfRows().length === 0) {
+          <div class="p-6">
+            <app-empty-state icon="check-circle" title="No carry-forwards for {{ +yearStr() + 1 }}" description="Either no leave types have a carry-forward limit set, or no employees have unused leave." />
+          </div>
+        } @else {
+          <table class="w-full text-left text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">
+                <th class="px-5 py-2.5">Employee</th>
+                <th class="px-5 py-2.5">Leave type</th>
+                <th class="px-5 py-2.5 text-right">Days carrying forward</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (row of cfRows(); track row.employeeName + row.leaveType) {
+                <tr class="hover:bg-surface-hover">
+                  <td class="px-5 py-2.5 font-medium text-fg">{{ row.employeeName }}</td>
+                  <td class="px-5 py-2.5 text-fg-muted">{{ row.leaveType }}</td>
+                  <td class="px-5 py-2.5 text-right">
+                    <span class="rounded-full bg-success-bg px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                      +{{ row.willCarry }} day{{ row.willCarry !== 1 ? 's' : '' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+
+      <div class="flex items-center justify-between border-t border-border px-6 py-4">
+        <p class="text-[11px] text-fg-muted">
+          To change the limits, go to
+          <a routerLink="/hr/leave/types" class="text-primary hover:underline">Leave Types</a>
+          and edit the carry-forward limit for each type.
+        </p>
+        <app-button variant="secondary" (click)="showCfPreview.set(false); cfRows.set([])">Close</app-button>
       </div>
     </div>
   </div>

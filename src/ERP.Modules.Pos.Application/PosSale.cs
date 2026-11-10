@@ -1,5 +1,48 @@
 namespace ERP.Modules.Pos.Application;
 
+public class ShiftCloseRecord
+{
+    public Guid Id { get; private set; }
+    public Guid TenantId { get; private set; }
+    public DateTime ShiftDate { get; private set; }
+    public decimal CountedCash { get; private set; }
+    public decimal RecordedCash { get; private set; }
+    public decimal Variance { get; private set; }
+    public string? Notes { get; private set; }
+    public string ClosedBy { get; private set; } = string.Empty;
+    public DateTime ClosedAt { get; private set; }
+    public List<ShiftCloseDenomination> Denominations { get; private set; } = new();
+
+    private ShiftCloseRecord() { }
+
+    public static ShiftCloseRecord Create(Guid tenantId, DateTime shiftDate, decimal countedCash,
+        decimal recordedCash, string? notes, string closedBy,
+        List<SaveShiftCloseDenomination> denominations)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ShiftDate = shiftDate.Date,
+            CountedCash = countedCash,
+            RecordedCash = recordedCash,
+            Variance = countedCash - recordedCash,
+            Notes = notes,
+            ClosedBy = closedBy,
+            ClosedAt = DateTime.UtcNow,
+            Denominations = denominations
+                .Select(d => new ShiftCloseDenomination { Value = d.Value, Count = d.Count })
+                .ToList(),
+        };
+}
+
+public class ShiftCloseDenomination
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ShiftCloseRecordId { get; set; }
+    public int Value { get; set; }
+    public int Count { get; set; }
+}
+
 public class PosSale
 {
     public Guid Id { get; private set; }

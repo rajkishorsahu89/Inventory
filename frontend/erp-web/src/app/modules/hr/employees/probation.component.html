@@ -1,0 +1,109 @@
+<div class="space-y-6">
+  <app-page-header title="Probation Tracking" subtitle="Monitor employees on probation, review overdue confirmations, and confirm or extend.">
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-4">
+    <app-stat-card label="On probation" [value]="onProbation().length" icon="clock" tone="warning" />
+    <app-stat-card label="Overdue" [value]="overdue().length" icon="alert-circle" tone="warning" [hint]="overdue().length > 0 ? 'action needed' : ''" />
+    <app-stat-card label="Ending in 30 days" [value]="endingIn30Days().length" icon="calendar" tone="primary" />
+    <app-stat-card label="Showing" [value]="filtered().length" icon="users" tone="accent" />
+  </div>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="5" /></app-card>
+  } @else if (employees().length === 0) {
+    <app-card>
+      <app-empty-state icon="clock" title="No employees found" description="Active employees with a probation period set will appear here." />
+    </app-card>
+  } @else {
+    <app-table-toolbar
+      searchPlaceholder="Search by name, department…"
+      [(searchValue)]="search"
+      [resultCount]="filtered().length"
+    >
+      <app-select [options]="STATUS_OPTIONS" [(ngModel)]="statusFilter" name="probationFilter" />
+    </app-table-toolbar>
+
+    <app-card>
+      @if (filtered().length === 0) {
+        <div class="p-6">
+          <app-empty-state icon="check-circle" title="Nothing here" description="No employees match the current filter." />
+        </div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (emp of filtered(); track emp.id) {
+            <div class="flex flex-wrap items-center gap-3 px-5 py-3.5">
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-hover text-[13px] font-semibold text-fg-muted">
+                  {{ emp.firstName[0] }}{{ emp.lastName[0] }}
+                </span>
+                <div class="min-w-0">
+                  <a [routerLink]="['/hr/employees', emp.id]" class="text-[13px] font-medium text-fg hover:text-primary">
+                    {{ emp.firstName }} {{ emp.lastName }}
+                  </a>
+                  <p class="truncate text-[11px] text-fg-muted">
+                    {{ emp.designationName ?? 'No designation' }}
+                    @if (emp.departmentName) { · {{ emp.departmentName }} }
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 flex-col items-end gap-1 text-right">
+                @if (emp.probationEndDate) {
+                  <p class="text-[11px] text-fg-muted">
+                    Probation ends {{ emp.probationEndDate | date: 'mediumDate' }}
+                  </p>
+                }
+                @if (emp.confirmedAt) {
+                  <p class="text-[11px] text-fg-muted">
+                    Confirmed {{ emp.confirmedAt | date: 'mediumDate' }}
+                  </p>
+                }
+              </div>
+
+              <app-badge [tone]="statusTone(emp)">{{ statusLabel(emp) }}</app-badge>
+
+              <div class="flex shrink-0 items-center gap-2">
+                @if (statusOf(emp) !== 'confirmed') {
+                  <app-button
+                    variant="secondary"
+                    (click)="openSetProbation(emp)"
+                  >
+                    @if (emp.probationEndDate) { Change date } @else { Set probation }
+                  </app-button>
+                  <app-button
+                    [loading]="confirmingId() === emp.id"
+                    (click)="confirmEmployee(emp)"
+                  >Confirm</app-button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+</div>
+
+@if (settingProbationId()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="settingProbationId.set(null)">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="calendar" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Set probation end date</h2>
+          <p class="text-[11px] text-fg-muted">Pick the date this employee's probation period ends.</p>
+        </div>
+      </div>
+      <div class="p-6">
+        <app-input label="Probation end date" type="date" [required]="true" [(ngModel)]="probationForm.probationEndDate" name="probationEndDate" />
+      </div>
+      <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="settingProbationId.set(null)">Cancel</app-button>
+        <app-button [disabled]="!probationForm.probationEndDate" (click)="saveProbation()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

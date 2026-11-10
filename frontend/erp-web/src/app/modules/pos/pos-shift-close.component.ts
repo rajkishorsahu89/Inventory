@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
@@ -10,18 +10,21 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { BadgeComponent } from '../../shared/components/badge.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
-import { ShiftCloseDto, PosService } from './pos.service';
+import { ShiftCloseDto, ShiftCloseHistoryItem, PosService } from './pos.service';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { ToastService } from '../../core/toast/toast.service';
 
 const PAYMENT_COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
 @Component({
   selector: 'app-pos-shift-close',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, BaseChartDirective, CardComponent, IconComponent,
+  imports: [DatePipe, DecimalPipe, FormsModule, BaseChartDirective, CardComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, ButtonComponent, InputComponent,
-    OrgCurrencyPipe],
+    BadgeComponent, EmptyStateComponent, OrgCurrencyPipe],
   template: `
 <div class="space-y-6">
   <app-page-header title="Shift Close" subtitle="End-of-day cash drawer reconciliation">
@@ -38,6 +41,23 @@ const PAYMENT_COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '
     </div>
   </app-page-header>
 
+  <!-- Tab switcher -->
+  <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+    <button type="button" (click)="switchTab('count')"
+      [class]="activeTab() === 'count'
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      Today's Count
+    </button>
+    <button type="button" (click)="switchTab('history')"
+      [class]="activeTab() === 'history'
+        ? 'rounded-[3px] bg-primary px-4 py-1.5 text-[13px] font-medium text-primary-fg'
+        : 'rounded-[3px] px-4 py-1.5 text-[13px] font-medium text-fg-muted hover:text-fg'">
+      History
+    </button>
+  </div>
+
+  @if (activeTab() === 'count') {
   @if (loading()) {
     <app-skeleton [rows]="4" />
   } @else if (!data()) {
@@ -175,6 +195,139 @@ const PAYMENT_COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '
         </div>
       </div>
     </app-card>
+
+    <!-- Digital payment settlement (read-only from system) -->
+    @let digitalRows = data()!.byPaymentMethod.filter(r => r.method !== 'Cash');
+    @if (digitalRows.length > 0) {
+      <app-card>
+        <div class="p-5">
+          <h3 class="font-semibold text-[15px] text-fg mb-1">Digital Payment Settlement</h3>
+          <p class="mb-4 text-[11px] text-fg-muted">These amounts are recorded from the system. Verify against your bank/UPI portal statements.</p>
+          <div class="divide-y divide-border">
+            @for (row of digitalRows; track row.method) {
+              <div class="flex items-center justify-between py-3 text-[13px]">
+                <div class="flex items-center gap-2">
+                  <span class="flex size-7 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="wallet" [size]="3.5" />
+                  </span>
+                  <span class="font-medium text-fg">{{ row.method }}</span>
+                  <span class="text-[11px] text-fg-muted">{{ row.count }} txn{{ row.count !== 1 ? 's' : '' }}</span>
+                </div>
+                <span class="font-mono font-semibold text-fg tabular-nums">{{ row.revenue | orgCurrency:'1.2-2' }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+
+    <!-- Save shift close -->
+    <app-card>
+      <div class="p-5 space-y-4">
+        <h3 class="font-semibold text-[15px] text-fg">Save &amp; Close Shift</h3>
+        <label class="block">
+          <span class="mb-1 block text-[11px] font-medium text-fg">Notes (optional)</span>
+          <textarea [(ngModel)]="saveNotes" name="saveNotes" rows="2"
+            placeholder="Any remarks about tonight's count…"
+            class="w-full rounded-[5px] border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+        </label>
+        <div class="flex items-center justify-between">
+          <p class="text-[12px] text-fg-muted">
+            Cash variance:
+            <span class="font-semibold" [class]="cashVariance() === 0 ? 'text-success' : cashVariance() > 0 ? 'text-success' : 'text-danger'">
+              {{ cashVariance() >= 0 ? '+' : '' }}{{ cashVariance() | orgCurrency:'1.2-2' }}
+            </span>
+          </p>
+          <app-button variant="primary" [loading]="saving()" (click)="saveShiftClose()">
+            <app-icon name="check" [size]="3.5" />
+            Save Shift Close
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+  } @else {
+    <!-- History tab -->
+    @if (historyLoading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (history().length === 0) {
+      <app-card>
+        <app-empty-state icon="clock" title="No shift closes recorded yet" description="Save a shift close from the Today's Count tab and it will appear here." />
+      </app-card>
+    } @else {
+      <app-card>
+        <div class="divide-y divide-border">
+          @for (item of history(); track item.id) {
+            <div>
+              <button type="button" (click)="toggleHistoryRow(item.id)"
+                class="flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-surface-hover">
+                <div class="flex min-w-0 flex-1 items-center gap-4">
+                  <div class="min-w-0">
+                    <p class="text-[13px] font-medium text-fg">{{ item.shiftDate | date:'mediumDate' }}</p>
+                    <p class="text-[11px] text-fg-muted">Closed by {{ item.closedBy }} · {{ item.closedAt | date:'shortTime' }}</p>
+                  </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-4 text-right text-[13px]">
+                  <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Counted</p>
+                    <p class="font-mono font-semibold text-fg tabular-nums">{{ item.countedCash | orgCurrency:'1.0-0' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Variance</p>
+                    <p class="font-mono font-semibold tabular-nums" [class]="varianceTone(item.variance)">
+                      {{ item.variance >= 0 ? '+' : '' }}{{ item.variance | orgCurrency:'1.2-2' }}
+                    </p>
+                  </div>
+                  <app-badge [tone]="item.variance === 0 ? 'success' : item.variance > 0 ? 'warning' : 'danger'">
+                    {{ item.variance === 0 ? 'Balanced' : item.variance > 0 ? 'Over' : 'Short' }}
+                  </app-badge>
+                  <app-icon [name]="expandedHistoryId() === item.id ? 'chevron-up' : 'chevron-down'" [size]="4" class="text-fg-muted" />
+                </div>
+              </button>
+
+              @if (expandedHistoryId() === item.id) {
+                <div class="border-t border-border bg-surface-hover px-5 py-4">
+                  <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-[12px] sm:grid-cols-4 mb-4">
+                    <div>
+                      <p class="text-fg-muted">Recorded Cash</p>
+                      <p class="font-mono font-semibold text-fg">{{ item.recordedCash | orgCurrency:'1.2-2' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-fg-muted">Counted Cash</p>
+                      <p class="font-mono font-semibold text-fg">{{ item.countedCash | orgCurrency:'1.2-2' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-fg-muted">Variance</p>
+                      <p class="font-mono font-semibold" [class]="varianceTone(item.variance)">
+                        {{ item.variance >= 0 ? '+' : '' }}{{ item.variance | orgCurrency:'1.2-2' }}
+                      </p>
+                    </div>
+                    @if (item.notes) {
+                      <div class="col-span-2 sm:col-span-1">
+                        <p class="text-fg-muted">Notes</p>
+                        <p class="text-fg">{{ item.notes }}</p>
+                      </div>
+                    }
+                  </div>
+                  @if (item.denominations.length > 0) {
+                    <p class="mb-2 text-[10px] font-bold uppercase tracking-[.6px] text-fg-muted">Denomination breakdown</p>
+                    <div class="flex flex-wrap gap-2">
+                      @for (d of item.denominations; track d.value) {
+                        @if (d.count > 0) {
+                          <span class="rounded-full border border-border bg-surface px-3 py-1 text-[11px] text-fg-muted">
+                            ₹{{ d.value }} × {{ d.count }} = <span class="font-semibold text-fg">₹{{ d.value * d.count }}</span>
+                          </span>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    }
   }
 </div>
   `,
@@ -182,10 +335,21 @@ const PAYMENT_COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '
 export class PosShiftCloseComponent implements OnInit {
   private readonly posService = inject(PosService);
   readonly orgCurrency = inject(OrgCurrencyService);
+  private readonly toast = inject(ToastService);
 
+  activeTab = signal<'count' | 'history'>('count');
   selectedDate = new Date().toISOString().slice(0, 10);
   loading = signal(true);
   data = signal<ShiftCloseDto | null>(null);
+
+  // History
+  historyLoading = signal(false);
+  history = signal<ShiftCloseHistoryItem[]>([]);
+  expandedHistoryId = signal<string | null>(null);
+
+  // Save
+  saving = signal(false);
+  saveNotes = '';
 
   denominations = [
     { value: 2000, count: 0 }, { value: 500, count: 0 }, { value: 200, count: 0 },
@@ -240,6 +404,58 @@ export class PosShiftCloseComponent implements OnInit {
   }
 
   async ngOnInit() { await this.load(); }
+
+  async switchTab(tab: 'count' | 'history') {
+    this.activeTab.set(tab);
+    if (tab === 'history' && this.history().length === 0) {
+      await this.loadHistory();
+    }
+  }
+
+  async loadHistory() {
+    this.historyLoading.set(true);
+    try {
+      this.history.set(await this.posService.getShiftCloseHistory(30));
+    } catch {
+      this.toast.error('Could not load history.');
+    } finally {
+      this.historyLoading.set(false);
+    }
+  }
+
+  async saveShiftClose() {
+    const d = this.data();
+    if (!d) return;
+    this.saving.set(true);
+    try {
+      await this.posService.saveShiftClose({
+        shiftDate: this.selectedDate,
+        countedCash: this.countedCash(),
+        recordedCash: this.cashRevenue(),
+        variance: this.cashVariance(),
+        notes: this.saveNotes.trim() || undefined,
+        denominations: this.denominations.map(den => ({ value: den.value, count: den.count })),
+      });
+      this.toast.success('Shift close saved.');
+      this.saveNotes = '';
+      // refresh history if tab is open
+      if (this.activeTab() === 'history') await this.loadHistory();
+      else this.history.set([]); // force refresh next time
+    } catch {
+      this.toast.error('Could not save shift close.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  toggleHistoryRow(id: string) {
+    this.expandedHistoryId.set(this.expandedHistoryId() === id ? null : id);
+  }
+
+  varianceTone(variance: number): string {
+    if (variance === 0) return 'text-success';
+    return variance > 0 ? 'text-success' : 'text-danger';
+  }
 
   async load() {
     this.loading.set(true);

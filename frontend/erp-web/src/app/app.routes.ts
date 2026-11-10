@@ -374,6 +374,9 @@ export const routes: Routes = [
               { path: 'hr/shift-rota', loadComponent: () => import('./modules/hr/shift-rota/shift-rota.component').then((m) => m.ShiftRotaComponent) },
               { path: 'hr/assets', loadComponent: () => import('./modules/hr/assets/assets.component').then((m) => m.AssetsComponent) },
               { path: 'hr/skills', loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent) },
+              { path: 'hr/certifications', loadComponent: () => import('./modules/hr/skills/certifications.component').then((m) => m.CertificationsComponent) },
+              { path: 'hr/probation', loadComponent: () => import('./modules/hr/employees/probation.component').then((m) => m.ProbationComponent) },
+              { path: 'hr/employee-documents', loadComponent: () => import('./modules/hr/employees/hr-employee-documents.component').then((m) => m.HrEmployeeDocumentsComponent) },
               { path: 'hr/training/dashboard', loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent) },
               { path: 'hr/training', loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent) },
               { path: 'hr/reports', loadComponent: () => import('./modules/hr/hr-reports.component').then((m) => m.HrReportsComponent) },
@@ -469,7 +472,7 @@ export const routes: Routes = [
             children: [
               { path: 'hr/review-cycles/dashboard', loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent) },
               { path: 'hr/review-cycles', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
-              { path: 'hr/review-cycles/templates', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
+              { path: 'hr/review-cycles/templates', loadComponent: () => import('./modules/hr/performance/review-templates.component').then((m) => m.ReviewTemplatesComponent) },
             ],
           },
 

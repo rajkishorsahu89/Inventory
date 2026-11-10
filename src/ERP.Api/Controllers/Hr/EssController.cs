@@ -22,6 +22,8 @@ using ERP.Modules.HR.Application.EmployeeCases.CreateEmployeeCase;
 using ERP.Modules.HR.Application.EmployeeCases.GetMyGrievances;
 using ERP.Modules.HR.Application.EmployeeSkills;
 using ERP.Modules.HR.Application.EmployeeSkills.GetEmployeeSkillsForEmployee;
+using ERP.Modules.HR.Application.EmployeeSkills.RemoveEmployeeSkill;
+using ERP.Modules.HR.Application.EmployeeSkills.SelfReportSkill;
 using ERP.Modules.HR.Application.Surveys;
 using ERP.Modules.HR.Application.Surveys.GetActiveSurveysForEmployee;
 using ERP.Modules.HR.Application.Surveys.SubmitSurveyResponse;
@@ -754,9 +756,24 @@ public class EssController : ControllerBase
         return Ok(await _mediator.Send(new GetEmployeeSkillsForEmployeeQuery(me.Id), cancellationToken));
     }
 
+    [HttpPost("skills")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<Guid>> AddMySkill(SelfReportSkillBody body, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await _mediator.Send(new SelfReportSkillCommand(me.Id, body.SkillId, body.SkillName, body.Proficiency), cancellationToken));
+    }
+
+    [HttpDelete("skills/{employeeSkillId:guid}")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> RemoveMySkill(Guid employeeSkillId, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new RemoveEmployeeSkillCommand(employeeSkillId), cancellationToken);
+        return NoContent();
+    }
+
     // Certifications are self-reported (the employee knows what they hold),
-    // unlike skills which are assessed by a manager/HR — so unlike GetMySkills
-    // above, this is a real add/delete, not just a read.
+    // so this is a real add/delete.
     [HttpGet("certifications")]
     [RequirePermission("ESS.View")]
     public async Task<ActionResult<IReadOnlyList<CertificationDto>>> GetMyCertifications(CancellationToken cancellationToken)
@@ -988,6 +1005,8 @@ public record RespondToSurveyBody(
     IReadOnlyList<SurveyAnswerItem>? Answers,
     int? Score,
     string? Comment);
+
+public record SelfReportSkillBody(Guid? SkillId, string? SkillName, string Proficiency);
 
 public record AddCertificationBody(string Name, string? IssuingOrganization, DateOnly IssuedOn, DateOnly? ExpiresOn);
 

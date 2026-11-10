@@ -16,6 +16,8 @@ public class PosDbContext : DbContext
 
     public DbSet<PosSale> Sales => Set<PosSale>();
     public DbSet<PosSaleLine> SaleLines => Set<PosSaleLine>();
+    public DbSet<ShiftCloseRecord> ShiftCloseRecords => Set<ShiftCloseRecord>();
+    public DbSet<ShiftCloseDenomination> ShiftCloseDenominations => Set<ShiftCloseDenomination>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -40,6 +42,25 @@ public class PosDbContext : DbContext
             e.HasIndex(s => new { s.TenantId, s.ReceiptNumber }).IsUnique();
             e.HasIndex(s => new { s.TenantId, s.SaleDate });
             e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ShiftCloseRecord>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.CountedCash).HasColumnType("decimal(18,4)");
+            e.Property(r => r.RecordedCash).HasColumnType("decimal(18,4)");
+            e.Property(r => r.Variance).HasColumnType("decimal(18,4)");
+            e.Property(r => r.Notes).HasMaxLength(500);
+            e.Property(r => r.ClosedBy).HasMaxLength(200).IsRequired();
+            e.HasMany(r => r.Denominations).WithOne().HasForeignKey(d => d.ShiftCloseRecordId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => new { r.TenantId, r.ShiftDate });
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ShiftCloseDenomination>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.HasIndex(d => d.ShiftCloseRecordId);
         });
 
         modelBuilder.Entity<PosSaleLine>(e =>

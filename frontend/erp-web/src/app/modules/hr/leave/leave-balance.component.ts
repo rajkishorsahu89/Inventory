@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { exportToCsv } from '../../../shared/utils/csv-export';
 import { ToastService } from '../../../core/toast/toast.service';
 import { LeaveAdminService, LeaveBalance } from './leave-admin.service';
@@ -29,7 +30,7 @@ interface EmployeeBalance {
   selector: 'app-leave-balance',
   standalone: true,
   imports: [
-    CommonModule, FormsModule,
+    CommonModule, FormsModule, RouterLink,
     PageHeaderComponent, TableToolbarComponent, SkeletonComponent,
     EmptyStateComponent, BadgeComponent, ButtonComponent, IconComponent, InputComponent, SelectComponent, StatCardComponent,
   ],
@@ -87,7 +88,7 @@ export class LeaveBalanceComponent implements OnInit {
     await Promise.all(
       this.rows().map(async (row, i) => {
         try {
-          const balances = await this.leaveSvc.getBalance(row.employee.id);
+          const balances = await this.leaveSvc.getBalance(row.employee.id, year);
           this.rows.update((rs) => {
             const copy = [...rs];
             copy[i] = { ...copy[i], balances, loading: false, error: false };
@@ -102,6 +103,40 @@ export class LeaveBalanceComponent implements OnInit {
         }
       }),
     );
+  }
+
+  // Carry-forward preview
+  showCfPreview = signal(false);
+  cfLoading = signal(false);
+  cfRows = signal<{ employeeName: string; leaveType: string; remaining: number; willCarry: number }[]>([]);
+
+  async openCfPreview(): Promise<void> {
+    this.showCfPreview.set(true);
+    if (this.cfRows().length > 0) return;
+    this.cfLoading.set(true);
+    try {
+      const nextYear = parseInt(this.yearStr(), 10) + 1;
+      const all = await Promise.all(
+        this.employees().map(async (emp) => {
+          try {
+            const nextBalances = await this.leaveSvc.getBalance(emp.id, nextYear);
+            return nextBalances
+              .filter((b) => b.carriedForward > 0)
+              .map((b) => ({
+                employeeName: `${emp.firstName} ${emp.lastName}`,
+                leaveType: b.leaveType,
+                remaining: b.carriedForward,
+                willCarry: b.carriedForward,
+              }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      this.cfRows.set(all.flat());
+    } finally {
+      this.cfLoading.set(false);
+    }
   }
 
   // Leave encashment

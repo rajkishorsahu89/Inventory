@@ -51,8 +51,9 @@ export class LeaveAdminService {
     return firstValueFrom(this.http.get<LeaveRequestAdmin[]>(`${this.baseUrl}/employee/${employeeId}`));
   }
 
-  getBalance(employeeId: string): Promise<LeaveBalance[]> {
-    return firstValueFrom(this.http.get<LeaveBalance[]>(`${this.baseUrl}/employee/${employeeId}/balance`));
+  getBalance(employeeId: string, year?: number): Promise<LeaveBalance[]> {
+    const params = year ? `?year=${year}` : '';
+    return firstValueFrom(this.http.get<LeaveBalance[]>(`${this.baseUrl}/employee/${employeeId}/balance${params}`));
   }
 
   create(dto: {

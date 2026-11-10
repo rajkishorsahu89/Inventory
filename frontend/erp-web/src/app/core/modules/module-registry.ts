@@ -61,6 +61,7 @@ export const MODULES: ModuleDef[] = [
         children: [{ routerLink: '/hr/onboarding/dashboard', icon: 'home', label: 'Dashboard' }],
       },
       { routerLink: '/hr/offboarding', icon: 'x-circle', label: 'Offboarding', requiresPermission: 'Employee.Offboard' },
+      { routerLink: '/hr/probation', icon: 'clock', label: 'Probation Tracking', requiresPermission: 'Employee.Update' },
       {
         routerLink: '/hr/attendance', icon: 'clock', label: 'Attendance', group: 'Work & Time',
         requiresPermission: 'Attendance.View',
@@ -88,7 +89,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/hr/holidays',                  icon: 'calendar',  label: 'Holidays',             requiresPermission: 'Holiday.View' },
       { routerLink: '/hr/calendar',                  icon: 'calendar',  label: 'HR Calendar',          requiresPermission: 'Leave.View' },
       { routerLink: '/hr/approvals',                 icon: 'check-circle', label: 'Approvals',          requiresPermission: 'Leave.Approve' },
-      { routerLink: '/hr/skills',   icon: 'star',       label: 'Skills',    group: 'Development',  requiresPermission: 'Employee.Update' },
+      { routerLink: '/hr/skills',          icon: 'star',    label: 'Skills',         group: 'Development', requiresPermission: 'Employee.Update' },
+      { routerLink: '/hr/certifications', icon: 'award',   label: 'Certifications',                       requiresPermission: 'Employee.View' },
       {
         routerLink: '/hr/training', icon: 'book-open', label: 'Training',
         requiresPermission: 'Employee.Update',
@@ -108,9 +110,10 @@ export const MODULES: ModuleDef[] = [
         requiresPermission: 'Recruitment.View',
         children: [{ routerLink: '/hr/recruitment/dashboard', icon: 'home', label: 'Dashboard' }],
       },
-      { routerLink: '/hr/assets',         icon: 'briefcase',    label: 'IT Assets',       group: 'Admin & Config', requiresPermission: 'Asset.View' },
-      { routerLink: '/hr/employee-cases', icon: 'alert-circle', label: 'Employee Cases',  requiresPermission: 'EmployeeCase.View' },
-      { routerLink: '/hr/reports',        icon: 'bar-chart',    label: 'HR Reports',      requiresPermission: 'Employee.View' },
+      { routerLink: '/hr/assets',             icon: 'briefcase',    label: 'IT Assets',           group: 'Admin & Config', requiresPermission: 'Asset.View' },
+      { routerLink: '/hr/employee-documents', icon: 'paperclip',    label: 'Employee Documents',                          requiresPermission: 'Employee.Update' },
+      { routerLink: '/hr/employee-cases',     icon: 'alert-circle', label: 'Employee Cases',                              requiresPermission: 'EmployeeCase.View' },
+      { routerLink: '/hr/reports',            icon: 'bar-chart',    label: 'HR Reports',                                  requiresPermission: 'Employee.View' },
 
       // ── Manager ──────────────────────────────────────────────────────────
       { routerLink: '/hr/my-team',              icon: 'users',        label: 'My Team',           group: 'My Team', requiresPermission: 'Team.View' },

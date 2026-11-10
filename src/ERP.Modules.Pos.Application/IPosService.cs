@@ -64,6 +64,27 @@ public record ShiftCloseDto(
     decimal NetRevenue,
     IReadOnlyList<ShiftClosePaymentRow> ByPaymentMethod);
 
+public record SaveShiftCloseRequest(
+    DateTime ShiftDate,
+    decimal CountedCash,
+    decimal RecordedCash,
+    decimal Variance,
+    string? Notes,
+    List<SaveShiftCloseDenomination> Denominations);
+
+public record SaveShiftCloseDenomination(int Value, int Count);
+
+public record ShiftCloseHistoryItemDto(
+    Guid Id,
+    DateTime ShiftDate,
+    decimal CountedCash,
+    decimal RecordedCash,
+    decimal Variance,
+    string? Notes,
+    string ClosedBy,
+    DateTime ClosedAt,
+    IReadOnlyList<SaveShiftCloseDenomination> Denominations);
+
 // ── P&L DTOs ─────────────────────────────────────────────────────────────────
 
 public record ProfitLossLineDto(string Label, decimal Amount);
@@ -90,5 +111,7 @@ public interface IPosService
     Task<GstSummaryDto> GetGstSummary(int? year, DateTime? from, DateTime? to, CancellationToken ct);
     Task<PosReportsDto> GetReports(int? days, DateTime? from, DateTime? to, CancellationToken ct);
     Task<ShiftCloseDto> GetShiftClose(DateTime? date, CancellationToken ct);
+    Task<Guid> SaveShiftClose(Guid tenantId, string closedBy, SaveShiftCloseRequest request, CancellationToken ct);
+    Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(int limit, CancellationToken ct);
     Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct);
 }

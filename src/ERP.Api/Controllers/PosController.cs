@@ -147,6 +147,19 @@ public class PosController : ControllerBase
     public async Task<IActionResult> GetShiftClose([FromQuery] DateTime? date, CancellationToken ct)
         => Ok(await _pos.GetShiftClose(date, ct));
 
+    [HttpPost("shift-close")]
+    public async Task<IActionResult> SaveShiftClose([FromBody] SaveShiftCloseRequest request, CancellationToken ct)
+    {
+        var closedBy = ((User.FindFirst("given_name")?.Value ?? "") + " " + (User.FindFirst("family_name")?.Value ?? "")).Trim();
+        if (string.IsNullOrEmpty(closedBy)) closedBy = User.Identity?.Name ?? "Unknown";
+        var id = await _pos.SaveShiftClose(_tenant.TenantId, closedBy, request, ct);
+        return Ok(id);
+    }
+
+    [HttpGet("shift-close/history")]
+    public async Task<IActionResult> GetShiftCloseHistory([FromQuery] int limit = 30, CancellationToken ct = default)
+        => Ok(await _pos.GetShiftCloseHistory(limit, ct));
+
     [HttpGet("reports/profit-loss")]
     public async Task<IActionResult> GetProfitLoss([FromQuery] DateTime? from, [FromQuery] DateTime? to, CancellationToken ct)
     {

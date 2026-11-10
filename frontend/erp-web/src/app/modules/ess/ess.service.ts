@@ -679,6 +679,14 @@ export class EssService {
     return firstValueFrom(this.http.get<EmployeeSkill[]>(`${this.baseUrl}/skills`));
   }
 
+  addMySkill(request: { skillId?: string; skillName?: string; proficiency: string }): Promise<string> {
+    return firstValueFrom(this.http.post<string>(`${this.baseUrl}/skills`, request));
+  }
+
+  removeMySkill(employeeSkillId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/skills/${employeeSkillId}`));
+  }
+
   getMyCertifications(): Promise<Certification[]> {
     return firstValueFrom(this.http.get<Certification[]>(`${this.baseUrl}/certifications`));
   }

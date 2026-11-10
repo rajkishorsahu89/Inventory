@@ -138,6 +138,68 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
                     b.ToTable("SaleLines", "pos");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Pos.Application.ShiftCloseRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClosedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("CountedCash")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("RecordedCash")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("ShiftDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Variance")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ShiftDate");
+
+                    b.ToTable("ShiftCloseRecords", "pos");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Pos.Application.ShiftCloseDenomination", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ShiftCloseRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftCloseRecordId");
+
+                    b.ToTable("ShiftCloseDenominations", "pos");
+                });
+
             modelBuilder.Entity("ERP.Modules.Pos.Application.PosSaleLine", b =>
                 {
                     b.HasOne("ERP.Modules.Pos.Application.PosSale", null)
@@ -147,9 +209,23 @@ namespace ERP.Modules.Pos.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ERP.Modules.Pos.Application.ShiftCloseDenomination", b =>
+                {
+                    b.HasOne("ERP.Modules.Pos.Application.ShiftCloseRecord", null)
+                        .WithMany("Denominations")
+                        .HasForeignKey("ShiftCloseRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ERP.Modules.Pos.Application.PosSale", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Pos.Application.ShiftCloseRecord", b =>
+                {
+                    b.Navigation("Denominations");
                 });
 #pragma warning restore 612, 618
         }
