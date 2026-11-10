@@ -63,15 +63,56 @@
 @if (showModal()) {
 <app-modal title="New Delivery" (close)="showModal.set(false)">
   <div class="space-y-3 p-4">
-    <app-select label="Fulfilled SO" [options]="soOptions()" [(ngModel)]="form.soId" (ngModelChange)="form.soId = $event" />
-    <app-input label="Scheduled Date" type="date" [(ngModel)]="form.scheduledDate" />
-    <app-input label="Delivery Address" [(ngModel)]="form.deliveryAddress" />
-    <app-input label="Tracking Number" [(ngModel)]="form.trackingNumber" />
-    <app-input label="Notes" [(ngModel)]="form.notes" />
-    @if (modalError()) { <p class="text-[13px] text-error">{{ modalError() }}</p> }
+    <app-select label="Fulfilled SO *" [options]="soOptions()" [(ngModel)]="form.soId" name="soId" (ngModelChange)="onSoChange($event)" />
+    <div class="grid gap-3 sm:grid-cols-2">
+      <app-input label="Scheduled Date *" type="date" [(ngModel)]="form.scheduledDate" />
+      <app-input label="Delivery Address" [(ngModel)]="form.deliveryAddress" />
+      <app-input label="Tracking Number" [(ngModel)]="form.trackingNumber" />
+      <app-input label="Notes" [(ngModel)]="form.notes" />
+    </div>
+
+    @if (deliveryLines.length > 0) {
+      <div>
+        <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Delivery Quantities</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                <th class="px-3 py-2 text-left">Item</th>
+                <th class="px-3 py-2 text-right">Ordered</th>
+                <th class="px-3 py-2 text-center">Delivering Now</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (line of deliveryLines; track line.soLineId) {
+                <tr>
+                  <td class="px-3 py-2 font-medium text-fg">{{ line.productName }}</td>
+                  <td class="px-3 py-2 text-right text-fg-muted">{{ line.orderedQty }}</td>
+                  <td class="px-3 py-2 text-center">
+                    <input
+                      type="number" min="0" [max]="line.orderedQty"
+                      [(ngModel)]="line.deliveredQty" [name]="'dl-' + line.soLineId"
+                      class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (isPartialDelivery()) {
+          <div class="mt-2 flex items-center gap-2 rounded-[5px] border border-warning/30 bg-warning-bg px-3 py-2 text-[12px] text-warning">
+            <app-icon name="alert-circle" [size]="4" />
+            Partial delivery — a backorder SO will be automatically created for the remaining {{ backorderCount() }} unit(s).
+          </div>
+        }
+      </div>
+    }
+
+    @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
     <div class="flex justify-end gap-2 pt-2">
       <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-      <app-button (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Create' }}</app-button>
+      <app-button (click)="save()" [loading]="saving()">Create Delivery</app-button>
     </div>
   </div>
 </app-modal>

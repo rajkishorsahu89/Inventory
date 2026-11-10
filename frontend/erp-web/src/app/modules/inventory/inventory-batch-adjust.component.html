@@ -1,12 +1,12 @@
 <div class="space-y-6">
-<app-page-header title="Batch Stock Adjustment" subtitle="Select products and set adjustments, then save all at once.">
+<app-page-header title="Batch Stock Adjustment" subtitle="Select products and set adjustments — a manager must approve before stock is updated.">
   <div class="flex items-center gap-2">
     @if (selectedCount() > 0) {
       <app-button variant="ghost" (click)="clearAll()">Clear selection</app-button>
     }
-    <app-button [loading]="saving()" (click)="save()" [disabled]="selectedCount() === 0">
-      <app-icon name="check-circle" [size]="4" />
-      Save {{ selectedCount() > 0 ? selectedCount() + ' adjustment' + (selectedCount() === 1 ? '' : 's') : '' }}
+    <app-button [loading]="saving()" (click)="openApproverModal()" [disabled]="selectedCount() === 0">
+      <app-icon name="arrow-right" [size]="4" />
+      Submit {{ selectedCount() > 0 ? selectedCount() + ' for approval' : 'for Approval' }}
     </app-button>
   </div>
 </app-page-header>
@@ -91,3 +91,91 @@
   </app-card>
 }
 </div>
+
+<!-- Approver picker modal -->
+@if (showApproverModal()) {
+  <app-modal title="Request Approval" (close)="closeApproverModal()">
+
+    <!-- Batch summary -->
+    <div class="mb-5 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-300">
+      <span class="font-semibold">{{ selectedCount() }}</span> adjustment{{ selectedCount() === 1 ? '' : 's' }} will be submitted for review.
+    </div>
+
+    <!-- Selected approvers chips -->
+    @if (selectedApprovers.length) {
+      <div class="flex flex-wrap gap-2 mb-4">
+        @for (u of selectedApprovers; track u.id) {
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 dark:bg-violet-900/40 text-violet-800 dark:text-violet-300">
+            <span class="w-4 h-4 rounded-full text-white text-[9px] flex items-center justify-center font-bold {{ avatarColor(u) }}">{{ initials(u) }}</span>
+            {{ u.firstName }} {{ u.lastName }}
+            <button (click)="toggleApprover(u.id)" class="ml-0.5 opacity-60 hover:opacity-100">×</button>
+          </span>
+        }
+      </div>
+    }
+
+    <!-- Search -->
+    <div class="relative mb-3">
+      <app-icon name="search" [size]="4" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+      <input
+        type="text"
+        [(ngModel)]="approverSearch"
+        placeholder="Search by name or email…"
+        class="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+      />
+    </div>
+
+    <!-- User list (Confluence style) -->
+    <div class="max-h-72 overflow-y-auto pr-1">
+      <div class="space-y-1 pb-2">
+      @if (filteredApprovers.length === 0) {
+        <p class="py-6 text-center text-sm text-gray-400">No users found.</p>
+      }
+      @for (u of filteredApprovers; track u.id) {
+        <button
+          type="button"
+          (click)="toggleApprover(u.id)"
+          class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors"
+          [class]="isApproverSelected(u.id)
+            ? 'bg-violet-50 dark:bg-violet-900/30 ring-1 ring-violet-400'
+            : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'"
+        >
+          <!-- Avatar -->
+          <span class="w-8 h-8 rounded-full text-white text-xs flex items-center justify-center font-bold shrink-0 {{ avatarColor(u) }}">
+            {{ initials(u) }}
+          </span>
+
+          <!-- Name + role -->
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ u.firstName }} {{ u.lastName }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ u.email }} · {{ u.roleName }}</p>
+          </div>
+
+          <!-- Check indicator -->
+          @if (isApproverSelected(u.id)) {
+            <app-icon name="check-circle" [size]="4" class="text-violet-600 dark:text-violet-400 shrink-0" />
+          }
+        </button>
+      }
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+      <span class="text-xs text-gray-400">
+        @if (selectedApprovers.length) {
+          {{ selectedApprovers.length }} approver{{ selectedApprovers.length === 1 ? '' : 's' }} selected
+        } @else {
+          Optional — skip to submit without a specific approver
+        }
+      </span>
+      <div class="flex gap-3">
+        <app-button variant="ghost" (click)="closeApproverModal()">Cancel</app-button>
+        <app-button (click)="submitWithApprovers()" [loading]="saving()">
+          <app-icon name="arrow-right" [size]="4" />
+          Submit for Approval
+        </app-button>
+      </div>
+    </div>
+
+  </app-modal>
+}

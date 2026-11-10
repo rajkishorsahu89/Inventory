@@ -160,6 +160,12 @@ export interface CreateSupplierProductRequest {
 }
 
 // ── Transfer types ────────────────────────────────────────────────────────────
+export interface StockTransferLine {
+  productId: string;
+  productName: string;
+  qty: number;
+}
+
 export interface StockTransfer {
   id: string;
   productId: string;
@@ -176,6 +182,97 @@ export interface StockTransfer {
   completedDate?: string;
   notes?: string | null;
   createdBy: string;
+  lines?: StockTransferLine[] | null;
+}
+
+// ── Adjustment batch types ─────────────────────────────────────────────────
+export interface AdjustmentBatchLine {
+  productId: string;
+  productName: string;
+  movementType: string;
+  quantity: number;
+  note?: string | null;
+}
+
+export interface StockAdjustmentBatch {
+  id: string;
+  batchRef: string;
+  status: 'PendingApproval' | 'Approved' | 'Rejected';
+  designatedApprovers: string[];
+  submittedBy: string;
+  approvedBy?: string | null;
+  rejectionReason?: string | null;
+  submittedAt: string;
+  reviewedAt?: string | null;
+  lines: AdjustmentBatchLine[];
+}
+
+// ── Product variant types ─────────────────────────────────────────────────────
+export interface ProductVariant {
+  id: string;
+  groupId: string;
+  productId: string;
+  sku: string;
+  attributeValues: Record<string, string>;
+  unitPrice?: number | null;
+  currentStock: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ProductVariantGroup {
+  id: string;
+  productId: string;
+  productName: string;
+  attributeNames: string[];
+  createdAt: string;
+  variants: ProductVariant[];
+}
+
+export interface CreateVariantGroupRequest { productId: string; attributeNames: string[]; }
+export interface CreateProductVariantRequest { sku: string; attributeValues: Record<string, string>; unitPrice?: number | null; }
+export interface UpdateProductVariantRequest { sku: string; unitPrice?: number | null; isActive: boolean; }
+
+// ── Warehouse master types ────────────────────────────────────────────────────
+export interface WarehouseMaster {
+  id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+export interface CreateWarehouseRequest { code: string; name: string; description?: string | null; }
+export interface UpdateWarehouseRequest { code: string; name: string; description?: string | null; isActive: boolean; }
+
+// ── Stock valuation types ─────────────────────────────────────────────────────
+export interface StockValuationLine {
+  productId: string;
+  productName: string;
+  sku: string;
+  currentStock: number;
+  averageCost: number;
+  totalValue: number;
+}
+
+// ── Stock lot (serial/lot tracking) types ─────────────────────────────────────
+export interface StockLot {
+  id: string;
+  productId: string;
+  productName: string;
+  lotNumber: string;
+  serialNumber?: string | null;
+  qty: number;
+  remainingQty: number;
+  expiryDate?: string | null;
+  createdAt: string;
+}
+export interface CreateStockLotRequest {
+  productId: string;
+  lotNumber: string;
+  serialNumber?: string | null;
+  qty: number;
+  expiryDate?: string | null;
 }
 
 // ── Bulk import types ─────────────────────────────────────────────────────────
@@ -203,18 +300,22 @@ export class InventoryService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/api/inventory`;
 
-  // ── StockItem methods (new dashboard / stock-items / movements components) ──
+  // ── StockItem methods — backed by /products endpoints ──────────────────────
 
-  getItems(): Promise<StockItem[]> {
-    return firstValueFrom(this.http.get<StockItem[]>(`${this.base}/items`));
+  async getItems(): Promise<StockItem[]> {
+    const products = await this.getAll();
+    return products.map(p => this.productToStockItem(p));
   }
 
-  getItem(id: string): Promise<StockItem> {
-    return firstValueFrom(this.http.get<StockItem>(`${this.base}/items/${id}`));
+  async getItem(id: string): Promise<StockItem> {
+    const p = await this.getById(id);
+    return this.productToStockItem(p);
   }
 
   getMovements(itemId?: string): Promise<StockMovement[]> {
-    const url = itemId ? `${this.base}/movements?itemId=${itemId}` : `${this.base}/movements`;
+    const url = itemId
+      ? `${this.base}/products/${itemId}/movements`
+      : `${this.base}/products/movements`;
     return firstValueFrom(this.http.get<StockMovement[]>(url));
   }
 
@@ -226,11 +327,41 @@ export class InventoryService {
     return firstValueFrom(this.http.get<WarehouseSummary[]>(`${this.base}/warehouses`));
   }
 
-  adjustStock(itemId: string, qtyOrPayload: number | AdjustStockRequest, notes?: string): Promise<StockItem> {
-    const payload = typeof qtyOrPayload === 'object'
-      ? qtyOrPayload
-      : { qty: qtyOrPayload, notes };
-    return firstValueFrom(this.http.post<StockItem>(`${this.base}/items/${itemId}/adjust`, payload));
+  async adjustStock(itemId: string, qtyOrPayload: number | AdjustStockRequest, notes?: string): Promise<StockItem> {
+    const rawQty = typeof qtyOrPayload === 'object' ? (qtyOrPayload.qty ?? qtyOrPayload.quantity ?? 0) : qtyOrPayload;
+    const note = typeof qtyOrPayload === 'object' ? (qtyOrPayload.note ?? qtyOrPayload.notes ?? null) : (notes ?? null);
+    const movementType = typeof qtyOrPayload === 'object' && qtyOrPayload.movementType
+      ? qtyOrPayload.movementType
+      : rawQty >= 0 ? 'In' : 'Out';
+    await firstValueFrom(this.http.post<void>(`${this.base}/products/${itemId}/stock`, {
+      movementType,
+      quantity: Math.abs(rawQty),
+      note,
+    }));
+    return this.getItem(itemId);
+  }
+
+  private productToStockItem(p: Product): StockItem {
+    const loc = (p as any).location as string | undefined;
+    const status: StockStatus = !p.isActive ? 'Discontinued'
+      : p.currentStock === 0 ? 'OutOfStock'
+      : p.currentStock <= p.reorderLevel ? 'LowStock'
+      : 'InStock';
+    return {
+      id: p.id,
+      sku: p.sku,
+      name: p.name,
+      category: p.category ?? '',
+      warehouse: p.warehouse ?? loc ?? '',
+      unit: p.unit,
+      currentQty: p.currentStock,
+      reorderPoint: p.reorderLevel,
+      reorderQty: p.reorderQty ?? 0,
+      unitCost: p.unitCost ?? p.unitPrice ?? 0,
+      totalValue: p.currentStock * (p.unitCost ?? p.unitPrice ?? 0),
+      status,
+      lastMovementDate: p.lastMovementDate ?? new Date().toISOString(),
+    };
   }
 
   // ── Product methods (existing inventory.component + cross-module consumers) ──
@@ -283,14 +414,37 @@ export class InventoryService {
     return firstValueFrom(this.http.post<void>(`${this.base}/products/batch-adjust`, { items }));
   }
 
+  // ── Adjustment batch approvals ────────────────────────────────────────────
+
+  submitAdjustmentBatch(lines: AdjustmentBatchLine[], notifyApprovers?: string[]): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/adjustment-batches`, { lines, notifyApprovers: notifyApprovers ?? [] }));
+  }
+
+  getAdjustmentBatches(): Promise<StockAdjustmentBatch[]> {
+    return firstValueFrom(this.http.get<StockAdjustmentBatch[]>(`${this.base}/adjustment-batches`));
+  }
+
+  approveAdjustmentBatch(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.base}/adjustment-batches/${id}/approve`, {}));
+  }
+
+  rejectAdjustmentBatch(id: string, reason: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.base}/adjustment-batches/${id}/reject`, { reason }));
+  }
+
+  reassignApprovers(id: string, approvers: string[]): Promise<{ approvers: string[] }> {
+    return firstValueFrom(this.http.put<{ approvers: string[] }>(`${this.base}/adjustment-batches/${id}/approvers`, { approvers }));
+  }
+
   // ── Transfers ─────────────────────────────────────────────────────────────
 
   getTransfers(): Promise<StockTransfer[]> {
     return firstValueFrom(this.http.get<StockTransfer[]>(`${this.base}/transfers`));
   }
 
-  createTransfer(dto: Omit<StockTransfer, 'id' | 'status' | 'createdBy' | 'completedDate'>): Promise<StockTransfer> {
-    return firstValueFrom(this.http.post<StockTransfer>(`${this.base}/transfers`, dto));
+  createTransfer(dto: { fromLocation: string; toLocation: string; transferDate: string; notes?: string | null; lines: StockTransferLine[] }): Promise<StockTransfer> {
+    const payload = { fromLocation: dto.fromLocation, toLocation: dto.toLocation, notes: dto.notes, lines: dto.lines, productId: '00000000-0000-0000-0000-000000000000', productName: '', qty: 0 };
+    return firstValueFrom(this.http.post<StockTransfer>(`${this.base}/transfers`, payload));
   }
 
   completeTransfer(id: string): Promise<StockTransfer> {
@@ -347,5 +501,81 @@ export class InventoryService {
 
   setPrimaryProductImage(productId: string, imageId: string): Promise<ProductImage> {
     return firstValueFrom(this.http.post<ProductImage>(`${this.base}/products/${productId}/images/${imageId}/set-primary`, {}));
+  }
+
+  // ── Product variants ──────────────────────────────────────────────────────
+
+  getVariantGroups(): Promise<ProductVariantGroup[]> {
+    return firstValueFrom(this.http.get<ProductVariantGroup[]>(`${this.base}/variant-groups`));
+  }
+
+  getVariantGroupByProduct(productId: string): Promise<ProductVariantGroup | null> {
+    return firstValueFrom(this.http.get<ProductVariantGroup>(`${this.base}/products/${productId}/variant-group`)).catch(() => null);
+  }
+
+  createVariantGroup(dto: CreateVariantGroupRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/variant-groups`, dto));
+  }
+
+  updateVariantGroupAttributes(groupId: string, attributeNames: string[]): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/variant-groups/${groupId}/attributes`, { attributeNames }));
+  }
+
+  deleteVariantGroup(groupId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/variant-groups/${groupId}`));
+  }
+
+  addVariant(groupId: string, dto: CreateProductVariantRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/variant-groups/${groupId}/variants`, dto));
+  }
+
+  updateVariant(variantId: string, dto: UpdateProductVariantRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/variants/${variantId}`, dto));
+  }
+
+  deleteVariant(variantId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/variants/${variantId}`));
+  }
+
+  adjustVariantStock(variantId: string, movementType: string, qty: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.base}/variants/${variantId}/adjust-stock`, { movementType, quantity: qty }));
+  }
+
+  // ── Warehouse master ──────────────────────────────────────────────────────
+
+  getWarehouseMasters(): Promise<WarehouseMaster[]> {
+    return firstValueFrom(this.http.get<WarehouseMaster[]>(`${this.base}/warehouses`));
+  }
+
+  createWarehouseMaster(dto: CreateWarehouseRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/warehouses`, dto));
+  }
+
+  updateWarehouseMaster(id: string, dto: UpdateWarehouseRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/warehouses/${id}`, dto));
+  }
+
+  deleteWarehouseMaster(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/warehouses/${id}`));
+  }
+
+  // ── Stock valuation ───────────────────────────────────────────────────────
+
+  getStockValuation(): Promise<StockValuationLine[]> {
+    return firstValueFrom(this.http.get<StockValuationLine[]>(`${this.base}/valuation`));
+  }
+
+  // ── Stock lots ────────────────────────────────────────────────────────────
+
+  getStockLots(productId: string): Promise<StockLot[]> {
+    return firstValueFrom(this.http.get<StockLot[]>(`${this.base}/products/${productId}/lots`));
+  }
+
+  createStockLot(dto: CreateStockLotRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/lots`, dto));
+  }
+
+  consumeStockLot(id: string, qty: number): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.base}/lots/${id}/consume`, { qty }));
   }
 }

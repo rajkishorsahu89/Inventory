@@ -24,6 +24,7 @@ export interface SalesOrder {
   lines: SoLine[];
   currency: string;
   exchangeRate: number;
+  rejectionReason?: string | null;
 }
 
 export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
@@ -55,6 +56,11 @@ export interface CustomerInvoice {
   amountPaid: number;
   status: string;
   notes: string | null;
+  subTotal?: number;
+  taxAmount?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
 }
 export interface CreateCustomerInvoiceRequest { soId: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
 export interface RecordInvoicePaymentRequest { amount: number; }
@@ -84,6 +90,15 @@ export interface SalesQuotation {
 export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
 export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; }
 
+export interface DeliveryLine {
+  id: string;
+  soLineId: string;
+  productId: string;
+  productName: string;
+  orderedQty: number;
+  deliveredQty: number;
+}
+
 export interface Delivery {
   id: string;
   deliveryNumber: string;
@@ -97,8 +112,10 @@ export interface Delivery {
   trackingNumber: string | null;
   notes: string | null;
   createdAt: string;
+  lines?: DeliveryLine[] | null;
 }
-export interface CreateDeliveryRequest { soId: string; scheduledDate: string; deliveryAddress: string | null; trackingNumber: string | null; notes: string | null; }
+export interface CreateDeliveryLineRequest { soLineId: string; productId: string; productName: string; orderedQty: number; deliveredQty: number; }
+export interface CreateDeliveryRequest { soId: string; scheduledDate: string; deliveryAddress: string | null; trackingNumber: string | null; notes: string | null; lines?: CreateDeliveryLineRequest[] | null; }
 export interface DispatchDeliveryRequest { trackingNumber: string | null; }
 
 export interface SalesCommission {
@@ -123,7 +140,9 @@ export class SalesService {
   getOrders(): Promise<SalesOrder[]> { return firstValueFrom(this.http.get<SalesOrder[]>(`${this.base}/orders`)); }
   getOrder(id: string): Promise<SalesOrder> { return firstValueFrom(this.http.get<SalesOrder>(`${this.base}/orders/${id}`)); }
   createOrder(r: CreateSalesOrderRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/orders`, r)); }
+  submitOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/submit`, {})); }
   confirmOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/confirm`, {})); }
+  rejectOrder(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/reject`, { reason })); }
   fulfillOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/fulfill`, {})); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
   downloadSalesOrderPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/orders/${id}/pdf`, { responseType: 'blob' })); }
@@ -176,6 +195,15 @@ export class SalesService {
   addComment(ticketId: string, author: string, content: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${ticketId}/comments`, { author, content })); }
 
   getGstSummary(year: number, month: number): Promise<GstSummary> { return firstValueFrom(this.http.get<GstSummary>(`${this.base}/gst-summary?year=${year}&month=${month}`)); }
+
+  getPriceLists(): Promise<PriceList[]> { return firstValueFrom(this.http.get<PriceList[]>(`${this.base}/price-lists`)); }
+  getPriceList(id: string): Promise<PriceList> { return firstValueFrom(this.http.get<PriceList>(`${this.base}/price-lists/${id}`)); }
+  createPriceList(r: CreatePriceListRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/price-lists`, r)); }
+  updatePriceList(id: string, r: UpdatePriceListRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/price-lists/${id}`, r)); }
+  deletePriceList(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/price-lists/${id}`)); }
+  upsertPriceListLine(priceListId: string, r: UpsertPriceListLineRequest): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/price-lists/${priceListId}/lines`, r)); }
+  removePriceListLine(priceListId: string, productId: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/price-lists/${priceListId}/lines/${productId}`)); }
+  getProductPrice(priceListId: string, productId: string): Promise<{ unitPrice: number }> { return firstValueFrom(this.http.get<{ unitPrice: number }>(`${this.base}/price-lists/${priceListId}/price/${productId}`)); }
 }
 
 export interface CreditNote {
@@ -206,6 +234,12 @@ export interface SupportTicket {
 export interface TicketComment { id: string; author: string; content: string; createdAt: string; }
 export interface SupportTicketDetail extends SupportTicket { description: string; comments: TicketComment[]; }
 export interface CreateTicketRequest { customerName: string; subject: string; description: string; priority: string; }
+
+export interface PriceListLine { id: string; productId: string; productName: string; unitPrice: number; }
+export interface PriceList { id: string; name: string; description: string | null; isActive: boolean; createdAt: string; lines: PriceListLine[]; }
+export interface CreatePriceListRequest { name: string; description: string | null; }
+export interface UpdatePriceListRequest { name: string; description: string | null; isActive: boolean; }
+export interface UpsertPriceListLineRequest { productId: string; productName: string; unitPrice: number; }
 
 export interface GstMonthLine { period: string; taxableAmount: number; inputTax: number; cgst: number; sgst: number; }
 export interface GstSummary {

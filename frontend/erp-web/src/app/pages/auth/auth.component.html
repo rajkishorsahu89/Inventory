@@ -1,10 +1,13 @@
 ﻿<div class="grid min-h-screen lg:grid-cols-2">
   <!-- Branding panel -->
   <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#1e3a8a] via-[#4f46e5] to-[#7c3aed] lg:flex lg:flex-col lg:justify-between lg:p-12">
-    <div class="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:28px_28px]"></div>
-    <div class="pointer-events-none absolute -left-20 -top-20 size-80 rounded-full bg-white/10 blur-3xl"></div>
-    <div class="pointer-events-none absolute bottom-0 right-0 size-96 rounded-full bg-violet-400/20 blur-3xl"></div>
+    <!-- Background texture & glow blobs -->
+    <div class="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:30px_30px]"></div>
+    <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 right-0 size-[30rem] rounded-full bg-violet-400/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/10 blur-3xl"></div>
 
+    <!-- Logo -->
     <div class="relative flex items-center gap-3">
       <svg width="40" height="32" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
@@ -28,37 +31,84 @@
       </div>
     </div>
 
-    <div class="relative max-w-md">
-      <h1 class="text-4xl font-bold leading-[1.15] tracking-tight text-white">
+    <!-- Main content -->
+    <div class="relative">
+      <h1 class="text-[2.6rem] font-bold leading-[1.12] tracking-tight text-white">
         One core.<br />
         <span class="bg-gradient-to-r from-sky-300 to-violet-200 bg-clip-text text-transparent">Every department.</span>
       </h1>
-      <p class="mt-4 text-[15px] leading-relaxed text-white/70">
-        Built by StackKit Labs — the composable ERP that adds HR, Payroll, Benefits, and CRM
-        only when you switch them on. Every module is entitlement-checked from day one.
+      <p class="mt-4 max-w-sm text-[14px] leading-relaxed text-white/65">
+        The composable ERP that adds HR, Payroll, Benefits, and CRM only when you need them —
+        every module entitlement-checked from day one.
       </p>
 
-      <div class="mt-8 flex flex-wrap gap-2">
-        @for (item of features; track item.label) {
-          <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur">
-            <span [class]="'size-1.5 rounded-full ' + item.dot"></span>
-            {{ item.label }}
-          </span>
-        }
+      <!-- Module showcase grid -->
+      <div class="mt-8 grid grid-cols-2 gap-2.5">
+        <div class="rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
+          <div class="mb-1.5 flex items-center gap-2">
+            <span class="size-2 rounded-full bg-sky-300"></span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-white/50">HR</span>
+          </div>
+          <p class="text-[13px] font-semibold text-white/90">People & Leave</p>
+          <p class="mt-0.5 text-[11px] text-white/45">Attendance · ESS · Reviews</p>
+        </div>
+        <div class="rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
+          <div class="mb-1.5 flex items-center gap-2">
+            <span class="size-2 rounded-full bg-violet-300"></span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-white/50">Payroll</span>
+          </div>
+          <p class="text-[13px] font-semibold text-white/90">Payroll & Benefits</p>
+          <p class="mt-0.5 text-[11px] text-white/45">Tax · PF/ESI · Loans</p>
+        </div>
+        <div class="rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
+          <div class="mb-1.5 flex items-center gap-2">
+            <span class="size-2 rounded-full bg-fuchsia-300"></span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-white/50">CRM</span>
+          </div>
+          <p class="text-[13px] font-semibold text-white/90">Sales & CRM</p>
+          <p class="mt-0.5 text-[11px] text-white/45">Leads · Deals · Contacts</p>
+        </div>
+        <div class="rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
+          <div class="mb-1.5 flex items-center gap-2">
+            <span class="size-2 rounded-full bg-blue-300"></span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-white/50">Finance</span>
+          </div>
+          <p class="text-[13px] font-semibold text-white/90">Finance & POS</p>
+          <p class="mt-0.5 text-[11px] text-white/45">Invoices · Expenses · Till</p>
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="mt-6 flex items-center gap-6">
+        <div>
+          <p class="text-[22px] font-bold leading-none text-white">16+</p>
+          <p class="mt-1 text-[11px] text-white/50">Modules</p>
+        </div>
+        <div class="h-8 w-px bg-white/15"></div>
+        <div>
+          <p class="text-[22px] font-bold leading-none text-white">Multi-tenant</p>
+          <p class="mt-1 text-[11px] text-white/50">Architecture</p>
+        </div>
+        <div class="h-8 w-px bg-white/15"></div>
+        <div>
+          <p class="text-[22px] font-bold leading-none text-white">RBAC</p>
+          <p class="mt-1 text-[11px] text-white/50">Access control</p>
+        </div>
       </div>
     </div>
 
+    <!-- Footer -->
     <div class="relative flex items-center justify-between">
       <a
         href="https://stackkitlabs.com"
         target="_blank"
         rel="noopener"
-        class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/90 backdrop-blur transition-colors duration-150 hover:bg-white/15"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] font-medium text-white/85 backdrop-blur-sm transition-colors duration-150 hover:bg-white/15"
       >
         A StackKit Labs product
         <app-icon name="arrow-right" [size]="3" class="-rotate-45" />
       </a>
-      <p class="text-[11px] text-white/50">© 2026 StackKit Labs</p>
+      <p class="text-[11px] text-white/40">© 2026 StackKit Labs</p>
     </div>
   </div>
 

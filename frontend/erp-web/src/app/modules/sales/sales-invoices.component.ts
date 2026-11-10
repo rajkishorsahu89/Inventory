@@ -33,6 +33,7 @@ export class SalesInvoicesComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
+  expandedId = signal<string | null>(null);
 
   showModal = signal(false);
   showPayModal = signal(false);

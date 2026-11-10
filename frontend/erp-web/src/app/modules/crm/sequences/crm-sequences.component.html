@@ -92,7 +92,39 @@
                   <app-icon name="mail-open" [size]="5" />
                 </span>
                 <div class="min-w-0">
-                  <h2 class="text-base font-bold text-fg leading-tight">{{ seq.name }}</h2>
+                  <!-- Inline name edit -->
+                  @if (editingName()) {
+                    <div class="flex items-center gap-1.5">
+                      <input
+                        #nameInput
+                        type="text"
+                        [value]="editNameValue()"
+                        (input)="editNameValue.set($any($event.target).value)"
+                        (keydown.enter)="saveEditName(seq)"
+                        (keydown.escape)="cancelEditName()"
+                        class="min-w-0 flex-1 rounded-[5px] border border-primary bg-bg px-2 py-0.5 text-base font-bold text-fg outline-none focus:ring-2 focus:ring-primary/20"
+                        [disabled]="savingName()"
+                        autofocus
+                      />
+                      <button type="button" (click)="saveEditName(seq)" [disabled]="savingName()"
+                        class="flex size-6 items-center justify-center rounded-md bg-primary text-white hover:bg-primary-hover disabled:opacity-50">
+                        <app-icon name="check" [size]="3" />
+                      </button>
+                      <button type="button" (click)="cancelEditName()"
+                        class="flex size-6 items-center justify-center rounded-md border border-border text-fg-muted hover:bg-surface-hover">
+                        <app-icon name="x" [size]="3" />
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="group flex items-center gap-1.5">
+                      <h2 class="text-base font-bold text-fg leading-tight">{{ seq.name }}</h2>
+                      <button type="button" (click)="startEditName(seq)"
+                        class="opacity-0 group-hover:opacity-100 flex size-5 items-center justify-center rounded text-fg-muted transition-opacity hover:bg-surface-hover hover:text-fg"
+                        title="Rename">
+                        <app-icon name="pencil" [size]="3" />
+                      </button>
+                    </div>
+                  }
                   @if (seq.description) {
                     <p class="mt-0.5 text-[11px] text-fg-muted">{{ seq.description }}</p>
                   }

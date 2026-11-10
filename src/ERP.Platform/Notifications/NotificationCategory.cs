@@ -30,5 +30,6 @@ public enum NotificationCategory
     ContractApprovalRequested,
     ShiftRotaAssigned,
     TaxDeclarationWindowOpened,
-    ProofDocumentReviewDecision
+    ProofDocumentReviewDecision,
+    StockAdjustmentApprovalRequested
 }

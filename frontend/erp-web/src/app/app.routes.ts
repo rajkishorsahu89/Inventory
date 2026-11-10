@@ -850,6 +850,34 @@ export const routes: Routes = [
             path: 'inventory/supplier-prices',
             loadComponent: () => import('./modules/inventory/inventory-supplier-prices.component').then((m) => m.InventorySupplierPricesComponent),
           },
+          {
+            path: 'inventory/adj-approvals',
+            loadComponent: () => import('./modules/inventory/inventory-adj-approvals.component').then((m) => m.InventoryAdjApprovalsComponent),
+          },
+          {
+            path: 'inventory/warehouses',
+            loadComponent: () => import('./modules/inventory/inventory-warehouses.component').then((m) => m.InventoryWarehousesComponent),
+          },
+          {
+            path: 'inventory/valuation',
+            loadComponent: () => import('./modules/inventory/inventory-valuation.component').then((m) => m.InventoryValuationComponent),
+          },
+          {
+            path: 'inventory/lots',
+            loadComponent: () => import('./modules/inventory/inventory-stock-lots.component').then((m) => m.InventoryStockLotsComponent),
+          },
+          {
+            path: 'inventory/variants',
+            loadComponent: () => import('./modules/inventory/inventory-variants.component').then((m) => m.InventoryVariantsComponent),
+          },
+          {
+            path: 'inventory/items',
+            loadComponent: () => import('./modules/inventory/stock-items.component').then((m) => m.StockItemsComponent),
+          },
+          {
+            path: 'inventory/movements',
+            loadComponent: () => import('./modules/inventory/stock-movements.component').then((m) => m.StockMovementsComponent),
+          },
         ],
       }, // end INVENTORY
 
@@ -947,6 +975,10 @@ export const routes: Routes = [
           {
             path: 'sales/tickets',
             loadComponent: () => import('./modules/sales/sales-support-tickets.component').then((m) => m.SalesSupportTicketsComponent),
+          },
+          {
+            path: 'sales/price-lists',
+            loadComponent: () => import('./modules/sales/sales-price-lists.component').then((m) => m.SalesPriceListsComponent),
           },
         ],
       }, // end SALES
@@ -1049,27 +1081,6 @@ export const routes: Routes = [
           },
         ],
       }, // end PRODUCTION
-
-      // ── INVENTORY module ──────────────────────────────────────────────────
-      {
-        path: '',
-        canActivate: [moduleGuard, permissionGuard],
-        data: { requiresModule: 'INVENTORY', requiresPermission: 'Inventory.View' },
-        children: [
-          {
-            path: 'inventory',
-            loadComponent: () => import('./modules/inventory/inventory-dashboard.component').then((m) => m.InventoryDashboardComponent),
-          },
-          {
-            path: 'inventory/items',
-            loadComponent: () => import('./modules/inventory/stock-items.component').then((m) => m.StockItemsComponent),
-          },
-          {
-            path: 'inventory/movements',
-            loadComponent: () => import('./modules/inventory/stock-movements.component').then((m) => m.StockMovementsComponent),
-          },
-        ],
-      }, // end INVENTORY
 
       // ── ASSETS module ─────────────────────────────────────────────────────
       {

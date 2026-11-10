@@ -42,7 +42,7 @@ public static class TotpService
     public static string NormalizeBackupCode(string code)
         => code.Replace("-", "").Trim().ToUpperInvariant();
 
-    public static string GenerateOtpAuthUri(string email, string secret, string issuer = "AdvancedERP")
+    public static string GenerateOtpAuthUri(string email, string secret, string issuer = "StackKit Labs | ERP Platform")
         => $"otpauth://totp/{Uri.EscapeDataString(issuer)}:{Uri.EscapeDataString(email)}" +
            $"?secret={secret}&issuer={Uri.EscapeDataString(issuer)}&digits={Digits}&period={StepSeconds}";
 

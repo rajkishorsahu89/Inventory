@@ -1,6 +1,6 @@
 namespace ERP.Platform.Notifications;
 
-public record NotificationDto(Guid Id, string Title, string Body, string? Link, bool IsRead, DateTime CreatedAt);
+public record NotificationDto(Guid Id, string Title, string Body, string? Link, bool IsRead, DateTime CreatedAt, NotificationAction[]? Actions = null);
 
 public record NotificationPreferenceDto(string Category, bool Enabled);
 
@@ -9,7 +9,7 @@ public interface INotificationService
     // A no-op if the recipient has muted this category — checked here, not at
     // the call site, so every trigger point automatically respects preferences
     // without having to remember to check first.
-    Task Create(Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken);
+    Task Create(Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken, NotificationAction[]? actions = null);
     Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken);
     Task<int> GetUnreadCount(Guid userId, CancellationToken cancellationToken);
 
@@ -21,4 +21,9 @@ public interface INotificationService
 
     Task<IReadOnlyList<NotificationPreferenceDto>> GetPreferences(Guid userId, CancellationToken cancellationToken);
     Task SetPreference(Guid tenantId, Guid userId, NotificationCategory category, bool enabled, CancellationToken cancellationToken);
+
+    // Clears action buttons from all notifications whose ActionsJson contains the given URL fragment
+    // (e.g. "/adjustment-batches/{id}/"). Called after a batch is approved or rejected so the
+    // notification no longer shows stale Approve/Reject buttons.
+    Task ClearActionsByUrlFragment(string urlFragment, CancellationToken cancellationToken);
 }

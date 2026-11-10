@@ -4,8 +4,8 @@ public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, st
 
 public record SupplierInvoiceDto(Guid Id, Guid PoId, string PoNumber, Guid SupplierId, string SupplierName,
     string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes,
-    string? AttachmentFileName = null);
-public record CreateSupplierInvoiceRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
+    string? AttachmentFileName = null, decimal SubTotal = 0m, decimal TaxAmount = 0m, decimal CgstAmount = 0m, decimal SgstAmount = 0m, decimal IgstAmount = 0m, string? PaymentTerms = null);
+public record CreateSupplierInvoiceRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes, string? PaymentTerms = null);
 public record RecordPaymentRequest(decimal Amount);
 public record CreateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
 public record UpdateSupplierRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
@@ -84,6 +84,13 @@ public interface IPurchasingService
     Task ApproveRequisition(Guid id, CancellationToken ct);
     Task RejectRequisition(Guid id, string reason, CancellationToken ct);
     Task<Guid> ConvertRequisitionToPo(Guid id, CancellationToken ct);
+
+    // Landed Costs
+    Task<IReadOnlyList<LandedCostDto>> GetLandedCosts(Guid poId, CancellationToken ct);
+    Task<LandedCostSummaryDto> GetLandedCostSummary(Guid poId, CancellationToken ct);
+    Task<Guid> AddLandedCost(Guid tenantId, CreateLandedCostRequest request, CancellationToken ct);
+    Task UpdateLandedCost(Guid id, UpdateLandedCostRequest request, CancellationToken ct);
+    Task DeleteLandedCost(Guid id, CancellationToken ct);
 }
 
 public record ApAgingBucketDto(string Bucket, int Count, decimal TotalOutstanding);
@@ -98,3 +105,10 @@ public record RequisitionLineDto(Guid Id, Guid? ProductId, string ProductName, i
 public record RequisitionDto(Guid Id, string ReqNumber, string RequestedBy, string Department, DateTime RequestDate, string Status, string? Notes, string? RejectionReason, decimal TotalEstimated, DateTime CreatedAt, IReadOnlyList<RequisitionLineDto> Lines);
 public record CreateRequisitionLineRequest(Guid? ProductId, string ProductName, int Qty, decimal EstimatedUnitPrice, string? Notes);
 public record CreateRequisitionRequest(string RequestedBy, string Department, string? Notes, List<CreateRequisitionLineRequest> Lines);
+
+// Landed Costs
+public record LandedCostDto(Guid Id, Guid PoId, string PoNumber, string CostType, decimal Amount, string AllocationMethod, string? Notes, DateTime CreatedAt);
+public record LandedCostLineAllocation(Guid ProductId, string ProductName, decimal AllocatedAmount);
+public record LandedCostSummaryDto(Guid PoId, string PoNumber, decimal TotalPoValue, decimal TotalLandedCosts, IReadOnlyList<LandedCostLineAllocation> LineAllocations);
+public record CreateLandedCostRequest(Guid PoId, string CostType, decimal Amount, string AllocationMethod, string? Notes);
+public record UpdateLandedCostRequest(string CostType, decimal Amount, string AllocationMethod, string? Notes);

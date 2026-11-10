@@ -178,21 +178,36 @@
                   <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
                     <th class="px-3 py-2 text-left">Item</th>
                     <th class="px-3 py-2 text-right">Ordered</th>
-                    <th class="px-3 py-2 text-center">Received</th>
+                    <th class="px-3 py-2 text-right">Prev. Recv</th>
+                    <th class="px-3 py-2 text-right">Remaining</th>
+                    <th class="px-3 py-2 text-center">Receiving Now</th>
                     <th class="px-3 py-2 text-right">Unit Price</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
                   @for (line of grnLines; track line.poLineId) {
-                    <tr>
-                      <td class="px-3 py-2 font-medium text-fg">{{ line.productName }}</td>
+                    <tr [class.opacity-50]="line.remainingQty === 0">
+                      <td class="px-3 py-2 font-medium text-fg">
+                        {{ line.productName }}
+                        @if (line.remainingQty === 0) {
+                          <span class="ml-1 text-[11px] text-success">✓ Complete</span>
+                        }
+                      </td>
                       <td class="px-3 py-2 text-right text-fg-muted">{{ line.orderedQty }}</td>
+                      <td class="px-3 py-2 text-right text-fg-muted">{{ line.alreadyReceivedQty }}</td>
+                      <td class="px-3 py-2 text-right font-medium" [class.text-success]="line.remainingQty === 0" [class.text-warning]="line.remainingQty > 0">
+                        {{ line.remainingQty }}
+                      </td>
                       <td class="px-3 py-2 text-center">
-                        <input
-                          type="number" min="0" [max]="line.orderedQty"
-                          [(ngModel)]="line.receivedQty"
-                          class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
-                        />
+                        @if (line.remainingQty > 0) {
+                          <input
+                            type="number" min="0" [max]="line.remainingQty"
+                            [(ngModel)]="line.receivedQty"
+                            class="w-20 rounded-lg border border-border bg-surface-hover px-2 py-0.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10"
+                          />
+                        } @else {
+                          <span class="text-fg-muted text-[11px]">—</span>
+                        }
                       </td>
                       <td class="px-3 py-2 text-right text-fg">{{ line.unitPrice | orgCurrency:'1.0-2' }}</td>
                     </tr>
@@ -200,6 +215,9 @@
                 </tbody>
               </table>
             </div>
+            @if (grnLines.some(l => l.remainingQty === 0)) {
+              <p class="mt-2 text-[11px] text-fg-muted">Lines marked "Complete" have already been fully received.</p>
+            }
           </div>
         }
       }

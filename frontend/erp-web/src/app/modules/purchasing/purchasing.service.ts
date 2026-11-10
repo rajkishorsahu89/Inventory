@@ -55,8 +55,14 @@ export interface SupplierInvoice {
   status: string;
   notes: string | null;
   attachmentFileName: string | null;
+  subTotal?: number;
+  taxAmount?: number;
+  cgstAmount?: number;
+  sgstAmount?: number;
+  igstAmount?: number;
+  paymentTerms?: string | null;
 }
-export interface CreateSupplierInvoiceRequest { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; }
+export interface CreateSupplierInvoiceRequest { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; paymentTerms?: string | null; }
 export interface RecordPaymentRequest { amount: number; }
 
 export interface PurchaseRfqLine {

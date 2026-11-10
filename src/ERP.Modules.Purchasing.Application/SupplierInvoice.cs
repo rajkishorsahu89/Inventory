@@ -15,19 +15,20 @@ public class SupplierInvoice : Entity
     public decimal AmountPaid { get; private set; }
     public string Status { get; private set; } = "Unpaid";
     public string? Notes { get; private set; }
+    public string? PaymentTerms { get; private set; }
     public string? AttachmentKey { get; private set; }
     public string? AttachmentFileName { get; private set; }
 
     private SupplierInvoice() { }
 
     public static SupplierInvoice Create(Guid tenantId, Guid poId, string poNumber, Guid supplierId, string supplierName,
-        string invoiceNumber, DateTime invoiceDate, DateTime? dueDate, decimal totalAmount, string? notes)
+        string invoiceNumber, DateTime invoiceDate, DateTime? dueDate, decimal totalAmount, string? notes, string? paymentTerms = null)
         => new()
         {
             Id = Guid.NewGuid(), TenantId = tenantId, PoId = poId, PoNumber = poNumber.Trim(),
             SupplierId = supplierId, SupplierName = supplierName.Trim(), InvoiceNumber = invoiceNumber.Trim(),
             InvoiceDate = invoiceDate, DueDate = dueDate, TotalAmount = totalAmount,
-            AmountPaid = 0, Status = "Unpaid", Notes = notes?.Trim(),
+            AmountPaid = 0, Status = "Unpaid", Notes = notes?.Trim(), PaymentTerms = paymentTerms?.Trim(),
         };
 
     public void SetAttachment(string storageKey, string fileName)

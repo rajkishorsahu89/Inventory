@@ -325,6 +325,31 @@ public class PurchasingController : ControllerBase
     [HttpPost("requisitions/{id:guid}/convert")]
     public async Task<IActionResult> ConvertRequisitionToPo(Guid id, CancellationToken ct)
         => Ok(new { poId = await _purchasing.ConvertRequisitionToPo(id, ct) });
+
+    // Landed Costs
+    [HttpGet("orders/{id:guid}/landed-costs")]
+    public async Task<IActionResult> GetLandedCosts(Guid id, CancellationToken ct) => Ok(await _purchasing.GetLandedCosts(id, ct));
+
+    [HttpGet("orders/{id:guid}/landed-costs/summary")]
+    public async Task<IActionResult> GetLandedCostSummary(Guid id, CancellationToken ct) => Ok(await _purchasing.GetLandedCostSummary(id, ct));
+
+    [HttpPost("orders/{id:guid}/landed-costs")]
+    public async Task<IActionResult> AddLandedCost(Guid id, [FromBody] CreateLandedCostRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.AddLandedCost(_tenant.TenantId, request with { PoId = id }, ct) });
+
+    [HttpPut("landed-costs/{id:guid}")]
+    public async Task<IActionResult> UpdateLandedCost(Guid id, [FromBody] UpdateLandedCostRequest request, CancellationToken ct)
+    {
+        await _purchasing.UpdateLandedCost(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("landed-costs/{id:guid}")]
+    public async Task<IActionResult> DeleteLandedCost(Guid id, CancellationToken ct)
+    {
+        await _purchasing.DeleteLandedCost(id, ct);
+        return NoContent();
+    }
 }
 
 public record RejectRequisitionRequest(string Reason);

@@ -22,10 +22,9 @@
     <table class="w-full text-[13px]">
       <thead>
         <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
-          <th class="px-4 py-3 text-left">Product</th>
+          <th class="px-4 py-3 text-left">Products</th>
           <th class="px-4 py-3 text-left">From</th>
           <th class="px-4 py-3 text-left">To</th>
-          <th class="px-4 py-3 text-right">Qty</th>
           <th class="px-4 py-3 text-left">Date</th>
           <th class="px-4 py-3 text-left">Status</th>
           <th class="px-4 py-3"></th>
@@ -35,7 +34,10 @@
         @for (t of filtered(); track t.id) {
           <tr class="hover:bg-surface-hover">
             <td class="px-4 py-3">
-              <div class="font-medium text-fg">{{ t.productName }}</div>
+              <div class="font-medium text-fg">{{ transferProductLabel(t) }}</div>
+              @if (t.lines && t.lines.length > 1) {
+                <div class="text-[11px] text-fg-muted truncate max-w-xs">{{ transferSummary(t) }}</div>
+              }
               @if (t.notes) { <div class="text-[11px] text-fg-muted truncate max-w-xs">{{ t.notes }}</div> }
             </td>
             <td class="px-4 py-3 text-fg-muted">{{ t.fromLocation }}</td>
@@ -45,7 +47,6 @@
                 {{ t.toLocation }}
               </div>
             </td>
-            <td class="px-4 py-3 text-right font-medium tabular-nums text-fg">{{ t.qty }}</td>
             <td class="px-4 py-3 text-fg-muted text-[11px]">{{ t.transferDate | date:'mediumDate' }}</td>
             <td class="px-4 py-3"><app-badge [tone]="tone(t.status)">{{ t.status }}</app-badge></td>
             <td class="px-4 py-3">
@@ -68,10 +69,18 @@
   <app-modal title="Complete Transfer" icon="check-circle" (close)="confirmComplete.set(null)">
     <div class="space-y-4">
       <p class="text-[13px] text-fg-muted">Mark this transfer as completed? Stock levels will be adjusted immediately.</p>
-      <div class="rounded-[5px] border border-border bg-surface-hover p-3 space-y-1">
-        <div class="flex justify-between"><span class="text-fg-muted">Product</span><span class="font-medium text-fg">{{ confirmComplete()!.productName }}</span></div>
+      <div class="rounded-[5px] border border-border bg-surface-hover p-3 space-y-1 text-[13px]">
+        <div class="flex justify-between"><span class="text-fg-muted">Products</span><span class="font-medium text-fg">{{ transferProductLabel(confirmComplete()!) }}</span></div>
         <div class="flex justify-between"><span class="text-fg-muted">From → To</span><span class="text-fg">{{ confirmComplete()!.fromLocation }} → {{ confirmComplete()!.toLocation }}</span></div>
-        <div class="flex justify-between"><span class="text-fg-muted">Quantity</span><span class="font-semibold text-fg">{{ confirmComplete()!.qty }}</span></div>
+        @if (confirmComplete()!.lines && confirmComplete()!.lines!.length > 1) {
+          <div class="pt-1 border-t border-border mt-1">
+            @for (l of confirmComplete()!.lines!; track l.productId) {
+              <div class="flex justify-between text-[11px]"><span class="text-fg-muted">{{ l.productName }}</span><span class="text-fg">{{ l.qty }}</span></div>
+            }
+          </div>
+        } @else {
+          <div class="flex justify-between"><span class="text-fg-muted">Quantity</span><span class="font-semibold text-fg">{{ confirmComplete()!.qty }}</span></div>
+        }
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmComplete.set(null)">Cancel</app-button>
@@ -84,7 +93,7 @@
 @if (confirmCancel()) {
   <app-modal title="Cancel Transfer" icon="x-circle" (close)="confirmCancel.set(null)">
     <div class="space-y-4">
-      <p class="text-[13px] text-fg-muted">Cancel the transfer of <span class="font-semibold text-fg">{{ confirmCancel()!.qty }} × {{ confirmCancel()!.productName }}</span>? This cannot be undone.</p>
+      <p class="text-[13px] text-fg-muted">Cancel this transfer of <span class="font-semibold text-fg">{{ transferSummary(confirmCancel()!) }}</span>? This cannot be undone.</p>
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmCancel.set(null)">Keep Transfer</app-button>
         <app-button variant="danger" (click)="confirmAndCancel()">Cancel Transfer</app-button>
@@ -96,16 +105,57 @@
 @if (showModal()) {
   <app-modal title="New Stock Transfer" (close)="showModal.set(false)">
     <div class="flex flex-col gap-4">
-      <app-select label="Product *" [(ngModel)]="form.productId" [options]="productOptions()" (ngModelChange)="onProductSelect()" />
+      <!-- Header fields -->
       <div class="grid grid-cols-2 gap-4">
-        <app-input label="From Location *" [(ngModel)]="form.fromLocation" placeholder="e.g. Warehouse A" />
-        <app-input label="To Location *" [(ngModel)]="form.toLocation" placeholder="e.g. Warehouse B" />
+        <app-input label="From Location *" [ngModel]="fromLocation()" (ngModelChange)="fromLocation.set($event)" placeholder="e.g. Warehouse A" />
+        <app-input label="To Location *" [ngModel]="toLocation()" (ngModelChange)="toLocation.set($event)" placeholder="e.g. Warehouse B" />
       </div>
       <div class="grid grid-cols-2 gap-4">
-        <app-input label="Quantity *" [(ngModel)]="form.qty" type="number" />
-        <app-input label="Transfer Date" [(ngModel)]="form.transferDate" type="date" />
+        <app-input label="Transfer Date" [ngModel]="transferDate()" (ngModelChange)="transferDate.set($event)" type="date" />
+        <app-input label="Notes" [ngModel]="transferNotes()" (ngModelChange)="transferNotes.set($event)" placeholder="Optional" />
       </div>
-      <app-input label="Notes" [(ngModel)]="form.notes" placeholder="Optional notes" />
+
+      <!-- Lines -->
+      <div>
+        <div class="mb-2 flex items-center justify-between">
+          <span class="text-[12px] font-semibold text-fg-muted uppercase tracking-wide">Products</span>
+          <app-button variant="ghost" (click)="addLine()">
+            <app-icon name="plus" [size]="3.5" /> Add product
+          </app-button>
+        </div>
+        <div class="space-y-2">
+          @for (line of lines(); track $index; let i = $index) {
+            <div class="flex gap-2 items-end rounded-[5px] border border-border bg-surface-hover p-3">
+              <div class="flex-1 min-w-0">
+                <app-select
+                  label="Product"
+                  [ngModel]="line.productId"
+                  (ngModelChange)="onProductSelect(i, $event)"
+                  [options]="productOptions()"
+                />
+              </div>
+              <div class="w-24 shrink-0">
+                <app-input
+                  label="Qty"
+                  type="number"
+                  [ngModel]="line.qty"
+                  (ngModelChange)="updateLineQty(i, $event)"
+                />
+              </div>
+              @if (lines().length > 1) {
+                <button
+                  type="button"
+                  (click)="removeLine(i)"
+                  class="mb-0.5 shrink-0 rounded p-1.5 text-fg-muted hover:bg-danger/10 hover:text-danger"
+                >
+                  <app-icon name="trash" [size]="4" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
       @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>

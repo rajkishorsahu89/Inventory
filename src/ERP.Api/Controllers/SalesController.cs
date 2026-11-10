@@ -73,7 +73,23 @@ public class SalesController : ControllerBase
         return Ok(new { id });
     }
 
+    [HttpPost("orders/{id:guid}/submit")]
+    public async Task<IActionResult> SubmitOrder(Guid id, CancellationToken ct)
+    {
+        await _sales.SubmitOrder(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("orders/{id:guid}/reject")]
+    [RequirePermission("Sales.Approve")]
+    public async Task<IActionResult> RejectOrder(Guid id, [FromBody] RejectSoRequest request, CancellationToken ct)
+    {
+        await _sales.RejectOrder(id, request.Reason, ct);
+        return NoContent();
+    }
+
     [HttpPost("orders/{id:guid}/confirm")]
+    [RequirePermission("Sales.Approve")]
     public async Task<IActionResult> Confirm(Guid id, CancellationToken ct)
     {
         var order = await _sales.GetOrder(id, ct);
@@ -340,6 +356,29 @@ public class SalesController : ControllerBase
     [HttpPost("deliveries/{id:guid}/deliver")]
     public async Task<IActionResult> DeliverDelivery(Guid id, CancellationToken ct)
     {
+        var delivery = await _sales.GetDelivery(id, ct);
+        if (delivery is null) return NotFound();
+
+        foreach (var line in delivery.Lines ?? [])
+        {
+            if (line.DeliveredQty <= 0) continue;
+            try
+            {
+                await _inventory.AdjustStock(line.ProductId,
+                    new AdjustStockRequest("Out", line.DeliveredQty, $"Delivered via {delivery.DeliveryNumber}"), ct);
+                var product = await _inventory.GetById(line.ProductId, ct);
+                if (product is not null && product.CurrentStock <= product.ReorderLevel)
+                {
+                    var level = product.CurrentStock == 0 ? "out of stock" : $"low ({product.CurrentStock} {product.Unit} left)";
+                    _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
+                        $"Stock alert: {product.Name}",
+                        $"{product.Name} is {level} after delivery {delivery.DeliveryNumber}.",
+                        "/inventory/products", NotificationCategory.LowStock, ct);
+                }
+            }
+            catch { /* product not in inventory — skip */ }
+        }
+
         await _sales.DeliverDelivery(id, ct);
         return NoContent();
     }
@@ -501,5 +540,59 @@ public class SalesController : ControllerBase
         var netTax = summary.OutputTax - inputTax;
         var updated = summary with { InputTax = inputTax, NetTaxPayable = netTax };
         return Ok(updated);
+    }
+
+    // ── Price Lists ───────────────────────────────────────────────────────────
+
+    [HttpGet("price-lists")]
+    public async Task<IActionResult> GetPriceLists(CancellationToken ct) => Ok(await _sales.GetPriceLists(ct));
+
+    [HttpGet("price-lists/{id:guid}")]
+    public async Task<IActionResult> GetPriceList(Guid id, CancellationToken ct)
+    {
+        var pl = await _sales.GetPriceList(id, ct);
+        return pl is null ? NotFound() : Ok(pl);
+    }
+
+    [HttpPost("price-lists")]
+    public async Task<IActionResult> CreatePriceList([FromBody] CreatePriceListRequest request, CancellationToken ct)
+    {
+        var id = await _sales.CreatePriceList(_tenant.TenantId, request, ct);
+        return Ok(new { id });
+    }
+
+    [HttpPut("price-lists/{id:guid}")]
+    public async Task<IActionResult> UpdatePriceList(Guid id, [FromBody] UpdatePriceListRequest request, CancellationToken ct)
+    {
+        await _sales.UpdatePriceList(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("price-lists/{id:guid}")]
+    public async Task<IActionResult> DeletePriceList(Guid id, CancellationToken ct)
+    {
+        await _sales.DeletePriceList(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("price-lists/{id:guid}/lines")]
+    public async Task<IActionResult> UpsertPriceListLine(Guid id, [FromBody] UpsertPriceListLineRequest request, CancellationToken ct)
+    {
+        await _sales.UpsertPriceListLine(id, _tenant.TenantId, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("price-lists/{id:guid}/lines/{productId:guid}")]
+    public async Task<IActionResult> RemovePriceListLine(Guid id, Guid productId, CancellationToken ct)
+    {
+        await _sales.RemovePriceListLine(id, productId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("price-lists/{id:guid}/price/{productId:guid}")]
+    public async Task<IActionResult> GetProductPrice(Guid id, Guid productId, CancellationToken ct)
+    {
+        var price = await _sales.GetProductPrice(id, productId, ct);
+        return price is null ? NotFound() : Ok(new { unitPrice = price });
     }
 }

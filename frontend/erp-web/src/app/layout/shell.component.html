@@ -154,7 +154,7 @@
   }
 
   <!-- Main content area -->
-  <div class="flex min-h-0 flex-1 flex-col print:overflow-visible">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col print:overflow-visible">
 
     <!-- Topbar -->
     <header class="relative z-10 grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
@@ -364,7 +364,7 @@
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto p-4 lg:p-6 print:overflow-visible print:p-0">
+    <main class="flex-1 overflow-x-hidden overflow-y-auto p-4 lg:p-6 print:overflow-visible print:p-0">
       <router-outlet />
     </main>
   </div>
@@ -403,21 +403,39 @@
           </div>
         } @else {
           @for (notification of notifications(); track notification.id) {
-            <button
-              type="button"
-              (click)="openNotification(notification)"
-              class="flex w-full items-start gap-3 border-b border-border px-5 py-4 text-left transition-colors hover:bg-surface-hover"
+            <div
+              class="flex w-full items-start gap-3 border-b border-border px-5 py-4 transition-colors hover:bg-surface-hover"
               [class.bg-primary-bg]="!notification.isRead"
             >
               <span class="mt-1.5 size-2 shrink-0 rounded-full"
                 [class.bg-primary]="!notification.isRead"
                 [class.bg-transparent]="notification.isRead"></span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[13px] font-semibold text-fg">{{ notification.title }}</span>
-                <span class="mt-0.5 block text-[12.5px] text-fg-muted">{{ notification.body }}</span>
-                <span class="mt-1.5 block text-[11.5px] text-fg-muted">{{ notification.createdAt | date:'MMM d, h:mm a' }}</span>
-              </span>
-            </button>
+              <div class="min-w-0 flex-1">
+                <button type="button" class="w-full text-left" (click)="openNotification(notification)">
+                  <span class="block text-[13px] font-semibold text-fg">{{ notification.title }}</span>
+                  <span class="mt-0.5 block text-[12.5px] text-fg-muted">{{ notification.body }}</span>
+                  <span class="mt-1.5 block text-[11.5px] text-fg-muted">{{ notification.createdAt | date:'MMM d, h:mm a' }}</span>
+                </button>
+                @if (actedStatus(notification.id) || batchStatusForNotification(notification); as status) {
+                  <div class="mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                    [class]="status === 'Reject' || status === 'Rejected' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'">
+                    <span class="size-1.5 rounded-full"
+                      [class]="status === 'Reject' || status === 'Rejected' ? 'bg-danger' : 'bg-success'"></span>
+                    {{ status === 'Reject' ? 'Rejected' : status === 'Approve' ? 'Approved' : status }}
+                  </div>
+                } @else if (notification.actions?.length) {
+                  <div class="mt-2.5 flex gap-2">
+                    @for (action of notification.actions!; track $index) {
+                      <app-button
+                        size="md"
+                        [variant]="action.style === 'danger' ? 'danger' : action.style === 'primary' ? 'primary' : 'ghost'"
+                        (click)="runNotificationAction(notification, action)"
+                      >{{ action.label }}</app-button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
           }
         }
       </div>

@@ -33,16 +33,28 @@ export class PurchasingInvoicesComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
+  expandedId = signal<string | null>(null);
 
   showModal = signal(false);
   showPayModal = signal(false);
   saving = signal(false);
   modalError = signal('');
 
-  form = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
+  form = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '', paymentTerms: '' };
   attachmentFile: File | null = null;
   payForm = { amount: 0 };
   payingId = signal<string | null>(null);
+
+  readonly paymentTermsOptions: SelectOption[] = [
+    { value: '', label: '— None —' },
+    { value: 'Immediate', label: 'Immediate' },
+    { value: 'Net 15', label: 'Net 15 days' },
+    { value: 'Net 30', label: 'Net 30 days' },
+    { value: 'Net 45', label: 'Net 45 days' },
+    { value: 'Net 60', label: 'Net 60 days' },
+    { value: 'Net 90', label: 'Net 90 days' },
+    { value: '2/10 Net 30', label: '2/10 Net 30 (2% discount if paid within 10 days)' },
+  ];
 
   poOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select received PO —' },
@@ -97,7 +109,7 @@ export class PurchasingInvoicesComponent implements OnInit {
   }
 
   openAdd() {
-    this.form = { poId: '', invoiceNumber: '', invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '', totalAmount: 0, notes: '' };
+    this.form = { poId: '', invoiceNumber: '', invoiceDate: new Date().toISOString().slice(0, 10), dueDate: '', totalAmount: 0, notes: '', paymentTerms: '' };
     this.attachmentFile = null;
     this.modalError.set('');
     this.showModal.set(true);
@@ -131,6 +143,7 @@ export class PurchasingInvoicesComponent implements OnInit {
         dueDate: this.form.dueDate || null,
         totalAmount: this.form.totalAmount,
         notes: this.form.notes || null,
+        paymentTerms: this.form.paymentTerms || null,
       });
       if (this.attachmentFile) {
         await this.service.uploadInvoiceAttachment(id, this.attachmentFile).catch(() => {});

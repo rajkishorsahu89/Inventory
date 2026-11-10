@@ -3,6 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 
+export interface NotificationAction {
+  label: string;
+  style: 'primary' | 'danger' | 'neutral';
+  postUrl?: string | null;
+  link?: string | null;
+}
+
 export interface AppNotification {
   id: string;
   title: string;
@@ -10,6 +17,7 @@ export interface AppNotification {
   link: string | null;
   isRead: boolean;
   createdAt: string;
+  actions?: NotificationAction[] | null;
 }
 
 export interface NotificationPreference {

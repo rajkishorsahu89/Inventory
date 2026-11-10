@@ -15,31 +15,34 @@ public class NotificationService : INotificationService
     }
 
     public async Task Create(
-        Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken)
+        Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category,
+        CancellationToken cancellationToken, NotificationAction[]? actions = null)
     {
         var muted = await _db.NotificationPreferences
             .AnyAsync(p => p.UserId == userId && p.Category == category, cancellationToken);
         if (muted) return;
 
-        var notification = Notification.Create(tenantId, userId, title, body, link, category);
+        var notification = Notification.Create(tenantId, userId, title, body, link, category, actions);
         _db.Notifications.Add(notification);
         await _db.SaveChangesAsync(cancellationToken);
 
         if (_pusher is not null)
         {
-            var dto = new NotificationDto(notification.Id, notification.Title, notification.Body, notification.Link, notification.IsRead, notification.CreatedAt);
+            var dto = new NotificationDto(notification.Id, notification.Title, notification.Body, notification.Link, notification.IsRead, notification.CreatedAt, notification.GetActions());
             await _pusher.PushAsync(userId, dto, cancellationToken);
         }
     }
 
     public async Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken)
-        => await _db.Notifications
+    {
+        var rows = await _db.Notifications
             .AsNoTracking()
             .Where(n => n.UserId == userId)
             .OrderByDescending(n => n.CreatedAt)
             .Take(take)
-            .Select(n => new NotificationDto(n.Id, n.Title, n.Body, n.Link, n.IsRead, n.CreatedAt))
             .ToListAsync(cancellationToken);
+        return rows.Select(n => new NotificationDto(n.Id, n.Title, n.Body, n.Link, n.IsRead, n.CreatedAt, n.GetActions())).ToList();
+    }
 
     public Task<int> GetUnreadCount(Guid userId, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(n => n.UserId == userId && !n.IsRead, cancellationToken);
@@ -72,6 +75,13 @@ public class NotificationService : INotificationService
             .Where(c => c != NotificationCategory.Uncategorized)
             .Select(c => new NotificationPreferenceDto(c.ToString(), !muted.Contains(c)))
             .ToList();
+    }
+
+    public async Task ClearActionsByUrlFragment(string urlFragment, CancellationToken cancellationToken)
+    {
+        await _db.Notifications
+            .Where(n => n.ActionsJson != null && n.ActionsJson.Contains(urlFragment))
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.ActionsJson, (string?)null), cancellationToken);
     }
 
     public async Task SetPreference(Guid tenantId, Guid userId, NotificationCategory category, bool enabled, CancellationToken cancellationToken)

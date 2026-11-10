@@ -1,0 +1,122 @@
+<div class="space-y-6">
+<app-page-header title="Price Lists" subtitle="Manage product price tiers and customer-specific pricing.">
+  <app-button (click)="openAdd()">
+    <app-icon name="plus" [size]="4" />New Price List
+  </app-button>
+</app-page-header>
+
+@if (loading()) {
+  <app-skeleton [rows]="4" />
+} @else if (priceLists().length === 0) {
+  <app-empty-state icon="tag" title="No price lists yet." subtitle="Create a price list and add per-product prices to apply on sales orders." />
+} @else {
+  <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
+    @for (pl of priceLists(); track pl.id) {
+      <div>
+        <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggle(pl.id)">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-semibold text-fg">{{ pl.name }}</span>
+              @if (pl.isActive) {
+                <app-badge tone="success">Active</app-badge>
+              } @else {
+                <app-badge tone="neutral">Inactive</app-badge>
+              }
+            </div>
+            @if (pl.description) {
+              <p class="text-[11px] text-fg-muted">{{ pl.description }}</p>
+            }
+            <p class="text-[11px] text-fg-muted">{{ pl.lines.length }} product(s)</p>
+          </div>
+          <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+            <app-button variant="ghost" size="md" (click)="openEdit(pl)">
+              <app-icon name="edit" [size]="3.5" />Edit
+            </app-button>
+            <app-button variant="ghost" size="md" [loading]="actingId() === pl.id" (click)="deletePriceList(pl.id)">
+              <app-icon name="trash-2" [size]="3.5" />Delete
+            </app-button>
+          </div>
+          <app-icon name="chevron-down" [size]="4" class="text-fg-muted transition-transform shrink-0" [class.rotate-180]="expandedId() === pl.id" />
+        </div>
+
+        @if (expandedId() === pl.id) {
+          <div class="border-t border-border bg-surface-hover px-4 py-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-semibold uppercase tracking-[.8px] text-fg-muted">Products</span>
+              <app-button variant="ghost" (click)="openAddLine(pl.id)">
+                <app-icon name="plus" [size]="3.5" />Add Product
+              </app-button>
+            </div>
+            @if (pl.lines.length === 0) {
+              <p class="text-[11px] text-fg-muted italic">No products added. Click "Add Product" to set a price.</p>
+            } @else {
+              <table class="w-full text-[11px]">
+                <thead>
+                  <tr class="text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                    <th class="pb-1">Product</th>
+                    <th class="pb-1 text-right">Unit Price</th>
+                    <th class="pb-1 w-8"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (line of pl.lines; track line.id) {
+                    <tr>
+                      <td class="py-1 text-fg">{{ line.productName }}</td>
+                      <td class="py-1 text-right font-medium text-fg">{{ line.unitPrice | orgCurrency:'1.2-2' }}</td>
+                      <td class="py-1 text-right">
+                        <button class="text-fg-muted hover:text-danger transition-colors" (click)="removeLine(pl.id, line.productId)">
+                          <app-icon name="x" [size]="3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+</div>
+
+<!-- Create/Edit modal -->
+@if (showModal()) {
+  <app-modal [title]="editingId() ? 'Edit Price List' : 'New Price List'" (close)="closeModal()">
+    <div class="space-y-4">
+      <app-input label="Name" [(ngModel)]="form.name" placeholder="e.g. Retail, Wholesale, VIP" />
+      <app-input label="Description (optional)" [(ngModel)]="form.description" placeholder="Short description" />
+      @if (editingId()) {
+        <label class="flex items-center gap-2 text-[13px] text-fg cursor-pointer">
+          <input type="checkbox" [(ngModel)]="form.isActive" class="accent-primary" />
+          Active
+        </label>
+      }
+      @if (modalError()) {
+        <p class="text-[12px] text-danger">{{ modalError() }}</p>
+      }
+    </div>
+    <div slot="footer" class="flex justify-end gap-2">
+      <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+      <app-button [loading]="saving()" (click)="save()">{{ editingId() ? 'Save Changes' : 'Create' }}</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Add line modal -->
+@if (showLineModal()) {
+  <app-modal title="Add Product Price" (close)="closeLineModal()">
+    <div class="space-y-4">
+      <app-select label="Product" [options]="productOptions()" [(ngModel)]="lineForm.productId" (ngModelChange)="pickProduct($event)" />
+      <app-input label="Unit Price" type="number" [(ngModel)]="lineForm.unitPrice" />
+      @if (lineError()) {
+        <p class="text-[12px] text-danger">{{ lineError() }}</p>
+      }
+    </div>
+    <div slot="footer" class="flex justify-end gap-2">
+      <app-button variant="ghost" (click)="closeLineModal()">Cancel</app-button>
+      <app-button [loading]="lineSaving()" (click)="saveLine()">Save Price</app-button>
+    </div>
+  </app-modal>
+}

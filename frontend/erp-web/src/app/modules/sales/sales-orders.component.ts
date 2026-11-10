@@ -13,7 +13,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { SalesService, SalesOrder, Customer, CreateSoLineRequest } from './sales.service';
+import { SalesService, SalesOrder, Customer, CreateSoLineRequest, PriceList } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
@@ -35,16 +35,24 @@ export class SalesOrdersComponent implements OnInit {
   orders = signal<SalesOrder[]>([]);
   customers = signal<Customer[]>([]);
   products = signal<Product[]>([]);
+  priceLists = signal<PriceList[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
   search = signal('');
+  rejectingId = signal<string | null>(null);
+  rejectReason = '';
 
   showModal = signal(false);
   saving = signal(false);
   modalError = signal('');
 
-  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1 };
+  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '' };
+
+  priceListOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— No price list (use default prices) —' },
+    ...this.priceLists().filter(pl => pl.isActive).map(pl => ({ value: pl.id, label: pl.name })),
+  ]);
 
   customerOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Type manually or pick a customer —' },
@@ -92,6 +100,7 @@ export class SalesOrdersComponent implements OnInit {
   });
 
   draftCount = computed(() => this.orders().filter(o => o.status === 'Draft').length);
+  pendingApprovalCount = computed(() => this.orders().filter(o => o.status === 'PendingApproval').length);
   confirmedCount = computed(() => this.orders().filter(o => o.status === 'Confirmed').length);
   fulfilledCount = computed(() => this.orders().filter(o => o.status === 'Fulfilled').length);
   totalRevenue = computed(() => this.orders()
@@ -99,7 +108,7 @@ export class SalesOrdersComponent implements OnInit {
     .reduce((s, o) => s + this.orderTotal(o), 0));
 
   statusTone(status: string): BadgeTone {
-    return ({ Draft: 'neutral', Confirmed: 'primary', Fulfilled: 'success', Cancelled: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
+    return ({ Draft: 'neutral', PendingApproval: 'warning', Confirmed: 'primary', Fulfilled: 'success', Cancelled: 'danger' } as Record<string, BadgeTone>)[status] ?? 'neutral';
   }
 
   private parseTaxRate(t: string): number { return parseFloat(t) || 0; }
@@ -115,13 +124,15 @@ export class SalesOrdersComponent implements OnInit {
   lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
 
   async ngOnInit() {
-    const [, customers, products] = await Promise.all([
+    const [, customers, products, priceLists] = await Promise.all([
       this.load(),
       this.service.getCustomers(),
       this.inventoryService.getAll(),
+      this.service.getPriceLists(),
     ]);
     this.customers.set(customers);
     this.products.set(products);
+    this.priceLists.set(priceLists);
   }
 
   private async load() {
@@ -131,8 +142,17 @@ export class SalesOrdersComponent implements OnInit {
 
   toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
 
+  onPriceListChange(plId: string) {
+    const pl = plId ? this.priceLists().find(p => p.id === plId) : null;
+    for (const line of this.formLines) {
+      if (!line.productId) continue;
+      const plLine = pl?.lines.find(l => l.productId === line.productId);
+      if (plLine) line.unitPrice = plLine.unitPrice;
+    }
+  }
+
   openAdd() {
-    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1 };
+    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '' };
     this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -155,7 +175,11 @@ export class SalesOrdersComponent implements OnInit {
     const p = this.products().find(p => p.id === productId);
     if (p) {
       this.formLines[i].productName = p.name;
-      this.formLines[i].unitPrice = p.unitPrice;
+      // Apply price list price if a list is selected and has a line for this product
+      const plId = this.form.priceListId;
+      const pl = plId ? this.priceLists().find(pl => pl.id === plId) : null;
+      const plLine = pl?.lines.find(l => l.productId === productId);
+      this.formLines[i].unitPrice = plLine ? plLine.unitPrice : p.unitPrice;
       this.formLines[i].taxRate = String(p.taxRatePercent ?? 0);
     } else {
       this.formLines[i].productName = '';
@@ -243,7 +267,16 @@ export class SalesOrdersComponent implements OnInit {
     w.print();
   }
 
+  submit$ = (id: string) => this.action(id, () => this.service.submitOrder(id));
   confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
+  startReject(id: string) { this.rejectingId.set(id); this.rejectReason = ''; }
+  cancelReject() { this.rejectingId.set(null); this.rejectReason = ''; }
+  async reject$(id: string) {
+    if (!this.rejectReason.trim()) return;
+    this.actingId.set(id);
+    try { await this.service.rejectOrder(id, this.rejectReason); await this.load(); }
+    catch { } finally { this.actingId.set(null); this.rejectingId.set(null); this.rejectReason = ''; }
+  }
   fulfill$ = async (id: string) => {
     const order = this.orders().find(o => o.id === id) ?? null;
     await this.action(id, () => this.service.fulfillOrder(id));

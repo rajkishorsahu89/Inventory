@@ -10,14 +10,15 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { ModalComponent } from '../../shared/components/modal.component';
-import { SalesService, Delivery, SalesOrder } from './sales.service';
+import { IconComponent } from '../../shared/components/icon.component';
+import { SalesService, Delivery, SalesOrder, CreateDeliveryLineRequest } from './sales.service';
 
 @Component({
   selector: 'app-sales-delivery',
   standalone: true,
   imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
-    BadgeComponent, SkeletonComponent, ModalComponent],
+    BadgeComponent, SkeletonComponent, ModalComponent, IconComponent],
   templateUrl: './sales-delivery.component.html',
 })
 export class SalesDeliveryComponent implements OnInit {
@@ -36,11 +37,16 @@ export class SalesDeliveryComponent implements OnInit {
   form = { soId: '', scheduledDate: '', deliveryAddress: '', trackingNumber: '', notes: '' };
   dispatchForm = { trackingNumber: '' };
   dispatchingId = signal<string | null>(null);
+  selectedOrder = signal<SalesOrder | null>(null);
+  deliveryLines: { soLineId: string; productId: string; productName: string; orderedQty: number; deliveredQty: number; }[] = [];
 
   soOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select fulfilled SO —' },
     ...this.fulfilledOrders().map(o => ({ value: o.id, label: `${o.soNumber} · ${o.customerName}` })),
   ]);
+
+  isPartialDelivery = computed(() => this.deliveryLines.some(l => l.deliveredQty < l.orderedQty));
+  backorderCount = computed(() => this.deliveryLines.filter(l => l.deliveredQty < l.orderedQty).reduce((s, l) => s + (l.orderedQty - l.deliveredQty), 0));
 
   filtered = computed(() => {
     const q = this.search().toLowerCase();
@@ -63,14 +69,28 @@ export class SalesDeliveryComponent implements OnInit {
         this.service.getOrders(),
       ]);
       this.deliveries.set(deliveries);
-      this.fulfilledOrders.set(orders.filter(o => o.status === 'Fulfilled'));
+      this.fulfilledOrders.set(orders.filter(o => o.status === 'Confirmed' || o.status === 'Fulfilled'));
     } finally { this.loading.set(false); }
   }
 
   openModal() {
-    this.form = { soId: '', scheduledDate: '', deliveryAddress: '', trackingNumber: '', notes: '' };
+    this.form = { soId: '', scheduledDate: new Date().toISOString().split('T')[0], deliveryAddress: '', trackingNumber: '', notes: '' };
+    this.deliveryLines = [];
+    this.selectedOrder.set(null);
     this.modalError.set('');
     this.showModal.set(true);
+  }
+
+  onSoChange(soId: string): void {
+    const order = this.fulfilledOrders().find(o => o.id === soId) ?? null;
+    this.selectedOrder.set(order);
+    this.deliveryLines = (order?.lines ?? []).map(l => ({
+      soLineId: l.id,
+      productId: l.productId,
+      productName: l.productName,
+      orderedQty: l.qty,
+      deliveredQty: l.qty,
+    }));
   }
 
   async save() {
@@ -78,12 +98,20 @@ export class SalesDeliveryComponent implements OnInit {
     this.saving.set(true);
     this.modalError.set('');
     try {
+      const lines: CreateDeliveryLineRequest[] = this.deliveryLines.map(l => ({
+        soLineId: l.soLineId,
+        productId: l.productId,
+        productName: l.productName,
+        orderedQty: l.orderedQty,
+        deliveredQty: Math.min(l.deliveredQty, l.orderedQty),
+      }));
       await this.service.createDelivery({
         soId: this.form.soId,
         scheduledDate: this.form.scheduledDate,
         deliveryAddress: this.form.deliveryAddress || null,
         trackingNumber: this.form.trackingNumber || null,
         notes: this.form.notes || null,
+        lines: lines.length > 0 ? lines : null,
       });
       this.deliveries.set(await this.service.getDeliveries());
       this.showModal.set(false);

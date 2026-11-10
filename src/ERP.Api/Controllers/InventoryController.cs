@@ -1,8 +1,10 @@
+using System.Text.RegularExpressions;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Inventory.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
+using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -23,14 +25,16 @@ public class InventoryController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly IUserService _users;
     private readonly IWebHostEnvironment _env;
 
-    public InventoryController(IInventoryService service, ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications, IWebHostEnvironment env)
+    public InventoryController(IInventoryService service, ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications, IUserService users, IWebHostEnvironment env)
     {
         _service = service;
         _tenant = tenant;
         _currentUser = currentUser;
         _notifications = notifications;
+        _users = users;
         _env = env;
     }
 
@@ -176,6 +180,105 @@ public class InventoryController : ControllerBase
         return NoContent();
     }
 
+    // Stock adjustment batches (approval workflow)
+    [HttpPost("adjustment-batches")]
+    public async Task<IActionResult> SubmitAdjustmentBatch([FromBody] CreateAdjustmentBatchRequest request, CancellationToken ct)
+    {
+        var id = await _service.SubmitAdjustmentBatch(_tenant.TenantId, _currentUser.DisplayName, request, ct);
+
+        // Notify each designated approver — parse "Name <email>" strings
+        if (request.NotifyApprovers is { Length: > 0 })
+        {
+            var emailRegex = new Regex(@"<(.+?)>");
+            var actions = new[]
+            {
+                new NotificationAction("Approve", "primary", $"/api/inventory/adjustment-batches/{id}/approve"),
+                new NotificationAction("Reject", "danger", null, "/inventory/adj-approvals"),
+            };
+            foreach (var approverStr in request.NotifyApprovers)
+            {
+                var match = emailRegex.Match(approverStr);
+                var email = match.Success ? match.Groups[1].Value : approverStr;
+                var user = await _users.FindByEmail(email.Trim(), ct);
+                if (user is null) continue;
+                await _notifications.Create(
+                    _tenant.TenantId, user.Id,
+                    "Stock Adjustment Approval Required",
+                    $"{_currentUser.DisplayName} submitted {request.Lines.Count} adjustment line(s) for your approval.",
+                    "/inventory/adj-approvals",
+                    NotificationCategory.StockAdjustmentApprovalRequested,
+                    ct, actions);
+            }
+        }
+
+        return Ok(new { id });
+    }
+
+    [HttpGet("adjustment-batches")]
+    public async Task<IActionResult> GetAdjustmentBatches(CancellationToken ct)
+        => Ok(await _service.GetAdjustmentBatches(ct));
+
+    [HttpGet("adjustment-batches/statuses")]
+    public async Task<IActionResult> GetBatchStatuses([FromQuery] string ids, CancellationToken ct)
+    {
+        var guids = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Where(s => Guid.TryParse(s, out _)).Select(Guid.Parse).ToArray();
+        if (guids.Length == 0) return Ok(new Dictionary<string, string>());
+        var statuses = await _service.GetBatchStatuses(guids, ct);
+        return Ok(statuses.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value));
+    }
+
+    [HttpPost("adjustment-batches/{id:guid}/approve")]
+    [RequirePermission("Inventory.Manage")]
+    public async Task<IActionResult> ApproveAdjustmentBatch(Guid id, CancellationToken ct)
+    {
+        await _service.ApproveAdjustmentBatch(id, _currentUser.DisplayName, ct);
+        await _notifications.ClearActionsByUrlFragment($"/adjustment-batches/{id}/", ct);
+        return NoContent();
+    }
+
+    [HttpPost("adjustment-batches/{id:guid}/reject")]
+    [RequirePermission("Inventory.Manage")]
+    public async Task<IActionResult> RejectAdjustmentBatch(Guid id, [FromBody] RejectAdjustmentBatchRequest request, CancellationToken ct)
+    {
+        await _service.RejectAdjustmentBatch(id, request.Reason, ct);
+        await _notifications.ClearActionsByUrlFragment($"/adjustment-batches/{id}/", ct);
+        return NoContent();
+    }
+
+    [HttpPut("adjustment-batches/{id:guid}/approvers")]
+    public async Task<IActionResult> ReassignApprovers(Guid id, [FromBody] ReassignApproversRequest request, CancellationToken ct)
+    {
+        var updated = await _service.ReassignApprovers(id, request.Approvers, ct);
+
+        // Notify new approvers
+        if (request.Approvers is { Length: > 0 })
+        {
+            var emailRegex = new Regex(@"<(.+?)>");
+            var actions = new[]
+            {
+                new NotificationAction("Approve", "primary", $"/api/inventory/adjustment-batches/{id}/approve"),
+                new NotificationAction("Reject", "danger", null, "/inventory/adj-approvals"),
+            };
+            foreach (var approverStr in request.Approvers)
+            {
+                var match = emailRegex.Match(approverStr);
+                var email = match.Success ? match.Groups[1].Value : approverStr;
+                var user = await _users.FindByEmail(email.Trim(), ct);
+                if (user is null) continue;
+                await _notifications.Create(
+                    _tenant.TenantId, user.Id,
+                    "Stock Adjustment Approval Reassigned to You",
+                    $"{_currentUser.DisplayName} assigned a pending adjustment batch for your approval.",
+                    "/inventory/adj-approvals",
+                    NotificationCategory.StockAdjustmentApprovalRequested,
+                    ct, actions);
+            }
+        }
+
+        return Ok(new { approvers = updated });
+    }
+
     // Stock transfers
     [HttpGet("transfers")]
     public async Task<IActionResult> GetTransfers(CancellationToken ct) => Ok(await _service.GetTransfers(ct));
@@ -191,10 +294,15 @@ public class InventoryController : ControllerBase
         var t = transfers.FirstOrDefault(x => x.Id == id);
         await _service.CompleteTransfer(id, ct);
         if (t is not null)
+        {
+            var summary = t.Lines is { Count: > 0 }
+                ? $"{t.Lines.Count} product(s)"
+                : $"{t.Qty} × {t.ProductName}";
             _ = _notifications.Create(_tenant.TenantId, _currentUser.UserId,
-                $"Stock transfer completed",
-                $"{t.Qty} × {t.ProductName} moved from {t.FromLocation} to {t.ToLocation}.",
+                "Stock transfer completed",
+                $"{summary} moved from {t.FromLocation} to {t.ToLocation}.",
                 "/inventory/transfers", NotificationCategory.StockTransferCompleted, ct);
+        }
         return NoContent();
     }
 
@@ -317,4 +425,102 @@ public class InventoryController : ControllerBase
         await _service.SetPrimaryProductImage(imageId, id, ct);
         return NoContent();
     }
+
+    // Warehouses
+    [HttpGet("warehouses")]
+    public async Task<IActionResult> GetWarehouses(CancellationToken ct) => Ok(await _service.GetWarehouses(ct));
+
+    [HttpPost("warehouses")]
+    public async Task<IActionResult> CreateWarehouse([FromBody] CreateWarehouseRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.CreateWarehouse(_tenant.TenantId, request, ct) });
+
+    [HttpPut("warehouses/{id:guid}")]
+    public async Task<IActionResult> UpdateWarehouse(Guid id, [FromBody] UpdateWarehouseRequest request, CancellationToken ct)
+    {
+        await _service.UpdateWarehouse(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("warehouses/{id:guid}")]
+    public async Task<IActionResult> DeleteWarehouse(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteWarehouse(id, ct);
+        return NoContent();
+    }
+
+    // Stock valuation
+    [HttpGet("valuation")]
+    public async Task<IActionResult> GetStockValuation(CancellationToken ct) => Ok(await _service.GetStockValuation(ct));
+
+    // Serial / lot tracking
+    [HttpGet("products/{id:guid}/lots")]
+    public async Task<IActionResult> GetStockLots(Guid id, CancellationToken ct) => Ok(await _service.GetStockLots(id, ct));
+
+    [HttpPost("lots")]
+    public async Task<IActionResult> CreateStockLot([FromBody] CreateStockLotRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.CreateStockLot(_tenant.TenantId, request, ct) });
+
+    [HttpPost("lots/{id:guid}/consume")]
+    public async Task<IActionResult> ConsumeStockLot(Guid id, [FromBody] ConsumeStockLotRequest request, CancellationToken ct)
+    {
+        await _service.ConsumeStockLot(id, request.Qty, ct);
+        return NoContent();
+    }
+
+    // Product variants
+    [HttpGet("variant-groups")]
+    public async Task<IActionResult> GetVariantGroups(CancellationToken ct) => Ok(await _service.GetVariantGroups(ct));
+
+    [HttpGet("products/{id:guid}/variant-group")]
+    public async Task<IActionResult> GetVariantGroupByProduct(Guid id, CancellationToken ct)
+    {
+        var g = await _service.GetVariantGroupByProduct(id, ct);
+        return g is null ? NotFound() : Ok(g);
+    }
+
+    [HttpPost("variant-groups")]
+    public async Task<IActionResult> CreateVariantGroup([FromBody] CreateVariantGroupRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.CreateVariantGroup(_tenant.TenantId, request, ct) });
+
+    [HttpPut("variant-groups/{id:guid}/attributes")]
+    public async Task<IActionResult> UpdateVariantGroupAttributes(Guid id, [FromBody] UpdateVariantAttributesRequest request, CancellationToken ct)
+    {
+        await _service.UpdateVariantGroupAttributes(id, request.AttributeNames, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("variant-groups/{id:guid}")]
+    public async Task<IActionResult> DeleteVariantGroup(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteVariantGroup(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("variant-groups/{id:guid}/variants")]
+    public async Task<IActionResult> AddVariant(Guid id, [FromBody] CreateProductVariantRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.AddVariant(_tenant.TenantId, id, request, ct) });
+
+    [HttpPut("variants/{id:guid}")]
+    public async Task<IActionResult> UpdateVariant(Guid id, [FromBody] UpdateProductVariantRequest request, CancellationToken ct)
+    {
+        await _service.UpdateVariant(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("variants/{id:guid}")]
+    public async Task<IActionResult> DeleteVariant(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteVariant(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("variants/{id:guid}/adjust-stock")]
+    public async Task<IActionResult> AdjustVariantStock(Guid id, [FromBody] AdjustStockRequest request, CancellationToken ct)
+    {
+        await _service.AdjustVariantStock(id, request, ct);
+        return NoContent();
+    }
 }
+
+public record ConsumeStockLotRequest(int Qty);
+public record UpdateVariantAttributesRequest(string[] AttributeNames);

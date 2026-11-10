@@ -61,6 +61,38 @@ export class CrmSequencesComponent implements OnInit {
   stepForm = { dayOffset: 0, subject: '', body: '' };
   stepError = signal('');
 
+  // Sequence name inline editing
+  editingName = signal(false);
+  editNameValue = signal('');
+  savingName = signal(false);
+
+  startEditName(seq: EmailSequence): void {
+    this.editNameValue.set(seq.name);
+    this.editingName.set(true);
+  }
+
+  cancelEditName(): void {
+    this.editingName.set(false);
+  }
+
+  async saveEditName(seq: EmailSequence): Promise<void> {
+    const name = this.editNameValue().trim();
+    if (!name || name === seq.name) { this.editingName.set(false); return; }
+    this.savingName.set(true);
+    try {
+      await this.sequenceService.update(seq.id, name, seq.description, seq.isActive);
+      const updated = { ...seq, name };
+      this.sequences.update(list => list.map(s => s.id === seq.id ? updated : s));
+      this.selectedSequence.set(updated as EmailSequence);
+      this.editingName.set(false);
+      this.toast.success('Sequence renamed.');
+    } catch {
+      this.toast.error('Could not rename sequence.');
+    } finally {
+      this.savingName.set(false);
+    }
+  }
+
   // Step inline editing
   editingStepId = signal<string | null>(null);
   editStepForm = { subject: '', body: '' };

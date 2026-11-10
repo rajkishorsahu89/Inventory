@@ -23,6 +23,7 @@ public class PurchasingDbContext : DbContext
     public DbSet<PurchaseRequisition> PurchaseRequisitions => Set<PurchaseRequisition>();
     public DbSet<PurchaseRequisitionLine> PurchaseRequisitionLines => Set<PurchaseRequisitionLine>();
     public DbSet<SupplierLoginToken> SupplierLoginTokens => Set<SupplierLoginToken>();
+    public DbSet<LandedCost> LandedCosts => Set<LandedCost>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +69,7 @@ public class PurchasingDbContext : DbContext
             e.Property(i => i.SupplierName).HasMaxLength(200).IsRequired();
             e.Property(i => i.Status).HasMaxLength(30).IsRequired();
             e.Property(i => i.Notes).HasMaxLength(1000);
+            e.Property(i => i.PaymentTerms).HasMaxLength(50);
             e.Property(i => i.TotalAmount).HasColumnType("decimal(18,4)");
             e.Property(i => i.AmountPaid).HasColumnType("decimal(18,4)");
             e.HasIndex(i => i.PoId);
@@ -152,6 +154,18 @@ public class PurchasingDbContext : DbContext
             e.HasKey(t => t.Id);
             e.Property(t => t.TokenHash).HasMaxLength(100).IsRequired();
             e.HasIndex(t => t.TokenHash);
+        });
+
+        modelBuilder.Entity<LandedCost>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.PoNumber).HasMaxLength(50).IsRequired();
+            e.Property(l => l.CostType).HasMaxLength(50).IsRequired();
+            e.Property(l => l.Amount).HasColumnType("decimal(18,4)");
+            e.Property(l => l.AllocationMethod).HasMaxLength(20).IsRequired();
+            e.Property(l => l.Notes).HasMaxLength(500);
+            e.HasIndex(l => l.PoId);
+            e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         });
     }
 }

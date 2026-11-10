@@ -124,17 +124,92 @@ public class InventoryService : IInventoryService
     private static ProductDto ToDto(Product p)
         => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt, p.TaxRatePercent);
 
+    // Stock adjustment batches
+    public async Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, CreateAdjustmentBatchRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.StockAdjustmentBatches.CountAsync(ct)) + 1;
+        var batchRef = $"ADJ-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var batch = StockAdjustmentBatch.Create(tenantId, batchRef, submittedBy,
+            request.Lines.Select(l => (l.ProductId, l.ProductName, l.MovementType, l.Quantity, l.Note)),
+            request.NotifyApprovers);
+        _db.StockAdjustmentBatches.Add(batch);
+        await _db.SaveChangesAsync(ct);
+        return batch.Id;
+    }
+
+    public async Task<IReadOnlyList<StockAdjustmentBatchDto>> GetAdjustmentBatches(CancellationToken ct)
+    {
+        var batches = await _db.StockAdjustmentBatches.AsNoTracking()
+            .Include(b => b.Lines)
+            .OrderByDescending(b => b.SubmittedAt).ToListAsync(ct);
+        return batches.Select(b => new StockAdjustmentBatchDto(
+            b.Id, b.BatchRef, b.Status, b.SubmittedBy, b.ApprovedBy, b.RejectionReason,
+            b.GetDesignatedApprovers(), b.SubmittedAt, b.ReviewedAt,
+            b.Lines.Select(l => new StockAdjustmentBatchLineDto(l.ProductId, l.ProductName, l.MovementType, l.Quantity, l.Note)).ToList()
+        )).ToList();
+    }
+
+    public async Task ApproveAdjustmentBatch(Guid id, string approvedBy, CancellationToken ct)
+    {
+        var batch = await _db.StockAdjustmentBatches.Include(b => b.Lines)
+            .FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw new InvalidOperationException("Batch not found.");
+        if (batch.Status != "PendingApproval") throw new InvalidOperationException("Batch is not pending approval.");
+        batch.Approve(approvedBy);
+        foreach (var line in batch.Lines)
+            await AdjustStock(line.ProductId, new AdjustStockRequest(line.MovementType, line.Quantity, line.Note ?? $"Batch {batch.BatchRef}"), ct);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectAdjustmentBatch(Guid id, string reason, CancellationToken ct)
+    {
+        var batch = await _db.StockAdjustmentBatches.FindAsync([id], ct) ?? throw new InvalidOperationException("Batch not found.");
+        if (batch.Status != "PendingApproval") throw new InvalidOperationException("Batch is not pending approval.");
+        batch.Reject(reason);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<string[]> ReassignApprovers(Guid id, string[] approvers, CancellationToken ct)
+    {
+        var batch = await _db.StockAdjustmentBatches.FindAsync([id], ct) ?? throw new InvalidOperationException("Batch not found.");
+        if (batch.Status != "PendingApproval") throw new InvalidOperationException("Cannot reassign a reviewed batch.");
+        batch.ReassignApprovers(approvers);
+        await _db.SaveChangesAsync(ct);
+        return batch.GetDesignatedApprovers();
+    }
+
+    public async Task<Dictionary<Guid, string>> GetBatchStatuses(Guid[] ids, CancellationToken ct)
+        => await _db.StockAdjustmentBatches
+            .Where(b => ids.Contains(b.Id))
+            .ToDictionaryAsync(b => b.Id, b => b.Status, ct);
+
     // Stock transfers
     public async Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct)
     {
         var rows = await _db.StockTransfers.AsNoTracking()
+            .Include(t => t.Lines)
             .OrderByDescending(t => t.CreatedAt).ToListAsync(ct);
-        return rows.Select(t => new StockTransferDto(t.Id, t.ProductId, t.ProductName, t.FromLocation, t.ToLocation, t.Qty, t.Status, t.TransferDate, t.Notes)).ToList();
+        return rows.Select(t => new StockTransferDto(
+            t.Id, t.ProductId, t.ProductName, t.FromLocation, t.ToLocation, t.Qty,
+            t.Status, t.TransferDate, t.Notes,
+            t.Lines.Count > 0
+                ? t.Lines.Select(l => new StockTransferLineDto(l.ProductId, l.ProductName, l.Qty)).ToList()
+                : null
+        )).ToList();
     }
 
     public async Task<Guid> CreateTransfer(Guid tenantId, CreateStockTransferRequest request, CancellationToken ct)
     {
-        var transfer = StockTransfer.Create(tenantId, request.ProductId, request.ProductName, request.FromLocation, request.ToLocation, request.Qty, request.Notes);
+        StockTransfer transfer;
+        if (request.Lines is { Count: > 0 })
+        {
+            transfer = StockTransfer.CreateWithLines(tenantId, request.FromLocation, request.ToLocation,
+                request.Notes, request.Lines.Select(l => (l.ProductId, l.ProductName, l.Qty)));
+        }
+        else
+        {
+            transfer = StockTransfer.Create(tenantId, request.ProductId, request.ProductName,
+                request.FromLocation, request.ToLocation, request.Qty, request.Notes);
+        }
         _db.StockTransfers.Add(transfer);
         await _db.SaveChangesAsync(ct);
         return transfer.Id;
@@ -142,11 +217,17 @@ public class InventoryService : IInventoryService
 
     public async Task CompleteTransfer(Guid id, CancellationToken ct)
     {
-        var t = await _db.StockTransfers.FindAsync([id], ct) ?? throw new InvalidOperationException("Transfer not found.");
+        var t = await _db.StockTransfers.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Transfer not found.");
         t.Complete();
-        // Record a stock-out at source and stock-in at destination
-        await AdjustStock(t.ProductId, new AdjustStockRequest("Out", t.Qty, $"Transfer to {t.ToLocation}"), ct);
-        await AdjustStock(t.ProductId, new AdjustStockRequest("In", t.Qty, $"Transfer from {t.FromLocation}"), ct);
+        var items = t.Lines.Count > 0
+            ? t.Lines.Select(l => (l.ProductId, l.Qty)).ToList()
+            : [(t.ProductId, t.Qty)];
+        foreach (var (productId, qty) in items)
+        {
+            await AdjustStock(productId, new AdjustStockRequest("Out", qty, $"Transfer to {t.ToLocation}"), ct);
+            await AdjustStock(productId, new AdjustStockRequest("In", qty, $"Transfer from {t.FromLocation}"), ct);
+        }
         await _db.SaveChangesAsync(ct);
     }
 
@@ -335,4 +416,175 @@ public class InventoryService : IInventoryService
         }
         await _db.SaveChangesAsync(ct);
     }
+
+    // Warehouses
+    public async Task<IReadOnlyList<WarehouseDto>> GetWarehouses(CancellationToken ct)
+    {
+        var rows = await _db.Warehouses.AsNoTracking().OrderBy(w => w.Name).ToListAsync(ct);
+        return rows.Select(w => new WarehouseDto(w.Id, w.Code, w.Name, w.Description, w.IsActive, w.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateWarehouse(Guid tenantId, CreateWarehouseRequest request, CancellationToken ct)
+    {
+        var w = Warehouse.Create(tenantId, request.Code, request.Name, request.Description);
+        _db.Warehouses.Add(w);
+        await _db.SaveChangesAsync(ct);
+        return w.Id;
+    }
+
+    public async Task UpdateWarehouse(Guid id, UpdateWarehouseRequest request, CancellationToken ct)
+    {
+        var w = await _db.Warehouses.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Warehouse not found.");
+        w.Update(request.Code, request.Name, request.Description, request.IsActive);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteWarehouse(Guid id, CancellationToken ct)
+    {
+        var w = await _db.Warehouses.FindAsync([id], ct);
+        if (w is null) return;
+        _db.Warehouses.Remove(w);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // Stock valuation (weighted average cost)
+    public async Task<IReadOnlyList<StockValuationLineDto>> GetStockValuation(CancellationToken ct)
+    {
+        var products = await _db.Products.AsNoTracking()
+            .Where(p => p.CurrentStock > 0)
+            .OrderBy(p => p.Name)
+            .ToListAsync(ct);
+
+        var result = new List<StockValuationLineDto>();
+        foreach (var p in products)
+        {
+            var inMovements = await _db.StockMovements.AsNoTracking()
+                .Where(m => m.ProductId == p.Id && m.MovementType == "In")
+                .ToListAsync(ct);
+
+            decimal totalCost = inMovements.Sum(m => m.Quantity * p.UnitPrice);
+            int totalQty = inMovements.Sum(m => m.Quantity);
+            decimal avgCost = totalQty > 0 ? totalCost / totalQty : p.UnitPrice;
+            decimal totalValue = p.CurrentStock * avgCost;
+
+            result.Add(new StockValuationLineDto(p.Id, p.Name, p.Sku, p.CurrentStock, Math.Round(avgCost, 4), Math.Round(totalValue, 4)));
+        }
+        return result;
+    }
+
+    // Serial / lot tracking
+    public async Task<IReadOnlyList<StockLotDto>> GetStockLots(Guid productId, CancellationToken ct)
+    {
+        var rows = await _db.StockLots.AsNoTracking()
+            .Where(l => l.ProductId == productId)
+            .OrderByDescending(l => l.CreatedAt)
+            .ToListAsync(ct);
+        return rows.Select(l => new StockLotDto(l.Id, l.ProductId, l.ProductName, l.LotNumber, l.SerialNumber, l.Qty, l.RemainingQty, l.ExpiryDate, l.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateStockLot(Guid tenantId, CreateStockLotRequest request, CancellationToken ct)
+    {
+        var product = await _db.Products.FindAsync([request.ProductId], ct)
+            ?? throw new InvalidOperationException("Product not found.");
+        var lot = StockLot.Create(tenantId, request.ProductId, product.Name, request.LotNumber, request.SerialNumber, request.Qty, request.ExpiryDate);
+        _db.StockLots.Add(lot);
+        await _db.SaveChangesAsync(ct);
+        return lot.Id;
+    }
+
+    public async Task ConsumeStockLot(Guid id, int qty, CancellationToken ct)
+    {
+        var lot = await _db.StockLots.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Stock lot not found.");
+        lot.Consume(qty);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // Product variants
+    public async Task<IReadOnlyList<ProductVariantGroupDto>> GetVariantGroups(CancellationToken ct)
+    {
+        var groups = await _db.ProductVariantGroups.AsNoTracking()
+            .Include(g => g.Variants)
+            .OrderBy(g => g.ProductName)
+            .ToListAsync(ct);
+        return groups.Select(ToVariantGroupDto).ToList();
+    }
+
+    public async Task<ProductVariantGroupDto?> GetVariantGroupByProduct(Guid productId, CancellationToken ct)
+    {
+        var g = await _db.ProductVariantGroups.AsNoTracking()
+            .Include(g => g.Variants)
+            .FirstOrDefaultAsync(g => g.ProductId == productId, ct);
+        return g is null ? null : ToVariantGroupDto(g);
+    }
+
+    public async Task<Guid> CreateVariantGroup(Guid tenantId, CreateVariantGroupRequest request, CancellationToken ct)
+    {
+        var product = await _db.Products.FindAsync([request.ProductId], ct)
+            ?? throw new InvalidOperationException("Product not found.");
+        var group = ProductVariantGroup.Create(tenantId, request.ProductId, product.Name, request.AttributeNames);
+        _db.ProductVariantGroups.Add(group);
+        await _db.SaveChangesAsync(ct);
+        return group.Id;
+    }
+
+    public async Task UpdateVariantGroupAttributes(Guid groupId, string[] attributeNames, CancellationToken ct)
+    {
+        var group = await _db.ProductVariantGroups.FindAsync([groupId], ct)
+            ?? throw new InvalidOperationException("Variant group not found.");
+        group.UpdateAttributeNames(attributeNames);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteVariantGroup(Guid groupId, CancellationToken ct)
+    {
+        var group = await _db.ProductVariantGroups.FindAsync([groupId], ct);
+        if (group is null) return;
+        _db.ProductVariantGroups.Remove(group);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid> AddVariant(Guid tenantId, Guid groupId, CreateProductVariantRequest request, CancellationToken ct)
+    {
+        var group = await _db.ProductVariantGroups.FindAsync([groupId], ct)
+            ?? throw new InvalidOperationException("Variant group not found.");
+        var variant = ProductVariant.Create(tenantId, groupId, group.ProductId, request.Sku, request.AttributeValues, request.UnitPrice);
+        _db.ProductVariants.Add(variant);
+        await _db.SaveChangesAsync(ct);
+        return variant.Id;
+    }
+
+    public async Task UpdateVariant(Guid variantId, UpdateProductVariantRequest request, CancellationToken ct)
+    {
+        var variant = await _db.ProductVariants.FindAsync([variantId], ct)
+            ?? throw new InvalidOperationException("Variant not found.");
+        variant.Update(request.Sku, request.UnitPrice, request.IsActive);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteVariant(Guid variantId, CancellationToken ct)
+    {
+        var variant = await _db.ProductVariants.FindAsync([variantId], ct);
+        if (variant is null) return;
+        _db.ProductVariants.Remove(variant);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task AdjustVariantStock(Guid variantId, AdjustStockRequest request, CancellationToken ct)
+    {
+        var variant = await _db.ProductVariants.FindAsync([variantId], ct)
+            ?? throw new InvalidOperationException("Variant not found.");
+        var delta = request.MovementType is "Out" or "Sale" ? -Math.Abs(request.Quantity) : Math.Abs(request.Quantity);
+        variant.AdjustStock(delta);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static ProductVariantGroupDto ToVariantGroupDto(ProductVariantGroup g)
+        => new(g.Id, g.ProductId, g.ProductName, g.GetAttributeNames(), g.CreatedAt,
+            g.Variants.Select(v => new ProductVariantDto(
+                v.Id, v.GroupId, v.ProductId, v.Sku,
+                v.GetAttributeValues(), v.UnitPrice, v.CurrentStock, v.IsActive, v.CreatedAt
+            )).ToList()
+        );
 }

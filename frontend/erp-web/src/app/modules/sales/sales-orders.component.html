@@ -12,9 +12,9 @@
 </app-page-header>
 
 <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-  <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="primary" />
-  <app-stat-card label="Confirmed" [value]="confirmedCount()" icon="check-circle" tone="accent" />
-  <app-stat-card label="Fulfilled" [value]="fulfilledCount()" icon="truck" tone="success" />
+  <app-stat-card label="Draft" [value]="draftCount()" icon="file-text" tone="warning" />
+  <app-stat-card label="Pending Approval" [value]="pendingApprovalCount()" icon="clock" tone="warning" />
+  <app-stat-card label="Confirmed" [value]="confirmedCount()" icon="check-circle" tone="primary" />
   <app-stat-card label="Revenue fulfilled" [value]="totalRevenue() | orgCurrency:'1.0-0'" icon="trending-up" tone="success" />
 </div>
 
@@ -39,25 +39,37 @@
               </div>
               <p class="text-[11px] text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · {{ orderTotal(o) | orgCurrency:'1.0-0' }}</p>
             </div>
-            <div class="flex items-center gap-1.5" (click)="$event.stopPropagation()">
+            <div class="flex items-center gap-1.5 flex-wrap" (click)="$event.stopPropagation()">
               <app-button variant="ghost" (click)="downloadPdf(o)">
                 <app-icon name="download" [size]="4" /> PDF
               </app-button>
               @if (o.status === 'Draft') {
-                <app-button size="md" [loading]="actingId() === o.id" (click)="confirm$(o.id)">Confirm</app-button>
+                <app-button size="md" [loading]="actingId() === o.id" (click)="submit$(o.id)">
+                  <app-icon name="arrow-right" [size]="4" />Submit
+                </app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
+              }
+              @if (o.status === 'PendingApproval') {
+                @if (rejectingId() === o.id) {
+                  <input class="h-7 rounded-[4px] border border-border bg-surface px-2 text-[12px] text-fg focus:outline-none focus:ring-1 focus:ring-primary w-36" placeholder="Rejection reason…" [(ngModel)]="rejectReason" (click)="$event.stopPropagation()" />
+                  <app-button size="md" [loading]="actingId() === o.id" (click)="reject$(o.id)">Reject</app-button>
+                  <app-button variant="ghost" size="md" (click)="cancelReject()">Cancel</app-button>
+                } @else {
+                  <app-button size="md" [loading]="actingId() === o.id" (click)="confirm$(o.id)">
+                    <app-icon name="check" [size]="4" />Approve
+                  </app-button>
+                  <app-button variant="ghost" size="md" (click)="startReject(o.id)">Reject</app-button>
+                }
               }
               @if (o.status === 'Confirmed') {
                 <app-button size="md" [loading]="actingId() === o.id" (click)="fulfill$(o.id)">
-                  <app-icon name="truck" [size]="4" />
-                  Fulfill
+                  <app-icon name="truck" [size]="4" />Fulfill
                 </app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
               }
               @if (o.status === 'Fulfilled') {
                 <app-button variant="ghost" size="md" (click)="openPrint(o)">
-                  <app-icon name="file-text" [size]="4" />
-                  Invoice
+                  <app-icon name="file-text" [size]="4" />Invoice
                 </app-button>
               }
             </div>
@@ -68,6 +80,12 @@
             <div class="border-t border-border bg-surface-hover px-4 py-3">
               @if (o.customerEmail || o.customerPhone) {
                 <p class="mb-2 text-[11px] text-fg-muted">{{ o.customerEmail }} {{ o.customerPhone ? '· ' + o.customerPhone : '' }}</p>
+              }
+              @if (o.status === 'Draft' && o.rejectionReason) {
+                <div class="mb-3 flex items-start gap-2 rounded-[4px] bg-danger/10 border border-danger/20 px-3 py-2 text-[11px] text-danger">
+                  <app-icon name="x-circle" [size]="3.5" class="mt-0.5 shrink-0" />
+                  <span>Previously rejected: {{ o.rejectionReason }}</span>
+                </div>
               }
               <table class="w-full text-[11px]">
                 <thead>
@@ -205,6 +223,9 @@
       @if (isForeignCurrency(form.currency)) {
         <app-input label="Exchange rate (to INR)" type="number" [(ngModel)]="form.exchangeRate" name="soFx" />
       }
+      <div class="sm:col-span-2">
+        <app-select label="Price List (optional)" [options]="priceListOptions()" [(ngModel)]="form.priceListId" name="soPriceList" (ngModelChange)="onPriceListChange($event)" />
+      </div>
     </div>
 
     <div class="mt-4">

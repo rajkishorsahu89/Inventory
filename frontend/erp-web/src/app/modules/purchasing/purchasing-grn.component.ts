@@ -81,13 +81,13 @@ export class PurchasingGrnComponent implements OnInit {
   createError = signal('');
   selectedOrder = signal<PurchaseOrder | null>(null);
   grnForm = { poId: '', receivedDate: '', notes: '' };
-  grnLines: { poLineId: string; productId: string; productName: string; receivedQty: number; unitPrice: number; orderedQty: number; }[] = [];
+  grnLines: { poLineId: string; productId: string; productName: string; receivedQty: number; unitPrice: number; orderedQty: number; alreadyReceivedQty: number; remainingQty: number; }[] = [];
 
   get poOptions(): SelectOption[] {
     return [
       { value: '', label: 'Select a purchase order' },
       ...this.orders()
-        .filter(o => o.status !== 'Cancelled')
+        .filter(o => o.status !== 'Cancelled' && o.status !== 'Received')
         .map(o => ({ value: o.id, label: `${o.poNumber} · ${o.supplierName} (${o.status})` })),
     ];
   }
@@ -151,14 +151,19 @@ export class PurchasingGrnComponent implements OnInit {
   onPoChange(poId: string): void {
     const order = this.orders().find(o => o.id === poId) ?? null;
     this.selectedOrder.set(order);
-    this.grnLines = (order?.lines ?? []).map(l => ({
-      poLineId: l.id,
-      productId: l.productId,
-      productName: l.productName,
-      receivedQty: l.orderedQty - l.receivedQty,
-      unitPrice: l.unitPrice,
-      orderedQty: l.orderedQty,
-    }));
+    this.grnLines = (order?.lines ?? []).map(l => {
+      const remaining = Math.max(0, l.orderedQty - l.receivedQty);
+      return {
+        poLineId: l.id,
+        productId: l.productId,
+        productName: l.productName,
+        receivedQty: remaining,
+        unitPrice: l.unitPrice,
+        orderedQty: l.orderedQty,
+        alreadyReceivedQty: l.receivedQty,
+        remainingQty: remaining,
+      };
+    });
   }
 
   async saveGrn(): Promise<void> {
@@ -189,6 +194,15 @@ export class PurchasingGrnComponent implements OnInit {
 
   statusTone(status: string): BadgeTone {
     if (status === 'Confirmed') return 'success';
+    if (status === 'PartiallyReceived') return 'warning';
+    return 'neutral';
+  }
+
+  poStatusTone(status: string): BadgeTone {
+    if (status === 'Received') return 'success';
+    if (status === 'PartiallyReceived') return 'warning';
+    if (status === 'Approved') return 'primary';
+    if (status === 'Cancelled') return 'danger';
     return 'neutral';
   }
 

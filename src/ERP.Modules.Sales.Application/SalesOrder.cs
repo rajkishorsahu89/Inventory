@@ -9,6 +9,7 @@ public class SalesOrder : Entity
     public string? CustomerEmail { get; private set; }
     public string? CustomerPhone { get; private set; }
     public string Status { get; private set; } = "Draft";
+    public string? RejectionReason { get; private set; }
     public DateTime OrderDate { get; private set; }
     public string? Notes { get; private set; }
     // ISO 4217 code (e.g. "USD"). Amounts on lines are in this currency.
@@ -31,9 +32,11 @@ public class SalesOrder : Entity
     public void AddLine(Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)
         => Lines.Add(SalesOrderLine.Create(TenantId, Id, productId, productName, qty, unitPrice, taxRatePercent));
 
-    public void Confirm() { if (Status == "Draft") Status = "Confirmed"; }
+    public void Submit() { if (Status == "Draft") Status = "PendingApproval"; }
+    public void Confirm() { if (Status is "Draft" or "PendingApproval") Status = "Confirmed"; }
+    public void Reject(string reason) { if (Status == "PendingApproval") { Status = "Draft"; RejectionReason = reason; } }
     public void Fulfill() { if (Status == "Confirmed") Status = "Fulfilled"; }
-    public void Cancel() { if (Status is "Draft" or "Confirmed") Status = "Cancelled"; }
+    public void Cancel() { if (Status is "Draft" or "PendingApproval" or "Confirmed") Status = "Cancelled"; }
 }
 
 public class SalesOrderLine : Entity

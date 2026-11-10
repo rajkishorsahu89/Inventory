@@ -9,7 +9,11 @@ import { AiReportRegistry } from '../core/ai-report/ai-report.registry';
 import { EntitledModulesStore } from '../core/modules/entitled-modules.store';
 import { UserPermissionsStore } from '../core/auth/user-permissions.store';
 import { findModuleForUrl, MODULE_TONE_CLASSES, ModuleDef, ModuleNavItem, ORGANIZATION_SECTION } from '../core/modules/module-registry';
-import { AppNotification, NotificationService } from '../core/notifications/notification.service';
+import { AppNotification, NotificationAction, NotificationService } from '../core/notifications/notification.service';
+import { ButtonComponent } from '../shared/components/button.component';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { API_BASE_URL } from '../core/api/api.config';
 import { NotificationsHubService } from '../core/notifications/notifications-hub.service';
 import { ThemeService } from '../core/theme/theme.service';
 import { ToastService } from '../core/toast/toast.service';
@@ -31,7 +35,7 @@ const SIDEBAR_COLLAPSED_KEY = 'sidebar_collapsed';
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, AiReportPanelComponent, IconComponent, GlobalSearchComponent, GlobalSearchPaletteComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, AiReportPanelComponent, IconComponent, GlobalSearchComponent, GlobalSearchPaletteComponent, ButtonComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent implements OnInit, OnDestroy {
@@ -58,6 +62,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   protected readonly userPermissions = inject(UserPermissionsStore);
   private readonly notificationService = inject(NotificationService);
   private readonly notificationsHub = inject(NotificationsHubService);
+  private readonly http = inject(HttpClient);
   private readonly accountService = inject(AccountService);
   private readonly organisationProfileService = inject(OrganisationProfileService);
   private readonly orgCurrency = inject(OrgCurrencyService);
@@ -116,6 +121,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   notifications = signal<AppNotification[]>([]);
   unreadCount = signal(0);
   organisationLogoUrl = signal<string | null>(null);
+  actedNotifications = signal<Map<string, string>>(new Map());
+  batchStatuses = signal<Record<string, string>>({});
 
   constructor() {
     this.routerSub = this.router.events
@@ -187,8 +194,40 @@ export class ShellComponent implements OnInit, OnDestroy {
   async toggleNotifications(): Promise<void> {
     this.notificationsOpen.update((open) => !open);
     if (this.notificationsOpen()) {
-      this.notifications.set(await this.notificationService.getRecent());
+      const notifications = await this.notificationService.getRecent();
+      this.notifications.set(notifications);
+      await this.enrichBatchStatuses(notifications);
     }
+  }
+
+  private async enrichBatchStatuses(notifications: AppNotification[]): Promise<void> {
+    const batchIdPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    const ids = new Set<string>();
+    for (const n of notifications) {
+      for (const a of n.actions ?? []) {
+        const m = (a.postUrl ?? '').match(batchIdPattern);
+        if (m) ids.add(m[1]);
+      }
+    }
+    if (ids.size === 0) return;
+    try {
+      const statuses = await firstValueFrom(
+        this.http.get<Record<string, string>>(`${API_BASE_URL}/api/inventory/adjustment-batches/statuses?ids=${[...ids].join(',')}`)
+      );
+      this.batchStatuses.set(statuses);
+    } catch { /* non-critical */ }
+  }
+
+  batchStatusForNotification(notification: AppNotification): string | null {
+    const batchIdPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    for (const a of notification.actions ?? []) {
+      const m = (a.postUrl ?? '').match(batchIdPattern);
+      if (m) {
+        const status = this.batchStatuses()[m[1].toLowerCase()] ?? this.batchStatuses()[m[1]];
+        if (status && status !== 'PendingApproval') return status;
+      }
+    }
+    return null;
   }
 
   closeNotifications(): void {
@@ -203,6 +242,33 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
     this.closeNotifications();
     if (notification.link) this.router.navigateByUrl(notification.link);
+  }
+
+  async runNotificationAction(notification: AppNotification, action: NotificationAction): Promise<void> {
+    // Mark read first
+    if (!notification.isRead) {
+      await this.notificationService.markRead(notification.id);
+      this.notifications.update(list => list.map(n => n.id === notification.id ? { ...n, isRead: true } : n));
+      this.unreadCount.update(c => Math.max(0, c - 1));
+    }
+    if (action.postUrl) {
+      try {
+        await firstValueFrom(this.http.post(`${API_BASE_URL}${action.postUrl}`, {}));
+        this.actedNotifications.update(m => { const c = new Map(m); c.set(notification.id, action.label); return c; });
+        this.toast.success(`${action.label} successful.`);
+        this.closeNotifications();
+      } catch {
+        this.toast.error(`${action.label} failed. Please try from the approvals page.`);
+      }
+    } else if (action.link) {
+      this.actedNotifications.update(m => { const c = new Map(m); c.set(notification.id, action.label); return c; });
+      this.closeNotifications();
+      this.router.navigateByUrl(action.link);
+    }
+  }
+
+  actedStatus(id: string): string | null {
+    return this.actedNotifications().get(id) ?? null;
   }
 
   async markAllNotificationsRead(): Promise<void> {

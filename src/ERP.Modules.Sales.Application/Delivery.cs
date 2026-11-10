@@ -2,6 +2,26 @@ using ERP.BuildingBlocks.Domain;
 
 namespace ERP.Modules.Sales.Application;
 
+public class DeliveryLine : Entity
+{
+    public Guid DeliveryId { get; private set; }
+    public Guid SoLineId { get; private set; }
+    public Guid ProductId { get; private set; }
+    public string ProductName { get; private set; } = null!;
+    public int OrderedQty { get; private set; }
+    public int DeliveredQty { get; private set; }
+
+    private DeliveryLine() { }
+
+    public static DeliveryLine Create(Guid tenantId, Guid deliveryId, Guid soLineId, Guid productId, string productName, int orderedQty, int deliveredQty)
+        => new()
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, DeliveryId = deliveryId,
+            SoLineId = soLineId, ProductId = productId, ProductName = productName,
+            OrderedQty = orderedQty, DeliveredQty = deliveredQty,
+        };
+}
+
 public class Delivery : Entity
 {
     public string DeliveryNumber { get; private set; } = null!;
@@ -16,6 +36,9 @@ public class Delivery : Entity
     public string? Notes { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    private readonly List<DeliveryLine> _lines = [];
+    public IReadOnlyList<DeliveryLine> Lines => _lines.AsReadOnly();
+
     private Delivery() { }
 
     public static Delivery Create(Guid tenantId, string deliveryNumber, Guid soId, string soNumber,
@@ -27,6 +50,9 @@ public class Delivery : Entity
             DeliveryAddress = deliveryAddress, ScheduledDate = scheduledDate,
             TrackingNumber = trackingNumber, Notes = notes, CreatedAt = DateTime.UtcNow,
         };
+
+    public void AddLine(Guid tenantId, Guid soLineId, Guid productId, string productName, int orderedQty, int deliveredQty)
+        => _lines.Add(DeliveryLine.Create(tenantId, Id, soLineId, productId, productName, orderedQty, deliveredQty));
 
     public void Dispatch(string? trackingNumber)
     {

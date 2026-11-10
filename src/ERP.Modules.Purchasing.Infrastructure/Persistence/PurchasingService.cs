@@ -182,7 +182,12 @@ public class PurchasingService : IPurchasingService
             .OrderByDescending(i => i.InvoiceDate).ToListAsync(ct);
         var orders = await _db.PurchaseOrders.AsNoTracking().Select(p => new { p.Id, p.PoNumber }).ToListAsync(ct);
         var poMap = orders.ToDictionary(p => p.Id, p => p.PoNumber);
-        return rows.Select(i => ToInvoiceDto(i, poMap.GetValueOrDefault(i.PoId, ""))).ToList();
+        var poIds = rows.Select(r => r.PoId).Distinct().ToList();
+        var linesByPo = await _db.PurchaseOrderLines.AsNoTracking()
+            .Where(l => poIds.Contains(l.PurchaseOrderId))
+            .GroupBy(l => l.PurchaseOrderId)
+            .ToDictionaryAsync(g => g.Key, g => g.ToList(), ct);
+        return rows.Select(i => ToInvoiceDto(i, poMap.GetValueOrDefault(i.PoId, ""), linesByPo.GetValueOrDefault(i.PoId))).ToList();
     }
 
     public async Task<SupplierInvoiceDto?> GetInvoice(Guid id, CancellationToken ct)
@@ -190,7 +195,8 @@ public class PurchasingService : IPurchasingService
         var i = await _db.SupplierInvoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (i is null) return null;
         var po = await _db.PurchaseOrders.AsNoTracking().Select(p => new { p.Id, p.PoNumber }).SingleOrDefaultAsync(p => p.Id == i.PoId, ct);
-        return ToInvoiceDto(i, po?.PoNumber ?? "");
+        var lines = await _db.PurchaseOrderLines.AsNoTracking().Where(l => l.PurchaseOrderId == i.PoId).ToListAsync(ct);
+        return ToInvoiceDto(i, po?.PoNumber ?? "", lines);
     }
 
     public async Task<Guid> CreateInvoice(Guid tenantId, CreateSupplierInvoiceRequest request, CancellationToken ct)
@@ -200,7 +206,7 @@ public class PurchasingService : IPurchasingService
             ?? throw new InvalidOperationException("Purchase order not found.");
         var seq = (await _db.SupplierInvoices.CountAsync(ct)) + 1;
         var inv = SupplierInvoice.Create(tenantId, request.PoId, po.PoNumber, po.SupplierId, po.SupplierName,
-            request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes);
+            request.InvoiceNumber, request.InvoiceDate, request.DueDate, request.TotalAmount, request.Notes, request.PaymentTerms);
         _db.SupplierInvoices.Add(inv);
         await _db.SaveChangesAsync(ct);
         return inv.Id;
@@ -243,9 +249,23 @@ public class PurchasingService : IPurchasingService
         return (stream, inv.AttachmentFileName, mime);
     }
 
-    private static SupplierInvoiceDto ToInvoiceDto(SupplierInvoice i, string poNumber)
-        => new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
-            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes, i.AttachmentFileName);
+    private static SupplierInvoiceDto ToInvoiceDto(SupplierInvoice i, string poNumber, IEnumerable<PurchaseOrderLine>? lines = null)
+    {
+        var lineList = lines?.ToList();
+        if (lineList is null or { Count: 0 })
+            return new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
+                i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes, i.AttachmentFileName,
+                PaymentTerms: i.PaymentTerms);
+
+        var subTotal = lineList.Sum(l => Math.Round(l.OrderedQty * l.UnitPrice, 2));
+        var taxAmount = lineList.Sum(l => Math.Round(l.OrderedQty * l.UnitPrice * l.TaxRatePercent / 100m, 2));
+        var cgst = Math.Round(taxAmount / 2m, 2);
+        var sgst = taxAmount - cgst;
+
+        return new(i.Id, i.PoId, poNumber, i.SupplierId, i.SupplierName, i.InvoiceNumber,
+            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes, i.AttachmentFileName,
+            subTotal, taxAmount, cgst, sgst, 0m, i.PaymentTerms);
+    }
 
     // GRN
     public async Task<IReadOnlyList<GrnDto>> GetGrns(CancellationToken ct)
@@ -481,5 +501,67 @@ public class PurchasingService : IPurchasingService
         var lines = r.Lines.Select(l => new RequisitionLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.EstimatedUnitPrice, l.Notes)).ToList();
         var total = lines.Sum(l => l.Qty * l.EstimatedUnitPrice);
         return new RequisitionDto(r.Id, r.ReqNumber, r.RequestedBy, r.Department, r.RequestDate, r.Status, r.Notes, r.RejectionReason, total, r.CreatedAt, lines);
+    }
+
+    // Landed Costs
+    public async Task<IReadOnlyList<LandedCostDto>> GetLandedCosts(Guid poId, CancellationToken ct)
+    {
+        var rows = await _db.LandedCosts.AsNoTracking()
+            .Where(l => l.PoId == poId).OrderBy(l => l.CreatedAt).ToListAsync(ct);
+        return rows.Select(l => new LandedCostDto(l.Id, l.PoId, l.PoNumber, l.CostType, l.Amount, l.AllocationMethod, l.Notes, l.CreatedAt)).ToList();
+    }
+
+    public async Task<LandedCostSummaryDto> GetLandedCostSummary(Guid poId, CancellationToken ct)
+    {
+        var po = await _db.PurchaseOrders.AsNoTracking().Include(p => p.Lines)
+            .SingleOrDefaultAsync(p => p.Id == poId, ct)
+            ?? throw new InvalidOperationException("PO not found.");
+        var costs = await _db.LandedCosts.AsNoTracking().Where(l => l.PoId == poId).ToListAsync(ct);
+
+        var totalPoValue = po.Lines.Sum(l => l.OrderedQty * l.UnitPrice);
+        var totalLandedCosts = costs.Sum(c => c.Amount);
+
+        var allocations = po.Lines.Select(line =>
+        {
+            var lineValue = line.OrderedQty * line.UnitPrice;
+            var allocated = costs.Sum(c =>
+            {
+                if (c.AllocationMethod == "ByQty")
+                {
+                    var totalQty = po.Lines.Sum(l => l.OrderedQty);
+                    return totalQty > 0 ? c.Amount * line.OrderedQty / totalQty : 0;
+                }
+                return totalPoValue > 0 ? c.Amount * lineValue / totalPoValue : 0;
+            });
+            return new LandedCostLineAllocation(line.ProductId, line.ProductName, Math.Round(allocated, 2));
+        }).ToList();
+
+        return new LandedCostSummaryDto(po.Id, po.PoNumber, totalPoValue, totalLandedCosts, allocations);
+    }
+
+    public async Task<Guid> AddLandedCost(Guid tenantId, CreateLandedCostRequest request, CancellationToken ct)
+    {
+        var po = await _db.PurchaseOrders.AsNoTracking().SingleOrDefaultAsync(p => p.Id == request.PoId, ct)
+            ?? throw new InvalidOperationException("PO not found.");
+        var lc = LandedCost.Create(tenantId, request.PoId, po.PoNumber, request.CostType, request.Amount, request.AllocationMethod, request.Notes);
+        _db.LandedCosts.Add(lc);
+        await _db.SaveChangesAsync(ct);
+        return lc.Id;
+    }
+
+    public async Task UpdateLandedCost(Guid id, UpdateLandedCostRequest request, CancellationToken ct)
+    {
+        var lc = await _db.LandedCosts.SingleOrDefaultAsync(l => l.Id == id, ct)
+            ?? throw new InvalidOperationException("Landed cost not found.");
+        lc.Update(request.CostType, request.Amount, request.AllocationMethod, request.Notes);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteLandedCost(Guid id, CancellationToken ct)
+    {
+        var lc = await _db.LandedCosts.SingleOrDefaultAsync(l => l.Id == id, ct);
+        if (lc is null) return;
+        _db.LandedCosts.Remove(lc);
+        await _db.SaveChangesAsync(ct);
     }
 }

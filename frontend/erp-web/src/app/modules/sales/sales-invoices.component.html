@@ -25,40 +25,77 @@
 } @else {
   <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
     @for (inv of filteredInvoices(); track inv.id) {
-        <div class="flex items-center justify-between gap-4 px-4 py-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="text-[13px] font-semibold text-fg">{{ inv.invoiceNumber }}</span>
-              <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
+        <div>
+          <div class="flex items-center justify-between gap-4 px-4 py-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[13px] font-semibold text-fg">{{ inv.invoiceNumber }}</span>
+                <app-badge [tone]="statusTone(inv.status)">{{ inv.status }}</app-badge>
+              </div>
+              <p class="text-[11px] text-fg-muted">
+                {{ inv.customerName }} · {{ inv.soNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}
+                @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
+              </p>
+              <div class="mt-1 flex items-center gap-3 text-[11px]">
+                <span class="text-fg">Total: <strong>{{ inv.totalAmount | orgCurrency:'1.0-0' }}</strong></span>
+                <span class="text-success">Received: {{ inv.amountPaid | orgCurrency:'1.0-0' }}</span>
+                @if (inv.totalAmount - inv.amountPaid > 0) {
+                  <span class="text-warning">Pending: {{ (inv.totalAmount - inv.amountPaid) | orgCurrency:'1.0-0' }}</span>
+                }
+                @if (inv.taxAmount && inv.taxAmount > 0) {
+                  <button
+                    type="button"
+                    (click)="expandedId.set(expandedId() === inv.id ? null : inv.id)"
+                    class="flex items-center gap-1 text-fg-muted hover:text-fg transition-colors"
+                  >
+                    <app-icon name="file-text" [size]="3" />
+                    <span>GST</span>
+                    <app-icon [name]="expandedId() === inv.id ? 'chevron-up' : 'chevron-down'" [size]="3" />
+                  </button>
+                }
+              </div>
             </div>
-            <p class="text-[11px] text-fg-muted">
-              {{ inv.customerName }} · {{ inv.soNumber }} · {{ inv.invoiceDate | date:'dd MMM yyyy' }}
-              @if (inv.dueDate) { · Due {{ inv.dueDate | date:'dd MMM yyyy' }} }
-            </p>
-            <div class="mt-1 flex items-center gap-3 text-[11px]">
-              <span class="text-fg">Total: <strong>{{ inv.totalAmount | orgCurrency:'1.0-0' }}</strong></span>
-              <span class="text-success">Received: {{ inv.amountPaid | orgCurrency:'1.0-0' }}</span>
-              @if (inv.totalAmount - inv.amountPaid > 0) {
-                <span class="text-warning">Pending: {{ (inv.totalAmount - inv.amountPaid) | orgCurrency:'1.0-0' }}</span>
+            <div class="flex shrink-0 items-center gap-2">
+              <app-button variant="ghost" size="md" (click)="printInvoice(inv)" title="Download PDF">
+                <app-icon name="printer" [size]="4" />
+              </app-button>
+              @if (inv.customerEmail) {
+                <app-button variant="ghost" size="md" [loading]="emailingId() === inv.id" (click)="sendEmail(inv)" title="Email invoice">
+                  <app-icon name="mail" [size]="4" />
+                </app-button>
+              }
+              @if (inv.status !== 'Paid') {
+                <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
+                  <app-icon name="banknote" [size]="4" />
+                  Record receipt
+                </app-button>
               }
             </div>
           </div>
-          <div class="flex shrink-0 items-center gap-2">
-            <app-button variant="ghost" size="md" (click)="printInvoice(inv)" title="Download PDF">
-              <app-icon name="printer" [size]="4" />
-            </app-button>
-            @if (inv.customerEmail) {
-              <app-button variant="ghost" size="md" [loading]="emailingId() === inv.id" (click)="sendEmail(inv)" title="Email invoice">
-                <app-icon name="mail" [size]="4" />
-              </app-button>
-            }
-            @if (inv.status !== 'Paid') {
-              <app-button size="md" [loading]="actingId() === inv.id" (click)="openPay(inv)">
-                <app-icon name="banknote" [size]="4" />
-                Record receipt
-              </app-button>
-            }
-          </div>
+          @if (expandedId() === inv.id && inv.taxAmount && inv.taxAmount > 0) {
+            <div class="border-t border-border bg-surface-hover px-4 py-3">
+              <p class="mb-2 text-[10px] font-bold uppercase tracking-widest text-fg-muted">GST Breakdown</p>
+              <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] sm:grid-cols-4">
+                <div class="flex justify-between gap-2">
+                  <span class="text-fg-muted">Taxable value</span>
+                  <span class="font-medium text-fg">{{ inv.subTotal | orgCurrency:'1.2-2' }}</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="text-fg-muted">CGST</span>
+                  <span class="font-medium text-fg">{{ inv.cgstAmount | orgCurrency:'1.2-2' }}</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="text-fg-muted">SGST</span>
+                  <span class="font-medium text-fg">{{ inv.sgstAmount | orgCurrency:'1.2-2' }}</span>
+                </div>
+                <div class="flex justify-between gap-2 font-semibold">
+                  <span class="text-fg-muted">Total tax</span>
+                  <span class="text-fg">{{ inv.taxAmount | orgCurrency:'1.2-2' }}</span>
+                </div>
+              </div>
+              <p class="mt-2 text-[11px] text-fg-subtle">CGST &amp; SGST apply for intra-state supply. Use IGST (= total tax) for inter-state supply.</p>
+            </div>
+          }
         </div>
       }
     </div>

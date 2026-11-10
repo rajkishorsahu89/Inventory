@@ -22,14 +22,43 @@ public record CategoryDto(Guid Id, string Name, string? Description, string? Col
 public record CreateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
 public record UpdateCategoryRequest(string Name, string? Description, string? Color, int SortOrder);
 
+// Stock adjustment batches
+public record StockAdjustmentBatchLineDto(Guid ProductId, string ProductName, string MovementType, int Quantity, string? Note);
+public record StockAdjustmentBatchDto(Guid Id, string BatchRef, string Status, string SubmittedBy, string? ApprovedBy, string? RejectionReason, string[] DesignatedApprovers, DateTime SubmittedAt, DateTime? ReviewedAt, IReadOnlyList<StockAdjustmentBatchLineDto> Lines);
+public record CreateAdjustmentBatchLineRequest(Guid ProductId, string ProductName, string MovementType, int Quantity, string? Note);
+public record CreateAdjustmentBatchRequest(IReadOnlyList<CreateAdjustmentBatchLineRequest> Lines, string[]? NotifyApprovers = null);
+public record RejectAdjustmentBatchRequest(string Reason);
+public record ReassignApproversRequest(string[] Approvers);
+
 // Stock transfers
-public record StockTransferDto(Guid Id, Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string Status, DateTime TransferDate, string? Notes);
-public record CreateStockTransferRequest(Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string? Notes);
+public record StockTransferLineDto(Guid ProductId, string ProductName, int Qty);
+public record StockTransferDto(Guid Id, Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string Status, DateTime TransferDate, string? Notes, IReadOnlyList<StockTransferLineDto>? Lines = null);
+public record CreateStockTransferLineRequest(Guid ProductId, string ProductName, int Qty);
+public record CreateStockTransferRequest(Guid ProductId, string ProductName, string FromLocation, string ToLocation, int Qty, string? Notes, IReadOnlyList<CreateStockTransferLineRequest>? Lines = null);
 
 // Supplier products
 public record SupplierProductDto(Guid Id, Guid SupplierId, string SupplierName, Guid ProductId, string ProductName, string Sku, string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
 public record CreateSupplierProductRequest(Guid SupplierId, string SupplierName, Guid ProductId, string ProductName, string Sku, string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
 public record UpdateSupplierProductRequest(string? SupplierSku, decimal UnitPrice, int LeadTimeDays, bool IsPreferred);
+
+// Warehouses
+public record WarehouseDto(Guid Id, string Code, string Name, string? Description, bool IsActive, DateTime CreatedAt);
+public record CreateWarehouseRequest(string Code, string Name, string? Description);
+public record UpdateWarehouseRequest(string Code, string Name, string? Description, bool IsActive);
+
+// Stock valuation
+public record StockValuationLineDto(Guid ProductId, string ProductName, string Sku, int CurrentStock, decimal AverageCost, decimal TotalValue);
+
+// Serial / lot tracking
+public record StockLotDto(Guid Id, Guid ProductId, string ProductName, string LotNumber, string? SerialNumber, int Qty, int RemainingQty, DateTime? ExpiryDate, DateTime CreatedAt);
+public record CreateStockLotRequest(Guid ProductId, string LotNumber, string? SerialNumber, int Qty, DateTime? ExpiryDate);
+
+// Product variants
+public record ProductVariantDto(Guid Id, Guid GroupId, Guid ProductId, string Sku, Dictionary<string, string> AttributeValues, decimal? UnitPrice, int CurrentStock, bool IsActive, DateTime CreatedAt);
+public record ProductVariantGroupDto(Guid Id, Guid ProductId, string ProductName, string[] AttributeNames, DateTime CreatedAt, IReadOnlyList<ProductVariantDto> Variants);
+public record CreateVariantGroupRequest(Guid ProductId, string[] AttributeNames);
+public record CreateProductVariantRequest(string Sku, Dictionary<string, string> AttributeValues, decimal? UnitPrice);
+public record UpdateProductVariantRequest(string Sku, decimal? UnitPrice, bool IsActive);
 
 public interface IInventoryService
 {
@@ -42,6 +71,14 @@ public interface IInventoryService
     Task SetImageUrl(Guid id, string? imageUrl, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
     Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct);
+
+    // Stock adjustment batches
+    Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, CreateAdjustmentBatchRequest request, CancellationToken ct);
+    Task<IReadOnlyList<StockAdjustmentBatchDto>> GetAdjustmentBatches(CancellationToken ct);
+    Task ApproveAdjustmentBatch(Guid id, string approvedBy, CancellationToken ct);
+    Task RejectAdjustmentBatch(Guid id, string reason, CancellationToken ct);
+    Task<string[]> ReassignApprovers(Guid id, string[] approvers, CancellationToken ct);
+    Task<Dictionary<Guid, string>> GetBatchStatuses(Guid[] ids, CancellationToken ct);
 
     // Stock transfers
     Task<IReadOnlyList<StockTransferDto>> GetTransfers(CancellationToken ct);
@@ -68,4 +105,29 @@ public interface IInventoryService
     Task<Guid> AddProductImage(Guid productId, string url, CancellationToken ct);
     Task DeleteProductImageById(Guid imageId, CancellationToken ct);
     Task SetPrimaryProductImage(Guid imageId, Guid productId, CancellationToken ct);
+
+    // Warehouses
+    Task<IReadOnlyList<WarehouseDto>> GetWarehouses(CancellationToken ct);
+    Task<Guid> CreateWarehouse(Guid tenantId, CreateWarehouseRequest request, CancellationToken ct);
+    Task UpdateWarehouse(Guid id, UpdateWarehouseRequest request, CancellationToken ct);
+    Task DeleteWarehouse(Guid id, CancellationToken ct);
+
+    // Stock valuation
+    Task<IReadOnlyList<StockValuationLineDto>> GetStockValuation(CancellationToken ct);
+
+    // Serial / lot tracking
+    Task<IReadOnlyList<StockLotDto>> GetStockLots(Guid productId, CancellationToken ct);
+    Task<Guid> CreateStockLot(Guid tenantId, CreateStockLotRequest request, CancellationToken ct);
+    Task ConsumeStockLot(Guid id, int qty, CancellationToken ct);
+
+    // Product variants
+    Task<IReadOnlyList<ProductVariantGroupDto>> GetVariantGroups(CancellationToken ct);
+    Task<ProductVariantGroupDto?> GetVariantGroupByProduct(Guid productId, CancellationToken ct);
+    Task<Guid> CreateVariantGroup(Guid tenantId, CreateVariantGroupRequest request, CancellationToken ct);
+    Task UpdateVariantGroupAttributes(Guid groupId, string[] attributeNames, CancellationToken ct);
+    Task DeleteVariantGroup(Guid groupId, CancellationToken ct);
+    Task<Guid> AddVariant(Guid tenantId, Guid groupId, CreateProductVariantRequest request, CancellationToken ct);
+    Task UpdateVariant(Guid variantId, UpdateProductVariantRequest request, CancellationToken ct);
+    Task DeleteVariant(Guid variantId, CancellationToken ct);
+    Task AdjustVariantStock(Guid variantId, AdjustStockRequest request, CancellationToken ct);
 }

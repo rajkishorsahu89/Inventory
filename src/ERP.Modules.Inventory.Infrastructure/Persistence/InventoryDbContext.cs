@@ -18,8 +18,15 @@ public class InventoryDbContext : DbContext
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<StockTransferLine> StockTransferLines => Set<StockTransferLine>();
+    public DbSet<StockAdjustmentBatch> StockAdjustmentBatches => Set<StockAdjustmentBatch>();
+    public DbSet<StockAdjustmentBatchLine> StockAdjustmentBatchLines => Set<StockAdjustmentBatchLine>();
     public DbSet<SupplierProduct> SupplierProducts => Set<SupplierProduct>();
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+    public DbSet<StockLot> StockLots => Set<StockLot>();
+    public DbSet<ProductVariantGroup> ProductVariantGroups => Set<ProductVariantGroup>();
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,6 +80,36 @@ public class InventoryDbContext : DbContext
             e.Property(t => t.Notes).HasMaxLength(500);
             e.HasIndex(t => t.ProductId);
             e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+            e.HasMany(t => t.Lines).WithOne().HasForeignKey(l => l.TransferId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StockTransferLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.HasIndex(l => l.TransferId);
+        });
+
+        modelBuilder.Entity<StockAdjustmentBatch>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.Property(b => b.BatchRef).HasMaxLength(50).IsRequired();
+            e.Property(b => b.Status).HasMaxLength(30).IsRequired();
+            e.Property(b => b.SubmittedBy).HasMaxLength(200).IsRequired();
+            e.Property(b => b.ApprovedBy).HasMaxLength(200);
+            e.Property(b => b.RejectionReason).HasMaxLength(500);
+            e.Property(b => b.DesignatedApproversJson).HasMaxLength(1000);
+            e.HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
+            e.HasMany(b => b.Lines).WithOne().HasForeignKey(l => l.BatchId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StockAdjustmentBatchLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.MovementType).HasMaxLength(20).IsRequired();
+            e.Property(l => l.Note).HasMaxLength(500);
+            e.HasIndex(l => l.BatchId);
         });
 
         modelBuilder.Entity<SupplierProduct>(e =>
@@ -94,6 +131,48 @@ public class InventoryDbContext : DbContext
             e.HasKey(i => i.Id);
             e.Property(i => i.Url).HasMaxLength(500).IsRequired();
             e.HasIndex(i => i.ProductId);
+        });
+
+        modelBuilder.Entity<Warehouse>(e =>
+        {
+            e.HasKey(w => w.Id);
+            e.Property(w => w.Code).HasMaxLength(20).IsRequired();
+            e.Property(w => w.Name).HasMaxLength(200).IsRequired();
+            e.Property(w => w.Description).HasMaxLength(500);
+            e.HasIndex(w => new { w.TenantId, w.Code }).IsUnique();
+            e.HasQueryFilter(w => w.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<StockLot>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.LotNumber).HasMaxLength(100).IsRequired();
+            e.Property(l => l.SerialNumber).HasMaxLength(100);
+            e.HasIndex(l => l.ProductId);
+            e.HasIndex(l => new { l.TenantId, l.LotNumber });
+            e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ProductVariantGroup>(e =>
+        {
+            e.HasKey(g => g.Id);
+            e.Property(g => g.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(g => g.AttributeNamesJson).HasMaxLength(500).IsRequired();
+            e.HasIndex(g => g.ProductId).IsUnique();
+            e.HasQueryFilter(g => g.TenantId == _tenantContext.TenantId);
+            e.HasMany(g => g.Variants).WithOne().HasForeignKey(v => v.GroupId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProductVariant>(e =>
+        {
+            e.HasKey(v => v.Id);
+            e.Property(v => v.Sku).HasMaxLength(100).IsRequired();
+            e.Property(v => v.AttributeValuesJson).HasMaxLength(1000).IsRequired();
+            e.Property(v => v.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(v => new { v.TenantId, v.Sku }).IsUnique();
+            e.HasIndex(v => v.GroupId);
+            e.HasQueryFilter(v => v.TenantId == _tenantContext.TenantId);
         });
     }
 }

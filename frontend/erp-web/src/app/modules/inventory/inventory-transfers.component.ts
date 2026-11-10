@@ -13,7 +13,13 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { InventoryService, StockTransfer, Product } from './inventory.service';
+import { InventoryService, StockTransfer, StockTransferLine, Product } from './inventory.service';
+
+interface TransferLineForm {
+  productId: string;
+  productName: string;
+  qty: number;
+}
 
 @Component({
   selector: 'app-inventory-transfers',
@@ -38,7 +44,11 @@ export class InventoryTransfersComponent implements OnInit {
   confirmComplete = signal<StockTransfer | null>(null);
   confirmCancel = signal<StockTransfer | null>(null);
 
-  form = { productId: '', productName: '', fromLocation: '', toLocation: '', qty: 1, transferDate: '', notes: '' };
+  fromLocation = signal('');
+  toLocation = signal('');
+  transferDate = signal('');
+  transferNotes = signal('');
+  lines = signal<TransferLineForm[]>([{ productId: '', productName: '', qty: 1 }]);
 
   productOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— Select product —' },
@@ -47,10 +57,12 @@ export class InventoryTransfersComponent implements OnInit {
 
   filtered = computed(() => {
     const q = this.search().toLowerCase();
-    return this.transfers().filter(t =>
-      !q || t.productName.toLowerCase().includes(q) || t.fromLocation.toLowerCase().includes(q) ||
-      t.toLocation.toLowerCase().includes(q) || t.status.toLowerCase().includes(q)
-    );
+    return this.transfers().filter(t => {
+      if (!q) return true;
+      const names = t.lines?.map(l => l.productName).join(' ') ?? t.productName;
+      return names.toLowerCase().includes(q) || t.fromLocation.toLowerCase().includes(q) ||
+        t.toLocation.toLowerCase().includes(q) || t.status.toLowerCase().includes(q);
+    });
   });
 
   totalPending = computed(() => this.transfers().filter(t => t.status === 'Pending').length);
@@ -69,36 +81,70 @@ export class InventoryTransfersComponent implements OnInit {
 
   openCreate() {
     const today = new Date().toISOString().slice(0, 10);
-    this.form = { productId: '', productName: '', fromLocation: '', toLocation: '', qty: 1, transferDate: today, notes: '' };
+    this.fromLocation.set('');
+    this.toLocation.set('');
+    this.transferDate.set(today);
+    this.transferNotes.set('');
+    this.lines.set([{ productId: '', productName: '', qty: 1 }]);
     this.modalError.set('');
     this.showModal.set(true);
   }
 
-  onProductSelect() {
-    const p = this.products().find(x => x.id === this.form.productId);
-    if (p) this.form.productName = p.name;
+  addLine() {
+    this.lines.update(ls => [...ls, { productId: '', productName: '', qty: 1 }]);
+  }
+
+  removeLine(index: number) {
+    this.lines.update(ls => ls.filter((_, i) => i !== index));
+  }
+
+  onProductSelect(index: number, productId: string) {
+    const p = this.products().find(x => x.id === productId);
+    this.lines.update(ls => ls.map((l, i) => i === index ? { ...l, productId, productName: p?.name ?? '' } : l));
+  }
+
+  updateLineQty(index: number, qty: number) {
+    this.lines.update(ls => ls.map((l, i) => i === index ? { ...l, qty } : l));
   }
 
   async saveCreate() {
-    if (!this.form.productId) { this.modalError.set('Select a product.'); return; }
-    if (!this.form.fromLocation.trim() || !this.form.toLocation.trim()) { this.modalError.set('From and To locations are required.'); return; }
-    if (this.form.qty < 1) { this.modalError.set('Quantity must be at least 1.'); return; }
+    const from = this.fromLocation().trim();
+    const to = this.toLocation().trim();
+    if (!from || !to) { this.modalError.set('From and To locations are required.'); return; }
+    const lineData = this.lines();
+    if (lineData.length === 0 || lineData.some(l => !l.productId)) {
+      this.modalError.set('All lines must have a product selected.');
+      return;
+    }
+    if (lineData.some(l => l.qty < 1)) { this.modalError.set('All quantities must be at least 1.'); return; }
+
     this.saving.set(true);
     this.modalError.set('');
     try {
       await this.service.createTransfer({
-        productId: this.form.productId,
-        productName: this.form.productName,
-        fromLocation: this.form.fromLocation,
-        toLocation: this.form.toLocation,
-        qty: this.form.qty,
-        transferDate: this.form.transferDate || new Date().toISOString(),
-        notes: this.form.notes || null,
+        fromLocation: from,
+        toLocation: to,
+        transferDate: this.transferDate() || new Date().toISOString(),
+        notes: this.transferNotes() || null,
+        lines: lineData.map(l => ({ productId: l.productId, productName: l.productName, qty: l.qty })),
       });
       this.transfers.set(await this.service.getTransfers());
       this.showModal.set(false);
     } catch { this.modalError.set('Failed to create transfer.'); }
     this.saving.set(false);
+  }
+
+  transferSummary(t: StockTransfer): string {
+    if (t.lines && t.lines.length > 0) {
+      return t.lines.map(l => `${l.qty} × ${l.productName}`).join(', ');
+    }
+    return `${t.qty} × ${t.productName}`;
+  }
+
+  transferProductLabel(t: StockTransfer): string {
+    if (t.lines && t.lines.length > 1) return `${t.lines.length} products`;
+    if (t.lines && t.lines.length === 1) return t.lines[0].productName;
+    return t.productName;
   }
 
   async confirmAndComplete() {

@@ -34,10 +34,24 @@ public class SalesService : ISalesService
         return order.Id;
     }
 
+    public async Task SubmitOrder(Guid id, CancellationToken ct)
+    {
+        var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
+        o.Submit();
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task ConfirmOrder(Guid id, CancellationToken ct)
     {
         var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
         o.Confirm();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectOrder(Guid id, string reason, CancellationToken ct)
+    {
+        var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
+        o.Reject(reason);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -72,7 +86,7 @@ public class SalesService : ISalesService
     private static SalesOrderDto ToDto(SalesOrder o)
         => new(o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone, o.Status, o.OrderDate, o.Notes,
             o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList(),
-            o.Currency, o.ExchangeRate);
+            o.Currency, o.ExchangeRate, o.RejectionReason);
 
     // Customer master
     public async Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct)
@@ -171,13 +185,20 @@ public class SalesService : ISalesService
     {
         var rows = await _db.CustomerInvoices.AsNoTracking()
             .OrderByDescending(i => i.InvoiceDate).ToListAsync(ct);
-        return rows.Select(ToInvoiceDto).ToList();
+        var soIds = rows.Select(r => r.SoId).Distinct().ToList();
+        var linesBySo = await _db.SalesOrderLines.AsNoTracking()
+            .Where(l => soIds.Contains(l.SalesOrderId))
+            .GroupBy(l => l.SalesOrderId)
+            .ToDictionaryAsync(g => g.Key, g => g.ToList(), ct);
+        return rows.Select(i => ToInvoiceDto(i, linesBySo.GetValueOrDefault(i.SoId))).ToList();
     }
 
     public async Task<CustomerInvoiceDto?> GetInvoice(Guid id, CancellationToken ct)
     {
         var i = await _db.CustomerInvoices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return i is null ? null : ToInvoiceDto(i);
+        if (i is null) return null;
+        var lines = await _db.SalesOrderLines.AsNoTracking().Where(l => l.SalesOrderId == i.SoId).ToListAsync(ct);
+        return ToInvoiceDto(i, lines);
     }
 
     public async Task<Guid> CreateInvoice(Guid tenantId, CreateCustomerInvoiceRequest request, CancellationToken ct)
@@ -201,9 +222,22 @@ public class SalesService : ISalesService
         await _db.SaveChangesAsync(ct);
     }
 
-    private static CustomerInvoiceDto ToInvoiceDto(CustomerInvoice i)
-        => new(i.Id, i.SoId, i.SoNumber, i.CustomerName, i.CustomerEmail, i.InvoiceNumber,
-            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
+    private static CustomerInvoiceDto ToInvoiceDto(CustomerInvoice i, IEnumerable<SalesOrderLine>? lines = null)
+    {
+        var lineList = lines?.ToList();
+        if (lineList is null or { Count: 0 })
+            return new(i.Id, i.SoId, i.SoNumber, i.CustomerName, i.CustomerEmail, i.InvoiceNumber,
+                i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes);
+
+        var subTotal = lineList.Sum(l => Math.Round(l.Qty * l.UnitPrice, 2));
+        var taxAmount = lineList.Sum(l => Math.Round(l.Qty * l.UnitPrice * l.TaxRatePercent / 100m, 2));
+        var cgst = Math.Round(taxAmount / 2m, 2);
+        var sgst = taxAmount - cgst;
+
+        return new(i.Id, i.SoId, i.SoNumber, i.CustomerName, i.CustomerEmail, i.InvoiceNumber,
+            i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status, i.Notes,
+            subTotal, taxAmount, cgst, sgst, 0m);
+    }
 
     public async Task<CustomerStatementDto?> GetCustomerStatement(Guid customerId, CancellationToken ct)
     {
@@ -224,24 +258,39 @@ public class SalesService : ISalesService
     // Deliveries
     public async Task<IReadOnlyList<DeliveryDto>> GetDeliveries(CancellationToken ct)
     {
-        var rows = await _db.Deliveries.AsNoTracking().OrderByDescending(d => d.CreatedAt).ToListAsync(ct);
+        var rows = await _db.Deliveries.AsNoTracking().Include(d => d.Lines)
+            .OrderByDescending(d => d.CreatedAt).ToListAsync(ct);
         return rows.Select(ToDeliveryDto).ToList();
     }
 
     public async Task<DeliveryDto?> GetDelivery(Guid id, CancellationToken ct)
     {
-        var d = await _db.Deliveries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        var d = await _db.Deliveries.AsNoTracking().Include(d => d.Lines).SingleOrDefaultAsync(x => x.Id == id, ct);
         return d is null ? null : ToDeliveryDto(d);
     }
 
     public async Task<Guid> CreateDelivery(Guid tenantId, CreateDeliveryRequest request, CancellationToken ct)
     {
-        var so = await _db.SalesOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == request.SoId, ct)
+        var so = await _db.SalesOrders.AsNoTracking().Include(o => o.Lines)
+            .SingleOrDefaultAsync(o => o.Id == request.SoId, ct)
             ?? throw new InvalidOperationException("Sales order not found.");
         var seq = (await _db.Deliveries.CountAsync(ct)) + 1;
         var dn = $"DEL-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var d = Delivery.Create(tenantId, dn, so.Id, so.SoNumber, so.CustomerName,
             request.DeliveryAddress, request.ScheduledDate, request.TrackingNumber, request.Notes);
+
+        if (request.Lines is { Count: > 0 })
+        {
+            foreach (var l in request.Lines)
+                d.AddLine(tenantId, l.SoLineId, l.ProductId, l.ProductName, l.OrderedQty, l.DeliveredQty);
+        }
+        else
+        {
+            // Auto-populate lines from SO when none provided (full delivery assumed)
+            foreach (var l in so.Lines)
+                d.AddLine(tenantId, l.Id, l.ProductId, l.ProductName, l.Qty, l.Qty);
+        }
+
         _db.Deliveries.Add(d);
         await _db.SaveChangesAsync(ct);
         return d.Id;
@@ -256,8 +305,34 @@ public class SalesService : ISalesService
 
     public async Task DeliverDelivery(Guid id, CancellationToken ct)
     {
-        var d = await _db.Deliveries.FindAsync([id], ct) ?? throw new InvalidOperationException("Delivery not found.");
+        var d = await _db.Deliveries.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Delivery not found.");
         d.MarkDelivered();
+
+        // Check for partial delivery — create a backorder for remaining qty
+        var backorderLines = d.Lines.Where(l => l.DeliveredQty < l.OrderedQty).ToList();
+        if (backorderLines.Count > 0)
+        {
+            var originalSo = await _db.SalesOrders.AsNoTracking().Include(o => o.Lines)
+                .SingleOrDefaultAsync(o => o.Id == d.SoId, ct);
+            if (originalSo is not null)
+            {
+                var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
+                var boNumber = $"BO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+                var backorder = SalesOrder.Create(originalSo.TenantId, boNumber,
+                    originalSo.CustomerName, originalSo.CustomerEmail, originalSo.CustomerPhone,
+                    $"Backorder of {originalSo.SoNumber}",
+                    originalSo.Currency, originalSo.ExchangeRate);
+                foreach (var bl in backorderLines)
+                {
+                    var soLine = originalSo.Lines.SingleOrDefault(l => l.Id == bl.SoLineId);
+                    if (soLine is not null)
+                        backorder.AddLine(soLine.ProductId, soLine.ProductName, bl.OrderedQty - bl.DeliveredQty, soLine.UnitPrice, soLine.TaxRatePercent);
+                }
+                _db.SalesOrders.Add(backorder);
+            }
+        }
+
         await _db.SaveChangesAsync(ct);
     }
 
@@ -271,7 +346,8 @@ public class SalesService : ISalesService
     private static DeliveryDto ToDeliveryDto(Delivery d)
         => new(d.Id, d.DeliveryNumber, d.SoId, d.SoNumber, d.CustomerName,
             d.DeliveryAddress, d.ScheduledDate, d.ActualDate, d.Status,
-            d.TrackingNumber, d.Notes, d.CreatedAt);
+            d.TrackingNumber, d.Notes, d.CreatedAt,
+            d.Lines.Select(l => new DeliveryLineDto(l.Id, l.SoLineId, l.ProductId, l.ProductName, l.OrderedQty, l.DeliveredQty)).ToList());
 
     // Commissions
     public async Task<IReadOnlyList<SalesCommissionDto>> GetCommissions(CancellationToken ct)
@@ -442,4 +518,77 @@ public class SalesService : ISalesService
 
     private static SupportTicketDto ToTicketDto(SupportTicket t)
         => new(t.Id, t.TicketNumber, t.CustomerName, t.Subject, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt);
+
+    // Price Lists
+    public async Task<IReadOnlyList<PriceListDto>> GetPriceLists(CancellationToken ct)
+    {
+        var rows = await _db.PriceLists.AsNoTracking().Include(p => p.Lines)
+            .OrderBy(p => p.Name).ToListAsync(ct);
+        return rows.Select(ToPriceListDto).ToList();
+    }
+
+    public async Task<PriceListDto?> GetPriceList(Guid id, CancellationToken ct)
+    {
+        var p = await _db.PriceLists.AsNoTracking().Include(p => p.Lines).SingleOrDefaultAsync(p => p.Id == id, ct);
+        return p is null ? null : ToPriceListDto(p);
+    }
+
+    public async Task<Guid> CreatePriceList(Guid tenantId, CreatePriceListRequest request, CancellationToken ct)
+    {
+        var pl = PriceList.Create(tenantId, request.Name, request.Description);
+        _db.PriceLists.Add(pl);
+        await _db.SaveChangesAsync(ct);
+        return pl.Id;
+    }
+
+    public async Task UpdatePriceList(Guid id, UpdatePriceListRequest request, CancellationToken ct)
+    {
+        var pl = await _db.PriceLists.SingleOrDefaultAsync(p => p.Id == id, ct)
+            ?? throw new InvalidOperationException("Price list not found.");
+        pl.Update(request.Name, request.Description, request.IsActive);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeletePriceList(Guid id, CancellationToken ct)
+    {
+        var pl = await _db.PriceLists.SingleOrDefaultAsync(p => p.Id == id, ct);
+        if (pl is null) return;
+        _db.PriceLists.Remove(pl);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task UpsertPriceListLine(Guid priceListId, Guid tenantId, UpsertPriceListLineRequest request, CancellationToken ct)
+    {
+        var exists = await _db.PriceLists.AnyAsync(p => p.Id == priceListId, ct);
+        if (!exists) throw new InvalidOperationException("Price list not found.");
+
+        var existing = await _db.PriceListLines
+            .FirstOrDefaultAsync(l => l.PriceListId == priceListId && l.ProductId == request.ProductId, ct);
+
+        if (existing is not null)
+            existing.Update(request.ProductName, request.UnitPrice);
+        else
+            _db.PriceListLines.Add(PriceListLine.Create(tenantId, priceListId, request.ProductId, request.ProductName, request.UnitPrice));
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RemovePriceListLine(Guid priceListId, Guid productId, CancellationToken ct)
+    {
+        var pl = await _db.PriceLists.Include(p => p.Lines).SingleOrDefaultAsync(p => p.Id == priceListId, ct);
+        if (pl is null) return;
+        pl.RemoveLine(productId);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<decimal?> GetProductPrice(Guid priceListId, Guid productId, CancellationToken ct)
+    {
+        var line = await _db.PriceListLines.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.PriceListId == priceListId && l.ProductId == productId, ct);
+        return line?.UnitPrice;
+    }
+
+    private static PriceListDto ToPriceListDto(PriceList p) => new(
+        p.Id, p.Name, p.Description, p.IsActive, p.CreatedAt,
+        p.Lines.Select(l => new PriceListLineDto(l.Id, l.ProductId, l.ProductName, l.UnitPrice)).ToList());
 }

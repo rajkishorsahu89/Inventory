@@ -1,0 +1,193 @@
+<div class="space-y-6">
+  <app-page-header title="Product Variants" subtitle="Define size/color attribute matrices and manage per-SKU stock">
+  </app-page-header>
+
+  @if (error()) {
+    <div class="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg text-sm">{{ error() }}</div>
+  }
+
+  <!-- Product picker -->
+  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+    <app-select
+      label="Select Base Product"
+      placeholder="Choose a product to configure variants…"
+      [options]="productOptions()"
+      [ngModel]="selectedProductId()"
+      (ngModelChange)="onProductChange($event)"
+    />
+  </div>
+
+  @if (selectedProductId()) {
+    @if (loading()) {
+      <div class="p-8 text-center text-gray-400">Loading…</div>
+    } @else {
+
+      <!-- Attributes panel -->
+      <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-semibold text-gray-900 dark:text-white">Variant Attributes</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400">e.g. Size, Color, Material</p>
+          </div>
+          <app-button variant="ghost" icon="edit" (click)="openAttrModal()">
+            {{ group() ? 'Edit Attributes' : 'Set Up Attributes' }}
+          </app-button>
+        </div>
+
+        @if (attrNames().length) {
+          <div class="flex flex-wrap gap-2">
+            @for (attr of attrNames(); track attr) {
+              <app-badge tone="primary">{{ attr }}</app-badge>
+            }
+          </div>
+        } @else {
+          <p class="text-sm text-gray-400">No attributes defined yet. Click "Set Up Attributes" to begin.</p>
+        }
+      </div>
+
+      <!-- SKU matrix -->
+      @if (group()) {
+        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="font-semibold text-gray-900 dark:text-white">SKU Matrix
+              <span class="ml-2 text-sm font-normal text-gray-500">({{ matrixRows().length }} variants)</span>
+            </h3>
+            <div class="flex gap-2">
+              @if (hasUnsaved) {
+                <span class="text-xs text-yellow-600 dark:text-yellow-400 self-center">Unsaved changes</span>
+              }
+              <app-button variant="ghost" icon="plus" (click)="addRow()">Add Row</app-button>
+            </div>
+          </div>
+
+          @if (matrixRows().length === 0) {
+            <div class="p-8 text-center text-gray-400">
+              No variants yet. Click "Add Row" to add one, or use the attribute editor to auto-generate combinations.
+            </div>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                <thead class="bg-gray-50 dark:bg-gray-700/50">
+                  <tr>
+                    @for (attr of attrNames(); track attr) {
+                      <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">{{ attr }}</th>
+                    }
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">SKU</th>
+                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Price Override</th>
+                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Stock</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
+                    <th class="px-4 py-3"></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                  @for (row of matrixRows(); track $index; let i = $index) {
+                    <tr [class.bg-yellow-50]="row.dirty" [class.dark:bg-yellow-900]="row.dirty && false">
+                      @for (attr of attrNames(); track attr) {
+                        <td class="px-4 py-2">
+                          <input
+                            type="text"
+                            [(ngModel)]="row.attributeValues[attr]"
+                            (ngModelChange)="markDirty(row)"
+                            [disabled]="!!row.variantId"
+                            placeholder="{{ attr }}"
+                            class="w-28 px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white disabled:opacity-50"
+                          />
+                        </td>
+                      }
+                      <td class="px-4 py-2">
+                        <input
+                          type="text"
+                          [(ngModel)]="row.sku"
+                          (ngModelChange)="markDirty(row)"
+                          placeholder="SKU"
+                          class="w-36 px-2 py-1 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white"
+                        />
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        <input
+                          type="number"
+                          [(ngModel)]="row.unitPrice"
+                          (ngModelChange)="markDirty(row)"
+                          placeholder="Inherit"
+                          class="w-28 px-2 py-1 text-sm text-right border border-gray-300 dark:border-gray-600 rounded dark:bg-gray-700 dark:text-white"
+                        />
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        <div class="flex items-center justify-end gap-1">
+                          <button
+                            (click)="adjustStock(row, 'Out', 1)"
+                            [disabled]="!row.variantId || row.currentStock === 0"
+                            class="w-6 h-6 flex items-center justify-center rounded border border-gray-300 dark:border-gray-600 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30"
+                          >−</button>
+                          <span class="w-10 text-center font-medium text-gray-900 dark:text-white">{{ row.currentStock }}</span>
+                          <button
+                            (click)="adjustStock(row, 'In', 1)"
+                            [disabled]="!row.variantId"
+                            class="w-6 h-6 flex items-center justify-center rounded border border-gray-300 dark:border-gray-600 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-30"
+                          >+</button>
+                        </div>
+                      </td>
+                      <td class="px-4 py-2">
+                        <label class="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 cursor-pointer">
+                          <input type="checkbox" [(ngModel)]="row.isActive" (ngModelChange)="markDirty(row)" class="rounded" />
+                          Active
+                        </label>
+                      </td>
+                      <td class="px-4 py-2 text-right">
+                        <div class="flex items-center justify-end gap-1">
+                          @if (row.dirty) {
+                            <app-button (click)="saveRow(row)" [loading]="row.saving">Save</app-button>
+                          }
+                          <app-button variant="ghost" icon="trash-2" (click)="deleteRow(row, i)" [loading]="row.saving"></app-button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</div>
+
+<!-- Attribute editor modal -->
+@if (showAttrModal()) {
+  <app-modal title="Variant Attributes" (close)="closeAttrModal()">
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+      Define the attribute dimensions (e.g. Size, Color). Then enter comma-separated values to auto-generate combinations.
+    </p>
+    <div class="space-y-3">
+      @for (attr of attributes(); track $index; let i = $index) {
+        <div class="flex gap-2 items-start">
+          <div class="w-32 flex-shrink-0">
+            <app-input label="Attribute" placeholder="e.g. Size" [(ngModel)]="attr.name" />
+          </div>
+          <div class="flex-1 min-w-0">
+            <app-input label="Values (comma-separated)" placeholder="e.g. S, M, L, XL" [(ngModel)]="attr.values" />
+          </div>
+          @if (attributes().length > 1) {
+            <div class="pt-6">
+              <app-button variant="ghost" icon="trash-2" (click)="removeAttrRow(i)"></app-button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="mt-3">
+      <app-button variant="ghost" icon="plus" (click)="addAttrRow()">Add Attribute</app-button>
+    </div>
+
+    <div class="flex justify-between items-center mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+      <app-button variant="ghost" icon="grid" (click)="generateFromAttributes(); closeAttrModal()">
+        Generate All Combinations
+      </app-button>
+      <div class="flex gap-3">
+        <app-button variant="ghost" (click)="closeAttrModal()">Cancel</app-button>
+        <app-button (click)="saveAttributes()" [loading]="saving()">Save Attributes</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

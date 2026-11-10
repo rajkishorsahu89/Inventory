@@ -3,14 +3,16 @@ namespace ERP.Modules.Sales.Application;
 public record SalesOrderLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
 
 public record CustomerInvoiceDto(Guid Id, Guid SoId, string SoNumber, string CustomerName, string? CustomerEmail,
-    string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes);
+    string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes,
+    decimal SubTotal = 0m, decimal TaxAmount = 0m, decimal CgstAmount = 0m, decimal SgstAmount = 0m, decimal IgstAmount = 0m);
 public record CreateCustomerInvoiceRequest(Guid SoId, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
 public record RecordInvoicePaymentRequest(decimal Amount);
 public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone,
     string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines,
-    string Currency = "INR", decimal ExchangeRate = 1m);
+    string Currency = "INR", decimal ExchangeRate = 1m, string? RejectionReason = null);
 public record CreateSoLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
 public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines, string Currency = "INR", decimal ExchangeRate = 1m);
+public record RejectSoRequest(string Reason);
 
 // Customer master
 public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, bool IsActive, DateTime CreatedAt);
@@ -28,7 +30,9 @@ public interface ISalesService
     Task<IReadOnlyList<SalesOrderDto>> GetOrders(CancellationToken ct);
     Task<SalesOrderDto?> GetOrder(Guid id, CancellationToken ct);
     Task<Guid> CreateOrder(Guid tenantId, CreateSalesOrderRequest request, CancellationToken ct);
+    Task SubmitOrder(Guid id, CancellationToken ct);
     Task ConfirmOrder(Guid id, CancellationToken ct);
+    Task RejectOrder(Guid id, string reason, CancellationToken ct);
     Task FulfillOrder(Guid id, CancellationToken ct);
     Task CancelOrder(Guid id, CancellationToken ct);
 
@@ -85,6 +89,16 @@ public interface ISalesService
 
     // GST Summary
     Task<GstSummaryDto> GetGstSummary(int year, int month, CancellationToken ct);
+
+    // Price Lists
+    Task<IReadOnlyList<PriceListDto>> GetPriceLists(CancellationToken ct);
+    Task<PriceListDto?> GetPriceList(Guid id, CancellationToken ct);
+    Task<Guid> CreatePriceList(Guid tenantId, CreatePriceListRequest request, CancellationToken ct);
+    Task UpdatePriceList(Guid id, UpdatePriceListRequest request, CancellationToken ct);
+    Task DeletePriceList(Guid id, CancellationToken ct);
+    Task UpsertPriceListLine(Guid priceListId, Guid tenantId, UpsertPriceListLineRequest request, CancellationToken ct);
+    Task RemovePriceListLine(Guid priceListId, Guid productId, CancellationToken ct);
+    Task<decimal?> GetProductPrice(Guid priceListId, Guid productId, CancellationToken ct);
 }
 
 // Credit Notes
@@ -115,11 +129,20 @@ public record CustomerStatementLineDto(string InvoiceNumber, DateTime InvoiceDat
 public record CustomerStatementDto(Guid CustomerId, string CustomerName, decimal TotalInvoiced,
     decimal TotalPaid, decimal TotalOutstanding, IReadOnlyList<CustomerStatementLineDto> Lines);
 
+// Price Lists
+public record PriceListLineDto(Guid Id, Guid ProductId, string ProductName, decimal UnitPrice);
+public record PriceListDto(Guid Id, string Name, string? Description, bool IsActive, DateTime CreatedAt, IReadOnlyList<PriceListLineDto> Lines);
+public record CreatePriceListRequest(string Name, string? Description);
+public record UpdatePriceListRequest(string Name, string? Description, bool IsActive);
+public record UpsertPriceListLineRequest(Guid ProductId, string ProductName, decimal UnitPrice);
+
 // Delivery
+public record DeliveryLineDto(Guid Id, Guid SoLineId, Guid ProductId, string ProductName, int OrderedQty, int DeliveredQty);
 public record DeliveryDto(Guid Id, string DeliveryNumber, Guid SoId, string SoNumber, string CustomerName,
     string? DeliveryAddress, DateTime ScheduledDate, DateTime? ActualDate, string Status,
-    string? TrackingNumber, string? Notes, DateTime CreatedAt);
-public record CreateDeliveryRequest(Guid SoId, DateTime ScheduledDate, string? DeliveryAddress, string? TrackingNumber, string? Notes);
+    string? TrackingNumber, string? Notes, DateTime CreatedAt, IReadOnlyList<DeliveryLineDto>? Lines = null);
+public record CreateDeliveryLineRequest(Guid SoLineId, Guid ProductId, string ProductName, int OrderedQty, int DeliveredQty);
+public record CreateDeliveryRequest(Guid SoId, DateTime ScheduledDate, string? DeliveryAddress, string? TrackingNumber, string? Notes, List<CreateDeliveryLineRequest>? Lines = null);
 public record DispatchRequest(string? TrackingNumber);
 
 // Commissions
