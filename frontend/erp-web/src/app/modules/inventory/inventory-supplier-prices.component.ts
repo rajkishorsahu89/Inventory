@@ -53,12 +53,12 @@ export class InventorySupplierPricesComponent implements OnInit {
   });
 
   productOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select product —' },
+    { value: '', label: 'Select product' },
     ...this.products().map(p => ({ value: p.id, label: `${p.name} (${p.sku})` })),
   ]);
 
   supplierOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select supplier —' },
+    { value: '', label: 'Select supplier' },
     ...this.suppliers().map(s => ({ value: s.id, label: s.name })),
   ]);
 

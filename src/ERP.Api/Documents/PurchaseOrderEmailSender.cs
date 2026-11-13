@@ -51,7 +51,6 @@ public class PurchaseOrderEmailSender
                 ["VendorName"]  = order.SupplierName,
                 ["PoNumber"]    = poNumber,
                 ["OrderDate"]   = order.OrderDate.ToString("dd MMM yyyy"),
-                ["CompanyName"] = "AdvancedERP",
             },
             ct);
 

@@ -8,7 +8,7 @@ export interface PartyItem { id: string; name: string; }
 
 export interface ContractLine { id: string; description: string; qty: number; unitPrice: number; amount: number; }
 export interface PublicContract {
-  contractNumber: string; title: string; orgName: string; partyName: string; partyType: string;
+  contractNumber: string; title: string; orgName: string; orgLogoUrl: string | null; partyName: string; partyType: string;
   contractType: string; startDate: string; endDate: string | null; value: number;
   status: string; notes: string | null; lines: ContractLine[];
   orgSignatureType: string | null; orgSignatureName: string | null;

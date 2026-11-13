@@ -22,7 +22,7 @@ public record ContractSummaryDto(
     bool IsSigned, bool IsPartySigned);
 
 public record ContractPublicDto(
-    string ContractNumber, string Title, string OrgName, string PartyName, string PartyType,
+    string ContractNumber, string Title, string OrgName, string? OrgLogoUrl, string PartyName, string PartyType,
     string ContractType, DateTime StartDate, DateTime? EndDate, decimal Value,
     string Status, string? Notes, IReadOnlyList<ContractLineDto> Lines,
     string? OrgSignatureType, string? OrgSignatureName, string? OrgSignatureData, DateTime? OrgSignedAt,

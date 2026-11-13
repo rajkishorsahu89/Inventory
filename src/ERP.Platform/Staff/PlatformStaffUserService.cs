@@ -46,8 +46,8 @@ public class PlatformStaffUserService : IPlatformStaffUserService
 
         await _emailSender.SendAsync(
             user.Email,
-            "You've been added as AdvancedERP platform staff",
-            $"<p>Hi {firstName},</p><p>You've been given platform staff access to AdvancedERP's Admin Portal. " +
+            "You've been added as StackKit Labs | ERP Platform staff",
+            $"<p>Hi {firstName},</p><p>You've been given platform staff access to StackKit Labs | ERP Platform's Admin Portal. " +
             $"Sign in at <a href=\"{_adminBaseUrl}/login\">{_adminBaseUrl}/login</a> with this email address and the password you were given.</p>",
             cancellationToken, context: "platform_staff.invited");
 
@@ -66,7 +66,7 @@ public class PlatformStaffUserService : IPlatformStaffUserService
         user.BeginMfaEnrollment(secret);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return (secret, TotpService.GenerateOtpAuthUri(user.Email, secret, "AdvancedERP Admin"));
+        return (secret, TotpService.GenerateOtpAuthUri(user.Email, secret, "StackKit Labs ERP Admin"));
     }
 
     public async Task<IReadOnlyList<string>?> ConfirmMfa(Guid staffUserId, string code, CancellationToken cancellationToken)
@@ -198,7 +198,7 @@ public class PlatformStaffUserService : IPlatformStaffUserService
         var resetLink = $"{_adminBaseUrl}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={Uri.EscapeDataString(rawToken)}";
         await _emailSender.SendAsync(
             user.Email,
-            "Reset your AdvancedERP staff password",
+            "Reset your StackKit Labs | ERP Platform staff password",
             $"<p>Click the link below to choose a new password. This link expires in 1 hour and can only be used once.</p>" +
             $"<p><a href=\"{resetLink}\">Reset your password</a></p>" +
             "<p>If you didn't request this, you can ignore this email.</p>",

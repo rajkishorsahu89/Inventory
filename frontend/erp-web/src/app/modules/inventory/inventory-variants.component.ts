@@ -11,11 +11,12 @@ import { BadgeComponent } from '../../shared/components/badge.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { IconComponent } from '../../shared/components/icon.component';
 
 interface AttributeRow { name: string; values: string; }
 
 interface VariantRow {
-  variantId?: string;        // set once saved
+  variantId?: string;
   sku: string;
   attributeValues: Record<string, string>;
   unitPrice: number | null;
@@ -25,10 +26,18 @@ interface VariantRow {
   saving: boolean;
 }
 
+interface VariantForm {
+  variantId?: string;
+  sku: string;
+  attributeValues: Record<string, string>;
+  unitPrice: number | null;
+  isActive: boolean;
+}
+
 @Component({
   selector: 'app-inventory-variants',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent, SelectComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent, SelectComponent, ModalComponent, IconComponent],
   templateUrl: './inventory-variants.component.html',
 })
 export class InventoryVariantsComponent implements OnInit {
@@ -45,8 +54,36 @@ export class InventoryVariantsComponent implements OnInit {
   attributes = signal<AttributeRow[]>([]);
   showAttrModal = signal(false);
 
+  // row add/edit modal
+  showRowModal = signal(false);
+  rowModalTitle = signal('Add Variant');
+  rowForm = signal<VariantForm>({ sku: '', attributeValues: {}, unitPrice: null, isActive: true });
+  rowModalError = signal<string | null>(null);
+  rowSaving = signal(false);
+
   // SKU matrix rows
   matrixRows = signal<VariantRow[]>([]);
+
+  // Delete confirmation
+  deleteConfirmRow = signal<{ row: VariantRow; index: number } | null>(null);
+  deleteConfirming = signal(false);
+
+  // Bulk save
+  saveAllLoading = signal(false);
+
+  // Bulk delete
+  selectedIndices = signal<Set<number>>(new Set());
+  showBulkDeleteConfirm = signal(false);
+  bulkDeleteLoading = signal(false);
+
+  readonly selectedCount = computed(() => this.selectedIndices().size);
+  readonly selectedIndexArray = computed(() => [...this.selectedIndices()].sort((a, b) => a - b));
+  readonly allSelected = computed(() =>
+    this.matrixRows().length > 0 && this.selectedIndices().size === this.matrixRows().length
+  );
+  readonly someSelected = computed(() =>
+    this.selectedIndices().size > 0 && this.selectedIndices().size < this.matrixRows().length
+  );
 
   readonly productOptions = computed<SelectOption[]>(() =>
     this.products().map(p => ({ value: p.id, label: `${p.name} (${p.sku})` }))
@@ -57,7 +94,11 @@ export class InventoryVariantsComponent implements OnInit {
   ngOnInit() { this.loadProducts(); }
 
   async loadProducts() {
-    this.products.set(await this.inventoryService.getAll());
+    const products = await this.inventoryService.getAll();
+    this.products.set(products);
+    if (products.length > 0) {
+      await this.onProductChange(products[0].id);
+    }
   }
 
   async onProductChange(productId: string) {
@@ -92,7 +133,11 @@ export class InventoryVariantsComponent implements OnInit {
   openAttrModal() {
     const g = this.group();
     if (g) {
-      this.attributes.set(g.attributeNames.map(n => ({ name: n, values: '' })));
+      const rows = this.matrixRows();
+      this.attributes.set(g.attributeNames.map(n => {
+        const unique = [...new Set(rows.map(r => r.attributeValues[n]).filter(Boolean))];
+        return { name: n, values: unique.join(', ') };
+      }));
     } else {
       this.attributes.set([{ name: '', values: '' }]);
     }
@@ -132,56 +177,164 @@ export class InventoryVariantsComponent implements OnInit {
     } finally { this.saving.set(false); }
   }
 
-  // ── Matrix row management ─────────────────────────────────────────────────
+  // ── Matrix row modal ──────────────────────────────────────────────────────
 
-  addRow() {
-    const names = this.attrNames();
+  openAddRow() {
     const attrs: Record<string, string> = {};
-    names.forEach(n => attrs[n] = '');
-    this.matrixRows.update(rows => [...rows, {
-      variantId: undefined, sku: '', attributeValues: attrs,
-      unitPrice: null, currentStock: 0, isActive: true, dirty: true, saving: false,
-    }]);
+    this.attrNames().forEach(n => attrs[n] = '');
+    this.rowForm.set({ sku: '', attributeValues: attrs, unitPrice: null, isActive: true });
+    this.rowModalTitle.set('Add Variant');
+    this.rowModalError.set(null);
+    this.showRowModal.set(true);
+  }
+
+  openEditRow(row: VariantRow) {
+    this.rowForm.set({
+      variantId: row.variantId,
+      sku: row.sku,
+      attributeValues: { ...row.attributeValues },
+      unitPrice: row.unitPrice,
+      isActive: row.isActive,
+    });
+    this.rowModalTitle.set(row.variantId ? 'Edit Variant' : 'Add Variant');
+    this.rowModalError.set(null);
+    this.showRowModal.set(true);
+  }
+
+  closeRowModal() { this.showRowModal.set(false); }
+
+  setRowAttr(attr: string, value: string) {
+    this.rowForm.update(f => ({ ...f, attributeValues: { ...f.attributeValues, [attr]: value } }));
+  }
+
+  async saveRowModal() {
+    const f = this.rowForm();
+    if (!f.sku.trim()) { this.rowModalError.set('SKU is required.'); return; }
+    this.rowSaving.set(true);
+    this.rowModalError.set(null);
+    try {
+      const g = this.group()!;
+      if (!f.variantId) {
+        const { id } = await this.inventoryService.addVariant(g.id, {
+          sku: f.sku, attributeValues: f.attributeValues, unitPrice: f.unitPrice,
+        });
+        this.matrixRows.update(rows => [...rows, {
+          variantId: id, sku: f.sku, attributeValues: f.attributeValues,
+          unitPrice: f.unitPrice, currentStock: 0, isActive: f.isActive, dirty: false, saving: false,
+        }]);
+      } else {
+        await this.inventoryService.updateVariant(f.variantId, {
+          sku: f.sku, unitPrice: f.unitPrice, isActive: f.isActive, attributeValues: f.attributeValues,
+        });
+        this.matrixRows.update(rows => rows.map(r =>
+          r.variantId === f.variantId
+            ? { ...r, sku: f.sku, unitPrice: f.unitPrice, isActive: f.isActive, attributeValues: { ...f.attributeValues }, dirty: false }
+            : r
+        ));
+      }
+      this.showRowModal.set(false);
+    } catch (e: any) {
+      this.rowModalError.set(e?.error?.message ?? 'Failed to save variant.');
+    } finally { this.rowSaving.set(false); }
   }
 
   markDirty(row: VariantRow) { row.dirty = true; }
 
-  async saveRow(row: VariantRow) {
-    if (!row.sku.trim()) return;
-    row.saving = true;
-    this.error.set(null);
-    try {
-      const g = this.group()!;
-      if (!row.variantId) {
-        const req: CreateProductVariantRequest = {
-          sku: row.sku, attributeValues: row.attributeValues, unitPrice: row.unitPrice,
-        };
-        const { id } = await this.inventoryService.addVariant(g.id, req);
-        row.variantId = id;
-      } else {
-        await this.inventoryService.updateVariant(row.variantId, {
-          sku: row.sku, unitPrice: row.unitPrice, isActive: row.isActive,
-        });
-      }
-      row.dirty = false;
-    } catch (e: any) {
-      this.error.set(e?.error?.message ?? 'Failed to save variant.');
-    } finally { row.saving = false; }
+  toggleRowSelection(index: number) {
+    this.selectedIndices.update(s => {
+      const next = new Set(s);
+      next.has(index) ? next.delete(index) : next.add(index);
+      return next;
+    });
   }
 
-  async deleteRow(row: VariantRow, index: number) {
-    if (row.variantId) {
-      row.saving = true;
-      try { await this.inventoryService.deleteVariant(row.variantId); }
-      finally { row.saving = false; }
+  toggleAllSelection() {
+    if (this.allSelected()) {
+      this.selectedIndices.set(new Set());
+    } else {
+      this.selectedIndices.set(new Set(this.matrixRows().map((_, i) => i)));
     }
-    this.matrixRows.update(rows => rows.filter((_, i) => i !== index));
+  }
+
+  clearSelection() {
+    this.selectedIndices.set(new Set());
+    this.showBulkDeleteConfirm.set(false);
+  }
+
+  async executeBulkDelete() {
+    this.bulkDeleteLoading.set(true);
+    try {
+      const indices = [...this.selectedIndices()].sort((a, b) => b - a);
+      await Promise.all(
+        indices
+          .map(i => this.matrixRows()[i])
+          .filter(r => r?.variantId)
+          .map(r => this.inventoryService.deleteVariant(r.variantId!))
+      );
+      this.matrixRows.update(rows => rows.filter((_, i) => !this.selectedIndices().has(i)));
+      this.selectedIndices.set(new Set());
+      this.showBulkDeleteConfirm.set(false);
+    } finally {
+      this.bulkDeleteLoading.set(false);
+    }
+  }
+
+  async saveAllUnsaved() {
+    const g = this.group();
+    if (!g) return;
+    this.saveAllLoading.set(true);
+    this.error.set(null);
+    try {
+      const rows = this.matrixRows();
+      await Promise.all(rows.map(async row => {
+        if (!row.dirty) return;
+        try {
+          if (!row.variantId) {
+            const { id } = await this.inventoryService.addVariant(g.id, {
+              sku: row.sku, attributeValues: row.attributeValues, unitPrice: row.unitPrice,
+            });
+            row.variantId = id;
+          } else {
+            await this.inventoryService.updateVariant(row.variantId, {
+              sku: row.sku, unitPrice: row.unitPrice, isActive: row.isActive, attributeValues: row.attributeValues,
+            });
+          }
+          row.dirty = false;
+        } catch { /* skip failed rows — leave dirty */ }
+      }));
+      this.matrixRows.update(r => [...r]);
+    } finally {
+      this.saveAllLoading.set(false);
+    }
+  }
+
+  confirmDelete(row: VariantRow, index: number) {
+    this.deleteConfirmRow.set({ row, index });
+  }
+
+  cancelDelete() {
+    this.deleteConfirmRow.set(null);
+  }
+
+  async confirmDeleteNow() {
+    const pending = this.deleteConfirmRow();
+    if (!pending) return;
+    const { row, index } = pending;
+    this.deleteConfirming.set(true);
+    try {
+      if (row.variantId) await this.inventoryService.deleteVariant(row.variantId);
+      this.matrixRows.update(rows => rows.filter((_, i) => i !== index));
+      this.deleteConfirmRow.set(null);
+    } finally {
+      this.deleteConfirming.set(false);
+    }
   }
 
   async adjustStock(row: VariantRow, direction: 'In' | 'Out', qty: number) {
     if (!row.variantId || qty <= 0) return;
     await this.inventoryService.adjustVariantStock(row.variantId, direction, qty);
     row.currentStock = direction === 'In' ? row.currentStock + qty : Math.max(0, row.currentStock - qty);
+    this.matrixRows.update(r => [...r]);
   }
 
   // ── Generate combinations ─────────────────────────────────────────────────

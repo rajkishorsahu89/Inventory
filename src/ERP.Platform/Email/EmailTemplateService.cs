@@ -1,3 +1,4 @@
+using ERP.Platform.Organisations;
 using ERP.Platform.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,10 +7,12 @@ namespace ERP.Platform.Email;
 public class EmailTemplateService : IEmailTemplateService
 {
     private readonly PlatformDbContext _db;
+    private readonly IOrganisationProfileService _orgProfile;
 
-    public EmailTemplateService(PlatformDbContext db)
+    public EmailTemplateService(PlatformDbContext db, IOrganisationProfileService orgProfile)
     {
         _db = db;
+        _orgProfile = orgProfile;
     }
 
     public async Task<IReadOnlyList<EmailTemplateDto>> GetAll(Guid tenantId, CancellationToken cancellationToken)
@@ -59,12 +62,17 @@ public class EmailTemplateService : IEmailTemplateService
         var subject = over?.Subject ?? definition.DefaultSubject;
         var body = over?.Body ?? definition.DefaultBody;
 
+        var orgName = (await _orgProfile.Get(tenantId, cancellationToken))?.Name ?? "StackKit Labs | ERP Platform";
+
         var senderName = await _db.EmailAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.IsDefaultOutgoing)
             .Select(a => a.FromDisplayName)
-            .FirstOrDefaultAsync(cancellationToken) ?? "AdvancedERP";
+            .FirstOrDefaultAsync(cancellationToken) ?? orgName;
 
-        var allPlaceholders = new Dictionary<string, string>(placeholders) { ["SenderName"] = senderName };
+        var allPlaceholders = new Dictionary<string, string>(placeholders);
+        allPlaceholders["SenderName"] = senderName;
+        if (!allPlaceholders.ContainsKey("CompanyName"))
+            allPlaceholders["CompanyName"] = orgName;
 
         return (LiquidTemplateRenderer.Render(subject, allPlaceholders), LiquidTemplateRenderer.Render(body, allPlaceholders));
     }

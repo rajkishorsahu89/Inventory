@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -47,12 +47,12 @@ export class PurchasingRfqComponent implements OnInit {
   formLines: { productId: string; productName: string; qty: number }[] = [];
 
   supplierOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select supplier —' },
+    { value: '', label: 'Select supplier' },
     ...this.suppliers().map(s => ({ value: s.id, label: s.name })),
   ]);
 
   productOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select product —' },
+    { value: '', label: 'Select product' },
     ...this.products().filter(p => p.isActive).map(p => ({ value: p.id, label: `${p.name} (${p.sku})` })),
   ]);
 

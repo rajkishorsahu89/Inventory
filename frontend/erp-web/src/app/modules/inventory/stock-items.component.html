@@ -135,16 +135,11 @@
                           placeholder="Δ qty" class="w-20 rounded border border-border bg-surface px-2 py-1 text-[12px] outline-none focus:border-primary" />
                         <input type="text" [value]="adjustNotes()" (input)="adjustNotes.set($any($event.target).value)"
                           placeholder="Notes" class="w-24 rounded border border-border bg-surface px-2 py-1 text-[12px] outline-none focus:border-primary" />
-                        <button type="button" [disabled]="saving()" (click)="saveAdjust(item)"
-                          class="rounded bg-primary px-2 py-1 text-[11px] font-medium text-white hover:bg-primary/90 disabled:opacity-50">Save</button>
-                        <button type="button" (click)="adjustingId.set(null)"
-                          class="text-[11px] text-fg-muted hover:text-fg">×</button>
+                        <app-button [loading]="saving()" (click)="saveAdjust(item)">Save</app-button>
+                        <app-button variant="ghost" (click)="adjustingId.set(null)">Cancel</app-button>
                       </div>
                     } @else {
-                      <button type="button" (click)="openAdjust(item)"
-                        class="rounded border border-border bg-surface px-2 py-1 text-[11px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg">
-                        Adjust
-                      </button>
+                      <app-button variant="ghost" (click)="openAdjust(item)">Adjust</app-button>
                     }
                   </td>
                 </tr>

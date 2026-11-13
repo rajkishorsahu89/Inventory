@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InventoryService, StockLot, CreateStockLotRequest, Product } from './inventory.service';
@@ -8,15 +8,18 @@ import { BadgeComponent } from '../../shared/components/badge.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { ToastService } from '../../core/toast/toast.service';
 
 @Component({
   selector: 'app-inventory-stock-lots',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent, SelectComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent, SelectComponent, ModalComponent, IconComponent],
   templateUrl: './inventory-stock-lots.component.html',
 })
 export class InventoryStockLotsComponent implements OnInit {
   constructor(private inventoryService: InventoryService) {}
+  private readonly toast = inject(ToastService);
 
   products = signal<Product[]>([]);
   selectedProductId = signal<string>('');
@@ -43,7 +46,11 @@ export class InventoryStockLotsComponent implements OnInit {
   ngOnInit() { this.loadProducts(); }
 
   async loadProducts() {
-    this.products.set(await this.inventoryService.getAll());
+    const products = await this.inventoryService.getAll();
+    this.products.set(products);
+    if (products.length > 0) {
+      await this.onProductChange(products[0].id);
+    }
   }
 
   async onProductChange(productId: string) {
@@ -91,6 +98,8 @@ export class InventoryStockLotsComponent implements OnInit {
       await this.inventoryService.consumeStockLot(id, this.consumeQty);
       this.lots.set(await this.inventoryService.getStockLots(this.selectedProductId()));
       this.consumeId.set(null);
+    } catch (e: any) {
+      this.toast.error(e?.error?.error ?? 'Failed to consume stock lot.');
     } finally { this.consumeSaving.set(false); }
   }
 

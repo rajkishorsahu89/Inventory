@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -52,7 +52,7 @@ export class QualityCorrectiveActionsComponent implements OnInit {
   ];
 
   inspectionOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select inspection —' },
+    { value: '', label: 'Select inspection' },
     ...this.inspections().map(i => ({ value: i.id, label: `${i.id.slice(0, 8)} · ${i.referenceType} · ${i.status}` })),
   ]);
 

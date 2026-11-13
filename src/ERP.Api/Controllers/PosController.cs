@@ -35,9 +35,31 @@ public class PosController : ControllerBase
     public async Task<IActionResult> GetProducts(CancellationToken ct)
     {
         var products = await _inventory.GetAll(ct);
+        var variantGroups = await _inventory.GetVariantGroups(ct);
+        var groupByProduct = variantGroups.ToDictionary(g => g.ProductId);
+
         return Ok(products
             .Where(p => p.IsActive)
-            .Select(p => new { p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice, currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel, p.Unit, imageUrl = p.ImageUrl })
+            .Select(p =>
+            {
+                var group = groupByProduct.GetValueOrDefault(p.Id);
+                var variants = group?.Variants
+                    .Where(v => v.IsActive)
+                    .Select(v => new
+                    {
+                        v.Id, v.Sku,
+                        attributeValues = v.AttributeValues,
+                        unitPrice = v.UnitPrice ?? p.UnitPrice,
+                        v.CurrentStock,
+                    }).ToList();
+                return new
+                {
+                    p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice,
+                    currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel,
+                    p.Unit, imageUrl = p.ImageUrl,
+                    variants = (variants?.Count ?? 0) > 0 ? variants : null,
+                };
+            })
             .OrderBy(p => p.Name));
     }
 

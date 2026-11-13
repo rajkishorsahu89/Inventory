@@ -47,7 +47,7 @@ export class SalesInvoicesComponent implements OnInit {
   emailSuccess = signal<string | null>(null);
 
   soOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select fulfilled SO —' },
+    { value: '', label: 'Select fulfilled SO' },
     ...this.fulfilledOrders().map(o => ({ value: o.id, label: `${o.soNumber} · ${o.customerName}` })),
   ]);
 

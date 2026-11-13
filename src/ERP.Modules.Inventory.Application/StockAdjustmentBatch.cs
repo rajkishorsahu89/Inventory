@@ -24,6 +24,7 @@ public class StockAdjustmentBatch : Entity
     public string BatchRef { get; private set; } = null!;
     public string Status { get; private set; } = "PendingApproval"; // PendingApproval / Approved / Rejected
     public string SubmittedBy { get; private set; } = null!;
+    public Guid? SubmittedByUserId { get; private set; }
     public string? ApprovedBy { get; private set; }
     public string? RejectionReason { get; private set; }
     public string? DesignatedApproversJson { get; private set; }
@@ -40,13 +41,13 @@ public class StockAdjustmentBatch : Entity
 
     public static StockAdjustmentBatch Create(Guid tenantId, string batchRef, string submittedBy,
         IEnumerable<(Guid ProductId, string ProductName, string MovementType, int Quantity, string? Note)> lines,
-        IEnumerable<string>? designatedApprovers = null)
+        IEnumerable<string>? designatedApprovers = null, Guid? submittedByUserId = null)
     {
         var approverList = designatedApprovers?.ToArray() ?? [];
         var batch = new StockAdjustmentBatch
         {
             Id = Guid.NewGuid(), TenantId = tenantId,
-            BatchRef = batchRef, SubmittedBy = submittedBy,
+            BatchRef = batchRef, SubmittedBy = submittedBy, SubmittedByUserId = submittedByUserId,
             Status = "PendingApproval", SubmittedAt = DateTime.UtcNow,
             DesignatedApproversJson = approverList.Length > 0 ? JsonSerializer.Serialize(approverList) : null,
         };

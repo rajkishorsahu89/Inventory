@@ -23,6 +23,8 @@ public static class EmailTemplateCatalog
     public const string SalesOrderConfirmed      = "sales-order-confirmed";
     public const string QuotationSent            = "quotation-sent";
     public const string PurchaseOrderSent        = "purchase-order-sent";
+    public const string ContractSent             = "contract-sent";
+    public const string ContractSigningLink      = "contract-signing-link";
 
     // ── Template loading ──────────────────────────────────────────────────
     // Loads an embedded HTML file from Email/Templates/ by its code name.
@@ -98,7 +100,19 @@ public static class EmailTemplateCatalog
             "Purchase order sent to vendor",
             "Purchase Order {{ PoNumber }} — {{ CompanyName }}",
             LoadAndWrap(PurchaseOrderSent),
-            ["VendorName", "PoNumber", "OrderDate", "CompanyName", "SenderName"])
+            ["VendorName", "PoNumber", "OrderDate", "CompanyName", "SenderName"]),
+
+        new(ContractSent,
+            "Contract sent to recipient",
+            "Contract {{ ContractNumber }} from {{ CompanyName }}",
+            LoadAndWrap(ContractSent),
+            ["ContractNumber", "CompanyName", "SenderName"]),
+
+        new(ContractSigningLink,
+            "Contract signature request",
+            "Action Required: Please sign contract {{ ContractNumber }} — {{ CompanyName }}",
+            LoadAndWrap(ContractSigningLink),
+            ["ContractNumber", "ContractTitle", "PartyName", "SigningUrl", "CompanyName", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)

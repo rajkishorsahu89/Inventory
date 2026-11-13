@@ -52,7 +52,7 @@ export class ProductionWorkOrdersComponent implements OnInit {
   form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal' };
 
   bomOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select BOM —' },
+    { value: '', label: 'Select BOM' },
     ...this.boms().filter(b => b.isActive).map(b => ({ value: b.id, label: `${b.bomNumber} — ${b.productName}` })),
   ]);
 

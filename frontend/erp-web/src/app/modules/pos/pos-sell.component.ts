@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
 import type { IScannerControls } from '@zxing/browser';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -11,7 +11,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { ToastService } from '../../core/toast/toast.service';
 import { ComplianceProfileService, OrganisationComplianceProfile } from '../organisation/compliance-profile/compliance-profile.service';
 import { OrganisationProfile, OrganisationProfileService } from '../organisation/organisation-profile/organisation-profile.service';
-import { CreatePosSaleLineRequest, CustomerLoyaltyDto, PosCustomerDto, PosProductDto, PosService, PosSaleDetailDto } from './pos.service';
+import { CreatePosSaleLineRequest, CustomerLoyaltyDto, PosCustomerDto, PosProductDto, PosVariantDto, PosService, PosSaleDetailDto } from './pos.service';
 
 interface CartLine {
   productId?: string;
@@ -39,7 +39,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
 @Component({
   selector: 'app-pos-sell',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, OrgCurrencyPipe],
+  imports: [DatePipe, DecimalPipe, KeyValuePipe, FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, OrgCurrencyPipe],
   templateUrl: './pos-sell.component.html',
 })
 export class PosSellComponent implements OnInit, OnDestroy {
@@ -131,12 +131,19 @@ export class PosSellComponent implements OnInit, OnDestroy {
   private scanInterval: ReturnType<typeof setInterval> | null = null;
   private zxingControls: IScannerControls | null = null;
 
+  // Scan debounce: require same value twice, then cooldown 1.5 s
+  private lastScanValue: string | null = null;
+  private lastScanTs = 0;
+  private readonly SCAN_COOLDOWN_MS = 1500;
+
   openBarcodeScanner(): void {
     this.showScanner.set(true);
     this.manualBarcode = '';
     this.scannerError.set('');
     this.scannerCameraError.set('');
     this.scannerReady.set(false);
+    this.lastScanValue = null;
+    this.lastScanTs = 0;
     // Give Angular one tick to render the @if block and stamp the video element
     setTimeout(() => this.startCamera(), 80);
   }
@@ -170,10 +177,35 @@ export class PosSellComponent implements OnInit, OnDestroy {
 
       // ZXing barcode detection — loaded on demand; falls back to text input if unavailable
       try {
-        const { BrowserMultiFormatReader } = await import('@zxing/browser');
-        const reader = new BrowserMultiFormatReader();
+        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
+          import('@zxing/browser'),
+          import('@zxing/library'),
+        ]);
+        const hints = new Map<number, unknown>();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+          BarcodeFormat.QR_CODE,
+          BarcodeFormat.CODE_128,
+          BarcodeFormat.CODE_39,
+          BarcodeFormat.EAN_13,
+          BarcodeFormat.EAN_8,
+          BarcodeFormat.UPC_A,
+          BarcodeFormat.UPC_E,
+          BarcodeFormat.CODABAR,
+          BarcodeFormat.ITF,
+        ]);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+        const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 100 });
         this.zxingControls = await reader.decodeFromVideoElement(videoEl, (result, _err) => {
-          if (result) this.lookupBarcode(result.getText());
+          if (!result) return;
+          const value = result.getText().trim();
+          const now = Date.now();
+          // Cooldown: ignore all scans for 1.5 s after the last accepted one
+          if (now - this.lastScanTs < this.SCAN_COOLDOWN_MS) return;
+          // Consistency: require two consecutive identical reads before acting
+          if (value !== this.lastScanValue) { this.lastScanValue = value; return; }
+          this.lastScanValue = null;
+          this.lastScanTs = now;
+          this.lookupBarcode(value);
         });
       } catch {
         this.scannerCameraError.set('Auto-detect unavailable — type the barcode below and press Enter.');
@@ -218,6 +250,9 @@ export class PosSellComponent implements OnInit, OnDestroy {
   private _loyaltyPointsToRedeem = signal(0);
   get loyaltyPointsToRedeem(): number { return this._loyaltyPointsToRedeem(); }
   set loyaltyPointsToRedeem(v: number) { this._loyaltyPointsToRedeem.set(Number(v) || 0); }
+
+  showVariantPicker = signal(false);
+  variantPickerProduct = signal<PosProductDto | null>(null);
 
   showReturnModal = signal(false);
   returnReceiptSearch = '';
@@ -381,6 +416,57 @@ export class PosSellComponent implements OnInit, OnDestroy {
     } else if (available <= (p.reorderLevel || 5)) {
       this.toast.warning(`Low stock: only ${available} ${p.unit} remaining.`);
     }
+  }
+
+  onProductSelect(p: PosProductDto): void {
+    if (p.variants?.length) {
+      this.variantPickerProduct.set(p);
+      this.showVariantPicker.set(true);
+      this.showProductDropdown.set(false);
+    } else {
+      this.selectProduct(p);
+      this.addLine();
+    }
+  }
+
+  selectVariant(v: PosVariantDto): void {
+    const p = this.variantPickerProduct()!;
+    const attrLabel = Object.values(v.attributeValues).join(' / ');
+    const displayName = `${p.name} — ${attrLabel}`;
+
+    if (v.currentStock <= 0) {
+      this.toast.warning(`"${displayName}" is out of stock.`);
+      return;
+    }
+
+    const inCart = this.cart()
+      .filter(l => l.productId === v.id)
+      .reduce((s, l) => s + l.quantity, 0);
+    const available = v.currentStock - inCart;
+
+    if (available <= 0) {
+      this.toast.warning(`"${displayName}" is already at max stock in cart (${v.currentStock}).`);
+      return;
+    }
+
+    const existingIdx = this.cart().findIndex(l => l.productId === v.id);
+    if (existingIdx !== -1) {
+      this.cart.update(c => c.map((l, i) => i === existingIdx ? { ...l, quantity: l.quantity + 1 } : l));
+    } else {
+      this.cart.update(c => [...c, {
+        productId: v.id,
+        productCode: v.sku,
+        productName: displayName,
+        quantity: 1,
+        unitPrice: v.unitPrice,
+        discountPct: 0,
+      }]);
+    }
+
+    this.showVariantPicker.set(false);
+    this.variantPickerProduct.set(null);
+    this.productSearch.set('');
+    this.focusProductSearch();
   }
 
   onCustomerSearchInput(val: string): void {
@@ -580,7 +666,7 @@ export class PosSellComponent implements OnInit, OnDestroy {
   <tr class="total-row"><td>Total</td><td>${this.orgCurrency.symbol()}${d.totalAmount.toFixed(2)}</td></tr>
 </tbody></table>
 <p class="thanks">Thank you for your purchase!</p>
-<script>window.onload=()=>window.print()<\/script>
+<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()}<\/script>
 </body></html>`;
 
     const w = window.open('', '_blank');

@@ -1,4 +1,4 @@
-<div class="space-y-6">
+﻿<div class="space-y-6">
 <app-page-header title="Credit Notes" subtitle="Issue credit notes against customer invoices.">
   <app-button variant="primary" (click)="openModal()">New Credit Note</app-button>
 </app-page-header>
@@ -94,7 +94,7 @@
         <label class="block">
           <span class="mb-1 block text-[11px] font-medium text-fg">Invoice</span>
           <select [(ngModel)]="form.invoiceId" class="w-full appearance-none rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-colors focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
-            <option value="">— Select invoice —</option>
+            <option value="">Select invoice</option>
             @for (opt of invoiceOptions(); track opt.id) {
               <option [value]="opt.id">{{ opt.label }}</option>
             }

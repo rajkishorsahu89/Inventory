@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -46,7 +46,7 @@ export class FinanceJournalComponent implements OnInit {
   formLines: { accountId: string; accountCode: string; accountName: string; description: string; debit: number; credit: number }[] = [];
 
   accountOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select account —' },
+    { value: '', label: 'Select account' },
     ...this.accounts().filter(a => a.isActive).map(a => ({ value: a.id, label: `${a.accountCode} · ${a.name}` })),
   ]);
 

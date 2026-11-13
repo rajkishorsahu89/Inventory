@@ -40,10 +40,14 @@
               <button
                 type="button"
                 class="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-surface-hover border-b border-border/40 last:border-0"
-                (mousedown)="$event.preventDefault(); selectProduct(p); addLine()">
+                (mousedown)="$event.preventDefault(); onProductSelect(p)">
                 <div class="min-w-0 flex-1">
                   <p class="text-[13px] font-semibold text-fg truncate">{{ p.name }}</p>
-                  <p class="text-[11px] text-fg-muted">{{ p.sku }} · {{ p.unit }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ p.sku }} · {{ p.unit }}
+                    @if (p.variants?.length) {
+                      <span class="ml-1 rounded bg-primary/10 px-1 py-px text-[10px] font-semibold text-primary">{{ p.variants!.length }} variants</span>
+                    }
+                  </p>
                 </div>
                 <div class="ml-4 shrink-0 text-right">
                   <p class="text-[12.5px] font-bold text-fg tabular-nums">{{ p.unitPrice | orgCurrency:'1.0-2' }}</p>
@@ -536,6 +540,56 @@
       } @else if (returnError()) {
         <p class="text-[12px] text-danger">{{ returnError() }}</p>
       }
+    </div>
+  </div>
+}
+
+<!-- Variant picker modal -->
+@if (showVariantPicker() && variantPickerProduct()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    (mousedown)="showVariantPicker.set(false); variantPickerProduct.set(null)">
+    <div class="w-full max-w-md rounded-xl bg-surface shadow-2xl"
+      (mousedown)="$event.stopPropagation()"
+      (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between p-5 pb-4">
+        <div>
+          <h3 class="font-semibold text-base">Select Variant</h3>
+          <p class="text-[12px] text-fg-muted mt-0.5">{{ variantPickerProduct()!.name }}</p>
+        </div>
+        <button type="button" (click)="showVariantPicker.set(false); variantPickerProduct.set(null)"
+          class="text-fg-muted hover:text-fg transition-colors">
+          <app-icon name="x" [size]="4" />
+        </button>
+      </div>
+
+      <!-- Variant list -->
+      <div class="max-h-[60vh] overflow-y-auto divide-y divide-border/40 border-t border-border/40">
+        @for (v of variantPickerProduct()!.variants!; track v.id) {
+          <button type="button"
+            [disabled]="v.currentStock <= 0"
+            (click)="selectVariant(v)"
+            class="flex w-full items-center justify-between px-5 py-3.5 text-left hover:bg-surface-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] font-semibold text-fg">
+                @for (entry of v.attributeValues | keyvalue; track entry.key; let last = $last) {
+                  <span>{{ entry.value }}</span>@if (!last) { <span class="mx-1 text-fg-muted">·</span> }
+                }
+              </p>
+              <p class="text-[11px] font-mono text-fg-muted mt-0.5">{{ v.sku }}</p>
+            </div>
+            <div class="ml-4 shrink-0 text-right">
+              <p class="text-[13px] font-bold text-fg tabular-nums">{{ v.unitPrice | orgCurrency:'1.0-2' }}</p>
+              @if (v.currentStock <= 0) {
+                <p class="text-[11px] text-danger font-medium">Out of stock</p>
+              } @else {
+                <p class="text-[11px] text-success">{{ v.currentStock }} in stock</p>
+              }
+            </div>
+          </button>
+        }
+      </div>
     </div>
   </div>
 }

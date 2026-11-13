@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChartConfiguration, ChartData } from 'chart.js';
@@ -509,7 +509,7 @@ th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.num{text-ali
 <table><thead><tr><th>Method</th><th class="num">Count</th><th class="num">Revenue</th></tr></thead>
 <tbody>${rows}</tbody>
 <tfoot><tr class="total"><td>Net Revenue</td><td></td><td class="num">${this.orgCurrency.symbol()}${d.netRevenue.toFixed(2)}</td></tr></tfoot>
-</table><script>window.onload=()=>window.print()<\/script></body></html>`;
+</table><script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()}<\/script></body></html>`;
     const w = window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); }
   }

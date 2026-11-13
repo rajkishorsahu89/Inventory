@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { API_BASE_URL } from '../../core/api/api.config';
 
 // ── Movement types ────────────────────────────────────────────────────────────
@@ -231,7 +232,7 @@ export interface ProductVariantGroup {
 
 export interface CreateVariantGroupRequest { productId: string; attributeNames: string[]; }
 export interface CreateProductVariantRequest { sku: string; attributeValues: Record<string, string>; unitPrice?: number | null; }
-export interface UpdateProductVariantRequest { sku: string; unitPrice?: number | null; isActive: boolean; }
+export interface UpdateProductVariantRequest { sku: string; unitPrice?: number | null; isActive: boolean; attributeValues?: Record<string, string>; }
 
 // ── Warehouse master types ────────────────────────────────────────────────────
 export interface WarehouseMaster {
@@ -312,15 +313,26 @@ export class InventoryService {
     return this.productToStockItem(p);
   }
 
+  private mapMovement(m: any): StockMovement {
+    return { ...m, itemName: m.itemName ?? m.productName ?? '', date: m.date ?? m.occurredAt ?? '' };
+  }
+
   getMovements(itemId?: string): Promise<StockMovement[]> {
     const url = itemId
       ? `${this.base}/products/${itemId}/movements`
-      : `${this.base}/products/movements`;
-    return firstValueFrom(this.http.get<StockMovement[]>(url));
+      : `${this.base}/movements`;
+    return firstValueFrom(this.http.get<any[]>(url).pipe(map(rows => rows.map(r => this.mapMovement(r)))));
   }
 
   addMovement(dto: AddMovementRequest): Promise<StockMovement> {
-    return firstValueFrom(this.http.post<StockMovement>(`${this.base}/movements`, dto));
+    return firstValueFrom(this.http.post<any>(`${this.base}/movements`, {
+      productId: dto.stockItemId,
+      movementType: dto.movementType,
+      quantity: dto.quantity,
+      reference: dto.reference,
+      warehouse: dto.warehouse,
+      note: dto.notes,
+    }).pipe(map(r => this.mapMovement(r))));
   }
 
   getWarehouses(): Promise<WarehouseSummary[]> {

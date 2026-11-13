@@ -57,7 +57,7 @@ export class PurchasingInvoicesComponent implements OnInit {
   ];
 
   poOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select received PO —' },
+    { value: '', label: 'Select received PO' },
     ...this.receivedPOs().map(po => ({ value: po.id, label: `${po.poNumber} · ${po.supplierName}` })),
   ]);
 

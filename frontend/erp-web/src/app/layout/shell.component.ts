@@ -201,13 +201,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   private async enrichBatchStatuses(notifications: AppNotification[]): Promise<void> {
-    const batchIdPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    const actionPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    const linkPattern = /[?&]batch=([0-9a-f-]{36})/i;
     const ids = new Set<string>();
     for (const n of notifications) {
       for (const a of n.actions ?? []) {
-        const m = (a.postUrl ?? '').match(batchIdPattern);
+        const m = (a.postUrl ?? '').match(actionPattern);
         if (m) ids.add(m[1]);
       }
+      const lm = (n.link ?? '').match(linkPattern);
+      if (lm) ids.add(lm[1]);
     }
     if (ids.size === 0) return;
     try {
@@ -219,14 +222,24 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   batchStatusForNotification(notification: AppNotification): string | null {
-    const batchIdPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    const actionPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
+    const linkPattern = /[?&]batch=([0-9a-f-]{36})/i;
+    const tryId = (id: string) => {
+      const s = this.batchStatuses()[id.toLowerCase()] ?? this.batchStatuses()[id];
+      return (s && s !== 'PendingApproval') ? s : null;
+    };
     for (const a of notification.actions ?? []) {
-      const m = (a.postUrl ?? '').match(batchIdPattern);
-      if (m) {
-        const status = this.batchStatuses()[m[1].toLowerCase()] ?? this.batchStatuses()[m[1]];
-        if (status && status !== 'PendingApproval') return status;
-      }
+      const m = (a.postUrl ?? '').match(actionPattern);
+      if (m) { const s = tryId(m[1]); if (s) return s; }
     }
+    const lm = (notification.link ?? '').match(linkPattern);
+    if (lm) { const s = tryId(lm[1]); if (s) return s; }
+    return this.notifStatusFromTitle(notification.title);
+  }
+
+  notifStatusFromTitle(title: string): string | null {
+    if (/\bApproved\b/i.test(title)) return 'Approved';
+    if (/\bRejected\b/i.test(title)) return 'Rejected';
     return null;
   }
 

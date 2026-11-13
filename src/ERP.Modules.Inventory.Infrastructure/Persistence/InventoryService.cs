@@ -30,7 +30,7 @@ public class InventoryService : IInventoryService
         if (request.InitialStock > 0)
         {
             product.AdjustStock(request.InitialStock);
-            _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", request.InitialStock, "Opening stock"));
+            _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", request.InitialStock, product.CurrentStock, null, null, null, "Opening stock"));
         }
         await _db.SaveChangesAsync(ct);
         return product.Id;
@@ -53,7 +53,7 @@ public class InventoryService : IInventoryService
         var delta = request.MovementType is "Out" or "Sale" ? -Math.Abs(request.Quantity) : Math.Abs(request.Quantity);
         product.AdjustStock(delta);
 
-        var movement = StockMovement.Create(tenantId, id, request.MovementType, request.Quantity, request.Note);
+        var movement = StockMovement.Create(tenantId, id, request.MovementType, request.Quantity, product.CurrentStock, null, null, null, request.Note);
         _db.StockMovements.Add(movement);
         await _db.SaveChangesAsync(ct);
     }
@@ -68,12 +68,35 @@ public class InventoryService : IInventoryService
 
     public async Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct)
     {
-        var rows = await _db.StockMovements.AsNoTracking()
+        return await _db.StockMovements.AsNoTracking()
             .Where(m => m.ProductId == productId)
-            .OrderByDescending(m => m.OccurredAt)
+            .Join(_db.Products, m => m.ProductId, p => p.Id, (m, p) => new { m, p })
+            .OrderByDescending(x => x.m.OccurredAt)
             .Take(50)
+            .Select(x => new StockMovementDto(x.m.Id, x.m.ProductId, x.p.Name, x.p.Sku, x.m.MovementType, x.m.Quantity, x.m.BalanceAfter, x.m.Reference, x.m.Warehouse, x.m.CreatedBy, x.m.Note, x.m.OccurredAt))
             .ToListAsync(ct);
-        return rows.Select(m => new StockMovementDto(m.Id, m.ProductId, m.MovementType, m.Quantity, m.Note, m.OccurredAt)).ToList();
+    }
+
+    public async Task<IReadOnlyList<StockMovementDto>> GetAllMovements(int take, CancellationToken ct)
+    {
+        return await _db.StockMovements.AsNoTracking()
+            .Join(_db.Products, m => m.ProductId, p => p.Id, (m, p) => new { m, p })
+            .OrderByDescending(x => x.m.OccurredAt)
+            .Take(take > 0 ? take : 200)
+            .Select(x => new StockMovementDto(x.m.Id, x.m.ProductId, x.p.Name, x.p.Sku, x.m.MovementType, x.m.Quantity, x.m.BalanceAfter, x.m.Reference, x.m.Warehouse, x.m.CreatedBy, x.m.Note, x.m.OccurredAt))
+            .ToListAsync(ct);
+    }
+
+    public async Task<StockMovementDto> AddMovement(Guid tenantId, AddMovementRequest request, CancellationToken ct)
+    {
+        var product = await _db.Products.FindAsync([request.ProductId], ct)
+            ?? throw new InvalidOperationException("Product not found.");
+        var delta = request.MovementType is "Out" or "Sale" or "Issue" ? -Math.Abs(request.Quantity) : Math.Abs(request.Quantity);
+        product.AdjustStock(delta);
+        var movement = StockMovement.Create(tenantId, product.Id, request.MovementType, request.Quantity, product.CurrentStock, request.Reference, request.Warehouse, request.CreatedBy, request.Note);
+        _db.StockMovements.Add(movement);
+        await _db.SaveChangesAsync(ct);
+        return new StockMovementDto(movement.Id, movement.ProductId, product.Name, product.Sku, movement.MovementType, movement.Quantity, movement.BalanceAfter, movement.Reference, movement.Warehouse, movement.CreatedBy, movement.Note, movement.OccurredAt);
     }
 
     public async Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct)
@@ -103,8 +126,12 @@ public class InventoryService : IInventoryService
             var product = Product.Create(tenantId, item.Name, item.Sku, item.Category, null, item.UnitPrice, item.ReorderLevel, item.Unit);
             _db.Products.Add(product);
             if (item.InitialStock > 0)
-                _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", item.InitialStock, "Import"));
-            product.AdjustStock(item.InitialStock);
+            {
+                product.AdjustStock(item.InitialStock);
+                _db.StockMovements.Add(StockMovement.Create(tenantId, product.Id, "In", item.InitialStock, product.CurrentStock, null, null, null, "Import"));
+            }
+            else
+                product.AdjustStock(item.InitialStock);
             skuSet.Add(item.Sku);
             created++;
         }
@@ -125,28 +152,36 @@ public class InventoryService : IInventoryService
         => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt, p.TaxRatePercent);
 
     // Stock adjustment batches
-    public async Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, CreateAdjustmentBatchRequest request, CancellationToken ct)
+    public async Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, Guid submitterUserId, CreateAdjustmentBatchRequest request, CancellationToken ct)
     {
         var seq = (await _db.StockAdjustmentBatches.CountAsync(ct)) + 1;
         var batchRef = $"ADJ-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
         var batch = StockAdjustmentBatch.Create(tenantId, batchRef, submittedBy,
             request.Lines.Select(l => (l.ProductId, l.ProductName, l.MovementType, l.Quantity, l.Note)),
-            request.NotifyApprovers);
+            request.NotifyApprovers, submitterUserId);
         _db.StockAdjustmentBatches.Add(batch);
         await _db.SaveChangesAsync(ct);
         return batch.Id;
     }
+
+    private static StockAdjustmentBatchDto ToDto(StockAdjustmentBatch b)
+        => new(b.Id, b.BatchRef, b.Status, b.SubmittedBy, b.SubmittedByUserId, b.ApprovedBy, b.RejectionReason,
+            b.GetDesignatedApprovers(), b.SubmittedAt, b.ReviewedAt,
+            b.Lines.Select(l => new StockAdjustmentBatchLineDto(l.ProductId, l.ProductName, l.MovementType, l.Quantity, l.Note)).ToList());
 
     public async Task<IReadOnlyList<StockAdjustmentBatchDto>> GetAdjustmentBatches(CancellationToken ct)
     {
         var batches = await _db.StockAdjustmentBatches.AsNoTracking()
             .Include(b => b.Lines)
             .OrderByDescending(b => b.SubmittedAt).ToListAsync(ct);
-        return batches.Select(b => new StockAdjustmentBatchDto(
-            b.Id, b.BatchRef, b.Status, b.SubmittedBy, b.ApprovedBy, b.RejectionReason,
-            b.GetDesignatedApprovers(), b.SubmittedAt, b.ReviewedAt,
-            b.Lines.Select(l => new StockAdjustmentBatchLineDto(l.ProductId, l.ProductName, l.MovementType, l.Quantity, l.Note)).ToList()
-        )).ToList();
+        return batches.Select(ToDto).ToList();
+    }
+
+    public async Task<StockAdjustmentBatchDto?> GetAdjustmentBatchById(Guid id, CancellationToken ct)
+    {
+        var b = await _db.StockAdjustmentBatches.AsNoTracking()
+            .Include(b => b.Lines).FirstOrDefaultAsync(b => b.Id == id, ct);
+        return b is null ? null : ToDto(b);
     }
 
     public async Task ApproveAdjustmentBatch(Guid id, string approvedBy, CancellationToken ct)
@@ -560,6 +595,8 @@ public class InventoryService : IInventoryService
         var variant = await _db.ProductVariants.FindAsync([variantId], ct)
             ?? throw new InvalidOperationException("Variant not found.");
         variant.Update(request.Sku, request.UnitPrice, request.IsActive);
+        if (request.AttributeValues is { Count: > 0 })
+            variant.UpdateAttributeValues(request.AttributeValues);
         await _db.SaveChangesAsync(ct);
     }
 

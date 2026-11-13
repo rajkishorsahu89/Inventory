@@ -7,11 +7,16 @@ import { ButtonComponent } from '../../shared/components/button.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { SkeletonComponent } from '../../shared/components/skeleton.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { IconComponent } from '../../shared/components/icon.component';
 
 @Component({
   selector: 'app-inventory-warehouses',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, BadgeComponent, InputComponent,
+    ModalComponent, StatCardComponent, SkeletonComponent, EmptyStateComponent, IconComponent],
   templateUrl: './inventory-warehouses.component.html',
 })
 export class InventoryWarehousesComponent implements OnInit {
@@ -24,6 +29,7 @@ export class InventoryWarehousesComponent implements OnInit {
   showModal = signal(false);
   editingId = signal<string | null>(null);
   actingId = signal<string | null>(null);
+  confirmDelete = signal<WarehouseMaster | null>(null);
 
   form = { code: '', name: '', description: '', isActive: true };
 
@@ -77,9 +83,12 @@ export class InventoryWarehousesComponent implements OnInit {
     }
   }
 
-  async deleteWarehouse(id: string) {
-    this.actingId.set(id);
-    try { await this.inventoryService.deleteWarehouseMaster(id); await this.load(); }
+  async confirmAndDelete() {
+    const w = this.confirmDelete();
+    if (!w) return;
+    this.confirmDelete.set(null);
+    this.actingId.set(w.id);
+    try { await this.inventoryService.deleteWarehouseMaster(w.id); await this.load(); }
     finally { this.actingId.set(null); }
   }
 }

@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { filter, Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -23,12 +25,15 @@ import { UsersService, OrgUser } from '../organisation/users/users.service';
     SkeletonComponent, IconComponent, CardComponent, EmptyStateComponent, InputComponent, ModalComponent],
   templateUrl: './inventory-adj-approvals.component.html',
 })
-export class InventoryAdjApprovalsComponent implements OnInit {
+export class InventoryAdjApprovalsComponent implements OnInit, OnDestroy {
   private readonly inventoryService = inject(InventoryService);
   private readonly aiService = inject(AiReportService);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly usersService = inject(UsersService);
+  private readonly router = inject(Router);
+  private subs = new Subscription();
+  private onVisible = () => { if (document.visibilityState === 'visible') this.load(); };
 
   batches = signal<StockAdjustmentBatch[]>([]);
   loading = signal(true);
@@ -111,6 +116,21 @@ export class InventoryAdjApprovalsComponent implements OnInit {
   async ngOnInit() {
     const [, users] = await Promise.all([this.load(), this.usersService.getUsers()]);
     this.users.set(users);
+
+    // Reload when navigating back to this page (e.g. from a notification link)
+    this.subs.add(
+      this.router.events.pipe(
+        filter(e => e instanceof NavigationEnd && e.urlAfterRedirects.includes('adj-approvals'))
+      ).subscribe(() => this.load())
+    );
+
+    // Reload when the browser tab regains focus (notification panel closed, window switched back)
+    document.addEventListener('visibilitychange', this.onVisible);
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+    document.removeEventListener('visibilitychange', this.onVisible);
   }
 
   async load() {

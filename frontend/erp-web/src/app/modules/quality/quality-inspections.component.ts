@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -65,19 +65,19 @@ export class QualityInspectionsComponent implements OnInit {
   lineResultOptions: SelectOption[] = [{ value: 'Pass', label: 'Pass' }, { value: 'Fail', label: 'Fail' }];
 
   poOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select PO —' },
+    { value: '', label: 'Select PO' },
     ...this.approvedPOs().map(po => ({ value: po.id, label: `${po.poNumber} · ${po.supplierName}` })),
   ]);
 
   woOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select work order —' },
+    { value: '', label: 'Select work order' },
     ...this.workOrders()
       .filter(wo => wo.status !== 'Cancelled')
       .map(wo => ({ value: wo.id, label: `${wo.woNumber} · ${wo.productName} (${wo.status})` })),
   ]);
 
   productOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select product —' },
+    { value: '', label: 'Select product' },
     ...this.products().filter(p => p.isActive).map(p => ({
       value: p.id,
       label: `${p.name} (${p.currentStock} ${p.unit})`,

@@ -24,12 +24,14 @@ export interface SelectOption {
       }
       <div class="relative">
         <select
-          [value]="value"
           (change)="onChange($any($event.target).value); onTouched()"
           class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"
         >
+          @if (placeholder()) {
+            <option value="" disabled hidden [selected]="value === ''">{{ placeholder() }}</option>
+          }
           @for (option of options(); track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+            <option [value]="option.value" [selected]="option.value === value">{{ option.label }}</option>
           }
         </select>
         <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
@@ -46,6 +48,7 @@ export interface SelectOption {
 })
 export class SelectComponent implements ControlValueAccessor {
   label = input<string>('');
+  placeholder = input<string>('');
   options = input.required<SelectOption[]>();
   required = input(false);
 

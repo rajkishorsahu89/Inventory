@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -41,7 +41,7 @@ export class SalesDeliveryComponent implements OnInit {
   deliveryLines: { soLineId: string; productId: string; productName: string; orderedQty: number; deliveredQty: number; }[] = [];
 
   soOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select fulfilled SO —' },
+    { value: '', label: 'Select fulfilled SO' },
     ...this.fulfilledOrders().map(o => ({ value: o.id, label: `${o.soNumber} · ${o.customerName}` })),
   ]);
 

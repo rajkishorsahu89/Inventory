@@ -65,6 +65,14 @@ export interface PosCustomerDto {
   address: string | null;
 }
 
+export interface PosVariantDto {
+  id: string;
+  sku: string;
+  attributeValues: Record<string, string>;
+  unitPrice: number;
+  currentStock: number;
+}
+
 export interface PosProductDto {
   id: string;
   name: string;
@@ -74,6 +82,7 @@ export interface PosProductDto {
   reorderLevel: number;
   unit: string;
   imageUrl: string | null;
+  variants?: PosVariantDto[] | null;
 }
 
 export interface PosDailySalesDto { date: string; count: number; revenue: number; }

@@ -4,6 +4,9 @@
       <app-button variant="ghost" (click)="exportCsv()">
         <app-icon name="download" [size]="3.5" />Export CSV
       </app-button>
+      <app-button variant="ghost" (click)="openBulkPrintModal()">
+        <app-icon name="printer" [size]="3.5" />Print Labels
+      </app-button>
     }
     <app-button (click)="openAddModal()">
       <app-icon name="plus" [size]="3.5" />
@@ -44,7 +47,7 @@
   }
 
   @if (selectedIds().size > 0) {
-    <div class="mb-4 flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-bg px-4 py-2.5">
+    <div class="mb-4 flex items-center gap-3 rounded-[5px] border border-accent/40 bg-accent-bg px-4 py-2.5">
       <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="size-4 accent-primary cursor-pointer" />
       <span class="text-[13px] font-medium text-accent">{{ selectedIds().size }} selected</span>
       <div class="flex-1"></div>
@@ -81,7 +84,8 @@
                 }
                 <div class="min-w-0">
                   <p class="text-[13px] font-medium text-fg">
-                    {{ product.name }}
+                    <a [routerLink]="['/inventory/products', product.id]"
+                      class="hover:text-primary hover:underline underline-offset-2 transition-colors">{{ product.name }}</a>
                     <span class="text-fg-subtle">· {{ product.sku }}</span>
                   </p>
                   <p class="text-[11px] text-fg-muted">
@@ -425,6 +429,105 @@
         </app-button>
         <app-button variant="ghost" (click)="closeGallery()">Done</app-button>
       </div>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Bulk Print Labels modal ──────────────────────────────────────────── -->
+@if (showBulkPrintModal()) {
+  <app-modal title="Print Labels" icon="printer" (close)="closeBulkPrintModal()" maxWidth="680px">
+    <div class="flex flex-col gap-4">
+
+      <!-- Mode toggle -->
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex rounded-[5px] border border-border bg-surface-hover p-0.5">
+          <button type="button" (click)="bulkPrintMode.set('qr')"
+            [class]="bulkPrintMode() === 'qr'
+              ? 'flex items-center gap-1.5 rounded-[4px] bg-surface px-4 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+              : 'flex items-center gap-1.5 px-4 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+            <app-icon name="qr-code" [size]="3.5" />QR Code
+          </button>
+          <button type="button" (click)="bulkPrintMode.set('barcode')"
+            [class]="bulkPrintMode() === 'barcode'
+              ? 'flex items-center gap-1.5 rounded-[4px] bg-surface px-4 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+              : 'flex items-center gap-1.5 px-4 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+            <app-icon name="barcode" [size]="3.5" />Barcode (Code 128)
+          </button>
+        </div>
+        <span class="text-[12px] text-fg-muted">{{ selectedPrintCount() }} selected</span>
+      </div>
+
+      <!-- Table -->
+      <div class="rounded-[5px] border border-border overflow-hidden">
+
+        <!-- Header -->
+        <div class="flex items-center gap-3 border-b border-border bg-surface-hover px-4 py-2.5">
+          <input type="checkbox" class="size-3.5 accent-primary cursor-pointer"
+            [checked]="allPrintSelected()"
+            (change)="toggleAllPrint(!allPrintSelected())" />
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fg-muted flex-1">Product / Variant</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fg-muted w-32">SKU</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-fg-muted w-20 text-center">Type</span>
+        </div>
+
+        <!-- Loading -->
+        @if (bulkPrintLoading()) {
+          <div class="p-8 text-center text-[13px] text-fg-muted">Loading products…</div>
+        } @else {
+          <div class="max-h-[340px] overflow-y-auto divide-y divide-border/60">
+            @for (group of printGroups(); track group.productId) {
+              <!-- Product row -->
+              <div class="flex items-center gap-3 px-4 py-2.5 bg-surface hover:bg-surface-hover/60 transition-colors cursor-pointer"
+                (click)="toggleGroupPrint(group.productId)">
+                <input type="checkbox" class="size-3.5 accent-primary cursor-pointer"
+                  [checked]="group.items.every(i => i.selected)"
+                  [indeterminate]="group.items.some(i => i.selected) && !group.items.every(i => i.selected)"
+                  (click)="$event.stopPropagation()"
+                  (change)="toggleGroupPrint(group.productId)" />
+                <span class="flex-1 text-[13px] font-semibold text-fg truncate">{{ group.productName }}</span>
+                <span class="w-32 font-mono text-[12px] text-fg-muted truncate">{{ group.items[0]?.sku }}</span>
+                <span class="w-20 text-center">
+                  <app-badge tone="primary">Product</app-badge>
+                </span>
+              </div>
+              <!-- Variant rows -->
+              @for (item of group.items.slice(1); track item.id) {
+                <div class="flex items-center gap-3 pl-10 pr-4 py-2 bg-surface-hover/30 hover:bg-surface-hover/60 transition-colors cursor-pointer"
+                  (click)="togglePrintItem(item)">
+                  <input type="checkbox" class="size-3.5 accent-primary cursor-pointer"
+                    [checked]="item.selected"
+                    (click)="$event.stopPropagation()"
+                    (change)="togglePrintItem(item)" />
+                  <span class="flex-1 text-[12px] text-fg truncate">{{ item.displayName }}</span>
+                  <span class="w-32 font-mono text-[12px] text-fg-muted truncate">{{ item.sku }}</span>
+                  <span class="w-20 text-center">
+                    <app-badge tone="neutral">Variant</app-badge>
+                  </span>
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Footer actions -->
+      <div class="flex items-center justify-between border-t border-border pt-3">
+        <div class="flex gap-2">
+          <app-button variant="ghost" (click)="toggleAllPrint(true)">Select All</app-button>
+          <app-button variant="ghost" (click)="toggleAllPrint(false)">Deselect All</app-button>
+        </div>
+        <div class="flex gap-2">
+          <app-button variant="ghost" (click)="closeBulkPrintModal()">Cancel</app-button>
+          <app-button
+            [disabled]="selectedPrintCount() === 0 || bulkPrintGenerating()"
+            [loading]="bulkPrintGenerating()"
+            (click)="doBulkPrint()">
+            <app-icon name="printer" [size]="3.5" />
+            Print {{ selectedPrintCount() }} Label{{ selectedPrintCount() !== 1 ? 's' : '' }}
+          </app-button>
+        </div>
+      </div>
+
     </div>
   </app-modal>
 }

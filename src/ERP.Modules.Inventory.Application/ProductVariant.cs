@@ -77,5 +77,8 @@ public class ProductVariant
         IsActive = isActive;
     }
 
+    public void UpdateAttributeValues(Dictionary<string, string> attributeValues)
+        => AttributeValuesJson = JsonSerializer.Serialize(attributeValues);
+
     public void AdjustStock(int delta) => CurrentStock = Math.Max(0, CurrentStock + delta);
 }

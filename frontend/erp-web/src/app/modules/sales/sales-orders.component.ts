@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -60,7 +60,7 @@ export class SalesOrdersComponent implements OnInit {
   ]);
 
   productOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select product —' },
+    { value: '', label: 'Select product' },
     ...this.products().filter(p => p.isActive).map(p => ({
       value: p.id,
       label: `${p.name} (${p.currentStock} ${p.unit} · ${this.orgCurrency.symbol()}${p.unitPrice})`,

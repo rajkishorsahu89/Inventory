@@ -1,4 +1,5 @@
 using ERP.Modules.Contracts.Application;
+using ERP.Platform.Organisations;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Contracts.Infrastructure.Persistence;
@@ -6,8 +7,13 @@ namespace ERP.Modules.Contracts.Infrastructure.Persistence;
 public class ContractsService : IContractsService
 {
     private readonly ContractsDbContext _db;
+    private readonly IOrganisationProfileService _orgProfile;
 
-    public ContractsService(ContractsDbContext db) => _db = db;
+    public ContractsService(ContractsDbContext db, IOrganisationProfileService orgProfile)
+    {
+        _db = db;
+        _orgProfile = orgProfile;
+    }
 
     public async Task<IReadOnlyList<ContractSummaryDto>> GetAll(CancellationToken ct)
     {
@@ -237,7 +243,8 @@ public class ContractsService : IContractsService
             .Include(c => c.Lines)
             .SingleOrDefaultAsync(c => c.Id == sigToken.ContractId, ct);
         if (contract is null) return null;
-        return ToPublicDto(contract, sigToken);
+        var orgProfile = await _orgProfile.Get(contract.TenantId, ct);
+        return ToPublicDto(contract, sigToken, orgProfile?.LogoUrl);
     }
 
     public async Task<bool> SignByToken(string token, SignContractRequest request, CancellationToken ct)
@@ -269,8 +276,8 @@ public class ContractsService : IContractsService
         c.SignatureType, c.SignatureName, c.SignatureData, c.SignedAt,
         c.PartySignatureType, c.PartySignatureName, c.PartySignatureData, c.PartySignedAt);
 
-    private static ContractPublicDto ToPublicDto(Contract c, ContractSigningToken tok) => new(
-        c.ContractNumber, c.Title, tok.OrgName, c.PartyName, c.PartyType,
+    private static ContractPublicDto ToPublicDto(Contract c, ContractSigningToken tok, string? orgLogoUrl = null) => new(
+        c.ContractNumber, c.Title, tok.OrgName, orgLogoUrl, c.PartyName, c.PartyType,
         c.ContractType, c.StartDate, c.EndDate, c.Value, c.Status,
         c.Notes,
         c.Lines.Select(l => new ContractLineDto(l.Id, l.Description, l.Qty, l.UnitPrice, l.Amount)).ToList(),

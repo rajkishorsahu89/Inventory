@@ -45,7 +45,7 @@ public static class SignupEndpoint
 
             await emailSender.SendAsync(
                 request.Email,
-                "Welcome to AdvancedERP",
+                "Welcome to StackKit Labs | ERP Platform",
                 $"<p>Hi {request.FirstName},</p><p>Your organisation \"{request.OrganisationName}\" is ready. " +
                 "Your 14-day trial has started - no card required.</p>",
                 cancellationToken, context: "organisation.signup_welcome");

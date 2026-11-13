@@ -819,6 +819,10 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/inventory/inventory.component').then((m) => m.InventoryComponent),
           },
           {
+            path: 'inventory/products/:id',
+            loadComponent: () => import('./modules/inventory/inventory-product-detail.component').then((m) => m.InventoryProductDetailComponent),
+          },
+          {
             path: 'inventory/categories',
             loadComponent: () => import('./modules/inventory/inventory-categories.component').then((m) => m.InventoryCategoriesComponent),
           },

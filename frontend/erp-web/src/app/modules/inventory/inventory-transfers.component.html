@@ -1,5 +1,8 @@
 <div class="space-y-6">
 <app-page-header title="Stock Transfers" subtitle="Move inventory between locations">
+  <app-button variant="ghost" routerLink="/inventory/warehouses">
+    <app-icon name="settings" [size]="3.5" />Manage Warehouses
+  </app-button>
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Transfer
   </app-button>
@@ -106,9 +109,16 @@
   <app-modal title="New Stock Transfer" (close)="showModal.set(false)">
     <div class="flex flex-col gap-4">
       <!-- Header fields -->
+      @if (warehouses().length === 0) {
+        <div class="rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-[13px] text-fg-muted flex items-center gap-2">
+          <app-icon name="alert-triangle" [size]="4" class="text-warning shrink-0" />
+          No warehouses set up yet.
+          <a routerLink="/inventory/warehouses" class="text-primary font-medium hover:underline ml-auto">Add warehouses →</a>
+        </div>
+      }
       <div class="grid grid-cols-2 gap-4">
-        <app-input label="From Location *" [ngModel]="fromLocation()" (ngModelChange)="fromLocation.set($event)" placeholder="e.g. Warehouse A" />
-        <app-input label="To Location *" [ngModel]="toLocation()" (ngModelChange)="toLocation.set($event)" placeholder="e.g. Warehouse B" />
+        <app-select label="From Location *" placeholder="Select warehouse" [ngModel]="fromLocation()" (ngModelChange)="fromLocation.set($event)" [options]="warehouseOptions()" />
+        <app-select label="To Location *" placeholder="Select warehouse" [ngModel]="toLocation()" (ngModelChange)="toLocation.set($event)" [options]="warehouseOptions()" />
       </div>
       <div class="grid grid-cols-2 gap-4">
         <app-input label="Transfer Date" [ngModel]="transferDate()" (ngModelChange)="transferDate.set($event)" type="date" />
@@ -129,6 +139,7 @@
               <div class="flex-1 min-w-0">
                 <app-select
                   label="Product"
+                  placeholder="Select product"
                   [ngModel]="line.productId"
                   (ngModelChange)="onProductSelect(i, $event)"
                   [options]="productOptions()"

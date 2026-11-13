@@ -113,7 +113,6 @@ public class SalesController : ControllerBase
                     ["CustomerName"] = order.CustomerName,
                     ["SoNumber"]     = order.SoNumber,
                     ["OrderDate"]    = order.OrderDate.ToString("dd MMM yyyy"),
-                    ["CompanyName"]  = "AdvancedERP",
                 },
                 ct);
 
@@ -202,7 +201,6 @@ public class SalesController : ControllerBase
                     ["QuoteNumber"]  = q.QuoteNumber,
                     ["QuoteDate"]    = q.QuoteDate.ToString("dd MMM yyyy"),
                     ["ValidUntil"]   = q.ExpiryDate.HasValue ? q.ExpiryDate.Value.ToString("dd MMM yyyy") : "",
-                    ["CompanyName"]  = "AdvancedERP",
                 },
                 ct);
 

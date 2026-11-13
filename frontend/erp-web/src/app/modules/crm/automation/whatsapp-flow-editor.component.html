@@ -1,4 +1,4 @@
-<app-page-header [title]="flowName() || 'Flow Editor'" [breadcrumbs]="breadcrumbs()">
+﻿<app-page-header [title]="flowName() || 'Flow Editor'" [breadcrumbs]="breadcrumbs()">
   <div class="flex items-center gap-2">
     @if (flow()) {
       <app-badge [tone]="statusTone(flow()!.status)">{{ flow()!.status }}</app-badge>
@@ -325,7 +325,7 @@
             (ngModelChange)="onTemplateSelect($event)"
             class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
-            <option value="">— Select template —</option>
+            <option value="">Select template</option>
             @for (t of templates(); track t.id) {
               <option [value]="t.id">{{ t.name }} ({{ t.language }})</option>
             }

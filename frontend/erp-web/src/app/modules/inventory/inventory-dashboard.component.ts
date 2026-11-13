@@ -27,12 +27,26 @@ export class InventoryDashboardComponent implements OnInit {
 
   loading = signal(true);
   items = signal<StockItem[]>([]);
-  warehouses = signal<WarehouseSummary[]>([]);
 
   readonly totalItems = computed(() => this.items().length);
   readonly totalValue = computed(() => this.items().reduce((s, i) => s + i.totalValue, 0));
   readonly lowStockCount = computed(() => this.items().filter(i => i.status === 'LowStock').length);
   readonly outOfStockCount = computed(() => this.items().filter(i => i.status === 'OutOfStock').length);
+
+  readonly warehouses = computed<WarehouseSummary[]>(() => {
+    const map = new Map<string, WarehouseSummary>();
+    for (const item of this.items()) {
+      const key = item.warehouse || 'No Warehouse';
+      const e = map.get(key) ?? { warehouse: key, totalItems: 0, totalValue: 0, lowStockItems: 0, outOfStockItems: 0 };
+      e.totalItems += 1;
+      e.totalValue += item.totalValue;
+      if (item.status === 'LowStock') e.lowStockItems += 1;
+      if (item.status === 'OutOfStock') e.outOfStockItems += 1;
+      map.set(key, e);
+    }
+    return [...map.values()].sort((a, b) => b.totalValue - a.totalValue);
+  });
+
   readonly totalWarehouses = computed(() => this.warehouses().length);
 
   readonly lowStockItems = computed(() =>
@@ -72,12 +86,10 @@ export class InventoryDashboardComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const [items, warehouses] = await Promise.allSettled([
-      this.svc.getItems(),
-      this.svc.getWarehouses(),
-    ]);
-    if (items.status === 'fulfilled') this.items.set(items.value);
-    if (warehouses.status === 'fulfilled') this.warehouses.set(warehouses.value);
-    this.loading.set(false);
+    try {
+      this.items.set(await this.svc.getItems());
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

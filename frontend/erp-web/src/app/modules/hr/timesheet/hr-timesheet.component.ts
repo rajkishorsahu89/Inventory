@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../shared/components/button.component';
@@ -132,7 +132,7 @@ export class HrTimesheetComponent implements OnInit {
   };
 
   projectOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select project —' },
+    { value: '', label: 'Select project' },
     ...this.projects().map((p) => ({ value: p.id, label: p.name })),
   ]);
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -283,7 +283,7 @@ ${d.status === 'Return' ? '<div class="status-badge returned">CREDIT NOTE / RETU
 </table>
 ${d.notes ? `<p style="font-size:11px;color:#555"><strong>Notes:</strong> ${d.notes}</p>` : ''}
 <p class="thanks">${isReturn ? 'Return processed. Refund will be issued via original payment method.' : 'Thank you for your purchase!'}</p>
-<script>window.onload = () => window.print();<\/script>
+<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()};<\/script>
 </body></html>`;
 
     const w = window.open('', '_blank');

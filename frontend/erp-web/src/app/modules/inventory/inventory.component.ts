@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import QRCode from 'qrcode';
+import JsBarcode from 'jsbarcode';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -16,7 +17,38 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { ModalComponent } from '../../shared/components/modal.component';
-import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, ProductImage, StockMovement } from './inventory.service';
+import { AdjustStockRequest, Category, CreateProductRequest, InventoryService, Product, ProductImage, ProductVariantGroup, StockMovement } from './inventory.service';
+
+function generateBarcodeSvgUrl(value: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    try {
+      JsBarcode(svg, value, { format: 'CODE128', width: 1.6, height: 50, displayValue: true, fontSize: 11, margin: 4 });
+      const xml = new XMLSerializer().serializeToString(svg);
+      resolve('data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml))));
+    } catch { reject(new Error('Barcode generation failed')); }
+  });
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+interface PrintItem {
+  id: string;
+  sku: string;
+  displayName: string;
+  barcode?: string;
+  selected: boolean;
+  isVariant: boolean;
+  productId: string;
+}
+
+interface PrintGroup {
+  productId: string;
+  productName: string;
+  items: PrintItem[];
+}
 
 const STOCK_STATUS_TONES: Record<string, BadgeTone> = {
   ok: 'success',
@@ -477,10 +509,130 @@ export class InventoryComponent implements OnInit {
 <p class="name">${product.name}</p>
 <p class="sku">SKU: ${product.sku}${(product as any).barcode ? ' · Barcode: ' + (product as any).barcode : ''}</p>
 <p class="sku" style="font-size:10px;margin-top:4px;color:#999">Scan value: ${scanValue}</p>
-<script>window.onload=()=>window.print()<\/script>
+<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()}<\/script>
 </body></html>`;
     const w = window.open('', '_blank');
     if (w) { w.document.write(html); w.document.close(); }
+  }
+
+  // ── Bulk print labels ──────────────────────────────────────────────────────
+
+  showBulkPrintModal = signal(false);
+  bulkPrintMode = signal<'qr' | 'barcode'>('qr');
+  bulkPrintLoading = signal(false);
+  bulkPrintGenerating = signal(false);
+  printGroups = signal<PrintGroup[]>([]);
+
+  readonly selectedPrintCount = computed(() =>
+    this.printGroups().reduce((n, g) => n + g.items.filter(i => i.selected).length, 0)
+  );
+  readonly allPrintSelected = computed(() => {
+    const all = this.printGroups().flatMap(g => g.items);
+    return all.length > 0 && all.every(i => i.selected);
+  });
+
+  async openBulkPrintModal(): Promise<void> {
+    this.showBulkPrintModal.set(true);
+    this.bulkPrintMode.set('qr');
+    this.bulkPrintLoading.set(true);
+    try {
+      const groups: ProductVariantGroup[] = await this.inventoryService.getVariantGroups();
+      const groupByProductId = new Map(groups.map(g => [g.productId, g]));
+      const result: PrintGroup[] = this.products().map(p => {
+        const vg = groupByProductId.get(p.id);
+        const productItem: PrintItem = {
+          id: p.id, sku: p.sku, displayName: p.name,
+          barcode: (p as any).barcode, selected: true,
+          isVariant: false, productId: p.id,
+        };
+        const variantItems: PrintItem[] = (vg?.variants ?? []).map(v => ({
+          id: v.id, sku: v.sku,
+          displayName: vg!.attributeNames.map(a => v.attributeValues[a]).filter(Boolean).join(' / ') || v.sku,
+          selected: true, isVariant: true, productId: p.id,
+        }));
+        return { productId: p.id, productName: p.name, items: [productItem, ...variantItems] };
+      });
+      this.printGroups.set(result);
+    } finally {
+      this.bulkPrintLoading.set(false);
+    }
+  }
+
+  closeBulkPrintModal(): void { this.showBulkPrintModal.set(false); this.printGroups.set([]); }
+
+  togglePrintItem(item: PrintItem): void {
+    this.printGroups.update(groups => groups.map(g => ({
+      ...g,
+      items: g.items.map(i => i.id === item.id ? { ...i, selected: !i.selected } : i),
+    })));
+  }
+
+  toggleAllPrint(select: boolean): void {
+    this.printGroups.update(groups => groups.map(g => ({
+      ...g, items: g.items.map(i => ({ ...i, selected: select })),
+    })));
+  }
+
+  toggleGroupPrint(productId: string): void {
+    const group = this.printGroups().find(g => g.productId === productId);
+    if (!group) return;
+    const allSelected = group.items.every(i => i.selected);
+    this.printGroups.update(groups => groups.map(g =>
+      g.productId === productId
+        ? { ...g, items: g.items.map(i => ({ ...i, selected: !allSelected })) }
+        : g
+    ));
+  }
+
+  async doBulkPrint(): Promise<void> {
+    const selected = this.printGroups().flatMap(g => g.items).filter(i => i.selected);
+    if (!selected.length) return;
+    this.bulkPrintGenerating.set(true);
+    const isBarcode = this.bulkPrintMode() === 'barcode';
+    try {
+      const labelData = await Promise.all(selected.map(async item => {
+        const value = item.barcode?.trim() || item.sku;
+        let imgSrc: string;
+        if (isBarcode) {
+          imgSrc = await generateBarcodeSvgUrl(value);
+        } else {
+          imgSrc = await QRCode.toDataURL(value, { width: 180, margin: 1, errorCorrectionLevel: 'M' });
+        }
+        return { item, imgSrc, value };
+      }));
+
+      const labelHtml = labelData.map(({ item, imgSrc }) => {
+        const imgStyle = isBarcode
+          ? 'width:160px;height:auto;max-height:60px'
+          : 'width:110px;height:110px';
+        return `<div class="label">
+          <img src="${imgSrc}" style="${imgStyle}" alt="label"/>
+          <div class="name">${escapeHtml(item.displayName)}</div>
+          <div class="sku">${escapeHtml(item.sku)}</div>
+        </div>`;
+      }).join('');
+
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Print Labels</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;background:#fff;padding:8mm}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
+  .label{border:0.5px solid #ccc;border-radius:3px;padding:4mm;display:flex;flex-direction:column;
+         align-items:center;gap:2mm;page-break-inside:avoid}
+  img{display:block}
+  .name{font-size:9px;font-weight:700;text-align:center;line-height:1.2;max-width:140px;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sku{font-size:8px;color:#666;font-family:monospace;text-align:center}
+  @media print{body{padding:4mm}@page{margin:5mm}}
+</style></head><body>
+<div class="grid">${labelHtml}</div>
+<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()}<\/script>
+</body></html>`;
+      const w = window.open('', '_blank');
+      if (w) { w.document.write(html); w.document.close(); }
+    } finally {
+      this.bulkPrintGenerating.set(false);
+    }
   }
 
   // CSV export

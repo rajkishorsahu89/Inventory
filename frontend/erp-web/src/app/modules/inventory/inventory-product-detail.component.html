@@ -1,0 +1,443 @@
+<div class="space-y-6">
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (product()) {
+
+    <!-- Header -->
+    <app-page-header [title]="product()!.name" [subtitle]="product()!.sku">
+      <app-button variant="ghost" (click)="back()">
+        <app-icon name="arrow-left" [size]="3.5" />
+        Back
+      </app-button>
+      <app-button variant="secondary" [routerLink]="['/inventory/products']" [queryParams]="{edit: product()!.id}">
+        <app-icon name="edit" [size]="3.5" />
+        Edit
+      </app-button>
+    </app-page-header>
+
+    <!-- KPI row (items-stretch so all cards are same height) -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 items-stretch">
+      <app-stat-card label="Current Stock" [value]="product()!.currentStock + ' ' + product()!.unit" [tone]="stockTone()" icon="package" class="h-full" />
+      <app-stat-card label="Stock Value" [value]="(totalValue() | orgCurrency:'1.0-2') ?? '—'" tone="accent" icon="banknote" class="h-full" />
+      <app-stat-card label="Unit Cost" [value]="product()!.unitCost != null ? ((product()!.unitCost | orgCurrency:'1.2-2') ?? '—') : '—'" tone="primary" icon="tag" class="h-full" />
+      <app-stat-card label="Reorder Level" [value]="product()!.reorderLevel + ' ' + product()!.unit" tone="warning" icon="alert-circle" class="h-full" />
+    </div>
+
+    <!-- Tabs -->
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+
+      <!-- Tab bar -->
+      <div class="flex gap-0 overflow-x-auto border-b border-border bg-surface-hover px-4">
+        @for (tab of tabs; track tab.id) {
+          <button type="button" (click)="activeTab.set(tab.id)"
+            [class]="activeTab() === tab.id
+              ? 'flex items-center gap-1.5 border-b-2 border-primary px-4 py-3 text-[13px] font-semibold text-primary whitespace-nowrap'
+              : 'flex items-center gap-1.5 border-b-2 border-transparent px-4 py-3 text-[13px] font-medium text-fg-muted hover:text-fg whitespace-nowrap transition-colors'">
+            <app-icon [name]="tab.icon" [size]="3.5" />
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <!-- Overview tab -->
+      @if (activeTab() === 'overview') {
+        <div class="grid grid-cols-1 gap-0 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+
+          <!-- Left: core details -->
+          <div class="px-6 py-5 space-y-4">
+            <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Product Details</h3>
+            <dl class="space-y-3">
+              @for (row of [
+                { label: 'Name',        value: product()!.name },
+                { label: 'SKU',         value: product()!.sku },
+                { label: 'Category',    value: product()!.category || '—' },
+                { label: 'Unit',        value: product()!.unit },
+                { label: 'Description', value: product()!.description || '—' },
+                { label: 'Tax Rate',    value: (product()!.taxRatePercent ?? 0) + '%' },
+                { label: 'Warehouse',   value: product()!.warehouse || '—' }
+              ]; track row.label) {
+                <div class="flex items-baseline justify-between gap-4">
+                  <dt class="text-[12px] text-fg-muted shrink-0">{{ row.label }}</dt>
+                  <dd class="text-[13px] font-medium text-fg text-right">{{ row.value }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+
+          <!-- Right: pricing & stock -->
+          <div class="px-6 py-5 space-y-4">
+            <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Pricing & Stock</h3>
+            <dl class="space-y-3">
+              @for (row of [
+                { label: 'Unit Cost',       value: (product()!.unitCost   | orgCurrency:'1.2-2') ?? '—' },
+                { label: 'Selling Price',   value: (product()!.unitPrice  | orgCurrency:'1.2-2') ?? '—' },
+                { label: 'Current Stock',   value: product()!.currentStock + ' ' + product()!.unit },
+                { label: 'Reorder Level',   value: product()!.reorderLevel + ' ' + product()!.unit },
+                { label: 'Reorder Qty',     value: (product()!.reorderQty ?? 0) + ' ' + product()!.unit },
+                { label: 'Stock Value',     value: (totalValue() | orgCurrency:'1.0-2') ?? '—' },
+                { label: 'Status',          value: stockLabel() }
+              ]; track row.label) {
+                <div class="flex items-baseline justify-between gap-4">
+                  <dt class="text-[12px] text-fg-muted shrink-0">{{ row.label }}</dt>
+                  <dd class="text-[13px] font-medium text-fg text-right">{{ row.value }}</dd>
+                </div>
+              }
+            </dl>
+
+            <div class="pt-2 flex items-center gap-2">
+              <app-badge [tone]="stockBadgeTone()">{{ stockLabel() }}</app-badge>
+              <app-badge [tone]="product()!.isActive ? 'success' : 'neutral'">{{ product()!.isActive ? 'Active' : 'Inactive' }}</app-badge>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary image preview -->
+        @if (product()!.primaryImageUrl || product()!.imageUrl) {
+          <div class="border-t border-border px-6 py-5">
+            <h3 class="mb-3 text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Primary Image</h3>
+            <img [src]="product()!.primaryImageUrl ?? product()!.imageUrl!" alt="{{ product()!.name }}"
+              class="h-40 w-40 rounded-[5px] border border-border object-cover" />
+          </div>
+        }
+      }
+
+      <!-- History tab -->
+      @if (activeTab() === 'history') {
+        @if (movements().length === 0) {
+          <div class="px-6 py-12 text-center text-[13px] text-fg-muted">No stock movements recorded.</div>
+        } @else {
+          <div class="px-6 py-2 divide-y divide-border">
+            @for (m of movements(); track m.id) {
+              <div class="flex items-start justify-between py-3 gap-3">
+                <div class="flex items-start gap-2">
+                  <app-icon
+                    [name]="m.movementType === 'In' ? 'arrow-up' : m.movementType === 'Out' ? 'arrow-down' : 'refresh'"
+                    [size]="3.5"
+                    class="mt-0.5 shrink-0"
+                    [class]="m.movementType === 'In' ? 'text-success' : m.movementType === 'Out' ? 'text-danger' : 'text-fg-muted'" />
+                  <div>
+                    <p class="text-[13px] font-medium text-fg">{{ movementLabel(m.movementType) }}</p>
+                    @if (m.note) {
+                      <p class="text-[11px] text-fg-muted mt-0.5">{{ m.note }}</p>
+                    }
+                    <p class="text-[11px] text-fg-muted mt-0.5 flex flex-wrap gap-x-3">
+                      @if (m.reference) { <span>Ref: {{ m.reference }}</span> }
+                      @if (m.warehouse) { <span>{{ m.warehouse }}</span> }
+                      @if (m.createdBy) { <span>By {{ m.createdBy }}</span> }
+                    </p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-[13px] font-semibold tabular-nums"
+                    [class]="m.movementType === 'In' ? 'text-success' : m.movementType === 'Out' ? 'text-danger' : 'text-fg-muted'">
+                    {{ m.movementType === 'In' ? '+' : m.movementType === 'Out' ? '-' : '~' }}{{ m.quantity }}
+                  </p>
+                  @if (m.balanceAfter) {
+                    <p class="text-[11px] text-fg-muted">Bal: {{ m.balanceAfter }}</p>
+                  }
+                  <p class="text-[11px] text-fg-muted">{{ m.occurredAt | date:'dd MMM, HH:mm' }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      <!-- Lots tab -->
+      @if (activeTab() === 'lots') {
+        @if (lots().length === 0) {
+          <div class="px-6 py-12 text-center text-[13px] text-fg-muted">No stock lots found.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="app-table">
+              <thead>
+                <tr>
+                  <th>Lot Number</th>
+                  <th>Serial #</th>
+                  <th class="text-right">Original Qty</th>
+                  <th class="text-right">Remaining</th>
+                  <th>Expiry</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lots(); track l.id) {
+                  <tr>
+                    <td class="font-mono font-medium">{{ l.lotNumber }}</td>
+                    <td class="font-mono text-fg-muted">{{ l.serialNumber || '—' }}</td>
+                    <td class="text-right tabular-nums">{{ l.qty }}</td>
+                    <td class="text-right tabular-nums font-semibold">{{ l.remainingQty }}</td>
+                    <td>{{ l.expiryDate ? (l.expiryDate | date:'dd MMM yyyy') : '—' }}</td>
+                    <td>
+                      <app-badge [tone]="l.remainingQty <= 0 ? 'neutral' : 'success'">
+                        {{ l.remainingQty <= 0 ? 'Consumed' : 'Available' }}
+                      </app-badge>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- Variants tab -->
+      @if (activeTab() === 'variants') {
+        @if (!variantGroup()) {
+          <div class="px-6 py-12 text-center text-[13px] text-fg-muted">No variants configured for this product.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="app-table">
+              <thead>
+                <tr>
+                  @for (attr of variantGroup()!.attributeNames; track attr) {
+                    <th>{{ attr }}</th>
+                  }
+                  <th>SKU</th>
+                  <th class="text-right">Price</th>
+                  <th class="text-right">Stock</th>
+                  <th>Status</th>
+                  <th class="text-center">QR</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of variantGroup()!.variants; track v.id) {
+                  <tr>
+                    @for (attr of variantGroup()!.attributeNames; track attr) {
+                      <td>{{ v.attributeValues[attr] || '—' }}</td>
+                    }
+                    <td class="font-mono">{{ v.sku }}</td>
+                    <td class="text-right tabular-nums">{{ v.unitPrice != null ? ((v.unitPrice | orgCurrency:'1.0-2') ?? '—') : '—' }}</td>
+                    <td class="text-right tabular-nums font-semibold">{{ v.currentStock }}</td>
+                    <td><app-badge [tone]="v.isActive ? 'success' : 'neutral'">{{ v.isActive ? 'Active' : 'Inactive' }}</app-badge></td>
+                    <td class="text-center">
+                      <button type="button" title="View QR label"
+                        (click)="openVariantQr(v.sku, product()!.name + ' — ' + v.sku)"
+                        class="inline-flex size-7 items-center justify-center rounded border border-transparent text-fg-muted hover:border-primary hover:text-primary transition-colors">
+                        <app-icon name="qr-code" [size]="3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- Images tab -->
+      @if (activeTab() === 'images') {
+        <div class="px-6 py-5">
+          <!-- Upload area -->
+          <div class="mb-5 flex items-center justify-between">
+            <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">
+              Product Images <span class="normal-case font-normal">({{ images().length }})</span>
+            </h3>
+            <label class="cursor-pointer">
+              <input type="file" accept="image/*" class="sr-only" (change)="onImageFileSelected($event)" [disabled]="uploadingImage()" />
+              <span class="inline-flex items-center gap-1.5 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-fg hover:bg-surface-hover transition-colors"
+                [class.opacity-50]="uploadingImage()">
+                @if (uploadingImage()) {
+                  <span class="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
+                  Uploading…
+                } @else {
+                  <app-icon name="upload" [size]="3.5" />
+                  Upload Image
+                }
+              </span>
+            </label>
+          </div>
+
+          @if (images().length === 0) {
+            <div class="rounded-[5px] border-2 border-dashed border-border py-12 text-center">
+              <app-icon name="photo" [size]="10" class="mx-auto text-fg-subtle" />
+              <p class="mt-2 text-[13px] text-fg-muted">No images uploaded yet.</p>
+              <p class="text-[12px] text-fg-subtle">Use the button above to upload a product image.</p>
+            </div>
+          } @else {
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              @for (img of images(); track img.id) {
+                <div class="group relative rounded-[5px] border border-border overflow-hidden">
+                  <img [src]="img.url" alt="Product image" class="aspect-square w-full object-cover" />
+
+                  @if (img.isPrimary) {
+                    <span class="absolute top-1.5 left-1.5 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      Primary
+                    </span>
+                  }
+
+                  <!-- Hover overlay -->
+                  <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
+                    @if (!img.isPrimary) {
+                      <app-button variant="secondary"
+                        (click)="setPrimaryImage(img.id)"
+                        [loading]="settingPrimaryId() === img.id">
+                        Set as Primary
+                      </app-button>
+                    }
+                    <app-button variant="danger"
+                      (click)="deleteImage(img.id)"
+                      [loading]="deletingImageId() === img.id">
+                      Delete
+                    </app-button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Barcode / QR tab -->
+      @if (activeTab() === 'barcode') {
+        <div class="px-6 py-5 space-y-5">
+
+          <!-- Mode toggle -->
+          <div class="flex w-full max-w-xs rounded-[5px] border border-border bg-surface-hover p-0.5">
+            <button type="button" (click)="switchBarcodeTabMode('qr')"
+              [class]="barcodeTabMode() === 'qr'
+                ? 'flex flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-surface px-3 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+                : 'flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+              <app-icon name="qr-code" [size]="3.5" />
+              QR Code
+            </button>
+            <button type="button" (click)="switchBarcodeTabMode('barcode')"
+              [class]="barcodeTabMode() === 'barcode'
+                ? 'flex flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-surface px-3 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+                : 'flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+              <app-icon name="barcode" [size]="3.5" />
+              Barcode (Code 128)
+            </button>
+          </div>
+
+          <!-- Parent product -->
+          <div>
+            <h3 class="mb-4 text-[12px] font-semibold uppercase tracking-wider text-fg-muted">
+              {{ barcodeTabMode() === 'qr' ? 'Product QR Code' : 'Product Barcode' }}
+            </h3>
+            <div class="inline-flex flex-col items-center gap-3 rounded-[5px] border border-border bg-surface-hover p-5">
+              @if (barcodeTabMode() === 'qr') {
+                <app-qr-code [value]="product()!.sku" />
+              } @else if (barcodeTabUrls()[product()!.sku]) {
+                <img [src]="barcodeTabUrls()[product()!.sku]" alt="Barcode" class="h-auto w-[260px] rounded-[3px]" />
+              } @else {
+                <div class="flex h-16 w-[260px] items-center justify-center rounded-[3px] border border-border bg-surface">
+                  <app-icon name="loader-2" [size]="5" class="animate-spin text-fg-muted" />
+                </div>
+              }
+              <div class="text-center">
+                <p class="font-mono text-[13px] font-semibold text-fg">{{ product()!.sku }}</p>
+                <p class="text-[12px] text-fg-muted">{{ product()!.name }}</p>
+              </div>
+              <button type="button" (click)="printQr(product()!.sku)"
+                class="flex items-center gap-1.5 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors">
+                <app-icon name="printer" [size]="3" />
+                Print Label
+              </button>
+            </div>
+          </div>
+
+          <!-- Variants -->
+          @if (variantGroup() && variantGroup()!.variants.length > 0) {
+            <div>
+              <h3 class="mb-4 text-[12px] font-semibold uppercase tracking-wider text-fg-muted">
+                Variant {{ barcodeTabMode() === 'qr' ? 'QR Codes' : 'Barcodes' }}
+                <span class="normal-case font-normal">({{ variantGroup()!.variants.length }} variants)</span>
+              </h3>
+              <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+                @for (v of variantGroup()!.variants; track v.id) {
+                  <div class="flex flex-col items-center gap-3 rounded-[5px] border border-border bg-surface-hover p-4">
+                    @if (barcodeTabMode() === 'qr') {
+                      <app-qr-code [value]="v.sku" />
+                    } @else if (barcodeTabUrls()[v.sku]) {
+                      <img [src]="barcodeTabUrls()[v.sku]" alt="Barcode" class="h-auto w-full rounded-[3px]" />
+                    } @else {
+                      <div class="flex h-12 w-full items-center justify-center rounded-[3px] border border-border bg-surface">
+                        <app-icon name="loader-2" [size]="4" class="animate-spin text-fg-muted" />
+                      </div>
+                    }
+                    <div class="text-center w-full">
+                      <p class="font-mono text-[12px] font-semibold text-fg truncate">{{ v.sku }}</p>
+                      <div class="mt-1 flex flex-wrap justify-center gap-1">
+                        @for (attr of variantGroup()!.attributeNames; track attr) {
+                          @if (v.attributeValues[attr]) {
+                            <span class="rounded bg-border px-1.5 py-0.5 text-[10px] font-medium text-fg-muted">
+                              {{ attr }}: {{ v.attributeValues[attr] }}
+                            </span>
+                          }
+                        }
+                      </div>
+                      <p class="mt-1 text-[11px] text-fg-muted">Stock: {{ v.currentStock }}</p>
+                    </div>
+                    <button type="button" (click)="printQr(v.sku)"
+                      class="flex items-center gap-1 rounded-[5px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors">
+                      <app-icon name="printer" [size]="3" />
+                      Print
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+    </div>
+
+  }
+</div>
+
+<!-- Variant QR / Barcode modal -->
+@if (qrVariant()) {
+  <app-modal [title]="qrVariant()!.sku" icon="qr-code" (close)="closeVariantQr()" maxWidth="380px">
+    <div class="flex flex-col items-center gap-4 py-2">
+
+      <!-- Mode toggle -->
+      <div class="flex w-full rounded-[5px] border border-border bg-surface-hover p-0.5">
+        <button type="button" (click)="qrVariantMode.set('qr')"
+          [class]="qrVariantMode() === 'qr'
+            ? 'flex flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-surface px-3 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+            : 'flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+          <app-icon name="qr-code" [size]="3" />
+          QR Code
+        </button>
+        <button type="button" (click)="qrVariantMode.set('barcode')"
+          [class]="qrVariantMode() === 'barcode'
+            ? 'flex flex-1 items-center justify-center gap-1.5 rounded-[4px] bg-surface px-3 py-1.5 text-[12px] font-semibold text-fg shadow-sm'
+            : 'flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-fg-muted hover:text-fg transition-colors'">
+          <app-icon name="barcode" [size]="3" />
+          Barcode
+        </button>
+      </div>
+
+      <!-- Image area -->
+      @if (qrVariantLoading()) {
+        <div class="flex h-[160px] w-full items-center justify-center rounded-[5px] border border-border bg-surface-hover">
+          <app-icon name="loader-2" [size]="6" class="animate-spin text-fg-muted" />
+        </div>
+      } @else if (qrVariantMode() === 'qr' && qrVariantDataUrl()) {
+        <img [src]="qrVariantDataUrl()!" alt="QR code" class="size-[160px] rounded-[5px] border border-border" />
+      } @else if (qrVariantMode() === 'barcode' && qrVariantBarcodeUrl()) {
+        <img [src]="qrVariantBarcodeUrl()!" alt="Barcode" class="h-auto w-full max-w-[280px] rounded-[5px] border border-border p-2" />
+      }
+
+      <div class="text-center">
+        <p class="text-[14px] font-semibold text-fg">{{ product()!.name }}</p>
+        <p class="mt-0.5 font-mono text-[12px] text-fg-muted">{{ qrVariant()!.sku }}</p>
+        <p class="mt-1 text-[10px] text-fg-subtle">Scan with POS scanner to add to cart</p>
+      </div>
+
+      <div class="flex w-full gap-2 border-t border-border pt-3">
+        @if (!qrVariantLoading()) {
+          <app-button class="flex-1" (click)="printVariantLabel(qrVariant()!.sku, product()!.name)">
+            <app-icon name="printer" [size]="3.5" />
+            Print label
+          </app-button>
+        }
+        <app-button variant="ghost" class="flex-1" (click)="closeVariantQr()">Close</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

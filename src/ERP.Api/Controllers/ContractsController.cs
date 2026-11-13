@@ -106,7 +106,7 @@ public class ContractsController : ControllerBase
     [HttpPost("{id:guid}/email")]
     public async Task<IActionResult> Email(Guid id, [FromBody] ContractEmailRequest request, CancellationToken ct)
     {
-        await _emailSender.Send(id, request.RecipientEmail, ct);
+        await _emailSender.Send(_tenant.TenantId, id, request.RecipientEmail, ct);
         return NoContent();
     }
 
@@ -118,6 +118,7 @@ public class ContractsController : ControllerBase
         var orgName = await _orgDir.GetName(_tenant.TenantId, ct) ?? "Your Organisation";
         var token = await _contracts.CreateSigningToken(id, orgName, ct);
         await _emailSender.SendSigningLink(
+            _tenant.TenantId,
             contract.ContractNumber, contract.Title, contract.PartyName,
             token, request.RecipientEmail, _frontendBase, ct);
         return Ok(new { token });

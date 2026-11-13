@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import QRCode from 'qrcode';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -408,7 +408,7 @@ export class AssetDetailComponent implements OnInit {
     </div>
   </div>
 </div>
-<script>window.onload = () => window.print();<\/script>
+<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()};<\/script>
 </body></html>`);
     win.document.close();
   }

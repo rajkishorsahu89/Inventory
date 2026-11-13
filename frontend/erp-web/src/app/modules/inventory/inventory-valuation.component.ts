@@ -1,13 +1,15 @@
 import { Component, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { InventoryService, StockValuationLine } from './inventory.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
+import { StatCardComponent } from '../../shared/components/stat-card.component';
+import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
 @Component({
   selector: 'app-inventory-valuation',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent, ButtonComponent],
+  imports: [DecimalPipe, PageHeaderComponent, ButtonComponent, StatCardComponent, OrgCurrencyPipe],
   templateUrl: './inventory-valuation.component.html',
 })
 export class InventoryValuationComponent implements OnInit {

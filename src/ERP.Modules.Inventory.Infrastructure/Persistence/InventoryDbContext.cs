@@ -54,6 +54,9 @@ public class InventoryDbContext : DbContext
         {
             e.HasKey(m => m.Id);
             e.Property(m => m.MovementType).HasMaxLength(16).IsRequired();
+            e.Property(m => m.Reference).HasMaxLength(100);
+            e.Property(m => m.Warehouse).HasMaxLength(100);
+            e.Property(m => m.CreatedBy).HasMaxLength(200);
             e.Property(m => m.Note).HasMaxLength(500);
             e.HasIndex(m => m.ProductId);
             e.HasIndex(m => m.TenantId);
@@ -96,6 +99,7 @@ public class InventoryDbContext : DbContext
             e.Property(b => b.BatchRef).HasMaxLength(50).IsRequired();
             e.Property(b => b.Status).HasMaxLength(30).IsRequired();
             e.Property(b => b.SubmittedBy).HasMaxLength(200).IsRequired();
+            e.Property(b => b.SubmittedByUserId);
             e.Property(b => b.ApprovedBy).HasMaxLength(200);
             e.Property(b => b.RejectionReason).HasMaxLength(500);
             e.Property(b => b.DesignatedApproversJson).HasMaxLength(1000);

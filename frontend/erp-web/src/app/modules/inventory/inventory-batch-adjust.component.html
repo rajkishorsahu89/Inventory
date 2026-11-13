@@ -126,7 +126,7 @@
     </div>
 
     <!-- User list (Confluence style) -->
-    <div class="max-h-72 overflow-y-auto pr-1">
+    <div class="max-h-72 overflow-y-auto p-1 -m-1">
       <div class="space-y-1 pb-2">
       @if (filteredApprovers.length === 0) {
         <p class="py-6 text-center text-sm text-gray-400">No users found.</p>
@@ -160,15 +160,15 @@
       </div>
     </div>
 
-    <div class="flex justify-between items-center mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-      <span class="text-xs text-gray-400">
+    <div class="flex justify-between items-end mt-6 pt-4 border-t border-border gap-4">
+      <span class="text-[12px] text-fg-muted leading-snug">
         @if (selectedApprovers.length) {
           {{ selectedApprovers.length }} approver{{ selectedApprovers.length === 1 ? '' : 's' }} selected
         } @else {
           Optional — skip to submit without a specific approver
         }
       </span>
-      <div class="flex gap-3">
+      <div class="flex gap-3 shrink-0">
         <app-button variant="ghost" (click)="closeApproverModal()">Cancel</app-button>
         <app-button (click)="submitWithApprovers()" [loading]="saving()">
           <app-icon name="arrow-right" [size]="4" />

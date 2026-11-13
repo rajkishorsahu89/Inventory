@@ -4,54 +4,47 @@
   </app-page-header>
 
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-      <p class="text-sm text-gray-500 dark:text-gray-400">Total Inventory Value</p>
-      <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalValue() | currency:'INR':'symbol':'1.2-2' }}</p>
-    </div>
-    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-      <p class="text-sm text-gray-500 dark:text-gray-400">Products in Stock</p>
-      <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ lines().length }}</p>
-    </div>
-    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-      <p class="text-sm text-gray-500 dark:text-gray-400">Total Units</p>
-      <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ totalItems() | number }}</p>
-    </div>
+    <app-stat-card label="Total Inventory Value" [value]="totalValue() | orgCurrency:'1.2-2'" icon="banknote" tone="accent" />
+    <app-stat-card label="Products in Stock" [value]="lines().length" icon="package" tone="primary" />
+    <app-stat-card label="Total Units" [value]="(totalItems() | number) ?? ''" icon="box" tone="success" />
   </div>
 
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+  <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
     @if (loading()) {
-      <div class="p-8 text-center text-gray-400">Calculating stock valuation…</div>
+      <div class="p-8 text-center text-fg-muted text-sm">Calculating stock valuation…</div>
     } @else if (lines().length === 0) {
-      <div class="p-8 text-center text-gray-400">No products with stock found.</div>
+      <div class="p-8 text-center text-fg-muted text-sm">No products with stock found.</div>
     } @else {
-      <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-        <thead class="bg-gray-50 dark:bg-gray-700/50">
-          <tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Product</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">SKU</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Stock</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Avg Cost</th>
-            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Value</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-          @for (l of lines(); track l.productId) {
-            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">{{ l.productName }}</td>
-              <td class="px-6 py-4 font-mono text-sm text-gray-500 dark:text-gray-400">{{ l.sku }}</td>
-              <td class="px-6 py-4 text-sm text-right text-gray-900 dark:text-white">{{ l.currentStock | number }}</td>
-              <td class="px-6 py-4 text-sm text-right text-gray-900 dark:text-white">{{ l.averageCost | currency:'INR':'symbol':'1.2-4' }}</td>
-              <td class="px-6 py-4 text-sm text-right font-semibold text-gray-900 dark:text-white">{{ l.totalValue | currency:'INR':'symbol':'1.2-2' }}</td>
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>SKU</th>
+              <th class="text-right">Stock</th>
+              <th class="text-right">Avg Cost</th>
+              <th class="text-right">Total Value</th>
             </tr>
-          }
-        </tbody>
-        <tfoot class="bg-gray-50 dark:bg-gray-700/50 border-t-2 border-gray-300 dark:border-gray-600">
-          <tr>
-            <td class="px-6 py-3 text-sm font-bold text-gray-700 dark:text-gray-300" colspan="4">Total</td>
-            <td class="px-6 py-3 text-sm font-bold text-right text-gray-900 dark:text-white">{{ totalValue() | currency:'INR':'symbol':'1.2-2' }}</td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            @for (l of lines(); track l.productId) {
+              <tr>
+                <td class="font-medium">{{ l.productName }}</td>
+                <td class="font-mono text-fg-muted">{{ l.sku }}</td>
+                <td class="text-right tabular-nums">{{ l.currentStock | number }}</td>
+                <td class="text-right tabular-nums">{{ l.averageCost | orgCurrency:'1.2-4' }}</td>
+                <td class="text-right tabular-nums font-semibold">{{ l.totalValue | orgCurrency:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-border font-bold">
+              <td colspan="4" class="px-4 py-3 text-sm text-fg">Total</td>
+              <td class="px-4 py-3 text-sm text-right tabular-nums text-fg">{{ totalValue() | orgCurrency:'1.2-2' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     }
   </div>
 </div>

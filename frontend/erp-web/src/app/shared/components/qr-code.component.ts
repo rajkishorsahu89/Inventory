@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 @Component({
   selector: 'app-qr-code',
   standalone: true,
-  template: `<canvas #canvas class="rounded-xl"></canvas>`,
+  template: `<canvas #canvas class="rounded-[5px]"></canvas>`,
 })
 export class QrCodeComponent implements OnChanges {
   value = input.required<string>();

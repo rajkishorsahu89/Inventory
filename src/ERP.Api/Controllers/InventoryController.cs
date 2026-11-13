@@ -140,6 +140,18 @@ public class InventoryController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("movements")]
+    public async Task<IActionResult> GetAllMovements([FromQuery] int take, CancellationToken ct)
+        => Ok(await _service.GetAllMovements(take, ct));
+
+    [HttpPost("movements")]
+    public async Task<IActionResult> AddMovement([FromBody] AddMovementRequest request, CancellationToken ct)
+    {
+        var req = request with { CreatedBy = _currentUser.DisplayName };
+        var dto = await _service.AddMovement(_tenant.TenantId, req, ct);
+        return Ok(dto);
+    }
+
     [HttpGet("products/{id:guid}/movements")]
     public async Task<IActionResult> GetMovements(Guid id, CancellationToken ct)
         => Ok(await _service.GetMovements(id, ct));
@@ -184,9 +196,8 @@ public class InventoryController : ControllerBase
     [HttpPost("adjustment-batches")]
     public async Task<IActionResult> SubmitAdjustmentBatch([FromBody] CreateAdjustmentBatchRequest request, CancellationToken ct)
     {
-        var id = await _service.SubmitAdjustmentBatch(_tenant.TenantId, _currentUser.DisplayName, request, ct);
+        var id = await _service.SubmitAdjustmentBatch(_tenant.TenantId, _currentUser.DisplayName, _currentUser.UserId, request, ct);
 
-        // Notify each designated approver — parse "Name <email>" strings
         if (request.NotifyApprovers is { Length: > 0 })
         {
             var emailRegex = new Regex(@"<(.+?)>");
@@ -205,7 +216,7 @@ public class InventoryController : ControllerBase
                     _tenant.TenantId, user.Id,
                     "Stock Adjustment Approval Required",
                     $"{_currentUser.DisplayName} submitted {request.Lines.Count} adjustment line(s) for your approval.",
-                    "/inventory/adj-approvals",
+                    $"/inventory/adj-approvals?batch={id}",
                     NotificationCategory.StockAdjustmentApprovalRequested,
                     ct, actions);
             }
@@ -232,8 +243,30 @@ public class InventoryController : ControllerBase
     [RequirePermission("Inventory.Manage")]
     public async Task<IActionResult> ApproveAdjustmentBatch(Guid id, CancellationToken ct)
     {
+        // Gap 3: enforce designated-approver gate
+        var batch = await _service.GetAdjustmentBatchById(id, ct);
+        if (batch is null) return NotFound();
+        var approvers = batch.DesignatedApprovers;
+        if (approvers.Length > 0)
+        {
+            var caller = await _users.GetById(_currentUser.UserId, ct);
+            var callerEmail = caller?.Email?.ToLowerInvariant() ?? "";
+            if (!approvers.Any(a => a.ToLowerInvariant().Contains(callerEmail)))
+                return Forbid();
+        }
+
         await _service.ApproveAdjustmentBatch(id, _currentUser.DisplayName, ct);
         await _notifications.ClearActionsByUrlFragment($"/adjustment-batches/{id}/", ct);
+
+        // Gap 1: notify submitter
+        if (batch.SubmittedByUserId.HasValue)
+            await _notifications.Create(
+                _tenant.TenantId, batch.SubmittedByUserId.Value,
+                $"Batch {batch.BatchRef} Approved",
+                $"{_currentUser.DisplayName} approved your stock adjustment batch.",
+                "/inventory/adj-approvals",
+                NotificationCategory.StockAdjustmentApprovalRequested, ct);
+
         return NoContent();
     }
 
@@ -241,8 +274,30 @@ public class InventoryController : ControllerBase
     [RequirePermission("Inventory.Manage")]
     public async Task<IActionResult> RejectAdjustmentBatch(Guid id, [FromBody] RejectAdjustmentBatchRequest request, CancellationToken ct)
     {
+        // Gap 3: enforce designated-approver gate
+        var batch = await _service.GetAdjustmentBatchById(id, ct);
+        if (batch is null) return NotFound();
+        var approvers = batch.DesignatedApprovers;
+        if (approvers.Length > 0)
+        {
+            var caller = await _users.GetById(_currentUser.UserId, ct);
+            var callerEmail = caller?.Email?.ToLowerInvariant() ?? "";
+            if (!approvers.Any(a => a.ToLowerInvariant().Contains(callerEmail)))
+                return Forbid();
+        }
+
         await _service.RejectAdjustmentBatch(id, request.Reason, ct);
         await _notifications.ClearActionsByUrlFragment($"/adjustment-batches/{id}/", ct);
+
+        // Gap 1: notify submitter
+        if (batch.SubmittedByUserId.HasValue)
+            await _notifications.Create(
+                _tenant.TenantId, batch.SubmittedByUserId.Value,
+                $"Batch {batch.BatchRef} Rejected",
+                $"{_currentUser.DisplayName} rejected your batch. Reason: {request.Reason}",
+                "/inventory/adj-approvals",
+                NotificationCategory.StockAdjustmentApprovalRequested, ct);
+
         return NoContent();
     }
 
@@ -251,7 +306,9 @@ public class InventoryController : ControllerBase
     {
         var updated = await _service.ReassignApprovers(id, request.Approvers, ct);
 
-        // Notify new approvers
+        // Gap 2: clear old approver notifications before sending new ones
+        await _notifications.ClearActionsByUrlFragment($"/adjustment-batches/{id}/", ct);
+
         if (request.Approvers is { Length: > 0 })
         {
             var emailRegex = new Regex(@"<(.+?)>");
@@ -270,7 +327,7 @@ public class InventoryController : ControllerBase
                     _tenant.TenantId, user.Id,
                     "Stock Adjustment Approval Reassigned to You",
                     $"{_currentUser.DisplayName} assigned a pending adjustment batch for your approval.",
-                    "/inventory/adj-approvals",
+                    $"/inventory/adj-approvals?batch={id}",
                     NotificationCategory.StockAdjustmentApprovalRequested,
                     ct, actions);
             }
@@ -463,8 +520,15 @@ public class InventoryController : ControllerBase
     [HttpPost("lots/{id:guid}/consume")]
     public async Task<IActionResult> ConsumeStockLot(Guid id, [FromBody] ConsumeStockLotRequest request, CancellationToken ct)
     {
-        await _service.ConsumeStockLot(id, request.Qty, ct);
-        return NoContent();
+        try
+        {
+            await _service.ConsumeStockLot(id, request.Qty, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     // Product variants

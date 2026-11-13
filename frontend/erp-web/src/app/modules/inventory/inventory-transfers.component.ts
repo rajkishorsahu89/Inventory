@@ -13,7 +13,8 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { InventoryService, StockTransfer, StockTransferLine, Product } from './inventory.service';
+import { RouterLink } from '@angular/router';
+import { InventoryService, StockTransfer, StockTransferLine, Product, WarehouseMaster } from './inventory.service';
 
 interface TransferLineForm {
   productId: string;
@@ -24,7 +25,7 @@ interface TransferLineForm {
 @Component({
   selector: 'app-inventory-transfers',
   standalone: true,
-  imports: [FormsModule, DatePipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, DatePipe, RouterLink, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, SelectComponent, BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent],
   templateUrl: './inventory-transfers.component.html',
 })
@@ -34,6 +35,7 @@ export class InventoryTransfersComponent implements OnInit {
 
   transfers = signal<StockTransfer[]>([]);
   products = signal<Product[]>([]);
+  warehouses = signal<WarehouseMaster[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   search = signal('');
@@ -50,10 +52,13 @@ export class InventoryTransfersComponent implements OnInit {
   transferNotes = signal('');
   lines = signal<TransferLineForm[]>([{ productId: '', productName: '', qty: 1 }]);
 
-  productOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select product —' },
-    ...this.products().filter(p => p.isActive).map(p => ({ value: p.id, label: `${p.name} (${p.sku}) — ${p.currentStock} ${p.unit}` })),
-  ]);
+  productOptions = computed<SelectOption[]>(() =>
+    this.products().filter(p => p.isActive).map(p => ({ value: p.id, label: `${p.name} (${p.sku}) — ${p.currentStock} ${p.unit}` }))
+  );
+
+  warehouseOptions = computed<SelectOption[]>(() =>
+    this.warehouses().filter(w => w.isActive).map(w => ({ value: w.name, label: w.name + (w.description ? ` — ${w.description}` : '') }))
+  );
 
   filtered = computed(() => {
     const q = this.search().toLowerCase();
@@ -70,12 +75,14 @@ export class InventoryTransfersComponent implements OnInit {
   totalCancelled = computed(() => this.transfers().filter(t => t.status === 'Cancelled').length);
 
   async ngOnInit() {
-    const [transfers, products] = await Promise.all([
+    const [transfers, products, warehouses] = await Promise.all([
       this.service.getTransfers(),
       this.service.getAll(),
+      this.service.getWarehouseMasters(),
     ]);
     this.transfers.set(transfers);
     this.products.set(products);
+    this.warehouses.set(warehouses);
     this.loading.set(false);
   }
 

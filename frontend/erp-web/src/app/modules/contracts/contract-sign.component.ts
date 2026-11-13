@@ -4,7 +4,6 @@ import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ContractsService, PublicContract, SignRequest } from './contracts.service';
 import { SignatureEditorComponent } from '../../shared/components/signature-editor.component';
-import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { InputComponent } from '../../shared/components/input.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -16,27 +15,50 @@ type PageState = 'loading' | 'ready' | 'expired' | 'used' | 'notfound' | 'signed
   selector: 'app-contract-sign',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, CurrencyPipe, DatePipe,
-    SignatureEditorComponent, BrandLogoComponent, ButtonComponent, InputComponent, IconComponent],
+    SignatureEditorComponent, ButtonComponent, InputComponent, IconComponent],
   template: `
-    <div class="min-h-screen bg-bg">
+    <div class="h-screen overflow-y-auto bg-bg">
 
       <!-- Branded header — same gradient as the auth page -->
-      <header class="relative overflow-hidden bg-gradient-to-r from-[#1e3a8a] via-[#4f46e5] to-[#7c3aed] px-6 py-4 shadow-lg">
+      <header class="sticky top-0 z-10 relative overflow-hidden bg-gradient-to-r from-[#1e3a8a] via-[#4f46e5] to-[#7c3aed] px-6 py-4 shadow-lg">
         <div class="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:24px_24px]"></div>
-        <div class="relative mx-auto flex max-w-3xl items-center justify-between">
-          <app-brand-logo [wordmark]="true" tone="light" [size]="9" [chip]="false" />
+        <div class="relative mx-auto flex max-w-3xl items-center justify-between gap-4">
+          <!-- Org identity -->
+          @if (contract()) {
+            <div class="flex items-center gap-3">
+              @if (contract()!.orgLogoUrl) {
+                <img [src]="contract()!.orgLogoUrl!" alt="Organisation logo"
+                  class="h-10 w-auto max-w-[120px] shrink-0 object-contain mix-blend-screen" />
+              } @else {
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur text-[15px] font-bold text-white">
+                  {{ orgInitials() }}
+                </div>
+              }
+              <div>
+                <p class="text-[15px] font-bold leading-tight text-white">{{ contract()!.orgName }}</p>
+                <p class="text-[11px] font-medium text-white/55">Contract Signing Portal</p>
+              </div>
+            </div>
+          } @else {
+            <div class="flex items-center gap-3">
+              <div class="size-10 rounded-xl bg-white/20"></div>
+              <div class="space-y-1.5">
+                <div class="h-3.5 w-32 rounded bg-white/20"></div>
+                <div class="h-2.5 w-24 rounded bg-white/10"></div>
+              </div>
+            </div>
+          }
+          <!-- Contract number -->
           @if (contract()) {
             <div class="flex items-center gap-3">
               <div class="hidden flex-col items-end sm:flex">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-white/55">Contract Signing Portal</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-white/55">Contract</span>
                 <span class="text-[13px] font-bold text-white">{{ contract()!.contractNumber }}</span>
               </div>
               <div class="flex size-9 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
                 <app-icon name="file-text" [size]="4" class="text-white" />
               </div>
             </div>
-          } @else {
-            <span class="text-[12px] font-semibold uppercase tracking-wider text-white/55">Contract Signing Portal</span>
           }
         </div>
       </header>
@@ -350,6 +372,11 @@ export class ContractSignComponent implements OnInit {
     { id: 'image' as SignMode, label: 'Upload Signature' },
     { id: 'document' as SignMode, label: 'Sign & Re-upload' },
   ];
+
+  orgInitials(): string {
+    const name = this.contract()?.orgName ?? '';
+    return name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
 
   stateIcon(): 'check-circle' | 'clock' | 'alert-circle' {
     if (this.state() === 'signed' || this.state() === 'used') return 'check-circle';

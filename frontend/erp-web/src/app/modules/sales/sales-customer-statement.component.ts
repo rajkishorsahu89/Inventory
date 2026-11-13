@@ -28,7 +28,7 @@ export class SalesCustomerStatementComponent implements OnInit {
   error = signal('');
 
   customerOptions = computed<SelectOption[]>(() => [
-    { value: '', label: '— Select customer —' },
+    { value: '', label: 'Select customer' },
     ...this.customers().map(c => ({ value: c.id, label: c.name })),
   ]);
 

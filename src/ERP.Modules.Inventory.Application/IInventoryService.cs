@@ -6,11 +6,12 @@ public record ProductDto(
     string? HsnCode, string? Barcode, string? Location, string? ImageUrl,
     bool IsActive, DateTime CreatedAt, decimal TaxRatePercent = 0m);
 
-public record StockMovementDto(Guid Id, Guid ProductId, string MovementType, int Quantity, string? Note, DateTime OccurredAt);
+public record StockMovementDto(Guid Id, Guid ProductId, string ProductName, string Sku, string MovementType, int Quantity, int BalanceAfter, string? Reference, string? Warehouse, string? CreatedBy, string? Note, DateTime OccurredAt);
 
 public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0, decimal TaxRatePercent = 0m);
 public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, decimal TaxRatePercent = 0m);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
+public record AddMovementRequest(Guid ProductId, string MovementType, int Quantity, string? Reference, string? Warehouse, string? CreatedBy, string? Note);
 public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
 public record BulkImportProductRequest(string Name, string Sku, string? Category, decimal UnitPrice, int ReorderLevel, string Unit, int InitialStock);
 public record BulkImportResult(int Created, int Skipped, List<string> Errors);
@@ -24,7 +25,7 @@ public record UpdateCategoryRequest(string Name, string? Description, string? Co
 
 // Stock adjustment batches
 public record StockAdjustmentBatchLineDto(Guid ProductId, string ProductName, string MovementType, int Quantity, string? Note);
-public record StockAdjustmentBatchDto(Guid Id, string BatchRef, string Status, string SubmittedBy, string? ApprovedBy, string? RejectionReason, string[] DesignatedApprovers, DateTime SubmittedAt, DateTime? ReviewedAt, IReadOnlyList<StockAdjustmentBatchLineDto> Lines);
+public record StockAdjustmentBatchDto(Guid Id, string BatchRef, string Status, string SubmittedBy, Guid? SubmittedByUserId, string? ApprovedBy, string? RejectionReason, string[] DesignatedApprovers, DateTime SubmittedAt, DateTime? ReviewedAt, IReadOnlyList<StockAdjustmentBatchLineDto> Lines);
 public record CreateAdjustmentBatchLineRequest(Guid ProductId, string ProductName, string MovementType, int Quantity, string? Note);
 public record CreateAdjustmentBatchRequest(IReadOnlyList<CreateAdjustmentBatchLineRequest> Lines, string[]? NotifyApprovers = null);
 public record RejectAdjustmentBatchRequest(string Reason);
@@ -58,7 +59,7 @@ public record ProductVariantDto(Guid Id, Guid GroupId, Guid ProductId, string Sk
 public record ProductVariantGroupDto(Guid Id, Guid ProductId, string ProductName, string[] AttributeNames, DateTime CreatedAt, IReadOnlyList<ProductVariantDto> Variants);
 public record CreateVariantGroupRequest(Guid ProductId, string[] AttributeNames);
 public record CreateProductVariantRequest(string Sku, Dictionary<string, string> AttributeValues, decimal? UnitPrice);
-public record UpdateProductVariantRequest(string Sku, decimal? UnitPrice, bool IsActive);
+public record UpdateProductVariantRequest(string Sku, decimal? UnitPrice, bool IsActive, Dictionary<string, string>? AttributeValues = null);
 
 public interface IInventoryService
 {
@@ -70,11 +71,14 @@ public interface IInventoryService
     Task Delete(Guid id, CancellationToken ct);
     Task SetImageUrl(Guid id, string? imageUrl, CancellationToken ct);
     Task<IReadOnlyList<StockMovementDto>> GetMovements(Guid productId, CancellationToken ct);
+    Task<IReadOnlyList<StockMovementDto>> GetAllMovements(int take, CancellationToken ct);
+    Task<StockMovementDto> AddMovement(Guid tenantId, AddMovementRequest request, CancellationToken ct);
     Task<BulkImportResult> BulkImport(Guid tenantId, List<BulkImportProductRequest> items, CancellationToken ct);
 
     // Stock adjustment batches
-    Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, CreateAdjustmentBatchRequest request, CancellationToken ct);
+    Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, Guid submitterUserId, CreateAdjustmentBatchRequest request, CancellationToken ct);
     Task<IReadOnlyList<StockAdjustmentBatchDto>> GetAdjustmentBatches(CancellationToken ct);
+    Task<StockAdjustmentBatchDto?> GetAdjustmentBatchById(Guid id, CancellationToken ct);
     Task ApproveAdjustmentBatch(Guid id, string approvedBy, CancellationToken ct);
     Task RejectAdjustmentBatch(Guid id, string reason, CancellationToken ct);
     Task<string[]> ReassignApprovers(Guid id, string[] approvers, CancellationToken ct);
