@@ -27,7 +27,7 @@ public class AttachmentsController : ControllerBase
     public AttachmentsController(IWebHostEnvironment env) => _env = env;
 
     [HttpPost]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     [RequestSizeLimit(25 * 1024 * 1024)] // 25 MB
     public async Task<IActionResult> Upload(IFormFile file, CancellationToken cancellationToken)
     {

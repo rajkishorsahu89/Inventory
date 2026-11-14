@@ -25,7 +25,7 @@ public class CannedResponsesController : ControllerBase
         => Ok(await _mediator.Send(new GetCannedResponsesQuery(channel), cancellationToken));
 
     [HttpPost]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<CannedResponseDto>> Create(
         [FromBody] CannedResponseRequest req, CancellationToken cancellationToken)
     {
@@ -34,7 +34,7 @@ public class CannedResponsesController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<CannedResponseDto>> Update(
         Guid id, [FromBody] CannedResponseRequest req, CancellationToken cancellationToken)
     {
@@ -43,7 +43,7 @@ public class CannedResponsesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeleteCannedResponseCommand(id), cancellationToken);

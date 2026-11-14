@@ -65,7 +65,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/messages")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<MessageDto>> SendMessage(Guid id, [FromBody] SendMessageRequest req, CancellationToken cancellationToken)
     {
         var msg = await _mediator.Send(new SendMessageCommand(
@@ -77,7 +77,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/close")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Close(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new CloseConversationCommand(id), cancellationToken);
@@ -85,7 +85,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/reopen")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Reopen(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ReopenConversationCommand(id), cancellationToken);
@@ -93,7 +93,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("start")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ConversationDetailDto>> Start(
         [FromBody] StartConversationRequest req, CancellationToken cancellationToken)
     {
@@ -106,7 +106,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/snooze")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Snooze(Guid id, [FromBody] SnoozeRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new SnoozeConversationCommand(id, req.Until), cancellationToken);
@@ -114,7 +114,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/merge")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Merge(Guid id, [FromBody] MergeRequest req, CancellationToken cancellationToken)
     {
         var agentName = ((User.FindFirst("given_name")?.Value ?? "") + " " + (User.FindFirst("family_name")?.Value ?? "")).Trim();
@@ -124,7 +124,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/assign")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Assign(Guid id, [FromBody] AssignRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new AssignConversationCommand(id, req.AgentId, req.AgentName), cancellationToken);
@@ -132,7 +132,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/link")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Link(Guid id, [FromBody] LinkRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new LinkConversationCommand(id, req.ContactId, req.LeadId), cancellationToken);
@@ -148,7 +148,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("bulk")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<int>> Bulk([FromBody] BulkUpdateRequest req, CancellationToken cancellationToken)
     {
         var updated = await _mediator.Send(
@@ -164,7 +164,7 @@ public class ConversationsController : ControllerBase
         => Ok(await _mediator.Send(new SearchMessagesQuery(q), cancellationToken));
 
     [HttpPost("{id:guid}/labels/{labelId:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> AddLabel(Guid id, Guid labelId, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ManageConversationLabelCommand(id, labelId, Add: true), cancellationToken);
@@ -172,7 +172,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpDelete("{id:guid}/labels/{labelId:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> RemoveLabel(Guid id, Guid labelId, CancellationToken cancellationToken)
     {
         await _mediator.Send(new ManageConversationLabelCommand(id, labelId, Add: false), cancellationToken);
@@ -180,7 +180,7 @@ public class ConversationsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/csat")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> RecordCsat(Guid id, [FromBody] CsatRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RecordCsatCommand(id, req.Score), cancellationToken);
@@ -206,12 +206,12 @@ public class InboxLabelsController : ControllerBase
         => Ok(await _mediator.Send(new GetLabelsQuery(), ct));
 
     [HttpPost]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ConversationLabelDto>> Upsert([FromBody] UpsertLabelRequest req, CancellationToken ct)
         => Ok(await _mediator.Send(new UpsertLabelCommand(req.Id, req.Name, req.Color), ct));
 
     [HttpDelete("{id:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _mediator.Send(new DeleteLabelCommand(id), ct);
@@ -341,7 +341,7 @@ public class InboxSettingsController : ControllerBase
         => Ok(await _mediator.Send(new GetInboxSettingsQuery(), cancellationToken));
 
     [HttpPut("{channel}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Save(string channel, [FromBody] SaveInboxSettingRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new SaveInboxSettingCommand(
@@ -370,7 +370,7 @@ public class AssignmentRulesController : ControllerBase
         => Ok(await _mediator.Send(new GetAssignmentRulesQuery(), ct));
 
     [HttpPost]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<AssignmentRuleDto>> Upsert(
         [FromBody] UpsertAssignmentRuleRequest req, CancellationToken ct)
     {
@@ -383,7 +383,7 @@ public class AssignmentRulesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    [RequirePermission("Lead.Edit")]
+    [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _mediator.Send(new DeleteAssignmentRuleCommand(id), ct);
