@@ -8,9 +8,10 @@ public class PayslipDocument : IDocument
 {
     private readonly PayslipPdfModel _model;
 
-    private const string BorderClr = "#9CA3AF";
-    private const string HeaderBg  = "#EBF2FA";
-    private const string AltBg     = "#F9FAFB";
+    private const string BorderClr   = "#cbd5e1";
+    private const string HeaderBg    = "#f1f5f9";
+    private const string TableHeadBg = "#e2e8f0";
+    private const string AltBg       = "#f8fafc";
 
     public PayslipDocument(PayslipPdfModel model) => _model = model;
 
@@ -73,7 +74,7 @@ public class PayslipDocument : IDocument
                     });
 
                     void Lbl(string text) =>
-                        t.Cell().Background(AltBg)
+                        t.Cell().Background(TableHeadBg)
                             .BorderBottom(0.5f).BorderColor(BorderClr)
                             .PaddingHorizontal(5).PaddingVertical(3)
                             .Text(text).FontSize(7.5f).FontColor("#6B7280");
@@ -106,7 +107,7 @@ public class PayslipDocument : IDocument
                     col.Item().BorderBottom(1).BorderColor(BorderClr).Table(t =>
                     {
                         t.ColumnsDefinition(c => { c.RelativeColumn(1.4f); c.RelativeColumn(6.6f); });
-                        t.Cell().Background(AltBg)
+                        t.Cell().Background(TableHeadBg)
                             .PaddingHorizontal(5).PaddingVertical(3)
                             .Text("Regime Type").FontSize(7.5f).FontColor("#6B7280");
                         t.Cell()
