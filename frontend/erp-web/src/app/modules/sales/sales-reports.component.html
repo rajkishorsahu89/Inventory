@@ -1,10 +1,20 @@
 ﻿<div class="space-y-6">
-<app-page-header title="Sales Reports" subtitle="Revenue analysis, top customers, and order pipeline.">
+<app-page-header title="Sales Reports" subtitle="Revenue, pipeline, and customer analytics.">
   <div class="flex items-center gap-2">
+    <!-- Period filter -->
+    <div class="flex gap-0.5 rounded-[4px] border border-border bg-surface p-0.5">
+      @for (p of periods; track p.value) {
+        <button
+          [class]="period() === p.value
+            ? 'rounded-[3px] bg-primary px-2.5 py-1 text-[11px] font-medium text-white transition-colors'
+            : 'rounded-[3px] px-2.5 py-1 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'"
+          (click)="period.set(p.value)"
+        >{{ p.label }}</button>
+      }
+    </div>
     @if (aiFeature.isModuleEnabled('sales')) {
       <app-button variant="ghost" (click)="showAiPanel.set(true)">
-        <app-icon name="sparkle" [size]="3.5" />
-        AI Report
+        <app-icon name="sparkle" [size]="3.5" />AI Report
       </app-button>
     }
   </div>
@@ -23,14 +33,16 @@
 </div>
 
 @if (loading()) {
-  <app-skeleton [rows]="8" />
+  <app-skeleton [rows]="10" />
 } @else {
 
-  <!-- Revenue tab -->
+  <!-- ─── Revenue tab ──────────────────────────────────────────────────── -->
   @if (activeTab() === 'revenue') {
+
+    <!-- Row 1: core KPIs -->
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       <div class="rounded-[5px] border border-border bg-surface p-4">
-        <p class="text-[11px] text-fg-muted">Total revenue (paid)</p>
+        <p class="text-[11px] text-fg-muted">Revenue collected</p>
         <p class="mt-1 text-2xl font-bold text-fg">{{ totalRevenue() | orgCurrency:'1.0-0' }}</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
@@ -38,85 +50,198 @@
         <p class="mt-1 text-2xl font-bold text-warning">{{ outstanding() | orgCurrency:'1.0-0' }}</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
-        <p class="text-[11px] text-fg-muted">Total orders</p>
+        <p class="text-[11px] text-fg-muted">Orders (period)</p>
         <p class="mt-1 text-2xl font-bold text-fg">{{ totalOrders() }}</p>
+        <p class="mt-0.5 text-[10px] text-success">{{ fulfilledOrders() }} fulfilled</p>
       </div>
       <div class="rounded-[5px] border border-border bg-surface p-4">
-        <p class="text-[11px] text-fg-muted">Orders fulfilled</p>
-        <p class="mt-1 text-2xl font-bold text-success">{{ fulfilledOrders() }}</p>
+        <p class="text-[11px] text-fg-muted">Collection rate</p>
+        @let cr = collectionRate();
+        <p class="mt-1 text-2xl font-bold" [class]="cr >= 80 ? 'text-success' : 'text-warning'">{{ cr }}%</p>
       </div>
     </div>
 
-    <app-card>
-      <div class="px-5 pt-5 pb-3">
-        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly revenue (last 6 months)</h3>
+    <!-- Row 2: secondary KPIs -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Avg order value</p>
+        <p class="mt-1 text-xl font-bold text-fg">{{ avgOrderValue() | orgCurrency:'1.0-0' }}</p>
       </div>
-      @if (monthlyRevenue().length === 0) {
-        <p class="px-5 pb-5 text-[13px] text-fg-muted">No invoices yet.</p>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Tax collected (GST)</p>
+        <p class="mt-1 text-xl font-bold text-fg">{{ taxCollected() | orgCurrency:'1.0-0' }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Overdue invoices</p>
+        <p class="mt-1 text-xl font-bold" [class]="overdueInvoices().length > 0 ? 'text-danger' : 'text-success'">{{ overdueInvoices().length }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">MoM growth</p>
+        @let mom = momGrowthPct();
+        @if (mom !== null) {
+          <p class="mt-1 text-xl font-bold" [class]="mom >= 0 ? 'text-success' : 'text-danger'">
+            {{ mom >= 0 ? '+' : '' }}{{ mom }}%
+          </p>
+        } @else {
+          <p class="mt-1 text-xl font-bold text-fg-muted">—</p>
+        }
+      </div>
+    </div>
+
+    <!-- Monthly revenue chart -->
+    <app-card>
+      <div class="border-b border-border px-5 py-3.5">
+        <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Monthly revenue — collected vs outstanding</h3>
+      </div>
+      @if (invoices().length === 0) {
+        <p class="px-5 py-4 text-[13px] text-fg-muted">No invoices yet.</p>
       } @else {
-        <div class="divide-y divide-border border-t border-border">
-          @for (m of monthlyRevenue(); track m[0]) {
-            <div class="px-5 py-3">
-              <div class="mb-1 flex items-center justify-between text-[13px]">
-                <span class="text-fg">{{ m[0] }}</span>
-                <span class="font-semibold text-fg">{{ m[1] | orgCurrency:'1.0-0' }}</span>
-              </div>
-              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
-                <div class="h-full bg-accent transition-all" [style.width.%]="m[1] / maxMonthly() * 100"></div>
-              </div>
-            </div>
-          }
+        <div class="px-4 py-4" style="height:240px">
+          <canvas baseChart [data]="monthlyChartData()" [options]="monthlyChartOptions" type="bar"></canvas>
         </div>
       }
     </app-card>
 
-    <app-card>
-      <div class="p-5">
-        <h3 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Order status breakdown</h3>
-        @if (statusCounts().length === 0) {
-          <p class="text-[13px] text-fg-muted">No orders yet.</p>
+    <!-- Invoice aging + order status -->
+    <div class="grid gap-4 sm:grid-cols-2">
+
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Invoice aging</h3>
+          @if (overdueInvoices().length > 0) {
+            <span class="rounded-full bg-danger-bg px-2 py-0.5 text-[10px] font-semibold text-danger">{{ overdueInvoices().length }} overdue</span>
+          }
+        </div>
+        @if (overdueInvoices().length === 0) {
+          <p class="px-5 py-4 text-[13px] text-success">All invoices are current.</p>
         } @else {
-          <div class="space-y-3">
-            @for (s of statusCounts(); track s.status) {
-              <div>
-                <div class="mb-1 flex items-center justify-between text-[11px]">
-                  <span class="font-medium text-fg">{{ s.status }}</span>
-                  <span class="text-fg-muted">{{ s.count }} order{{ s.count !== 1 ? 's' : '' }} ({{ s.pct }}%)</span>
+          <div class="divide-y divide-border">
+            @for (bucket of agingBuckets(); track bucket.label) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between text-[12px]">
+                  <span class="font-medium text-fg">{{ bucket.label }} overdue</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-fg-muted">{{ bucket.count }} inv</span>
+                    <span class="font-semibold text-danger">{{ bucket.amount | orgCurrency:'1.0-0' }}</span>
+                  </div>
                 </div>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-                  <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="s.pct"></div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full bg-danger transition-all" [style.width.%]="bucket.amount / maxAgingAmount() * 100"></div>
                 </div>
               </div>
             }
           </div>
         }
-      </div>
-    </app-card>
+      </app-card>
+
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Order status breakdown</h3>
+        </div>
+        @if (statusCounts().length === 0) {
+          <p class="px-5 py-4 text-[13px] text-fg-muted">No orders yet.</p>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (s of statusCounts(); track s.status) {
+              <div class="px-5 py-3">
+                <div class="mb-1.5 flex items-center justify-between text-[12px]">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block size-2 rounded-full" [style.background-color]="s.color"></span>
+                    <span class="font-medium text-fg">{{ s.status }}</span>
+                  </div>
+                  <span class="text-fg-muted">{{ s.count }} &middot; {{ s.pct }}%</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full rounded-full transition-all" [style.background-color]="s.color" [style.width.%]="s.pct"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </app-card>
+
+    </div>
   }
 
-  <!-- Customers tab -->
+  <!-- ─── Customers tab ────────────────────────────────────────────────── -->
   @if (activeTab() === 'customers') {
+
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Unique customers</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ uniqueCustomers() }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Avg revenue / customer</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ avgRevenuePerCustomer() | orgCurrency:'1.0-0' }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Repeat customers</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ repeatCustomers() }}</p>
+        <p class="mt-0.5 text-[10px] text-fg-muted">placed 2+ orders</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Top customer share</p>
+        @let top1 = topCustomers()[0];
+        <p class="mt-1 text-2xl font-bold text-fg">{{ top1?.share ?? 0 }}%</p>
+        <p class="mt-0.5 text-[10px] text-fg-muted truncate">{{ top1?.name ?? '—' }}</p>
+      </div>
+    </div>
+
+    <!-- Quotation funnel -->
+    @if (quotationFunnel().total > 0) {
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Quotation pipeline</h3>
+        </div>
+        <div class="grid grid-cols-4 divide-x divide-border">
+          @let f = quotationFunnel();
+          @for (step of [
+            { label: 'Total quoted', value: f.total, color: '#6b7280' },
+            { label: 'Sent to customer', value: f.sent, color: '#4f46e5' },
+            { label: 'Accepted', value: f.accepted, color: '#16a34a' },
+            { label: 'Rejected', value: f.rejected, color: '#ef4444' }
+          ]; track step.label) {
+            <div class="px-4 py-4 text-center">
+              <p class="text-2xl font-bold" [style.color]="step.color">{{ step.value }}</p>
+              <p class="mt-0.5 text-[11px] text-fg-muted">{{ step.label }}</p>
+            </div>
+          }
+        </div>
+        <div class="border-t border-border px-5 py-2.5">
+          @let convRate = quotationFunnel().convRate;
+          <p class="text-[12px] text-fg-muted">
+            Conversion rate:
+            <span class="font-semibold" [class]="convRate >= 50 ? 'text-success' : 'text-warning'">{{ convRate }}%</span>
+            of quotations accepted
+          </p>
+        </div>
+      </app-card>
+    }
+
+    <!-- Top customers -->
     <app-card>
-      <div class="px-5 pt-5 pb-3">
+      <div class="border-b border-border px-5 py-3.5">
         <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top customers by revenue</h3>
       </div>
       @if (topCustomers().length === 0) {
-        <p class="px-5 pb-5 text-[13px] text-fg-muted">No orders yet.</p>
+        <p class="px-5 py-4 text-[13px] text-fg-muted">No orders yet.</p>
       } @else {
-        <div class="divide-y divide-border border-t border-border">
+        <div class="divide-y divide-border">
           @for (c of topCustomers(); track c.name; let i = $index) {
             <div class="px-5 py-3">
-              <div class="mb-1.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
-                  <span class="text-[13px] font-medium text-fg">{{ c.name }}</span>
+              <div class="mb-1.5 flex items-center justify-between gap-4">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="w-5 shrink-0 text-right text-[11px] text-fg-muted">#{{ i + 1 }}</span>
+                  <span class="truncate text-[13px] font-medium text-fg">{{ c.name }}</span>
                 </div>
-                <div class="flex items-center gap-4 text-[11px]">
+                <div class="flex shrink-0 items-center gap-4 text-[11px]">
                   <span class="text-fg-muted">{{ c.orders }} order{{ c.orders !== 1 ? 's' : '' }}</span>
-                  <span class="font-semibold text-fg">{{ c.revenue | orgCurrency:'1.0-0' }}</span>
+                  <span class="w-8 text-right font-medium text-fg-muted">{{ c.share }}%</span>
+                  <span class="w-24 text-right font-semibold text-fg">{{ c.revenue | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
-              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
+              <div class="h-1 overflow-hidden rounded-full bg-surface-hover">
                 <div class="h-full bg-accent transition-all" [style.width.%]="c.revenue / maxCustomerRevenue() * 100"></div>
               </div>
             </div>
@@ -126,30 +251,48 @@
     </app-card>
   }
 
-  <!-- Products tab -->
+  <!-- ─── Products tab ──────────────────────────────────────────────────── -->
   @if (activeTab() === 'products') {
+
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Products sold</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ uniqueProductsSold() }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Total units sold</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ totalUnitsSold() | number }}</p>
+      </div>
+      <div class="rounded-[5px] border border-border bg-surface p-4">
+        <p class="text-[11px] text-fg-muted">Avg unit price</p>
+        <p class="mt-1 text-2xl font-bold text-fg">{{ avgUnitPrice() | orgCurrency:'1.0-0' }}</p>
+      </div>
+    </div>
+
     <app-card>
-      <div class="px-5 pt-5 pb-3">
+      <div class="border-b border-border px-5 py-3.5">
         <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top products by revenue</h3>
       </div>
       @if (topProducts().length === 0) {
-        <p class="px-5 pb-5 text-[13px] text-fg-muted">No order lines yet.</p>
+        <p class="px-5 py-4 text-[13px] text-fg-muted">No order lines yet.</p>
       } @else {
-        <div class="divide-y divide-border border-t border-border">
+        <div class="divide-y divide-border">
           @for (p of topProducts(); track p.name; let i = $index) {
             <div class="px-5 py-3">
-              <div class="mb-1.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="text-[11px] text-fg-muted w-5 text-right">#{{ i + 1 }}</span>
-                  <span class="text-[13px] font-medium text-fg">{{ p.name }}</span>
+              <div class="mb-1.5 flex items-center justify-between gap-4">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span class="w-5 shrink-0 text-right text-[11px] text-fg-muted">#{{ i + 1 }}</span>
+                  <span class="truncate text-[13px] font-medium text-fg">{{ p.name }}</span>
                 </div>
-                <div class="flex items-center gap-4 text-[11px]">
-                  <span class="text-fg-muted">{{ p.qty }} units</span>
-                  <span class="font-semibold text-fg">{{ p.revenue | orgCurrency:'1.0-0' }}</span>
+                <div class="flex shrink-0 items-center gap-4 text-[11px]">
+                  <span class="text-fg-muted">{{ p.qty | number }} units</span>
+                  <span class="text-fg-muted">avg {{ p.avgPrice | orgCurrency:'1.0-0' }}</span>
+                  <span class="w-8 text-right font-medium text-fg-muted">{{ p.share }}%</span>
+                  <span class="w-24 text-right font-semibold text-fg">{{ p.revenue | orgCurrency:'1.0-0' }}</span>
                 </div>
               </div>
-              <div class="overflow-hidden rounded-full bg-surface-hover" style="height:5px">
-                <div class="h-full bg-accent transition-all" [style.width.%]="p.revenue / maxProductRevenue() * 100"></div>
+              <div class="h-1 overflow-hidden rounded-full bg-surface-hover">
+                <div class="h-full bg-primary transition-all" [style.width.%]="p.revenue / maxProductRevenue() * 100"></div>
               </div>
             </div>
           }
