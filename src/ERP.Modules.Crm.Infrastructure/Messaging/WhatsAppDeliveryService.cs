@@ -26,7 +26,10 @@ public class WhatsAppDeliveryService
             return (null, "WhatsApp channel is not fully configured (missing PhoneNumberId or AccessToken).");
         }
 
-        var apiUrl = $"https://graph.facebook.com/v19.0/{setting.PhoneNumberId}/messages";
+        // Strip leading + — WhatsApp Cloud API expects digits only (e.g. 917795851805 not +917795851805)
+        recipientPhone = recipientPhone.TrimStart('+');
+
+        var apiUrl = $"https://graph.facebook.com/v22.0/{setting.PhoneNumberId}/messages";
         _http.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", setting.AccessToken);
 

@@ -27,7 +27,7 @@ public class WhatsAppMediaService : IWhatsAppMediaService
             // 1. Resolve media URL
             var req = new HttpRequestMessage(
                 HttpMethod.Get,
-                $"https://graph.facebook.com/v19.0/{mediaId}");
+                $"https://graph.facebook.com/v22.0/{mediaId}");
             req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
 
             var infoResponse = await _http.SendAsync(req, ct);

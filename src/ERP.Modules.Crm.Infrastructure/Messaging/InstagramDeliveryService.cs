@@ -24,7 +24,7 @@ public class InstagramDeliveryService
             return (null, "Instagram channel is not fully configured (missing AccessToken).");
         }
 
-        var url = $"https://graph.facebook.com/v19.0/me/messages?access_token={setting.AccessToken}";
+        var url = $"https://graph.facebook.com/v22.0/me/messages?access_token={setting.AccessToken}";
 
         object payload = !string.IsNullOrWhiteSpace(attachmentUrl)
             ? new
