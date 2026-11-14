@@ -45,21 +45,21 @@ export class SalesReportsComponent implements OnInit {
   ];
 
   // ── Filtered by period ─────────────────────────────────────────────────
-  private get cutoffStr(): string {
+  private readonly cutoffStr = computed(() => {
     const months = this.period();
     if (!months) return '';
     const d = new Date();
     d.setMonth(d.getMonth() - months);
     return d.toISOString().slice(0, 10);
-  }
+  });
 
   private filteredOrders = computed(() => {
-    const c = this.cutoffStr;
+    const c = this.cutoffStr();
     return c ? this.orders().filter(o => o.orderDate >= c) : this.orders();
   });
 
   private filteredInvoices = computed(() => {
-    const c = this.cutoffStr;
+    const c = this.cutoffStr();
     return c ? this.invoices().filter(i => i.invoiceDate >= c) : this.invoices();
   });
 
