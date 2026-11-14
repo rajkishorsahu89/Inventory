@@ -51,7 +51,7 @@ public static class CustomerAuthEndpoint
             await emailSender.SendAsync(
                 customer.Email!,
                 $"Sign in to {org.Name} Customer Portal",
-                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "customer portal"),
+                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "customer portal", org.LogoUrl),
                 cancellationToken, context: "sales.customer_magic_link");
 
             return Results.Ok(new { message = genericMessage });

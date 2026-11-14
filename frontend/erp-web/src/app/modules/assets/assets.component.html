@@ -1,4 +1,4 @@
-<div>
+<div class="space-y-6">
   <app-page-header title="Assets" subtitle="Fixed assets, depreciation schedules, and lifecycle tracking.">
     <app-button variant="ghost" (click)="openBulkDepreciate()">
       <app-icon name="refresh" [size]="3.5" />
@@ -19,7 +19,7 @@
   </app-page-header>
 
   @if (showDepreciationReminder()) {
-    <div class="flex items-center gap-3 rounded-[6px] border border-primary/25 bg-primary/8 px-4 py-3">
+    <div class="flex items-center gap-3 rounded-[5px] border border-primary/25 bg-primary/8 px-4 py-3">
       <app-icon name="alert-circle" [size]="4" class="shrink-0 text-primary" />
       <div class="flex-1">
         <p class="text-[13px] font-medium text-fg">
@@ -33,14 +33,14 @@
     </div>
   }
 
-  <div class="mb-5 grid gap-4 sm:grid-cols-3">
+  <div class="grid gap-4 sm:grid-cols-3">
     <app-stat-card label="Total assets" [value]="totalCount()" icon="package" tone="primary" />
     <app-stat-card label="Total current value" [value]="totalValue() | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
     <app-stat-card label="Under maintenance" [value]="underMaintenanceCount()" icon="settings" tone="warning" />
   </div>
 
   @if (!loading() && expiringAlerts().length > 0) {
-    <div class="overflow-hidden rounded-[6px] border border-border">
+    <div class="overflow-hidden rounded-[5px] border border-border">
       <div class="flex items-center gap-2 border-b border-border bg-warning/8 px-4 py-2.5">
         <app-icon name="alert-circle" [size]="3.5" class="shrink-0 text-warning" />
         <p class="text-[11px] font-bold uppercase tracking-[.8px] text-warning">Warranty / Insurance Alerts</p>
@@ -52,7 +52,7 @@
         @for (alert of expiringAlerts(); track alert.asset.id + alert.type) {
           <a [routerLink]="['/assets', alert.asset.id]"
              class="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-hover">
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-md"
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px]"
                   [class]="alert.expired ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'">
               <app-icon name="alert-circle" [size]="3.5" />
             </span>
@@ -81,11 +81,9 @@
   }
 
   @if (!loading() && assets().length > 0) {
-    <div class="mt-6">
-      <app-table-toolbar searchPlaceholder="Search by name, code, category, location…" [(searchValue)]="search" [resultCount]="filteredAssets().length">
-        <app-select [options]="statusFilterOptions()" [(ngModel)]="statusFilterValue" name="statusFilter" class="w-44" />
-      </app-table-toolbar>
-    </div>
+    <app-table-toolbar searchPlaceholder="Search by name, code, category, location…" [(searchValue)]="search" [resultCount]="filteredAssets().length">
+      <app-select [options]="statusFilterOptions()" [(ngModel)]="statusFilterValue" name="statusFilter" class="w-44" />
+    </app-table-toolbar>
   }
 
   <app-card>

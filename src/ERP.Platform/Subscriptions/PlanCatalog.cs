@@ -118,7 +118,7 @@ public static class PlanCatalog
                 "Project.View", "Project.Manage",
                 "Inventory.View", "Inventory.Manage",
                 "Purchasing.View", "Purchasing.Manage",
-                "Sales.View", "Sales.Manage",
+                "Sales.View", "Sales.Manage", "Sales.Approve",
                 "Quality.View", "Quality.Manage",
                 "Finance.View", "Finance.Manage",
                 "Production.View", "Production.Manage",

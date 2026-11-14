@@ -501,7 +501,7 @@ export class DesktopComponent implements OnInit {
       this.contractsService.getAll(),
       this.maintenanceService.getWorkOrders(),
       this.subscriptionsService.getSubscriptions(),
-      this.workflowsService.getPending('current'),
+      this.workflowsService.getPending(),
     ]);
 
     if (contracts.status === 'fulfilled') {

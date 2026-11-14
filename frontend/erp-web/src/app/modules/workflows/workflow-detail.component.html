@@ -1,0 +1,357 @@
+<div class="space-y-6">
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (def()) {
+
+    <!-- Header -->
+    <app-page-header [title]="def()!.name" subtitle="Workflow definition details">
+      <app-badge [tone]="def()!.isActive ? 'success' : 'neutral'">{{ def()!.isActive ? 'Active' : 'Inactive' }}</app-badge>
+      <app-button variant="ghost" (click)="toggle()" [loading]="toggling()" [disabled]="toggling()">
+        {{ def()!.isActive ? 'Disable' : 'Enable' }}
+      </app-button>
+      <app-button variant="secondary" routerLink="/workflows">
+        <app-icon name="arrow-left" [size]="3.5" />
+        Workflow Definitions
+      </app-button>
+    </app-page-header>
+
+    <!-- Stat row -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total Runs"  [value]="totalInstances()"  tone="primary"  icon="sitemap" />
+      <app-stat-card label="Pending"     [value]="pendingCount()"    tone="warning"  icon="clock" />
+      <app-stat-card label="Approved"    [value]="approvedCount()"   tone="success"  icon="check-circle" />
+      <app-stat-card label="Rejected"    [value]="rejectedCount()"   tone="warning"  icon="x-circle" />
+    </div>
+
+    <!-- Tabs card -->
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+
+      <!-- Tab bar -->
+      <div class="flex gap-0 overflow-x-auto border-b border-border bg-surface-hover px-4">
+        @for (tab of tabs; track tab.id) {
+          <button type="button" (click)="activeTab.set(tab.id)"
+            [class]="activeTab() === tab.id
+              ? 'flex items-center gap-1.5 border-b-2 border-primary px-4 py-3 text-[13px] font-semibold text-primary whitespace-nowrap'
+              : 'flex items-center gap-1.5 border-b-2 border-transparent px-4 py-3 text-[13px] font-medium text-fg-muted hover:text-fg whitespace-nowrap transition-colors'">
+            <app-icon [name]="tab.icon" [size]="3.5" />
+            {{ tab.label }}
+            @if (tab.id === 'steps') {
+              <span class="ml-1 rounded-full bg-primary-bg px-1.5 py-0.5 text-[10px] font-bold text-primary">{{ steps().length }}</span>
+            }
+          </button>
+        }
+      </div>
+
+      <!-- ═══ OVERVIEW TAB ═══ -->
+      @if (activeTab() === 'overview') {
+        <div class="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div class="space-y-4 px-6 py-5">
+            <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Definition</h3>
+            <dl class="space-y-3">
+              @for (row of [
+                { label: 'Name',        value: def()!.name },
+                { label: 'Entity Type', value: def()!.entityType },
+                { label: 'Trigger',     value: def()!.triggerCondition + (def()!.triggerValue ? ' > ' + def()!.triggerValue : '') },
+                { label: 'Steps',       value: (def()!.steps ?? []).length + '' },
+                { label: 'Status',      value: def()!.isActive ? 'Active' : 'Inactive' },
+                { label: 'Created',     value: (def()!.createdAt | date:'mediumDate') }
+              ]; track row.label) {
+                <div class="flex items-baseline justify-between gap-4">
+                  <dt class="shrink-0 text-[12px] text-fg-muted">{{ row.label }}</dt>
+                  <dd class="text-right text-[13px] font-medium text-fg">{{ row.value }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+          <div class="space-y-4 px-6 py-5">
+            <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Approval Steps</h3>
+            @if ((def()!.steps ?? []).length === 0) {
+              <p class="text-[13px] text-fg-muted">No steps defined yet. Go to the <button type="button" (click)="activeTab.set('steps')" class="text-primary underline">Steps tab</button> to add them.</p>
+            } @else {
+              <ol class="space-y-2">
+                @for (s of def()!.steps ?? []; track s.id) {
+                  <li class="flex items-start gap-3 rounded-[5px] border border-border p-3">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-bold text-primary">{{ s.stepOrder }}</span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[13px] font-medium text-fg">{{ s.stepName }}</p>
+                      <p class="mt-0.5 truncate text-[11px] text-fg-muted">{{ s.approverType }}: {{ s.approverId }}</p>
+                      <p class="text-[11px] text-fg-subtle">{{ s.daysToRespond }}d to respond</p>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ═══ STEPS TAB ═══ -->
+      @if (activeTab() === 'steps') {
+        <div class="px-6 py-5">
+
+          <!-- Steps list (drag-and-drop) -->
+          @if (steps().length === 0) {
+            <div class="mb-4 rounded-[5px] border border-dashed border-border py-8 text-center text-[13px] text-fg-muted">
+              No steps yet — add your first step below.
+            </div>
+          } @else {
+            <div class="mb-4 space-y-2">
+              @for (s of steps(); track s.stepOrder; let i = $index) {
+                <div
+                  draggable="true"
+                  (dragstart)="onDragStart(i)"
+                  (dragover)="onDragOver($event, i)"
+                  (drop)="onDrop($event, i)"
+                  (dragend)="onDragEnd()"
+                  [class]="'rounded-[5px] border transition-all ' + (dragOverIdx() === i ? 'border-primary bg-primary-bg/30 scale-[1.01]' : 'border-border bg-surface')">
+
+                  @if (editingIdx() === i) {
+                    <!-- Inline edit form -->
+                    <div class="grid gap-3 p-4">
+                      <div class="grid grid-cols-2 gap-3">
+                        <app-input label="Step Name" [(ngModel)]="editBuf()!.stepName" name="ebName" />
+                        <app-input label="Days to Respond" type="number" [(ngModel)]="editBuf()!.daysToRespond" name="ebDays" />
+                      </div>
+                      <div class="flex items-end gap-2">
+                        <div class="flex gap-1">
+                          <app-button [variant]="editBuf()!.approverType === 'Role' ? 'primary' : 'secondary'"
+                            (click)="editBuf()!.approverType='Role'; editBuf()!.approverId=''">Role</app-button>
+                          <app-button [variant]="editBuf()!.approverType === 'User' ? 'primary' : 'secondary'"
+                            (click)="editBuf()!.approverType='User'; editBuf()!.approverId=''">User</app-button>
+                        </div>
+                        @if (editBuf()!.approverType === 'Role') {
+                          <div class="relative flex-1">
+                            <select [(ngModel)]="editBuf()!.approverId" name="ebRole"
+                              class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+                              <option value="">Select role…</option>
+                              @for (role of roles(); track role) {
+                                <option [value]="role">{{ role }}</option>
+                              }
+                            </select>
+                            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                          </div>
+                        } @else {
+                          <app-input class="flex-1" [(ngModel)]="editBuf()!.approverId" name="ebUser" placeholder="user@email.com or comma-separated" />
+                        }
+                        <app-button variant="primary" (click)="saveEdit(i)">
+                          <app-icon name="check" [size]="3.5" />
+                          Save
+                        </app-button>
+                        <app-button variant="ghost" (click)="cancelEdit()">Cancel</app-button>
+                      </div>
+                    </div>
+                  } @else {
+                    <!-- Normal row -->
+                    <div class="flex items-center gap-3 px-4 py-3">
+                      <app-icon name="grip" [size]="4" class="shrink-0 cursor-grab text-fg-subtle active:cursor-grabbing" />
+                      <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-bold text-primary">{{ s.stepOrder }}</span>
+                      <div class="flex-1 min-w-0">
+                        <p class="text-[13px] font-medium text-fg">{{ s.stepName }}</p>
+                        <p class="truncate text-[11px] text-fg-muted">
+                          {{ s.approverType }}: {{ stepApproverLabel(s) }}
+                          @if (stepApproverSub(s)) { <span class="text-fg-subtle">· {{ stepApproverSub(s) }}</span> }
+                        </p>
+                      </div>
+                      <span class="shrink-0 text-[11px] text-fg-muted">{{ s.daysToRespond }}d</span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" (click)="startEdit(i)"
+                          class="rounded-[3px] p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg" title="Edit">
+                          <app-icon name="edit" [size]="3.5" />
+                        </button>
+                        <button type="button" (click)="confirmRemoveStep(i)"
+                          class="rounded-[3px] p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger" title="Remove">
+                          <app-icon name="trash" [size]="3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Add new step -->
+          <div class="rounded-[5px] border border-border bg-surface-hover p-4">
+            <p class="mb-3 text-[11px] font-semibold uppercase tracking-wider text-fg-muted">Add Step</p>
+            <div class="grid gap-3">
+              <div class="grid grid-cols-2 gap-3">
+                <app-input [(ngModel)]="newStep.stepName" name="nsName" placeholder="Step name" />
+                <app-input type="number" [(ngModel)]="newStep.daysToRespond" name="nsDays" placeholder="Days to respond" />
+              </div>
+              <div class="flex gap-2">
+                <div class="flex gap-1 shrink-0">
+                  <app-button [variant]="newStep.approverType === 'Role' ? 'primary' : 'secondary'"
+                    (click)="newStep.approverType='Role'; newStep.approverId=''">Role</app-button>
+                  <app-button [variant]="newStep.approverType === 'User' ? 'primary' : 'secondary'"
+                    (click)="newStep.approverType='User'; newStep.approverId=''">User</app-button>
+                </div>
+                @if (newStep.approverType === 'Role') {
+                  <div class="relative flex-1">
+                    <select [(ngModel)]="newStep.approverId" name="nsRole"
+                      class="w-full appearance-none rounded-[3px] border border-border bg-surface py-1.5 pl-3 pr-9 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+                      <option value="">Select role…</option>
+                      @for (role of roles(); track role) {
+                        <option [value]="role">{{ role }}</option>
+                      }
+                    </select>
+                    <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                  </div>
+                } @else {
+                  <div class="relative flex-1 user-dd-wrap">
+                    <div class="flex min-h-[34px] cursor-pointer flex-wrap items-center gap-1 rounded-[3px] border border-border bg-surface px-2 py-1 hover:border-border-strong"
+                      (click)="showUserDropdown=!showUserDropdown">
+                      @for (email of newStep.selectedUsers; track email) {
+                        <span class="inline-flex items-center gap-1 rounded-[3px] bg-primary-bg px-2 py-0.5 text-[11px] font-medium text-primary">
+                          {{ userByEmail(email)?.firstName ?? email }}
+                          <button type="button" (click)="$event.stopPropagation(); removeSelectedUser(email)"><app-icon name="x" [size]="3" /></button>
+                        </span>
+                      }
+                      @if (newStep.selectedUsers.length === 0) {
+                        <span class="py-0.5 text-[13px] text-fg-subtle">Select users…</span>
+                      }
+                      <app-icon name="chevron-down" [size]="3.5" class="ml-auto text-fg-subtle" />
+                    </div>
+                    @if (showUserDropdown) {
+                      <div class="absolute left-0 right-0 top-full z-[200] mt-1 max-h-52 overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-raised)]">
+                        <div class="border-b border-border px-3 py-2">
+                          <input [(ngModel)]="userSearch" name="uSearch" placeholder="Search users…"
+                            class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
+                            (click)="$event.stopPropagation()" />
+                        </div>
+                        <div class="max-h-40 overflow-y-auto">
+                          @for (u of filteredUsers(); track u.id) {
+                            <label class="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-[13px] text-fg hover:bg-surface-hover" (click)="$event.stopPropagation()">
+                              <input type="checkbox" [checked]="isUserSelected(u.email)" (change)="toggleUser(u.email)" class="size-3.5 rounded accent-primary" />
+                              <div class="flex-1 min-w-0">
+                                <p class="text-[13px] font-medium text-fg truncate">{{ u.firstName }} {{ u.lastName }}</p>
+                                <p class="text-[11px] text-fg-muted truncate">{{ u.roleName }} · {{ u.email }}</p>
+                              </div>
+                            </label>
+                          }
+                          @if (filteredUsers().length === 0) {
+                            <p class="px-3 py-2 text-[12px] text-fg-muted">No users found.</p>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+                <app-button variant="secondary" (click)="addStep()">
+                  <app-icon name="plus" [size]="3.5" />
+                  Add
+                </app-button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Save button -->
+          <div class="mt-4 flex justify-end gap-2">
+            @if (stepsChanged()) {
+              <app-button variant="ghost" (click)="loadDef(def()!.id)">Discard</app-button>
+            }
+            <app-button [loading]="saving()" [disabled]="saving()" (click)="saveSteps()">
+              <app-icon name="save" [size]="3.5" />
+              {{ stepsChanged() ? 'Save Changes' : 'Save Steps' }}
+            </app-button>
+          </div>
+        </div>
+      }
+
+      <!-- ═══ DIAGRAM TAB ═══ -->
+      @if (activeTab() === 'diagram') {
+        <div class="p-6">
+          @if ((def()!.steps ?? []).length === 0) {
+            <p class="py-6 text-center text-[13px] text-fg-muted">Add steps first to see the workflow diagram.</p>
+          } @else {
+            <app-workflow-diagram [def]="def()!" />
+            <div class="mt-4 flex flex-wrap gap-6 text-[12px] text-fg-muted">
+              <span><span class="font-medium text-fg">Entity:</span> {{ def()!.entityType }}</span>
+              <span><span class="font-medium text-fg">Trigger:</span> {{ def()!.triggerCondition }}{{ def()!.triggerValue ? ' > ' + def()!.triggerValue : '' }}</span>
+              <span><span class="font-medium text-fg">Steps:</span> {{ (def()!.steps ?? []).length }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ═══ HISTORY TAB ═══ -->
+      @if (activeTab() === 'history') {
+        @if (instancesLoading()) {
+          <app-skeleton [rows]="4" />
+        } @else if (instances().length === 0) {
+          <div class="px-6 py-12 text-center text-[13px] text-fg-muted">No approvals have been triggered yet.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="app-table">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Entity</th>
+                  <th>Status</th>
+                  <th>Step</th>
+                  <th>Started</th>
+                  <th>Decisions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (inst of instances(); track inst.id) {
+                  <tr class="cursor-pointer hover:bg-surface-hover" (click)="toggleExpand(inst.id)">
+                    <td class="font-medium text-fg">
+                      {{ inst.entityRef ?? inst.entityId.substring(0, 8) + '…' }}
+                    </td>
+                    <td class="text-fg-muted">{{ inst.entityType }}</td>
+                    <td><app-badge [tone]="statusTone(inst.status)">{{ inst.status }}</app-badge></td>
+                    <td class="text-fg-muted">Step {{ inst.currentStepOrder }}</td>
+                    <td class="text-fg-muted">{{ inst.createdAt | date:'dd MMM yy' }}</td>
+                    <td>
+                      <span class="flex items-center gap-1 text-[12px] text-fg-muted">
+                        {{ inst.decisions.length }}
+                        <app-icon [name]="expandedId() === inst.id ? 'chevron-up' : 'chevron-down'" [size]="3" />
+                      </span>
+                    </td>
+                  </tr>
+                  @if (expandedId() === inst.id && inst.decisions.length > 0) {
+                    <tr>
+                      <td colspan="6" class="bg-surface-hover p-0">
+                        <div class="divide-y divide-border">
+                          @for (d of inst.decisions; track d.id) {
+                            <div class="flex items-start gap-3 px-6 py-3">
+                              <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full"
+                                [class]="d.decision === 'Approved' ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'">
+                                <app-icon [name]="d.decision === 'Approved' ? 'check' : 'x'" [size]="2.5" />
+                              </span>
+                              <div class="flex-1">
+                                <span class="text-[12px] font-medium text-fg">{{ d.decision }}</span>
+                                <span class="ml-2 text-[11px] text-fg-muted">by {{ d.actorId }} · Step {{ d.stepOrder }}</span>
+                                @if (d.notes) { <p class="mt-0.5 text-[12px] text-fg-muted">{{ d.notes }}</p> }
+                              </div>
+                              <span class="text-[11px] text-fg-subtle">{{ d.decidedAt | date:'dd MMM yy, HH:mm' }}</span>
+                            </div>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+    </div>
+  }
+</div>
+
+@if (deleteConfirmIdx() !== null) {
+  <app-modal title="Remove Step" icon="trash" (close)="deleteConfirmIdx.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Remove step <span class="font-semibold text-fg">{{ steps()[deleteConfirmIdx()!]?.stepName }}</span>?
+      This change won't be permanent until you save.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="deleteConfirmIdx.set(null)">Cancel</app-button>
+      <app-button variant="danger" (click)="executeRemoveStep()">Remove</app-button>
+    </div>
+  </app-modal>
+}

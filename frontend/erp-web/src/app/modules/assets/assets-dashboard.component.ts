@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
+import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -19,7 +20,7 @@ const CHART_PALETTE = ['#4f46e5', '#16a34a', '#7c3aed', '#d97706', '#0ea5e9', '#
   standalone: true,
   imports: [
     RouterLink,
-    BadgeComponent, CardComponent, EmptyStateComponent, IconComponent,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
     PageHeaderComponent, SkeletonComponent, StatCardComponent, BaseChartDirective,
   ],
   templateUrl: './assets-dashboard.component.html',

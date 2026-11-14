@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ContractsService, ContractApproval } from './contracts.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -247,6 +247,7 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
 export class ContractApprovalsComponent implements OnInit {
   private svc = inject(ContractsService);
   private toast = inject(ToastService);
+  private route = inject(ActivatedRoute);
 
   loading = signal(true);
   activeTab = signal('Pending');
@@ -268,7 +269,29 @@ export class ContractApprovalsComponent implements OnInit {
   }
 
   async ngOnInit() {
+    // Read params synchronously before any async work — snapshot is reliable at this point
+    const initAction = this.route.snapshot.queryParamMap.get('action') as 'approve' | 'reject' | null;
+    const initContractId = this.route.snapshot.queryParamMap.get('contract');
+
     await this.load();
+
+    // Auto-open modal from notification link
+    if ((initAction === 'approve' || initAction === 'reject') && initContractId) {
+      const target = this.pending().find(a => a.contractId === initContractId);
+      if (target) this.openDecide(target, initAction);
+    }
+
+    // Handle re-navigation to this same route with new params (component reused)
+    let isFirstEmit = true;
+    this.route.queryParamMap.subscribe(params => {
+      if (isFirstEmit) { isFirstEmit = false; return; }
+      const action = params.get('action') as 'approve' | 'reject' | null;
+      const contractId = params.get('contract');
+      if ((action === 'approve' || action === 'reject') && contractId) {
+        const target = this.pending().find(a => a.contractId === contractId);
+        if (target) this.openDecide(target, action);
+      }
+    });
   }
 
   async load() {

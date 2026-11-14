@@ -75,6 +75,7 @@ export class AssetDetailComponent implements OnInit {
   showAddMaintenanceModal = signal(false);
   editingMaintenanceId = signal<string | null>(null);
   deletingMaintenanceId = signal<string | null>(null);
+  deleteConfirmId = signal<string | null>(null);
   maintenanceSaving = signal(false);
   maintenanceError = signal('');
   maintenanceForm: CreateMaintenanceRequest = {
@@ -314,8 +315,11 @@ export class AssetDetailComponent implements OnInit {
     }
   }
 
-  async deleteMaintenance(id: string): Promise<void> {
+  async confirmDeleteMaintenance(): Promise<void> {
+    const id = this.deleteConfirmId();
+    if (!id) return;
     this.deletingMaintenanceId.set(id);
+    this.deleteConfirmId.set(null);
     try {
       await this.assetsService.deleteMaintenanceLog(id);
       await this.loadMaintenance();

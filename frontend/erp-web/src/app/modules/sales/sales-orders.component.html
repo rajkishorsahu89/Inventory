@@ -33,6 +33,12 @@
               <div class="flex items-center gap-2">
                 <span class="text-[13px] font-semibold text-fg">{{ o.soNumber }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
+                @if (hasPendingWorkflow(o.id)) {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+                    <app-icon name="clock" [size]="3" />
+                    Pending Approval
+                  </span>
+                }
                 @if (o.currency && o.currency !== 'INR') {
                   <app-badge tone="primary">{{ o.currency }}</app-badge>
                 }
@@ -68,8 +74,8 @@
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
               }
               @if (o.status === 'Fulfilled') {
-                <app-button variant="ghost" size="md" (click)="openPrint(o)">
-                  <app-icon name="file-text" [size]="4" />Invoice
+                <app-button variant="ghost" size="md" [loading]="printingOrderId() === o.id" (click)="openPrint(o)">
+                  <app-icon name="file-text" [size]="4" />Invoice PDF
                 </app-button>
               }
             </div>
@@ -127,6 +133,34 @@
                   </tr>
                 </tfoot>
               </table>
+              @if (workflowInstance(o.id); as wf) {
+                <div class="mt-3 border-t border-border pt-3">
+                  <p class="mb-1.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Workflow</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[12px] font-medium text-fg">{{ wf.definitionName }}</span>
+                    <app-badge [tone]="wf.status === 'Approved' ? 'success' : wf.status === 'Rejected' ? 'danger' : 'warning'">
+                      {{ wf.status }}
+                    </app-badge>
+                    @if (wf.status === 'Pending') {
+                      <span class="text-[11px] text-fg-muted">Step {{ wf.currentStepOrder }}</span>
+                    }
+                  </div>
+                  @if (wf.decisions.length > 0) {
+                    <div class="mt-2 space-y-1">
+                      @for (d of wf.decisions; track d.id) {
+                        <div class="flex items-center gap-2 text-[11px] text-fg-muted">
+                          <app-icon [name]="d.decision === 'Approved' ? 'check-circle' : 'x-circle'" [size]="3"
+                            [class]="d.decision === 'Approved' ? 'text-success' : 'text-danger'" />
+                          <span>Step {{ d.stepOrder }}</span>
+                          <span [class]="d.decision === 'Approved' ? 'font-medium text-success' : 'font-medium text-danger'">{{ d.decision }}</span>
+                          <span>by {{ d.actorId }}</span>
+                          @if (d.notes) { <span>· {{ d.notes }}</span> }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
             </div>
           }
         </div>
@@ -135,75 +169,6 @@
   }
 </div>
 
-@if (showPrintModal() && printingOrder()) {
-  <app-modal title="Invoice Preview" (close)="closePrintModal()">
-    <div id="invoice-print-area" class="text-[13px]">
-      <div class="flex items-start justify-between">
-        <div>
-          <h1 class="text-xl font-bold text-fg">TAX INVOICE</h1>
-          <p class="text-[11px] text-fg-muted mt-1">Invoice for {{ printingOrder()!.soNumber }}</p>
-        </div>
-        <div class="text-right text-[11px] text-fg-muted">
-          <p>Date: {{ printingOrder()!.orderDate | date:'dd MMM yyyy' }}</p>
-        </div>
-      </div>
-
-      <div class="mt-4 rounded-[5px] bg-surface-hover p-3">
-        <p class="text-[10px] font-bold text-fg-muted uppercase tracking-[.8px] mb-1">Bill To</p>
-        <p class="font-semibold text-fg">{{ printingOrder()!.customerName }}</p>
-        @if (printingOrder()!.customerEmail) { <p class="text-[11px] text-fg-muted">{{ printingOrder()!.customerEmail }}</p> }
-        @if (printingOrder()!.customerPhone) { <p class="text-[11px] text-fg-muted">{{ printingOrder()!.customerPhone }}</p> }
-      </div>
-
-      <table class="mt-4 w-full text-[11px]">
-        <thead>
-          <tr class="border-b border-border text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-            <th class="pb-2">Item</th>
-            <th class="pb-2 text-right">Qty</th>
-            <th class="pb-2 text-right">Unit Price</th>
-            <th class="pb-2 text-right">Tax %</th>
-            <th class="pb-2 text-right">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of printingOrder()!.lines; track l.id) {
-            <tr class="border-b border-border">
-              <td class="py-2 text-fg">{{ l.productName }}</td>
-              <td class="py-2 text-right">{{ l.qty }}</td>
-              <td class="py-2 text-right">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
-              <td class="py-2 text-right text-fg-muted">{{ l.taxRatePercent > 0 ? l.taxRatePercent + '%' : '—' }}</td>
-              <td class="py-2 text-right font-medium">{{ (l.qty * l.unitPrice * (1 + l.taxRatePercent / 100)) | orgCurrency:'1.0-0' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-
-      <div class="mt-3 flex justify-end">
-        <div class="w-48 space-y-1 text-[11px]">
-          <div class="flex justify-between">
-            <span class="text-fg-muted">Subtotal</span>
-            <span class="text-fg">{{ orderSubtotal(printingOrder()!) | orgCurrency:'1.0-0' }}</span>
-          </div>
-          @if (orderTax(printingOrder()!) > 0) {
-            <div class="flex justify-between">
-              <span class="text-fg-muted">Tax</span>
-              <span class="text-fg">{{ orderTax(printingOrder()!) | orgCurrency:'1.0-0' }}</span>
-            </div>
-          }
-          <div class="flex justify-between border-t border-border pt-1">
-            <span class="font-semibold text-fg">Total</span>
-            <span class="text-lg font-bold text-fg">{{ orderTotal(printingOrder()!) | orgCurrency:'1.0-0' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-4 flex gap-2">
-      <app-button (click)="printInvoice()"><app-icon name="file-text" [size]="4" /> Print</app-button>
-      <app-button variant="ghost" (click)="closePrintModal()">Close</app-button>
-    </div>
-  </app-modal>
-}
 
 @if (showModal()) {
   <app-modal title="New Sales Order" (close)="closeModal()">

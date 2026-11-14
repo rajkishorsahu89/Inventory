@@ -39,6 +39,9 @@ public class WorkflowInstance : Entity
     public string Status { get; set; } = "Pending";
     public int CurrentStepOrder { get; set; } = 1;
     public DateTime CreatedAt { get; set; }
+    public Guid? SubmittedByUserId { get; set; }
+    public DateTime? StepStartedAt { get; set; }
+    public string? EntityRef { get; set; }
     public List<WorkflowDecision> Decisions { get; set; } = new();
 }
 
@@ -100,6 +103,9 @@ public class WorkflowsDbContext : DbContext
             e.HasKey(i => i.Id);
             e.Property(i => i.EntityType).HasMaxLength(50).IsRequired();
             e.Property(i => i.Status).HasMaxLength(20).IsRequired();
+            e.Property(i => i.SubmittedByUserId);
+            e.Property(i => i.StepStartedAt);
+            e.Property(i => i.EntityRef).HasMaxLength(50);
             e.HasMany(i => i.Decisions).WithOne().HasForeignKey(d => d.InstanceId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
             e.Ignore(i => i.DomainEvents);

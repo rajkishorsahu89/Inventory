@@ -51,7 +51,7 @@ public static class SupplierAuthEndpoint
             await emailSender.SendAsync(
                 supplier.Email!,
                 $"Sign in to {org.Name} Supplier Portal",
-                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "supplier portal"),
+                EmailTemplateCatalog.BuildMagicLinkEmail(org.Name, signInLink, "supplier portal", org.LogoUrl),
                 cancellationToken, context: "purchasing.supplier_magic_link");
 
             return Results.Ok(new { message = genericMessage });

@@ -8,6 +8,7 @@ import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { WorkflowsService, WorkflowDefinition } from './workflows.service';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { RolesService } from '../organisation/roles/roles.service';
 
 // ── Domain types ────────────────────────────────────────────────────────────
 
@@ -62,6 +63,7 @@ export class WorkflowDesignerComponent implements OnInit {
   private svc    = inject(WorkflowsService);
   private router = inject(Router);
   private route  = inject(ActivatedRoute);
+  private roles  = inject(RolesService);
 
   @ViewChild('svgEl') svgEl!: ElementRef<SVGSVGElement>;
 
@@ -94,14 +96,7 @@ export class WorkflowDesignerComponent implements OnInit {
 
   readonly palette = PALETTE;
 
-  readonly roleOptions = [
-    { group: 'Management', items: ['CEO', 'COO', 'CFO', 'CTO'] },
-    { group: 'Finance',    items: ['Finance Manager', 'Finance Director', 'Accountant'] },
-    { group: 'Operations', items: ['Operations Manager', 'Procurement Manager', 'Warehouse Manager'] },
-    { group: 'HR',         items: ['HR Manager', 'HR Director'] },
-    { group: 'Sales',      items: ['Sales Manager', 'Sales Director'] },
-    { group: 'Department', items: ['Department Head', 'Team Lead'] },
-  ];
+  roleOptions = signal<string[]>([]);
 
   // ── Drag state (plain — only used in event handlers, not template) ──────
   private dragNode: WFNode | null = null;
@@ -114,6 +109,11 @@ export class WorkflowDesignerComponent implements OnInit {
 
   // ── Lifecycle ───────────────────────────────────────────────────────────
   async ngOnInit() {
+    const [orgRoles] = await Promise.all([
+      this.roles.getRoles().catch(() => []),
+    ]);
+    this.roleOptions.set(orgRoles.map(r => r.name));
+
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.editId = id;

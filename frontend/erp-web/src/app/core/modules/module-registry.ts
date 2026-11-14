@@ -418,13 +418,14 @@ export const MODULES: ModuleDef[] = [
   {
     code: 'WORKFLOWS',
     title: 'Workflows',
-    icon: 'check-circle',
+    icon: 'sitemap',
     tone: 'primary',
-    homeRoute: '/workflows',
+    homeRoute: '/workflows/dashboard',
     requiresPermission: 'Workflow.View',
     navItems: [
-      { routerLink: '/workflows', icon: 'home', label: 'Definitions', group: 'Overview' },
-      { routerLink: '/workflows/pending', icon: 'alert-circle', label: 'Pending Approvals' },
+      { routerLink: '/workflows/dashboard', icon: 'home',         label: 'Dashboard',         group: 'Overview' },
+      { routerLink: '/workflows',           icon: 'sitemap',      label: 'Definitions',       group: 'Overview' },
+      { routerLink: '/workflows/pending',   icon: 'clock',        label: 'Pending Approvals', group: 'Overview' },
     ],
   },
 ];

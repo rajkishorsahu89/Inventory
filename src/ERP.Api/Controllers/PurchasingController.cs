@@ -4,6 +4,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Finance.Application;
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Purchasing.Application;
+using ERP.Modules.Workflows.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
@@ -24,15 +25,18 @@ public class PurchasingController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly IWorkflowsService _workflows;
     private readonly PurchaseOrderPdfBuilder _purchaseOrderPdf;
     private readonly PurchaseOrderEmailSender _purchaseOrderEmail;
 
     public PurchasingController(IPurchasingService purchasing, IInventoryService inventory, IFinanceService finance,
         ITenantContext tenant, ICurrentUserContext currentUser, INotificationService notifications,
-        PurchaseOrderPdfBuilder purchaseOrderPdf, PurchaseOrderEmailSender purchaseOrderEmail)
+        IWorkflowsService workflows, PurchaseOrderPdfBuilder purchaseOrderPdf,
+        PurchaseOrderEmailSender purchaseOrderEmail)
     {
         _purchasing = purchasing; _inventory = inventory; _finance = finance; _tenant = tenant;
         _currentUser = currentUser; _notifications = notifications;
+        _workflows = workflows;
         _purchaseOrderPdf = purchaseOrderPdf; _purchaseOrderEmail = purchaseOrderEmail;
     }
 
@@ -69,7 +73,17 @@ public class PurchasingController : ControllerBase
 
     [HttpPost("orders")]
     public async Task<IActionResult> CreateOrder([FromBody] CreatePurchaseOrderRequest request, CancellationToken ct)
-        => Ok(new { id = await _purchasing.CreateOrder(_tenant.TenantId, request, ct) });
+    {
+        var id = await _purchasing.CreateOrder(_tenant.TenantId, request, ct);
+        _ = Task.Run(async () => {
+            try {
+                var po = await _purchasing.GetOrder(id, CancellationToken.None);
+                var total = po?.Lines.Sum(l => l.OrderedQty * l.UnitPrice);
+                await _workflows.StartWorkflow(_tenant.TenantId, "PurchaseOrder", id, total, _currentUser.UserId, po?.PoNumber, CancellationToken.None);
+            } catch { }
+        });
+        return Ok(new { id });
+    }
 
     [HttpPost("orders/{id:guid}/submit")]
     public async Task<IActionResult> Submit(Guid id, CancellationToken ct)

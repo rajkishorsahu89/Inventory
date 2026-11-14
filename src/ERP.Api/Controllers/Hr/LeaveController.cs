@@ -17,6 +17,8 @@ using ERP.Modules.HR.Application.Leave.RejectLeave;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
 using ERP.Modules.HR.Application.Team.GetTeamAllLeave;
 using ERP.Modules.HR.Application.Team.GetTeamPendingLeave;
+using ERP.Modules.Workflows.Application;
+using ERP.BuildingBlocks.Identity;
 using ERP.Platform.Authorization;
 using ERP.Platform.Entitlement;
 using ERP.Platform.Notifications;
@@ -36,19 +38,28 @@ public class LeaveController : ControllerBase
     private readonly ITenantContext _tenantContext;
     private readonly INotificationService _notificationService;
     private readonly IEntitlementService _entitlementService;
+    private readonly IWorkflowsService _workflows;
+    private readonly ICurrentUserContext _currentUser;
 
-    public LeaveController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService, IEntitlementService entitlementService)
+    public LeaveController(IMediator mediator, ITenantContext tenantContext, INotificationService notificationService, IEntitlementService entitlementService, IWorkflowsService workflows, ICurrentUserContext currentUser)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _notificationService = notificationService;
         _entitlementService = entitlementService;
+        _workflows = workflows;
+        _currentUser = currentUser;
     }
 
     [HttpPost]
     [RequirePermission("Leave.Request")]
     public async Task<ActionResult<Guid>> Create(RequestLeaveCommand command, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(command, cancellationToken));
+    {
+        var id = await _mediator.Send(command, cancellationToken);
+        var entityRef = $"{command.LeaveType} ({command.StartDate:MMM d} – {command.EndDate:MMM d})";
+        _ = _workflows.StartWorkflow(_tenantContext.TenantId, "Leave", id, null, _currentUser.UserId, entityRef, cancellationToken);
+        return Ok(id);
+    }
 
     [HttpPost("{id:guid}/approve")]
     [RequirePermission("Leave.Approve")]

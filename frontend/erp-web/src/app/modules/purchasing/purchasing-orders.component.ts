@@ -15,6 +15,7 @@ import { BadgeTone } from '../../shared/components/badge.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { PurchasingService, PurchaseOrder, Supplier, CreatePoLineRequest } from './purchasing.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { WorkflowsService, WorkflowInstance } from '../workflows/workflows.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
@@ -32,8 +33,10 @@ export class PurchasingOrdersComponent implements OnInit {
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
+  private readonly workflowsSvc = inject(WorkflowsService);
 
   orders = signal<PurchaseOrder[]>([]);
+  pendingWorkflowIds = signal<Set<string>>(new Set());
   suppliers = signal<Supplier[]>([]);
   products = signal<Product[]>([]);
   loading = signal(true);
@@ -113,12 +116,33 @@ export class PurchasingOrdersComponent implements OnInit {
   private async load() {
     this.loading.set(true);
     try {
-      const [orders, suppliers] = await Promise.all([this.service.getOrders(), this.service.getSuppliers()]);
+      const [orders, suppliers] = await Promise.all([
+        this.service.getOrders(),
+        this.service.getSuppliers(),
+      ]);
       this.orders.set(orders); this.suppliers.set(suppliers);
+      this.workflowsSvc.getPendingEntityIds('PurchaseOrder').then(ids => this.pendingWorkflowIds.set(new Set(ids))).catch(() => {});
     } finally { this.loading.set(false); }
   }
 
-  toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
+  hasPendingWorkflow(id: string) { return this.pendingWorkflowIds().has(id); }
+
+  workflowInstances = signal<Map<string, WorkflowInstance | null>>(new Map());
+
+  async loadWorkflowInstance(orderId: string) {
+    if (this.workflowInstances().has(orderId)) return;
+    try {
+      const inst = await this.workflowsSvc.getInstanceByEntity('PurchaseOrder', orderId);
+      this.workflowInstances.update(m => { const c = new Map(m); c.set(orderId, inst); return c; });
+    } catch { this.workflowInstances.update(m => { const c = new Map(m); c.set(orderId, null); return c; }); }
+  }
+
+  workflowInstance(id: string) { return this.workflowInstances().get(id) ?? null; }
+
+  toggleExpand(id: string) {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+    if (this.expandedId() === id) this.loadWorkflowInstance(id);
+  }
 
   openAdd() {
     const suppliers = this.suppliers();

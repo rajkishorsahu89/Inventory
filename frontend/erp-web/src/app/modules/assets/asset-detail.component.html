@@ -276,7 +276,7 @@
                         <app-button variant="ghost" size="md" (click)="openEditMaintenance(log)">
                           <app-icon name="edit" [size]="3.5" />
                         </app-button>
-                        <app-button variant="ghost" size="md" [loading]="deletingMaintenanceId() === log.id" (click)="deleteMaintenance(log.id)">
+                        <app-button variant="ghost" size="md" [loading]="deletingMaintenanceId() === log.id" (click)="deleteConfirmId.set(log.id)">
                           <app-icon name="trash" [size]="3.5" />
                         </app-button>
                       </div>
@@ -546,6 +546,19 @@
     <div class="mt-4 flex gap-2">
       <app-button [loading]="revalueSaving()" (click)="submitRevalue()">Apply revaluation</app-button>
       <app-button variant="ghost" (click)="showRevalueModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (deleteConfirmId()) {
+  <app-modal title="Delete Log" icon="trash" (close)="deleteConfirmId.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Delete <span class="font-semibold text-fg">{{ maintenanceLogs().find(l => l.id === deleteConfirmId())?.description ?? 'this log entry' }}</span>?
+      This action cannot be undone.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="deleteConfirmId.set(null)">Cancel</app-button>
+      <app-button variant="danger" (click)="confirmDeleteMaintenance()">Delete</app-button>
     </div>
   </app-modal>
 }

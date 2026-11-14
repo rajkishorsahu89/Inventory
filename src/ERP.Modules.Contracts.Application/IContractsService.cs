@@ -77,7 +77,7 @@ public record ContractApprovalDto(
 public record ContractHistoryDto(
     Guid Id, string EventType, string Description, string? Actor, DateTime OccurredAt);
 
-public record DecideApprovalRequest(string? Notes, string DecidedByName, string? SignatureType, string? SignatureName, string? SignatureData);
+public record DecideApprovalRequest(string? Notes, string? DecidedByName, string? SignatureType, string? SignatureName, string? SignatureData);
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 

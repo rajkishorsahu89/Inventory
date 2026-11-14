@@ -123,6 +123,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   organisationLogoUrl = signal<string | null>(null);
   actedNotifications = signal<Map<string, string>>(new Map());
   batchStatuses = signal<Record<string, string>>({});
+  contractStatuses = signal<Record<string, string>>({});
 
   constructor() {
     this.routerSub = this.router.events
@@ -212,28 +213,58 @@ export class ShellComponent implements OnInit, OnDestroy {
       const lm = (n.link ?? '').match(linkPattern);
       if (lm) ids.add(lm[1]);
     }
-    if (ids.size === 0) return;
-    try {
-      const statuses = await firstValueFrom(
-        this.http.get<Record<string, string>>(`${API_BASE_URL}/api/inventory/adjustment-batches/statuses?ids=${[...ids].join(',')}`)
-      );
-      this.batchStatuses.set(statuses);
-    } catch { /* non-critical */ }
+    if (ids.size > 0) {
+      try {
+        const statuses = await firstValueFrom(
+          this.http.get<Record<string, string>>(`${API_BASE_URL}/api/inventory/adjustment-batches/statuses?ids=${[...ids].join(',')}`)
+        );
+        this.batchStatuses.set(statuses);
+      } catch { /* non-critical */ }
+    }
+
+    // Check contract approval statuses so stale Approve/Reject buttons are hidden
+    const contractPattern = /[?&]contract=([0-9a-f-]{36})/i;
+    const contractIds = new Set<string>();
+    for (const n of notifications) {
+      for (const a of n.actions ?? []) {
+        const m = (a.link ?? '').match(contractPattern);
+        if (m) contractIds.add(m[1]);
+      }
+    }
+    if (contractIds.size > 0) {
+      try {
+        const statuses = await firstValueFrom(
+          this.http.get<Record<string, string>>(`${API_BASE_URL}/api/contract-approvals/statuses?ids=${[...contractIds].join(',')}`)
+        );
+        this.contractStatuses.set(statuses);
+      } catch { /* non-critical */ }
+    }
   }
 
   batchStatusForNotification(notification: AppNotification): string | null {
     const actionPattern = /\/adjustment-batches\/([0-9a-f-]{36})\//i;
     const linkPattern = /[?&]batch=([0-9a-f-]{36})/i;
-    const tryId = (id: string) => {
+    const tryBatchId = (id: string) => {
       const s = this.batchStatuses()[id.toLowerCase()] ?? this.batchStatuses()[id];
       return (s && s !== 'PendingApproval') ? s : null;
     };
     for (const a of notification.actions ?? []) {
       const m = (a.postUrl ?? '').match(actionPattern);
-      if (m) { const s = tryId(m[1]); if (s) return s; }
+      if (m) { const s = tryBatchId(m[1]); if (s) return s; }
     }
     const lm = (notification.link ?? '').match(linkPattern);
-    if (lm) { const s = tryId(lm[1]); if (s) return s; }
+    if (lm) { const s = tryBatchId(lm[1]); if (s) return s; }
+
+    // Check contract approval status (hides stale Approve/Reject buttons)
+    const contractPattern = /[?&]contract=([0-9a-f-]{36})/i;
+    for (const a of notification.actions ?? []) {
+      const m = (a.link ?? '').match(contractPattern);
+      if (m) {
+        const s = this.contractStatuses()[m[1].toLowerCase()] ?? this.contractStatuses()[m[1]];
+        if (s && s !== 'Pending') return s;
+      }
+    }
+
     return this.notifStatusFromTitle(notification.title);
   }
 
@@ -274,7 +305,6 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.toast.error(`${action.label} failed. Please try from the approvals page.`);
       }
     } else if (action.link) {
-      this.actedNotifications.update(m => { const c = new Map(m); c.set(notification.id, action.label); return c; });
       this.closeNotifications();
       this.router.navigateByUrl(action.link);
     }

@@ -399,12 +399,11 @@
                   [ngModel]="sn.approverId"
                   (ngModelChange)="updateSelected({approverId: $event})">
                   <option value="">Select role…</option>
-                  @for (grp of roleOptions; track grp.group) {
-                    <optgroup [label]="grp.group">
-                      @for (role of grp.items; track role) {
-                        <option [value]="role">{{ role }}</option>
-                      }
-                    </optgroup>
+                  @for (role of roleOptions(); track role) {
+                    <option [value]="role">{{ role }}</option>
+                  }
+                  @if (roleOptions().length === 0) {
+                    <option disabled>No roles found</option>
                   }
                 </select>
               }

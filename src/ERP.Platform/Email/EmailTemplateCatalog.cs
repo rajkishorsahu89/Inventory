@@ -121,14 +121,16 @@ public static class EmailTemplateCatalog
 
     // Builds a one-off styled magic-link email (candidate / supplier / customer portals).
     // Variables are known at call time so we render here directly.
-    public static string BuildMagicLinkEmail(string organisationName, string signInLink, string portalLabel = "account")
+    public static string BuildMagicLinkEmail(string organisationName, string signInLink, string portalLabel = "account", string? orgLogoUrl = null)
         => LiquidTemplateRenderer.Render(
             LoadAndWrap("magic-link"),
             new Dictionary<string, string>
             {
                 ["OrgName"]     = organisationName,
+                ["CompanyName"] = organisationName,
+                ["OrgLogoUrl"]  = orgLogoUrl ?? "",
                 ["SignInLink"]  = signInLink,
                 ["PortalLabel"] = portalLabel,
-                ["SenderName"]  = "StackKit Labs ERP",
+                ["SenderName"]  = organisationName,
             });
 }

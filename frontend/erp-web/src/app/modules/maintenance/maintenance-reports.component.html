@@ -175,16 +175,16 @@
       </div>
       <div class="divide-y divide-border">
         <!-- Overall compliance rate row -->
-        <div class="grid grid-cols-3 px-5 py-4 gap-4">
-          <div class="text-center">
+        <div class="flex divide-x divide-border px-5 py-4">
+          <div class="flex-1 text-center px-4">
             <p class="text-[11px] text-fg-muted mb-0.5">Active Schedules</p>
             <p class="text-[20px] font-bold text-fg">{{ activeSchedules().length }}</p>
           </div>
-          <div class="text-center">
+          <div class="flex-1 text-center px-4">
             <p class="text-[11px] text-fg-muted mb-0.5">Overdue</p>
             <p class="text-[20px] font-bold" [class.text-danger]="overdueSchedules().length > 0" [class.text-fg]="overdueSchedules().length === 0">{{ overdueSchedules().length }}</p>
           </div>
-          <div class="text-center">
+          <div class="flex-1 text-center px-4">
             <p class="text-[11px] text-fg-muted mb-0.5">Compliance Rate</p>
             <p class="text-[20px] font-bold" [class.text-success]="scheduleComplianceRate() >= 80" [class.text-warning]="scheduleComplianceRate() >= 50 && scheduleComplianceRate() < 80" [class.text-danger]="scheduleComplianceRate() < 50">{{ scheduleComplianceRate() }}%</p>
           </div>

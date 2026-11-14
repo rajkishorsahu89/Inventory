@@ -71,15 +71,17 @@
           <p class="mb-2 text-[13px] font-medium text-fg">Logo</p>
           <div class="flex items-center gap-3">
             @if (form.logoUrl) {
-              <img [src]="form.logoUrl" alt="Organisation logo" class="size-12 flex-shrink-0 rounded-[5px] border border-border object-contain p-1" />
+              <div class="checker flex size-14 flex-shrink-0 items-center justify-center rounded-[5px] border border-border p-1">
+                <img [src]="form.logoUrl" alt="Organisation logo" class="max-h-full max-w-full object-contain" />
+              </div>
             } @else {
-              <div class="flex size-12 flex-shrink-0 items-center justify-center rounded-[5px] border border-dashed border-border bg-surface-hover">
+              <div class="flex size-14 flex-shrink-0 items-center justify-center rounded-[5px] border border-dashed border-border bg-surface-hover">
                 <app-icon name="building" [size]="5" class="text-fg-muted" />
               </div>
             }
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center gap-2">
-                <input #logoFileInput type="file" accept="image/*" class="hidden" (change)="uploadLogoFile($event)" />
+                <input #logoFileInput type="file" accept="image/*" class="hidden" (change)="pickLogoFile($event)" />
                 <app-button type="button" variant="secondary" [loading]="uploadingLogo()" (click)="logoFileInput.click()">
                   <app-icon name="upload" [size]="3.5" />
                   Upload image
@@ -88,7 +90,7 @@
                   <app-button type="button" variant="ghost" (click)="removeLogo()">Remove</app-button>
                 }
               </div>
-              <p class="text-[11px] text-fg-muted">PNG, JPG, or SVG. Or paste a URL below.</p>
+              <p class="text-[11px] text-fg-muted">PNG, JPG, or SVG — crop, resize and remove background after upload.</p>
             </div>
           </div>
           <div class="mt-3">
@@ -116,6 +118,18 @@
       </form>
     }
   </app-card>
+
+<!-- Logo editor modal -->
+@if (logoEditing() && logoRawUrl()) {
+  <app-modal title="Edit Logo" icon="pencil" (close)="logoEditing.set(false); logoRawUrl.set(null)" maxWidth="560px">
+    <div class="space-y-1">
+      <p class="text-[12px] text-fg-muted mb-3">Crop, resize, or remove the background from your logo, then click <strong class="text-fg">Apply edits</strong>.</p>
+      <app-signature-editor
+        [src]="logoRawUrl()!"
+        (applied)="onLogoApplied($event)" />
+    </div>
+  </app-modal>
+}
 
   <app-card class="mt-5">
     <div class="p-5">

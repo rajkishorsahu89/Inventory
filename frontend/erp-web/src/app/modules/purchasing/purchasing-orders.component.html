@@ -36,6 +36,12 @@
               <div class="flex items-center gap-2">
                 <span class="text-[13px] font-semibold text-fg">{{ o.poNumber }}</span>
                 <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
+                @if (hasPendingWorkflow(o.id)) {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+                    <app-icon name="clock" [size]="3" />
+                    Pending Approval
+                  </span>
+                }
                 @if (o.currency && o.currency !== 'INR') {
                   <app-badge tone="primary">{{ o.currency }}</app-badge>
                 }
@@ -205,6 +211,33 @@
                     </table>
                   </div>
                 </div>
+
+                @if (workflowInstance(o.id); as wf) {
+                  <div class="mt-3 border-t border-border pt-3">
+                    <p class="mb-1.5 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Workflow</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-[12px] font-medium text-fg">{{ wf.definitionName }}</span>
+                      <app-badge [tone]="wf.status === 'Approved' ? 'success' : wf.status === 'Rejected' ? 'danger' : 'warning'">{{ wf.status }}</app-badge>
+                      @if (wf.status === 'Pending') {
+                        <span class="text-[11px] text-fg-muted">Step {{ wf.currentStepOrder }}</span>
+                      }
+                    </div>
+                    @if (wf.decisions.length > 0) {
+                      <div class="mt-2 space-y-1">
+                        @for (d of wf.decisions; track d.id) {
+                          <p class="text-[11px] text-fg-muted">
+                            <span [class]="d.decision === 'Approved' ? 'font-medium text-success' : 'font-medium text-danger'">{{ d.decision }}</span>
+                            by {{ d.actorId }}@if (d.notes) { · {{ d.notes }}}
+                          </p>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else if (workflowInstances().has(o.id) === false && expandedId() === o.id) {
+                  <div class="mt-3 border-t border-border pt-3">
+                    <p class="text-[11px] text-fg-muted">No workflow found for this order.</p>
+                  </div>
+                }
 
               </div>
             </div>

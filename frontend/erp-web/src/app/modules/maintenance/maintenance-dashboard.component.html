@@ -33,14 +33,14 @@
   } @else {
     <!-- Overdue alert banner -->
     @if (overdueCount() > 0) {
-      <div class="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger-bg px-4 py-3">
+      <div class="flex items-start gap-3 rounded-[5px] border border-danger/30 bg-danger-bg px-4 py-3">
         <app-icon name="alert-circle" [size]="4.5" class="shrink-0 text-danger mt-0.5" />
         <div class="flex-1 min-w-0">
           <p class="text-[13px] font-semibold text-danger">{{ overdueCount() }} overdue work order{{ overdueCount() === 1 ? '' : 's' }}</p>
           <div class="mt-1 flex flex-wrap gap-2">
             @for (wo of overdueWorkOrders(); track wo.id) {
               <a [routerLink]="['/maintenance/work-orders', wo.id]"
-                class="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-2 py-0.5 text-[11px] font-medium text-danger hover:bg-danger/20">
+                class="inline-flex items-center gap-1 rounded-[5px] bg-danger/10 px-2 py-0.5 text-[11px] font-medium text-danger hover:bg-danger/20">
                 <app-icon name="clipboard-list" [size]="3" />
                 {{ wo.workOrderNumber }} · {{ wo.title }}
               </a>

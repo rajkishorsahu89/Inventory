@@ -6,6 +6,7 @@ using ERP.Modules.Inventory.Application;
 using ERP.Platform.Email;
 using ERP.Modules.Purchasing.Application;
 using ERP.Modules.Sales.Application;
+using ERP.Modules.Workflows.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
 using Microsoft.AspNetCore.Authorization;
@@ -27,6 +28,7 @@ public class SalesController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly ICurrentUserContext _currentUser;
     private readonly INotificationService _notifications;
+    private readonly IWorkflowsService _workflows;
     private readonly InvoicePdfBuilder _invoicePdf;
     private readonly InvoiceEmailSender _invoiceEmail;
     private readonly QuotationPdfBuilder _quotationPdf;
@@ -39,13 +41,14 @@ public class SalesController : ControllerBase
 
     public SalesController(ISalesService sales, IInventoryService inventory, IFinanceService finance,
         IPurchasingService purchasing, ITenantContext tenant, ICurrentUserContext currentUser,
-        INotificationService notifications, InvoicePdfBuilder invoicePdf, InvoiceEmailSender invoiceEmail,
-        QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf,
+        INotificationService notifications, IWorkflowsService workflows, InvoicePdfBuilder invoicePdf,
+        InvoiceEmailSender invoiceEmail, QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf,
         DeliveryNotePdfBuilder deliveryNotePdf, CustomerStatementPdfBuilder customerStatementPdf,
         IEmailTemplateService emailTemplates, IEmailSender emailSender, ILogger<SalesController> logger)
     {
         _sales = sales; _inventory = inventory; _finance = finance; _purchasing = purchasing;
         _tenant = tenant; _currentUser = currentUser; _notifications = notifications;
+        _workflows = workflows;
         _invoicePdf = invoicePdf; _invoiceEmail = invoiceEmail;
         _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
         _deliveryNotePdf = deliveryNotePdf; _customerStatementPdf = customerStatementPdf;
@@ -76,7 +79,13 @@ public class SalesController : ControllerBase
     [HttpPost("orders/{id:guid}/submit")]
     public async Task<IActionResult> SubmitOrder(Guid id, CancellationToken ct)
     {
+        var order = await _sales.GetOrder(id, ct);
         await _sales.SubmitOrder(id, ct);
+        if (order is not null)
+        {
+            var total = order.Lines.Sum(l => l.Qty * l.UnitPrice);
+            _ = _workflows.StartWorkflow(_tenant.TenantId, "SalesOrder", id, total, _currentUser.UserId, order?.SoNumber, ct);
+        }
         return NoContent();
     }
 

@@ -5,8 +5,10 @@ import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { InputComponent } from '../../../shared/components/input.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
+import { SignatureEditorComponent } from '../../../shared/components/signature-editor.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
@@ -108,8 +110,9 @@ const CURRENCY_OPTIONS: SelectOption[] = [
 @Component({
   selector: 'app-organisation-profile',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, PageHeaderComponent, SelectComponent, SkeletonComponent],
+  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent, ModalComponent, PageHeaderComponent, SelectComponent, SignatureEditorComponent, SkeletonComponent],
   templateUrl: './organisation-profile.component.html',
+  styles: [`.checker{background-image:linear-gradient(45deg,#e5e7eb 25%,transparent 25%),linear-gradient(-45deg,#e5e7eb 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e5e7eb 75%),linear-gradient(-45deg,transparent 75%,#e5e7eb 75%);background-size:14px 14px;background-position:0 0,0 7px,7px -7px,-7px 0px}`],
 })
 export class OrganisationProfileComponent implements OnInit {
   private readonly organisationProfileService = inject(OrganisationProfileService);
@@ -127,6 +130,8 @@ export class OrganisationProfileComponent implements OnInit {
   saving = signal(false);
   editing = signal(false);
   uploadingLogo = signal(false);
+  logoRawUrl = signal<string | null>(null);
+  logoEditing = signal(false);
   form = { name: '', logoUrl: '', timezone: '', locale: '', currency: '', phone: '', email: '', website: '' };
   private snapshot = { ...this.form };
 
@@ -134,12 +139,27 @@ export class OrganisationProfileComponent implements OnInit {
   cancelEdit() { this.form = { ...this.snapshot }; this.editing.set(false); }
   removeLogo() { this.form.logoUrl = ''; }
 
-  async uploadLogoFile(event: Event): Promise<void> {
+  pickLogoFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.logoRawUrl.set(reader.result as string);
+      this.logoEditing.set(true);
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  async onLogoApplied(dataUrl: string): Promise<void> {
+    this.logoEditing.set(false);
+    this.logoRawUrl.set(null);
     this.uploadingLogo.set(true);
     try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], 'logo.png', { type: 'image/png' });
       const { logoUrl } = await this.organisationProfileService.uploadLogo(file);
       this.form.logoUrl = logoUrl;
       this.toast.success('Logo uploaded.');
@@ -147,7 +167,6 @@ export class OrganisationProfileComponent implements OnInit {
       this.toast.error('Could not upload the logo — please try again.');
     } finally {
       this.uploadingLogo.set(false);
-      input.value = '';
     }
   }
 

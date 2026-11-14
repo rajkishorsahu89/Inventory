@@ -62,7 +62,8 @@ public class EmailTemplateService : IEmailTemplateService
         var subject = over?.Subject ?? definition.DefaultSubject;
         var body = over?.Body ?? definition.DefaultBody;
 
-        var orgName = (await _orgProfile.Get(tenantId, cancellationToken))?.Name ?? "StackKit Labs | ERP Platform";
+        var orgProfile = await _orgProfile.Get(tenantId, cancellationToken);
+        var orgName = orgProfile?.Name ?? "StackKit Labs | ERP Platform";
 
         var senderName = await _db.EmailAccounts.AsNoTracking()
             .Where(a => a.TenantId == tenantId && a.IsDefaultOutgoing)
@@ -73,6 +74,8 @@ public class EmailTemplateService : IEmailTemplateService
         allPlaceholders["SenderName"] = senderName;
         if (!allPlaceholders.ContainsKey("CompanyName"))
             allPlaceholders["CompanyName"] = orgName;
+        if (!allPlaceholders.ContainsKey("OrgLogoUrl"))
+            allPlaceholders["OrgLogoUrl"] = orgProfile?.LogoUrl ?? "";
 
         return (LiquidTemplateRenderer.Render(subject, allPlaceholders), LiquidTemplateRenderer.Render(body, allPlaceholders));
     }

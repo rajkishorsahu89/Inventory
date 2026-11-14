@@ -6,8 +6,11 @@ import { API_BASE_URL } from '../../core/api/api.config';
 export interface WorkflowStep { id: string; stepOrder: number; stepName: string; approverType: string; approverId: string; daysToRespond: number; }
 export interface WorkflowDefinition { id: string; name: string; entityType: string; triggerCondition: string; triggerValue: number | null; isActive: boolean; stepCount: number; createdAt: string; steps?: WorkflowStep[]; }
 export interface WorkflowDecision { id: string; stepOrder: number; decision: string; actorId: string; notes: string | null; decidedAt: string; }
-export interface WorkflowInstance { id: string; definitionId: string; definitionName: string; entityType: string; entityId: string; status: string; currentStepOrder: number; createdAt: string; decisions: WorkflowDecision[]; }
+export interface WorkflowInstance { id: string; definitionId: string; definitionName: string; entityType: string; entityId: string; status: string; currentStepOrder: number; createdAt: string; decisions: WorkflowDecision[]; submittedByUserId?: string | null; stepDeadline?: string | null; entityRef?: string | null; }
 export interface CreateDefinitionRequest { name: string; entityType: string; triggerCondition: string; triggerValue: number | null; steps: { stepOrder: number; stepName: string; approverType: string; approverId: string; daysToRespond: number; }[]; }
+export interface EntityTypeBreakdown { entityType: string; total: number; pending: number; approved: number; rejected: number; }
+export interface DefinitionStats { id: string; name: string; entityType: string; isActive: boolean; totalRuns: number; pending: number; approved: number; rejected: number; approvalRate: number; }
+export interface WorkflowDashboard { totalDefinitions: number; activeDefinitions: number; totalInstances: number; pendingInstances: number; approvedInstances: number; rejectedInstances: number; byEntityType: EntityTypeBreakdown[]; definitionStats: DefinitionStats[]; recentActivity: WorkflowInstance[]; }
 
 @Injectable({ providedIn: 'root' })
 export class WorkflowsService {
@@ -20,9 +23,21 @@ export class WorkflowsService {
   update(id: string, r: CreateDefinitionRequest) { return firstValueFrom(this.http.put(`${this.base}/api/workflows/definitions/${id}`, r)); }
   toggle(id: string) { return firstValueFrom(this.http.post(`${this.base}/api/workflows/definitions/${id}/toggle`, {})); }
   delete(id: string) { return firstValueFrom(this.http.delete(`${this.base}/api/workflows/definitions/${id}`)); }
-  getPending(approverId: string) { return firstValueFrom(this.http.get<WorkflowInstance[]>(`${this.base}/api/workflows/pending?approverId=${approverId}`)); }
+  getPending() { return firstValueFrom(this.http.get<WorkflowInstance[]>(`${this.base}/api/workflows/pending`)); }
   getInstance(id: string) { return firstValueFrom(this.http.get<WorkflowInstance>(`${this.base}/api/workflows/instances/${id}`)); }
-  decide(instanceId: string, actorId: string, decision: string, notes: string | null) {
-    return firstValueFrom(this.http.post(`${this.base}/api/workflows/instances/${instanceId}/decide`, { actorId, decision, notes }));
+  decide(instanceId: string, decision: string, notes: string | null) {
+    return firstValueFrom(this.http.post(`${this.base}/api/workflows/instances/${instanceId}/decide`, { decision, notes }));
+  }
+  getPendingEntityIds(entityType: string) {
+    return firstValueFrom(this.http.get<string[]>(`${this.base}/api/workflows/pending-entity-ids?entityType=${entityType}`));
+  }
+  getInstanceByEntity(entityType: string, entityId: string) {
+    return firstValueFrom(this.http.get<WorkflowInstance | null>(`${this.base}/api/workflows/instances/by-entity?entityType=${entityType}&entityId=${entityId}`));
+  }
+  getInstancesForDefinition(definitionId: string) {
+    return firstValueFrom(this.http.get<WorkflowInstance[]>(`${this.base}/api/workflows/definitions/${definitionId}/instances`));
+  }
+  getDashboard() {
+    return firstValueFrom(this.http.get<WorkflowDashboard>(`${this.base}/api/workflows/dashboard`));
   }
 }

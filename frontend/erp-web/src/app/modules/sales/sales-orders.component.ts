@@ -15,6 +15,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { SalesService, SalesOrder, Customer, CreateSoLineRequest, PriceList } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
+import { WorkflowsService, WorkflowInstance } from '../workflows/workflows.service';
 
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
@@ -31,8 +32,10 @@ export class SalesOrdersComponent implements OnInit {
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
+  private readonly workflowsSvc = inject(WorkflowsService);
 
   orders = signal<SalesOrder[]>([]);
+  pendingWorkflowIds = signal<Set<string>>(new Set());
   customers = signal<Customer[]>([]);
   products = signal<Product[]>([]);
   priceLists = signal<PriceList[]>([]);
@@ -137,10 +140,33 @@ export class SalesOrdersComponent implements OnInit {
 
   private async load() {
     this.loading.set(true);
-    try { this.orders.set(await this.service.getOrders()); } finally { this.loading.set(false); }
+    try {
+      const [orders] = await Promise.all([
+        this.service.getOrders(),
+        this.workflowsSvc.getPendingEntityIds('SalesOrder').then(ids => this.pendingWorkflowIds.set(new Set(ids))).catch(() => {}),
+      ]);
+      this.orders.set(orders);
+    } finally { this.loading.set(false); }
   }
 
-  toggleExpand(id: string) { this.expandedId.set(this.expandedId() === id ? null : id); }
+  hasPendingWorkflow(id: string) { return this.pendingWorkflowIds().has(id); }
+
+  workflowInstances = signal<Map<string, WorkflowInstance | null>>(new Map());
+
+  async loadWorkflowInstance(orderId: string) {
+    if (this.workflowInstances().has(orderId)) return;
+    try {
+      const inst = await this.workflowsSvc.getInstanceByEntity('SalesOrder', orderId);
+      this.workflowInstances.update(m => { const c = new Map(m); c.set(orderId, inst); return c; });
+    } catch { this.workflowInstances.update(m => { const c = new Map(m); c.set(orderId, null); return c; }); }
+  }
+
+  workflowInstance(id: string) { return this.workflowInstances().get(id) ?? null; }
+
+  toggleExpand(id: string) {
+    this.expandedId.set(this.expandedId() === id ? null : id);
+    if (this.expandedId() === id) this.loadWorkflowInstance(id);
+  }
 
   onPriceListChange(plId: string) {
     const pl = plId ? this.priceLists().find(p => p.id === plId) : null;
@@ -236,35 +262,23 @@ export class SalesOrdersComponent implements OnInit {
     finally { this.autoInvoiceSaving.set(false); }
   }
 
-  printingOrder = signal<SalesOrder | null>(null);
-  showPrintModal = signal(false);
+  printingOrderId = signal<string | null>(null);
 
-  openPrint(order: SalesOrder) {
-    this.printingOrder.set(order);
-    this.showPrintModal.set(true);
-  }
-
-  closePrintModal() { this.showPrintModal.set(false); }
-
-  printInvoice() {
-    const printContents = document.getElementById('invoice-print-area')?.innerHTML;
-    if (!printContents) return;
-    const w = window.open('', '', 'width=800,height=600');
-    if (!w) return;
-    w.document.write(`<html><head><title>Invoice</title>
-      <style>
-        body { font-family: sans-serif; padding: 32px; color: #111; }
-        h1 { font-size: 22px; margin-bottom: 4px; }
-        .meta { font-size: 13px; color: #555; margin-bottom: 24px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th { text-align: left; font-size: 12px; color: #555; border-bottom: 1px solid #ddd; padding: 6px 4px; }
-        td { font-size: 13px; padding: 8px 4px; border-bottom: 1px solid #eee; }
-        .total { font-size: 15px; font-weight: 600; text-align: right; margin-top: 16px; }
-      </style>
-      </head><body>${printContents}</body></html>`);
-    w.document.close();
-    w.focus();
-    w.print();
+  async openPrint(order: SalesOrder) {
+    this.printingOrderId.set(order.id);
+    try {
+      const blob = await this.service.downloadSalesOrderPdf(order.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${order.soNumber}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      // silent
+    } finally {
+      this.printingOrderId.set(null);
+    }
   }
 
   submit$ = (id: string) => this.action(id, () => this.service.submitOrder(id));

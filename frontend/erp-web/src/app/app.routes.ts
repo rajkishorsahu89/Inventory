@@ -1270,12 +1270,20 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/workflows/workflow-pending.component').then((m) => m.WorkflowPendingComponent),
           },
           {
+            path: 'workflows/dashboard',
+            loadComponent: () => import('./modules/workflows/workflow-dashboard.component').then((m) => m.WorkflowDashboardComponent),
+          },
+          {
             path: 'workflows/designer/new',
             loadComponent: () => import('./modules/workflows/workflow-designer.component').then((m) => m.WorkflowDesignerComponent),
           },
           {
             path: 'workflows/designer/:id',
             loadComponent: () => import('./modules/workflows/workflow-designer.component').then((m) => m.WorkflowDesignerComponent),
+          },
+          {
+            path: 'workflows/:id',
+            loadComponent: () => import('./modules/workflows/workflow-detail.component').then((m) => m.WorkflowDetailComponent),
           },
         ],
       }, // end WORKFLOWS

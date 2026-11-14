@@ -115,6 +115,10 @@ namespace ERP.Modules.Workflows.Infrastructure.Migrations
                     b.Property<Guid>("DefinitionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EntityRef")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uniqueidentifier");
 
@@ -122,6 +126,12 @@ namespace ERP.Modules.Workflows.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("StepStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()

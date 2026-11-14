@@ -37,17 +37,18 @@ public class WorkflowsService : IWorkflowsService
             TriggerValue = request.TriggerValue,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
-            Steps = request.Steps.Select(s => new WorkflowStep
-            {
-                Id = Guid.NewGuid(),
-                TenantId = tenantId,
-                StepOrder = s.StepOrder,
-                StepName = s.StepName,
-                ApproverType = s.ApproverType,
-                ApproverId = s.ApproverId,
-                DaysToRespond = s.DaysToRespond,
-            }).ToList()
         };
+        def.Steps = request.Steps.Select(s => new WorkflowStep
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            DefinitionId = def.Id,
+            StepOrder = s.StepOrder,
+            StepName = s.StepName,
+            ApproverType = s.ApproverType,
+            ApproverId = s.ApproverId,
+            DaysToRespond = s.DaysToRespond,
+        }).ToList();
         _db.Definitions.Add(def);
         await _db.SaveChangesAsync(ct);
         return def.Id;
@@ -55,14 +56,18 @@ public class WorkflowsService : IWorkflowsService
 
     public async Task UpdateDefinition(Guid id, UpdateWorkflowDefinitionRequest request, CancellationToken ct)
     {
-        var def = await _db.Definitions.Include(d => d.Steps).SingleOrDefaultAsync(d => d.Id == id, ct)
+        var def = await _db.Definitions.SingleOrDefaultAsync(d => d.Id == id, ct)
             ?? throw new InvalidOperationException("Definition not found.");
         def.Name = request.Name;
         def.EntityType = request.EntityType;
         def.TriggerCondition = request.TriggerCondition;
         def.TriggerValue = request.TriggerValue;
-        _db.Steps.RemoveRange(def.Steps);
-        def.Steps = request.Steps.Select(s => new WorkflowStep
+
+        // Delete existing steps via direct SQL — avoids concurrency exceptions from stale tracked entities
+        await _db.Steps.Where(s => s.DefinitionId == id).ExecuteDeleteAsync(ct);
+
+        // Insert new steps
+        var newSteps = request.Steps.Select(s => new WorkflowStep
         {
             Id = Guid.NewGuid(),
             TenantId = def.TenantId,
@@ -73,6 +78,9 @@ public class WorkflowsService : IWorkflowsService
             ApproverId = s.ApproverId,
             DaysToRespond = s.DaysToRespond,
         }).ToList();
+        if (newSteps.Count > 0)
+            _db.Steps.AddRange(newSteps);
+
         await _db.SaveChangesAsync(ct);
     }
 
@@ -92,7 +100,7 @@ public class WorkflowsService : IWorkflowsService
         await _db.SaveChangesAsync(ct);
     }
 
-    public async Task<IReadOnlyList<WorkflowInstanceDto>> GetPendingInstances(string approverId, CancellationToken ct)
+    public async Task<IReadOnlyList<WorkflowInstanceDto>> GetPendingInstances(string userEmail, string? userRole, CancellationToken ct)
     {
         var instances = await _db.Instances.AsNoTracking()
             .Include(i => i.Decisions)
@@ -100,20 +108,42 @@ public class WorkflowsService : IWorkflowsService
             .OrderByDescending(i => i.CreatedAt)
             .ToListAsync(ct);
 
+        var defIds = instances.Select(i => i.DefinitionId).Distinct().ToList();
         var defNames = await _db.Definitions.AsNoTracking()
+            .Where(d => defIds.Contains(d.Id))
             .Select(d => new { d.Id, d.Name })
             .ToDictionaryAsync(d => d.Id, d => d.Name, ct);
 
-        var filteredSteps = await _db.Steps.AsNoTracking()
-            .Where(s => s.ApproverId == approverId)
+        var allSteps = await _db.Steps.AsNoTracking()
+            .Where(s => defIds.Contains(s.DefinitionId))
             .ToListAsync(ct);
+        var stepsByDef = allSteps.ToLookup(s => s.DefinitionId);
 
-        var stepsByDef = filteredSteps.ToLookup(s => s.DefinitionId);
+        var emailLower = userEmail.ToLowerInvariant();
+        var roleLower = (userRole ?? "").ToLowerInvariant();
 
-        return instances
-            .Where(i => stepsByDef[i.DefinitionId].Any(s => s.StepOrder == i.CurrentStepOrder))
-            .Select(i => ToInstanceDto(i, defNames.GetValueOrDefault(i.DefinitionId, "")))
-            .ToList();
+        var result = new List<WorkflowInstanceDto>();
+        foreach (var i in instances)
+        {
+            var currentStep = stepsByDef[i.DefinitionId]
+                .FirstOrDefault(s => s.StepOrder == i.CurrentStepOrder);
+            if (currentStep is null) continue;
+
+            bool isApprover = currentStep.ApproverType == "Role"
+                ? currentStep.ApproverId.ToLowerInvariant() == roleLower
+                : currentStep.ApproverId.ToLowerInvariant()
+                    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Contains(emailLower);
+
+            if (!isApprover) continue;
+
+            DateTime? deadline = null;
+            if (i.StepStartedAt.HasValue)
+                deadline = i.StepStartedAt.Value.AddDays(currentStep.DaysToRespond);
+
+            result.Add(ToInstanceDto(i, defNames.GetValueOrDefault(i.DefinitionId, ""), deadline));
+        }
+        return result;
     }
 
     public async Task<WorkflowInstanceDto?> GetInstance(Guid id, CancellationToken ct)
@@ -123,10 +153,10 @@ public class WorkflowsService : IWorkflowsService
         if (i is null) return null;
         var defName = await _db.Definitions.AsNoTracking()
             .Where(d => d.Id == i.DefinitionId).Select(d => d.Name).FirstOrDefaultAsync(ct) ?? "";
-        return ToInstanceDto(i, defName);
+        return ToInstanceDto(i, defName, null);
     }
 
-    public async Task<Guid?> StartWorkflow(Guid tenantId, string entityType, Guid entityId, decimal? amount, CancellationToken ct)
+    public async Task<Guid?> StartWorkflow(Guid tenantId, string entityType, Guid entityId, decimal? amount, Guid? submittedByUserId, string? entityRef, CancellationToken ct)
     {
         var defs = await _db.Definitions.AsNoTracking().Include(d => d.Steps)
             .Where(d => d.IsActive && d.EntityType == entityType && d.TenantId == tenantId)
@@ -138,6 +168,11 @@ public class WorkflowsService : IWorkflowsService
             (d.TriggerCondition == "AmountGte" && amount >= d.TriggerValue));
 
         if (matching is null) return null;
+
+        // Prevent duplicate active instances for the same entity
+        var alreadyPending = await _db.Instances.AnyAsync(
+            i => i.EntityId == entityId && i.TenantId == tenantId && i.Status == "Pending", ct);
+        if (alreadyPending) return null;
 
         var firstStep = matching.Steps.OrderBy(s => s.StepOrder).FirstOrDefault();
         if (firstStep is null) return null;
@@ -152,13 +187,16 @@ public class WorkflowsService : IWorkflowsService
             Status = "Pending",
             CurrentStepOrder = firstStep.StepOrder,
             CreatedAt = DateTime.UtcNow,
+            SubmittedByUserId = submittedByUserId,
+            StepStartedAt = DateTime.UtcNow,
+            EntityRef = entityRef,
         };
         _db.Instances.Add(instance);
         await _db.SaveChangesAsync(ct);
         return instance.Id;
     }
 
-    public async Task Decide(Guid instanceId, string actorId, DecideRequest request, CancellationToken ct)
+    public async Task Decide(Guid instanceId, string actorEmail, DecideRequest request, CancellationToken ct)
     {
         var instance = await _db.Instances.Include(i => i.Decisions)
             .SingleOrDefaultAsync(i => i.Id == instanceId, ct)
@@ -171,7 +209,7 @@ public class WorkflowsService : IWorkflowsService
             InstanceId = instanceId,
             StepOrder = instance.CurrentStepOrder,
             Decision = request.Decision,
-            ActorId = actorId,
+            ActorId = actorEmail,
             Notes = request.Notes,
             DecidedAt = DateTime.UtcNow,
         };
@@ -189,9 +227,14 @@ public class WorkflowsService : IWorkflowsService
                 .ToListAsync(ct);
             var nextStep = steps.FirstOrDefault(s => s.StepOrder > instance.CurrentStepOrder);
             if (nextStep is null)
+            {
                 instance.Status = "Approved";
+            }
             else
+            {
                 instance.CurrentStepOrder = nextStep.StepOrder;
+                instance.StepStartedAt = DateTime.UtcNow;
+            }
         }
         await _db.SaveChangesAsync(ct);
     }
@@ -201,8 +244,92 @@ public class WorkflowsService : IWorkflowsService
         d.Steps.OrderBy(s => s.StepOrder).Select(s => new WorkflowStepDto(
             s.Id, s.StepOrder, s.StepName, s.ApproverType, s.ApproverId, s.DaysToRespond)).ToList());
 
-    private static WorkflowInstanceDto ToInstanceDto(WorkflowInstance i, string defName) => new(
+    public async Task<WorkflowInstanceDto?> GetInstanceByEntity(string entityType, Guid entityId, CancellationToken ct)
+    {
+        var i = await _db.Instances.AsNoTracking().Include(x => x.Decisions)
+            .Where(x => x.EntityType == entityType && x.EntityId == entityId)
+            .OrderByDescending(x => x.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (i is null) return null;
+        var defName = await _db.Definitions.AsNoTracking()
+            .Where(d => d.Id == i.DefinitionId).Select(d => d.Name).FirstOrDefaultAsync(ct) ?? "";
+        return ToInstanceDto(i, defName, null);
+    }
+
+    public async Task<IReadOnlyList<string>> GetPendingEntityIds(string entityType, Guid tenantId, CancellationToken ct)
+    {
+        return await _db.Instances.AsNoTracking()
+            .Where(i => i.EntityType == entityType && i.TenantId == tenantId && i.Status == "Pending")
+            .Select(i => i.EntityId.ToString())
+            .ToListAsync(ct);
+    }
+
+    public async Task<WorkflowDashboardDto> GetDashboard(CancellationToken ct)
+    {
+        var definitions = await _db.Definitions.AsNoTracking().ToListAsync(ct);
+        var instances   = await _db.Instances.AsNoTracking().ToListAsync(ct);
+
+        var defMap = definitions.ToDictionary(d => d.Id);
+
+        var byEntityType = instances
+            .GroupBy(i => i.EntityType)
+            .Select(g => new EntityTypeBreakdownDto(
+                g.Key, g.Count(),
+                g.Count(i => i.Status == "Pending"),
+                g.Count(i => i.Status == "Approved"),
+                g.Count(i => i.Status == "Rejected")))
+            .OrderByDescending(x => x.Total)
+            .ToList();
+
+        var defStats = definitions.Select(def =>
+            {
+                var group    = instances.Where(i => i.DefinitionId == def.Id).ToList();
+                var total    = group.Count;
+                var approved = group.Count(i => i.Status == "Approved");
+                return new DefinitionStatsDto(
+                    def.Id, def.Name, def.EntityType, def.IsActive,
+                    total,
+                    group.Count(i => i.Status == "Pending"),
+                    approved,
+                    group.Count(i => i.Status == "Rejected"),
+                    total > 0 ? Math.Round((double)approved / total * 100, 1) : 0);
+            })
+            .OrderByDescending(x => x.TotalRuns)
+            .ThenBy(x => x.Name)
+            .ToList();
+
+        var recent = instances
+            .OrderByDescending(i => i.CreatedAt).Take(15)
+            .Select(i => ToInstanceDto(i, defMap.GetValueOrDefault(i.DefinitionId)?.Name ?? "", null))
+            .ToList();
+
+        return new WorkflowDashboardDto(
+            definitions.Count,
+            definitions.Count(d => d.IsActive),
+            instances.Count,
+            instances.Count(i => i.Status == "Pending"),
+            instances.Count(i => i.Status == "Approved"),
+            instances.Count(i => i.Status == "Rejected"),
+            byEntityType, defStats, recent);
+    }
+
+    public async Task<IReadOnlyList<WorkflowInstanceDto>> GetInstancesForDefinition(Guid definitionId, CancellationToken ct)
+    {
+        var rows = await _db.Instances.AsNoTracking().Include(x => x.Decisions)
+            .Where(x => x.DefinitionId == definitionId)
+            .OrderByDescending(x => x.CreatedAt)
+            .Take(100)
+            .ToListAsync(ct);
+        var defName = await _db.Definitions.AsNoTracking()
+            .Where(d => d.Id == definitionId).Select(d => d.Name).FirstOrDefaultAsync(ct) ?? "";
+        return rows.Select(i => ToInstanceDto(i, defName, null)).ToList();
+    }
+
+    private static WorkflowInstanceDto ToInstanceDto(WorkflowInstance i, string defName, DateTime? stepDeadline) => new(
         i.Id, i.DefinitionId, defName, i.EntityType, i.EntityId, i.Status, i.CurrentStepOrder, i.CreatedAt,
         i.Decisions.OrderBy(d => d.DecidedAt).Select(d => new WorkflowDecisionDto(
-            d.Id, d.StepOrder, d.Decision, d.ActorId, d.Notes, d.DecidedAt)).ToList());
+            d.Id, d.StepOrder, d.Decision, d.ActorId, d.Notes, d.DecidedAt)).ToList(),
+        i.SubmittedByUserId,
+        stepDeadline,
+        i.EntityRef);
 }

@@ -1,0 +1,185 @@
+<div class="space-y-6">
+
+  <app-page-header title="Workflow Dashboard" subtitle="Approval flow performance and activity overview">
+    <app-button variant="secondary" routerLink="/workflows/pending">Pending Approvals</app-button>
+    <app-button variant="secondary" routerLink="/workflows">Definitions</app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-skeleton [rows]="6" />
+  } @else if (error()) {
+    <div class="rounded-[5px] border border-danger/20 bg-danger-bg px-4 py-3 text-[13px] text-danger">{{ error() }}</div>
+  } @else if (data()) {
+
+    <!-- ── Stat row ─────────────────────────────────────────────────────── -->
+    <div class="grid grid-cols-3 gap-4 lg:grid-cols-6">
+      <app-stat-card label="Definitions" [value]="data()!.totalDefinitions"  tone="primary"  icon="sitemap" />
+      <app-stat-card label="Active"      [value]="data()!.activeDefinitions" tone="success"  icon="check-circle" />
+      <app-stat-card label="Total Runs"  [value]="data()!.totalInstances"    tone="primary"  icon="activity" />
+      <app-stat-card label="Pending"     [value]="data()!.pendingInstances"  tone="warning"  icon="clock" />
+      <app-stat-card label="Approved"    [value]="data()!.approvedInstances" tone="success"  icon="check" />
+      <app-stat-card label="Rejected"    [value]="data()!.rejectedInstances" tone="warning"  icon="x-circle" />
+    </div>
+
+    <!-- ── Approval rate banner (only when there are runs) ─────────────── -->
+    @if (data()!.totalInstances > 0) {
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="flex flex-wrap items-center gap-6 px-6 py-4">
+          <div class="shrink-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">Overall Approval Rate</p>
+            <p class="mt-0.5 text-3xl font-bold text-fg">{{ approvalRate() }}<span class="ml-0.5 text-base font-medium text-fg-muted">%</span></p>
+          </div>
+          <div class="flex-1 min-w-[200px]">
+            <div class="flex h-2.5 overflow-hidden rounded-full bg-surface-hover">
+              <div class="bg-success transition-all duration-700" [style.width]="barWidth(data()!.approvedInstances, data()!.totalInstances)"></div>
+              <div class="bg-danger transition-all duration-700" [style.width]="barWidth(data()!.rejectedInstances, data()!.totalInstances)"></div>
+              <div class="bg-warning/50 transition-all duration-700" [style.width]="barWidth(data()!.pendingInstances, data()!.totalInstances)"></div>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-5 text-[12px] text-fg-muted">
+              <span class="flex items-center gap-1.5"><span class="inline-block size-2 rounded-full bg-success"></span>Approved · {{ data()!.approvedInstances }}</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block size-2 rounded-full bg-danger"></span>Rejected · {{ data()!.rejectedInstances }}</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block size-2 rounded-full bg-warning/50"></span>Pending · {{ data()!.pendingInstances }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ── Mid row ──────────────────────────────────────────────────────── -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+      <!-- Definition Performance — always shows all definitions -->
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Definition Performance</h3>
+          <span class="text-[12px] text-fg-subtle">{{ data()!.definitionStats.length }} definitions</span>
+        </div>
+        <div class="divide-y divide-border">
+          @for (def of sortedDefs(data()!.definitionStats); track def.id) {
+            <a [routerLink]="['/workflows', def.id]"
+              class="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface-hover">
+              <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                <app-icon name="sitemap" [size]="4" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="truncate text-[13px] font-medium text-fg">{{ def.name }}</span>
+                  <app-badge [tone]="def.isActive ? 'success' : 'neutral'">{{ def.isActive ? 'Active' : 'Off' }}</app-badge>
+                </div>
+                <div class="mt-1 flex items-center gap-2">
+                  <div class="flex h-1.5 w-24 overflow-hidden rounded-full bg-surface-hover">
+                    @if (def.totalRuns > 0) {
+                      <div class="bg-success" [style.width]="barWidth(def.approved, def.totalRuns)"></div>
+                      <div class="bg-danger" [style.width]="barWidth(def.rejected, def.totalRuns)"></div>
+                      <div class="bg-warning/50" [style.width]="barWidth(def.pending, def.totalRuns)"></div>
+                    }
+                  </div>
+                  <span class="text-[11px] text-fg-muted">{{ def.totalRuns }} run{{ def.totalRuns === 1 ? '' : 's' }}</span>
+                  @if (def.totalRuns > 0) {
+                    <span class="text-[11px]"
+                      [class]="def.approvalRate >= 70 ? 'text-success' : def.approvalRate >= 40 ? 'text-warning' : 'text-danger'">
+                      {{ def.approvalRate }}% approved
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="shrink-0 text-right">
+                @if (def.pending > 0) {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-[11px] font-semibold text-warning">
+                    {{ def.pending }} pending
+                  </span>
+                }
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+
+      <!-- By Entity Type -->
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">By Entity Type</h3>
+        </div>
+        @if (data()!.byEntityType.length === 0) {
+          <div class="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
+            <div class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-fg-subtle">
+              <app-icon name="activity" [size]="5" />
+            </div>
+            <p class="text-[13px] font-medium text-fg-muted">No runs yet</p>
+            <p class="text-[12px] text-fg-subtle">Entity type breakdown will appear once workflows start running.</p>
+          </div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (row of data()!.byEntityType; track row.entityType) {
+              <div class="px-5 py-4">
+                <div class="flex items-center justify-between gap-3 mb-2">
+                  <span class="text-[13px] font-medium text-fg">{{ row.entityType }}</span>
+                  <span class="text-[12px] text-fg-muted">{{ row.total }} total</span>
+                </div>
+                <div class="flex h-2 overflow-hidden rounded-full bg-surface-hover mb-2">
+                  <div class="bg-success transition-all" [style.width]="barWidth(row.approved, row.total)"></div>
+                  <div class="bg-danger transition-all" [style.width]="barWidth(row.rejected, row.total)"></div>
+                  <div class="bg-warning/50 transition-all" [style.width]="barWidth(row.pending, row.total)"></div>
+                </div>
+                <div class="flex gap-4 text-[11px] text-fg-muted">
+                  <span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-success inline-block"></span>{{ row.approved }} approved</span>
+                  <span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-danger inline-block"></span>{{ row.rejected }} rejected</span>
+                  <span class="flex items-center gap-1"><span class="size-1.5 rounded-full bg-warning/50 inline-block"></span>{{ row.pending }} pending</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- ── Recent Activity ─────────────────────────────────────────────── -->
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+      <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <h3 class="text-[12px] font-semibold uppercase tracking-wider text-fg-muted">Recent Activity</h3>
+        <app-button variant="ghost" routerLink="/workflows/pending">View pending</app-button>
+      </div>
+      @if (data()!.recentActivity.length === 0) {
+        <div class="flex flex-col items-center justify-center gap-2 px-5 py-12 text-center">
+          <div class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-fg-subtle">
+            <app-icon name="inbox" [size]="5" />
+          </div>
+          <p class="text-[13px] font-medium text-fg-muted">No activity yet</p>
+          <p class="text-[12px] text-fg-subtle">Workflow runs will appear here once approvals are triggered.</p>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Workflow</th>
+                <th>Entity</th>
+                <th>Status</th>
+                <th>Step</th>
+                <th>Started</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inst of data()!.recentActivity; track inst.id) {
+                <tr>
+                  <td class="font-medium text-fg">{{ inst.entityRef ?? inst.entityId.substring(0, 8) + '…' }}</td>
+                  <td>
+                    <a [routerLink]="['/workflows', inst.definitionId]" class="text-primary hover:underline">
+                      {{ inst.definitionName }}
+                    </a>
+                  </td>
+                  <td class="text-fg-muted">{{ inst.entityType }}</td>
+                  <td><app-badge [tone]="statusTone(inst.status)">{{ inst.status }}</app-badge></td>
+                  <td class="text-fg-muted">Step {{ inst.currentStepOrder }}</td>
+                  <td class="text-fg-muted">{{ inst.createdAt | date:'dd MMM yy, HH:mm' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+  }
+</div>

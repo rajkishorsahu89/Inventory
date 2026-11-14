@@ -1,9 +1,8 @@
 <div class="space-y-6">
   <app-page-header title="Assets Dashboard" subtitle="Fixed asset portfolio, net book value, and depreciation at a glance.">
-    <a routerLink="/assets" class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-fg-muted hover:text-fg">
-      <app-icon name="arrow-right" [size]="3.5" />
-      All Assets
-    </a>
+    <app-button variant="secondary" routerLink="/assets">
+      <app-icon name="arrow-right" [size]="3.5" /> All Assets
+    </app-button>
   </app-page-header>
 
   @if (loading()) {
