@@ -12,7 +12,8 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { SalesService, SalesOrder, CustomerInvoice, SalesQuotation } from './sales.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
-type Period = 3 | 6 | 12 | 0;
+/** null = All time; 0 = Today only; positive = last N days */
+type Period = null | 0 | 7 | 30 | 90 | 180 | 365;
 
 function monthLabel(isoMonth: string): string {
   const [y, m] = isoMonth.split('-');
@@ -35,21 +36,25 @@ export class SalesReportsComponent implements OnInit {
   loading = signal(true);
   activeTab = signal<'revenue' | 'customers' | 'products'>('revenue');
   showAiPanel = signal(false);
-  period = signal<Period>(6);
+  period = signal<Period>(180);
 
   readonly periods: { label: string; value: Period }[] = [
-    { label: '3M', value: 3 },
-    { label: '6M', value: 6 },
-    { label: '1Y', value: 12 },
-    { label: 'All', value: 0 },
+    { label: 'Today', value: 0 },
+    { label: '7D', value: 7 },
+    { label: '1M', value: 30 },
+    { label: '3M', value: 90 },
+    { label: '6M', value: 180 },
+    { label: '1Y', value: 365 },
+    { label: 'All', value: null },
   ];
 
   // ── Filtered by period ─────────────────────────────────────────────────
   private readonly cutoffStr = computed(() => {
-    const months = this.period();
-    if (!months) return '';
+    const days = this.period();
+    if (days === null) return '';                 // All time
     const d = new Date();
-    d.setMonth(d.getMonth() - months);
+    if (days === 0) return d.toISOString().slice(0, 10);  // Today only
+    d.setDate(d.getDate() - days);
     return d.toISOString().slice(0, 10);
   });
 
