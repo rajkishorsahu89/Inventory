@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { UserPermissionsStore } from '../../core/auth/user-permissions.store';
 import { ThemeService } from '../../core/theme/theme.service';
 import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -20,6 +21,7 @@ export class AuthComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly perms = inject(UserPermissionsStore);
   protected readonly theme = inject(ThemeService);
 
   activeTab = signal<AuthTab>((this.route.snapshot.data['tab'] as AuthTab) ?? 'signup');
@@ -95,7 +97,13 @@ export class AuthComponent {
         this.mfaStep.set(true);
         return;
       }
-      this.router.navigate(['/desktop']);
+      this.perms.invalidate();
+      await this.perms.ensureLoaded();
+      if (this.perms.isKioskOnly()) {
+        this.router.navigate(['/kiosk/face-attendance']);
+      } else {
+        this.router.navigate(['/desktop']);
+      }
     } catch {
       this.loginError.set(this.mfaStep() ? 'Invalid authentication code.' : 'Invalid email or password.');
     } finally {

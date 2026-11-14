@@ -112,7 +112,7 @@
             </div>
           }
           <div class="flex flex-col gap-2">
-            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover" [class.opacity-50]="uploadingLogo()">
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover" [class.opacity-50]="uploadingLogo()">
               <app-icon name="paperclip" [size]="3.5" />
               {{ uploadingLogo() ? 'Uploading…' : logoUrl() ? 'Change logo' : 'Upload logo' }}
               <input type="file" class="hidden" accept=".png,.jpg,.jpeg,.svg,.webp" [disabled]="uploadingLogo()" (change)="onLogoSelected($event)" />

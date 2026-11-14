@@ -8,7 +8,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { CardComponent } from '../../../shared/components/card.component';
 import { FaceAttendanceService, EnrolledFace } from './face-attendance.service';
 import { RolesService } from '../../organisation/roles/roles.service';
-import { UsersService } from '../../organisation/users/users.service';
+import { UsersService, OrgUser } from '../../organisation/users/users.service';
 
 declare const faceapi: {
   nets: {
@@ -47,11 +47,12 @@ export class FaceEnrollComponent implements AfterViewInit, OnDestroy {
   kioskRoleReady = signal(false);   // role exists + has Attendance.CheckIn
   setupBusy = signal(false);
   setupError = signal('');
-  setupDone = signal(false);        // account created successfully
+  setupDone = signal(false);        // account created successfully this session
   kioskEmail = signal('kiosk@company.com');
   kioskFirstName = signal('Kiosk');
   kioskLastName = signal('Account');
   kioskPassword = signal('');
+  kioskUsers = signal<OrgUser[]>([]);
 
   modelsLoaded = signal(false);
   modelsError = signal(false);
@@ -93,6 +94,7 @@ export class FaceEnrollComponent implements AfterViewInit, OnDestroy {
       this.loadEnrolled(),
       this.loadEmployees(),
       this.checkKioskRole(),
+      this.loadKioskUsers(),
     ]);
     await this.loadModels();
   }
@@ -262,12 +264,20 @@ export class FaceEnrollComponent implements AfterViewInit, OnDestroy {
         role: 'Kiosk',
       });
       this.setupDone.set(true);
+      await this.loadKioskUsers();
     } catch (err) {
       const e = err as { error?: { message?: string }; message?: string };
       this.setupError.set(e?.error?.message ?? e?.message ?? 'Failed to create account.');
     } finally {
       this.setupBusy.set(false);
     }
+  }
+
+  private async loadKioskUsers(): Promise<void> {
+    try {
+      const all = await this.usersSvc.getUsers();
+      this.kioskUsers.set(all.filter(u => u.roleName === 'Kiosk'));
+    } catch { /* non-critical */ }
   }
 
   private async loadEnrolled(): Promise<void> {

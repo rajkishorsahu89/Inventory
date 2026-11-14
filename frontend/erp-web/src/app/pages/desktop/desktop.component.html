@@ -1,5 +1,25 @@
 ﻿<div class="space-y-8">
 
+  <!-- Kiosk account shortcut -->
+  @if (isKioskOnly()) {
+    <div class="flex items-center justify-between gap-4 rounded-xl border border-primary/20 bg-primary-bg px-5 py-4 shadow-[var(--shadow-xs)]">
+      <div class="flex items-center gap-4">
+        <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+          <app-icon name="camera" [size]="5" class="text-primary" />
+        </div>
+        <div>
+          <p class="text-[13px] font-semibold text-fg">Face Attendance Kiosk</p>
+          <p class="mt-0.5 text-[11px] text-fg-muted">This account is set up for kiosk use only. Open the face attendance screen to begin.</p>
+        </div>
+      </div>
+      <a routerLink="/kiosk/face-attendance"
+        class="shrink-0 inline-flex items-center gap-1.5 rounded-[3px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-fg shadow-[var(--shadow-button)] transition-all hover:-translate-y-px">
+        <app-icon name="arrow-right" [size]="3.5" />
+        Open Kiosk
+      </a>
+    </div>
+  }
+
   <!-- Trial banner -->
   @if (subscription()?.status === 'Trial' && !bannerDismissed()) {
     <div class="flex items-center gap-4 rounded-xl border border-warning/20 bg-warning-bg px-4 py-3.5 shadow-[var(--shadow-xs)]">

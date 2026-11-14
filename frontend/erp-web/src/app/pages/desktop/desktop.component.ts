@@ -232,6 +232,8 @@ export class DesktopComponent implements OnInit {
     return Math.max(0, Math.ceil((new Date(sub.trialEndsAt).getTime() - Date.now()) / MS_PER_DAY));
   });
 
+  readonly isKioskOnly = computed(() => this.userPermissions.isKioskOnly());
+
   readonly modules = computed<ModuleDef[]>(() => {
     const isAdmin = this.userPermissions.hasPermission('User.Manage');
     const entitled = this.entitledModules.modules().filter(m =>

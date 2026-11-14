@@ -28,38 +28,23 @@
     }
   </app-page-header>
 
-  <div class="inline-flex rounded-[5px] bg-surface-hover p-1">
-    <button
-      type="button"
-      (click)="setView('daily')"
-      class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
-      [class.bg-surface]="view() === 'daily'"
-      [class.text-fg]="view() === 'daily'"
-      [class.shadow-sm]="view() === 'daily'"
-      [class.text-fg-muted]="view() !== 'daily'"
-    >
+  <div class="inline-flex rounded-[6px] bg-surface-hover p-1 gap-0.5">
+    <button type="button" (click)="setView('daily')"
+      class="rounded-[4px] border-0 outline-none px-4 py-1.5 text-[13px] font-medium transition-all duration-150 cursor-pointer"
+      [class.bg-surface]="view() === 'daily'" [class.shadow-sm]="view() === 'daily'"
+      [class.text-fg]="view() === 'daily'" [class.text-fg-muted]="view() !== 'daily'">
       Daily
     </button>
-    <button
-      type="button"
-      (click)="setView('monthly')"
-      class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
-      [class.bg-surface]="view() === 'monthly'"
-      [class.text-fg]="view() === 'monthly'"
-      [class.shadow-sm]="view() === 'monthly'"
-      [class.text-fg-muted]="view() !== 'monthly'"
-    >
+    <button type="button" (click)="setView('monthly')"
+      class="rounded-[4px] border-0 outline-none px-4 py-1.5 text-[13px] font-medium transition-all duration-150 cursor-pointer"
+      [class.bg-surface]="view() === 'monthly'" [class.shadow-sm]="view() === 'monthly'"
+      [class.text-fg]="view() === 'monthly'" [class.text-fg-muted]="view() !== 'monthly'">
       Monthly report
     </button>
-    <button
-      type="button"
-      (click)="setView('leave')"
-      class="rounded-lg px-4 py-1.5 text-[13px] font-medium transition-all duration-150"
-      [class.bg-surface]="view() === 'leave'"
-      [class.text-fg]="view() === 'leave'"
-      [class.shadow-sm]="view() === 'leave'"
-      [class.text-fg-muted]="view() !== 'leave'"
-    >
+    <button type="button" (click)="setView('leave')"
+      class="rounded-[4px] border-0 outline-none px-4 py-1.5 text-[13px] font-medium transition-all duration-150 cursor-pointer"
+      [class.bg-surface]="view() === 'leave'" [class.shadow-sm]="view() === 'leave'"
+      [class.text-fg]="view() === 'leave'" [class.text-fg-muted]="view() !== 'leave'">
       Leave report
     </button>
   </div>

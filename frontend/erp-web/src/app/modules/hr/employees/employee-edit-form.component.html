@@ -20,7 +20,7 @@
             <app-avatar [name]="form.firstName + ' ' + form.lastName" [photoUrl]="photoUrl()" size="lg" />
             <div>
               <p class="mb-1.5 text-[13px] font-medium text-fg">Profile photo</p>
-              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border border-border px-3 py-1.5 text-[11px] font-medium text-fg hover:bg-surface-hover">
                 <app-icon name="photo" [size]="3.5" />
                 @if (uploadingPhoto()) { Uploading… } @else { Upload photo }
                 <input

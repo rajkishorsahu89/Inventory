@@ -28,6 +28,13 @@ export class UserPermissionsStore {
     return list.includes('*') || codes.some((c) => list.includes(c));
   }
 
+  // Returns true only when the user's entire permission set is exactly
+  // ['Attendance.CheckIn'] — the kiosk role.
+  isKioskOnly(): boolean {
+    const list = this.codes();
+    return list.length === 1 && list[0] === 'Attendance.CheckIn';
+  }
+
   // Clears cached permissions — call after the user's role changes.
   invalidate(): void {
     this.loaded.set(false);

@@ -62,7 +62,7 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label class="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-fg-muted hover:bg-surface-hover transition-colors" [title]="inv.attachmentFileName ? 'Replace attachment' : 'Attach invoice document'">
+              <label class="flex cursor-pointer items-center gap-1 rounded-[3px] px-2 py-1 text-[11px] text-fg-muted hover:bg-surface-hover transition-colors" [title]="inv.attachmentFileName ? 'Replace attachment' : 'Attach invoice document'">
                 <app-icon name="paperclip" [size]="3.5" />
                 <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="attachFile(inv.id, $event)" />
               </label>

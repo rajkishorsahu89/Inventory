@@ -296,6 +296,29 @@
         <p class="text-sm text-danger">{{ setupError() }}</p>
       </div>
     }
+
+    @if (kioskUsers().length > 0) {
+      <div class="mt-5 border-t border-border pt-4">
+        <p class="mb-3 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Existing Kiosk Accounts</p>
+        <div class="space-y-2">
+          @for (u of kioskUsers(); track u.id) {
+            <div class="flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover px-3 py-2.5">
+              <span class="flex size-7 shrink-0 items-center justify-center rounded-[5px] bg-primary/10 text-[11px] font-bold text-primary">
+                {{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}
+              </span>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-fg truncate">{{ u.firstName }} {{ u.lastName }}</p>
+                <p class="text-xs text-fg-muted truncate">{{ u.email }}</p>
+              </div>
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                [class]="u.isActive ? 'bg-success/15 text-success' : 'bg-fg-subtle/20 text-fg-muted'">
+                {{ u.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    }
   </div>
 </app-card>
 

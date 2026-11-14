@@ -15,7 +15,7 @@
           <option [value]="option.value">{{ option.label }}</option>
         }
       </select>
-      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover">
+      <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-fg shadow-[var(--shadow-button)] transition-all duration-150 hover:-translate-y-px hover:bg-primary-hover">
         <app-icon name="paperclip" [size]="3.5" />
         {{ uploading() ? 'Uploading…' : 'Upload' }}
         <input type="file" class="hidden" [disabled]="uploading()" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />
