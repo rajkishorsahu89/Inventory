@@ -57,7 +57,8 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
             }
         }
 
-        conversation.AddInbound(request.Body, request.SenderName, request.AttachmentUrl, request.AttachmentType);
+        var msg = conversation.AddInbound(request.Body, request.SenderName, request.AttachmentUrl, request.AttachmentType);
+        _repo.AddMessage(msg);
         await _uow.SaveChangesAsync(cancellationToken);
 
         // Trigger automation flows (fire-and-forget to avoid blocking the webhook response)

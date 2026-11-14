@@ -26,4 +26,15 @@ public class ConversationRepository : IConversationRepository
               .FirstOrDefaultAsync(m => m.ExternalMessageId == externalMessageId, cancellationToken);
 
     public void Add(Conversation conversation) => _db.Conversations.Add(conversation);
+
+    public void AddMessage(ConversationMessage message)
+    {
+        // The message is normally discovered via navigation-collection snapshot comparison
+        // during DetectChanges. This explicit call is a defensive guard for cases where
+        // EF Core's navigation tracking misses the new entity (e.g. EF Core 10 behaviour
+        // changes with global query filters). If the entity was already detected and is
+        // in Added state we do nothing, otherwise we explicitly register it.
+        if (_db.Entry(message).State == Microsoft.EntityFrameworkCore.EntityState.Detached)
+            _db.ConversationMessages.Add(message);
+    }
 }

@@ -45,6 +45,7 @@ public class SendMessageCommandHandler : IRequestHandler<SendMessageCommand, Mes
             ? conversation.AddNote(body, request.AgentName)
             : conversation.AddOutbound(body, request.AgentName, request.AttachmentUrl, request.AttachmentType);
 
+        _repo.AddMessage(msg);
         await _uow.SaveChangesAsync(cancellationToken);
 
         // Notes are never delivered to the customer

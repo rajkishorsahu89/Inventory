@@ -31,9 +31,10 @@ public class MergeConversationsCommandHandler : IRequestHandler<MergeConversatio
         if (source.Status != ConversationStatus.Closed)
             source.Close();
 
-        target.AddNote(
+        var note = target.AddNote(
             $"Merged from conversation with {source.ContactName} ({source.Channel}, #{source.ExternalId})",
             request.AgentName);
+        _repo.AddMessage(note);
 
         await _uow.SaveChangesAsync(cancellationToken);
     }

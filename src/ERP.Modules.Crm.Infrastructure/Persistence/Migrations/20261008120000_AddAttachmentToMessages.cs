@@ -10,59 +10,31 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "Body",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(4000)",
-                maxLength: 4000,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(4000)",
-                oldMaxLength: 4000);
+            // These columns may already exist on databases migrated via
+            // InboxPhase5_DropColumnDefaults (which predates this migration in timestamp
+            // order). Use conditional SQL so this migration is idempotent.
+            migrationBuilder.Sql(@"
+                IF COLUMNPROPERTY(OBJECT_ID('crm.ConversationMessages'), 'Body', 'IsNullable') = 0
+                    ALTER TABLE [crm].[ConversationMessages] ALTER COLUMN [Body] nvarchar(4000) NULL;
 
-            migrationBuilder.AddColumn<string>(
-                name: "AttachmentType",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(20)",
-                maxLength: 20,
-                nullable: true);
+                IF COL_LENGTH('crm.ConversationMessages', 'AttachmentType') IS NULL
+                    ALTER TABLE [crm].[ConversationMessages] ADD [AttachmentType] nvarchar(20) NULL;
 
-            migrationBuilder.AddColumn<string>(
-                name: "AttachmentUrl",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(2000)",
-                maxLength: 2000,
-                nullable: true);
+                IF COL_LENGTH('crm.ConversationMessages', 'AttachmentUrl') IS NULL
+                    ALTER TABLE [crm].[ConversationMessages] ADD [AttachmentUrl] nvarchar(2000) NULL;
+            ");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "AttachmentType",
-                schema: "crm",
-                table: "ConversationMessages");
+            migrationBuilder.Sql(@"
+                IF COL_LENGTH('crm.ConversationMessages', 'AttachmentType') IS NOT NULL
+                    ALTER TABLE [crm].[ConversationMessages] DROP COLUMN [AttachmentType];
 
-            migrationBuilder.DropColumn(
-                name: "AttachmentUrl",
-                schema: "crm",
-                table: "ConversationMessages");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Body",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(4000)",
-                maxLength: 4000,
-                nullable: false,
-                defaultValue: "",
-                oldClrType: typeof(string),
-                oldType: "nvarchar(4000)",
-                oldMaxLength: 4000,
-                oldNullable: true);
+                IF COL_LENGTH('crm.ConversationMessages', 'AttachmentUrl') IS NOT NULL
+                    ALTER TABLE [crm].[ConversationMessages] DROP COLUMN [AttachmentUrl];
+            ");
         }
     }
 }

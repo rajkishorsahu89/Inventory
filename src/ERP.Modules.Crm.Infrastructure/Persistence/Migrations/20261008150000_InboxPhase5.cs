@@ -11,75 +11,75 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // 1. IsNote column
-            migrationBuilder.AddColumn<bool>(
-                name: "IsNote",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "bit",
-                nullable: false,
-                defaultValue: false);
+            // These columns/tables may already exist on databases migrated via
+            // InboxPhase5_DropColumnDefaults (which predates this migration in timestamp
+            // order). Use conditional SQL so this migration is idempotent.
+            migrationBuilder.Sql(@"
+                IF COL_LENGTH('crm.ConversationMessages', 'IsNote') IS NULL
+                    ALTER TABLE [crm].[ConversationMessages] ADD [IsNote] bit NOT NULL DEFAULT 0;
 
-            // 2. DeliveryStatus column
-            migrationBuilder.AddColumn<string>(
-                name: "DeliveryStatus",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(10)",
-                maxLength: 10,
-                nullable: false,
-                defaultValue: "Sent");
+                IF COL_LENGTH('crm.ConversationMessages', 'DeliveryStatus') IS NULL
+                    ALTER TABLE [crm].[ConversationMessages] ADD [DeliveryStatus] nvarchar(10) NOT NULL DEFAULT 'Sent';
 
-            // 3. ExternalMessageId column + index
-            migrationBuilder.AddColumn<string>(
-                name: "ExternalMessageId",
-                schema: "crm",
-                table: "ConversationMessages",
-                type: "nvarchar(200)",
-                maxLength: 200,
-                nullable: true);
+                IF COL_LENGTH('crm.ConversationMessages', 'ExternalMessageId') IS NULL
+                    ALTER TABLE [crm].[ConversationMessages] ADD [ExternalMessageId] nvarchar(200) NULL;
 
-            migrationBuilder.CreateIndex(
-                name: "IX_ConversationMessages_ExternalMessageId",
-                schema: "crm",
-                table: "ConversationMessages",
-                column: "ExternalMessageId",
-                filter: "[ExternalMessageId] IS NOT NULL");
+                IF NOT EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE name = 'IX_ConversationMessages_ExternalMessageId'
+                      AND object_id = OBJECT_ID('crm.ConversationMessages')
+                )
+                    CREATE INDEX [IX_ConversationMessages_ExternalMessageId]
+                        ON [crm].[ConversationMessages] ([ExternalMessageId])
+                        WHERE [ExternalMessageId] IS NOT NULL;
+            ");
 
-            // 4. WhatsAppMessageTemplates table
-            migrationBuilder.CreateTable(
-                name: "WhatsAppMessageTemplates",
-                schema: "crm",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Language = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    Category = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    BodyText = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    TenantId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_WhatsAppMessageTemplates", x => x.Id);
-                });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_WhatsAppMessageTemplates_TenantId",
-                schema: "crm",
-                table: "WhatsAppMessageTemplates",
-                column: "TenantId");
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (
+                    SELECT 1 FROM sys.objects
+                    WHERE object_id = OBJECT_ID(N'crm.WhatsAppMessageTemplates') AND type = 'U'
+                )
+                BEGIN
+                    CREATE TABLE [crm].[WhatsAppMessageTemplates] (
+                        [Id]       uniqueidentifier NOT NULL,
+                        [Name]     nvarchar(200)    NOT NULL,
+                        [Language] nvarchar(20)     NOT NULL,
+                        [Category] nvarchar(30)     NOT NULL,
+                        [BodyText] nvarchar(2000)   NOT NULL,
+                        [IsActive] bit              NOT NULL,
+                        [TenantId] uniqueidentifier NOT NULL,
+                        CONSTRAINT [PK_WhatsAppMessageTemplates] PRIMARY KEY ([Id])
+                    );
+                    CREATE INDEX [IX_WhatsAppMessageTemplates_TenantId]
+                        ON [crm].[WhatsAppMessageTemplates] ([TenantId]);
+                END
+            ");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "WhatsAppMessageTemplates", schema: "crm");
-            migrationBuilder.DropIndex(name: "IX_ConversationMessages_ExternalMessageId", schema: "crm", table: "ConversationMessages");
-            migrationBuilder.DropColumn(name: "ExternalMessageId", schema: "crm", table: "ConversationMessages");
-            migrationBuilder.DropColumn(name: "DeliveryStatus", schema: "crm", table: "ConversationMessages");
-            migrationBuilder.DropColumn(name: "IsNote", schema: "crm", table: "ConversationMessages");
+            migrationBuilder.Sql(@"
+                IF OBJECT_ID(N'crm.WhatsAppMessageTemplates') IS NOT NULL
+                    DROP TABLE [crm].[WhatsAppMessageTemplates];
+
+                IF EXISTS (
+                    SELECT 1 FROM sys.indexes
+                    WHERE name = 'IX_ConversationMessages_ExternalMessageId'
+                      AND object_id = OBJECT_ID('crm.ConversationMessages')
+                )
+                    DROP INDEX [IX_ConversationMessages_ExternalMessageId]
+                        ON [crm].[ConversationMessages];
+
+                IF COL_LENGTH('crm.ConversationMessages', 'ExternalMessageId') IS NOT NULL
+                    ALTER TABLE [crm].[ConversationMessages] DROP COLUMN [ExternalMessageId];
+
+                IF COL_LENGTH('crm.ConversationMessages', 'DeliveryStatus') IS NOT NULL
+                    ALTER TABLE [crm].[ConversationMessages] DROP COLUMN [DeliveryStatus];
+
+                IF COL_LENGTH('crm.ConversationMessages', 'IsNote') IS NOT NULL
+                    ALTER TABLE [crm].[ConversationMessages] DROP COLUMN [IsNote];
+            ");
         }
     }
 }

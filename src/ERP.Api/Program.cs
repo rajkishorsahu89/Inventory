@@ -25,6 +25,7 @@ using ERP.Modules.Reports.Infrastructure;
 using ERP.Modules.Subscriptions.Infrastructure;
 using ERP.Modules.CustomFields.Infrastructure;
 using ERP.Modules.Workflows.Infrastructure;
+using ERP.Modules.Crm.Infrastructure.Persistence;
 using ERP.Modules.Contracts.Infrastructure.Persistence;
 using ERP.Modules.Maintenance.Infrastructure.Persistence;
 using ERP.Modules.Reports.Infrastructure.Persistence;
@@ -351,6 +352,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var sp = scope.ServiceProvider;
+    await sp.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<SalesDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<FinanceDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PurchasingDbContext>().Database.MigrateAsync();

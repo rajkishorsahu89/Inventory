@@ -6,4 +6,5 @@ public interface IConversationRepository
     Task<Conversation?> GetByExternalIdAsync(Channel channel, string externalId, CancellationToken cancellationToken);
     Task<ConversationMessage?> GetMessageByExternalIdAsync(string externalMessageId, CancellationToken cancellationToken);
     void Add(Conversation conversation);
+    void AddMessage(ConversationMessage message);
 }
