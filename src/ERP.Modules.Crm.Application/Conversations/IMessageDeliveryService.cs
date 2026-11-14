@@ -5,10 +5,10 @@ namespace ERP.Modules.Crm.Application.Conversations;
 public interface IMessageDeliveryService
 {
     /// <summary>
-    /// Delivers an outbound message. Returns the channel's external message ID (e.g. WhatsApp wamid)
-    /// so delivery status can be tracked later, or null when unavailable.
+    /// Delivers an outbound message. Returns (ExternalId, Error): ExternalId is the channel's
+    /// message ID (e.g. WhatsApp wamid) for status tracking; Error is the failure reason when null.
     /// </summary>
-    Task<string?> DeliverAsync(
+    Task<(string? ExternalId, string? Error)> DeliverAsync(
         Channel channel,
         string recipientExternalId,
         string body,

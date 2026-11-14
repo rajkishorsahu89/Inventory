@@ -16,14 +16,14 @@ public class WhatsAppDeliveryService
         _log = log;
     }
 
-    public async Task<string?> SendAsync(InboxChannelSetting setting, string recipientPhone, string body, CancellationToken ct,
+    public async Task<(string? MessageId, string? Error)> SendAsync(InboxChannelSetting setting, string recipientPhone, string body, CancellationToken ct,
         string? attachmentUrl = null, string? attachmentType = null,
         string? templateName = null, string? templateLanguage = null)
     {
         if (string.IsNullOrWhiteSpace(setting.PhoneNumberId) || string.IsNullOrWhiteSpace(setting.AccessToken))
         {
             _log.LogWarning("WhatsApp not configured — message not delivered to {Phone}", recipientPhone);
-            return null;
+            return (null, "WhatsApp channel is not fully configured (missing PhoneNumberId or AccessToken).");
         }
 
         var apiUrl = $"https://graph.facebook.com/v19.0/{setting.PhoneNumberId}/messages";
@@ -74,21 +74,35 @@ public class WhatsAppDeliveryService
         {
             var err = await response.Content.ReadAsStringAsync(ct);
             _log.LogError("WhatsApp send failed ({Status}): {Error}", response.StatusCode, err);
-            return null;
+            // Extract the Meta error message if available
+            try
+            {
+                using var errDoc = JsonDocument.Parse(err);
+                var metaMsg = errDoc.RootElement
+                    .GetProperty("error")
+                    .GetProperty("message")
+                    .GetString();
+                return (null, metaMsg ?? err);
+            }
+            catch
+            {
+                return (null, $"WhatsApp API error {(int)response.StatusCode}: {err}");
+            }
         }
 
         try
         {
             var json = await response.Content.ReadAsStringAsync(ct);
             using var doc = JsonDocument.Parse(json);
-            return doc.RootElement
+            var msgId = doc.RootElement
                 .GetProperty("messages")[0]
                 .GetProperty("id")
                 .GetString();
+            return (msgId, null);
         }
         catch
         {
-            return null;
+            return (null, null);
         }
     }
 }

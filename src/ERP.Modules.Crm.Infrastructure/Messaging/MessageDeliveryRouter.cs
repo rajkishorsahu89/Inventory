@@ -27,7 +27,7 @@ public class MessageDeliveryRouter : IMessageDeliveryService
         _log = log;
     }
 
-    public async Task<string?> DeliverAsync(
+    public async Task<(string? ExternalId, string? Error)> DeliverAsync(
         Channel channel, string recipientExternalId, string body, Guid tenantId,
         string? attachmentUrl, string? attachmentType,
         string? templateName, string? templateLanguage,
@@ -38,7 +38,7 @@ public class MessageDeliveryRouter : IMessageDeliveryService
         if (setting is null || !setting.IsEnabled)
         {
             _log.LogWarning("Channel {Channel} is not configured or disabled — skipping delivery.", channel);
-            return null;
+            return (null, $"{channel} channel is not configured or is disabled.");
         }
 
         return channel switch
@@ -46,7 +46,7 @@ public class MessageDeliveryRouter : IMessageDeliveryService
             Channel.WhatsApp  => await _whatsApp.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl, attachmentType, templateName, templateLanguage),
             Channel.Instagram => await _instagram.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl),
             Channel.Email     => await _email.SendAsync(setting, recipientExternalId, body, ct, attachmentUrl, attachmentType),
-            _                 => null,
+            _                 => (null, null),
         };
     }
 }

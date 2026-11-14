@@ -15,13 +15,13 @@ public class InstagramDeliveryService
         _log = log;
     }
 
-    public async Task<string?> SendAsync(InboxChannelSetting setting, string recipientIgId, string body, CancellationToken ct,
+    public async Task<(string? MessageId, string? Error)> SendAsync(InboxChannelSetting setting, string recipientIgId, string body, CancellationToken ct,
         string? attachmentUrl = null)
     {
         if (string.IsNullOrWhiteSpace(setting.AccessToken))
         {
             _log.LogWarning("Instagram not configured — message not delivered to {IgId}", recipientIgId);
-            return null;
+            return (null, "Instagram channel is not fully configured (missing AccessToken).");
         }
 
         var url = $"https://graph.facebook.com/v19.0/me/messages?access_token={setting.AccessToken}";
@@ -46,7 +46,8 @@ public class InstagramDeliveryService
         {
             var err = await response.Content.ReadAsStringAsync(ct);
             _log.LogError("Instagram send failed ({Status}): {Error}", response.StatusCode, err);
+            return (null, $"Instagram API error {(int)response.StatusCode}: {err}");
         }
-        return null;
+        return (null, null);
     }
 }

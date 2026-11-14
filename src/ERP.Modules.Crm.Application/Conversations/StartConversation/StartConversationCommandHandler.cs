@@ -42,7 +42,7 @@ public class StartConversationCommandHandler : IRequestHandler<StartConversation
         // Deliver the first message (fire-and-forget errors — the conversation is already saved)
         try
         {
-            var externalId = await _delivery.DeliverAsync(
+            var (externalId, _) = await _delivery.DeliverAsync(
                 channel, request.ExternalId.Trim(), request.Body,
                 _tenant.TenantId, null, null, null, null, ct);
 

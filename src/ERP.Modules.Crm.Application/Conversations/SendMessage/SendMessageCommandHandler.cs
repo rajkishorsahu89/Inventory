@@ -48,10 +48,12 @@ public class SendMessageCommandHandler : IRequestHandler<SendMessageCommand, Mes
         _repo.AddMessage(msg);
         await _uow.SaveChangesAsync(cancellationToken);
 
+        string? deliveryError = null;
+
         // Notes are never delivered to the customer
         if (!request.IsNote)
         {
-            var externalId = await _delivery.DeliverAsync(
+            var (externalId, error) = await _delivery.DeliverAsync(
                 conversation.Channel,
                 conversation.ExternalId,
                 body,
@@ -62,6 +64,8 @@ public class SendMessageCommandHandler : IRequestHandler<SendMessageCommand, Mes
                 templateLanguage,
                 CancellationToken.None);
 
+            deliveryError = error;
+
             if (!string.IsNullOrWhiteSpace(externalId))
             {
                 msg.SetExternalMessageId(externalId);
@@ -70,6 +74,6 @@ public class SendMessageCommandHandler : IRequestHandler<SendMessageCommand, Mes
         }
 
         return new MessageDto(msg.Id, msg.Direction.ToString(), msg.Body, msg.SenderName, msg.SentAt,
-            msg.AttachmentUrl, msg.AttachmentType, msg.IsNote, msg.DeliveryStatus.ToString());
+            msg.AttachmentUrl, msg.AttachmentType, msg.IsNote, msg.DeliveryStatus.ToString(), deliveryError);
     }
 }

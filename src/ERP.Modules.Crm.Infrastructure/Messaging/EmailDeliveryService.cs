@@ -17,13 +17,13 @@ public class EmailDeliveryService
         _env = env;
     }
 
-    public async Task<string?> SendAsync(InboxChannelSetting setting, string recipientEmail, string body, CancellationToken ct,
+    public async Task<(string? MessageId, string? Error)> SendAsync(InboxChannelSetting setting, string recipientEmail, string body, CancellationToken ct,
         string? attachmentUrl = null, string? attachmentType = null)
     {
         if (string.IsNullOrWhiteSpace(setting.SmtpHost) || string.IsNullOrWhiteSpace(setting.FromAddress))
         {
             _log.LogWarning("Email not configured — message not delivered to {Email}", recipientEmail);
-            return null;
+            return (null, "Email channel is not fully configured (missing SmtpHost or FromAddress).");
         }
 
         using var client = new SmtpClient(setting.SmtpHost, setting.SmtpPort ?? 587)
@@ -52,11 +52,12 @@ public class EmailDeliveryService
         try
         {
             await client.SendMailAsync(msg, ct);
+            return (null, null);
         }
         catch (Exception ex)
         {
             _log.LogError(ex, "Email send failed to {Email}", recipientEmail);
+            return (null, ex.Message);
         }
-        return null;
     }
 }

@@ -30,7 +30,8 @@ public record MessageDto(
     string? AttachmentUrl = null,
     string? AttachmentType = null,
     bool IsNote = false,
-    string DeliveryStatus = "Sent");
+    string DeliveryStatus = "Sent",
+    string? DeliveryError = null);
 
 public record ConversationDetailDto(
     Guid Id,
