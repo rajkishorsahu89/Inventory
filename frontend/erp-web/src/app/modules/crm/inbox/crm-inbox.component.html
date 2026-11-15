@@ -547,6 +547,14 @@
               {{ reopening() ? 'Reopening…' : 'Reopen' }}
             </button>
           }
+          <!-- More actions (always visible) -->
+          <button type="button" (click)="showDeleteConfirm.set(true)"
+            title="Delete conversation"
+            class="flex items-center justify-center rounded-[5px] border border-border p-1.5 text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger/5 hover:text-danger">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -1201,6 +1209,38 @@
   }
 
 </div>
+
+<!-- ── Delete Conversation Confirm ── -->
+@if (showDeleteConfirm()) {
+  <div class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" (click)="showDeleteConfirm.set(false)"></div>
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-[5px] border border-border bg-surface shadow-2xl" (click)="$event.stopPropagation()">
+      <div class="px-5 py-5">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="flex size-9 shrink-0 items-center justify-center rounded-full bg-danger/10">
+            <svg class="size-4 text-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-fg">Delete Conversation</h3>
+            <p class="text-[11px] text-fg-muted">This will permanently delete all messages. This action cannot be undone.</p>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" (click)="showDeleteConfirm.set(false)"
+            class="rounded-[5px] border border-border px-3.5 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover">
+            Cancel
+          </button>
+          <button type="button" (click)="deleteConversation()" [disabled]="deleting()"
+            class="rounded-[5px] bg-danger px-3.5 py-1.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+            {{ deleting() ? 'Deleting…' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- ── Merge Conversation Modal ── -->
 @if (showMergeModal()) {

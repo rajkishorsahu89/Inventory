@@ -273,4 +273,10 @@ export class ConversationService {
       this.http.post<void>(`${this.base}/${conversationId}/csat`, { score }),
     );
   }
+
+  deleteConversation(id: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.base}/${id}`),
+    );
+  }
 }

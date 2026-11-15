@@ -3,6 +3,7 @@ using ERP.Modules.Crm.Application.Conversations;
 using ERP.Modules.Crm.Application.Conversations.AssignConversation;
 using ERP.Modules.Crm.Application.Conversations.BulkUpdateConversations;
 using ERP.Modules.Crm.Application.Conversations.CloseConversation;
+using ERP.Modules.Crm.Application.Conversations.DeleteConversation;
 using ERP.Modules.Crm.Application.Conversations.MergeConversations;
 using ERP.Modules.Crm.Application.Conversations.SnoozeConversation;
 using ERP.Modules.Crm.Application.Conversations.ReopenConversation;
@@ -185,6 +186,14 @@ public class ConversationsController : ControllerBase
     public async Task<IActionResult> RecordCsat(Guid id, [FromBody] CsatRequest req, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RecordCsatCommand(id, req.Score), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new DeleteConversationCommand(id), cancellationToken);
         return NoContent();
     }
 }

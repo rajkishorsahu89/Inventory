@@ -27,6 +27,8 @@ public class ConversationRepository : IConversationRepository
 
     public void Add(Conversation conversation) => _db.Conversations.Add(conversation);
 
+    public void Remove(Conversation conversation) => _db.Conversations.Remove(conversation);
+
     public void AddMessage(ConversationMessage message)
     {
         // The message is normally discovered via navigation-collection snapshot comparison

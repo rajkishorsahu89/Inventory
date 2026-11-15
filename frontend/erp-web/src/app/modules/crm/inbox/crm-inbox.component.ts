@@ -64,6 +64,8 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly pendingAttachmentName = signal<string | null>(null);
   readonly uploading = signal(false);
   readonly reopening = signal(false);
+  readonly showDeleteConfirm = signal(false);
+  readonly deleting = signal(false);
 
   // New outbound conversation
   readonly showNewConvModal = signal(false);
@@ -866,6 +868,25 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
     this.showAttachmentModal.set(false);
     this.attachmentPreviewUrl.set(null);
     this.attachmentPreviewType.set(null);
+  }
+
+  async deleteConversation(): Promise<void> {
+    const id = this.activeId();
+    if (!id) return;
+    this.deleting.set(true);
+    try {
+      await this.conversationService.deleteConversation(id);
+      this.conversations.update(list => list.filter(c => c.id !== id));
+      this.showDeleteConfirm.set(false);
+      this.activeId.set(null);
+      this.activeDetail.set(null);
+      this.showSidebar.set(true);
+      this.toast.success('Conversation deleted.');
+    } catch {
+      this.toast.error('Could not delete conversation.');
+    } finally {
+      this.deleting.set(false);
+    }
   }
 
   backToList(): void {
