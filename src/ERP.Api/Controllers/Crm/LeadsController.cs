@@ -3,9 +3,11 @@ using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivityForLead;
 using ERP.Modules.Crm.Application.Leads.ConvertLead;
 using ERP.Modules.Crm.Application.Leads.CreateLead;
+using ERP.Modules.Crm.Application.Leads.ImportLeads;
 using ERP.Modules.Crm.Application.Leads.DisqualifyLead;
 using ERP.Modules.Crm.Application.Leads.GetLead;
 using ERP.Modules.Crm.Application.Leads.GetLeads;
+using ERP.Modules.Crm.Application.Leads.MarkLeadContacted;
 using ERP.Modules.Crm.Application.Leads.QualifyLead;
 using ERP.Modules.Crm.Application.Leads.ReassignLead;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
@@ -110,6 +112,14 @@ public class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/contact")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> MarkContacted(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new MarkLeadContactedCommand(id), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/qualify")]
     [RequirePermission("Lead.Manage")]
     public async Task<IActionResult> Qualify(Guid id, CancellationToken cancellationToken)
@@ -136,6 +146,21 @@ public class LeadsController : ControllerBase
     {
         await _mediator.Send(new ReassignLeadCommand(id, body.NewOwnerId), cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("import")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<ActionResult<ImportLeadsResult>> Import(IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest("No file provided.");
+        if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            return BadRequest("Only CSV files are supported.");
+
+        using var ms = new MemoryStream();
+        await file.CopyToAsync(ms, ct);
+        var result = await _mediator.Send(new ImportLeadsCommand(ms.ToArray()), ct);
+        return Ok(result);
     }
 
     [HttpPost("{id:guid}/convert")]

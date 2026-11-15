@@ -165,8 +165,9 @@
       </div>
     </div>
 
-    <!-- All leads table / grouped -->
-    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
+    <!-- All leads table / grouped (hidden when kanban active) -->
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]"
+         [class.hidden]="viewMode() === 'kanban'">
       <div class="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
           <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">All Leads</h2>
@@ -196,6 +197,15 @@
               class="rounded-md px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors"
             >
               Grouped
+            </button>
+            <button
+              type="button"
+              (click)="viewMode.set('kanban'); clearSelection()"
+              [class.bg-surface-hover]="viewMode() === 'kanban'"
+              [class.text-fg]="viewMode() === 'kanban'"
+              class="rounded-md px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors"
+            >
+              Kanban
             </button>
           </div>
         </div>
@@ -410,6 +420,15 @@
   }
 </div>
 
+<!-- Kanban view (outside the card, full-width scroll) -->
+@if (viewMode() === 'kanban') {
+  <div class="mt-4">
+    <app-leads-kanban
+      [leads]="filteredLeads()"
+      (statusChange)="onKanbanStatusChange($event)" />
+  </div>
+}
+
 <!-- Owner picker popup (fixed to escape overflow:hidden card) -->
 @if (openPickerLead(); as activeLead) {
   <div class="fixed z-[200] w-56 overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-lg)]"
@@ -472,6 +491,39 @@
     [leadName]="lead.firstName + ' ' + lead.lastName"
     (closed)="convertingLead.set(null)"
   />
+}
+
+@if (showColumnMapping()) {
+  <app-modal title="Map CSV Columns" (closed)="showColumnMapping.set(false)">
+    <p class="mb-4 text-[12px] text-fg-muted">
+      {{ csvRawRows().length }} rows detected. Map each field to the matching column in your CSV file.
+    </p>
+    <div class="space-y-3">
+      @for (field of csvFields; track field.key) {
+        <div class="flex items-center gap-3">
+          <label class="w-28 flex-none text-[12px] font-medium text-fg-muted">{{ field.label }}</label>
+          <select
+            class="flex-1 rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none"
+            [ngModel]="csvColumnMap()[field.key]"
+            (ngModelChange)="updateColumnMap(field.key, +$event)">
+            <option [value]="-1">— skip —</option>
+            @for (h of csvHeaders(); track $index) {
+              <option [value]="$index">{{ h }}</option>
+            }
+          </select>
+          @if (csvColumnMap()[field.key] >= 0) {
+            <span class="w-24 truncate text-[11px] text-fg-muted">
+              e.g. "{{ csvRawRows()[0]?.[csvColumnMap()[field.key]] }}"
+            </span>
+          }
+        </div>
+      }
+    </div>
+    <div class="mt-5 flex justify-end gap-2 border-t border-border pt-3">
+      <app-button variant="secondary" (click)="showColumnMapping.set(false)">Cancel</app-button>
+      <app-button (click)="confirmColumnMap()">Preview Import</app-button>
+    </div>
+  </app-modal>
 }
 
 @if (showCsvPreview()) {

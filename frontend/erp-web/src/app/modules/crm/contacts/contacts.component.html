@@ -1,5 +1,9 @@
 ﻿<div>
   <app-page-header title="Contacts" subtitle="Real people at real companies — created directly or converted from a lead.">
+    <app-button variant="secondary" (click)="exportSelected()">
+      <app-icon name="download" [size]="3.5" />
+      Export
+    </app-button>
     <app-button (click)="addingContact.set(true)">
       <app-icon name="plus" [size]="3.5" />
       Add contact
@@ -201,6 +205,12 @@
       <div class="overflow-x-auto"><table class="app-table">
         <thead>
           <tr>
+            <th class="w-10">
+              <input type="checkbox" class="rounded border-border"
+                [checked]="allPageSelected()"
+                (change)="toggleSelectPage()"
+                aria-label="Select all on page" />
+            </th>
             <th appSortableTh="name" [currentSort]="sort()" (sortChange)="onSort($event)">Name</th>
             <th appSortableTh="company" [currentSort]="sort()" (sortChange)="onSort($event)">Company</th>
             <th appSortableTh="email" [currentSort]="sort()" (sortChange)="onSort($event)">Email</th>
@@ -212,7 +222,13 @@
         </thead>
         <tbody>
           @for (contact of pagedContacts(); track contact.id) {
-            <tr>
+            <tr [class.bg-primary-bg]="selectedIds().has(contact.id)">
+              <td>
+                <input type="checkbox" class="rounded border-border"
+                  [checked]="selectedIds().has(contact.id)"
+                  (change)="toggleSelect(contact.id)"
+                  [attr.aria-label]="'Select ' + contact.firstName + ' ' + contact.lastName" />
+              </td>
               <td>
                 <a [routerLink]="['/crm/contacts', contact.id]" class="flex items-center gap-2.5 hover:underline">
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-bg text-[11px] font-semibold text-primary">
@@ -246,6 +262,26 @@
       </table></div>
       <app-pagination [page]="page()" [pageSize]="pageSize" [total]="filteredContacts().length" (pageChange)="page.set($event)" />
     </app-card>
+
+    <!-- Bulk action bar -->
+    @if (selectedIds().size > 0) {
+      <div class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-[var(--shadow-card)]">
+        <span class="text-[13px] font-medium text-fg">{{ selectedIds().size }} selected</span>
+        <div class="h-4 w-px bg-border"></div>
+        <app-button variant="ghost" (click)="exportSelected()">
+          <app-icon name="download" [size]="3.5" />
+          Export
+        </app-button>
+        <app-button variant="danger" [loading]="bulkActing()" (click)="bulkDeactivate()">
+          Deactivate
+        </app-button>
+        <button type="button" (click)="clearSelection()"
+          class="rounded-md p-1 text-fg-muted hover:bg-surface-hover hover:text-fg"
+          aria-label="Clear selection">
+          <app-icon name="x" [size]="3.5" />
+        </button>
+      </div>
+    }
   }
 </div>
 

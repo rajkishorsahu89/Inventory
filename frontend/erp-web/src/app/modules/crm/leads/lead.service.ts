@@ -60,6 +60,13 @@ export interface SendLeadEmailRequest {
   body: string;
 }
 
+export interface ImportLeadsResult {
+  imported: number;
+  skipped: number;
+  total: number;
+  errors: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class LeadService {
   private readonly http = inject(HttpClient);
@@ -95,6 +102,10 @@ export class LeadService {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
   }
 
+  markContacted(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/contact`, {}));
+  }
+
   qualify(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/qualify`, {}));
   }
@@ -109,5 +120,11 @@ export class LeadService {
 
   reassign(id: string, newOwnerId: string | null): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/owner`, { newOwnerId }));
+  }
+
+  importFile(file: File): Promise<ImportLeadsResult> {
+    const form = new FormData();
+    form.append('file', file);
+    return firstValueFrom(this.http.post<ImportLeadsResult>(`${this.baseUrl}/import`, form));
   }
 }

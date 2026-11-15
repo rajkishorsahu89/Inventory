@@ -778,6 +778,10 @@ export const routes: Routes = [
             loadComponent: () => import('./modules/crm/inbox/whatsapp-templates.component').then((m) => m.WhatsAppTemplatesComponent),
           },
           {
+            path: 'crm/broadcast',
+            loadComponent: () => import('./modules/crm/broadcast/broadcast.component').then((m) => m.BroadcastComponent),
+          },
+          {
             path: 'crm/automation/whatsapp',
             loadComponent: () => import('./modules/crm/automation/whatsapp-flows.component').then((m) => m.WhatsappFlowsComponent),
           },

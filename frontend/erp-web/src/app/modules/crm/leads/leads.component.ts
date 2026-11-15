@@ -21,8 +21,9 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { AddLeadModalComponent } from './add-lead-modal.component';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
+import { KanbanStatusChange, LeadsKanbanComponent } from './leads-kanban.component';
 import { exportToCsv } from '../../../shared/utils/csv-export';
-import { CreateLeadRequest, Lead, LeadService, LeadSource } from './lead.service';
+import { CreateLeadRequest, ImportLeadsResult, Lead, LeadService, LeadSource } from './lead.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   New: 'neutral',
@@ -40,7 +41,7 @@ const PAGE_SIZE = 20;
   imports: [
     DatePipe, FormsModule, RouterLink,
     AiInsightBarComponent, AddLeadModalComponent, ConvertLeadModalComponent, EditLeadModalComponent, BadgeComponent, ButtonComponent, CardComponent, ModalComponent,
-    EmptyStateComponent, IconComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
+    EmptyStateComponent, IconComponent, LeadsKanbanComponent, PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './leads.component.html',
 })
@@ -58,7 +59,7 @@ export class LeadsComponent implements OnInit {
   addingLead = signal(false);
   editingLead = signal<Lead | null>(null);
   convertingLead = signal<Lead | null>(null);
-  viewMode = signal<'table' | 'grouped'>('table');
+  viewMode = signal<'table' | 'grouped' | 'kanban'>('table');
   collapsedGroups = signal<Set<string>>(new Set());
 
   selectedIds = signal<Set<string>>(new Set());
@@ -67,8 +68,25 @@ export class LeadsComponent implements OnInit {
 
   csvPreviewRows = signal<{ req: CreateLeadRequest; emailValid: boolean; missingName: boolean }[]>([]);
   showCsvPreview = signal(false);
+  showColumnMapping = signal(false);
+  csvImportResult = signal<ImportLeadsResult | null>(null);
+  csvFile = signal<File | null>(null);
+  csvHeaders = signal<string[]>([]);
+  csvRawRows = signal<string[][]>([]);
+  csvColumnMap = signal<Record<string, number>>({
+    firstName: -1, lastName: -1, company: -1, email: -1, phone: -1, source: -1,
+  });
   readonly csvValidCount = computed(() => this.csvPreviewRows().filter((r) => !r.missingName && r.emailValid).length);
   readonly csvInvalidCount = computed(() => this.csvPreviewRows().filter((r) => r.missingName || !r.emailValid).length);
+
+  readonly csvFields: { key: string; label: string; required: boolean }[] = [
+    { key: 'firstName', label: 'First Name', required: false },
+    { key: 'lastName',  label: 'Last Name',  required: false },
+    { key: 'company',   label: 'Company',    required: false },
+    { key: 'email',     label: 'Email',      required: false },
+    { key: 'phone',     label: 'Phone',      required: false },
+    { key: 'source',    label: 'Source',     required: false },
+  ];
 
   openPickerLead = signal<Lead | null>(null);
   ownerPickerSearch = signal('');
@@ -449,56 +467,96 @@ export class LeadsComponent implements OnInit {
 
     try {
       const text = await file.text();
-      const rows = text.split(/\r?\n/).map((r) => r.split(',').map((c) => c.trim().replace(/^"|"$/g, '')));
-      const [header, ...dataRows] = rows;
-      const col = (name: string) => header.findIndex((h) => h.toLowerCase() === name.toLowerCase());
-      const iFirst = col('First Name'), iLast = col('Last Name'), iCompany = col('Company'),
-            iEmail = col('Email'), iPhone = col('Phone'), iSource = col('Source');
+      const allRows = text.split(/\r?\n/).map((r) =>
+        r.split(',').map((c) => c.trim().replace(/^"|"$/g, ''))
+      );
+      const [header, ...dataRows] = allRows;
+      const nonEmpty = dataRows.filter((r) => r.some((c) => !!c));
+      if (!header?.length || nonEmpty.length === 0) { this.toast.error('No rows found in CSV.'); return; }
 
-      const VALID_SOURCES: LeadSource[] = ['Website', 'Referral', 'ColdCall', 'Other'];
-      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      this.csvHeaders.set(header);
+      this.csvRawRows.set(nonEmpty);
+      this.csvFile.set(file);
+      this.csvImportResult.set(null);
 
-      const preview: { req: CreateLeadRequest; emailValid: boolean; missingName: boolean }[] = [];
-      for (const row of dataRows) {
-        if (row.every((c) => !c)) continue;
-        const source = row[iSource] as LeadSource;
-        const req: CreateLeadRequest = {
-          firstName: row[iFirst] ?? '',
-          lastName: row[iLast] ?? '',
-          company: row[iCompany] ?? '',
-          email: row[iEmail] ?? '',
-          phone: row[iPhone] || null,
-          source: VALID_SOURCES.includes(source) ? source : 'Other',
-        };
-        preview.push({
-          req,
-          emailValid: !req.email || EMAIL_RE.test(req.email),
-          missingName: !req.firstName.trim() && !req.lastName.trim(),
-        });
-      }
-
-      if (preview.length === 0) { this.toast.error('No rows found in CSV.'); return; }
-      this.csvPreviewRows.set(preview);
-      this.showCsvPreview.set(true);
+      // Auto-map by common header names
+      const autoMap: Record<string, string[]> = {
+        firstName: ['first name', 'firstname', 'first', 'fname', 'given name'],
+        lastName:  ['last name',  'lastname',  'last',  'lname', 'surname', 'family name'],
+        company:   ['company', 'organisation', 'organization', 'company name', 'business'],
+        email:     ['email', 'email address', 'e-mail'],
+        phone:     ['phone', 'phone number', 'mobile', 'cell', 'telephone'],
+        source:    ['source', 'lead source'],
+      };
+      const mapped: Record<string, number> = { firstName: -1, lastName: -1, company: -1, email: -1, phone: -1, source: -1 };
+      header.forEach((h, idx) => {
+        const hl = h.toLowerCase();
+        for (const [field, aliases] of Object.entries(autoMap)) {
+          if (aliases.includes(hl) && mapped[field] === -1) mapped[field] = idx;
+        }
+      });
+      this.csvColumnMap.set(mapped);
+      this.showColumnMapping.set(true);
     } catch {
       this.toast.error('Could not read the CSV file.');
     }
   }
 
+  confirmColumnMap(): void {
+    const map = this.csvColumnMap();
+    const rows = this.csvRawRows();
+    const VALID_SOURCES: LeadSource[] = ['Website', 'Referral', 'ColdCall', 'Other'];
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    const preview: { req: CreateLeadRequest; emailValid: boolean; missingName: boolean }[] = [];
+    for (const row of rows) {
+      const get = (key: string) => map[key] >= 0 ? (row[map[key]] ?? '').trim() : '';
+      const source = get('source') as LeadSource;
+      const req: CreateLeadRequest = {
+        firstName: get('firstName'),
+        lastName:  get('lastName'),
+        company:   get('company'),
+        email:     get('email'),
+        phone:     get('phone') || null,
+        source:    VALID_SOURCES.includes(source) ? source : 'Other',
+      };
+      preview.push({
+        req,
+        emailValid: !req.email || EMAIL_RE.test(req.email),
+        missingName: !req.firstName.trim() && !req.lastName.trim(),
+      });
+    }
+
+    if (preview.length === 0) { this.toast.error('No rows could be mapped.'); return; }
+    this.csvPreviewRows.set(preview);
+    this.showColumnMapping.set(false);
+    this.showCsvPreview.set(true);
+  }
+
+  updateColumnMap(field: string, idx: number): void {
+    this.csvColumnMap.update((m) => ({ ...m, [field]: idx }));
+  }
+
   async confirmCsvImport(): Promise<void> {
-    const rows = this.csvPreviewRows().filter((r) => !r.missingName && r.emailValid);
-    if (rows.length === 0) return;
-    this.showCsvPreview.set(false);
+    const file = this.csvFile();
+    if (!file) return;
     this.importing.set(true);
     try {
-      const results = await Promise.allSettled(rows.map((r) => this.leadService.create(r.req)));
-      const ok = results.filter((r) => r.status === 'fulfilled').length;
-      const fail = results.length - ok;
-      if (ok > 0) this.toast.success(`Imported ${ok} lead${ok !== 1 ? 's' : ''}${fail > 0 ? ` (${fail} failed)` : ''}.`);
-      else this.toast.error('Import failed — no rows could be saved.');
-      await this.refresh();
+      const result = await this.leadService.importFile(file);
+      this.csvImportResult.set(result);
+      if (result.imported > 0) {
+        this.toast.success(`Imported ${result.imported} lead${result.imported !== 1 ? 's' : ''}${result.skipped > 0 ? ` (${result.skipped} skipped)` : ''}.`);
+        await this.refresh();
+      } else {
+        this.toast.error('Import failed — no rows could be saved.');
+      }
+      this.showCsvPreview.set(false);
+    } catch {
+      this.toast.error('Import failed. Please check the file and try again.');
+      this.showCsvPreview.set(false);
     } finally {
       this.importing.set(false);
+      this.csvFile.set(null);
     }
   }
 
@@ -514,5 +572,23 @@ export class LeadsComponent implements OnInit {
       Owner: this.ownerName(l),
       'Created At': l.createdAt.slice(0, 10),
     })));
+  }
+
+  async onKanbanStatusChange(change: KanbanStatusChange): Promise<void> {
+    // Optimistically update the local list
+    this.leads.update((list) =>
+      list.map((l) => l.id === change.leadId ? { ...l, status: change.newStatus } : l)
+    );
+    try {
+      switch (change.newStatus) {
+        case 'Contacted':  await this.leadService.markContacted(change.leadId); break;
+        case 'Qualified':  await this.leadService.qualify(change.leadId); break;
+        case 'Unqualified': await this.leadService.disqualify(change.leadId); break;
+        default: break;
+      }
+    } catch {
+      this.toast.error('Could not update lead status. Please try again.');
+      await this.refresh();
+    }
   }
 }

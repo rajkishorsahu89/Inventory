@@ -275,6 +275,10 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.Property<int>("TotalRuns")
                         .HasColumnType("int");
 
+                    b.Property<string>("TriggerButtonPayload")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("TriggerKeyword")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -360,6 +364,13 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.Property<string>("LabelName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ListButtonText")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ListSectionsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("MessageBody")
                         .HasMaxLength(4000)
@@ -482,6 +493,106 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProcessedAt", "DueAt", "Cancelled");
 
                     b.ToTable("PendingAutomationSteps", "crm");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.Broadcast.BroadcastCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SentCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TemplateName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TotalCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("BroadcastCampaigns", "crm");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.Broadcast.BroadcastRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BroadcastId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BroadcastId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("BroadcastRecipients", "crm");
                 });
 
             modelBuilder.Entity("ERP.Modules.Crm.Domain.CannedResponses.CannedResponse", b =>
@@ -934,6 +1045,10 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("WabaId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("WebhookVerifyToken")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -957,6 +1072,10 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("ButtonsJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -970,6 +1089,13 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("MetaTemplateId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -981,6 +1107,8 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "MetaTemplateId");
 
                     b.ToTable("WhatsAppMessageTemplates", "crm");
                 });
@@ -1146,6 +1274,15 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                     b.HasOne("ERP.Modules.Crm.Domain.Automation.AutomationFlow", null)
                         .WithMany("Steps")
                         .HasForeignKey("FlowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Crm.Domain.Broadcast.BroadcastRecipient", b =>
+                {
+                    b.HasOne("ERP.Modules.Crm.Domain.Broadcast.BroadcastCampaign", null)
+                        .WithMany()
+                        .HasForeignKey("BroadcastId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

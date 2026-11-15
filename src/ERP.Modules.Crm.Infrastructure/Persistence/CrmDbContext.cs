@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.AiCalls;
 using ERP.Modules.Crm.Domain.Automation;
+using ERP.Modules.Crm.Domain.Broadcast;
 using ERP.Modules.Crm.Domain.CannedResponses;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
@@ -45,6 +46,8 @@ public class CrmDbContext : DbContext
     public DbSet<AutomationFlowTriggerLog> AutomationFlowTriggerLogs => Set<AutomationFlowTriggerLog>();
     public DbSet<AiCallAgent> AiCallAgents => Set<AiCallAgent>();
     public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
+    public DbSet<BroadcastCampaign> BroadcastCampaigns => Set<BroadcastCampaign>();
+    public DbSet<BroadcastRecipient> BroadcastRecipients => Set<BroadcastRecipient>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,5 +74,7 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<AutomationFlowTriggerLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AiCallAgent>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AiCallLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<BroadcastCampaign>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<BroadcastRecipient>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
     }
 }

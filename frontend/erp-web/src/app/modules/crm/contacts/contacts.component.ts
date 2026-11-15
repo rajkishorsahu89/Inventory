@@ -12,12 +12,14 @@ import { PaginationComponent } from '../../../shared/components/pagination.compo
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { SortableThComponent, SortState } from '../../../shared/components/sortable-th.component';
 import { StatCardComponent } from '../../../shared/components/stat-card.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
 import { TableToolbarComponent } from '../../../shared/components/table-toolbar.component';
 import { AiInsightBarComponent } from '../../../shared/components/ai-insight-bar.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { AddContactModalComponent } from './add-contact-modal.component';
 import { EditContactModalComponent } from './edit-contact-modal.component';
 import { Contact, ContactService } from './contact.service';
+import { exportToCsv } from '../../../shared/utils/csv-export';
 
 type StatusFilter = 'All' | 'Active' | 'Inactive';
 const PAGE_SIZE = 20;
@@ -28,7 +30,7 @@ const PAGE_SIZE = 20;
   imports: [
     DatePipe, FormsModule, RouterLink,
     AiInsightBarComponent, AddContactModalComponent, EditContactModalComponent,
-    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent,
+    BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent, IconComponent, ModalComponent,
     PageHeaderComponent, PaginationComponent, SkeletonComponent, SortableThComponent, StatCardComponent, TableToolbarComponent,
   ],
   templateUrl: './contacts.component.html',
@@ -43,6 +45,15 @@ export class ContactsComponent implements OnInit {
   addingContact = signal(false);
   editingContact = signal<Contact | null>(null);
   viewMode = signal<'grid' | 'list'>('grid');
+
+  selectedIds = signal<Set<string>>(new Set());
+  bulkActing = signal(false);
+
+  readonly allPageSelected = computed(() => {
+    const ids = this.selectedIds();
+    const page = this.pagedContacts();
+    return page.length > 0 && page.every((c) => ids.has(c.id));
+  });
 
   search = signal('');
   statusFilter = signal<StatusFilter>('Active');
@@ -188,5 +199,67 @@ export class ContactsComponent implements OnInit {
     } finally {
       this.togglingId.set(null);
     }
+  }
+
+  toggleSelect(id: string): void {
+    this.selectedIds.update((set) => {
+      const next = new Set(set);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
+  toggleSelectPage(): void {
+    const page = this.pagedContacts();
+    if (this.allPageSelected()) {
+      this.selectedIds.update((set) => {
+        const next = new Set(set);
+        page.forEach((c) => next.delete(c.id));
+        return next;
+      });
+    } else {
+      this.selectedIds.update((set) => {
+        const next = new Set(set);
+        page.forEach((c) => next.add(c.id));
+        return next;
+      });
+    }
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  async bulkDeactivate(): Promise<void> {
+    const ids = [...this.selectedIds()];
+    if (!ids.length) return;
+    this.bulkActing.set(true);
+    try {
+      const count = await this.contactService.bulkDeactivate(ids);
+      this.toast.success(`${count} contact${count !== 1 ? 's' : ''} deactivated.`);
+      this.contacts.update((list) => list.map((c) => ids.includes(c.id) ? { ...c, isActive: false } : c));
+      this.clearSelection();
+    } catch {
+      this.toast.error('Could not deactivate contacts. Please try again.');
+    } finally {
+      this.bulkActing.set(false);
+    }
+  }
+
+  exportSelected(): void {
+    const ids = this.selectedIds();
+    const toExport = ids.size > 0
+      ? this.sortedContacts().filter((c) => ids.has(c.id))
+      : this.sortedContacts();
+
+    exportToCsv(`contacts-${new Date().toISOString().slice(0, 10)}.csv`, toExport.map((c) => ({
+      'First Name': c.firstName,
+      'Last Name': c.lastName,
+      Email: c.email,
+      Phone: c.phone ?? '',
+      Company: c.companyName,
+      Status: c.isActive ? 'Active' : 'Inactive',
+      'Created At': c.createdAt.slice(0, 10),
+    })));
   }
 }

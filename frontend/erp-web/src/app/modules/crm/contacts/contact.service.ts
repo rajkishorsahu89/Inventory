@@ -88,4 +88,8 @@ export class ContactService {
   activate(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/activate`, {}));
   }
+
+  bulkDeactivate(ids: string[]): Promise<number> {
+    return firstValueFrom(this.http.post<number>(`${this.baseUrl}/bulk-deactivate`, { ids }));
+  }
 }

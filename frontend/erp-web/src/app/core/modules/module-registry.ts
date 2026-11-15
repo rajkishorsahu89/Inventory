@@ -195,6 +195,7 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/crm/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/inbox', icon: 'inbox', label: 'Inbox', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/inbox/whatsapp-templates', icon: 'file-text', label: 'WA Templates', requiresPermission: 'Lead.View' },
+      { routerLink: '/crm/broadcast', icon: 'megaphone', label: 'Broadcast', requiresPermission: 'Lead.Manage' },
       { routerLink: '/crm/reports', icon: 'file-text', label: 'Reports', requiresPermission: 'Lead.View' },
       { routerLink: '/crm/pipeline', icon: 'target', label: 'Pipeline', group: 'Pipeline', requiresPermission: 'Opportunity.View' },
       { routerLink: '/crm/leads', icon: 'user-circle', label: 'Leads', requiresPermission: 'Lead.View' },

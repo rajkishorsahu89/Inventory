@@ -2,6 +2,7 @@ using ERP.Modules.Crm.Application.Activities.GetActivitiesForContact;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivityForContact;
 using ERP.Modules.Crm.Application.Contacts.ActivateContact;
+using ERP.Modules.Crm.Application.Contacts.BulkDeactivateContacts;
 using ERP.Modules.Crm.Application.Contacts.CreateContact;
 using ERP.Modules.Crm.Application.Contacts.DeactivateContact;
 using ERP.Modules.Crm.Application.Contacts.GetContact;
@@ -125,7 +126,20 @@ public class ContactsController : ControllerBase
             _tenantContext.TenantId, _currentUserContext.UserId, "contact.activated", $"Activated contact {id}.", cancellationToken);
         return NoContent();
     }
+
+    [HttpPost("bulk-deactivate")]
+    [RequirePermission("Contact.Create")]
+    public async Task<ActionResult<int>> BulkDeactivate([FromBody] BulkDeactivateRequest body, CancellationToken cancellationToken)
+    {
+        var count = await _mediator.Send(new BulkDeactivateContactsCommand(body.Ids), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "contact.bulk_deactivated",
+            $"Bulk-deactivated {count} contact(s).", cancellationToken);
+        return Ok(count);
+    }
 }
+
+public record BulkDeactivateRequest(IReadOnlyList<Guid> Ids);
 
 public record UpdateContactRequest(string FirstName, string LastName, string Email, string? Phone, string CompanyName);
 

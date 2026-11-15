@@ -72,7 +72,7 @@ export interface WhatsAppTemplateDto {
   category: string;
   bodyText: string;
   isActive: boolean;
-  metaTemplateId?: string;
+  metaTemplateId?: string | null;
   quickReplyButtons?: string[];
   lastSyncedAt?: string;
 }
