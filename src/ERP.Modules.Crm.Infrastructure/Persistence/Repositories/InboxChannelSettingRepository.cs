@@ -13,6 +13,10 @@ public class InboxChannelSettingRepository : IInboxChannelSettingRepository
     public Task<InboxChannelSetting?> GetByChannelAsync(Channel channel, CancellationToken ct)
         => _db.InboxChannelSettings.FirstOrDefaultAsync(x => x.Channel == channel, ct);
 
+    public Task<InboxChannelSetting?> GetByChannelForWebhookAsync(Channel channel, CancellationToken ct)
+        => _db.InboxChannelSettings.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.Channel == channel && x.IsEnabled, ct);
+
     public Task<IReadOnlyList<InboxChannelSetting>> GetAllAsync(CancellationToken ct)
         => _db.InboxChannelSettings.ToListAsync(ct)
             .ContinueWith(t => (IReadOnlyList<InboxChannelSetting>)t.Result, ct);

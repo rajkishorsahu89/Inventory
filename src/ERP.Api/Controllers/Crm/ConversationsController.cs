@@ -32,6 +32,7 @@ using ERP.Platform.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -429,7 +430,7 @@ public class InboxWebhooksController : ControllerBase
         [FromQuery(Name = "hub.verify_token")] string? verifyToken,
         CancellationToken ct)
     {
-        var setting = await _settings.GetByChannelAsync(Channel.WhatsApp, ct);
+        var setting = await _settings.GetByChannelForWebhookAsync(Channel.WhatsApp, ct);
         if (setting is null || setting.WebhookVerifyToken != verifyToken || mode != "subscribe")
             return Forbid();
         return Content(challenge ?? "", "text/plain");
@@ -440,6 +441,11 @@ public class InboxWebhooksController : ControllerBase
     {
         if (!await VerifyMetaSignature(Channel.WhatsApp, ct))
             return Forbid();
+
+        // Inject tenant so TenantContext works for the unauthenticated webhook request
+        var webhookSetting = await _settings.GetByChannelForWebhookAsync(Channel.WhatsApp, ct);
+        if (webhookSetting is null) return Ok(); // channel disabled
+        SetTenantFromSetting(webhookSetting.TenantId);
 
         using var reader = new StreamReader(Request.Body);
         var json = await reader.ReadToEndAsync(ct);
@@ -454,7 +460,7 @@ public class InboxWebhooksController : ControllerBase
             // Handle inbound messages
             if (val?.Messages != null)
             {
-                var setting = await _settings.GetByChannelAsync(Channel.WhatsApp, ct);
+                var setting = await _settings.GetByChannelForWebhookAsync(Channel.WhatsApp, ct);
                 foreach (var msg in val.Messages)
                 {
                     string body = "";
@@ -526,7 +532,7 @@ public class InboxWebhooksController : ControllerBase
         [FromQuery(Name = "hub.verify_token")] string? verifyToken,
         CancellationToken ct)
     {
-        var setting = await _settings.GetByChannelAsync(Channel.Instagram, ct);
+        var setting = await _settings.GetByChannelForWebhookAsync(Channel.Instagram, ct);
         if (setting is null || setting.WebhookVerifyToken != verifyToken || mode != "subscribe")
             return Forbid();
         return Content(challenge ?? "", "text/plain");
@@ -537,6 +543,10 @@ public class InboxWebhooksController : ControllerBase
     {
         if (!await VerifyMetaSignature(Channel.Instagram, ct))
             return Forbid();
+
+        var webhookSetting = await _settings.GetByChannelForWebhookAsync(Channel.Instagram, ct);
+        if (webhookSetting is null) return Ok();
+        SetTenantFromSetting(webhookSetting.TenantId);
 
         using var reader = new StreamReader(Request.Body);
         var json = await reader.ReadToEndAsync(ct);
@@ -595,12 +605,20 @@ public class InboxWebhooksController : ControllerBase
 
     // ── Signature verification ──────────────────────────────────────────────
 
+    // Injects TenantId as a "tid" claim so TenantContext works for unauthenticated webhook requests.
+    private void SetTenantFromSetting(Guid tenantId)
+    {
+        var identity = new ClaimsIdentity();
+        identity.AddClaim(new Claim("tid", tenantId.ToString()));
+        HttpContext.User = new ClaimsPrincipal(identity);
+    }
+
     private async Task<bool> VerifyMetaSignature(Channel channel, CancellationToken ct)
     {
         if (!Request.Headers.TryGetValue("X-Hub-Signature-256", out var sigHeader))
             return false;
 
-        var setting = await _settings.GetByChannelAsync(channel, ct);
+        var setting = await _settings.GetByChannelForWebhookAsync(channel, ct);
         if (setting?.AppSecret is null) return false;
 
         Request.EnableBuffering();
