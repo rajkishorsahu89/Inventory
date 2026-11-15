@@ -10,6 +10,7 @@ export interface InboxSettingDto {
   appSecret?: string;
   webhookVerifyToken?: string;
   phoneNumberId?: string;
+  wabaId?: string;
   pageId?: string;
   smtpHost?: string;
   smtpPort?: number;
@@ -26,6 +27,7 @@ export interface SaveInboxSettingRequest {
   appSecret?: string;
   webhookVerifyToken?: string;
   phoneNumberId?: string;
+  wabaId?: string;
   pageId?: string;
   smtpHost?: string;
   smtpPort?: number;

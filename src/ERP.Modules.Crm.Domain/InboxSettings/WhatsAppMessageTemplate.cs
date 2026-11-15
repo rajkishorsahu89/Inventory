@@ -10,6 +10,11 @@ public class WhatsAppMessageTemplate : Entity
     public string BodyText { get; private set; } = null!;
     public bool IsActive { get; private set; }
 
+    // Meta sync fields
+    public string? MetaTemplateId { get; private set; }
+    public string? ButtonsJson { get; private set; }
+    public DateTime? LastSyncedAt { get; private set; }
+
     private WhatsAppMessageTemplate() { }
 
     public static WhatsAppMessageTemplate Create(
@@ -32,5 +37,17 @@ public class WhatsAppMessageTemplate : Entity
         Category = category.Trim();
         BodyText = bodyText.Trim();
         IsActive = isActive;
+    }
+
+    public void SyncFromMeta(string metaId, string name, string language, string category, string bodyText, string? buttonsJson)
+    {
+        MetaTemplateId = metaId;
+        Name = name.Trim();
+        Language = language.Trim();
+        Category = category.Trim();
+        BodyText = bodyText.Trim();
+        ButtonsJson = buttonsJson;
+        IsActive = true;
+        LastSyncedAt = DateTime.UtcNow;
     }
 }

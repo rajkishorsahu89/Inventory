@@ -11,6 +11,7 @@ public class AutomationFlow : Entity
     public string TriggerType { get; private set; } = null!;
     public string? TriggerKeyword { get; private set; }
     public int? TriggerNoReplyHours { get; private set; }
+    public string? TriggerButtonPayload { get; private set; }
     public bool StopOnReply { get; private set; }
     public int TotalRuns { get; private set; }
     public DateTime? LastTriggeredAt { get; private set; }
@@ -24,7 +25,8 @@ public class AutomationFlow : Entity
 
     public static AutomationFlow Create(
         Guid tenantId, string channel, string name, string? description,
-        string triggerType, string? triggerKeyword, int? triggerNoReplyHours, bool stopOnReply)
+        string triggerType, string? triggerKeyword, int? triggerNoReplyHours,
+        bool stopOnReply, string? triggerButtonPayload = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Flow name is required.");
         return new AutomationFlow
@@ -38,6 +40,7 @@ public class AutomationFlow : Entity
             TriggerType = triggerType,
             TriggerKeyword = triggerKeyword?.Trim(),
             TriggerNoReplyHours = triggerNoReplyHours,
+            TriggerButtonPayload = triggerButtonPayload?.Trim(),
             StopOnReply = stopOnReply,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
@@ -46,7 +49,7 @@ public class AutomationFlow : Entity
 
     public void Update(string name, string? description,
         string triggerType, string? triggerKeyword, int? triggerNoReplyHours,
-        bool stopOnReply, IReadOnlyList<AutomationStep> steps)
+        bool stopOnReply, IReadOnlyList<AutomationStep> steps, string? triggerButtonPayload = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new DomainException("Flow name is required.");
         Name = name.Trim();
@@ -54,6 +57,7 @@ public class AutomationFlow : Entity
         TriggerType = triggerType;
         TriggerKeyword = triggerKeyword?.Trim();
         TriggerNoReplyHours = triggerNoReplyHours;
+        TriggerButtonPayload = triggerButtonPayload?.Trim();
         StopOnReply = stopOnReply;
         _steps.Clear();
         _steps.AddRange(steps);

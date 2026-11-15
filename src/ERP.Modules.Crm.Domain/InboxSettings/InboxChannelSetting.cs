@@ -15,6 +15,7 @@ public class InboxChannelSetting : Entity
 
     // WhatsApp-specific
     public string? PhoneNumberId { get; private set; }
+    public string? WabaId { get; private set; }
 
     // Instagram-specific
     public string? PageId { get; private set; }
@@ -39,9 +40,10 @@ public class InboxChannelSetting : Entity
             IsEnabled = false,
         };
 
-    public void UpdateWhatsApp(string phoneNumberId, string accessToken, string appSecret, string webhookVerifyToken, bool enabled)
+    public void UpdateWhatsApp(string phoneNumberId, string wabaId, string accessToken, string appSecret, string webhookVerifyToken, bool enabled)
     {
         PhoneNumberId = phoneNumberId.Trim();
+        WabaId = string.IsNullOrWhiteSpace(wabaId) ? WabaId : wabaId.Trim();
         AccessToken = accessToken.Trim();
         AppSecret = appSecret.Trim();
         WebhookVerifyToken = webhookVerifyToken.Trim();

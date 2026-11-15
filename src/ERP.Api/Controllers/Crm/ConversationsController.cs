@@ -27,6 +27,7 @@ using ERP.Modules.Crm.Application.InboxSettings.SaveInboxSetting;
 using ERP.Modules.Crm.Application.WhatsAppTemplates.DeleteWhatsAppTemplate;
 using ERP.Modules.Crm.Application.WhatsAppTemplates.GetWhatsAppTemplates;
 using ERP.Modules.Crm.Application.WhatsAppTemplates.SaveWhatsAppTemplate;
+using ERP.Modules.Crm.Application.WhatsAppTemplates.SyncWhatsAppTemplates;
 using ERP.Modules.Crm.Domain.Conversations;
 using ERP.Platform.Authorization;
 using ERP.Platform.Users;
@@ -294,6 +295,14 @@ public class WhatsAppTemplatesController : ControllerBase
         await _mediator.Send(new DeleteWhatsAppTemplateCommand(id), ct);
         return NoContent();
     }
+
+    [HttpPost("sync")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<ActionResult<SyncWhatsAppTemplatesResult>> Sync(CancellationToken ct)
+    {
+        var result = await _mediator.Send(new SyncWhatsAppTemplatesCommand(), ct);
+        return Ok(result);
+    }
 }
 
 // ─── Inbox Analytics ──────────────────────────────────────────────────────
@@ -356,7 +365,7 @@ public class InboxSettingsController : ControllerBase
     {
         await _mediator.Send(new SaveInboxSettingCommand(
             channel, req.IsEnabled, req.AccessToken, req.AppSecret, req.WebhookVerifyToken,
-            req.PhoneNumberId, req.PageId, req.SmtpHost, req.SmtpPort, req.SmtpUseSsl,
+            req.PhoneNumberId, req.WabaId, req.PageId, req.SmtpHost, req.SmtpPort, req.SmtpUseSsl,
             req.SmtpUser, req.SmtpPassword, req.FromAddress, req.FromName
         ), cancellationToken);
         return NoContent();
@@ -478,6 +487,7 @@ public class InboxWebhooksController : ControllerBase
                         string body = "";
                         string? attachmentUrl = null;
                         string? attachmentType = null;
+                        string? buttonPayload = null;
 
                         if (msg.Type == "text")
                         {
@@ -510,11 +520,31 @@ public class InboxWebhooksController : ControllerBase
                                 }
                             }
                         }
+                        else if (msg.Type == "button")
+                        {
+                            // Quick reply button tap on a template message
+                            body = msg.Button?.Text ?? msg.Button?.Payload ?? "";
+                            buttonPayload = msg.Button?.Payload ?? msg.Button?.Text;
+                        }
+                        else if (msg.Type == "interactive")
+                        {
+                            if (msg.Interactive?.Type == "button_reply")
+                            {
+                                body = msg.Interactive.ButtonReply?.Title ?? "";
+                                buttonPayload = msg.Interactive.ButtonReply?.Id ?? msg.Interactive.ButtonReply?.Title;
+                            }
+                            else if (msg.Interactive?.Type == "list_reply")
+                            {
+                                body = msg.Interactive.ListReply?.Title ?? "";
+                                buttonPayload = msg.Interactive.ListReply?.Id ?? msg.Interactive.ListReply?.Title;
+                            }
+                            else continue;
+                        }
                         else continue;
 
                         var name = val.Contacts?.FirstOrDefault(c => c.WaId == msg.From)?.Profile?.Name ?? msg.From ?? "Unknown";
                         await _mediator.Send(
-                            new RecordInboundMessageCommand(Channel.WhatsApp, msg.From!, name, body, attachmentUrl, attachmentType, msg.Id),
+                            new RecordInboundMessageCommand(Channel.WhatsApp, msg.From!, name, body, attachmentUrl, attachmentType, msg.Id, buttonPayload),
                             ct);
                     }
                 }
@@ -684,6 +714,7 @@ public record SaveInboxSettingRequest(
     string? AppSecret,
     string? WebhookVerifyToken,
     string? PhoneNumberId,
+    string? WabaId,
     string? PageId,
     string? SmtpHost,
     int? SmtpPort,
@@ -734,7 +765,25 @@ public class WhatsAppMessage
     public WhatsAppMediaPayload? Video { get; set; }
     public WhatsAppMediaPayload? Audio { get; set; }
     public WhatsAppDocumentPayload? Document { get; set; }
+    public WhatsAppButtonPayload? Button { get; set; }
+    public WhatsAppInteractivePayload? Interactive { get; set; }
 }
+
+public class WhatsAppButtonPayload
+{
+    public string? Payload { get; set; }
+    public string? Text { get; set; }
+}
+
+public class WhatsAppInteractivePayload
+{
+    public string? Type { get; set; }
+    [JsonPropertyName("button_reply")] public WhatsAppButtonReply? ButtonReply { get; set; }
+    [JsonPropertyName("list_reply")] public WhatsAppListReply? ListReply { get; set; }
+}
+
+public class WhatsAppButtonReply { public string? Id { get; set; } public string? Title { get; set; } }
+public class WhatsAppListReply { public string? Id { get; set; } public string? Title { get; set; } public string? Description { get; set; } }
 
 public class WhatsAppMediaPayload
 {

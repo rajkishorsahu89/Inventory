@@ -38,6 +38,7 @@ public class SaveInboxSettingCommandHandler : IRequestHandler<SaveInboxSettingCo
             case Channel.WhatsApp:
                 setting.UpdateWhatsApp(
                     request.PhoneNumberId ?? "",
+                    request.WabaId ?? "",
                     request.AccessToken ?? "",
                     request.AppSecret ?? "",
                     request.WebhookVerifyToken ?? "",

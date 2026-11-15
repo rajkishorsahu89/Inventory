@@ -9,6 +9,7 @@ public record InboxSettingDto(
     string? WebhookVerifyToken,
     // WhatsApp
     string? PhoneNumberId,
+    string? WabaId,
     // Instagram
     string? PageId,
     // Email

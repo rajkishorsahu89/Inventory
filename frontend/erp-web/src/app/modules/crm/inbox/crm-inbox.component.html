@@ -416,10 +416,7 @@
           </button>
           <!-- Profile panel toggle -->
           <button type="button" (click)="openProfile()"
-            class="flex items-center gap-1 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
-            [class]="showProfile()
-              ? 'border-primary/30 bg-primary/5 text-primary'
-              : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
+            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
             <app-icon name="user-circle" [size]="3.5" />
             Profile
           </button>
@@ -432,10 +429,7 @@
           }
           <!-- Link button -->
           <button (click)="openLinkModal()"
-            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] transition-colors"
-            [class]="(conv.contactId || conv.leadId)
-              ? 'border-success/30 bg-success/5 text-success hover:bg-success/10'
-              : 'text-fg-muted hover:bg-surface-hover hover:text-fg'">
+            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             Link
           </button>
@@ -443,10 +437,7 @@
             <!-- Snooze dropdown -->
             <div class="relative" data-snooze-menu>
               <button type="button" (click)="showSnoozeMenu.update(v => !v)"
-                class="flex items-center gap-1 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
-                [class]="conv.snoozeUntil
-                  ? 'border-violet-400/40 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-900/20 dark:text-violet-300'
-                  : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'"
+                class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
                 title="Snooze conversation">
                 <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
@@ -490,10 +481,7 @@
             <!-- Agent assign dropdown -->
             <div class="relative" data-agent-dropdown>
               <button type="button" (click)="openAgentDropdown()"
-                class="flex items-center gap-1.5 rounded-[5px] border px-3 py-1.5 text-[11px] transition-colors"
-                [class]="conv.assignedAgentId
-                  ? 'border-primary/30 bg-primary/5 text-primary hover:bg-primary/10'
-                  : 'border-border text-fg-muted hover:bg-surface-hover hover:text-fg'">
+                class="flex items-center gap-1.5 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg">
                 <app-icon name="user-circle" [size]="3.5" />
                 {{ conv.assignedAgentName || 'Assign' }}
                 <app-icon name="chevron-down" [size]="3" />
@@ -538,22 +526,23 @@
               }
             </div>
             <button (click)="closeConversation()" [disabled]="closing()"
-              class="rounded-[5px] border border-danger/30 px-3 py-1.5 text-[11px] text-danger transition-colors hover:bg-danger/5 disabled:opacity-50">
+              class="rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger/5 hover:text-danger disabled:opacity-50">
               {{ closing() ? 'Closing…' : 'Close' }}
             </button>
           } @else {
             <button (click)="reopenConversation()" [disabled]="reopening()"
-              class="rounded-[5px] border border-success/40 bg-success/5 px-3 py-1.5 text-[11px] font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50">
+              class="rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-50">
               {{ reopening() ? 'Reopening…' : 'Reopen' }}
             </button>
           }
-          <!-- More actions (always visible) -->
+          <!-- Delete -->
           <button type="button" (click)="showDeleteConfirm.set(true)"
             title="Delete conversation"
-            class="flex items-center justify-center rounded-[5px] border border-border p-1.5 text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger/5 hover:text-danger">
+            class="flex items-center gap-1 rounded-[5px] border border-border px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger/5 hover:text-danger">
             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
             </svg>
+            Delete
           </button>
         </div>
       </div>
@@ -571,31 +560,93 @@
                 <app-icon name="x" [size]="4" />
               </button>
             </div>
-            <div class="space-y-3">
+            <div class="space-y-4">
+              <!-- Contact picker -->
               <div>
-                <label class="mb-1 block text-[11px] font-medium text-fg-muted">Contact ID (UUID)</label>
-                <input type="text" placeholder="e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                  [ngModel]="linkContactId()"
-                  (ngModelChange)="linkContactId.set($event)"
-                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                <label class="mb-1.5 block text-[11px] font-medium text-fg-muted">Contact</label>
+                <div class="relative">
+                  @if (linkContactId()) {
+                    <div class="flex items-center gap-2 rounded-[5px] border border-primary/40 bg-primary/5 px-3 py-2">
+                      <app-icon name="user-circle" [size]="3.5" class="shrink-0 text-primary" />
+                      <span class="flex-1 truncate text-[11px] font-medium text-fg">{{ selectedContactName() }}</span>
+                      <button type="button" (click)="clearContact()" class="shrink-0 text-fg-subtle hover:text-fg">
+                        <app-icon name="x" [size]="3" />
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="relative">
+                      <app-icon name="search" [size]="3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                      <input type="text" placeholder="Search by name or email…"
+                        [ngModel]="contactSearch()"
+                        (ngModelChange)="contactSearch.set($event); showContactResults.set(true)"
+                        (focus)="showContactResults.set(true)"
+                        class="w-full rounded-[5px] border border-border bg-surface-hover py-2 pl-7 pr-3 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                    </div>
+                    @if (showContactResults() && filteredContacts().length > 0) {
+                      <div class="absolute z-30 mt-1 w-full rounded-[5px] border border-border bg-surface shadow-lg">
+                        @for (c of filteredContacts(); track c.id) {
+                          <button type="button" (click)="selectContact(c)"
+                            class="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-surface-hover">
+                            <div class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">{{ (c.firstName[0] ?? '') }}{{ (c.lastName[0] ?? '') }}</div>
+                            <div class="min-w-0">
+                              <p class="truncate text-[11px] font-medium text-fg">{{ c.firstName }} {{ c.lastName }}</p>
+                              <p class="truncate text-[10px] text-fg-subtle">{{ c.email }}</p>
+                            </div>
+                          </button>
+                        }
+                      </div>
+                    }
+                    @if (showContactResults() && contactSearch() && filteredContacts().length === 0) {
+                      <div class="absolute z-30 mt-1 w-full rounded-[5px] border border-border bg-surface px-3 py-2.5 text-[11px] text-fg-subtle shadow-lg">No contacts found</div>
+                    }
+                  }
+                </div>
               </div>
+              <!-- Lead picker -->
               <div>
-                <label class="mb-1 block text-[11px] font-medium text-fg-muted">Lead ID (UUID)</label>
-                <input type="text" placeholder="e.g. 3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                  [ngModel]="linkLeadId()"
-                  (ngModelChange)="linkLeadId.set($event)"
-                  class="w-full rounded-lg border border-border bg-surface-hover px-3 py-2 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                <label class="mb-1.5 block text-[11px] font-medium text-fg-muted">Lead</label>
+                <div class="relative">
+                  @if (linkLeadId()) {
+                    <div class="flex items-center gap-2 rounded-[5px] border border-primary/40 bg-primary/5 px-3 py-2">
+                      <app-icon name="trending-up" [size]="3.5" class="shrink-0 text-primary" />
+                      <span class="flex-1 truncate text-[11px] font-medium text-fg">{{ selectedLeadName() }}</span>
+                      <button type="button" (click)="clearLead()" class="shrink-0 text-fg-subtle hover:text-fg">
+                        <app-icon name="x" [size]="3" />
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="relative">
+                      <app-icon name="search" [size]="3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+                      <input type="text" placeholder="Search by name or company…"
+                        [ngModel]="leadSearch()"
+                        (ngModelChange)="leadSearch.set($event); showLeadResults.set(true)"
+                        (focus)="showLeadResults.set(true)"
+                        class="w-full rounded-[5px] border border-border bg-surface-hover py-2 pl-7 pr-3 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/50 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                    </div>
+                    @if (showLeadResults() && filteredLeads().length > 0) {
+                      <div class="absolute z-30 mt-1 w-full rounded-[5px] border border-border bg-surface shadow-lg">
+                        @for (l of filteredLeads(); track l.id) {
+                          <button type="button" (click)="selectLead(l)"
+                            class="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-surface-hover">
+                            <div class="flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-500/10 text-[9px] font-bold text-violet-600 dark:text-violet-400">{{ (l.firstName[0] ?? '') }}{{ (l.lastName[0] ?? '') }}</div>
+                            <div class="min-w-0">
+                              <p class="truncate text-[11px] font-medium text-fg">{{ l.firstName }} {{ l.lastName }}</p>
+                              <p class="truncate text-[10px] text-fg-subtle">{{ l.company }}</p>
+                            </div>
+                          </button>
+                        }
+                      </div>
+                    }
+                    @if (showLeadResults() && leadSearch() && filteredLeads().length === 0) {
+                      <div class="absolute z-30 mt-1 w-full rounded-[5px] border border-border bg-surface px-3 py-2.5 text-[11px] text-fg-subtle shadow-lg">No leads found</div>
+                    }
+                  }
+                </div>
               </div>
             </div>
             <div class="mt-4 flex justify-end gap-2">
-              <button type="button" (click)="showLinkModal.set(false)"
-                class="rounded-[5px] border border-border px-4 py-2 text-[11px] text-fg-muted transition-colors hover:bg-surface-hover">
-                Cancel
-              </button>
-              <button type="button" (click)="confirmLink()" [disabled]="linking()"
-                class="rounded-[5px] bg-primary px-4 py-2 text-[11px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-                {{ linking() ? 'Saving…' : 'Save' }}
-              </button>
+              <app-button variant="ghost" size="md" (click)="showLinkModal.set(false)">Cancel</app-button>
+              <app-button size="md" [loading]="linking()" (click)="confirmLink()">Save</app-button>
             </div>
           </div>
         </div>
@@ -828,10 +879,7 @@
               (ngModelChange)="newLabelName.set($event)"
               (keyup.enter)="createLabel()"
               class="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] text-fg placeholder:text-fg-subtle focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/10" />
-            <button type="button" (click)="createLabel()" [disabled]="!newLabelName().trim()"
-              class="rounded-[5px] bg-primary px-3 py-1.5 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40">
-              Add
-            </button>
+            <app-button size="sm" (click)="createLabel()" [disabled]="!newLabelName().trim()">Add</app-button>
           </div>
         </div>
       }
@@ -1162,7 +1210,11 @@
             </div>
           </div>
         } @else {
-          <div class="flex flex-col items-center gap-3 p-6 text-center">
+          <div class="relative flex flex-col items-center gap-3 p-6 text-center">
+            <button type="button" (click)="showProfile.set(false)"
+              class="absolute right-0 top-0 rounded-full p-1 text-fg-subtle/60 transition-colors hover:bg-surface-hover hover:text-fg-muted">
+              <app-icon name="x" [size]="3.5" />
+            </button>
             <div class="flex size-12 items-center justify-center rounded-full bg-surface-hover">
               <app-icon name="user-circle" [size]="5" class="text-fg-subtle" />
             </div>
@@ -1228,14 +1280,8 @@
           </div>
         </div>
         <div class="flex justify-end gap-2 mt-4">
-          <button type="button" (click)="showDeleteConfirm.set(false)"
-            class="rounded-[5px] border border-border px-3.5 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover">
-            Cancel
-          </button>
-          <button type="button" (click)="deleteConversation()" [disabled]="deleting()"
-            class="rounded-[5px] bg-danger px-3.5 py-1.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
-            {{ deleting() ? 'Deleting…' : 'Delete' }}
-          </button>
+          <app-button variant="ghost" size="md" (click)="showDeleteConfirm.set(false)">Cancel</app-button>
+          <app-button variant="danger" size="md" [loading]="deleting()" (click)="deleteConversation()">Delete</app-button>
         </div>
       </div>
     </div>

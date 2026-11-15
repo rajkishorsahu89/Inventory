@@ -17,6 +17,9 @@ public class WhatsAppTemplateRepository : IWhatsAppTemplateRepository
     public Task<WhatsAppMessageTemplate?> GetByIdAsync(Guid id, CancellationToken ct)
         => _db.WhatsAppMessageTemplates.FirstOrDefaultAsync(t => t.Id == id, ct);
 
+    public Task<WhatsAppMessageTemplate?> GetByMetaIdAsync(string metaTemplateId, CancellationToken ct)
+        => _db.WhatsAppMessageTemplates.FirstOrDefaultAsync(t => t.MetaTemplateId == metaTemplateId, ct);
+
     public async Task AddAsync(WhatsAppMessageTemplate template, CancellationToken ct)
         => await _db.WhatsAppMessageTemplates.AddAsync(template, ct);
 

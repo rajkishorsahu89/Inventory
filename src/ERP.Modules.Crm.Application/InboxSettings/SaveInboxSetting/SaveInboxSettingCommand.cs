@@ -9,6 +9,7 @@ public record SaveInboxSettingCommand(
     string? AppSecret,
     string? WebhookVerifyToken,
     string? PhoneNumberId,
+    string? WabaId,
     string? PageId,
     string? SmtpHost,
     int? SmtpPort,

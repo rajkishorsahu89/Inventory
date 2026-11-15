@@ -14,6 +14,7 @@ interface ChannelForm {
   isEnabled: boolean;
   // WhatsApp
   phoneNumberId: string;
+  wabaId: string;
   // Instagram
   pageId: string;
   // Shared
@@ -34,6 +35,7 @@ function defaultForm(): ChannelForm {
   return {
     isEnabled: false,
     phoneNumberId: '',
+    wabaId: '',
     pageId: '',
     accessToken: '',
     appSecret: '',
@@ -208,6 +210,7 @@ export class InboxSettingsComponent implements OnInit {
     f.appSecret = s.appSecret ?? '';
     f.webhookVerifyToken = s.webhookVerifyToken ?? '';
     f.phoneNumberId = s.phoneNumberId ?? '';
+    f.wabaId = s.wabaId ?? '';
     f.pageId = s.pageId ?? '';
     f.smtpHost = s.smtpHost ?? '';
     f.smtpPort = s.smtpPort ?? 587;
@@ -229,6 +232,7 @@ export class InboxSettingsComponent implements OnInit {
         appSecret: f.appSecret || undefined,
         webhookVerifyToken: f.webhookVerifyToken || undefined,
         phoneNumberId: f.phoneNumberId || undefined,
+        wabaId: f.wabaId || undefined,
         pageId: f.pageId || undefined,
         smtpHost: f.smtpHost || undefined,
         smtpPort: f.smtpPort || undefined,

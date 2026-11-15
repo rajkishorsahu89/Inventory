@@ -70,7 +70,7 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
         await _uow.SaveChangesAsync(cancellationToken);
 
         // Trigger automation flows — awaited so scoped services (DbContext, delivery) remain alive
-        await _automation.TriggerOnInboundAsync(conversation, isNew, request.Body, cancellationToken);
+        await _automation.TriggerOnInboundAsync(conversation, isNew, request.Body, cancellationToken, request.ButtonPayload);
 
         var detail = (await _readService.GetByIdAsync(conversation.Id, cancellationToken))!;
 

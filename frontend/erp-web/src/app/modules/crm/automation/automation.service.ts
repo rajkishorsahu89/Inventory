@@ -9,6 +9,8 @@ export type FlowStatus = 'Active' | 'Paused' | 'Draft';
 export type TriggerType =
   | 'NewConversation'
   | 'KeywordReceived'
+  | 'ButtonReplied'
+  | 'ListReplied'
   | 'StageChanged'
   | 'NoReply'
   | 'BusinessHoursStart'
@@ -21,6 +23,7 @@ export type TriggerType =
 export type ActionType =
   | 'SendTemplate'
   | 'SendMessage'
+  | 'SendInteractiveList'
   | 'Wait'
   | 'AssignAgent'
   | 'MoveStage'
@@ -28,9 +31,21 @@ export type ActionType =
   | 'CreateTask'
   | 'ReplyToComment';
 
+export interface InteractiveListRow {
+  id: string;
+  title: string;
+  description?: string;
+}
+
+export interface InteractiveListSection {
+  title: string;
+  rows: InteractiveListRow[];
+}
+
 export interface AutomationTrigger {
   type: TriggerType;
   keyword?: string;
+  buttonPayload?: string;
   stageId?: string;
   noReplyHours?: number;
   postId?: string;
@@ -52,6 +67,8 @@ export interface AutomationStep {
   labelName?: string;
   taskTitle?: string;
   replyText?: string;
+  listButtonText?: string;
+  listSectionsJson?: string;
 }
 
 export interface AutomationFlow {

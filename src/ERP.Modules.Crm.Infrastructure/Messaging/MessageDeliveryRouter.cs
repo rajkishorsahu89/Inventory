@@ -49,4 +49,18 @@ public class MessageDeliveryRouter : IMessageDeliveryService
             _                 => (null, null),
         };
     }
+
+    public async Task<(string? ExternalId, string? Error)> DeliverInteractiveListAsync(
+        Channel channel, string recipientExternalId, string bodyText,
+        string listButtonText, string listSectionsJson, Guid tenantId, CancellationToken ct)
+    {
+        if (channel != Channel.WhatsApp)
+            return (null, "Interactive list messages are only supported on WhatsApp.");
+
+        var setting = await _settingsRepo.GetByChannelAsync(channel, ct);
+        if (setting is null || !setting.IsEnabled)
+            return (null, "WhatsApp channel is not configured or is disabled.");
+
+        return await _whatsApp.SendInteractiveListAsync(setting, recipientExternalId, bodyText, listButtonText, listSectionsJson, ct);
+    }
 }

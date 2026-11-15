@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddHttpClient<WhatsAppDeliveryService>();
         services.AddHttpClient<InstagramDeliveryService>();
         services.AddHttpClient<WhatsAppMediaService>();
+        services.AddHttpClient<ERP.Modules.Crm.Application.WhatsAppTemplates.IMetaGraphClient, MetaGraphClient>();
         services.AddScoped<EmailDeliveryService>();
         services.AddScoped<IMessageDeliveryService, MessageDeliveryRouter>();
         services.AddScoped<IWhatsAppMediaService, WhatsAppMediaService>();

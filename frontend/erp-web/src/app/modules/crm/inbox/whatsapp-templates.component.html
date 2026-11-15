@@ -4,10 +4,21 @@
     subtitle="Message templates sent through the WhatsApp Business API."
     [breadcrumbs]="[{ label: 'Inbox', routerLink: '/crm/inbox' }, { label: 'WhatsApp Templates' }]"
   >
-    <app-button (click)="openAddModal()">
-      <app-icon name="plus" [size]="3.5" />
-      New template
-    </app-button>
+    <div class="flex items-center gap-2">
+      <div class="text-right">
+        <app-button variant="secondary" [loading]="syncing()" (click)="sync()">
+          <app-icon name="refresh" [size]="3.5" />
+          Sync from Meta
+        </app-button>
+        @if (lastSyncedAt()) {
+          <p class="mt-0.5 text-[10px] text-fg-subtle text-right">Last synced {{ formatSyncAgo(lastSyncedAt()!) }}</p>
+        }
+      </div>
+      <app-button (click)="openAddModal()">
+        <app-icon name="plus" [size]="3.5" />
+        New template
+      </app-button>
+    </div>
   </app-page-header>
 
   @if (loading()) {
@@ -42,6 +53,15 @@
           <!-- Body preview -->
           <div class="flex-1 px-5 py-4">
             <p class="whitespace-pre-line text-[13px] leading-relaxed text-fg-muted">{{ template.bodyText }}</p>
+            @if (template.quickReplyButtons?.length) {
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                @for (btn of template.quickReplyButtons!; track $index) {
+                  <span class="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[11px] text-fg-muted">
+                    <span class="text-[9px] text-fg-subtle uppercase tracking-wide">reply:</span> {{ btn }}
+                  </span>
+                }
+              </div>
+            }
           </div>
 
           <!-- Footer -->

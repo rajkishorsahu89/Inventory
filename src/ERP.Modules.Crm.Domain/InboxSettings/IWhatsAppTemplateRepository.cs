@@ -4,6 +4,7 @@ public interface IWhatsAppTemplateRepository
 {
     Task<IReadOnlyList<WhatsAppMessageTemplate>> GetAllAsync(CancellationToken ct);
     Task<WhatsAppMessageTemplate?> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<WhatsAppMessageTemplate?> GetByMetaIdAsync(string metaTemplateId, CancellationToken ct);
     Task AddAsync(WhatsAppMessageTemplate template, CancellationToken ct);
     void Remove(WhatsAppMessageTemplate template);
 }

@@ -8,5 +8,6 @@ public interface IAutomationExecutor
         Conversation conversation,
         bool isNew,
         string messageBody,
-        CancellationToken ct);
+        CancellationToken ct,
+        string? buttonPayload = null);
 }

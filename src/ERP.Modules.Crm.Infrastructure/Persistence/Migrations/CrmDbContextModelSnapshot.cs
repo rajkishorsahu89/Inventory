@@ -458,7 +458,8 @@ namespace ERP.Modules.Crm.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("StageId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("StepOrder")
                         .HasColumnType("int");

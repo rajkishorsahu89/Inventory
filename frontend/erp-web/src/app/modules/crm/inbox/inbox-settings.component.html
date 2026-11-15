@@ -71,6 +71,12 @@
               <p class="mt-1 text-[11px] text-fg-subtle">Found in Meta App Dashboard → WhatsApp → API Setup</p>
             </div>
             <div>
+              <label class="mb-1 block text-[11px] font-medium text-fg">WhatsApp Business Account ID (WABA ID)</label>
+              <input type="text" [(ngModel)]="forms['WhatsApp'].wabaId" placeholder="102345678901234"
+                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+              <p class="mt-1 text-[11px] text-fg-subtle">Required to sync templates from Meta. Found in WhatsApp Manager → Account Tools → Business Account Info.</p>
+            </div>
+            <div>
               <label class="mb-1 block text-[11px] font-medium text-fg">Access Token</label>
               <div class="flex gap-2">
                 <input [type]="showPasswords()['wa_token'] ? 'text' : 'password'" [(ngModel)]="forms['WhatsApp'].accessToken" placeholder="EAABwzLixnjYBO..."

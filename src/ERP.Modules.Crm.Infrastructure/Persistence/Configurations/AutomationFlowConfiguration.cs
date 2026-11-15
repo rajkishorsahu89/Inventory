@@ -16,6 +16,7 @@ public class AutomationFlowConfiguration : IEntityTypeConfiguration<AutomationFl
         builder.Property(f => f.Status).HasMaxLength(50).IsRequired();
         builder.Property(f => f.TriggerType).HasMaxLength(100).IsRequired();
         builder.Property(f => f.TriggerKeyword).HasMaxLength(200);
+        builder.Property(f => f.TriggerButtonPayload).HasMaxLength(500);
         builder.HasMany(f => f.Steps).WithOne().HasForeignKey(s => s.FlowId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(f => f.TenantId);
         builder.HasIndex(f => new { f.TenantId, f.Channel });
@@ -39,6 +40,8 @@ public class AutomationStepConfiguration : IEntityTypeConfiguration<AutomationSt
         builder.Property(s => s.LabelId).HasMaxLength(100);
         builder.Property(s => s.LabelName).HasMaxLength(200);
         builder.Property(s => s.TaskTitle).HasMaxLength(500);
+        builder.Property(s => s.ListButtonText).HasMaxLength(200);
+        builder.Property(s => s.ListSectionsJson);
         builder.HasIndex(s => s.FlowId);
     }
 }

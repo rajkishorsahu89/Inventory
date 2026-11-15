@@ -14,11 +14,12 @@ import {
   AutomationService,
   AutomationStep,
   FlowStatus,
+  InteractiveListSection,
   TriggerType,
 } from './automation.service';
 import { ConversationService, WhatsAppTemplateDto } from '../inbox/conversation.service';
 
-type StepDraft = Omit<AutomationStep, 'id'> & { id: string };
+type StepDraft = Omit<AutomationStep, 'id'> & { id: string; listSections?: InteractiveListSection[] };
 
 @Component({
   selector: 'app-whatsapp-flow-editor',
@@ -47,6 +48,7 @@ export class WhatsappFlowEditorComponent implements OnInit {
   flowDescription = signal('');
   triggerType = signal<TriggerType>('NewConversation');
   triggerKeyword = signal('');
+  triggerButtonPayload = signal('');
   triggerNoReplyHours = signal(1);
   stopOnReply = signal(true);
   steps = signal<StepDraft[]>([]);
@@ -59,6 +61,9 @@ export class WhatsappFlowEditorComponent implements OnInit {
   showConfirmDelete = signal(false);
   pendingDeleteStepId = signal<string | null>(null);
   showConfirmStatus = signal(false);
+  showEditStepModal = signal(false);
+  editingStep: StepDraft = this.emptyStep();
+  editStepError = signal('');
   draggedIndex = signal<number | null>(null);
   dragOverIndex = signal<number | null>(null);
 
@@ -71,6 +76,8 @@ export class WhatsappFlowEditorComponent implements OnInit {
   readonly triggerOptions: { value: TriggerType; label: string }[] = [
     { value: 'NewConversation', label: 'New conversation opened' },
     { value: 'KeywordReceived', label: 'Keyword received in message' },
+    { value: 'ButtonReplied', label: 'Button tapped (Quick Reply)' },
+    { value: 'ListReplied', label: 'Option selected from list' },
     { value: 'StageChanged', label: 'Lead stage changed' },
     { value: 'NoReply', label: 'No reply after N hours' },
     { value: 'BusinessHoursStart', label: 'Business hours start' },
@@ -82,6 +89,7 @@ export class WhatsappFlowEditorComponent implements OnInit {
   readonly actionOptions: { value: ActionType; label: string; icon: IconName }[] = [
     { value: 'SendTemplate', label: 'Send WhatsApp Template', icon: 'file-text' },
     { value: 'SendMessage', label: 'Send Free-form Message', icon: 'mail' },
+    { value: 'SendInteractiveList', label: 'Send Option List (picker)', icon: 'list' },
     { value: 'Wait', label: 'Wait (delay)', icon: 'clock' },
     { value: 'AssignAgent', label: 'Assign to Agent', icon: 'user-circle' },
     { value: 'MoveStage', label: 'Move Lead to Stage', icon: 'arrow-right' },
@@ -107,6 +115,11 @@ export class WhatsappFlowEditorComponent implements OnInit {
     switch (step.actionType) {
       case 'SendTemplate': return step.templateName ? `Template: ${step.templateName}` : 'No template selected';
       case 'SendMessage': return step.messageBody ? step.messageBody.slice(0, 60) + (step.messageBody.length > 60 ? '…' : '') : 'No message body';
+      case 'SendInteractiveList': {
+        const btn = step.listButtonText || 'button';
+        const rows = step.listSections?.flatMap(s => s.rows).length ?? 0;
+        return `${rows} option${rows !== 1 ? 's' : ''} · button: "${btn}"`;
+      }
       case 'Wait': return step.waitMinutes ? `Wait ${step.waitMinutes >= 60 ? Math.round(step.waitMinutes / 60) + 'h' : step.waitMinutes + 'm'}` : 'Wait 0m';
       case 'AssignAgent': return step.agentName ? `Assign to ${step.agentName}` : 'Round-robin assignment';
       case 'MoveStage': return step.stageName ? `Move to "${step.stageName}"` : 'No stage set';
@@ -132,7 +145,31 @@ export class WhatsappFlowEditorComponent implements OnInit {
       labelId: '',
       labelName: '',
       taskTitle: '',
+      listButtonText: '',
+      listSections: [{ title: 'Options', rows: [{ id: '', title: '', description: '' }] }],
     };
+  }
+
+  addListRow(step: StepDraft): void {
+    step.listSections ??= [{ title: 'Options', rows: [] }];
+    step.listSections[0].rows.push({ id: '', title: '', description: '' });
+  }
+
+  removeListRow(step: StepDraft, idx: number): void {
+    step.listSections?.[0]?.rows.splice(idx, 1);
+  }
+
+  private sectionsToJson(step: StepDraft): string {
+    const sections = step.listSections ?? [];
+    return JSON.stringify(sections.map(s => ({
+      title: s.title,
+      rows: s.rows.map(r => ({ id: r.id || r.title.toLowerCase().replace(/\s+/g, '_'), title: r.title, description: r.description }))
+    })));
+  }
+
+  private jsonToSections(json?: string): InteractiveListSection[] {
+    if (!json) return [{ title: 'Options', rows: [{ id: '', title: '', description: '' }] }];
+    try { return JSON.parse(json); } catch { return [{ title: 'Options', rows: [] }]; }
   }
 
   openAddStep(): void {
@@ -160,10 +197,50 @@ export class WhatsappFlowEditorComponent implements OnInit {
       this.addStepError.set('Message body is required.');
       return;
     }
+    if (this.newStep.actionType === 'SendInteractiveList') {
+      if (!this.newStep.messageBody?.trim()) { this.addStepError.set('Message body is required.'); return; }
+      if (!this.newStep.listButtonText?.trim()) { this.addStepError.set('Button text is required.'); return; }
+      if (!(this.newStep.listSections?.[0]?.rows.some(r => r.title.trim()))) { this.addStepError.set('At least one option row with a title is required.'); return; }
+      this.newStep.listSectionsJson = this.sectionsToJson(this.newStep);
+    }
     const order = this.steps().length + 1;
     this.steps.update((s) => [...s, { ...this.newStep, id: crypto.randomUUID(), order }]);
     this.dirty.set(true);
     this.showAddStepModal.set(false);
+  }
+
+  openEditStep(step: StepDraft): void {
+    this.editingStep = { ...step, listSections: this.jsonToSections(step.listSectionsJson) };
+    this.editStepError.set('');
+    this.showEditStepModal.set(true);
+  }
+
+  onEditStepActionChange(action: ActionType): void {
+    this.editingStep = { ...this.emptyStep(), id: this.editingStep.id, order: this.editingStep.order, actionType: action };
+  }
+
+  onEditTemplateSelect(templateId: string): void {
+    const tmpl = this.templates().find(t => t.id === templateId);
+    this.editingStep.templateId = templateId;
+    this.editingStep.templateName = tmpl?.name ?? '';
+  }
+
+  saveEditStep(): void {
+    if (this.editingStep.actionType === 'SendTemplate' && !this.editingStep.templateId) {
+      this.editStepError.set('Please select a template.'); return;
+    }
+    if (this.editingStep.actionType === 'SendMessage' && !this.editingStep.messageBody?.trim()) {
+      this.editStepError.set('Message body is required.'); return;
+    }
+    if (this.editingStep.actionType === 'SendInteractiveList') {
+      if (!this.editingStep.messageBody?.trim()) { this.editStepError.set('Message body is required.'); return; }
+      if (!this.editingStep.listButtonText?.trim()) { this.editStepError.set('Button text is required.'); return; }
+      if (!(this.editingStep.listSections?.[0]?.rows.some(r => r.title.trim()))) { this.editStepError.set('At least one option row is required.'); return; }
+      this.editingStep.listSectionsJson = this.sectionsToJson(this.editingStep);
+    }
+    this.steps.update(s => s.map(x => x.id === this.editingStep.id ? { ...this.editingStep } : x));
+    this.dirty.set(true);
+    this.showEditStepModal.set(false);
   }
 
   confirmDeleteStep(id: string): void {
@@ -242,6 +319,7 @@ export class WhatsappFlowEditorComponent implements OnInit {
           type: this.triggerType(),
           keyword: this.triggerType() === 'KeywordReceived' ? this.triggerKeyword() : undefined,
           noReplyHours: this.triggerType() === 'NoReply' ? this.triggerNoReplyHours() : undefined,
+          buttonPayload: (this.triggerType() === 'ButtonReplied' || this.triggerType() === 'ListReplied') ? this.triggerButtonPayload() : undefined,
         },
         steps: this.steps().map((s, i) => ({ ...s, order: i + 1 })),
         stopOnReply: this.stopOnReply(),
@@ -292,13 +370,14 @@ export class WhatsappFlowEditorComponent implements OnInit {
       this.flowDescription.set(flow.description ?? '');
       this.triggerType.set(flow.trigger.type);
       this.triggerKeyword.set(flow.trigger.keyword ?? '');
+      this.triggerButtonPayload.set(flow.trigger.buttonPayload ?? '');
       this.triggerNoReplyHours.set(flow.trigger.noReplyHours ?? 1);
       this.stopOnReply.set(flow.stopOnReply);
       this.steps.set(
         flow.steps
           .slice()
           .sort((a, b) => a.order - b.order)
-          .map((s) => ({ ...s })),
+          .map((s) => ({ ...s, listSections: this.jsonToSections(s.listSectionsJson) })),
       );
     } catch {
       this.toast.error('Could not load flow.');

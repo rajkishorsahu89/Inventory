@@ -1,11 +1,12 @@
 namespace ERP.Modules.Crm.Application.Automation;
 
-public record AutomationTriggerDto(string Type, string? Keyword, int? NoReplyHours);
+public record AutomationTriggerDto(string Type, string? Keyword, int? NoReplyHours, string? ButtonPayload = null);
 public record AutomationStepDto(
     Guid Id, int Order, string ActionType,
     string? TemplateId, string? TemplateName, string? MessageBody,
     int? WaitMinutes, string? AgentId, string? AgentName,
-    string? StageId, string? StageName, string? LabelId, string? LabelName, string? TaskTitle);
+    string? StageId, string? StageName, string? LabelId, string? LabelName, string? TaskTitle,
+    string? ListButtonText = null, string? ListSectionsJson = null);
 
 public record AutomationFlowDto(
     Guid Id, string Channel, string Name, string? Description, string Status,

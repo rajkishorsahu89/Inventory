@@ -18,4 +18,17 @@ public interface IMessageDeliveryService
         string? templateName,
         string? templateLanguage,
         CancellationToken ct);
+
+    /// <summary>
+    /// Sends a WhatsApp interactive list message (the picker UI with sections + rows).
+    /// Only supported on WhatsApp channel.
+    /// </summary>
+    Task<(string? ExternalId, string? Error)> DeliverInteractiveListAsync(
+        Channel channel,
+        string recipientExternalId,
+        string bodyText,
+        string listButtonText,
+        string listSectionsJson,
+        Guid tenantId,
+        CancellationToken ct);
 }

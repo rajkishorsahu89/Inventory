@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
-export type ButtonSize = 'md' | 'lg';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 @Component({
   selector: 'app-button',
@@ -27,6 +27,7 @@ export class ButtonComponent {
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:ring-offset-bg';
 
   private readonly sizes: Record<ButtonSize, string> = {
+    sm: 'px-2.5 py-1 text-[11px]',
     md: 'px-3.5 py-[7px] text-[13px]',
     lg: 'px-5 py-2.5 text-[14px]',
   };

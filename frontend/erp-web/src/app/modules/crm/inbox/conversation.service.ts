@@ -72,6 +72,9 @@ export interface WhatsAppTemplateDto {
   category: string;
   bodyText: string;
   isActive: boolean;
+  metaTemplateId?: string;
+  quickReplyButtons?: string[];
+  lastSyncedAt?: string;
 }
 
 export interface ConversationProfileDto {
@@ -223,6 +226,13 @@ export class ConversationService {
   deleteWhatsAppTemplate(id: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${API_BASE_URL}/api/crm/whatsapp-templates/${id}`),
+    );
+  }
+
+  syncWhatsAppTemplates(): Promise<{ added: number; updated: number; total: number }> {
+    return firstValueFrom(
+      this.http.post<{ added: number; updated: number; total: number }>(
+        `${API_BASE_URL}/api/crm/whatsapp-templates/sync`, {}),
     );
   }
 

@@ -36,6 +36,7 @@ export class WhatsAppTemplatesComponent implements OnInit {
   showAddModal = signal(false);
   editingTemplate = signal<WhatsAppTemplateDto | null>(null);
   saving = signal(false);
+  syncing = signal(false);
   deletingId = signal<string | null>(null);
   confirmDelete = signal<WhatsAppTemplateDto | null>(null);
   error = signal('');
@@ -122,6 +123,38 @@ export class WhatsAppTemplatesComponent implements OnInit {
     } finally {
       this.deletingId.set(null);
     }
+  }
+
+  async sync(): Promise<void> {
+    this.syncing.set(true);
+    try {
+      const result = await this.conversationService.syncWhatsAppTemplates();
+      this.toast.success(`Synced: ${result.added} new, ${result.updated} updated (${result.total} total APPROVED).`);
+      await this.load();
+    } catch (err: any) {
+      const msg = err?.error?.message ?? err?.message ?? 'Could not sync templates.';
+      this.toast.error(msg);
+    } finally {
+      this.syncing.set(false);
+    }
+  }
+
+  lastSyncedAt(): string | null {
+    const dates = this.templates()
+      .map(t => t.lastSyncedAt)
+      .filter((d): d is string => !!d);
+    if (dates.length === 0) return null;
+    return dates.sort().reverse()[0];
+  }
+
+  formatSyncAgo(iso: string): string {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs} hr ago`;
+    return `${Math.floor(hrs / 24)} days ago`;
   }
 
   categoryTone(category: string): 'primary' | 'success' | 'warning' | 'neutral' {

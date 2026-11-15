@@ -18,13 +18,16 @@ public class AutomationStep : Entity
     public string? LabelId { get; private set; }
     public string? LabelName { get; private set; }
     public string? TaskTitle { get; private set; }
+    public string? ListButtonText { get; private set; }
+    public string? ListSectionsJson { get; private set; }
 
     private AutomationStep() { }
 
     public static AutomationStep Create(Guid tenantId, Guid flowId, int order, string actionType,
         string? templateId, string? templateName, string? messageBody, int? waitMinutes,
         string? agentId, string? agentName, string? stageId, string? stageName,
-        string? labelId, string? labelName, string? taskTitle) => new()
+        string? labelId, string? labelName, string? taskTitle,
+        string? listButtonText = null, string? listSectionsJson = null) => new()
     {
         Id = Guid.NewGuid(),
         TenantId = tenantId,
@@ -42,5 +45,7 @@ public class AutomationStep : Entity
         LabelId = labelId,
         LabelName = labelName,
         TaskTitle = taskTitle,
+        ListButtonText = listButtonText,
+        ListSectionsJson = listSectionsJson,
     };
 }

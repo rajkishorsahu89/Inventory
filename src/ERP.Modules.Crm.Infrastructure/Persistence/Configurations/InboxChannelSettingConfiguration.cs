@@ -16,6 +16,7 @@ public class InboxChannelSettingConfiguration : IEntityTypeConfiguration<InboxCh
         b.Property(x => x.AppSecret).HasMaxLength(500);
         b.Property(x => x.WebhookVerifyToken).HasMaxLength(200);
         b.Property(x => x.PhoneNumberId).HasMaxLength(100);
+        b.Property(x => x.WabaId).HasMaxLength(100);
         b.Property(x => x.PageId).HasMaxLength(100);
         b.Property(x => x.SmtpHost).HasMaxLength(300);
         b.Property(x => x.SmtpUser).HasMaxLength(300);

@@ -27,12 +27,14 @@ public class AutomationExecutor : IAutomationExecutor
         _log = log;
     }
 
-    public async Task TriggerOnInboundAsync(Conversation conversation, bool isNew, string messageBody, CancellationToken ct)
+    public async Task TriggerOnInboundAsync(Conversation conversation, bool isNew, string messageBody, CancellationToken ct, string? buttonPayload = null)
     {
         var channelName = conversation.Channel.ToString();
+        _log.LogInformation("Automation: TriggerOnInboundAsync conv={ConvId} tenant={TenantId} channel={Channel} isNew={IsNew} buttonPayload={ButtonPayload}",
+            conversation.Id, conversation.TenantId, channelName, isNew, buttonPayload);
 
-        // If a reply comes in and StopOnReply flows are pending, cancel them
-        if (!isNew)
+        // If a text reply (not a button click) comes in and StopOnReply flows are pending, cancel them
+        if (!isNew && buttonPayload is null)
         {
             var toCancel = await _db.PendingAutomationSteps
                 .Where(p => p.ConversationId == conversation.Id && !p.Cancelled && p.ProcessedAt == null)
@@ -48,9 +50,15 @@ public class AutomationExecutor : IAutomationExecutor
             .Include(f => f.Steps)
             .ToListAsync(ct);
 
+        _log.LogInformation("Automation: found {Count} active {Channel} flows for tenant {TenantId}",
+            activeFlows.Count, channelName, conversation.TenantId);
+
         foreach (var flow in activeFlows)
         {
-            if (!IsTriggered(flow, isNew, messageBody)) continue;
+            var triggered = IsTriggered(flow, isNew, messageBody, buttonPayload);
+            _log.LogInformation("Automation: flow={FlowId} name={Name} trigger={Trigger} triggered={Triggered}",
+                flow.Id, flow.Name, flow.TriggerType, triggered);
+            if (!triggered) continue;
 
             flow.RecordRun();
             _db.AutomationFlowTriggerLogs.Add(
@@ -70,12 +78,16 @@ public class AutomationExecutor : IAutomationExecutor
         await _db.SaveChangesAsync(ct);
     }
 
-    private static bool IsTriggered(AutomationFlow flow, bool isNew, string body) =>
+    private static bool IsTriggered(AutomationFlow flow, bool isNew, string body, string? buttonPayload) =>
         flow.TriggerType switch
         {
             "NewConversation" => isNew,
             "KeywordReceived" => !string.IsNullOrEmpty(flow.TriggerKeyword) &&
                                   body.Contains(flow.TriggerKeyword, StringComparison.OrdinalIgnoreCase),
+            "ButtonReplied"  => !string.IsNullOrEmpty(flow.TriggerButtonPayload) && buttonPayload != null &&
+                                  string.Equals(buttonPayload, flow.TriggerButtonPayload, StringComparison.OrdinalIgnoreCase),
+            "ListReplied"    => !string.IsNullOrEmpty(flow.TriggerButtonPayload) && buttonPayload != null &&
+                                  string.Equals(buttonPayload, flow.TriggerButtonPayload, StringComparison.OrdinalIgnoreCase),
             _ => false
         };
 
@@ -108,7 +120,8 @@ public class AutomationExecutor : IAutomationExecutor
             await ExecuteSingleStepAsync(conversation.TenantId, conversation.ExternalId,
                 conversation.Channel, conversation.Id, step.ActionType,
                 step.TemplateId, step.MessageBody, step.AgentId, step.AgentName,
-                step.LabelId, step.LabelName, step.StageId, step.TaskTitle, ct);
+                step.LabelId, step.LabelName, step.StageId, step.TaskTitle,
+                step.ListButtonText, step.ListSectionsJson, ct);
         }
     }
 
@@ -117,27 +130,57 @@ public class AutomationExecutor : IAutomationExecutor
         string actionType, string? templateId, string? messageBody,
         string? agentId, string? agentName, string? labelId, string? labelName,
         string? stageId, string? taskTitle,
+        string? listButtonText, string? listSectionsJson,
         CancellationToken ct)
     {
+        _log.LogInformation("Automation: executing step action={Action} conv={ConvId}", actionType, conversationId);
         try
         {
             switch (actionType)
             {
                 case "SendTemplate":
-                    if (templateId is not null && Guid.TryParse(templateId, out var tid))
+                    if (templateId is null)
+                    {
+                        _log.LogWarning("Automation: SendTemplate skipped — templateId is null for conv={ConvId}", conversationId);
+                    }
+                    else if (!Guid.TryParse(templateId, out var tid))
+                    {
+                        _log.LogWarning("Automation: SendTemplate skipped — templateId '{TemplateId}' is not a valid GUID for conv={ConvId}", templateId, conversationId);
+                    }
+                    else
                     {
                         var tmpl = await _db.WhatsAppMessageTemplates.FindAsync([tid], ct);
                         if (tmpl is not null)
-                            await _delivery.DeliverAsync(channel, externalId, tmpl.BodyText, tenantId,
+                        {
+                            var (extId, err) = await _delivery.DeliverAsync(channel, externalId, tmpl.BodyText, tenantId,
                                 null, null, tmpl.Name, tmpl.Language, ct);
+                            _log.LogInformation("Automation: SendTemplate result externalId={ExtId} error={Error}", extId, err);
+                        }
+                        else
+                        {
+                            _log.LogWarning("Automation: SendTemplate skipped — template id={TemplateId} not found in DB for conv={ConvId}", templateId, conversationId);
+                        }
                     }
                     break;
 
                 case "SendMessage":
                 case "ReplyToComment":
                     if (!string.IsNullOrWhiteSpace(messageBody))
-                        await _delivery.DeliverAsync(channel, externalId, messageBody, tenantId,
+                    {
+                        var (extId, err) = await _delivery.DeliverAsync(channel, externalId, messageBody, tenantId,
                             null, null, null, null, ct);
+                        _log.LogInformation("Automation: SendMessage result externalId={ExtId} error={Error}", extId, err);
+                    }
+                    break;
+
+                case "SendInteractiveList":
+                    if (!string.IsNullOrWhiteSpace(messageBody) && !string.IsNullOrWhiteSpace(listButtonText) && !string.IsNullOrWhiteSpace(listSectionsJson))
+                    {
+                        var (extId, err) = await _delivery.DeliverInteractiveListAsync(
+                            channel, externalId, messageBody, listButtonText, listSectionsJson, tenantId, ct);
+                        _log.LogInformation("Automation: SendInteractiveList result externalId={ExtId} error={Error}", extId, err);
+                    }
+                    else _log.LogWarning("Automation: SendInteractiveList skipped — missing body/buttonText/sections for conv={ConvId}", conversationId);
                     break;
 
                 case "AssignAgent":

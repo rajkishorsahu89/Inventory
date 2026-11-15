@@ -11,6 +11,8 @@ import { ConversationDto, ConversationDetailDto, ConversationService, Conversati
 import { InboxRealtimeService } from './inbox-realtime.service';
 import { CannedResponsesService, CannedResponseDto } from './canned-responses.service';
 import { InboxStateService } from './inbox-state.service';
+import { ContactService, Contact } from '../contacts/contact.service';
+import { LeadService, Lead } from '../leads/lead.service';
 
 export type ChannelFilter = 'all' | 'WhatsApp' | 'Email' | 'Instagram';
 export type AssignFilter = 'all' | 'mine';
@@ -29,6 +31,8 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly inboxState = inject(InboxStateService);
+  private readonly contactService = inject(ContactService);
+  private readonly leadService = inject(LeadService);
 
   readonly channelFilter = signal<ChannelFilter>(
     (() => {
@@ -53,6 +57,14 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly showLinkModal = signal(false);
   readonly linkContactId = signal('');
   readonly linkLeadId = signal('');
+  readonly allContacts = signal<Contact[]>([]);
+  readonly allLeads = signal<Lead[]>([]);
+  readonly contactSearch = signal('');
+  readonly leadSearch = signal('');
+  readonly selectedContactName = signal('');
+  readonly selectedLeadName = signal('');
+  readonly showContactResults = signal(false);
+  readonly showLeadResults = signal(false);
   readonly showProfile = signal(false);
   readonly profile = signal<ConversationProfileDto | null>(null);
   readonly loadingProfile = signal(false);
@@ -93,6 +105,22 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly showAttachmentModal = signal(false);
   readonly attachmentPreviewUrl = signal<string | null>(null);
   readonly attachmentPreviewType = signal<string | null>(null);
+
+  readonly filteredContacts = computed(() => {
+    const q = this.contactSearch().toLowerCase().trim();
+    if (!q) return this.allContacts().slice(0, 8);
+    return this.allContacts()
+      .filter(c => `${c.firstName} ${c.lastName}`.toLowerCase().includes(q) || (c.email ?? '').toLowerCase().includes(q) || (c.phone ?? '').toLowerCase().includes(q))
+      .slice(0, 8);
+  });
+
+  readonly filteredLeads = computed(() => {
+    const q = this.leadSearch().toLowerCase().trim();
+    if (!q) return this.allLeads().slice(0, 8);
+    return this.allLeads()
+      .filter(l => `${l.firstName} ${l.lastName}`.toLowerCase().includes(q) || (l.email ?? '').toLowerCase().includes(q) || (l.company ?? '').toLowerCase().includes(q))
+      .slice(0, 8);
+  });
 
   readonly mergeTargets = computed(() => {
     const q = this.mergeSearch().toLowerCase();
@@ -674,7 +702,51 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
     const d = this.activeDetail();
     this.linkContactId.set(d?.contactId ?? '');
     this.linkLeadId.set(d?.leadId ?? '');
+    this.contactSearch.set('');
+    this.leadSearch.set('');
+    this.showContactResults.set(false);
+    this.showLeadResults.set(false);
     this.showLinkModal.set(true);
+    if (this.allContacts().length === 0) this.contactService.getAll().then(r => this.allContacts.set(r)).catch(() => {});
+    if (this.allLeads().length === 0) this.leadService.getAll().then(r => this.allLeads.set(r)).catch(() => {});
+    const contacts = this.allContacts();
+    const leads = this.allLeads();
+    if (d?.contactId) {
+      const c = contacts.find(x => x.id === d.contactId);
+      this.selectedContactName.set(c ? `${c.firstName} ${c.lastName}` : d.contactId);
+      this.contactSearch.set(c ? `${c.firstName} ${c.lastName}` : d.contactId);
+    } else { this.selectedContactName.set(''); }
+    if (d?.leadId) {
+      const l = leads.find(x => x.id === d.leadId);
+      this.selectedLeadName.set(l ? `${l.firstName} ${l.lastName}` : d.leadId);
+      this.leadSearch.set(l ? `${l.firstName} ${l.lastName}` : d.leadId);
+    } else { this.selectedLeadName.set(''); }
+  }
+
+  selectContact(c: Contact): void {
+    this.linkContactId.set(c.id);
+    this.selectedContactName.set(`${c.firstName} ${c.lastName}`);
+    this.contactSearch.set(`${c.firstName} ${c.lastName}`);
+    this.showContactResults.set(false);
+  }
+
+  selectLead(l: Lead): void {
+    this.linkLeadId.set(l.id);
+    this.selectedLeadName.set(`${l.firstName} ${l.lastName}`);
+    this.leadSearch.set(`${l.firstName} ${l.lastName}`);
+    this.showLeadResults.set(false);
+  }
+
+  clearContact(): void {
+    this.linkContactId.set('');
+    this.selectedContactName.set('');
+    this.contactSearch.set('');
+  }
+
+  clearLead(): void {
+    this.linkLeadId.set('');
+    this.selectedLeadName.set('');
+    this.leadSearch.set('');
   }
 
   async confirmLink(): Promise<void> {

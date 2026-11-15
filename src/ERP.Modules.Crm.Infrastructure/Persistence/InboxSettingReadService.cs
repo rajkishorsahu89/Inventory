@@ -30,6 +30,7 @@ public class InboxSettingReadService : IInboxSettingReadService
         s.AppSecret,
         s.WebhookVerifyToken,
         s.PhoneNumberId,
+        s.WabaId,
         s.PageId,
         s.SmtpHost,
         s.SmtpPort,

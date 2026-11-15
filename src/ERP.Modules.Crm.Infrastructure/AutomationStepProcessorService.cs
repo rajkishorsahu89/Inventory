@@ -51,7 +51,7 @@ public class AutomationStepProcessorService : BackgroundService
                 step.TenantId, step.ExternalId, channel, step.ConversationId,
                 step.ActionType, step.TemplateId, step.MessageBody,
                 step.AgentId, step.AgentName, step.LabelId, step.LabelName,
-                step.StageId, step.TaskTitle, ct);
+                step.StageId, step.TaskTitle, null, null, ct);
 
             step.MarkProcessed();
         }

@@ -38,16 +38,17 @@ public class AutomationFlowService : IAutomationFlowService
     {
         var flow = AutomationFlow.Create(
             tenantId, req.Channel, req.Name, req.Description,
-            req.Trigger.Type, req.Trigger.Keyword, req.Trigger.NoReplyHours, req.StopOnReply);
+            req.Trigger.Type, req.Trigger.Keyword, req.Trigger.NoReplyHours, req.StopOnReply,
+            req.Trigger.ButtonPayload);
 
         var steps = req.Steps.Select((s, i) => AutomationStep.Create(
             tenantId, flow.Id, i + 1, s.ActionType,
             s.TemplateId, s.TemplateName, s.MessageBody, s.WaitMinutes,
             s.AgentId, s.AgentName, s.StageId, s.StageName,
-            s.LabelId, s.LabelName, s.TaskTitle)).ToList();
+            s.LabelId, s.LabelName, s.TaskTitle, s.ListButtonText, s.ListSectionsJson)).ToList();
 
         flow.Update(flow.Name, flow.Description, flow.TriggerType, flow.TriggerKeyword,
-            flow.TriggerNoReplyHours, flow.StopOnReply, steps);
+            flow.TriggerNoReplyHours, flow.StopOnReply, steps, flow.TriggerButtonPayload);
 
         _db.AutomationFlows.Add(flow);
         await _db.SaveChangesAsync(ct);
@@ -63,12 +64,12 @@ public class AutomationFlowService : IAutomationFlowService
             flow.TenantId, flow.Id, i + 1, s.ActionType,
             s.TemplateId, s.TemplateName, s.MessageBody, s.WaitMinutes,
             s.AgentId, s.AgentName, s.StageId, s.StageName,
-            s.LabelId, s.LabelName, s.TaskTitle)).ToList();
+            s.LabelId, s.LabelName, s.TaskTitle, s.ListButtonText, s.ListSectionsJson)).ToList();
 
         // Remove old steps then add new ones through EF
         _db.AutomationSteps.RemoveRange(_db.AutomationSteps.Where(s => s.FlowId == id));
         flow.Update(req.Name, req.Description, req.Trigger.Type, req.Trigger.Keyword,
-            req.Trigger.NoReplyHours, req.StopOnReply, steps);
+            req.Trigger.NoReplyHours, req.StopOnReply, steps, req.Trigger.ButtonPayload);
         _db.AutomationSteps.AddRange(steps);
 
         await _db.SaveChangesAsync(ct);
@@ -92,10 +93,10 @@ public class AutomationFlowService : IAutomationFlowService
 
     private static AutomationFlowDto ToDto(AutomationFlow f) => new(
         f.Id, f.Channel, f.Name, f.Description, f.Status,
-        new AutomationTriggerDto(f.TriggerType, f.TriggerKeyword, f.TriggerNoReplyHours),
+        new AutomationTriggerDto(f.TriggerType, f.TriggerKeyword, f.TriggerNoReplyHours, f.TriggerButtonPayload),
         f.Steps.OrderBy(s => s.Order).Select(s => new AutomationStepDto(
             s.Id, s.Order, s.ActionType, s.TemplateId, s.TemplateName, s.MessageBody,
             s.WaitMinutes, s.AgentId, s.AgentName, s.StageId, s.StageName,
-            s.LabelId, s.LabelName, s.TaskTitle)).ToList(),
+            s.LabelId, s.LabelName, s.TaskTitle, s.ListButtonText, s.ListSectionsJson)).ToList(),
         f.StopOnReply, f.TotalRuns, f.LastTriggeredAt, f.CreatedAt, f.UpdatedAt);
 }

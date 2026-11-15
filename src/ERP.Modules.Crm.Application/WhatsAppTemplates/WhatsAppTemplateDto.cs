@@ -6,4 +6,7 @@ public record WhatsAppTemplateDto(
     string Language,
     string Category,
     string BodyText,
-    bool IsActive);
+    bool IsActive,
+    string? MetaTemplateId = null,
+    string[]? QuickReplyButtons = null,
+    DateTime? LastSyncedAt = null);
