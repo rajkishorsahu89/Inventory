@@ -225,9 +225,40 @@
               <div class="px-6 py-5">
                 <div class="space-y-4">
                   @for (note of noteFeedItems(); track note.id) {
-                    <div class="rounded-xl border border-amber-200/60 bg-amber-50/40 px-4 py-3.5 dark:border-amber-500/20 dark:bg-amber-500/5">
-                      <p class="text-[11px] text-fg-subtle">{{ note.occurredAt | date: 'medium' }}</p>
-                      <p class="mt-1 whitespace-pre-line text-[13px] text-fg-muted">{{ note.notes }}</p>
+                    <div class="relative overflow-hidden rounded-xl border border-amber-200/60 bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-500/5">
+                      <div class="absolute inset-y-0 left-0 w-0.5 bg-amber-400/60"></div>
+                      <!-- Header: author + date + edit -->
+                      <div class="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
+                        <div class="flex items-center gap-2">
+                          @if (note.authorId) {
+                            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
+                              {{ noteAuthorInitials(note) }}
+                            </span>
+                            <span class="text-[12px] font-medium text-fg">{{ noteAuthorName(note) }}</span>
+                            <span class="text-fg-muted">·</span>
+                          }
+                          <span class="text-[11px] text-fg-subtle">{{ note.occurredAt | date: 'medium' }}</span>
+                        </div>
+                        @if (note.authorId === currentUserId()) {
+                          <button class="rounded p-1 text-fg-muted hover:bg-surface-hover hover:text-fg" (click)="startEditNote(note)" title="Edit note">
+                            <app-icon name="pencil" [size]="3.5" />
+                          </button>
+                        }
+                      </div>
+                      <!-- Body or inline edit -->
+                      @if (editingNoteId() === note.id) {
+                        <div class="px-4 pb-3">
+                          <textarea [ngModel]="editingNoteText()" (ngModelChange)="editingNoteText.set($event)"
+                            rows="3"
+                            class="w-full resize-none rounded-lg border border-primary bg-surface px-3 py-2 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
+                          <div class="mt-2 flex gap-2">
+                            <app-button size="sm" [loading]="savingEditNote()" (click)="saveEditNote()">Save</app-button>
+                            <app-button size="sm" variant="ghost" (click)="cancelEditNote()">Cancel</app-button>
+                          </div>
+                        </div>
+                      } @else {
+                        <p class="px-4 pb-3 whitespace-pre-line text-[13px] text-fg-muted">{{ note.notes }}</p>
+                      }
                     </div>
                   }
                 </div>
@@ -309,6 +340,81 @@
             }
           </div>
         </div>
+
+        <!-- Follow-up Reminder -->
+        <div class="overflow-hidden rounded-[5px] border shadow-[var(--shadow-xs)]"
+          [class.border-danger]="isFollowUpOverdue()"
+          [class.bg-danger-bg]="isFollowUpOverdue()"
+          [class.border-border]="!isFollowUpOverdue()"
+          [class.bg-surface]="!isFollowUpOverdue()">
+          <div class="border-b px-4 py-3"
+            [class.border-danger/30]="isFollowUpOverdue()"
+            [class.border-border/60]="!isFollowUpOverdue()">
+            <div class="flex items-center gap-2">
+              <app-icon name="clock" [size]="3.5"
+                [class.text-danger]="isFollowUpOverdue()"
+                [class.text-fg-muted]="!isFollowUpOverdue()" />
+              <h3 class="text-[11px] font-bold uppercase tracking-wider"
+                [class.text-danger]="isFollowUpOverdue()"
+                [class.text-fg-muted]="!isFollowUpOverdue()">
+                {{ isFollowUpOverdue() ? 'Follow-up Overdue' : 'Follow-up Reminder' }}
+              </h3>
+            </div>
+          </div>
+          <div class="p-3 space-y-2">
+            <input type="datetime-local" [(ngModel)]="followUpDate"
+              class="w-full rounded-[5px] border border-border bg-surface px-2.5 py-2 text-[12px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            <div class="flex gap-2">
+              <app-button size="sm" class="flex-1" [loading]="savingFollowUp()" (click)="saveFollowUp()">
+                {{ contact?.followUpAt ? 'Update' : 'Set reminder' }}
+              </app-button>
+              @if (contact?.followUpAt) {
+                <app-button size="sm" variant="ghost" [loading]="savingFollowUp()" (click)="followUpDate.set(''); saveFollowUp()">
+                  Clear
+                </app-button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Broadcast History -->
+        @if (broadcasts().length > 0) {
+          <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
+            <div class="flex items-center border-b border-border/60 px-4 py-3">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Broadcast History</h3>
+            </div>
+            <div class="divide-y divide-border/60">
+              @for (b of broadcasts(); track b.broadcastId) {
+                <div class="flex items-start gap-3 px-4 py-3">
+                  <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg"
+                    [class.bg-emerald-500/10]="b.recipientStatus === 'Sent'"
+                    [class.text-emerald-600]="b.recipientStatus === 'Sent'"
+                    [class.bg-red-500/10]="b.recipientStatus === 'Failed'"
+                    [class.text-red-500]="b.recipientStatus === 'Failed'"
+                    [class.bg-surface-hover]="b.recipientStatus === 'Pending'"
+                    [class.text-fg-muted]="b.recipientStatus === 'Pending'">
+                    <app-icon name="megaphone" [size]="3.5" />
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-[12px] font-medium text-fg">{{ b.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ b.templateName }}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <app-badge [tone]="b.recipientStatus === 'Sent' ? 'success' : b.recipientStatus === 'Failed' ? 'danger' : 'neutral'">
+                        {{ b.recipientStatus }}
+                      </app-badge>
+                      @if (b.sentAt) {
+                        <span class="text-[10px] text-fg-subtle">{{ b.sentAt | date:'mediumDate' }}</span>
+                      }
+                    </div>
+                    @if (b.errorMessage) {
+                      <p class="mt-0.5 text-[10px] text-danger">{{ b.errorMessage }}</p>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
 
       </div>
     </div>

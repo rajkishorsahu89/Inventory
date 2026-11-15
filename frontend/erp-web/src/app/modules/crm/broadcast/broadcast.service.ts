@@ -11,6 +11,7 @@ export interface BroadcastCampaign {
   templateName: string;
   status: 'Draft' | 'Sending' | 'Completed' | 'Failed';
   createdAt: string;
+  scheduledAt: string | null;
   startedAt: string | null;
   completedAt: string | null;
   totalCount: number;
@@ -30,6 +31,7 @@ export interface BroadcastRecipient {
 export interface RecipientInput {
   phone: string;
   contactName: string;
+  contactId?: string | null;
 }
 
 export interface CreateBroadcastRequest {
@@ -38,6 +40,7 @@ export interface CreateBroadcastRequest {
   templateId: string;
   templateName: string;
   recipients: RecipientInput[];
+  scheduledAt?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

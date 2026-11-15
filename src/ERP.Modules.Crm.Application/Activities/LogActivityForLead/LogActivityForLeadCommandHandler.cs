@@ -28,7 +28,7 @@ public class LogActivityForLeadCommandHandler : IRequestHandler<LogActivityForLe
             ?? throw new DomainException("Lead not found.");
 
         var activity = CrmActivity.CreateForLead(
-            _tenantContext.TenantId, request.LeadId, request.Type, request.Notes, request.OccurredAt, request.Subject);
+            _tenantContext.TenantId, request.LeadId, request.Type, request.Notes, request.OccurredAt, request.Subject, request.AuthorId);
 
         await _activityRepository.Add(activity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

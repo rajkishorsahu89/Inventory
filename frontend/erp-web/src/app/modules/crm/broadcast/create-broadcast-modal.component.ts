@@ -179,9 +179,21 @@ type Step = 1 | 2 | 3;
             </div>
           </div>
 
-          <div class="rounded-[5px] border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-3 text-[12px] text-amber-700 dark:text-amber-400">
-            <app-icon name="alert-triangle" [size]="3.5" class="inline mr-1" />
-            Messages will be sent immediately when you click "Send Broadcast". This cannot be undone.
+          <!-- Schedule toggle -->
+          <div class="rounded-[5px] border border-border p-3 space-y-2">
+            <label class="flex cursor-pointer items-center gap-2.5 text-[13px] font-medium text-fg">
+              <input type="checkbox" [checked]="scheduleMode()" (change)="scheduleMode.set(!scheduleMode())" class="rounded border-border accent-primary" />
+              Schedule for later
+            </label>
+            @if (scheduleMode()) {
+              <input
+                type="datetime-local"
+                [ngModel]="scheduledAt()"
+                (ngModelChange)="scheduledAt.set($event)"
+                class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none" />
+            } @else {
+              <p class="text-[11px] text-fg-muted">Messages will be sent immediately when you click "Send Broadcast".</p>
+            }
           </div>
 
           <div class="flex justify-between gap-2 pt-2">
@@ -191,10 +203,17 @@ type Step = 1 | 2 | 3;
             </app-button>
             <div class="flex gap-2">
               <app-button variant="secondary" [loading]="saving()" (click)="createDraft()">Save as Draft</app-button>
-              <app-button [loading]="saving()" (click)="createAndSend()">
-                <app-icon name="paper-airplane" [size]="3.5" />
-                Send Broadcast
-              </app-button>
+              @if (scheduleMode()) {
+                <app-button [loading]="saving()" [disabled]="!scheduledAt()" (click)="createScheduled()">
+                  <app-icon name="calendar" [size]="3.5" />
+                  Schedule
+                </app-button>
+              } @else {
+                <app-button [loading]="saving()" (click)="createAndSend()">
+                  <app-icon name="paper-airplane" [size]="3.5" />
+                  Send Broadcast
+                </app-button>
+              }
             </div>
           </div>
         </div>
@@ -215,6 +234,8 @@ export class CreateBroadcastModalComponent implements OnInit {
   completedStep = signal(0);
 
   name = signal('');
+  scheduleMode = signal(false);
+  scheduledAt = signal('');
   contactSearch = '';
 
   templates = signal<WhatsAppTemplateDto[]>([]);
@@ -314,7 +335,19 @@ export class CreateBroadcastModalComponent implements OnInit {
     return contacts.map((c) => ({
       phone: c.phone!,
       contactName: `${c.firstName} ${c.lastName}`.trim(),
+      contactId: c.id,
     }));
+  }
+
+  private buildRequest(tmpl: { id: string; name: string }) {
+    return {
+      name: this.name().trim(),
+      channel: 'WhatsApp',
+      templateId: tmpl.id,
+      templateName: tmpl.name,
+      recipients: this.buildRecipients(),
+      scheduledAt: (this.scheduleMode() && this.scheduledAt()) ? new Date(this.scheduledAt()).toISOString() : null,
+    };
   }
 
   async createDraft(): Promise<void> {
@@ -322,17 +355,26 @@ export class CreateBroadcastModalComponent implements OnInit {
     if (!tmpl) return;
     this.saving.set(true);
     try {
-      await this.broadcastService.create({
-        name: this.name().trim(),
-        channel: 'WhatsApp',
-        templateId: tmpl.id,
-        templateName: tmpl.name,
-        recipients: this.buildRecipients(),
-      });
+      await this.broadcastService.create(this.buildRequest(tmpl));
       this.toast.success('Broadcast saved as draft.');
       this.created.emit();
     } catch {
       this.toast.error('Could not save broadcast. Please try again.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async createScheduled(): Promise<void> {
+    const tmpl = this.selectedTemplate();
+    if (!tmpl || !this.scheduledAt()) return;
+    this.saving.set(true);
+    try {
+      await this.broadcastService.create(this.buildRequest(tmpl));
+      this.toast.success('Broadcast scheduled — it will send automatically at the chosen time.');
+      this.created.emit();
+    } catch {
+      this.toast.error('Could not schedule broadcast. Please try again.');
     } finally {
       this.saving.set(false);
     }
@@ -343,13 +385,7 @@ export class CreateBroadcastModalComponent implements OnInit {
     if (!tmpl) return;
     this.saving.set(true);
     try {
-      const id = await this.broadcastService.create({
-        name: this.name().trim(),
-        channel: 'WhatsApp',
-        templateId: tmpl.id,
-        templateName: tmpl.name,
-        recipients: this.buildRecipients(),
-      });
+      const id = await this.broadcastService.create(this.buildRequest(tmpl));
       await this.broadcastService.send(id);
       this.toast.success('Broadcast started — messages are being sent.');
       this.created.emit();

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,12 +12,14 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { EditContactModalComponent } from './edit-contact-modal.component';
-import { Contact, ContactActivity, ContactService } from './contact.service';
+import { Contact, ContactActivity, ContactBroadcast, ContactService } from './contact.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { UsersService } from '../../team/users.service';
 
 const STAGE_TONES: Record<string, BadgeTone> = {
   Qualification: 'neutral',
@@ -42,7 +44,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-contact-detail',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, RouterLink, EditContactModalComponent,
+    CurrencyPipe, DatePipe, FormsModule, NgClass, RouterLink, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
     OrgCurrencyPipe],
@@ -54,6 +56,8 @@ export class ContactDetailComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   private readonly sequenceService = inject(EmailSequenceService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+  private readonly usersService = inject(UsersService);
   readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
@@ -64,6 +68,16 @@ export class ContactDetailComponent implements OnInit {
   contact = signal<Contact | null>(null);
   activities = signal<ContactActivity[]>([]);
   opportunities = signal<Opportunity[]>([]);
+  broadcasts = signal<ContactBroadcast[]>([]);
+
+  followUpDate = signal('');
+  savingFollowUp = signal(false);
+
+  readonly isFollowUpOverdue = computed(() => {
+    const f = this.contact()?.followUpAt;
+    if (!f) return false;
+    return new Date(f) < new Date();
+  });
 
   readonly linkedOpportunities = computed(() => this.opportunities().filter((o) => o.contactId === this.id));
 
@@ -76,6 +90,13 @@ export class ContactDetailComponent implements OnInit {
 
   noteText = '';
   savingNote = signal(false);
+  editingNoteId = signal<string | null>(null);
+  editingNoteText = signal('');
+  savingEditNote = signal(false);
+
+  readonly currentUserId = this.auth.userId;
+
+  users = signal<{ id: string; firstName: string; lastName: string }[]>([]);
 
   enrollments = signal<SequenceEnrollment[]>([]);
   sequences = signal<EmailSequence[]>([]);
@@ -109,18 +130,23 @@ export class ContactDetailComponent implements OnInit {
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [contact, activities, opportunities, enrollments, sequences] = await Promise.all([
+      const [contact, activities, opportunities, enrollments, sequences, broadcasts, usersResult] = await Promise.all([
         this.contactService.getById(this.id),
         this.contactService.getActivities(this.id),
         this.opportunityService.getAll(),
         this.sequenceService.getContactEnrollments('Contact', this.id).catch(() => [] as SequenceEnrollment[]),
         this.sequenceService.getAll().catch(() => [] as EmailSequence[]),
+        this.contactService.getBroadcasts(this.id).catch(() => [] as ContactBroadcast[]),
+        this.usersService.getAll().catch(() => []),
       ]);
       this.contact.set(contact);
       this.activities.set(activities);
       this.opportunities.set(opportunities);
       this.enrollments.set(enrollments);
       this.sequences.set(sequences);
+      this.broadcasts.set(broadcasts);
+      this.users.set(usersResult);
+      this.followUpDate.set(contact.followUpAt ? contact.followUpAt.slice(0, 16) : '');
     } finally {
       this.loading.set(false);
     }
@@ -160,6 +186,20 @@ export class ContactDetailComponent implements OnInit {
 
   enrollmentSequenceName(enrollment: SequenceEnrollment): string {
     return this.sequences().find(s => s.id === enrollment.sequenceId)?.name ?? 'Unknown sequence';
+  }
+
+  async saveFollowUp(): Promise<void> {
+    this.savingFollowUp.set(true);
+    try {
+      const val = this.followUpDate();
+      await this.contactService.setFollowUp(this.id, val ? new Date(val).toISOString() : null);
+      this.toast.success(val ? 'Follow-up reminder set.' : 'Follow-up cleared.');
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not save follow-up reminder.');
+    } finally {
+      this.savingFollowUp.set(false);
+    }
   }
 
   stageTone(stage: string): BadgeTone {
@@ -227,5 +267,43 @@ export class ContactDetailComponent implements OnInit {
     } finally {
       this.savingNote.set(false);
     }
+  }
+
+  startEditNote(activity: ContactActivity): void {
+    this.editingNoteId.set(activity.id);
+    this.editingNoteText.set(activity.notes);
+  }
+
+  cancelEditNote(): void {
+    this.editingNoteId.set(null);
+    this.editingNoteText.set('');
+  }
+
+  async saveEditNote(): Promise<void> {
+    const id = this.editingNoteId();
+    const text = this.editingNoteText().trim();
+    if (!id || !text) return;
+    this.savingEditNote.set(true);
+    try {
+      await this.contactService.updateNote(this.id, id, text);
+      this.toast.success('Note updated.');
+      this.cancelEditNote();
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not update this note.');
+    } finally {
+      this.savingEditNote.set(false);
+    }
+  }
+
+  noteAuthorInitials(activity: ContactActivity): string {
+    const user = this.users().find(u => u.id === activity.authorId);
+    if (!user) return '?';
+    return `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase();
+  }
+
+  noteAuthorName(activity: ContactActivity): string {
+    const user = this.users().find(u => u.id === activity.authorId);
+    return user ? `${user.firstName} ${user.lastName}` : 'Unknown';
   }
 }

@@ -9,4 +9,7 @@ public interface IBroadcastRepository
     Task<IReadOnlyList<BroadcastRecipient>> GetPendingRecipientsAsync(Guid broadcastId, CancellationToken ct);
     Task<IReadOnlyList<BroadcastRecipient>> GetFailedRecipientsAsync(Guid broadcastId, CancellationToken ct);
     Task<IReadOnlyList<BroadcastRecipient>> GetAllRecipientsAsync(Guid broadcastId, CancellationToken ct);
+    Task<IReadOnlyList<BroadcastCampaign>> GetDueScheduledAsync(CancellationToken ct);
+    Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByContactIdAsync(Guid contactId, CancellationToken ct);
+    Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByLeadIdAsync(Guid leadId, CancellationToken ct);
 }

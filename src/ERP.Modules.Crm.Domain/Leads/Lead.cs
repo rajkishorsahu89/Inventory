@@ -25,6 +25,7 @@ public class Lead : Entity
     // are orthogonal, unlike Update which the class comment already blocks once
     // Converted.
     public Guid? OwnerId { get; private set; }
+    public DateTime? FollowUpAt { get; private set; }
 
     private Lead()
     {
@@ -103,6 +104,8 @@ public class Lead : Entity
 
         Status = LeadStatus.Unqualified;
     }
+
+    public void SetFollowUp(DateTime? followUpAt) => FollowUpAt = followUpAt;
 
     public void MarkConverted()
     {

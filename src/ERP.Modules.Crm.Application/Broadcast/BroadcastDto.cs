@@ -8,6 +8,7 @@ public record BroadcastDto(
     string TemplateName,
     string Status,
     DateTime CreatedAt,
+    DateTime? ScheduledAt,
     DateTime? StartedAt,
     DateTime? CompletedAt,
     int TotalCount,

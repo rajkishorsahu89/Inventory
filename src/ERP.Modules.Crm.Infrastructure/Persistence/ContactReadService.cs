@@ -17,7 +17,7 @@ public class ContactReadService : IContactReadService
             .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new ContactDto(
-                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive))
+                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive, c.FollowUpAt))
             .ToListAsync(cancellationToken);
 
     public Task<ContactDto?> GetById(Guid id, CancellationToken cancellationToken)
@@ -25,6 +25,6 @@ public class ContactReadService : IContactReadService
             .AsNoTracking()
             .Where(c => c.Id == id)
             .Select(c => new ContactDto(
-                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive))
+                c.Id, c.FirstName, c.LastName, c.Email, c.Phone, c.CompanyName, c.LeadId, c.CreatedAt, c.IsActive, c.FollowUpAt))
             .SingleOrDefaultAsync(cancellationToken);
 }

@@ -12,6 +12,7 @@ public class BroadcastCampaign : Entity
     public string TemplateName { get; private set; } = null!;
     public BroadcastStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public DateTime? ScheduledAt { get; private set; }
     public DateTime? StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
     public int TotalCount { get; private set; }
@@ -35,6 +36,15 @@ public class BroadcastCampaign : Entity
             CreatedAt = DateTime.UtcNow,
             TotalCount = totalCount,
         };
+    }
+
+    public void Schedule(DateTime scheduledAt)
+    {
+        if (scheduledAt <= DateTime.UtcNow)
+            throw new DomainException("Scheduled time must be in the future.");
+        if (Status != BroadcastStatus.Draft)
+            throw new DomainException("Only draft broadcasts can be scheduled.");
+        ScheduledAt = scheduledAt;
     }
 
     public void MarkSending() { Status = BroadcastStatus.Sending; StartedAt = DateTime.UtcNow; }

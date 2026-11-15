@@ -32,7 +32,8 @@ public class BroadcastController : ControllerBase
     {
         var id = await _mediator.Send(new CreateBroadcastCommand(
             req.Name, req.Channel, req.TemplateId, req.TemplateName,
-            req.Recipients.Select(r => new RecipientInput(r.Phone, r.ContactName)).ToList()), ct);
+            req.Recipients.Select(r => new RecipientInput(r.Phone, r.ContactName, r.ContactId)).ToList(),
+            req.ScheduledAt), ct);
         return Ok(id);
     }
 
@@ -63,6 +64,7 @@ public record CreateBroadcastRequest(
     string Channel,
     Guid TemplateId,
     string TemplateName,
-    IReadOnlyList<RecipientRequest> Recipients);
+    IReadOnlyList<RecipientRequest> Recipients,
+    DateTime? ScheduledAt = null);
 
-public record RecipientRequest(string Phone, string ContactName);
+public record RecipientRequest(string Phone, string ContactName, Guid? ContactId = null);

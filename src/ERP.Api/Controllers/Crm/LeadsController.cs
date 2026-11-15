@@ -1,6 +1,9 @@
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForLead;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivityForLead;
+using ERP.Modules.Crm.Application.Activities.UpdateNote;
+using ERP.Modules.Crm.Application.Broadcast.GetBroadcastsForContact;
+using ERP.Modules.Crm.Application.Broadcast.GetBroadcastsForLead;
 using ERP.Modules.Crm.Application.Leads.ConvertLead;
 using ERP.Modules.Crm.Application.Leads.CreateLead;
 using ERP.Modules.Crm.Application.Leads.ImportLeads;
@@ -10,7 +13,10 @@ using ERP.Modules.Crm.Application.Leads.GetLeads;
 using ERP.Modules.Crm.Application.Leads.MarkLeadContacted;
 using ERP.Modules.Crm.Application.Leads.QualifyLead;
 using ERP.Modules.Crm.Application.Leads.ReassignLead;
+using ERP.Modules.Crm.Application.Leads.SetFollowUp;
 using ERP.Modules.Crm.Application.Leads.UpdateLead;
+using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
+using ERP.Modules.Crm.Application.Opportunities.GetOpportunitiesForLead;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.BuildingBlocks.Domain;
@@ -69,7 +75,15 @@ public class LeadsController : ControllerBase
     [HttpPost("{id:guid}/activities")]
     [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<Guid>> LogActivity(Guid id, LogLeadActivityRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new LogActivityForLeadCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
+        => Ok(await _mediator.Send(new LogActivityForLeadCommand(id, body.Type, body.Notes, body.OccurredAt, AuthorId: _currentUserContext.UserId), cancellationToken));
+
+    [HttpPatch("{id:guid}/activities/{activityId:guid}")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> UpdateNote(Guid id, Guid activityId, UpdateNoteRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateNoteCommand(activityId, body.Notes, _currentUserContext.UserId), cancellationToken);
+        return NoContent();
+    }
 
     // Actually sends an email (through the same org email infrastructure as
     // every other outbound message — see IEmailSender) to the lead's address,
@@ -93,7 +107,7 @@ public class LeadsController : ControllerBase
         await _emailSender.SendAsync(lead.Email, body.Subject, body.Body, cancellationToken, context: "crm.lead_emailed");
 
         var activityId = await _mediator.Send(
-            new LogActivityForLeadCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject), cancellationToken);
+            new LogActivityForLeadCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject, _currentUserContext.UserId), cancellationToken);
         return Ok(activityId);
     }
 
@@ -148,6 +162,24 @@ public class LeadsController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("{id:guid}/opportunities")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<IReadOnlyList<OpportunityDto>>> GetOpportunities(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetOpportunitiesForLeadQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/broadcasts")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<IReadOnlyList<ContactBroadcastDto>>> GetBroadcasts(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetBroadcastsForLeadQuery(id), cancellationToken));
+
+    [HttpPut("{id:guid}/follow-up")]
+    [RequirePermission("Lead.Manage")]
+    public async Task<IActionResult> SetFollowUp(Guid id, SetFollowUpLeadRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SetFollowUpForLeadCommand(id, body.FollowUpAt), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("import")]
     [RequirePermission("Lead.Manage")]
     public async Task<ActionResult<ImportLeadsResult>> Import(IFormFile file, CancellationToken ct)
@@ -185,3 +217,5 @@ public record LogLeadActivityRequest(ActivityType Type, string Notes, DateTime O
 public record SendLeadEmailRequest(string Subject, string Body);
 
 public record ReassignLeadRequest(Guid? NewOwnerId);
+public record SetFollowUpLeadRequest(DateTime? FollowUpAt);
+public record UpdateNoteRequest(string Notes);

@@ -13,6 +13,7 @@ export interface Contact {
   leadId: string | null;
   createdAt: string;
   isActive: boolean;
+  followUpAt: string | null;
 }
 
 export interface CreateContactRequest {
@@ -33,6 +34,7 @@ export interface ContactActivity {
   subject: string | null;
   occurredAt: string;
   createdAt: string;
+  authorId: string | null;
 }
 
 export interface LogContactActivityRequest {
@@ -44,6 +46,17 @@ export interface LogContactActivityRequest {
 export interface SendContactEmailRequest {
   subject: string;
   body: string;
+}
+
+export interface ContactBroadcast {
+  broadcastId: string;
+  name: string;
+  templateName: string;
+  status: string;
+  recipientStatus: 'Pending' | 'Sent' | 'Failed';
+  errorMessage: string | null;
+  sentAt: string | null;
+  createdAt: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -91,5 +104,17 @@ export class ContactService {
 
   bulkDeactivate(ids: string[]): Promise<number> {
     return firstValueFrom(this.http.post<number>(`${this.baseUrl}/bulk-deactivate`, { ids }));
+  }
+
+  getBroadcasts(id: string): Promise<ContactBroadcast[]> {
+    return firstValueFrom(this.http.get<ContactBroadcast[]>(`${this.baseUrl}/${id}/broadcasts`));
+  }
+
+  setFollowUp(id: string, followUpAt: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/follow-up`, { followUpAt }));
+  }
+
+  updateNote(contactId: string, activityId: string, notes: string): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/${contactId}/activities/${activityId}`, { notes }));
   }
 }

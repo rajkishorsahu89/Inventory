@@ -29,26 +29,38 @@ public class CrmActivity : Entity
 
     public DateTime OccurredAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public Guid? AuthorId { get; private set; }
 
     private CrmActivity()
     {
         // EF Core
     }
 
-    public static CrmActivity Create(Guid tenantId, Guid opportunityId, ActivityType type, string notes, DateTime occurredAt)
-        => Build(tenantId, opportunityId, null, null, type, notes, occurredAt, null);
+    public static CrmActivity Create(Guid tenantId, Guid opportunityId, ActivityType type, string notes, DateTime occurredAt, Guid? authorId = null)
+        => Build(tenantId, opportunityId, null, null, type, notes, occurredAt, null, authorId);
 
     public static CrmActivity CreateForLead(
-        Guid tenantId, Guid leadId, ActivityType type, string notes, DateTime occurredAt, string? subject = null)
-        => Build(tenantId, null, leadId, null, type, notes, occurredAt, subject);
+        Guid tenantId, Guid leadId, ActivityType type, string notes, DateTime occurredAt, string? subject = null, Guid? authorId = null)
+        => Build(tenantId, null, leadId, null, type, notes, occurredAt, subject, authorId);
 
     public static CrmActivity CreateForContact(
-        Guid tenantId, Guid contactId, ActivityType type, string notes, DateTime occurredAt, string? subject = null)
-        => Build(tenantId, null, null, contactId, type, notes, occurredAt, subject);
+        Guid tenantId, Guid contactId, ActivityType type, string notes, DateTime occurredAt, string? subject = null, Guid? authorId = null)
+        => Build(tenantId, null, null, contactId, type, notes, occurredAt, subject, authorId);
+
+    public void UpdateNote(string notes, Guid requestingUserId)
+    {
+        if (Type != ActivityType.Note)
+            throw new DomainException("Only notes can be edited.");
+        if (AuthorId != requestingUserId)
+            throw new DomainException("You can only edit your own notes.");
+        if (string.IsNullOrWhiteSpace(notes))
+            throw new DomainException("Notes are required.");
+        Notes = notes.Trim();
+    }
 
     private static CrmActivity Build(
         Guid tenantId, Guid? opportunityId, Guid? leadId, Guid? contactId, ActivityType type, string notes, DateTime occurredAt,
-        string? subject)
+        string? subject, Guid? authorId)
     {
         if (string.IsNullOrWhiteSpace(notes))
             throw new DomainException("Notes are required.");
@@ -64,7 +76,8 @@ public class CrmActivity : Entity
             Notes = notes,
             Subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim(),
             OccurredAt = occurredAt,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            AuthorId = authorId
         };
     }
 }

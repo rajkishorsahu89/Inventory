@@ -1,12 +1,15 @@
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForContact;
+using ERP.Modules.Crm.Application.Broadcast.GetBroadcastsForContact;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivityForContact;
+using ERP.Modules.Crm.Application.Activities.UpdateNote;
 using ERP.Modules.Crm.Application.Contacts.ActivateContact;
 using ERP.Modules.Crm.Application.Contacts.BulkDeactivateContacts;
 using ERP.Modules.Crm.Application.Contacts.CreateContact;
 using ERP.Modules.Crm.Application.Contacts.DeactivateContact;
 using ERP.Modules.Crm.Application.Contacts.GetContact;
 using ERP.Modules.Crm.Application.Contacts.GetContacts;
+using ERP.Modules.Crm.Application.Contacts.SetFollowUp;
 using ERP.Modules.Crm.Application.Contacts.UpdateContact;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.BuildingBlocks.Domain;
@@ -62,12 +65,25 @@ public class ContactsController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<ActivityDto>>> GetActivities(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetActivitiesForContactQuery(id), cancellationToken));
 
+    [HttpGet("{id:guid}/broadcasts")]
+    [RequirePermission("Contact.View")]
+    public async Task<ActionResult<IReadOnlyList<ContactBroadcastDto>>> GetBroadcasts(Guid id, CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetBroadcastsForContactQuery(id), cancellationToken));
+
     // Same reused-permission reasoning as Update/Deactivate below (no separate
     // Contact.Manage code).
     [HttpPost("{id:guid}/activities")]
     [RequirePermission("Contact.Create")]
     public async Task<ActionResult<Guid>> LogActivity(Guid id, LogContactActivityRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new LogActivityForContactCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
+        => Ok(await _mediator.Send(new LogActivityForContactCommand(id, body.Type, body.Notes, body.OccurredAt, AuthorId: _currentUserContext.UserId), cancellationToken));
+
+    [HttpPatch("{id:guid}/activities/{activityId:guid}")]
+    [RequirePermission("Contact.Create")]
+    public async Task<IActionResult> UpdateNote(Guid id, Guid activityId, UpdateNoteRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateNoteCommand(activityId, body.Notes, _currentUserContext.UserId), cancellationToken);
+        return NoContent();
+    }
 
     // See LeadsController.SendEmail — same "actually send, then log with Subject
     // set" shape, just for a Contact instead of a Lead.
@@ -85,7 +101,7 @@ public class ContactsController : ControllerBase
         await _emailSender.SendAsync(contact.Email, body.Subject, body.Body, cancellationToken, context: "crm.contact_emailed");
 
         var activityId = await _mediator.Send(
-            new LogActivityForContactCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject), cancellationToken);
+            new LogActivityForContactCommand(id, ActivityType.Email, body.Body, DateTime.UtcNow, body.Subject, _currentUserContext.UserId), cancellationToken);
         return Ok(activityId);
     }
 
@@ -127,6 +143,14 @@ public class ContactsController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("{id:guid}/follow-up")]
+    [RequirePermission("Contact.Create")]
+    public async Task<IActionResult> SetFollowUp(Guid id, SetFollowUpContactRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new SetFollowUpForContactCommand(id, body.FollowUpAt), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("bulk-deactivate")]
     [RequirePermission("Contact.Create")]
     public async Task<ActionResult<int>> BulkDeactivate([FromBody] BulkDeactivateRequest body, CancellationToken cancellationToken)
@@ -146,3 +170,4 @@ public record UpdateContactRequest(string FirstName, string LastName, string Ema
 public record LogContactActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
 
 public record SendContactEmailRequest(string Subject, string Body);
+public record SetFollowUpContactRequest(DateTime? FollowUpAt);

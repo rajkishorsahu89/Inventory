@@ -35,6 +35,25 @@ public class OpportunityReadService : IOpportunityReadService
                 o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt, o.OwnerId))
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<OpportunityDto>> GetByContactId(Guid contactId, CancellationToken cancellationToken)
+        => await _db.Opportunities
+            .AsNoTracking()
+            .Where(o => o.ContactId == contactId)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new OpportunityDto(
+                o.Id, o.ContactId, o.Title, o.EstimatedValue, o.Stage.ToString(), o.ExpectedCloseDate, o.CreatedAt, o.OwnerId))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OpportunityDto>> GetByLeadId(Guid leadId, CancellationToken cancellationToken)
+    {
+        var contactId = await _db.Contacts
+            .Where(c => c.LeadId == leadId)
+            .Select(c => c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (contactId == Guid.Empty) return [];
+        return await GetByContactId(contactId, cancellationToken);
+    }
+
     // Grouped into an anonymous type first, then mapped to the DTO — EF Core can't
     // translate GroupBy directly into a record constructor in the same Select
     // (same fix as JobApplicationReadService.GetSourceSummary in the HR module).

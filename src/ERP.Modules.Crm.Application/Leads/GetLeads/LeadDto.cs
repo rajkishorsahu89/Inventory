@@ -10,4 +10,5 @@ public record LeadDto(
     string Source,
     string Status,
     DateTime CreatedAt,
-    Guid? OwnerId);
+    Guid? OwnerId,
+    DateTime? FollowUpAt);

@@ -20,6 +20,7 @@ public class Contact : Entity
     // tied to this person. Same "Deactivate/Activate, never delete" shape as
     // InsurancePlan and JobPosting's Close/Reopen.
     public bool IsActive { get; private set; }
+    public DateTime? FollowUpAt { get; private set; }
 
     private Contact()
     {
@@ -62,6 +63,8 @@ public class Contact : Entity
         Phone = phone;
         CompanyName = companyName;
     }
+
+    public void SetFollowUp(DateTime? followUpAt) => FollowUpAt = followUpAt;
 
     public void Deactivate()
     {

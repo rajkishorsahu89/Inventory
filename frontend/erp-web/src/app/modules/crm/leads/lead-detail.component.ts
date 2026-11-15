@@ -1,7 +1,7 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -11,12 +11,15 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { AiFeatureService } from '../../../core/ai-report/ai-feature.service';
 import { AiReportService } from '../../../core/ai-report/ai-report.service';
 import { OrgUser, UsersService } from '../../team/users.service';
+import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 import { ConvertLeadModalComponent } from './convert-lead-modal.component';
 import { EditLeadModalComponent } from './edit-lead-modal.component';
-import { Lead, LeadActivity, LeadService } from './lead.service';
+import { Lead, LeadActivity, LeadBroadcast, LinkedOpportunity, LeadService } from './lead.service';
 import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
@@ -51,10 +54,11 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-lead-detail',
   standalone: true,
   imports: [
-    DatePipe, FormsModule,
+    DatePipe, FormsModule, NgClass, RouterLink,
     ConvertLeadModalComponent, EditLeadModalComponent, ModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
     IconComponent, PageHeaderComponent, SkeletonComponent,
+    OrgCurrencyPipe,
   ],
   templateUrl: './lead-detail.component.html',
 })
@@ -64,8 +68,10 @@ export class LeadDetailComponent implements OnInit {
   private readonly sequenceService = inject(EmailSequenceService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
   readonly aiFeature = inject(AiFeatureService);
   private readonly aiReport = inject(AiReportService);
+  readonly orgCurrency = inject(OrgCurrencyService);
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
   readonly pipelineStages = PIPELINE_STAGES;
@@ -81,7 +87,12 @@ export class LeadDetailComponent implements OnInit {
   lead = signal<Lead | null>(null);
   activities = signal<LeadActivity[]>([]);
   users = signal<OrgUser[]>([]);
+  linkedOpportunities = signal<LinkedOpportunity[]>([]);
+  broadcasts = signal<LeadBroadcast[]>([]);
   reassigning = signal(false);
+
+  followUpDate = signal('');
+  savingFollowUp = signal(false);
 
   readonly ownerOptions = signal<SelectOption[]>([{ value: '', label: 'Unassigned' }]);
 
@@ -110,6 +121,11 @@ export class LeadDetailComponent implements OnInit {
 
   noteText = '';
   savingNote = signal(false);
+  editingNoteId = signal<string | null>(null);
+  editingNoteText = signal('');
+  savingEditNote = signal(false);
+
+  readonly currentUserId = this.auth.userId;
 
   enrollments = signal<SequenceEnrollment[]>([]);
   sequences = signal<EmailSequence[]>([]);
@@ -202,21 +218,32 @@ export class LeadDetailComponent implements OnInit {
     return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
+  readonly isFollowUpOverdue = computed(() => {
+    const f = this.lead()?.followUpAt;
+    if (!f) return false;
+    return new Date(f) < new Date();
+  });
+
   async refresh(): Promise<void> {
     this.loading.set(true);
     try {
-      const [lead, activities, users, enrollments, sequences] = await Promise.all([
+      const [lead, activities, users, enrollments, sequences, opportunities, broadcasts] = await Promise.all([
         this.leadService.getById(this.id),
         this.leadService.getActivities(this.id),
         this.usersService.getAll().catch(() => [] as OrgUser[]),
         this.sequenceService.getContactEnrollments('Lead', this.id).catch(() => [] as SequenceEnrollment[]),
         this.sequenceService.getAll().catch(() => [] as EmailSequence[]),
+        this.leadService.getLinkedOpportunities(this.id).catch(() => [] as LinkedOpportunity[]),
+        this.leadService.getBroadcasts(this.id).catch(() => [] as LeadBroadcast[]),
       ]);
       this.lead.set(lead);
       this.activities.set(activities);
       this.users.set(users);
       this.enrollments.set(enrollments);
       this.sequences.set(sequences);
+      this.linkedOpportunities.set(opportunities);
+      this.broadcasts.set(broadcasts);
+      this.followUpDate.set(lead.followUpAt ? lead.followUpAt.slice(0, 16) : '');
       this.ownerOptions.set([
         { value: '', label: 'Unassigned' },
         ...users.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName}` })),
@@ -224,6 +251,33 @@ export class LeadDetailComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  async saveFollowUp(): Promise<void> {
+    this.savingFollowUp.set(true);
+    try {
+      const val = this.followUpDate();
+      await this.leadService.setFollowUp(this.id, val ? new Date(val).toISOString() : null);
+      this.toast.success(val ? 'Follow-up reminder set.' : 'Follow-up cleared.');
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not save follow-up reminder.');
+    } finally {
+      this.savingFollowUp.set(false);
+    }
+  }
+
+  broadcastStatusTone(status: string): 'success' | 'danger' | 'neutral' {
+    if (status === 'Sent') return 'success';
+    if (status === 'Failed') return 'danger';
+    return 'neutral';
+  }
+
+  opportunityStageTone(stage: string): 'success' | 'danger' | 'primary' | 'warning' | 'neutral' {
+    const map: Record<string, 'success' | 'danger' | 'primary' | 'warning' | 'neutral'> = {
+      Won: 'success', Lost: 'danger', Qualification: 'neutral', Proposal: 'primary', Negotiation: 'warning'
+    };
+    return map[stage] ?? 'neutral';
   }
 
   async openEnrollModal(): Promise<void> {
@@ -391,5 +445,43 @@ export class LeadDetailComponent implements OnInit {
     } finally {
       this.savingNote.set(false);
     }
+  }
+
+  startEditNote(activity: LeadActivity): void {
+    this.editingNoteId.set(activity.id);
+    this.editingNoteText.set(activity.notes);
+  }
+
+  cancelEditNote(): void {
+    this.editingNoteId.set(null);
+    this.editingNoteText.set('');
+  }
+
+  async saveEditNote(): Promise<void> {
+    const id = this.editingNoteId();
+    const text = this.editingNoteText().trim();
+    if (!id || !text) return;
+    this.savingEditNote.set(true);
+    try {
+      await this.leadService.updateNote(this.id, id, text);
+      this.toast.success('Note updated.');
+      this.cancelEditNote();
+      await this.refresh();
+    } catch {
+      this.toast.error('Could not update this note.');
+    } finally {
+      this.savingEditNote.set(false);
+    }
+  }
+
+  noteAuthorInitials(activity: LeadActivity): string {
+    const user = this.users().find(u => u.id === activity.authorId);
+    if (!user) return '?';
+    return `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase();
+  }
+
+  noteAuthorName(activity: LeadActivity): string {
+    const user = this.users().find(u => u.id === activity.authorId);
+    return user ? `${user.firstName} ${user.lastName}` : 'Unknown';
   }
 }

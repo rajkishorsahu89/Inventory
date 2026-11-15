@@ -45,4 +45,40 @@ public class BroadcastRepository : IBroadcastRepository
             .Where(r => r.BroadcastId == broadcastId)
             .OrderBy(r => r.ContactName)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<BroadcastCampaign>> GetDueScheduledAsync(CancellationToken ct) =>
+        await _db.Set<BroadcastCampaign>()
+            .Where(c => c.Status == BroadcastStatus.Draft && c.ScheduledAt != null && c.ScheduledAt <= DateTime.UtcNow)
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByContactIdAsync(Guid contactId, CancellationToken ct)
+    {
+        var recipients = await _db.Set<BroadcastRecipient>()
+            .Where(r => r.ContactId == contactId)
+            .ToListAsync(ct);
+
+        if (recipients.Count == 0) return [];
+
+        var campaignIds = recipients.Select(r => r.BroadcastId).Distinct().ToList();
+        var campaigns = await _db.Set<BroadcastCampaign>()
+            .Where(c => campaignIds.Contains(c.Id))
+            .ToListAsync(ct);
+
+        var campaignMap = campaigns.ToDictionary(c => c.Id);
+        return recipients
+            .Where(r => campaignMap.ContainsKey(r.BroadcastId))
+            .Select(r => (campaignMap[r.BroadcastId], r))
+            .OrderByDescending(x => x.Item1.CreatedAt)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByLeadIdAsync(Guid leadId, CancellationToken ct)
+    {
+        var contactId = await _db.Contacts
+            .Where(c => c.LeadId == leadId)
+            .Select(c => c.Id)
+            .FirstOrDefaultAsync(ct);
+        if (contactId == Guid.Empty) return [];
+        return await GetByContactIdAsync(contactId, ct);
+    }
 }

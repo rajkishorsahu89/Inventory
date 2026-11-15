@@ -1,5 +1,11 @@
 <div class="space-y-6">
   <app-page-header title="Broadcast" subtitle="Send bulk WhatsApp messages to contacts using approved templates.">
+    @if (!loading() && campaigns().length > 0) {
+      <app-button variant="secondary" (click)="showAnalytics.update(v => !v)">
+        <app-icon name="chart-bar" [size]="3.5" />
+        {{ showAnalytics() ? 'View Campaigns' : 'Analytics' }}
+      </app-button>
+    }
     <app-button (click)="showCreate.set(true)">
       <app-icon name="megaphone" [size]="3.5" />
       New Broadcast
@@ -16,8 +22,63 @@
     </div>
   }
 
+  <!-- Analytics aggregate view -->
+  @if (showAnalytics() && aggregateAnalytics(); as agg) {
+    <div class="space-y-5">
+      <!-- Summary tiles -->
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Total messages</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ agg.totalMessages }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Sent</p>
+          <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ agg.totalSent }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Failed</p>
+          <p class="mt-1 text-2xl font-bold text-red-500">{{ agg.totalFailed }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Delivery rate</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ agg.deliveryRate }}%</p>
+          <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-hover">
+            <div class="h-full rounded-full bg-emerald-500 transition-all" [style.width.%]="agg.deliveryRate"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campaign comparison -->
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Campaign comparison</h2>
+          <div class="space-y-3">
+            @for (row of agg.campaignRows; track row.name) {
+              <div>
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <span class="min-w-0 flex-1 truncate text-[12px] font-medium text-fg">{{ row.name }}</span>
+                  <div class="flex shrink-0 items-center gap-3 text-[11px]">
+                    <span class="text-emerald-600 dark:text-emerald-400">{{ row.sent }} sent</span>
+                    @if (row.failed > 0) {
+                      <span class="text-red-500">{{ row.failed }} failed</span>
+                    }
+                    <span class="font-semibold text-fg">{{ row.rate }}%</span>
+                  </div>
+                </div>
+                <div class="flex h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full bg-emerald-500 transition-all" [style.width.%]="row.total > 0 ? (row.sent / row.total) * 100 : 0"></div>
+                  <div class="h-full bg-red-400 transition-all" [style.width.%]="row.total > 0 ? (row.failed / row.total) * 100 : 0"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+  }
+
   <!-- Search + filter bar -->
-  @if (!loading() && campaigns().length > 0) {
+  @if (!loading() && campaigns().length > 0 && !showAnalytics()) {
     <div class="flex flex-wrap items-center gap-2">
       <!-- Search -->
       <div class="relative flex-1 min-w-[180px]">
@@ -46,7 +107,8 @@
     </div>
   }
 
-  <!-- Loading skeleton -->
+  <!-- Campaigns list (hidden in analytics view) -->
+  @if (!showAnalytics()) {
   @if (loading()) {
     <div class="space-y-3">
       @for (i of [1,2,3]; track i) {
@@ -91,6 +153,12 @@
               <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-fg-muted">
                 <span>Template: <span class="font-medium text-fg">{{ campaign.templateName }}</span></span>
                 <span>Created {{ campaign.createdAt | date:'mediumDate' }}</span>
+                @if (campaign.scheduledAt && campaign.status === 'Draft') {
+                  <span class="flex items-center gap-1 text-primary">
+                    <app-icon name="calendar" [size]="3.5" />
+                    Scheduled {{ campaign.scheduledAt | date:'medium' }}
+                  </span>
+                }
                 @if (campaign.completedAt) {
                   <span>Completed {{ campaign.completedAt | date:'mediumDate' }}</span>
                 }
@@ -187,6 +255,7 @@
       </div>
     }
   }
+  } <!-- /!showAnalytics() -->
 </div>
 
 <!-- Recipients / delivery analytics modal -->

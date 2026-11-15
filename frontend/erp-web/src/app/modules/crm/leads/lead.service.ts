@@ -16,6 +16,29 @@ export interface Lead {
   status: string;
   createdAt: string;
   ownerId: string | null;
+  followUpAt: string | null;
+}
+
+export interface LeadBroadcast {
+  broadcastId: string;
+  name: string;
+  templateName: string;
+  status: string;
+  recipientStatus: 'Pending' | 'Sent' | 'Failed';
+  errorMessage: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export interface LinkedOpportunity {
+  id: string;
+  contactId: string;
+  title: string;
+  estimatedValue: number;
+  stage: string;
+  expectedCloseDate: string | null;
+  createdAt: string;
+  ownerId: string | null;
 }
 
 export interface CreateLeadRequest {
@@ -47,6 +70,7 @@ export interface LeadActivity {
   subject: string | null;
   occurredAt: string;
   createdAt: string;
+  authorId: string | null;
 }
 
 export interface LogLeadActivityRequest {
@@ -126,5 +150,21 @@ export class LeadService {
     const form = new FormData();
     form.append('file', file);
     return firstValueFrom(this.http.post<ImportLeadsResult>(`${this.baseUrl}/import`, form));
+  }
+
+  getLinkedOpportunities(id: string): Promise<LinkedOpportunity[]> {
+    return firstValueFrom(this.http.get<LinkedOpportunity[]>(`${this.baseUrl}/${id}/opportunities`));
+  }
+
+  getBroadcasts(id: string): Promise<LeadBroadcast[]> {
+    return firstValueFrom(this.http.get<LeadBroadcast[]>(`${this.baseUrl}/${id}/broadcasts`));
+  }
+
+  setFollowUp(id: string, followUpAt: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/follow-up`, { followUpAt }));
+  }
+
+  updateNote(leadId: string, activityId: string, notes: string): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/${leadId}/activities/${activityId}`, { notes }));
   }
 }

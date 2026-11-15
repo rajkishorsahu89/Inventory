@@ -3,4 +3,4 @@ using MediatR;
 
 namespace ERP.Modules.Crm.Application.Activities.LogActivityForLead;
 
-public record LogActivityForLeadCommand(Guid LeadId, ActivityType Type, string Notes, DateTime OccurredAt, string? Subject = null) : IRequest<Guid>;
+public record LogActivityForLeadCommand(Guid LeadId, ActivityType Type, string Notes, DateTime OccurredAt, string? Subject = null, Guid? AuthorId = null) : IRequest<Guid>;

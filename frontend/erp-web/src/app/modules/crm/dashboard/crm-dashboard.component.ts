@@ -16,6 +16,7 @@ import { CrmSearchOverlayComponent } from '../crm-search-overlay.component';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { AddLeadModalComponent } from '../leads/add-lead-modal.component';
 import { Lead, LeadService } from '../leads/lead.service';
+import { OrgUser, UsersService } from '../../team/users.service';
 import { Opportunity, OpportunityService, PipelineStageSummary } from '../opportunities/opportunity.service';
 import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
@@ -61,6 +62,7 @@ export class CrmDashboardComponent implements OnInit {
   private readonly opportunityService = inject(OpportunityService);
   private readonly activityService = inject(CrmActivityService);
   private readonly sequenceService = inject(EmailSequenceService);
+  private readonly usersService = inject(UsersService);
 
   loading = signal(true);
   addingLead = signal(false);
@@ -72,6 +74,7 @@ export class CrmDashboardComponent implements OnInit {
   pipelineByStage = signal<PipelineStageSummary[]>([]);
   activities = signal<CrmActivity[]>([]);
   topSequences = signal<{ seq: EmailSequence; activeEnrollments: number }[]>([]);
+  users = signal<OrgUser[]>([]);
 
   newLeads = computed(() => this.leads().filter((l) => l.status === 'New'));
   activeContacts = computed(() => this.contacts().filter((c) => c.isActive));
@@ -136,6 +139,22 @@ export class CrmDashboardComponent implements OnInit {
     return closed > 0 ? Math.round((this.wonOpportunities().length / closed) * 100) : 0;
   });
   readonly wonValue = computed(() => this.wonOpportunities().reduce((s, o) => s + o.estimatedValue, 0));
+
+  readonly topReps = computed(() => {
+    const won = this.wonOpportunities();
+    if (won.length === 0) return [];
+    const repMap = new Map<string, { name: string; count: number; value: number }>();
+    for (const opp of won) {
+      const uid = opp.ownerId ?? '__unassigned__';
+      const user = this.users().find(u => u.id === opp.ownerId);
+      const name = user ? `${user.firstName} ${user.lastName}` : (opp.ownerId ? 'Unknown' : 'Unassigned');
+      const existing = repMap.get(uid) ?? { name, count: 0, value: 0 };
+      repMap.set(uid, { name, count: existing.count + 1, value: existing.value + opp.estimatedValue });
+    }
+    return [...repMap.values()]
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+  });
 
   // Lead conversion funnel — cumulative: each stage includes all leads that reached OR passed it
   readonly funnelStages = computed(() => {
@@ -310,17 +329,19 @@ export class CrmDashboardComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const [leads, contacts, opportunities, pipelineByStage] = await Promise.allSettled([
+    const [leads, contacts, opportunities, pipelineByStage, users] = await Promise.allSettled([
       this.leadService.getAll(),
       this.contactService.getAll(),
       this.opportunityService.getAll(),
       this.opportunityService.getPipelineByStage(),
+      this.usersService.getAll(),
     ]);
 
     if (leads.status === 'fulfilled') this.leads.set(leads.value);
     if (contacts.status === 'fulfilled') this.contacts.set(contacts.value);
     if (opportunities.status === 'fulfilled') this.opportunities.set(opportunities.value);
     if (pipelineByStage.status === 'fulfilled') this.pipelineByStage.set(pipelineByStage.value);
+    if (users.status === 'fulfilled') this.users.set(users.value);
 
     this.loading.set(false);
 

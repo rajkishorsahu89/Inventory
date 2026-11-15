@@ -27,7 +27,7 @@ public class LogActivityCommandHandler : IRequestHandler<LogActivityCommand, Gui
         _ = await _opportunityRepository.GetById(request.OpportunityId, cancellationToken)
             ?? throw new DomainException("Opportunity not found.");
 
-        var activity = CrmActivity.Create(_tenantContext.TenantId, request.OpportunityId, request.Type, request.Notes, request.OccurredAt);
+        var activity = CrmActivity.Create(_tenantContext.TenantId, request.OpportunityId, request.Type, request.Notes, request.OccurredAt, request.AuthorId);
 
         await _activityRepository.Add(activity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

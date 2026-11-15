@@ -49,6 +49,7 @@ export class BroadcastComponent implements OnInit {
   recipients = signal<BroadcastRecipient[]>([]);
   recipientsLoading = signal(false);
   recipientFilter = signal<string>('All');
+  showAnalytics = signal(false);
 
   readonly recipientStats = computed(() => {
     const list = this.recipients();
@@ -78,6 +79,27 @@ export class BroadcastComponent implements OnInit {
       sending: list.filter((c) => c.status === 'Sending').length,
       totalSent: list.reduce((s, c) => s + c.sentCount, 0),
     };
+  });
+
+  readonly aggregateAnalytics = computed(() => {
+    const list = this.campaigns().filter((c) => c.totalCount > 0);
+    if (list.length === 0) return null;
+    const totalSent = list.reduce((s, c) => s + c.sentCount, 0);
+    const totalFailed = list.reduce((s, c) => s + c.failedCount, 0);
+    const totalMessages = list.reduce((s, c) => s + c.totalCount, 0);
+    const deliveryRate = totalMessages > 0 ? Math.round((totalSent / totalMessages) * 100) : 0;
+    const campaignRows = list
+      .map((c) => ({
+        name: c.name,
+        sent: c.sentCount,
+        failed: c.failedCount,
+        total: c.totalCount,
+        rate: c.totalCount > 0 ? Math.round((c.sentCount / c.totalCount) * 100) : 0,
+        status: c.status,
+      }))
+      .sort((a, b) => b.sent - a.sent)
+      .slice(0, 10);
+    return { totalSent, totalFailed, totalMessages, deliveryRate, campaignRows };
   });
 
   readonly filtered = computed(() => {

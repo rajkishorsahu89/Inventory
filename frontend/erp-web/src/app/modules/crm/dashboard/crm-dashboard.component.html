@@ -304,6 +304,32 @@
             }
           </div>
         </app-card>
+        <!-- Top Reps -->
+        @if (topReps().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Top reps</h2>
+                <span class="text-[11px] text-fg-muted">by won value</span>
+              </div>
+              <div class="space-y-3">
+                @for (rep of topReps(); track rep.name; let i = $index) {
+                  <div class="flex items-center gap-3">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      {{ i + 1 }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[13px] font-medium text-fg">{{ rep.name }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ rep.count }} deal{{ rep.count !== 1 ? 's' : '' }} won</p>
+                    </div>
+                    <span class="shrink-0 text-[13px] font-bold text-fg">{{ orgCurrency.abbr(rep.value) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
       </div>
     </div>
   }

@@ -9,4 +9,5 @@ public record ContactDto(
     string CompanyName,
     Guid? LeadId,
     DateTime CreatedAt,
-    bool IsActive);
+    bool IsActive,
+    DateTime? FollowUpAt);

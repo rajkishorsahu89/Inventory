@@ -19,6 +19,6 @@ public class GetBroadcastsQueryHandler : IRequestHandler<GetBroadcastsQuery, IRe
 
     internal static BroadcastDto Map(Domain.Broadcast.BroadcastCampaign c) => new(
         c.Id, c.Name, c.Channel, c.TemplateId, c.TemplateName,
-        c.Status.ToString(), c.CreatedAt, c.StartedAt, c.CompletedAt,
+        c.Status.ToString(), c.CreatedAt, c.ScheduledAt, c.StartedAt, c.CompletedAt,
         c.TotalCount, c.SentCount, c.FailedCount);
 }

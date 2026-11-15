@@ -8,4 +8,5 @@ namespace ERP.Modules.Crm.Domain.Activities;
 public interface IActivityRepository
 {
     Task Add(CrmActivity activity, CancellationToken cancellationToken);
+    Task<CrmActivity?> GetById(Guid id, CancellationToken cancellationToken);
 }
