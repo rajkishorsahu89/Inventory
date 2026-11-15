@@ -9,4 +9,5 @@ public record RecordInboundMessageCommand(
     string SenderName,
     string Body,
     string? AttachmentUrl = null,
-    string? AttachmentType = null) : IRequest<ConversationDetailDto>;
+    string? AttachmentType = null,
+    string? ExternalMessageId = null) : IRequest<ConversationDetailDto>;

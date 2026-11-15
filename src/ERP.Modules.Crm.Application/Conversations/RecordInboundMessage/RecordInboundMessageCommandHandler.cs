@@ -34,6 +34,14 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
 
     public async Task<ConversationDetailDto> Handle(RecordInboundMessageCommand request, CancellationToken cancellationToken)
     {
+        // Idempotency: skip if this WhatsApp message was already processed (Meta retries on 5xx)
+        if (request.ExternalMessageId is not null)
+        {
+            var existing = await _repo.GetMessageByExternalIdAsync(request.ExternalMessageId, cancellationToken);
+            if (existing is not null)
+                return (await _readService.GetByIdAsync(existing.ConversationId, cancellationToken))!;
+        }
+
         var conversation = await _repo.GetByExternalIdAsync(request.Channel, request.ExternalId, cancellationToken);
         var isNew = conversation is null;
 

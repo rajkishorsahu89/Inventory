@@ -452,72 +452,83 @@ public class InboxWebhooksController : ControllerBase
         var root = JsonSerializer.Deserialize<WhatsAppWebhookRoot>(json,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-        foreach (var entry in root?.Entry ?? [])
-        foreach (var change in entry.Changes ?? [])
+        // Always return 200 to Meta — failures must not trigger retries that cause duplicate messages
+        try
         {
-            var val = change.Value;
-
-            // Handle inbound messages
-            if (val?.Messages != null)
+            foreach (var entry in root?.Entry ?? [])
+            foreach (var change in entry.Changes ?? [])
             {
-                var setting = await _settings.GetByChannelForWebhookAsync(Channel.WhatsApp, ct);
-                foreach (var msg in val.Messages)
+                var val = change.Value;
+
+                // Handle inbound messages
+                if (val?.Messages != null)
                 {
-                    string body = "";
-                    string? attachmentUrl = null;
-                    string? attachmentType = null;
-
-                    if (msg.Type == "text")
+                    var setting = await _settings.GetByChannelForWebhookAsync(Channel.WhatsApp, ct);
+                    foreach (var msg in val.Messages)
                     {
-                        body = msg.Text?.Body ?? "";
-                    }
-                    else if (msg.Type is "image" or "video" or "audio" or "document")
-                    {
-                        var mediaId = msg.Type switch
-                        {
-                            "image"    => msg.Image?.Id,
-                            "video"    => msg.Video?.Id,
-                            "audio"    => msg.Audio?.Id,
-                            "document" => msg.Document?.Id,
-                            _ => null
-                        };
-                        body = msg.Type switch
-                        {
-                            "image"    => msg.Image?.Caption ?? "",
-                            "document" => msg.Document?.Caption ?? msg.Document?.Filename ?? "",
-                            _ => ""
-                        };
+                        string body = "";
+                        string? attachmentUrl = null;
+                        string? attachmentType = null;
 
-                        if (mediaId != null && setting?.AccessToken != null)
+                        if (msg.Type == "text")
                         {
-                            var media = await _mediaService.DownloadAndSaveAsync(mediaId, setting.AccessToken, ct);
-                            if (media != null)
+                            body = msg.Text?.Body ?? "";
+                        }
+                        else if (msg.Type is "image" or "video" or "audio" or "document")
+                        {
+                            var mediaId = msg.Type switch
                             {
-                                attachmentUrl = media.Value.LocalUrl;
-                                attachmentType = media.Value.AttachmentType;
+                                "image"    => msg.Image?.Id,
+                                "video"    => msg.Video?.Id,
+                                "audio"    => msg.Audio?.Id,
+                                "document" => msg.Document?.Id,
+                                _ => null
+                            };
+                            body = msg.Type switch
+                            {
+                                "image"    => msg.Image?.Caption ?? "",
+                                "document" => msg.Document?.Caption ?? msg.Document?.Filename ?? "",
+                                _ => ""
+                            };
+
+                            if (mediaId != null && setting?.AccessToken != null)
+                            {
+                                var media = await _mediaService.DownloadAndSaveAsync(mediaId, setting.AccessToken, ct);
+                                if (media != null)
+                                {
+                                    attachmentUrl = media.Value.LocalUrl;
+                                    attachmentType = media.Value.AttachmentType;
+                                }
                             }
                         }
+                        else continue;
+
+                        var name = val.Contacts?.FirstOrDefault(c => c.WaId == msg.From)?.Profile?.Name ?? msg.From ?? "Unknown";
+                        await _mediator.Send(
+                            new RecordInboundMessageCommand(Channel.WhatsApp, msg.From!, name, body, attachmentUrl, attachmentType, msg.Id),
+                            ct);
                     }
-                    else continue;
-
-                    var name = val.Contacts?.FirstOrDefault(c => c.WaId == msg.From)?.Profile?.Name ?? msg.From ?? "Unknown";
-                    await _mediator.Send(
-                        new RecordInboundMessageCommand(Channel.WhatsApp, msg.From!, name, body, attachmentUrl, attachmentType),
-                        ct);
                 }
-            }
 
-            // Handle delivery status updates
-            if (val?.Statuses != null)
-            {
-                foreach (var status in val.Statuses)
+                // Handle delivery status updates
+                if (val?.Statuses != null)
                 {
-                    if (status.Id is null || status.Status is null) continue;
-                    await _mediator.Send(
-                        new UpdateDeliveryStatusCommand(status.Id, status.Status),
-                        ct);
+                    foreach (var status in val.Statuses)
+                    {
+                        if (status.Id is null || status.Status is null) continue;
+                        await _mediator.Send(
+                            new UpdateDeliveryStatusCommand(status.Id, status.Status),
+                            ct);
+                    }
                 }
             }
+        }
+        catch (Exception ex)
+        {
+            // Log but swallow — Meta must receive 200 or it will retry and cause duplicates
+            HttpContext.RequestServices
+                .GetService<Microsoft.Extensions.Logging.ILogger<InboxWebhooksController>>()
+                ?.LogError(ex, "Error processing WhatsApp webhook payload");
         }
 
         return Ok();
@@ -706,6 +717,7 @@ public class WhatsAppValue
 
 public class WhatsAppMessage
 {
+    public string? Id { get; set; }
     public string? From { get; set; }
     public string? Type { get; set; }
     public WhatsAppText? Text { get; set; }
