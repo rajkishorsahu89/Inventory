@@ -69,8 +69,8 @@ public class RecordInboundMessageCommandHandler : IRequestHandler<RecordInboundM
         _repo.AddMessage(msg);
         await _uow.SaveChangesAsync(cancellationToken);
 
-        // Trigger automation flows (fire-and-forget to avoid blocking the webhook response)
-        _ = _automation.TriggerOnInboundAsync(conversation, isNew, request.Body, CancellationToken.None);
+        // Trigger automation flows — awaited so scoped services (DbContext, delivery) remain alive
+        await _automation.TriggerOnInboundAsync(conversation, isNew, request.Body, cancellationToken);
 
         var detail = (await _readService.GetByIdAsync(conversation.Id, cancellationToken))!;
 
