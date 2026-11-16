@@ -21,7 +21,7 @@
           [class]="days() === d
             ? 'bg-primary text-white'
             : 'text-fg-muted hover:bg-surface-hover'">
-          {{ d }}d
+          {{ d === 1 ? 'Today' : d + 'd' }}
         </button>
       }
     </div>

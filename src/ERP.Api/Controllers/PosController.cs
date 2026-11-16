@@ -56,7 +56,7 @@ public class PosController : ControllerBase
                 {
                     p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice,
                     currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel,
-                    p.Unit, imageUrl = p.ImageUrl,
+                    p.Unit, imageUrl = p.ImageUrl, category = p.Category,
                     variants = (variants?.Count ?? 0) > 0 ? variants : null,
                 };
             })

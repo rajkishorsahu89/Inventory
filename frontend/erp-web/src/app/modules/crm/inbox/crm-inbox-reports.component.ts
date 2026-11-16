@@ -18,7 +18,7 @@ export class CrmInboxReportsComponent implements OnInit {
   readonly data = signal<InboxAnalyticsDto | null>(null);
   readonly days = signal(30);
 
-  readonly daysOptions = [7, 14, 30, 60, 90];
+  readonly daysOptions = [1, 7, 14, 30, 60, 90];
 
   readonly maxDailyCount = computed(() => {
     const d = this.data();

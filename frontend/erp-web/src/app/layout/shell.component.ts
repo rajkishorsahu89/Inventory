@@ -25,6 +25,7 @@ import { GlobalSearchStore } from '../core/search/global-search.store';
 import { GlobalSearchComponent } from './global-search.component';
 import { GlobalSearchPaletteComponent } from './global-search-palette.component';
 import { InboxStateService } from '../modules/crm/inbox/inbox-state.service';
+import { CrmFollowUpStore } from '../modules/crm/follow-ups/crm-follow-up.store';
 import { InventoryAlertStore } from '../modules/inventory/inventory-alert.store';
 import { ActivityTrackerService } from '../modules/hr/activity/activity-tracker.service';
 import { ContractApprovalsStateService } from '../modules/contracts/contract-approvals-state.service';
@@ -113,6 +114,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   });
 
   readonly inboxState = inject(InboxStateService);
+  readonly crmFollowUp = inject(CrmFollowUpStore);
   readonly inventoryAlerts = inject(InventoryAlertStore);
   readonly contractApprovals = inject(ContractApprovalsStateService);
   private readonly activityTracker = inject(ActivityTrackerService);
@@ -173,6 +175,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
     this.inventoryAlerts.load();
     this.contractApprovals.load();
+    this.crmFollowUp.load();
     this.activityTracker.start();
   }
 

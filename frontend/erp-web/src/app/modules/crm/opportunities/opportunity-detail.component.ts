@@ -12,6 +12,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header.comp
 import { SelectComponent, SelectOption } from '../../../shared/components/select.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
@@ -54,7 +55,10 @@ export class OpportunityDetailComponent implements OnInit {
   private readonly contactService = inject(ContactService);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
   readonly orgCurrency = inject(OrgCurrencyService);
+
+  readonly currentUserId = this.auth.userId;
 
   readonly activityTypeOptions = ACTIVITY_TYPE_OPTIONS;
   readonly id = this.route.snapshot.paramMap.get('id')!;
@@ -82,6 +86,10 @@ export class OpportunityDetailComponent implements OnInit {
 
   noteText = '';
   savingNote = signal(false);
+
+  editingNoteId = signal<string | null>(null);
+  editingNoteText = signal('');
+  savingEditNote = signal(false);
 
   readonly activityFeedItems = computed(() => this.activities().filter((a) => a.type !== 'Note'));
   readonly noteFeedItems = computed(() => this.activities().filter((a) => a.type === 'Note'));
@@ -239,6 +247,45 @@ export class OpportunityDetailComponent implements OnInit {
       this.toast.error('Could not log this activity.');
     } finally {
       this.logging.set(false);
+    }
+  }
+
+  noteAuthorName(note: Activity): string {
+    const user = this.users().find(u => u.id === note.authorId);
+    if (!user) return 'Unknown';
+    return `${user.firstName} ${user.lastName}`;
+  }
+
+  noteAuthorInitials(note: Activity): string {
+    const user = this.users().find(u => u.id === note.authorId);
+    if (!user) return '?';
+    return ((user.firstName[0] ?? '') + (user.lastName[0] ?? '')).toUpperCase();
+  }
+
+  startEditNote(note: Activity): void {
+    this.editingNoteId.set(note.id);
+    this.editingNoteText.set(note.notes);
+  }
+
+  cancelEditNote(): void {
+    this.editingNoteId.set(null);
+    this.editingNoteText.set('');
+  }
+
+  async saveEditNote(note: Activity): Promise<void> {
+    const text = this.editingNoteText().trim();
+    if (!text) return;
+    this.savingEditNote.set(true);
+    try {
+      await this.opportunityService.updateNote(this.id, note.id, text);
+      this.activities.update(list => list.map(a => a.id === note.id ? { ...a, notes: text } : a));
+      this.editingNoteId.set(null);
+      this.editingNoteText.set('');
+      this.toast.success('Note updated.');
+    } catch {
+      this.toast.error('Could not update this note.');
+    } finally {
+      this.savingEditNote.set(false);
     }
   }
 

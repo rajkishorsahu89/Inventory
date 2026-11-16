@@ -29,11 +29,15 @@ export interface UpdateOpportunityRequest {
 
 export interface Activity {
   id: string;
-  opportunityId: string;
+  opportunityId: string | null;
+  leadId: string | null;
+  contactId: string | null;
   type: string;
   notes: string;
+  subject: string | null;
   occurredAt: string;
   createdAt: string;
+  authorId: string | null;
 }
 
 export interface LogActivityRequest {
@@ -71,6 +75,10 @@ export class OpportunityService {
 
   logActivity(id: string, request: LogActivityRequest): Promise<string> {
     return firstValueFrom(this.http.post<string>(`${this.baseUrl}/${id}/activities`, request));
+  }
+
+  updateNote(opportunityId: string, activityId: string, notes: string): Promise<void> {
+    return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/${opportunityId}/activities/${activityId}`, { notes }));
   }
 
   create(request: CreateOpportunityRequest): Promise<string> {

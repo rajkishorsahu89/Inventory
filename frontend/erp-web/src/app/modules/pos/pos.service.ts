@@ -82,6 +82,7 @@ export interface PosProductDto {
   reorderLevel: number;
   unit: string;
   imageUrl: string | null;
+  category: string | null;
   variants?: PosVariantDto[] | null;
 }
 

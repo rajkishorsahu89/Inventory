@@ -1,4 +1,5 @@
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForLead;
+using ERP.Modules.Crm.Application.FollowUps.GetOverdueFollowUpCount;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivityForLead;
 using ERP.Modules.Crm.Application.Activities.UpdateNote;
@@ -58,6 +59,11 @@ public class LeadsController : ControllerBase
     [RequirePermission("Lead.View")]
     public async Task<ActionResult<IReadOnlyList<LeadDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetLeadsQuery(), cancellationToken));
+
+    [HttpGet("overdue-follow-ups")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<int>> GetOverdueFollowUpCount(CancellationToken cancellationToken)
+        => Ok(await _mediator.Send(new GetOverdueFollowUpCountQuery(), cancellationToken));
 
     [HttpGet("{id:guid}")]
     [RequirePermission("Lead.View")]

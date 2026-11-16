@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Application;
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
+using ERP.Modules.Crm.Application.FollowUps.GetOverdueFollowUpCount;
 using ERP.Modules.Crm.Application.AiCalls;
 using ERP.Modules.Crm.Application.Automation;
 using ERP.Modules.Crm.Application.EmailSequences;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IInboxSettingReadService, InboxSettingReadService>();
         services.AddScoped<IInboxAnalyticsReadService, InboxAnalyticsReadService>();
         services.AddScoped<ERP.Modules.Crm.Application.Conversations.GetAgentWorkload.IInboxWorkloadReadService, InboxWorkloadReadService>();
+        services.AddScoped<IFollowUpReadService, FollowUpReadService>();
 
         services.AddHttpClient<WhatsAppDeliveryService>();
         services.AddHttpClient<InstagramDeliveryService>();

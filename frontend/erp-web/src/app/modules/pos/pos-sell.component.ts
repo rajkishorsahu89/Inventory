@@ -63,6 +63,20 @@ export class PosSellComponent implements OnInit, OnDestroy {
   products = signal<PosProductDto[]>([]);
   productSearch = signal('');
   showProductDropdown = signal(false);
+  selectedCategory = signal<string | null>(null);
+
+  readonly categories = computed(() => {
+    const cats = this.products()
+      .map(p => p.category)
+      .filter((c): c is string => !!c);
+    return [...new Set(cats)].sort();
+  });
+
+  readonly visibleProducts = computed(() => {
+    const cat = this.selectedCategory();
+    if (!cat) return this.products();
+    return this.products().filter(p => p.category === cat);
+  });
 
   filteredProducts = computed(() => {
     const q = this.productSearch().toLowerCase().trim();
@@ -118,6 +132,13 @@ export class PosSellComponent implements OnInit, OnDestroy {
   set cashTendered(v: number) { this._cashTendered.set(Number(v) || 0); }
 
   readonly Math = Math;
+  todayRevenue = signal(0);
+  todayOrders = signal(0);
+  todayAvgOrder = signal(0);
+  sessionRevenue = signal(0);
+  sessionOrders = signal(0);
+  sessionItems = signal(0);
+
   mobileTab = signal<'products' | 'cart'>('products');
   previewImageUrl = signal<string | null>(null);
 
@@ -348,17 +369,23 @@ export class PosSellComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    const [products, customers, compliance, profile] = await Promise.all([
+    const [products, customers, compliance, profile, dashboard] = await Promise.all([
       this.posService.getProducts().catch(() => []),
       this.posService.getCustomers().catch(() => []),
       this.complianceService.get().catch(() => null),
       this.profileService.get().catch(() => null),
+      this.posService.getDashboard().catch(() => null),
     ]);
     this.products.set(products);
     this.customers.set(customers);
     this.orgCompliance = compliance;
     this.orgProfile = profile;
     if (compliance?.defaultGstPct != null) this.taxPct = compliance.defaultGstPct;
+    if (dashboard) {
+      this.todayRevenue.set(dashboard.revenuToday);
+      this.todayOrders.set(dashboard.totalSalesToday);
+      this.todayAvgOrder.set(dashboard.avgSaleToday);
+    }
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -702,8 +729,13 @@ export class PosSellComponent implements OnInit, OnDestroy {
 
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
       this.toast.success('Sale completed!');
+      const saleTotal = this.grandTotal();
+      const saleItemCount = this.cart().reduce((s, l) => s + l.quantity, 0);
       const saleDetail = await this.posService.getSale(result.id).catch(() => null);
       this.lastSale.set(saleDetail);
+      this.sessionRevenue.update(v => v + saleTotal);
+      this.sessionOrders.update(v => v + 1);
+      this.sessionItems.update(v => v + saleItemCount);
       this.clearCart();
       // Restore lastSale after clearCart resets it (clearCart clears success too so we reset)
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);

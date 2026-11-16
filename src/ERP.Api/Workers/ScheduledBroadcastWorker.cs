@@ -1,3 +1,4 @@
+using ERP.Infrastructure.MultiTenancy;
 using ERP.Modules.Crm.Application.Broadcast.SendBroadcast;
 using ERP.Modules.Crm.Domain.Broadcast;
 using MediatR;
@@ -35,21 +36,32 @@ public class ScheduledBroadcastWorker : BackgroundService
     {
         try
         {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var repo = scope.ServiceProvider.GetRequiredService<IBroadcastRepository>();
-            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            // Discovery scope: IgnoreQueryFilters is applied inside GetDueScheduledAsync
+            // so no tenant context is needed here — it queries across all tenants.
+            IReadOnlyList<IBroadcastCampaignRef> due;
+            await using (var discoverScope = _scopeFactory.CreateAsyncScope())
+            {
+                var repo = discoverScope.ServiceProvider.GetRequiredService<IBroadcastRepository>();
+                var campaigns = await repo.GetDueScheduledAsync(ct);
+                due = campaigns.Select(c => new BroadcastRef(c.Id, c.TenantId)).ToList<IBroadcastCampaignRef>();
+            }
 
-            var due = await repo.GetDueScheduledAsync(ct);
             foreach (var campaign in due)
             {
-                _logger.LogInformation("Firing scheduled broadcast {Id} ({Name}).", campaign.Id, campaign.Name);
+                _logger.LogInformation("Firing scheduled broadcast {Id}.", campaign.BroadcastId);
                 try
                 {
-                    await mediator.Send(new SendBroadcastCommand(campaign.Id), ct);
+                    // Each campaign gets its own scope with the tenant context seeded so the
+                    // command handler's repository calls can resolve TenantId without HTTP context.
+                    await using var sendScope = _scopeFactory.CreateAsyncScope();
+                    var tenantCtx = sendScope.ServiceProvider.GetRequiredService<OverridableTenantContext>();
+                    tenantCtx.SetTenantId(campaign.TenantId);
+                    var mediator = sendScope.ServiceProvider.GetRequiredService<IMediator>();
+                    await mediator.Send(new SendBroadcastCommand(campaign.BroadcastId), ct);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Failed to send scheduled broadcast {Id}.", campaign.Id);
+                    _logger.LogError(ex, "Failed to send scheduled broadcast {Id}.", campaign.BroadcastId);
                 }
             }
         }
@@ -58,4 +70,7 @@ public class ScheduledBroadcastWorker : BackgroundService
             _logger.LogError(ex, "Error in ScheduledBroadcastWorker tick.");
         }
     }
+
+    private interface IBroadcastCampaignRef { Guid BroadcastId { get; } Guid TenantId { get; } }
+    private record BroadcastRef(Guid BroadcastId, Guid TenantId) : IBroadcastCampaignRef;
 }

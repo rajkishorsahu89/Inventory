@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Application.Activities.GetActivitiesForOpportunity;
 using ERP.Modules.Crm.Application.Activities.LogActivity;
+using ERP.Modules.Crm.Application.Activities.UpdateNote;
 using ERP.Modules.Crm.Application.Opportunities.AdvanceOpportunityStage;
 using ERP.Modules.Crm.Application.Opportunities.CreateOpportunity;
 using ERP.Modules.Crm.Application.Opportunities.GetOpportunities;
@@ -66,7 +67,15 @@ public class OpportunitiesController : ControllerBase
     [HttpPost("{id:guid}/activities")]
     [RequirePermission("Opportunity.Manage")]
     public async Task<ActionResult<Guid>> LogActivity(Guid id, LogActivityRequest body, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new LogActivityCommand(id, body.Type, body.Notes, body.OccurredAt), cancellationToken));
+        => Ok(await _mediator.Send(new LogActivityCommand(id, body.Type, body.Notes, body.OccurredAt, _currentUserContext.UserId), cancellationToken));
+
+    [HttpPatch("{id:guid}/activities/{activityId:guid}")]
+    [RequirePermission("Opportunity.Manage")]
+    public async Task<IActionResult> UpdateNote(Guid id, Guid activityId, UpdateOpportunityNoteRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateNoteCommand(activityId, body.Notes, _currentUserContext.UserId), cancellationToken);
+        return NoContent();
+    }
 
     [HttpPost]
     [RequirePermission("Opportunity.Create")]
@@ -119,7 +128,6 @@ public class OpportunitiesController : ControllerBase
 }
 
 public record UpdateOpportunityRequest(string Title, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
-
 public record ReassignOpportunityRequest(Guid? NewOwnerId);
-
 public record LogActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
+public record UpdateOpportunityNoteRequest(string Notes);

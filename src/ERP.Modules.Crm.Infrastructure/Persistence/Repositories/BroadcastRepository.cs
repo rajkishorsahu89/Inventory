@@ -48,6 +48,7 @@ public class BroadcastRepository : IBroadcastRepository
 
     public async Task<IReadOnlyList<BroadcastCampaign>> GetDueScheduledAsync(CancellationToken ct) =>
         await _db.Set<BroadcastCampaign>()
+            .IgnoreQueryFilters()
             .Where(c => c.Status == BroadcastStatus.Draft && c.ScheduledAt != null && c.ScheduledAt <= DateTime.UtcNow)
             .ToListAsync(ct);
 
